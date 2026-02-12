@@ -15,6 +15,6 @@ use Magento\Framework\Escaper;
  * @var Escaper $escaper
  */
 ?>
-<nav>
+<nav class="admin-sidebar" aria-label="<?= $escaper->escapeHtmlAttr(__('Admin Navigation')) ?>">
     <?= /* @noEscape */ $block->renderNavigation($block->getMenuModel(), 0, 12) ?>
 </nav>

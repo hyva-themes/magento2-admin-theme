@@ -20,6 +20,7 @@
 @import "./generated/hyva-tokens.css";
 
 @theme {
+    --font-sans: "Inter", sans-serif;
     --color-bg: var(--color-slate-50);
     --color-fg: var(--color-slate-950);
     --color-fg-secondary: var(--color-slate-600);

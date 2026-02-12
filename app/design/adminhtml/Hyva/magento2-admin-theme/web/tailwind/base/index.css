@@ -2,10 +2,6 @@
 @import "./print.css";
 
 @layer base {
-    @view-transition {
-        navigation: auto;
-    }
-
     :root {
         scrollbar-color: var(--scrollthumb-color, var(--color-primary))
             var(--scrolltrack-color, #0000);
