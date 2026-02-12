@@ -1,24 +1,29 @@
 {
-  "name": "tailwind",
+  "name": "@hyva-themes/magento2-admin-theme",
   "version": "1.0.0",
-  "main": "index.js",
-  "scripts": {
-    "build": "tailwindcss --postcss -i ./src/input.css -o ../css/admin.css --watch",
-    "build-once": "tailwindcss --postcss -i ./src/input.css -o ../css/admin.css",
-    "dev": "tailwindcss --postcss -i ./src/input.css -o ../css/admin.css --watch",
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": "",
-  "devDependencies": {
-    "@tailwindcss/forms": "^0.5.10",
-    "autoprefixer": "^10.4.21",
-    "postcss": "^8.5.3",
-    "tailwindcss": "^4.1.8"
-  },
+  "description": "Hyva admin theme Tailwind build",
+  "type": "module",
   "dependencies": {
-    "@tailwindcss/postcss": "^4.1.8"
-  }
+    "@hyva-themes/hyva-modules": "^1.2.4",
+    "@tailwindcss/cli": "^4.1.17",
+    "tailwindcss": "^4.1.17"
+  },
+  "scripts": {
+    "start": "npm run watch",
+    "generate": "npx hyva-sources && npx hyva-tokens",
+    "prewatch": "npm run generate",
+    "watch": "npx tailwindcss -i tailwind-source.css -o ../css/admin.css --watch",
+    "browser-sync": "npx browser-sync start --config ./browser-sync.config.cjs",
+    "prebuild": "npm run generate",
+    "build": "npx tailwindcss -i tailwind-source.css -o ../css/admin.css --minify"
+  },
+  "engine-strict": true,
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "browserslist": [
+    "> 0.5% and not dead"
+  ],
+  "license": "proprietary",
+  "private": true
 }
