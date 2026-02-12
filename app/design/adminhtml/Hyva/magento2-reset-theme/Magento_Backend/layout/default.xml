@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes 2020-present. All rights reserved.
+ * This product is licensed per Magento install
+ * See https://hyva.io/license
+ */
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <remove src="requirejs-config.js"/>
+        <remove src="requirejs/require.js"/>
+        <remove src="extjs/resources/css/ext-all.css"/>
+        <remove src="extjs/resources/css/ytheme-magento.css"/>
+        <remove src="extjs/resources/css/ext-all.css"/>
+        <remove src="extjs/resources/css/ytheme-magento.css"/>
+        <remove src="jquery/jstree/themes/default/style.css"/>
+        <remove src="css/styles-old.css"/>
+        <remove src="css/styles.css"/>
+        <remove src="jquery/uppy/dist/uppy-custom.css"/>
+        <remove src="Mollie_Payment::css/styles.css"/>
+    </head>
+    <body>
+        <referenceBlock name="requirejs-config" remove="true" />
+        <referenceBlock name="head.calendar" remove="true" />
+        <referenceBlock name="wysiwyg.setup" remove="true" />
+        <referenceBlock name="theme.active.editor" remove="true" />
+        <referenceBlock name="crypt.key.edit" remove="true" />
+    </body>
+</page>

@@ -378,6 +378,7 @@ return [
         'Magento_WishlistAnalytics' => 1,
         'Magento_WishlistGraphQl' => 1,
         'Magento_WishlistSampleData' => 1,
+        'Hyva_Admin' => 1,
         'Hyva_Theme' => 1,
         'Hyva_Ai' => 1,
         'Hyva_AiDeepL' => 1,
