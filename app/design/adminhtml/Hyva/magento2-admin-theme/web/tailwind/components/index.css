@@ -48,4 +48,47 @@
     #nav .submenu a._active {
         @apply bg-slate-800/80 text-white;
     }
+
+    .admin__scope-old .section-config {
+        @apply overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm;
+    }
+
+    .admin__scope-old .config-fields {
+        @apply divide-y divide-slate-100;
+    }
+
+    .admin__scope-old .config-row {
+        @apply px-4 py-4;
+    }
+
+    .admin__scope-old .config-row > .grid {
+        @apply grid gap-3 lg:grid-cols-[18rem_minmax(0,1fr)_auto_auto] lg:items-start;
+    }
+
+    .admin__scope-old .config-cell-label label {
+        @apply text-sm font-medium text-slate-800;
+    }
+
+    .admin__scope-old .config-cell-value .input-text,
+    .admin__scope-old .config-cell-value .admin__control-text,
+    .admin__scope-old .config-cell-value .admin__control-select,
+    .admin__scope-old .config-cell-value .admin__control-multiselect {
+        @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none;
+    }
+
+    .admin__scope-old .config-cell-value .admin__control-multiselect {
+        @apply min-h-40;
+    }
+
+    .admin__scope-old .config-cell-inherit {
+        @apply whitespace-nowrap pt-1 lg:pt-2;
+    }
+
+    .admin__scope-old .config-cell-inherit .config-inherit {
+        @apply h-4 w-4 rounded border-slate-300 text-slate-900;
+    }
+
+    .admin__scope-old .config-cell-inherit .inherit {
+        @apply ml-2 text-xs font-medium text-slate-600;
+    }
 }

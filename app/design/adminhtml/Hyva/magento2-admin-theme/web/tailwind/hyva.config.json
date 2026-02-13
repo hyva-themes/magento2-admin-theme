@@ -6,6 +6,10 @@
   "tailwind": {
     "include": [
       {
+        "src": "app/code/Hyva/Admin",
+        "comment": "Include custom admin module templates/layouts in Tailwind source scanning"
+      },
+      {
         "comment": "Example of how to include parent themes or modules. Use the 'src' key, instead of 'example_src' to use this",
         "example_src": "app/design/adminhtml/Hyva/magento2-admin-theme"
       }

@@ -1,0 +1,68 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes 2020-present. All rights reserved.
+ * This product is licensed per Magento install
+ * See https://hyva.io/license
+ */
+declare(strict_types=1);
+
+use Hyva\Admin\Block\System\Config\Form\Field;
+use Magento\Framework\Escaper;
+
+/** @var Field $block */
+/** @var Escaper $escaper */
+$element = $block->getConfigElement();
+if (!$element) {
+    return;
+}
+?>
+<div id="row_<?= $escaper->escapeHtmlAttr($element->getHtmlId()) ?>" class="config-row border-t border-slate-100 px-4 py-4">
+    <div class="grid gap-3 lg:grid-cols-[18rem_minmax(0,1fr)_auto_auto] lg:items-start">
+        <div class="config-cell config-cell-label label">
+            <label for="<?= $escaper->escapeHtmlAttr($element->getHtmlId()) ?>" class="text-sm font-medium text-slate-800">
+            <span<?= /* @noEscape */ $block->getScopeLabelAttr($element) ?>><?= /* @noEscape */ $element->getLabel() ?></span>
+        </label>
+        </div>
+        <div class="config-cell config-cell-value value<?= $element->getTooltip() ? ' with-tooltip' : '' ?>">
+            <div class="config-control">
+            <?php if ($element->getBeforeElementHtml()) : ?>
+                <span class="config-control-before"><?= /* @noEscape */ $element->getBeforeElementHtml() ?></span>
+            <?php endif; ?>
+            <?= /* @noEscape */ $block->getElementInputHtml($element) ?>
+        </div>
+        <?php if ($element->getTooltip()) : ?>
+            <div class="tooltip">
+                <span class="help"><span></span></span>
+                <div class="tooltip-content"><?= /* @noEscape */ $element->getTooltip() ?></div>
+            </div>
+        <?php endif; ?>
+        <?php if ($element->getComment()) : ?>
+            <p class="note mt-2 text-xs text-slate-500"><span><?= /* @noEscape */ $element->getComment() ?></span></p>
+        <?php endif; ?>
+        </div>
+    <?php if ($block->isCheckboxRequired()) : ?>
+            <div class="config-cell config-cell-inherit use-default whitespace-nowrap pt-1 lg:pt-2">
+            <input
+                id="<?= $escaper->escapeHtmlAttr($element->getHtmlId()) ?>_inherit"
+                name="<?= $escaper->escapeHtmlAttr($block->getInheritNamePrefix($element)) ?>[inherit]"
+                type="checkbox"
+                value="1"
+                class="checkbox config-inherit h-4 w-4 rounded border-slate-300 text-slate-900"
+                <?= /* @noEscape */ $block->getInheritCheckedAttr($element) ?>
+                <?= /* @noEscape */ $block->getInheritDisabledAttr($element) ?>
+            />
+            <?= /* @noEscape */ $block->getInheritToggleJs($element) ?>
+                <label for="<?= $escaper->escapeHtmlAttr($element->getHtmlId()) ?>_inherit" class="inherit ml-2 text-xs font-medium text-slate-600">
+                    <?= $escaper->escapeHtml($block->getInheritCheckboxLabel($element)) ?>
+            </label>
+            </div>
+    <?php endif; ?>
+        <div class="config-cell config-cell-hint">
+        <?php if ($element->getHint()) : ?>
+                <div class="hint"><div id="hint_<?= $escaper->escapeHtmlAttr($element->getHtmlId()) ?>"><?= /* @noEscape */ $element->getHint() ?></div></div>
+            <?= /* @noEscape */ $block->getHintStyleJs($element) ?>
+        <?php endif; ?>
+        </div>
+    </div>
+</div>

@@ -10,6 +10,8 @@
 @source "../../../../../../../../vendor/hyva-themes/magento2-theme-module/src/**/*.xml";
 @source "../../../../../../../../vendor/mollie/magento2-hyva-compatibility/src/Mollie_HyvaCompatibility/**/*.phtml";
 @source "../../../../../../../../vendor/mollie/magento2-hyva-compatibility/src/Mollie_HyvaCompatibility/**/*.xml";
+@source "../../../../../../../code/Hyva/Admin/**/*.phtml";
+@source "../../../../../../../code/Hyva/Admin/**/*.xml";
 
 @import "../../../../../../../../vendor/mollie/magento2-hyva-compatibility/src/Mollie_HyvaCompatibility/view/frontend/tailwind/tailwind-source.css";
 

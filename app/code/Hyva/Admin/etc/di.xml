@@ -8,6 +8,9 @@
  */
 -->
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <preference for="Magento\Config\Block\System\Config\Form\Field" type="Hyva\Admin\Block\System\Config\Form\Field"/>
+    <preference for="Magento\Config\Block\System\Config\Form\Fieldset" type="Hyva\Admin\Block\System\Config\Form\Fieldset"/>
+
     <type name="Magento\Theme\Model\View\Design">
         <arguments>
              <argument name="themes" xsi:type="array">
