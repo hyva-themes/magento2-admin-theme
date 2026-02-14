@@ -20,5 +20,6 @@
 
         <move element="page.wrapper" destination="main-content" />
         <move element="menu" destination="sidebar" />
+        <move element="footer" destination="main-content" after="-" />
     </body>
 </page>

@@ -1,0 +1,79 @@
+<?php
+/**
+ * Hyva Themes - https://hyva.io
+ * Copyright (c) Hyva Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+declare(strict_types=1);
+
+use Hyva\Admin\ViewModel\SystemConfig\FormData;
+use Magento\Framework\Data\Form\Element\AbstractElement;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var FormData|null $viewModel */
+$viewModel = $block->getData('view_model');
+$field = $block->getData('field');
+
+if (!$viewModel instanceof FormData || !$field instanceof AbstractElement) {
+    return;
+}
+
+$fieldId = (string) $field->getHtmlId();
+$rowId = 'row_' . $fieldId;
+$scopeLabel = (string) $field->getScopeLabel();
+$label = (string) $field->getLabel();
+$comment = (string) $field->getComment();
+$hint = (string) $field->getHint();
+$showInherit = $viewModel->shouldShowInherit($field);
+$inheritName = $viewModel->getInheritNamePrefix($field);
+$isInheritChecked = (bool) $field->getInherit();
+$isInheritDisabled = (bool) $field->getIsDisableInheritance();
+?>
+<div id="<?= $escaper->escapeHtmlAttr($rowId) ?>" class="config-row px-5 py-4">
+    <div class="grid gap-3 lg:grid-cols-[18rem_minmax(0,1fr)_auto_auto] lg:items-start">
+        <div class="config-cell config-cell-label">
+            <label for="<?= $escaper->escapeHtmlAttr($fieldId) ?>" class="text-sm font-medium text-[var(--app-color-fg)]">
+                <?php if ($scopeLabel !== ''): ?>
+                    <span data-config-scope="<?= $escaper->escapeHtmlAttr($scopeLabel) ?>"><?= $escaper->escapeHtml($label) ?></span>
+                <?php else: ?>
+                    <?= $escaper->escapeHtml($label) ?>
+                <?php endif; ?>
+            </label>
+        </div>
+
+        <div class="config-cell config-cell-value">
+            <div class="config-control">
+                <?= /* @noEscape */ $field->getElementHtml() ?>
+            </div>
+            <?php if ($comment !== ''): ?>
+                <p class="mt-2 text-xs text-[var(--app-color-fg-muted)]"><?= /* @noEscape */ $comment ?></p>
+            <?php endif; ?>
+        </div>
+
+        <div class="config-cell config-cell-inherit pt-1 lg:pt-2">
+            <?php if ($showInherit): ?>
+                <label class="inline-flex items-center gap-2 text-xs text-[var(--app-color-fg-muted)]">
+                    <input
+                        type="checkbox"
+                        class="config-inherit h-4 w-4 rounded border-[var(--app-color-border)] text-[var(--app-color-sidebar-active)]"
+                        id="<?= $escaper->escapeHtmlAttr($fieldId . '_inherit') ?>"
+                        name="<?= $escaper->escapeHtmlAttr($inheritName . '[inherit]') ?>"
+                        value="1"
+                        <?= $isInheritChecked ? 'checked="checked"' : '' ?>
+                        <?= $isInheritDisabled ? 'disabled="disabled" readonly="readonly"' : '' ?>
+                    />
+                    <span><?= $escaper->escapeHtml($viewModel->getInheritLabel($field)) ?></span>
+                </label>
+            <?php endif; ?>
+        </div>
+
+        <div class="config-cell config-cell-hint">
+            <?php if ($hint !== ''): ?>
+                <div class="text-xs text-[var(--app-color-fg-muted)]"><?= /* @noEscape */ $hint ?></div>
+            <?php endif; ?>
+        </div>
+    </div>
+</div>

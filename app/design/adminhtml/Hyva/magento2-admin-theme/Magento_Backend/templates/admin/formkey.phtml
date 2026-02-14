@@ -1,0 +1,16 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes 2020-present. All rights reserved.
+ * This product is licensed per Magento install
+ * See https://hyva.io/license
+ */
+declare(strict_types=1);
+
+use Magento\Backend\Block\Admin\Formkey;
+use Magento\Framework\Escaper;
+
+/** @var Formkey $block */
+/** @var Escaper escaper */
+?>
+<input name="form_key" type="hidden" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>" />

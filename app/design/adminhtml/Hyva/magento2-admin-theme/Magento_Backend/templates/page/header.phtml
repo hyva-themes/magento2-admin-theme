@@ -1,0 +1,104 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes 2020-present. All rights reserved.
+ * This product is licensed per Magento install
+ * See https://hyva.io/license
+ */
+declare(strict_types=1);
+
+use Magento\Backend\Block\Page\Header;
+use Magento\Framework\Escaper;
+
+/**
+ * @var Header $block
+ * @var Escaper $escaper
+ */
+$part = $block->getShowPart();
+?>
+<?php if ($part === 'logo'): ?>
+    <?php
+    $editionAttribute = $block->hasEdition()
+        ? 'data-edition="' . $escaper->escapeHtmlAttr((string) $block->getEdition()) . '"'
+        : '';
+    $logoSrc = $block->hasLogoImageSrc()
+        ? (string) $block->getLogoImageSrc()
+        : 'images/magento-logo.svg';
+    ?>
+    <a
+        href="<?= $escaper->escapeUrl($block->getHomeLink()) ?>"
+        <?= /* @noEscape */ $editionAttribute ?>
+        class="inline-flex items-center gap-2 rounded-md px-2 py-1 text-[var(--app-color-fg)] transition hover:bg-[var(--app-color-surface-muted)]"
+    >
+        <img
+            src="<?= $escaper->escapeUrl($block->getViewFileUrl($logoSrc)) ?>"
+            alt="<?= $escaper->escapeHtmlAttr(__('Magento Admin Panel')) ?>"
+            title="<?= $escaper->escapeHtmlAttr(__('Magento Admin Panel')) ?>"
+            class="h-8 w-8"
+        />
+    </a>
+<?php elseif ($part === 'user'): ?>
+    <?php $user = $block->getUser(); ?>
+    <?php if ($user): ?>
+        <div class="relative" x-data="{ open: false }">
+            <button
+                type="button"
+                class="inline-flex items-center gap-2 rounded-lg border border-[var(--app-color-border)] bg-[var(--app-color-surface)] px-3 py-2 text-sm text-[var(--app-color-fg)] shadow-sm transition hover:bg-[var(--app-color-surface-muted)]"
+                @click="open = !open"
+                @click.outside="open = false"
+                :aria-expanded="open.toString()"
+                title="<?= $escaper->escapeHtmlAttr(__('My Account')) ?>"
+            >
+                <span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[var(--app-color-sidebar-active)] text-xs font-semibold text-white">
+                    <?= $escaper->escapeHtml(strtoupper(substr((string) $user->getUserName(), 0, 1))) ?>
+                </span>
+                <span><?= $escaper->escapeHtml((string) $user->getUserName()) ?></span>
+                <svg viewBox="0 0 20 20" fill="currentColor" class="h-4 w-4 text-[var(--app-color-fg-muted)] transition" :class="{ 'rotate-180': open }">
+                    <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.112l3.71-3.88a.75.75 0 0 1 1.08 1.04l-4.25 4.44a.75.75 0 0 1-1.08 0L5.21 8.27a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd"></path>
+                </svg>
+            </button>
+
+            <ul
+                x-show="open"
+                x-cloak
+                x-transition.origin.top.right
+                class="absolute right-0 z-50 mt-2 w-64 overflow-hidden rounded-xl border border-[var(--app-color-border)] bg-[var(--app-color-surface)] shadow-lg"
+            >
+                <?php if ($block->getAuthorization()->isAllowed('Magento_Backend::myaccount')): ?>
+                    <li>
+                        <a
+                            href="<?= $escaper->escapeUrl($block->getUrl('adminhtml/system_account/index')) ?>"
+                            <?= /* @noEscape */ $block->getUiId('user', 'account', 'settings') ?>
+                            class="block px-4 py-3 text-sm text-[var(--app-color-fg)] transition hover:bg-[var(--app-color-surface-muted)]"
+                            title="<?= $escaper->escapeHtmlAttr(__('Account Setting')) ?>"
+                        >
+                            <?= $escaper->escapeHtml(__('Account Setting')) ?>
+                        </a>
+                    </li>
+                <?php endif; ?>
+                <li>
+                    <a
+                        href="<?= $escaper->escapeUrl($block->getBaseUrl()) ?>"
+                        target="_blank"
+                        class="block px-4 py-3 text-sm text-[var(--app-color-fg)] transition hover:bg-[var(--app-color-surface-muted)]"
+                        title="<?= $escaper->escapeHtmlAttr(__('Customer View')) ?>"
+                    >
+                        <?= $escaper->escapeHtml(__('Customer View')) ?>
+                    </a>
+                </li>
+                <li class="border-t border-[var(--app-color-border)]">
+                    <a
+                        href="<?= $escaper->escapeUrl($block->getLogoutLink()) ?>"
+                        class="block px-4 py-3 text-sm font-medium text-rose-600 transition hover:bg-rose-50 dark:hover:bg-rose-950/30"
+                        title="<?= $escaper->escapeHtmlAttr(__('Sign Out')) ?>"
+                    >
+                        <?= $escaper->escapeHtml(__('Sign Out')) ?>
+                    </a>
+                </li>
+            </ul>
+        </div>
+    <?php endif; ?>
+
+<?php elseif ($part === 'other'): ?>
+    <?= $block->getChildHtml() ?>
+<?php endif; ?>
