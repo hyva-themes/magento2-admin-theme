@@ -1,0 +1,84 @@
+<?php
+/**
+ * Hyva Themes - https://hyva.io
+ * Copyright (c) Hyva Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+declare(strict_types=1);
+
+use Magento\Backend\Block\Menu;
+use Magento\Framework\Escaper;
+use Magento\Backend\Block\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+
+/** @var Menu|null $menuBlock */
+$menuBlock = $block->getData('menu_block');
+$items = $block->getData('items');
+$level = (int) $block->getData('level');
+$activeId = (string) $block->getData('active_id');
+$activeTrail = $block->getData('active_trail');
+
+if (!$menuBlock || !is_iterable($items)) {
+    return;
+}
+?>
+<ul<?= $level === 0 ? ' id="nav"' : '' ?> role="<?= $escaper->escapeHtmlAttr($level === 0 ? 'menubar' : 'menu') ?>">
+    <?php foreach ($items as $item): ?>
+        <?php if ($item->isDisabled() || !$item->isAllowed()): continue; endif; ?>
+        <?php
+        $menuId = (string) $item->getId();
+        $nameOffset = strrpos($menuId, '::');
+        $itemName = $nameOffset === false ? $menuId : substr($menuId, $nameOffset + 2);
+        $itemClass = str_replace('_', '-', strtolower($itemName));
+        $hasChildren = $item->hasChildren();
+        $isActive = $activeId !== '' && $menuId === $activeId;
+        $isInTrail = $activeId !== '' && is_array($activeTrail) && in_array($menuId, $activeTrail, true);
+        $isLast = method_exists($items, 'isLast') ? (bool) $items->isLast($item) : false;
+        $liClasses = [
+            'item-' . $itemClass,
+            $isActive ? '_active' : '',
+            $isInTrail ? '_current' : '',
+            $hasChildren ? 'parent' : '',
+            $isLast ? 'last' : '',
+            'level-' . $level,
+        ];
+        $liId = $level === 0 ? $menuBlock->getJsId($menuId) : '';
+        ?>
+        <li
+            <?= /* @noEscape */ $menuBlock->getUiId($menuId) ?>
+            class="<?= $escaper->escapeHtmlAttr(trim(implode(' ', array_filter($liClasses)))) ?>"
+            <?php if ($liId !== ''): ?>id="<?= $escaper->escapeHtmlAttr($liId) ?>" aria-haspopup="true"<?php endif; ?>
+            role="menu-item"
+        >
+            <a
+                href="<?= $escaper->escapeUrl((string) $item->getUrl()) ?>"
+                <?php if ($item->hasClickCallback()): ?>onclick="<?= $escaper->escapeHtmlAttr($item->getClickCallback()) ?>"<?php endif; ?>
+                <?php if ($item->getTarget()): ?>target="<?= $escaper->escapeHtmlAttr((string) $item->getTarget()) ?>"<?php endif; ?>
+                class="<?= $isActive ? '_active' : '' ?>"
+            >
+                <span><?= $escaper->escapeHtml(__($item->getTitle())) ?></span>
+            </a>
+
+            <?php if ($hasChildren): ?>
+                <div class="submenu"<?= $level === 0 && $liId !== '' ? ' aria-labelledby="' . $escaper->escapeHtmlAttr($liId) . '"' : '' ?>>
+                    <?php if ($level === 0): ?>
+                        <strong class="submenu-title"><?= $escaper->escapeHtml(__($item->getTitle())) ?></strong>
+                        <a href="#" class="action-close _close" data-role="close-submenu"></a>
+                    <?php endif; ?>
+
+                    <?= /* @noEscape */ $block->getLayout()
+                        ->createBlock(Template::class)
+                        ->setTemplate('Magento_Backend::menu/level.phtml')
+                        ->setData('items', $item->getChildren())
+                        ->setData('level', $level + 1)
+                        ->setData('menu_block', $menuBlock)
+                        ->setData('active_id', $activeId)
+                        ->setData('active_trail', $activeTrail)
+                        ->toHtml() ?>
+                </div>
+            <?php endif; ?>
+        </li>
+    <?php endforeach; ?>
+</ul>
