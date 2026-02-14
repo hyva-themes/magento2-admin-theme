@@ -14,6 +14,12 @@
         --app-color-sidebar-hover: #2b2544;
         --app-color-sidebar-active: #7e62be;
         --app-color-header-bg: #ffffffd9;
+
+        --form-bg: var(--app-color-surface);
+        --form-color: var(--app-color-fg);
+        --form-stroke: var(--app-color-border);
+        --form-active-color: var(--app-color-sidebar-active);
+        --select-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2319152b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     }
 
     @media (prefers-color-scheme: dark) {
@@ -29,6 +35,8 @@
             --app-color-sidebar-hover: #1b2033;
             --app-color-sidebar-active: #977fcd;
             --app-color-header-bg: #171a2be8;
+
+            --select-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23eceffd' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
         }
     }
 
@@ -62,6 +70,38 @@
         --app-color-sidebar-hover: #1b2033;
         --app-color-sidebar-active: #977fcd;
         --app-color-header-bg: #171a2be8;
+        --select-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23eceffd' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    }
+
+    :is(
+        input:where(:not([type])),
+        [type="text"],
+        [type="email"],
+        [type="url"],
+        [type="password"],
+        [type="number"],
+        [type="date"],
+        [type="datetime-local"],
+        [type="month"],
+        [type="search"],
+        [type="tel"],
+        [type="time"],
+        [type="week"],
+        textarea,
+        select
+    ) {
+        background-color: var(--app-color-surface) !important;
+        color: var(--app-color-fg) !important;
+        border-color: var(--app-color-border) !important;
+    }
+
+    select option {
+        background-color: var(--app-color-surface);
+        color: var(--app-color-fg);
+    }
+
+    :is(input, textarea, select)::placeholder {
+        color: var(--app-color-fg-muted);
     }
 
     .app {

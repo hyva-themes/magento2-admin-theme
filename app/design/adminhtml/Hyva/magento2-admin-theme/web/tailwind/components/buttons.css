@@ -1,0 +1,32 @@
+@layer components {
+    .btn {
+        @apply inline-flex items-center justify-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+        border-color: var(--app-color-border);
+        background: var(--app-color-surface);
+        color: var(--app-color-fg);
+    }
+
+    .btn:hover {
+        background: var(--app-color-surface-muted);
+    }
+
+    .btn-primary {
+        border-color: transparent;
+        background: var(--app-color-sidebar-active);
+        color: #fff;
+    }
+
+    .btn-primary:hover {
+        filter: brightness(1.08);
+    }
+
+    .btn-secondary {
+        border-color: var(--app-color-border);
+        background: transparent;
+        color: var(--app-color-fg);
+    }
+
+    .btn-secondary:hover {
+        background: var(--app-color-surface-muted);
+    }
+}

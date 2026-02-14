@@ -19,6 +19,7 @@ $fieldsets = $viewModel instanceof FormData ? $viewModel->getFieldsets($block) :
 <form
     action="<?= $escaper->escapeUrl($block->getSaveUrl()) ?>"
     method="post"
+    name="config-edit-form"
     id="config-edit-form"
     enctype="multipart/form-data"
     class="col-span-3 space-y-4 text-[var(--app-color-fg)]"

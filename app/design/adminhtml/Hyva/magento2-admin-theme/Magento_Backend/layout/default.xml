@@ -18,6 +18,8 @@
             <container name="main-content" htmlTag="main" htmlClass="content" />
         </container>
 
+        <referenceContainer name="page.main.actions" htmlClass="page-main-actions flex items-center gap-8 justify-end mb-4" />
+
         <move element="page.wrapper" destination="main-content" />
         <move element="menu" destination="sidebar" />
         <move element="footer" destination="main-content" after="-" />
