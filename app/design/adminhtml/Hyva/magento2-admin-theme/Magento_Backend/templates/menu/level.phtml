@@ -23,8 +23,12 @@ $activeTrail = $block->getData('active_trail');
 if (!$menuBlock || !is_iterable($items)) {
     return;
 }
+
+$levelListClasses = $level === 0
+    ? 'space-y-1'
+    : 'mt-1 space-y-1 border-l border-slate-700/60 pl-3';
 ?>
-<ul<?= $level === 0 ? ' id="nav"' : '' ?> role="<?= $escaper->escapeHtmlAttr($level === 0 ? 'menubar' : 'menu') ?>">
+<ul<?= $level === 0 ? ' id="nav"' : '' ?> role="<?= $escaper->escapeHtmlAttr($level === 0 ? 'menubar' : 'menu') ?>" class="<?= $escaper->escapeHtmlAttr($levelListClasses) ?>">
     <?php foreach ($items as $item): ?>
         <?php if ($item->isDisabled() || !$item->isAllowed()): continue; endif; ?>
         <?php
@@ -45,27 +49,57 @@ if (!$menuBlock || !is_iterable($items)) {
             'level-' . $level,
         ];
         $liId = $level === 0 ? $menuBlock->getJsId($menuId) : '';
+        $buttonBaseClass = $level === 0
+            ? 'flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium transition'
+            : 'flex w-full items-center justify-between gap-2 rounded-md px-3 py-2 text-left text-sm transition';
+        $buttonStateClass = $isActive || $isInTrail
+            ? 'bg-brand-700 text-white'
+            : 'text-slate-200 hover:bg-slate-800 hover:text-white';
+        $linkBaseClass = $buttonBaseClass . ' ' . $buttonStateClass;
+        $openDefault = $isInTrail ? 'true' : 'false';
         ?>
         <li
             <?= /* @noEscape */ $menuBlock->getUiId($menuId) ?>
             class="<?= $escaper->escapeHtmlAttr(trim(implode(' ', array_filter($liClasses)))) ?>"
             <?php if ($liId !== ''): ?>id="<?= $escaper->escapeHtmlAttr($liId) ?>" aria-haspopup="true"<?php endif; ?>
             role="menu-item"
+            <?php if ($hasChildren): ?>x-data="{ open: <?= $openDefault ?> }"<?php endif; ?>
         >
-            <a
-                href="<?= $escaper->escapeUrl((string) $item->getUrl()) ?>"
-                <?php if ($item->hasClickCallback()): ?>onclick="<?= $escaper->escapeHtmlAttr($item->getClickCallback()) ?>"<?php endif; ?>
-                <?php if ($item->getTarget()): ?>target="<?= $escaper->escapeHtmlAttr((string) $item->getTarget()) ?>"<?php endif; ?>
-                class="<?= $isActive ? '_active' : '' ?>"
-            >
-                <span><?= $escaper->escapeHtml(__($item->getTitle())) ?></span>
-            </a>
+            <?php if ($hasChildren): ?>
+                <button
+                    type="button"
+                    class="<?= $escaper->escapeHtmlAttr($buttonBaseClass . ' ' . $buttonStateClass) ?>"
+                    @click="open = !open"
+                    :aria-expanded="open.toString()"
+                >
+                    <span><?= $escaper->escapeHtml(__($item->getTitle())) ?></span>
+                    <span class="inline-flex h-5 w-5 items-center justify-center text-slate-300 transition" :class="{ 'rotate-180': open }" aria-hidden="true">
+                        <svg viewBox="0 0 20 20" fill="currentColor" class="h-4 w-4">
+                            <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.112l3.71-3.88a.75.75 0 0 1 1.08 1.04l-4.25 4.44a.75.75 0 0 1-1.08 0L5.21 8.27a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd"></path>
+                        </svg>
+                    </span>
+                </button>
+            <?php else: ?>
+                <a
+                    href="<?= $escaper->escapeUrl((string) $item->getUrl()) ?>"
+                    <?php if ($item->hasClickCallback()): ?>onclick="<?= $escaper->escapeHtmlAttr($item->getClickCallback()) ?>"<?php endif; ?>
+                    <?php if ($item->getTarget()): ?>target="<?= $escaper->escapeHtmlAttr((string) $item->getTarget()) ?>"<?php endif; ?>
+                    class="<?= $escaper->escapeHtmlAttr($linkBaseClass) ?>"
+                >
+                    <span><?= $escaper->escapeHtml(__($item->getTitle())) ?></span>
+                </a>
+            <?php endif; ?>
 
             <?php if ($hasChildren): ?>
-                <div class="submenu"<?= $level === 0 && $liId !== '' ? ' aria-labelledby="' . $escaper->escapeHtmlAttr($liId) . '"' : '' ?>>
+                <div
+                    class="submenu"
+                    <?= $level === 0 && $liId !== '' ? ' aria-labelledby="' . $escaper->escapeHtmlAttr($liId) . '"' : '' ?>
+                    x-show="open"
+                    x-collapse
+                    x-cloak
+                >
                     <?php if ($level === 0): ?>
-                        <strong class="submenu-title"><?= $escaper->escapeHtml(__($item->getTitle())) ?></strong>
-                        <a href="#" class="action-close _close" data-role="close-submenu"></a>
+                        <strong class="sr-only submenu-title"><?= $escaper->escapeHtml(__($item->getTitle())) ?></strong>
                     <?php endif; ?>
 
                     <?= /* @noEscape */ $block->getLayout()
