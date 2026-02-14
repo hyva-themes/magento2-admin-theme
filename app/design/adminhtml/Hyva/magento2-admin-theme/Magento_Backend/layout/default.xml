@@ -23,6 +23,8 @@
         <referenceContainer name="page.main.actions" htmlClass="page-main-actions" />
         <referenceContainer name="footer" htmlClass="footer mt-auto" htmlTag="footer" />
 
+        <referenceBlock name="logo" template="Magento_Backend::page/header/logo.phtml" />
+
         <move element="menu" destination="sidebar" />
         <move element="logo" destination="header" />
         <move element="global.search" destination="header" />

@@ -1,0 +1,24 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes 2020-present. All rights reserved.
+ * This product is licensed per Magento install
+ * See https://hyva.io/license
+ */
+declare(strict_types=1);
+
+use Magento\Backend\Block\Page\Header;
+use Magento\Framework\Escaper;
+
+/** @var Header $block */
+/** @var Escaper $escaper */
+?>
+<?php $edition = $block->hasEdition() ? 'data-edition="' . $escaper->escapeHtml($block->getEdition()) . '"' : ''; ?>
+<a href="<?= $escaper->escapeUrl($block->getHomeLink()) ?>" <?= /* @noEscape */ $edition ?> class="logo">
+    <img class="logo-img" src="<?= /* @noEscape */ $block->getViewFileUrl('images/logo-light.svg') ?>"
+    alt="<?= $escaper->escapeHtmlAttr(__('Magento Admin Panel')) ?>"
+    title="<?= $escaper->escapeHtmlAttr(__('Magento Admin Panel')) ?>"
+    width="32"
+    height="34"
+    />
+</a>
