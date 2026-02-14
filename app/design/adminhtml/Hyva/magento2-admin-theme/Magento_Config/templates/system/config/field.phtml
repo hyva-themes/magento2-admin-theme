@@ -32,7 +32,7 @@ $inheritName = $viewModel->getInheritNamePrefix($field);
 $isInheritChecked = (bool) $field->getInherit();
 $isInheritDisabled = (bool) $field->getIsDisableInheritance();
 ?>
-<div id="<?= $escaper->escapeHtmlAttr($rowId) ?>" class="config-row px-5 py-4">
+<div id="<?= $escaper->escapeHtmlAttr($rowId) ?>" class="config-row px-5 py-4" x-cloak>
     <div class="grid gap-3 lg:grid-cols-[18rem_minmax(0,1fr)_auto_auto] lg:items-start">
         <div class="config-cell config-cell-label">
             <label for="<?= $escaper->escapeHtmlAttr($fieldId) ?>" class="text-sm font-medium text-[var(--app-color-fg)]">

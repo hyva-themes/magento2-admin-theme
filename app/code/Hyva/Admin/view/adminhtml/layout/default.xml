@@ -11,9 +11,8 @@
     <body>
         <referenceContainer name="before.body.end">
             <block name="hyva.admin.theme.switcher"
-                   class="Hyva\Admin\Block\Adminhtml\Page\ThemeSwitcher"
-                   template="Hyva_Admin::page/theme-switcher.phtml"/>
+                class="Hyva\Admin\Block\Adminhtml\Page\ThemeSwitcher"
+                template="Hyva_Admin::page/theme-switcher/old.phtml"/>
         </referenceContainer>
     </body>
 </page>
-

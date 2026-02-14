@@ -16,7 +16,7 @@
         </referenceBlock>
 
         <referenceContainer name="page.wrapper">
-            <container name="system.config" htmlTag="div" htmlClass="grid grid-cols-4 gap-4" />
+            <container name="system.config" htmlTag="div" htmlClass="flex flex-col md:grid grid-cols-4 gap-4" />
         </referenceContainer>
 
         <move element="adminhtml.system.config.tabs" destination="system.config" />

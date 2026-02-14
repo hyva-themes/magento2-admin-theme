@@ -1,0 +1,47 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes 2020-present. All rights reserved.
+ * This product is licensed per Magento install
+ * See https://hyva.io/license
+ */
+declare(strict_types=1);
+
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+?>
+<button
+    type="button"
+    class="sidebar-toggle inline-flex h-10 w-10 items-center justify-center rounded-md border border-[var(--app-color-border)] bg-[var(--app-color-surface)] text-[var(--app-color-fg)] transition hover:bg-[var(--app-color-surface-muted)] lg:hidden"
+    aria-label="<?= $escaper->escapeHtmlAttr(__('Toggle navigation')) ?>"
+    onclick="window.hyvaAdminToggleSidebar()"
+>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-5 w-5">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"></path>
+    </svg>
+</button>
+<script>
+    window.hyvaAdminToggleSidebar = window.hyvaAdminToggleSidebar || function () {
+        document.documentElement.classList.toggle('admin-sidebar-open');
+    };
+    window.hyvaAdminCloseSidebar = window.hyvaAdminCloseSidebar || function () {
+        document.documentElement.classList.remove('admin-sidebar-open');
+    };
+
+    document.addEventListener('click', function (event) {
+        const backdrop = event.target.closest('.sidebar-backdrop');
+        const sidebarLink = event.target.closest('.sidebar a');
+        if (backdrop || sidebarLink) {
+            window.hyvaAdminCloseSidebar();
+        }
+    });
+
+    window.addEventListener('resize', function () {
+        if (window.innerWidth >= 1024) {
+            window.hyvaAdminCloseSidebar();
+        }
+    });
+</script>

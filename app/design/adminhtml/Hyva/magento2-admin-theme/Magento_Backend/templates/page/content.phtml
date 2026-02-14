@@ -1,0 +1,15 @@
+<?php
+/**
+ * Hyva Themes - https://hyva.io
+ * Copyright (c) Hyva Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+declare(strict_types=1);
+
+use Magento\Backend\Block\Template;
+
+/** @var Template $block */
+?>
+<main class="content col-start-1 row-start-2 min-w-0 overflow-auto p-3 md:p-4 lg:col-start-2 lg:row-start-2 flex flex-col">
+    <?= $block->getChildHtml() ?>
+</main>

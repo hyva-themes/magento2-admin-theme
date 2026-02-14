@@ -34,6 +34,6 @@ $menuLevelHtml = $block->getLayout()
     ->setData('active_trail', $activeTrail)
     ->toHtml();
 ?>
-<nav class="h-full overflow-auto bg-slate-950 p-3 text-slate-200" aria-label="<?= $escaper->escapeHtmlAttr(__('Admin Navigation')) ?>">
+<nav class="admin-sidebar h-full overflow-auto p-3" aria-label="<?= $escaper->escapeHtmlAttr(__('Admin Navigation')) ?>">
     <?= /* @noEscape */ $menuLevelHtml ?>
 </nav>

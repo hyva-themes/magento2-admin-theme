@@ -50,7 +50,7 @@ $tabs = $block->getTabs();
                     </span>
                 </button>
 
-                <ul x-show="open" x-collapse class="divide-y divide-[var(--app-color-border)]">
+                <ul x-show="open" x-collapse class="divide-y divide-[var(--app-color-border)]" x-cloak>
                     <?php foreach ($tab->getChildren() as $section): ?>
                         <?php
                         $sectionClass = trim((string) $section->getClass());

@@ -9,8 +9,15 @@
 -->
 <page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
     <body>
-        <referenceContainer name="header">
-            <block name="hyva.admin.theme.mode.toggle" template="Magento_Backend::page/theme-mode-toggle.phtml"/>
+        <referenceBlock name="header">
+            <block name="hyva.admin.menu.toggle" template="Hyva_Admin::menu/toggle.phtml" before="-"/>
+        </referenceBlock>
+        <referenceContainer name="header.right">
+            <block name="hyva.admin.theme.mode.toggle" template="Hyva_Admin::page/theme-mode-toggle.phtml"/>
         </referenceContainer>
+
+        <referenceBlock name="hyva.admin.theme.switcher" template="Hyva_Admin::page/theme-switcher.phtml" />
+
+        <move element="hyva.admin.theme.switcher" destination="header.right" before="-" />
     </body>
 </page>

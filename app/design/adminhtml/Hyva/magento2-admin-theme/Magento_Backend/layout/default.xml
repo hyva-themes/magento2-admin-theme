@@ -13,15 +13,23 @@
     </head>
     <body>
         <container name="app" htmlClass="app" htmlTag="div">
-            <container name="sidebar" htmlTag="aside" htmlClass="sidebar" />
-            <container name="header" htmlTag="header" htmlClass="header" />
-            <container name="main-content" htmlTag="main" htmlClass="content" />
+            <block name="sidebar" template="Magento_Backend::page/sidebar.phtml"/>
+            <block name="header" template="Magento_Backend::page/header.phtml">
+                <container name="header.right" />
+            </block>
+            <block name="main-content" template="Magento_Backend::page/content.phtml"/>
         </container>
 
-        <referenceContainer name="page.main.actions" htmlClass="page-main-actions flex items-center gap-8 justify-end mb-4" />
+        <referenceContainer name="page.main.actions" htmlClass="page-main-actions" />
+        <referenceContainer name="footer" htmlClass="footer mt-auto" htmlTag="footer" />
 
-        <move element="page.wrapper" destination="main-content" />
         <move element="menu" destination="sidebar" />
+        <move element="logo" destination="header" />
+        <move element="global.search" destination="header" />
+        <move element="user" destination="header.right" />
+        <move element="page.wrapper" destination="main-content" />
         <move element="footer" destination="main-content" after="-" />
+
+        <referenceBlock name="user" template="Magento_Backend::page/header/user.phtml" />
     </body>
 </page>
