@@ -32,7 +32,39 @@
         "on": {
           "primary": "#fff",
           "secondary": "#fff"
+        },
+        "brand": {
+          "50": "#f5f3fb",
+          "100": "#ebe7f7",
+          "200": "#d8cfee",
+          "300": "#b9aadf",
+          "400": "#977fcd",
+          "500": "#7e62be",
+          "600": "#694ea6",
+          "700": "#564088",
+          "800": "#49386f",
+          "900": "#3d305b"
+        },
+        "app": {
+          "bg-light": "#f5f3fb",
+          "surface-light": "#ffffff",
+          "sidebar-light": "#1d1930",
+          "fg-light": "#19152b",
+          "bg-dark": "#0f1220",
+          "surface-dark": "#171a2b",
+          "sidebar-dark": "#0b0e1a",
+          "fg-dark": "#eceffd"
         }
+      },
+      "typography": {
+        "h1": "2rem",
+        "h2": "1.75rem",
+        "h3": "1.5rem",
+        "h4": "1.25rem",
+        "h5": "1.125rem",
+        "h6": "1rem",
+        "body": "0.875rem",
+        "caption": "0.75rem"
       },
       "form": {
         "radius": "var(--radius-lg)",
