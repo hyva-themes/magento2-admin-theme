@@ -1,0 +1,147 @@
+<?php
+/**
+ * Hyva Themes - https://hyva.io
+ * Copyright (c) Hyva Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+declare(strict_types=1);
+
+use Magento\AdminNotification\Block\ToolbarEntry;
+use Magento\Framework\Escaper;
+
+/** @var ToolbarEntry $block */
+/** @var Escaper $escaper */
+
+$notificationCounterMax = (int) $block->getNotificationCounterMax();
+$allNotificationsUrl = (string) $block->getUrl('adminhtml/notification/index');
+$markAsReadUrl = (string) $block->getUrl('adminhtml/notification/ajaxMarkAsRead');
+
+$notifications = [];
+foreach ($block->getLatestUnreadNotifications() as $notification) {
+    $notifications[] = [
+        'id' => (int) $notification->getId(),
+        'severity' => (int) $notification->getSeverity(),
+        'title' => (string) $notification->getTitle(),
+        'description' => (string) ($notification->getDescription() ?? ''),
+        'date' => (string) $block->formatNotificationDate((string) $notification->getDateAdded()),
+    ];
+}
+$configJson = json_encode(
+    [
+        'notifications' => $notifications,
+        'markAsReadUrl' => $markAsReadUrl,
+        'allNotificationsUrl' => $allNotificationsUrl,
+        'formKey' => (string) $block->getFormKey(),
+        'maxCounter' => $notificationCounterMax,
+    ],
+    JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP
+);
+?>
+<div
+    class="relative"
+    x-data='hyvaAdminNotifications(<?= /* @noEscape */ $configJson ?>)'
+>
+    <a
+        :href="allNotificationsUrl"
+        class="inline-flex items-center gap-2 rounded-lg border border-[var(--app-color-border)] bg-[var(--app-color-surface)] px-3 py-2 text-sm text-[var(--app-color-fg)] shadow-sm transition hover:bg-[var(--app-color-surface-muted)]"
+        title="<?= $escaper->escapeHtmlAttr(__('Notifications')) ?>"
+        @click.prevent="toggle()"
+        :aria-expanded="open.toString()"
+    >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-6">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.17V11a6 6 0 1 0-12 0v3.17a2 2 0 0 1-.6 1.43L4 17h5"></path>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 17a2 2 0 0 0 4 0"></path>
+        </svg>
+        <span x-show="count() > 0" x-text="counterLabel()" class="inline-flex min-w-5 items-center justify-center rounded-full bg-[var(--app-color-sidebar-active)] px-1.5 text-xs font-semibold text-white"></span>
+    </a>
+
+    <div
+        x-show="open"
+        x-cloak
+        x-transition.origin.top.right
+        @click.outside="open = false"
+        class="absolute right-0 z-50 mt-2 w-[22rem] overflow-hidden rounded-xl border border-[var(--app-color-border)] bg-[var(--app-color-surface)] shadow-lg"
+    >
+        <template x-if="count() === 0">
+            <div class="px-4 py-3 text-sm text-[var(--app-color-fg-muted)]">
+                <?= $escaper->escapeHtml(__('No unread notifications')) ?>
+            </div>
+        </template>
+
+        <ul x-show="count() > 0" class="max-h-[24rem] overflow-auto">
+            <template x-for="(item, index) in notifications" :key="item.id">
+                <li class="border-b border-[var(--app-color-border)] px-4 py-3 last:border-b-0">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="min-w-0 flex-1">
+                            <p class="truncate text-sm font-semibold text-[var(--app-color-fg)]" x-text="item.title"></p>
+                            <p class="mt-1 text-sm text-[var(--app-color-fg-muted)]" x-text="item.description"></p>
+                            <p class="mt-2 text-xs text-[var(--app-color-fg-muted)]" x-text="item.date"></p>
+                        </div>
+                        <button
+                            type="button"
+                            class="rounded-md p-1 text-[var(--app-color-fg-muted)] transition hover:bg-[var(--app-color-surface-muted)] hover:text-[var(--app-color-fg)]"
+                            @click.stop="dismiss(item.id, index)"
+                            title="<?= $escaper->escapeHtmlAttr(__('Mark as read')) ?>"
+                        >
+                            <svg viewBox="0 0 20 20" fill="currentColor" class="h-4 w-4">
+                                <path fill-rule="evenodd" d="M4.22 4.22a.75.75 0 0 1 1.06 0L10 8.94l4.72-4.72a.75.75 0 1 1 1.06 1.06L11.06 10l4.72 4.72a.75.75 0 1 1-1.06 1.06L10 11.06l-4.72 4.72a.75.75 0 0 1-1.06-1.06L8.94 10 4.22 5.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </li>
+            </template>
+        </ul>
+
+        <a
+            :href="allNotificationsUrl"
+            class="block border-t border-[var(--app-color-border)] px-4 py-3 text-sm font-medium text-[var(--app-color-sidebar-active)] transition hover:bg-[var(--app-color-surface-muted)]"
+        >
+            <?= $escaper->escapeHtml(__('See all notifications')) ?>
+        </a>
+    </div>
+</div>
+
+<script>
+    function hyvaAdminNotifications(config) {
+        return {
+            open: false,
+            notifications: Array.isArray(config.notifications) ? config.notifications : [],
+            markAsReadUrl: config.markAsReadUrl || '',
+            allNotificationsUrl: config.allNotificationsUrl || '',
+            formKey: config.formKey || '',
+            maxCounter: Number(config.maxCounter || 99),
+            toggle() {
+                this.open = !this.open;
+            },
+            count() {
+                return this.notifications.length;
+            },
+            counterLabel() {
+                const count = this.count();
+                return count > this.maxCounter ? (this.maxCounter + '+') : String(count);
+            },
+            dismiss(id, index) {
+                this.notifications.splice(index, 1);
+
+                if (!this.markAsReadUrl || !id) {
+                    return;
+                }
+
+                const body = new URLSearchParams();
+                body.append('id', String(id));
+                if (this.formKey) {
+                    body.append('form_key', this.formKey);
+                }
+
+                fetch(this.markAsReadUrl, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
+                    },
+                    body: body.toString()
+                });
+            }
+        }
+    }
+</script>
