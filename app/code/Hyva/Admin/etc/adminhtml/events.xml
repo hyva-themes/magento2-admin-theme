@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Hyva Themes - https://hyva.io
+ * Copyright (c) Hyva Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Event/etc/events.xsd">
+    <event name="layout_load_before">
+        <observer name="hyva_admin_add_layout_handles" instance="Hyva\Admin\Observer\AddLayoutHandles"/>
+    </event>
+    <event name="load_file_layout_updates_xml_after">
+        <observer name="hyva_admin_add_layout_handle_updates" instance="Hyva\Admin\Observer\AddLayoutHandleUpdates"/>
+    </event>
+</config>
+

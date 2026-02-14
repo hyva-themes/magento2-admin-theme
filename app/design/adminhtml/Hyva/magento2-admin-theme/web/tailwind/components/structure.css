@@ -1,0 +1,27 @@
+@layer components {
+    :root {
+      --admin-sidebar-width: 15rem;
+      --admin-header-height: 4rem;
+    }
+
+    .app {
+        @apply grid grid-cols-[var(--admin-sidebar-width)_1fr] grid-rows-[var(--admin-header-height)_1fr] fixed inset-0 overflow-hidden;
+
+        grid-template-areas:
+            "sidebar header"
+            "sidebar content";
+    }
+
+    .sidebar {
+        grid-area: sidebar;
+    }
+
+    .header {
+        grid-area: header;
+    }
+
+    .content {
+        @apply overflow-auto;
+        grid-area: content;
+    }
+  }

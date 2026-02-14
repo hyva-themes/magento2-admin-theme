@@ -1,0 +1,49 @@
+<?php
+/**
+ * Hyva Themes - https://hyva.io
+ * Copyright (c) Hyva Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+declare(strict_types=1);
+
+use Hyva\Admin\Block\Adminhtml\Page\ThemeSwitcher;
+use Magento\Framework\Escaper;
+
+/** @var ThemeSwitcher $block */
+/** @var Escaper $escaper */
+if (!$block->canShow()) {
+    return;
+}
+
+$options = $block->getThemeOptions();
+if (!$options) {
+    return;
+}
+$activeTheme = $block->getActiveTheme();
+?>
+<div class="fixed bottom-4 right-4 z-50 rounded-xl border border-slate-200 bg-white p-3 shadow-lg">
+    <form action="<?= $escaper->escapeUrl($block->getSaveUrl()) ?>" method="post">
+        <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+        <label for="hyva-admin-theme-switcher" class="mb-2 block text-xs font-semibold text-slate-600">
+            <?= $escaper->escapeHtml(__('Active Admin Theme')) ?>
+        </label>
+        <select
+            id="hyva-admin-theme-switcher"
+            name="groups[system_admin_design][fields][active_theme][value]"
+            class="min-w-[18rem] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none"
+            onchange="this.form.submit()"
+        >
+            <?php foreach ($options as $option) : ?>
+                <?php
+                $value = (string) ($option['value'] ?? '');
+                $label = (string) ($option['label'] ?? '');
+                ?>
+                <option value="<?= $escaper->escapeHtmlAttr($value) ?>"<?= $value === $activeTheme ? ' selected="selected"' : '' ?>>
+                    <?= $escaper->escapeHtml($label) ?>
+                </option>
+            <?php endforeach; ?>
+        </select>
+    </form>
+</div>
+

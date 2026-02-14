@@ -12,6 +12,13 @@
         <css src="css/admin.css" />
     </head>
     <body>
-        <move element="menu" destination="page.wrapper" before="-" />
+        <container name="app" htmlClass="app" htmlTag="div">
+            <container name="sidebar" htmlTag="aside" htmlClass="sidebar" />
+            <container name="header" htmlTag="header" htmlClass="header" />
+            <container name="content" htmlTag="main" htmlClass="content" />
+        </container>
+
+        <move element="page.wrapper" destination="content" />
+        <move element="menu" destination="sidebar" />
     </body>
 </page>
