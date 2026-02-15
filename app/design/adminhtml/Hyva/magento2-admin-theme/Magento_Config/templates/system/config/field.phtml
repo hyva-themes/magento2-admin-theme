@@ -46,7 +46,7 @@ $isInheritDisabled = (bool) $field->getIsDisableInheritance();
 
         <div class="config-cell config-cell-value">
             <div class="config-control">
-                <?= /* @noEscape */ $field->getElementHtml() ?>
+                <?= /* @noEscape */ $viewModel->getElementHtml($field) ?>
             </div>
             <?php if ($comment !== ''): ?>
                 <p class="mt-2 text-xs text-[var(--app-color-fg-muted)]"><?= /* @noEscape */ $comment ?></p>

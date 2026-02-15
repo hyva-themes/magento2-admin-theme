@@ -122,4 +122,36 @@ class FormData implements ArgumentInterface
                 'field' => $field,
             ])->toHtml();
     }
+
+    public function getElementHtml(AbstractElement $field): string
+    {
+        $value = $field->getValue();
+        if (is_array($value)) {
+            $field->setValue($this->normalizeArrayValues($value));
+        }
+
+        return (string) $field->getElementHtml();
+    }
+
+    private function normalizeArrayValues(array $values): array
+    {
+        $normalized = [];
+        foreach ($values as $key => $value) {
+            if (is_array($value)) {
+                $normalized[$key] = (string) json_encode($value);
+                continue;
+            }
+            if (is_bool($value)) {
+                $normalized[$key] = $value ? '1' : '0';
+                continue;
+            }
+            if ($value === null) {
+                $normalized[$key] = '';
+                continue;
+            }
+            $normalized[$key] = (string) $value;
+        }
+
+        return $normalized;
+    }
 }
