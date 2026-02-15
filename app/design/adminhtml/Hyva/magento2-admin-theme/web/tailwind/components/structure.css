@@ -177,11 +177,12 @@
 
     .content #page\:main-container.page-columns {
         @apply grid gap-4;
-        grid-template-columns: minmax(0, 1fr) 20rem;
+        grid-template-columns: 20rem minmax(0, 1fr);
     }
 
     .content #container.main-col {
         min-width: 0;
+        order: 1
     }
 
     .content #page\:left.side-col {

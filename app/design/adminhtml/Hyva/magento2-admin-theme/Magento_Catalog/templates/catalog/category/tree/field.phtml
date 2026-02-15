@@ -1,0 +1,131 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes 2020-present. All rights reserved.
+ * This product is licensed per Magento install
+ * See https://hyva.io/license
+ */
+declare(strict_types=1);
+
+use Hyva\Admin\ViewModel\Catalog\CategoryPage;
+use Magento\Framework\Escaper;
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var Escaper $escaper */
+
+$viewModel = $block->getData('view_model');
+$field = $block->getData('field');
+
+if (!$viewModel instanceof CategoryPage || !is_array($field)) {
+    return;
+}
+
+$code = (string) ($field['code'] ?? '');
+$type = (string) ($field['type'] ?? 'text');
+$label = (string) ($field['label'] ?? $code);
+$rows = (int) ($field['rows'] ?? 4);
+$size = (int) ($field['size'] ?? 5);
+$isRequired = (bool) ($field['required'] ?? false);
+$span = (string) ($field['span'] ?? '');
+$inputName = $viewModel->getFieldInputName($field);
+$options = $viewModel->getFieldOptions($field);
+$scalarValue = $viewModel->getFieldScalarValue($field);
+$multiValue = $viewModel->getFieldMultiValue($field);
+$visibilityExpression = $viewModel->getFieldVisibilityExpression($field);
+$modelExpression = "formState['" . addslashes($code) . "']";
+$htmlInputType = $viewModel->getHtmlInputType($field);
+
+$baseInputClass = 'w-full rounded-lg border border-[var(--app-color-border)] bg-[var(--app-color-surface)] px-3 py-2 text-sm text-[var(--app-color-fg)] focus:border-[var(--app-color-sidebar-active)] focus:outline-none focus:ring-1 focus:ring-[var(--app-color-sidebar-active)]';
+$wrapperClass = $span === 'full' ? 'block space-y-1 md:col-span-2' : 'block space-y-1';
+?>
+<label
+    class="<?= $escaper->escapeHtmlAttr($wrapperClass) ?>"
+    <?php if ($visibilityExpression !== ''): ?>
+        x-show="<?= $escaper->escapeHtmlAttr($visibilityExpression) ?>"
+        x-cloak
+    <?php endif; ?>
+>
+    <?php if ($type === 'boolean'): ?>
+        <span class="flex items-center justify-between gap-3 rounded-lg border border-[var(--app-color-border)] bg-[var(--app-color-surface-muted)] px-3 py-2">
+            <span class="text-sm font-medium text-[var(--app-color-fg)]"><?= $escaper->escapeHtml($label) ?></span>
+            <span class="inline-flex items-center">
+                <input type="hidden" name="<?= $escaper->escapeHtmlAttr($inputName) ?>" value="0">
+                <input
+                    type="checkbox"
+                    name="<?= $escaper->escapeHtmlAttr($inputName) ?>"
+                    value="1"
+                    role="switch"
+                    class="form-switch"
+                    :checked="<?= $escaper->escapeHtmlAttr($modelExpression) ?> === '1'"
+                    @change="<?= $escaper->escapeHtmlAttr($modelExpression) ?> = $event.target.checked ? '1' : '0'"
+                >
+            </span>
+        </span>
+    <?php else: ?>
+        <span class="text-sm font-medium text-[var(--app-color-fg)]"><?= $escaper->escapeHtml($label) ?></span>
+    <?php endif; ?>
+
+    <?php if ($type === 'textarea' || $type === 'wysiwyg'): ?>
+        <textarea
+            name="<?= $escaper->escapeHtmlAttr($inputName) ?>"
+            rows="<?= $rows > 0 ? $rows : ($type === 'wysiwyg' ? 10 : 4) ?>"
+            class="<?= $escaper->escapeHtmlAttr($baseInputClass) ?>"
+            x-model="<?= $escaper->escapeHtmlAttr($modelExpression) ?>"
+        ><?= $escaper->escapeHtml($scalarValue) ?></textarea>
+        <?php if ($type === 'wysiwyg'): ?>
+            <p class="mt-1 text-xs text-[var(--app-color-fg-muted)]">
+                <?= $escaper->escapeHtml(__('WYSIWYG field fallback: plain textarea mode.')) ?>
+            </p>
+        <?php endif; ?>
+    <?php elseif ($type === 'image'): ?>
+        <input
+            type="text"
+            name="<?= $escaper->escapeHtmlAttr($inputName) ?>"
+            value="<?= $escaper->escapeHtmlAttr($scalarValue) ?>"
+            class="<?= $escaper->escapeHtmlAttr($baseInputClass) ?>"
+            x-model="<?= $escaper->escapeHtmlAttr($modelExpression) ?>"
+        >
+        <p class="mt-1 text-xs text-[var(--app-color-fg-muted)]">
+            <?= $escaper->escapeHtml(__('Image field fallback: provide existing image path/value.')) ?>
+        </p>
+    <?php elseif ($type === 'select'): ?>
+        <select
+            name="<?= $escaper->escapeHtmlAttr($inputName) ?>"
+            class="<?= $escaper->escapeHtmlAttr($baseInputClass) ?>"
+            x-model="<?= $escaper->escapeHtmlAttr($modelExpression) ?>"
+        >
+            <?php foreach ($options as $option): ?>
+                <?php $optionValue = (string) ($option['value'] ?? ''); ?>
+                <option value="<?= $escaper->escapeHtmlAttr($optionValue) ?>" <?= $optionValue === $scalarValue ? 'selected' : '' ?>>
+                    <?= $escaper->escapeHtml((string) ($option['label'] ?? $optionValue)) ?>
+                </option>
+            <?php endforeach; ?>
+        </select>
+    <?php elseif ($type === 'multiselect'): ?>
+        <select
+            name="<?= $escaper->escapeHtmlAttr($inputName) ?>"
+            multiple
+            size="<?= $size > 0 ? $size : 5 ?>"
+            class="<?= $escaper->escapeHtmlAttr($baseInputClass) ?>"
+            x-model="<?= $escaper->escapeHtmlAttr($modelExpression) ?>"
+        >
+            <?php foreach ($options as $option): ?>
+                <?php $optionValue = (string) ($option['value'] ?? ''); ?>
+                <option value="<?= $escaper->escapeHtmlAttr($optionValue) ?>" <?= in_array($optionValue, $multiValue, true) ? 'selected' : '' ?>>
+                    <?= $escaper->escapeHtml((string) ($option['label'] ?? $optionValue)) ?>
+                </option>
+            <?php endforeach; ?>
+        </select>
+    <?php elseif ($type === 'boolean'): ?>
+        <?php /* rendered above */ ?>
+    <?php else: ?>
+        <input
+            type="<?= $escaper->escapeHtmlAttr($htmlInputType) ?>"
+            name="<?= $escaper->escapeHtmlAttr($inputName) ?>"
+            value="<?= $escaper->escapeHtmlAttr($scalarValue) ?>"
+            class="<?= $escaper->escapeHtmlAttr($baseInputClass) ?>"
+            x-model="<?= $escaper->escapeHtmlAttr($modelExpression) ?>"
+            <?= $isRequired ? 'required' : '' ?>
+        >
+    <?php endif; ?>
+</label>
