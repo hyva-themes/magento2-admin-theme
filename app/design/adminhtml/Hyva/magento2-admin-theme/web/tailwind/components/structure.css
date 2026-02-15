@@ -195,6 +195,18 @@
         @apply mb-4 flex flex-wrap items-center justify-start gap-3 md:gap-4 lg:flex-nowrap lg:justify-end lg:gap-8;
     }
 
+    .page-title-wrapper .page-title {
+        color: var(--app-color-fg);
+    }
+
+    .page-wrapper {
+        @apply p-3 md:p-4;
+        }
+
+    .footer {
+        @apply border-t border-[var(--app-color-border)];
+    }
+
     @media (max-width: 1279px) {
         :root {
             --admin-sidebar-width: 14rem;
