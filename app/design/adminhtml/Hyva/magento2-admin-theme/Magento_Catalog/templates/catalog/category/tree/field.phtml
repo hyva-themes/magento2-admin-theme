@@ -34,6 +34,8 @@ $multiValue = $viewModel->getFieldMultiValue($field);
 $visibilityExpression = $viewModel->getFieldVisibilityExpression($field);
 $modelExpression = "formState['" . addslashes($code) . "']";
 $htmlInputType = $viewModel->getHtmlInputType($field);
+$editorUrl = $type === 'wysiwyg' ? $viewModel->getEditorUrl($code) : '';
+$editorMessageHandler = "if (\$event.origin !== window.location.origin || !\$event.data || \$event.data.field !== '" . addslashes($code) . "') return; if (\$event.data.type === 'hyva-editor-save') { {$modelExpression} = String(\$event.data.value || ''); open = false; } if (\$event.data.type === 'hyva-editor-cancel') { open = false; }";
 
 $baseInputClass = 'w-full rounded-lg border border-[var(--app-color-border)] bg-[var(--app-color-surface)] px-3 py-2 text-sm text-[var(--app-color-fg)] focus:border-[var(--app-color-sidebar-active)] focus:outline-none focus:ring-1 focus:ring-[var(--app-color-sidebar-active)]';
 $wrapperClass = $span === 'full' ? 'block space-y-1 md:col-span-2' : 'block space-y-1';
@@ -65,18 +67,39 @@ $wrapperClass = $span === 'full' ? 'block space-y-1 md:col-span-2' : 'block spac
         <span class="text-sm font-medium text-[var(--app-color-fg)]"><?= $escaper->escapeHtml($label) ?></span>
     <?php endif; ?>
 
-    <?php if ($type === 'textarea' || $type === 'wysiwyg'): ?>
+    <?php if ($type === 'wysiwyg'): ?>
+        <div
+            class="space-y-2"
+            x-data="{ open: false, frameUrl: '', requestId: '' }"
+            x-on:message.window="<?= $escaper->escapeHtmlAttr($editorMessageHandler) ?>"
+        >
+            <div class="max-h-48 overflow-auto rounded-lg border border-[var(--app-color-border)] bg-[var(--app-color-surface-muted)] px-3 py-2 text-sm text-[var(--app-color-fg)] whitespace-pre-wrap" x-text="<?= $escaper->escapeHtmlAttr($modelExpression) ?> || ''"></div>
+
+            <div class="flex justify-end">
+                <button
+                    type="button"
+                    class="btn btn-secondary text-xs"
+                    @click="requestId = Date.now().toString(); sessionStorage.setItem('hyva-editor-' + requestId, String(<?= $escaper->escapeHtmlAttr($modelExpression) ?> || '')); frameUrl = '<?= $escaper->escapeJs($editorUrl) ?>' + ('<?= $escaper->escapeJs($editorUrl) ?>'.indexOf('?') === -1 ? '?' : '&') + 'request_id=' + encodeURIComponent(requestId); open = true;"
+                >
+                    <?= $escaper->escapeHtml(__('Edit Content')) ?>
+                </button>
+            </div>
+
+            <textarea name="<?= $escaper->escapeHtmlAttr($inputName) ?>" class="hidden" x-model="<?= $escaper->escapeHtmlAttr($modelExpression) ?>"></textarea>
+
+            <div x-show="open" x-cloak class="fixed inset-0 z-50 flex items-stretch justify-end bg-black/40 p-4" @click.self="open = false">
+                <div class="h-full w-full max-w-6xl overflow-hidden rounded-xl border border-[var(--app-color-border)] bg-[var(--app-color-surface)] shadow-xl">
+                    <iframe :src="frameUrl" class="h-full w-full border-0" title="<?= $escaper->escapeHtmlAttr(__('Content Editor')) ?>"></iframe>
+                </div>
+            </div>
+        </div>
+    <?php elseif ($type === 'textarea'): ?>
         <textarea
             name="<?= $escaper->escapeHtmlAttr($inputName) ?>"
-            rows="<?= $rows > 0 ? $rows : ($type === 'wysiwyg' ? 10 : 4) ?>"
+            rows="<?= $rows > 0 ? $rows : 4 ?>"
             class="<?= $escaper->escapeHtmlAttr($baseInputClass) ?>"
             x-model="<?= $escaper->escapeHtmlAttr($modelExpression) ?>"
         ><?= $escaper->escapeHtml($scalarValue) ?></textarea>
-        <?php if ($type === 'wysiwyg'): ?>
-            <p class="mt-1 text-xs text-[var(--app-color-fg-muted)]">
-                <?= $escaper->escapeHtml(__('WYSIWYG field fallback: plain textarea mode.')) ?>
-            </p>
-        <?php endif; ?>
     <?php elseif ($type === 'image'): ?>
         <input
             type="text"

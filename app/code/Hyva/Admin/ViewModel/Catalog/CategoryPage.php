@@ -143,6 +143,17 @@ class CategoryPage implements ArgumentInterface
         return $this->urlBuilder->getUrl('catalog/category/edit', $params);
     }
 
+    public function getEditorUrl(string $fieldCode): string
+    {
+        $params = ['field' => $fieldCode];
+        $storeId = $this->getStoreId();
+        if ($storeId > 0) {
+            $params['store'] = $storeId;
+        }
+
+        return $this->urlBuilder->getUrl('hyva_admin/editor/index', $params);
+    }
+
     public function getAddUrl(int $parentId, bool $isRoot = false): string
     {
         $params = ['parent' => $parentId];
