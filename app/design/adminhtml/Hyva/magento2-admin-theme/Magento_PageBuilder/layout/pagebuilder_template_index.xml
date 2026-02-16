@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceContainer name="content">
+            <block
+                class="Hyva\Admin\Block\Adminhtml\Grid\ListGrid"
+                name="pagebuilder_template_grid"
+                template="Magento_Backend::grid/list.phtml"
+            >
+                <arguments>
+                    <argument name="namespace" xsi:type="string">pagebuilder_template_grid</argument>
+                    <argument name="primary_field" xsi:type="string">template_id</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Replace default product grid (RequireJS/Knockout) with Alpine.js + Tailwind grid.
+ * Uses shared template Magento_Backend::grid/list.phtml and mui/index/render.
+ * Remove default uiComponent so it is only created once in ListGrid::getInitialGridData().
+ */
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="styles"/>
+    <body>
+        <referenceContainer name="content">
+            <block
+                class="Hyva\Admin\Block\Adminhtml\Grid\ListGrid"
+                name="product_listing"
+                template="Magento_Backend::grid/list.phtml"
+            >
+                <arguments>
+                    <argument name="namespace" xsi:type="string">product_listing</argument>
+                    <argument name="primary_field" xsi:type="string">entity_id</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

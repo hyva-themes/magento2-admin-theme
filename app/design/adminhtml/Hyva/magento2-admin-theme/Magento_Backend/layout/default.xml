@@ -25,6 +25,7 @@
 
         <referenceBlock name="logo" template="Magento_Backend::page/header/logo.phtml" />
 
+        <move element="notices.wrapper" destination="page.wrapper" before="-" />
         <move element="menu" destination="sidebar" />
         <move element="logo" destination="header" />
         <move element="global.search" destination="header" />
@@ -32,6 +33,8 @@
         <move element="page.wrapper" destination="main-content" />
         <move element="footer" destination="main-content" after="-" />
 
+        <referenceContainer name="notices.wrapper" />
+        
         <referenceBlock name="user" template="Magento_Backend::page/header/user.phtml" />
     </body>
 </page>

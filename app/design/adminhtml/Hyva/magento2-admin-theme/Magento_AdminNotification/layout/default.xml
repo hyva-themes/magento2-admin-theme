@@ -9,6 +9,10 @@
 -->
 <page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
     <body>
+        <referenceBlock name="notification_area" remove="true" />
+        <referenceContainer name="notifications">
+            <block class="Magento\Backend\Block\Template" name="hyva.notification.bar" template="Magento_AdminNotification::notification/bar.phtml" />
+        </referenceContainer>
         <move element="notification.messages" destination="header.right" />
     </body>
 </page>

@@ -175,11 +175,6 @@
         color: #fff;
     }
 
-    .content #page\:main-container.page-columns {
-        @apply grid gap-4;
-        grid-template-columns: minmax(0, 1fr) 20rem;
-    }
-
     .content #container.main-col {
         min-width: 0;
     }

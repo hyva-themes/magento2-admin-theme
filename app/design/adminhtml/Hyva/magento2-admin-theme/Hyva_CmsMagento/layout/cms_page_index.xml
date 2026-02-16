@@ -1,0 +1,46 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Replace default CMS Page grid (RequireJS/Knockout) with Alpine.js + Tailwind grid.
+ * Uses shared template Magento_Backend::grid/list.phtml and mui/index/render.
+ */
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="cms_page_listing">
+            <arguments>
+                <!-- Columns: item name = column key. Value = label (string) or array with label and optional props. -->
+                <argument name="columns" xsi:type="array">
+                    <item name="is_liveview_enabled" xsi:type="array">
+                        <item name="label" xsi:type="string" translate="true">Hyvä CMS</item>
+                        <item name="value_map" xsi:type="array">
+                            <item name="0" xsi:type="string" translate="true">No</item>
+                            <item name="1" xsi:type="string" translate="true">Yes</item>
+                        </item>
+                    </item>
+                </argument>
+                <!-- Filters: item name = filter key. Value = label (string) or array: label, type (text|date|select), options (for select). -->
+                <argument name="filters" xsi:type="array">
+                    <item name="is_liveview_enabled" xsi:type="array">
+                        <item name="label" xsi:type="string" translate="true">Hyvä CMS</item>
+                        <item name="type" xsi:type="string">select</item>
+                        <item name="options" xsi:type="array">
+                            <item name="all" xsi:type="array">
+                                <item name="value" xsi:type="string"></item>
+                                <item name="label" xsi:type="string" translate="true">All</item>
+                            </item>
+                            <item name="enabled" xsi:type="array">
+                                <item name="value" xsi:type="string">1</item>
+                                <item name="label" xsi:type="string" translate="true">Enabled</item>
+                            </item>
+                            <item name="disabled" xsi:type="array">
+                                <item name="value" xsi:type="string">0</item>
+                                <item name="label" xsi:type="string" translate="true">Disabled</item>
+                            </item>
+                        </item>
+                    </item>
+                </argument>
+            </arguments>
+        </referenceBlock>
+    </body>
+</page>
