@@ -15,71 +15,13 @@ use Magento\Framework\Escaper;
 $namespace = (string) ($block->getData('namespace') ?? '');
 $primaryField = (string) ($block->getData('primary_field') ?? '');
 
-// Columns: prefer from block (UI component) when non-empty, else from layout.
-$columnsFromBlock = method_exists($block, 'getColumns') ? $block->getColumns() : [];
-$columnsData = (!empty($columnsFromBlock)) ? $columnsFromBlock : ($block->getData('columns') ?? $block->getData('visible_columns') ?? []);
-if (!is_array($columnsData)) {
-    $columnsData = [];
-}
-$visibleColumnsConfig = [];
-foreach ($columnsData as $columnKey => $value) {
-    if (is_array($value) && isset($value['label'])) {
-        $col = ['key' => (string) $columnKey, 'label' => (string) $value['label']];
-        if (!empty($value['value_map']) && is_array($value['value_map'])) {
-            $col['valueMap'] = $value['value_map'];
-        }
-        if (!empty($value['display'])) {
-            $col['display'] = (string) $value['display'];
-        }
-        $visibleColumnsConfig[] = $col;
-    } elseif (!is_array($value)) {
-        $visibleColumnsConfig[] = ['key' => (string) $columnKey, 'label' => (string) $value];
-    }
-}
+// Columns: block returns template-ready format (list with key, label, valueMap, etc.).
+$visibleColumnsConfig = $block->getVisibleColumnsConfig();
 
-// Filters: prefer from block (UI component) when non-empty, else from layout.
-$filtersFromBlock = method_exists($block, 'getFilters') ? $block->getFilters() : [];
-$filtersData = (!empty($filtersFromBlock)) ? $filtersFromBlock : ($block->getData('filters') ?? []);
-if (!is_array($filtersData)) {
-    $filtersData = [];
-}
-$filterDefinitions = [];
-foreach ($filtersData as $filterKey => $value) {
-    // Block getFilters() returns list of defs: [['key' => ..., 'label' => ..., 'type' => ..., 'options' => ...], ...]
-    if (is_array($value) && isset($value['key'])) {
-        $def = ['key' => (string) $value['key'], 'label' => (string) ($value['label'] ?? ''), 'type' => (string) ($value['type'] ?? 'text')];
-        if (!empty($value['options']) && is_array($value['options'])) {
-            $def['options'] = [];
-            foreach ($value['options'] as $opt) {
-                if (is_array($opt) && isset($opt['value']) && array_key_exists('label', $opt)) {
-                    $def['options'][] = ['value' => (string) $opt['value'], 'label' => (string) $opt['label']];
-                }
-            }
-        }
-        $filterDefinitions[] = $def;
-        continue;
-    }
-    if (is_array($value)) {
-        $label = isset($value['label']) ? (string) $value['label'] : '';
-        $type = isset($value['type']) ? (string) $value['type'] : 'text';
-        $def = ['key' => (string) $filterKey, 'label' => $label, 'type' => $type];
-        if (!empty($value['options']) && is_array($value['options'])) {
-            $def['options'] = [];
-            foreach ($value['options'] as $opt) {
-                if (is_array($opt) && isset($opt['value']) && array_key_exists('label', $opt)) {
-                    $def['options'][] = ['value' => (string) $opt['value'], 'label' => (string) $opt['label']];
-                }
-            }
-        }
-        $filterDefinitions[] = $def;
-    } else {
-        $filterDefinitions[] = [
-            'key' => (string) $filterKey,
-            'label' => (string) $value,
-            'type' => 'text',
-        ];
-    }
-}
+// Filters: block returns template-ready format (list with key, label, type, options).
+$filterDefinitions = method_exists($block, 'getFilterDefinitions')
+    ? $block->getFilterDefinitions()
+    : [];
 
 $renderUrl = (string) $block->getUrl('mui/index/render', [
     '_query' => [
@@ -91,8 +33,8 @@ $renderUrl = (string) $block->getUrl('mui/index/render', [
 $actionsColumnLabelDefault = (string) ($block->getData('actions_column_label') ?? __('Actions'));
 
 // Get toolbar buttons and mass actions (with backwards compatibility)
-$toolbarButtons = method_exists($block, 'getToolbarButtons') ? $block->getToolbarButtons() : [];
-$massActions = method_exists($block, 'getMassActions') ? $block->getMassActions() : [];
+$toolbarButtons = $block->getToolbarButtons() ?? [];
+$massActions = $block->getMassActions() ?? [];
 
 // Build config and add mass actions if available
 $config = [
@@ -109,7 +51,7 @@ if (!empty($massActions)) {
 
 $configJson = json_encode($config, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);
 $configId = 'hyva-grid-config-' . bin2hex(random_bytes(8));
-$initialGridData = method_exists($block, 'getInitialGridData') ? $block->getInitialGridData() : ['items' => [], 'totalRecords' => 0];
+$initialGridData = $block->getInitialGridData() ?? ['items' => [], 'totalRecords' => 0];
 $initialDataId = 'hyva-grid-initial-' . bin2hex(random_bytes(8));
 $initialDataJson = json_encode($initialGridData, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);
 ?>
@@ -313,7 +255,10 @@ $initialDataJson = json_encode($initialGridData, JSON_HEX_TAG | JSON_HEX_APOS | 
                                             </template>
                                         </span>
                                     </template>
-                                    <template x-if="col.display !== 'status_pill' && col.display !== 'thumbnail'">
+                                    <template x-if="col.isHtmlFormatted">
+                                        <span x-html="formatCell(item[col.key], col)"></span>
+                                    </template>
+                                    <template x-if="col.display !== 'status_pill' && col.display !== 'thumbnail' && !col.bodyTmpl">
                                         <span x-text="formatCell(item[col.key], col)"></span>
                                     </template>
                                 </td>

@@ -281,6 +281,11 @@ class ListGrid extends Template
                     $entry['sortable'] = $config['sortable'] === false ? false : true;
                 }
 
+                if (isset($config['bodyTmpl'])) {
+                    $entry['bodyTmpl'] = $config['bodyTmpl'];
+                    $entry['isHtmlFormatted'] = $config['bodyTmpl'] === 'ui/grid/cells/html';
+                }
+
                 $result[$name] = $entry;
             }
             return $result;
@@ -291,6 +296,47 @@ class ListGrid extends Template
             ]);
             return [];
         }
+    }
+
+    /**
+     * Get columns in the format expected by the grid list template: list of
+     * ['key' => ..., 'label' => ..., 'valueMap' => ..., 'display' => ..., etc.].
+     * Prefers UI component columns when available, otherwise layout columns.
+     *
+     * @return list<array{key: string, label: string, valueMap?: array<string, string>, display?: string, sortable?: bool, bodyTmpl?: string, isHtmlFormatted?: bool}>
+     */
+    public function getVisibleColumnsConfig(): array
+    {
+        $columnsFromBlock = $this->getColumns();
+        $columnsData = $columnsFromBlock !== [] ? $columnsFromBlock : ($this->getData('columns') ?? $this->getData('visible_columns') ?? []);
+        if (!is_array($columnsData)) {
+            return [];
+        }
+        $visibleColumnsConfig = [];
+        foreach ($columnsData as $columnKey => $value) {
+            if (is_array($value) && isset($value['label'])) {
+                $col = ['key' => (string) $columnKey, 'label' => (string) $value['label']];
+                if (!empty($value['value_map']) && is_array($value['value_map'])) {
+                    $col['valueMap'] = $value['value_map'];
+                }
+                if (!empty($value['display'])) {
+                    $col['display'] = (string) $value['display'];
+                }
+                if (isset($value['sortable'])) {
+                    $col['sortable'] = (bool) $value['sortable'];
+                }
+                if (!empty($value['bodyTmpl'])) {
+                    $col['bodyTmpl'] = (string) $value['bodyTmpl'];
+                }
+                if (!empty($value['isHtmlFormatted'])) {
+                    $col['isHtmlFormatted'] = (bool) $value['isHtmlFormatted'];
+                }
+                $visibleColumnsConfig[] = $col;
+            } elseif (!is_array($value)) {
+                $visibleColumnsConfig[] = ['key' => (string) $columnKey, 'label' => (string) $value];
+            }
+        }
+        return $visibleColumnsConfig;
     }
 
     /**
@@ -396,6 +442,89 @@ class ListGrid extends Template
             ]);
             return [];
         }
+    }
+
+    /**
+     * Get filters in the format expected by the grid list template: list of
+     * ['key' => ..., 'label' => ..., 'type' => ..., 'options' => [...]].
+     * Prefers UI component filters when available, otherwise layout filters.
+     *
+     * @return list<array{key: string, label: string, type: string, options?: list<array{value: string, label: string}>}>
+     */
+    public function getFilterDefinitions(): array
+    {
+        $filtersFromBlock = $this->getFilters();
+        $filtersData = $filtersFromBlock !== [] ? $filtersFromBlock : ($this->getData('filters') ?? []);
+        if (!is_array($filtersData)) {
+            return [];
+        }
+        $filterDefinitions = [];
+        foreach ($filtersData as $filterKey => $value) {
+            if (is_array($value) && isset($value['key'])) {
+                $def = [
+                    'key' => (string) $value['key'],
+                    'label' => (string) ($value['label'] ?? ''),
+                    'type' => (string) ($value['type'] ?? 'text'),
+                ];
+                if (!empty($value['options']) && is_array($value['options'])) {
+                    $def['options'] = $this->normalizeFilterOptions($value['options']);
+                    $this->prependSelectPlaceholder($def);
+                }
+                $filterDefinitions[] = $def;
+                continue;
+            }
+            if (is_array($value)) {
+                $def = [
+                    'key' => (string) $filterKey,
+                    'label' => (string) ($value['label'] ?? ''),
+                    'type' => (string) ($value['type'] ?? 'text'),
+                ];
+                if (!empty($value['options']) && is_array($value['options'])) {
+                    $def['options'] = $this->normalizeFilterOptions($value['options']);
+                    $this->prependSelectPlaceholder($def);
+                }
+                $filterDefinitions[] = $def;
+            } else {
+                $filterDefinitions[] = [
+                    'key' => (string) $filterKey,
+                    'label' => (string) $value,
+                    'type' => 'text',
+                ];
+            }
+        }
+        return $filterDefinitions;
+    }
+
+    /**
+     * Prepend a "Select" placeholder option (empty value) to a filter def that has options.
+     *
+     * @param array{options?: list<array{value: string, label: string}>} $def
+     */
+    private function prependSelectPlaceholder(array &$def): void
+    {
+        if (isset($def['options']) && $def['options'] !== []) {
+            array_unshift($def['options'], ['value' => '', 'label' => (string) __('Select...')]);
+        }
+    }
+
+    /**
+     * Normalize options to list of {value, label} for template.
+     *
+     * @param array<int, array{value?: mixed, label?: mixed}> $options
+     * @return list<array{value: string, label: string}>
+     */
+    private function normalizeFilterOptions(array $options): array
+    {
+        $list = [];
+        foreach ($options as $opt) {
+            if (is_array($opt) && array_key_exists('label', $opt)) {
+                $list[] = [
+                    'value' => isset($opt['value']) ? (string) $opt['value'] : '',
+                    'label' => (string) $opt['label'],
+                ];
+            }
+        }
+        return $list;
     }
 
     /**
