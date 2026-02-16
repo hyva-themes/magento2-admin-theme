@@ -22,6 +22,14 @@
 
         <referenceContainer name="page.main.actions" htmlClass="page-main-actions" />
         <referenceContainer name="footer" htmlClass="footer mt-auto" htmlTag="footer" />
+        <referenceContainer name="legal" htmlClass="flex items-center justify-between flex-col md:flex-row p-3 md:p-4" />
+        <referenceContainer name="legal.system" htmlClass="flex items-center justify-between flex-col md:flex-row gap-4" />
+
+        <referenceBlock name="page.title">
+            <arguments>
+                <argument name="title_class" xsi:type="string">mt-4 mb-8</argument>
+            </arguments>
+        </referenceBlock>
 
         <referenceBlock name="logo" template="Magento_Backend::page/header/logo.phtml" />
 

@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\Admin\Observer;
 
 use Hyva\Admin\Service\CurrentTheme;
+use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Event\Observer;
 use Magento\Framework\Event\ObserverInterface;
 use Magento\Framework\View\Layout\Element as LayoutElement;
@@ -17,14 +18,20 @@ use Magento\Framework\View\Layout\Element as LayoutElement;
 class AddLayoutHandleUpdates implements ObserverInterface
 {
     private CurrentTheme $currentTheme;
+    private RequestInterface $request;
 
-    public function __construct(CurrentTheme $currentTheme)
+    public function __construct(CurrentTheme $currentTheme, RequestInterface $request)
     {
         $this->currentTheme = $currentTheme;
+        $this->request = $request;
     }
 
     public function execute(Observer $observer): void
     {
+        if ($this->request->getFullActionName() === 'hyva_admin_editor_index') {
+            return;
+        }
+
         if (!$this->currentTheme->isHyvaAdminTheme()) {
             return;
         }
@@ -38,4 +45,3 @@ class AddLayoutHandleUpdates implements ObserverInterface
         }
     }
 }
-

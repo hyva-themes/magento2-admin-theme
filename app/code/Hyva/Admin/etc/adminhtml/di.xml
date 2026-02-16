@@ -10,4 +10,6 @@
         xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
     <preference for="Magento\Framework\View\Model\Layout\Merge"
                 type="Hyva\Admin\Framework\View\Model\Layout\Merge"/>
+    <preference for="MageOS\ThemeAdminhtmlSwitcher\Plugin\ThemeAdminhtmlSwitcherPlugin"
+                type="Hyva\Admin\Plugin\ThemeAdminhtmlSwitcherPlugin"/>
 </config>

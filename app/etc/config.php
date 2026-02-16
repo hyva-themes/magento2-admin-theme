@@ -400,6 +400,7 @@ return [
         'Hyva_ImageEditor' => 1,
         'Hyva_MollieThemeBundle' => 1,
         'Hyva_OrderCancellationWebapi' => 1,
+        'Hyva_TestCategoryAttributes' => 1,
         'Hyva_CmsAiTranslations' => 1,
         'Hyva_AdminTheme' => 1,
         'MarkShust_DisableTwoFactorAuth' => 1,
