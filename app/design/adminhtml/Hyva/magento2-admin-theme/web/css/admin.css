@@ -386,9 +386,6 @@
   .left-0 {
     left: calc(var(--spacing) * 0);
   }
-  .left-3 {
-    left: calc(var(--spacing) * 3);
-  }
   .z-20 {
     z-index: 20;
   }
@@ -666,9 +663,6 @@
   }
   .min-h-0 {
     min-height: calc(var(--spacing) * 0);
-  }
-  .min-h-12 {
-    min-height: calc(var(--spacing) * 12);
   }
   .\!w-auto {
     width: auto !important;
@@ -1046,9 +1040,6 @@
   .px-5 {
     padding-inline: calc(var(--spacing) * 5);
   }
-  .px-10 {
-    padding-inline: calc(var(--spacing) * 10);
-  }
   .py-0\.5 {
     padding-block: calc(var(--spacing) * 0.5);
   }
@@ -1102,10 +1093,6 @@
   }
   .text-left {
     text-align: left;
-  }
-  .text-h2 {
-    font-size: var(--text-h2);
-    line-height: var(--tw-leading, var(--text-h2--line-height));
   }
   .text-h3 {
     font-size: var(--text-h3);
@@ -1395,11 +1382,6 @@
   .md\:block {
     @media (width >= 48rem) {
       display: block;
-    }
-  }
-  .md\:flex {
-    @media (width >= 48rem) {
-      display: flex;
     }
   }
   .md\:grid {
@@ -1835,6 +1817,13 @@
   }
   :is(input, textarea, select)::placeholder {
     color: var(--app-color-fg-muted);
+  }
+  html, body {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    &::-webkit-scrollbar {
+      display: none;
+    }
   }
   .app {
     position: fixed;

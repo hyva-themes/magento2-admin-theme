@@ -104,6 +104,14 @@
         color: var(--app-color-fg-muted);
     }
 
+    html, body {
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+        &::-webkit-scrollbar {
+            display: none;
+        }
+    }
+
     .app {
         @apply fixed inset-0 grid overflow-hidden;
         grid-template-columns: 1fr;
