@@ -18,6 +18,6 @@
 
         <referenceBlock name="hyva.admin.theme.switcher" template="Hyva_Admin::page/theme-switcher.phtml" />
 
-        <move element="hyva.admin.theme.switcher" destination="header.right" before="-" />
+        <move element="hyva.admin.theme.switcher" destination="legal" before="-" />
     </body>
 </page>

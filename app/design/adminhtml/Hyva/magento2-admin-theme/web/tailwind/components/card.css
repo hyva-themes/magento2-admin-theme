@@ -1,0 +1,25 @@
+@layer components {
+    .card {
+        --card-stroke: var(--app-color-border);
+        --card-bg: var(--app-color-surface);
+        --card-color: var(--app-color-fg);
+
+        position: relative;
+        border-radius: var(--card-radius, var(--radius-lg));
+        border-width: 1px;
+        padding-block: var(--card-py, --spacing(6));
+        padding-inline: var(--card-px, --spacing(6));
+        border-color: var(--card-stroke);
+        background-color: var(--card-bg);
+        color: var(--card-color);
+        transition-property: color, background-color, border-color, box-shadow,
+            outline-color;
+        transition-timing-function: var(--default-transition-timing-function);
+        transition-duration: var(--default-transition-duration);
+    }
+
+    .card-interactive:is(:hover, :focus-within) {
+        --card-stroke: #0000;
+        box-shadow: var(--shadow-lg);
+    }
+}

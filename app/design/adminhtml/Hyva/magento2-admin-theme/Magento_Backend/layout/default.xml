@@ -40,9 +40,10 @@
         <move element="user" destination="header.right" />
         <move element="page.wrapper" destination="main-content" />
         <move element="footer" destination="main-content" after="-" />
+        <move element="global.search" destination="header.right" before="-" />
 
         <referenceContainer name="notices.wrapper" />
-        
+
         <referenceBlock name="user" template="Magento_Backend::page/header/user.phtml" />
     </body>
 </page>

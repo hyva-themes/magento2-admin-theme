@@ -1,0 +1,229 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes 2020-present. All rights reserved.
+ * This product is licensed per Magento install
+ * See https://hyva.io/license
+ */
+declare(strict_types=1);
+
+use Magento\Backend\Block\GlobalSearch;
+use Magento\Framework\Escaper;
+
+/** @var GlobalSearch $block */
+/** @var Escaper $escaper */
+$searchUrl = $block->getUrl('adminhtml/index/globalSearch');
+$productsUrl = $block->getUrl('catalog/product/index/');
+$ordersUrl = $block->getUrl('sales/order/index/');
+$customersUrl = $block->getUrl('customer/index/index/');
+$pagesUrl = $block->getUrl('cms/page/index/');
+?>
+<div
+    class="search-global relative w-full max-w-lg"
+    x-data="hyvaAdminGlobalSearch({
+        endpoint: '<?= $escaper->escapeJs($searchUrl) ?>',
+        productsUrl: '<?= $escaper->escapeJs($productsUrl) ?>',
+        ordersUrl: '<?= $escaper->escapeJs($ordersUrl) ?>',
+        customersUrl: '<?= $escaper->escapeJs($customersUrl) ?>',
+        pagesUrl: '<?= $escaper->escapeJs($pagesUrl) ?>'
+    })"
+    @click.outside="close()"
+>
+    <form action="#" id="form-search" class="w-full" @submit.prevent="submitSearch()">
+        <div class="search-global-field relative w-full">
+            <label class="sr-only" for="search-global"><?= $escaper->escapeHtml(__('Search')) ?></label>
+            <input
+                type="text"
+                class="search-global-input h-10 w-full rounded-lg border border-[var(--app-color-border)] bg-[var(--app-color-surface)] px-4 pr-20 text-sm text-[var(--app-color-fg)] shadow-sm transition placeholder:text-[var(--app-color-fg-muted)] focus:border-[var(--app-color-sidebar-active)] focus:outline-none focus:ring-2 focus:ring-[var(--app-color-sidebar-active)]/25"
+                id="search-global"
+                name="query"
+                x-model.debounce.250ms="query"
+                x-ref="searchInput"
+                autocomplete="off"
+                @focus="onFocus()"
+            >
+            <button
+                type="button"
+                class="absolute inset-y-0 right-11 inline-flex items-center px-2 text-xs font-medium text-[var(--app-color-fg-muted)] transition hover:text-[var(--app-color-fg)]"
+                x-show="query.length"
+                x-cloak
+                @click.prevent="clearQuery()"
+                title="<?= $escaper->escapeHtmlAttr(__('Clear')) ?>"
+            >
+                <?= $escaper->escapeHtml(__('Clear')) ?>
+            </button>
+            <button
+                type="submit"
+                class="search-global-action absolute inset-y-0 right-1 inline-flex items-center rounded-md px-2 text-[var(--app-color-fg-muted)] transition hover:bg-[var(--app-color-surface-muted)] hover:text-[var(--app-color-fg)]"
+                title="<?= $escaper->escapeHtmlAttr(__('Search')) ?>"
+            >
+                <svg xmlns="http://www.w3.org/2000/svg" class="size-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                    <path fill-rule="evenodd" d="M9 3.5a5.5 5.5 0 1 0 3.47 9.77l3.63 3.63a.75.75 0 1 0 1.06-1.06l-3.63-3.63A5.5 5.5 0 0 0 9 3.5ZM5 9a4 4 0 1 1 8 0 4 4 0 0 1-8 0Z" clip-rule="evenodd"/>
+                </svg>
+            </button>
+        </div>
+    </form>
+    <div
+        x-show="isOpen"
+        x-cloak
+        class="absolute z-40 mt-2 w-full overflow-hidden rounded-xl border border-[var(--app-color-border)] bg-[var(--app-color-surface)] shadow-lg"
+    >
+        <ul class="max-h-[26rem] overflow-auto py-1">
+            <li>
+                <a class="block px-3 py-2 text-sm text-[var(--app-color-fg)] hover:bg-[var(--app-color-surface-muted)]" :href="searchUrl(productsUrl)">
+                    "<span x-text="query"></span>" <?= $escaper->escapeHtml(__('in Products')) ?>
+                </a>
+            </li>
+            <li>
+                <a class="block px-3 py-2 text-sm text-[var(--app-color-fg)] hover:bg-[var(--app-color-surface-muted)]" :href="searchUrl(ordersUrl)">
+                    "<span x-text="query"></span>" <?= $escaper->escapeHtml(__('in Orders')) ?>
+                </a>
+            </li>
+            <li>
+                <a class="block px-3 py-2 text-sm text-[var(--app-color-fg)] hover:bg-[var(--app-color-surface-muted)]" :href="searchUrl(customersUrl)">
+                    "<span x-text="query"></span>" <?= $escaper->escapeHtml(__('in Customers')) ?>
+                </a>
+            </li>
+            <li>
+                <a class="block px-3 py-2 text-sm text-[var(--app-color-fg)] hover:bg-[var(--app-color-surface-muted)]" :href="searchUrl(pagesUrl)">
+                    "<span x-text="query"></span>" <?= $escaper->escapeHtml(__('in Pages')) ?>
+                </a>
+            </li>
+            <template x-if="loading">
+                <li class="px-3 py-2 text-xs text-[var(--app-color-fg-muted)]"><?= $escaper->escapeHtml(__('Searching...')) ?></li>
+            </template>
+            <template x-for="item in items" :key="item.id + '-' + item.name">
+                <li>
+                    <a
+                        class="block px-3 py-2 hover:bg-[var(--app-color-surface-muted)]"
+                        :href="item.url || '#'"
+                    >
+                        <span class="text-sm font-medium text-[var(--app-color-fg)]" x-text="item.name"></span>
+                        <span class="ml-2 text-xs text-[var(--app-color-fg-muted)]" x-text="item.type"></span>
+                        <template x-if="item.description">
+                            <span class="mt-1 block text-xs text-[var(--app-color-fg-muted)]" x-text="item.description"></span>
+                        </template>
+                    </a>
+                </li>
+            </template>
+            <template x-if="!loading && items.length === 0">
+                <li class="px-3 py-2 text-sm text-[var(--app-color-fg-muted)]"><?= $escaper->escapeHtml(__('No records found.')) ?></li>
+            </template>
+        </ul>
+    </div>
+</div>
+<script>
+function hyvaAdminGlobalSearch(config) {
+    return {
+        endpoint: config.endpoint,
+        productsUrl: config.productsUrl,
+        ordersUrl: config.ordersUrl,
+        customersUrl: config.customersUrl,
+        pagesUrl: config.pagesUrl,
+        query: '',
+        isOpen: false,
+        loading: false,
+        items: [],
+        controller: null,
+
+        init() {
+            this.$watch('query', (value) => {
+                const term = value.trim();
+
+                if (term.length < 2) {
+                    this.abortPending();
+                    this.loading = false;
+                    this.items = [];
+                    this.isOpen = false;
+                    return;
+                }
+
+                this.isOpen = true;
+                this.fetchResults(term);
+            });
+        },
+
+        onFocus() {
+            if (this.query.trim().length >= 2) {
+                this.isOpen = true;
+            }
+        },
+
+        clearQuery() {
+            this.query = '';
+            this.items = [];
+            this.isOpen = false;
+            this.abortPending();
+            this.$refs.searchInput?.focus();
+        },
+
+        close() {
+            this.isOpen = false;
+        },
+
+        submitSearch() {
+            const term = this.query.trim();
+            if (!term) {
+                return;
+            }
+
+            window.location.href = this.searchUrl(this.productsUrl, term);
+        },
+
+        searchUrl(baseUrl, termOverride = null) {
+            const term = (termOverride ?? this.query).trim();
+            const separator = baseUrl.includes('?') ? '&' : '?';
+            return `${baseUrl}${separator}search=${encodeURIComponent(term)}`;
+        },
+
+        abortPending() {
+            if (this.controller) {
+                this.controller.abort();
+                this.controller = null;
+            }
+        },
+
+        async fetchResults(term) {
+            this.abortPending();
+            this.loading = true;
+
+            this.controller = new AbortController();
+
+            try {
+                const url = new URL(this.endpoint, window.location.origin);
+                url.searchParams.set('query', term);
+
+                const response = await fetch(url.toString(), {
+                    method: 'GET',
+                    credentials: 'same-origin',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    signal: this.controller.signal
+                });
+
+                if (!response.ok) {
+                    throw new Error('Search request failed');
+                }
+
+                const data = await response.json();
+                if (this.query.trim() !== term) {
+                    return;
+                }
+
+                this.items = Array.isArray(data) ? data.slice(0, 10) : [];
+            } catch (error) {
+                if (error.name === 'AbortError') {
+                    return;
+                }
+
+                this.items = [];
+            } finally {
+                if (this.query.trim() === term) {
+                    this.loading = false;
+                }
+            }
+        }
+    };
+}
+</script>

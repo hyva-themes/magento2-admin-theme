@@ -30,7 +30,10 @@ foreach ($options as $option) {
     }
 }
 ?>
-<form action="<?= $escaper->escapeUrl($block->getSaveUrl()) ?>" method="post" class="relative" x-data="{ open: false }">
+<form action="<?= $escaper->escapeUrl($block->getSaveUrl()) ?>"
+    method="post"
+    class="relative hidden md:block"
+    x-data="{ open: false }">
     <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
     <input type="hidden" name="groups[system_admin_design][fields][active_theme][value]" x-ref="themeValue" value="<?= $escaper->escapeHtmlAttr($activeTheme) ?>">
 
@@ -52,8 +55,8 @@ foreach ($options as $option) {
     <ul
         x-show="open"
         x-cloak
-        x-transition.origin.top.right
-        class="absolute right-0 z-50 mt-2 min-w-[18rem] overflow-hidden rounded-xl border border-[var(--app-color-border)] bg-[var(--app-color-surface)] shadow-lg"
+        x-transition.origin.bottom.left
+        class="absolute left-0 bottom-full z-50 mt-2 min-w-[18rem] overflow-hidden rounded-xl border border-[var(--app-color-border)] bg-[var(--app-color-surface)] shadow-lg"
     >
             <?php foreach ($options as $option) : ?>
                 <?php

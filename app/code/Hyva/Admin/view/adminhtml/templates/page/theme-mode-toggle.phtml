@@ -12,7 +12,8 @@ use Magento\Framework\View\Element\Template;
 /** @var Template $block */
 /** @var Escaper $escaper */
 ?>
-<div class="theme-mode-toggle" x-data="hyvaAdminThemeMode()" x-init="init()">
+<div class="theme-mode-toggle hidden md:block"
+    x-data="hyvaAdminThemeMode()">
     <div class="theme-mode-toggle__group" role="group" aria-label="<?= $escaper->escapeHtmlAttr(__('Theme mode')) ?>">
         <button
             type="button"
