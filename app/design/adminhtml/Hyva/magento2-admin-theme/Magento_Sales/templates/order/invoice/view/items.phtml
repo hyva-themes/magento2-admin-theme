@@ -1,0 +1,83 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes 2020-present. All rights reserved.
+ * This product is licensed per Magento install
+ * See https://hyva.io/license
+ */
+declare(strict_types=1);
+
+use Magento\Framework\Escaper;
+use Magento\Sales\Block\Adminhtml\Order\Invoice\View\Items;
+
+/** @var Items $block */
+/** @var Escaper $escaper */
+
+$items = $block->getInvoice()->getAllItems();
+?>
+<div class="space-y-3">
+    <div class="hidden grid-cols-7 gap-3 rounded-lg border border-[var(--app-color-border)] bg-[var(--app-color-surface-muted)]/50 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-[var(--app-color-fg-muted)] lg:grid">
+        <div><?= $escaper->escapeHtml(__('Product')) ?></div>
+        <div><?= $escaper->escapeHtml(__('Price')) ?></div>
+        <div><?= $escaper->escapeHtml(__('Qty')) ?></div>
+        <div><?= $escaper->escapeHtml(__('Subtotal')) ?></div>
+        <div><?= $escaper->escapeHtml(__('Tax')) ?></div>
+        <div><?= $escaper->escapeHtml(__('Discount')) ?></div>
+        <div><?= $escaper->escapeHtml(__('Row Total')) ?></div>
+    </div>
+
+    <?php foreach ($items as $item): ?>
+        <?php if ($item->getOrderItem() && $item->getOrderItem()->getParentItem()): ?>
+            <?php continue; ?>
+        <?php endif; ?>
+        <?php $block->setPriceDataObject($item); ?>
+        <?php $options = (array)($item->getOrderItem() ? $item->getOrderItem()->getProductOptions() : []); ?>
+        <?php $optionRows = array_merge(
+            (array)($options['attributes_info'] ?? []),
+            (array)($options['options'] ?? []),
+            (array)($options['additional_options'] ?? [])
+        ); ?>
+
+        <article class="rounded-lg border border-[var(--app-color-border)] bg-[var(--app-color-surface)] p-3 shadow-sm">
+            <div class="grid gap-3 lg:grid-cols-7">
+                <div class="space-y-2 text-sm text-[var(--app-color-fg)]">
+                    <p class="font-semibold"><?= $escaper->escapeHtml((string)$item->getName()) ?></p>
+                    <p class="text-xs text-[var(--app-color-fg-muted)]"><?= $escaper->escapeHtml(__('SKU: %1', (string)$item->getSku())) ?></p>
+                    <?php if ($optionRows): ?>
+                        <dl class="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+                            <?php foreach ($optionRows as $option): ?>
+                                <dt class="text-[var(--app-color-fg-muted)]"><?= $escaper->escapeHtml((string)($option['label'] ?? '')) ?></dt>
+                                <dd class="text-[var(--app-color-fg)]"><?= $escaper->escapeHtml((string)($option['value'] ?? ''), ['a', 'br']) ?></dd>
+                            <?php endforeach; ?>
+                        </dl>
+                    <?php endif; ?>
+                </div>
+                <div class="text-sm text-[var(--app-color-fg)]">
+                    <p class="text-xs font-medium text-[var(--app-color-fg-muted)] lg:hidden"><?= $escaper->escapeHtml(__('Price')) ?></p>
+                    <?= /* @noEscape */ $block->displayPriceAttribute('price') ?>
+                </div>
+                <div class="text-sm text-[var(--app-color-fg)]">
+                    <p class="text-xs font-medium text-[var(--app-color-fg-muted)] lg:hidden"><?= $escaper->escapeHtml(__('Qty')) ?></p>
+                    <p><?= (float)$item->getQty() ?></p>
+                </div>
+                <div class="text-sm text-[var(--app-color-fg)]">
+                    <p class="text-xs font-medium text-[var(--app-color-fg-muted)] lg:hidden"><?= $escaper->escapeHtml(__('Subtotal')) ?></p>
+                    <?= /* @noEscape */ $block->displayPriceAttribute('row_total') ?>
+                </div>
+                <div class="text-sm text-[var(--app-color-fg)]">
+                    <p class="text-xs font-medium text-[var(--app-color-fg-muted)] lg:hidden"><?= $escaper->escapeHtml(__('Tax')) ?></p>
+                    <?= /* @noEscape */ $block->displayPriceAttribute('tax_amount') ?>
+                </div>
+                <div class="text-sm text-[var(--app-color-fg)]">
+                    <p class="text-xs font-medium text-[var(--app-color-fg-muted)] lg:hidden"><?= $escaper->escapeHtml(__('Discount')) ?></p>
+                    <?= /* @noEscape */ $block->displayPriceAttribute('discount_amount') ?>
+                </div>
+                <div class="text-sm text-[var(--app-color-fg)]">
+                    <p class="text-xs font-medium text-[var(--app-color-fg-muted)] lg:hidden"><?= $escaper->escapeHtml(__('Row Total')) ?></p>
+                    <?= /* @noEscape */ $block->displayPriceAttribute('row_total_incl_tax') ?>
+                </div>
+            </div>
+            <?= $block->getItemExtraInfoHtml($item->getOrderItem()) ?>
+        </article>
+    <?php endforeach; ?>
+</div>
