@@ -1,0 +1,166 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes 2020-present. All rights reserved.
+ * This product is licensed per Magento install
+ * See https://hyva.io/license
+ */
+declare(strict_types=1);
+
+use Magento\Sales\Block\Adminhtml\Order\View\History;
+use Magento\Framework\Escaper;
+
+/** @var History $block */
+/** @var Escaper $escaper */
+?>
+<div
+    id="order_history_block"
+    class="space-y-4"
+    x-data="initOrderHistoryForm({
+        submitUrl:'<?= $escaper->escapeJs($block->getSubmitUrl()) ?>',
+        initialStatus:'<?= $escaper->escapeJs($block->getOrder()->getStatusLabel()) ?>'
+    })"
+>
+    <?php if ($block->canAddComment()): ?>
+        <div id="history_form" class="rounded-lg border border-[var(--app-color-border)] bg-[var(--app-color-surface)] p-4">
+            <div class="grid gap-4 md:grid-cols-2">
+                <div class="space-y-2">
+                    <label for="history_status" class="block text-xs font-medium text-[var(--app-color-fg-muted)]"><?= $escaper->escapeHtml(__('Status')) ?></label>
+                    <select name="history[status]" id="history_status" class="admin__control-select w-full">
+                        <?php foreach ($block->getStatuses() as $code=>$label): ?>
+                            <option value="<?= $escaper->escapeHtmlAttr((string)$code) ?>"<?= $code==$block->getOrder()->getStatus() ? ' selected="selected"' : '' ?>>
+                                <?= $escaper->escapeHtml($label) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+
+                <div class="space-y-2">
+                    <label for="history_comment" class="block text-xs font-medium text-[var(--app-color-fg-muted)]"><?= $escaper->escapeHtml(__('Comment')) ?></label>
+                    <textarea name="history[comment]" id="history_comment" rows="4" class="admin__control-textarea w-full"></textarea>
+                    <p class="text-xs text-[var(--app-color-fg-muted)]"><?= $escaper->escapeHtml(__('A status change or comment text is required to submit a comment.')) ?></p>
+                </div>
+            </div>
+
+            <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+                <div class="space-y-2 text-sm">
+                    <?php if ($block->canSendCommentEmail()): ?>
+                        <label class="flex items-center gap-2">
+                            <input name="history[is_customer_notified]" type="checkbox" id="history_notify" class="admin__control-checkbox" value="1"/>
+                            <?= $escaper->escapeHtml(__('Notify Customer by Email')) ?>
+                        </label>
+                    <?php endif; ?>
+                    <label class="flex items-center gap-2">
+                        <input name="history[is_visible_on_front]" type="checkbox" id="history_visible" class="admin__control-checkbox" value="1"/>
+                        <?= $escaper->escapeHtml(__('Visible on Storefront')) ?>
+                    </label>
+                </div>
+
+                <div>
+                    <button
+                        type="button"
+                        class="btn btn-primary"
+                        :disabled="loading"
+                        @click="submitComment()"
+                        x-text="loading ? '<?= $escaper->escapeJs((string)__('Updating...')) ?>' : '<?= $escaper->escapeJs((string)__('Update')) ?>'"
+                    ><?= $escaper->escapeHtml(__('Update')) ?></button>
+                </div>
+            </div>
+            <p x-show="error" x-text="error" x-cloak class="mt-3 text-sm text-red-600"></p>
+        </div>
+    <?php endif; ?>
+
+    <div class="space-y-3">
+        <?php foreach ($block->getOrder()->getStatusHistoryCollection(true) as $item): ?>
+            <article class="rounded-lg border border-[var(--app-color-border)] bg-[var(--app-color-surface)] p-3">
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--app-color-fg-muted)]">
+                    <p><?= /* @noEscape */ $block->formatDate($item->getCreatedAt(), \IntlDateFormatter::MEDIUM) ?></p>
+                    <p><?= /* @noEscape */ $block->formatTime($item->getCreatedAt(), \IntlDateFormatter::MEDIUM) ?></p>
+                    <p class="font-semibold text-[var(--app-color-fg)]"><?= $escaper->escapeHtml($item->getStatusLabel()) ?></p>
+                    <p>
+                        <?= $escaper->escapeHtml(__('Customer')) ?>:
+                        <?php if ($block->isCustomerNotificationNotApplicable($item)): ?>
+                            <?= $escaper->escapeHtml(__('Notification Not Applicable')) ?>
+                        <?php elseif ($item->getIsCustomerNotified()): ?>
+                            <?= $escaper->escapeHtml(__('Notified')) ?>
+                        <?php else: ?>
+                            <?= $escaper->escapeHtml(__('Not Notified')) ?>
+                        <?php endif; ?>
+                    </p>
+                </div>
+                <?php if ($item->getComment()): ?>
+                    <div class="mt-2 text-sm text-[var(--app-color-fg)]">
+                        <?= $escaper->escapeHtml($item->getComment(), ['b', 'br', 'strong', 'i', 'u', 'a']) ?>
+                    </div>
+                <?php endif; ?>
+            </article>
+        <?php endforeach; ?>
+    </div>
+</div>
+<script>
+function initOrderHistoryForm(config){
+    return {
+        loading:false,
+        error:'',
+        submitUrl:config.submitUrl || '',
+        initialStatus:config.initialStatus || '',
+        getFormKey(){
+            if (window.FORM_KEY) {
+                return window.FORM_KEY;
+            }
+            var formKeyElement=document.querySelector('input[name="form_key"]');
+            return formKeyElement ? formKeyElement.value : '';
+        },
+        updateStatusLabel(){
+            var statusElement=document.getElementById('order_status');
+            var selectElement=document.getElementById('history_status');
+            if (statusElement && this.initialStatus) {
+                statusElement.textContent=this.initialStatus;
+            }
+            if (statusElement && selectElement) {
+                var selectedOption=selectElement.options[selectElement.selectedIndex];
+                if (selectedOption && selectedOption.text) {
+                    statusElement.textContent=selectedOption.text;
+                }
+            }
+        },
+        async submitComment(){
+            this.error='';
+            this.loading=true;
+
+            try {
+                var payload=new FormData();
+                payload.append('form_key', this.getFormKey());
+                payload.append('history[status]', document.getElementById('history_status')?.value || '');
+                payload.append('history[comment]', document.getElementById('history_comment')?.value || '');
+                payload.append('history[is_customer_notified]', document.getElementById('history_notify')?.checked ? '1' : '0');
+                payload.append('history[is_visible_on_front]', document.getElementById('history_visible')?.checked ? '1' : '0');
+
+                var response=await fetch(this.submitUrl, {
+                    method:'POST',
+                    body:payload,
+                    credentials:'same-origin',
+                    headers:{'X-Requested-With':'XMLHttpRequest'}
+                });
+
+                var contentType=response.headers.get('content-type') || '';
+                if (contentType.includes('application/json')) {
+                    var json=await response.json();
+                    if (json.error) {
+                        throw new Error(json.message || 'Unable to update comment.');
+                    }
+                } else if (!response.ok) {
+                    throw new Error('Unable to update comment.');
+                }
+
+                this.updateStatusLabel();
+                window.location.reload();
+            } catch (e) {
+                this.error=e && e.message ? e.message : 'Unable to update comment.';
+            } finally {
+                this.loading=false;
+            }
+        }
+    };
+}
+</script>

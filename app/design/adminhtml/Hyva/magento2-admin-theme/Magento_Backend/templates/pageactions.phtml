@@ -1,0 +1,32 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes 2020-present. All rights reserved.
+ * This product is licensed per Magento install
+ * See https://hyva.io/license
+ */
+declare(strict_types=1);
+
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+
+$childData = [];
+foreach ($block->getLayout()->getChildBlocks($block->getNameInLayout()) as $childBlock) {
+    $childData[] = $childBlock->getData()['button_item'];
+}
+?>
+<?php if ($block->getChildHtml()) :?>
+    <div class="page-actions flex flex-wrap items-center justify-end gap-2"
+        <?= $escaper->escapeHtmlAttr($block->getUiId('content-header')) ?>>
+        <?php foreach ($childData as $child): ?>
+            <button type="button"
+                onclick="<?= /** @noEscape */ isset($child['onclick']) ? $child['onclick'] : (isset($child['on_click']) ? $child['on_click'] : '') ?>"
+                class="btn btn-primary">
+                <?= $escaper->escapeHtml($child['label']) ?>
+            </button>
+        <?php endforeach; ?>
+    </div>
+<?php endif; ?>

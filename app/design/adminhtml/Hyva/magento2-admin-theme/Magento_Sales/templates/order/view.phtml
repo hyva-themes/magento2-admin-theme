@@ -1,0 +1,93 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes 2020-present. All rights reserved.
+ * This product is licensed per Magento install
+ * See https://hyva.io/license
+ */
+declare(strict_types=1);
+
+use Magento\Sales\Block\Adminhtml\Order\View;
+use Magento\Framework\Escaper;
+
+/** @var View $block */
+/** @var Escaper $escaper */
+
+$sections = [
+    ['id' => 'order_info', 'label' => __('Order Information'), 'html' => $block->getChildHtml('order_info')],
+    ['id' => 'order_invoices', 'label' => __('Invoices'), 'html' => $block->getChildHtml('order_invoices')],
+    ['id' => 'order_creditmemos', 'label' => __('Credit Memos'), 'html' => $block->getChildHtml('order_creditmemos')],
+    ['id' => 'order_shipments', 'label' => __('Shipments'), 'html' => $block->getChildHtml('order_shipments')],
+    ['id' => 'order_transactions', 'label' => __('Transactions'), 'html' => $block->getChildHtml('order_transactions')],
+    ['id' => 'order_history', 'label' => __('History'), 'html' => $block->getChildHtml('order_history')],
+];
+
+$sections = array_values(array_filter(
+    $sections,
+    static fn(array $section): bool => trim((string) $section['html']) !== ''
+));
+?>
+<?= /* @noEscape */ $block->getFormInitScripts() ?>
+
+<section
+    id="<?= $escaper->escapeHtmlAttr($block->getId()) ?>"
+    class="order-view space-y-4"
+    x-data="{ activeSection: '<?= $escaper->escapeJs((string) ($sections[0]['id'] ?? 'order_info')) ?>' }"
+>
+    <?php if ($block->getButtonsHtml('header')): ?>
+        <div class="rounded-xl border border-[var(--app-color-border)] bg-[var(--app-color-surface)] p-3 shadow-sm">
+            <div class="flex flex-wrap items-center gap-2">
+                <?= /* @noEscape */ $block->getButtonsHtml('header') ?>
+            </div>
+        </div>
+    <?php endif; ?>
+
+    <?php if ($block->getButtonsHtml('toolbar')): ?>
+        <div class="rounded-xl border border-[var(--app-color-border)] bg-[var(--app-color-surface)] p-3 shadow-sm">
+            <div class="flex flex-wrap items-center justify-end gap-2">
+                <?= /* @noEscape */ $block->getButtonsHtml('toolbar') ?>
+            </div>
+        </div>
+    <?php endif; ?>
+
+    <?php if ($sections): ?>
+        <div class="overflow-hidden rounded-xl border border-[var(--app-color-border)] bg-[var(--app-color-surface)] shadow-sm">
+            <nav class="border-b border-[var(--app-color-border)] bg-[var(--app-color-surface-muted)]/50 p-2">
+                <ul class="flex flex-wrap gap-1">
+                    <?php foreach ($sections as $section): ?>
+                        <li>
+                            <button
+                                type="button"
+                                class="rounded-lg px-3 py-2 text-sm font-medium transition"
+                                :class="activeSection === '<?= $escaper->escapeHtmlAttr($section['id']) ?>'
+                                    ? 'bg-[var(--app-color-sidebar-active)] text-white'
+                                    : 'text-[var(--app-color-fg-muted)] hover:bg-[var(--app-color-surface)] hover:text-[var(--app-color-fg)]'"
+                                @click="activeSection = '<?= $escaper->escapeHtmlAttr($section['id']) ?>'"
+                            >
+                                <?= $escaper->escapeHtml($section['label']) ?>
+                            </button>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            </nav>
+
+            <div class="p-4 md:p-6">
+                <?php foreach ($sections as $section): ?>
+                    <section x-show="activeSection === '<?= $escaper->escapeHtmlAttr($section['id']) ?>'" x-cloak>
+                        <?= /* @noEscape */ $section['html'] ?>
+                    </section>
+                <?php endforeach; ?>
+            </div>
+        </div>
+    <?php endif; ?>
+
+    <?php if ($block->hasFooterButtons()): ?>
+        <div class="rounded-xl border border-[var(--app-color-border)] bg-[var(--app-color-surface)] p-3 shadow-sm">
+            <div class="flex flex-wrap items-center justify-end gap-2">
+                <?= /* @noEscape */ $block->getButtonsHtml('footer') ?>
+            </div>
+        </div>
+    <?php endif; ?>
+</section>
+
+<?= /* @noEscape */ $block->getFormScripts() ?>
