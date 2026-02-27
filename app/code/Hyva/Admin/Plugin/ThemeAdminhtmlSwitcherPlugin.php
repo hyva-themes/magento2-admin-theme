@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\Admin\Plugin;
 
+use Magento\Backend\Model\Auth\Session as AuthSession;
 use Magento\Framework\App\Area;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\RequestInterface;
@@ -18,13 +19,19 @@ class ThemeAdminhtmlSwitcherPlugin
 {
     private ScopeConfigInterface $scopeConfig;
     private RequestInterface $request;
+    private AuthSession $authSession;
+    private array $fallbackRoutes;
 
     public function __construct(
         ScopeConfigInterface $scopeConfig,
-        RequestInterface $request
+        RequestInterface $request,
+        AuthSession $authSession,
+        array $fallbackRoutes = []
     ) {
         $this->scopeConfig = $scopeConfig;
         $this->request = $request;
+        $this->authSession = $authSession;
+        $this->fallbackRoutes = $fallbackRoutes;
     }
 
     public function beforeSetDesignTheme(Design $subject, $themeId = null, $area = null): array
@@ -38,6 +45,14 @@ class ThemeAdminhtmlSwitcherPlugin
         }
 
         if ($this->isEditorAction()) {
+            return ['Magento/backend', Area::AREA_ADMINHTML];
+        }
+
+        if (!$this->isAuthenticatedAdmin()) {
+            return ['Magento/backend', Area::AREA_ADMINHTML];
+        }
+
+        if (in_array($this->request->getFullActionName(), $this->fallbackRoutes, true)) {
             return ['Magento/backend', Area::AREA_ADMINHTML];
         }
 
@@ -58,5 +73,11 @@ class ThemeAdminhtmlSwitcherPlugin
         return $this->request->getRouteName() === 'hyva_admin'
             && $this->request->getControllerName() === 'editor'
             && $this->request->getActionName() === 'index';
+    }
+
+    private function isAuthenticatedAdmin(): bool
+    {
+        $user = $this->authSession->getUser();
+        return $user !== null && (int)$user->getId() > 0;
     }
 }

@@ -9,6 +9,7 @@
 -->
 <page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
     <body>
+        <block name="hyva.admin.globals" template="Hyva_Admin::page/globals.phtml" before="-"/>
         <referenceBlock name="header">
             <block name="hyva.admin.menu.toggle" template="Hyva_Admin::menu/toggle.phtml" before="-"/>
         </referenceBlock>

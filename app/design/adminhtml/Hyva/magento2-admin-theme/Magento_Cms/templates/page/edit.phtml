@@ -1,0 +1,121 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes 2020-present. All rights reserved.
+ * This product is licensed per Magento install
+ * See https://hyva.io/license
+ */
+declare(strict_types=1);
+
+use Hyva\Admin\ViewModel\Cms\PageForm;
+use Magento\Framework\Escaper;
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var Escaper $escaper */
+
+$viewModel = $block->getData('view_model');
+if (!$viewModel instanceof PageForm) {
+    return;
+}
+
+$pageId = $viewModel->getPageId();
+$sections = $viewModel->getFormSections();
+$mainSections = array_values(array_filter($sections, static fn (array $s): bool => ($s['column'] ?? 'main') === 'main'));
+$sideSections = array_values(array_filter($sections, static fn (array $s): bool => ($s['column'] ?? '') === 'side'));
+$initialStatePayload = base64_encode((string) json_encode($viewModel->getFormInitialState(), JSON_UNESCAPED_UNICODE));
+?>
+<section class="space-y-4">
+    <form
+        id="cms-page-edit-form"
+        action="<?= $escaper->escapeUrl($viewModel->getSaveUrl()) ?>"
+        method="post"
+        class="space-y-4"
+        x-data="hyvaCmsPageForm($el)"
+        data-form-state="<?= $escaper->escapeHtmlAttr($initialStatePayload) ?>"
+    >
+        <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($viewModel->getFormKey()) ?>">
+
+        <?php if ($pageId > 0): ?>
+            <input type="hidden" name="page_id" value="<?= (int) $pageId ?>">
+        <?php endif; ?>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--app-color-border)] bg-[var(--app-color-surface)] p-4 shadow-sm">
+            <h2 class="text-lg font-semibold text-[var(--app-color-fg)]">
+                <?= $escaper->escapeHtml($viewModel->getPageTitle()) ?>
+            </h2>
+
+            <div class="flex items-center gap-2">
+                <a href="<?= $escaper->escapeUrl($viewModel->getBackUrl()) ?>" class="btn btn-secondary">
+                    <?= $escaper->escapeHtml(__('Back')) ?>
+                </a>
+
+                <?php if ($pageId > 0): ?>
+                    <button
+                        type="button"
+                        class="btn btn-secondary"
+                        onclick="deleteConfirm('<?= $escaper->escapeJs(__('Are you sure you want to delete this page?')) ?>', '<?= $escaper->escapeJs($viewModel->getDeleteUrl()) ?>')"
+                    >
+                        <?= $escaper->escapeHtml(__('Delete Page')) ?>
+                    </button>
+                <?php endif; ?>
+
+                <button type="submit" class="btn btn-primary">
+                    <?= $escaper->escapeHtml(__('Save Page')) ?>
+                </button>
+            </div>
+        </div>
+
+        <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
+            <div class="space-y-4">
+                <?php foreach ($mainSections as $section): ?>
+                    <?php $sectionFields = is_array($section['fields'] ?? null) ? $section['fields'] : []; ?>
+                    <div class="rounded-xl border border-[var(--app-color-border)] bg-[var(--app-color-surface)] p-4 shadow-sm">
+                        <h3 class="mb-4 text-sm font-semibold uppercase tracking-wide text-[var(--app-color-fg-muted)]">
+                            <?= $escaper->escapeHtml((string) ($section['title'] ?? '')) ?>
+                        </h3>
+
+                        <div class="grid gap-4 md:grid-cols-2">
+                            <?php foreach ($sectionFields as $field): ?>
+                                <?= /* @noEscape */ $viewModel->renderFormField($block, $field) ?>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+
+            <aside class="space-y-4">
+                <?php foreach ($sideSections as $section): ?>
+                    <?php $sectionFields = is_array($section['fields'] ?? null) ? $section['fields'] : []; ?>
+                    <div class="rounded-xl border border-[var(--app-color-border)] bg-[var(--app-color-surface)] p-4 shadow-sm">
+                        <h3 class="mb-4 text-sm font-semibold uppercase tracking-wide text-[var(--app-color-fg-muted)]">
+                            <?= $escaper->escapeHtml((string) ($section['title'] ?? '')) ?>
+                        </h3>
+
+                        <div class="space-y-3">
+                            <?php foreach ($sectionFields as $field): ?>
+                                <?= /* @noEscape */ $viewModel->renderFormField($block, $field) ?>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+            </aside>
+        </div>
+    </form>
+</section>
+<script>
+    function hyvaCmsPageForm(rootElement) {
+        let initialState = {};
+        const encodedState = rootElement && rootElement.dataset ? rootElement.dataset.formState : '';
+        if (encodedState) {
+            try {
+                initialState = JSON.parse(atob(encodedState)) || {};
+            } catch (error) {
+                initialState = {};
+            }
+        }
+
+        return {
+            formState: initialState
+        };
+    }
+</script>

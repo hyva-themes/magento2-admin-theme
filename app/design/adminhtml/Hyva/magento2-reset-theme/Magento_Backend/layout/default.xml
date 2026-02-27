@@ -27,5 +27,9 @@
         <referenceBlock name="wysiwyg.setup" remove="true" />
         <referenceBlock name="theme.active.editor" remove="true" />
         <referenceBlock name="crypt.key.edit" remove="true" />
+        <referenceBlock name="head.components" remove="true" />
+        <referenceBlock name="translate-config" remove="true" />
+        <referenceBlock name="translate" remove="true" />
+        <referenceBlock name="require.js" remove="true" />
     </body>
 </page>

@@ -32,24 +32,24 @@ class CurrentTheme
 
     public function isHyvaAdminTheme(): bool
     {
+        // Check the actual runtime theme first. This respects per-request overrides made by
+        // ThemeAdminhtmlSwitcherPlugin (e.g. fallback to Magento/backend for unmigrated pages).
+        // The config value cannot be used here because it always holds the configured Hyva theme
+        // regardless of what the plugin has set for the current request.
+        $theme = $this->design->getDesignTheme();
+        if ($theme instanceof ThemeInterface) {
+            $themeCode = (string) $theme->getCode();
+            if ($themeCode !== '') {
+                return in_array($themeCode, $this->hyvaAdminThemes, true);
+            }
+        }
+
+        // Theme has not been applied yet (early in the request lifecycle) — fall back to config.
         $activeTheme = (string) $this->scopeConfig->getValue(
             'admin/system_admin_design/active_theme',
             ScopeConfigInterface::SCOPE_TYPE_DEFAULT
         );
-        if ($activeTheme !== '') {
-            return in_array($activeTheme, $this->hyvaAdminThemes, true);
-        }
 
-        $theme = $this->design->getDesignTheme();
-        if (!$theme instanceof ThemeInterface) {
-            return false;
-        }
-
-        $themeCode = (string) $theme->getCode();
-        if ($themeCode === '') {
-            return false;
-        }
-
-        return in_array($themeCode, $this->hyvaAdminThemes, true);
+        return $activeTheme !== '' && in_array($activeTheme, $this->hyvaAdminThemes, true);
     }
 }

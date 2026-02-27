@@ -12,4 +12,19 @@
                 type="Hyva\Admin\Framework\View\Model\Layout\Merge"/>
     <preference for="MageOS\ThemeAdminhtmlSwitcher\Plugin\ThemeAdminhtmlSwitcherPlugin"
                 type="Hyva\Admin\Plugin\ThemeAdminhtmlSwitcherPlugin"/>
+    <type name="Hyva\Admin\Plugin\ThemeAdminhtmlSwitcherPlugin">
+        <arguments>
+            <argument name="fallbackRoutes" xsi:type="array">
+                <item name="catalog_product_edit" xsi:type="string">catalog_product_edit</item>
+                <item name="catalog_product_new" xsi:type="string">catalog_product_new</item>
+                <item name="customer_index_edit" xsi:type="string">customer_index_edit</item>
+                <item name="customer_index_new" xsi:type="string">customer_index_new</item>
+                <item name="cms_block_edit" xsi:type="string">cms_block_edit</item>
+                <item name="cms_block_new" xsi:type="string">cms_block_new</item>
+                <item name="sales_rule_promo_quote_edit" xsi:type="string">sales_rule_promo_quote_edit</item>
+                <item name="sales_rule_promo_quote_new" xsi:type="string">sales_rule_promo_quote_new</item>
+                <item name="catalog_product_set_edit" xsi:type="string">catalog_product_set_edit</item>
+            </argument>
+        </arguments>
+    </type>
 </config>
