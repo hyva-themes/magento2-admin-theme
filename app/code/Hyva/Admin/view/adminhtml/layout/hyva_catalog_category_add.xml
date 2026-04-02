@@ -23,11 +23,22 @@
         </referenceBlock>
 
         <referenceContainer name="content">
-            <block class="Magento\Framework\View\Element\Template"
-                   name="hyva.category.edit"
-                   template="Magento_Catalog::catalog/category/tree/edit.phtml">
+            <block class="Hyva\Admin\Block\Adminhtml\Form\FormRenderer"
+                   name="hyva.category.form"
+                   template="Magento_Backend::form/edit.phtml">
                 <arguments>
-                    <argument name="view_model" xsi:type="object">Hyva\Admin\ViewModel\Catalog\CategoryPage</argument>
+                    <argument name="namespace" xsi:type="string">category_form</argument>
+                    <argument name="primary_field" xsi:type="string">entity_id</argument>
+                    <argument name="column_map" xsi:type="array">
+                        <item name="general" xsi:type="string">main</item>
+                        <item name="content" xsi:type="string">main</item>
+                        <item name="display_settings" xsi:type="string">main</item>
+                        <item name="search_engine_optimisation" xsi:type="string">side</item>
+                        <item name="search_engine_optimization" xsi:type="string">side</item>
+                        <item name="design" xsi:type="string">side</item>
+                        <item name="schedule_design_update" xsi:type="string">side</item>
+                        <item name="category_view_optimization" xsi:type="string">side</item>
+                    </argument>
                 </arguments>
             </block>
         </referenceContainer>
