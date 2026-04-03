@@ -9,6 +9,8 @@
 -->
 <page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-2columns-left" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
     <body>
+        <referenceBlock name="page.actions.toolbar" template="Hyva_Admin::page/actions-empty.phtml"/>
+
         <referenceBlock name="system.config.edit" template="Magento_Config::system/config.phtml">
             <arguments>
                 <argument name="view_model" xsi:type="object">Hyva\Admin\ViewModel\SystemConfig\FormData</argument>
@@ -17,6 +19,13 @@
 
         <referenceContainer name="page.wrapper">
             <container name="system.config" htmlTag="div" htmlClass="flex flex-col md:grid grid-cols-4 gap-4" />
+        </referenceContainer>
+
+        <referenceContainer name="page.main.actions">
+            <block class="Magento\Backend\Block\Template"
+                   name="hyva.system.config.save"
+                   template="Hyva_Admin::system/config/save.phtml"
+                   after="adminhtml.system.config.switcher"/>
         </referenceContainer>
 
         <move element="adminhtml.system.config.tabs" destination="system.config" />
