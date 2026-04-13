@@ -43,5 +43,7 @@ You can check out tags and branches, make commits and push contributions.
    npm --prefix vendor/hyva-themes/commerce-theme-admin-next/src/theme-admin-next/web/tailwind/ run build-prod
    ```
 
+1. You may need to select the Hyvä Admin Theme Next as the default admin theme in the footer dropdown.
+
 ## Documentation
 - https://docs.hyva.io/
