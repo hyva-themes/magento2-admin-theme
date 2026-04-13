@@ -26,7 +26,9 @@ class CategoryPage implements ArgumentInterface
 {
     private const TEMPLATE_TREE_LEVEL = 'Magento_Catalog::catalog/category/tree/level.phtml';
     private const TEMPLATE_FORM_FIELD = 'Magento_Catalog::catalog/category/tree/field.phtml';
-    /** @var string[] */
+    /**
+     * @var string[]
+     */
     private const BUILTIN_FIELD_CODES = [
         'name',
         'url_key',
@@ -51,7 +53,9 @@ class CategoryPage implements ArgumentInterface
         'meta_keywords',
         'meta_description',
     ];
-    /** @var string[] */
+    /**
+     * @var string[]
+     */
     private const SYSTEM_ATTRIBUTE_CODES = [
         'attribute_set_id',
         'children_count',
@@ -71,11 +75,17 @@ class CategoryPage implements ArgumentInterface
     private FormKey $formKey;
     private EavConfig $eavConfig;
     private UiConfigDataFactory $uiConfigDataFactory;
-    /** @var array<string, AbstractAttribute|false> */
+    /**
+     * @var array<string, AbstractAttribute|false>
+     */
     private array $attributeCache = [];
-    /** @var array<string, array{label:string,fields:array<int, string>}>|null */
+    /**
+     * @var array<string, array{label:string,fields:array<int, string>}>|null
+     */
     private ?array $uiFieldsetMap = null;
-    /** @var array<string, array{group:string,form_element:string,visible:bool}>|null */
+    /**
+     * @var array<string, array{group:string,form_element:string,visible:bool}>|null
+     */
     private ?array $uiFieldMetaMap = null;
 
     public function __construct(
@@ -438,7 +448,7 @@ class CategoryPage implements ArgumentInterface
     }
 
     /**
-     * @param array<string, mixed> $field
+     * @param  array<string, mixed> $field
      * @return array<int, array{value:string,label:string}>
      */
     public function getFieldOptions(array $field): array
@@ -520,7 +530,7 @@ class CategoryPage implements ArgumentInterface
     }
 
     /**
-     * @param array<string, mixed> $field
+     * @param  array<string, mixed> $field
      * @return string[]
      */
     public function getFieldMultiValue(array $field): array
@@ -754,8 +764,8 @@ class CategoryPage implements ArgumentInterface
     }
 
     /**
-     * @param array<int, array<string, mixed>> $baseSections
-     * @param array<int, array<string, mixed>> $customSections
+     * @param  array<int, array<string, mixed>> $baseSections
+     * @param  array<int, array<string, mixed>> $customSections
      * @return array<int, array<string, mixed>>
      */
     private function mergeCustomSections(array $baseSections, array $customSections): array
@@ -965,8 +975,9 @@ class CategoryPage implements ArgumentInterface
         }
 
         $fieldType = $this->getFieldTypeByCode($field);
-        $fieldExpr = "formState['" . addslashes($field) . "']";
+        $fieldExpr = 'formState[' . $this->json->serialize($field) . ']';
         $isArrayExpr = 'Array.isArray(' . $fieldExpr . ')';
+        $valueExpr = $this->json->serialize($value);
 
         if ($fieldType === 'multiselect') {
             if ($operator === 'not_empty') {
@@ -976,9 +987,9 @@ class CategoryPage implements ArgumentInterface
                 return '!' . '(' . $isArrayExpr . ' && ' . $fieldExpr . '.length > 0' . ')';
             }
             if ($operator === 'not_equals') {
-                return '!' . '(' . $isArrayExpr . ' && ' . $fieldExpr . ".includes('" . addslashes($value) . "')" . ')';
+                return '!' . '(' . $isArrayExpr . ' && ' . $fieldExpr . '.includes(' . $valueExpr . ')' . ')';
             }
-            return $isArrayExpr . ' && ' . $fieldExpr . ".includes('" . addslashes($value) . "')";
+            return $isArrayExpr . ' && ' . $fieldExpr . '.includes(' . $valueExpr . ')';
         }
 
         $scalarExpr = "String(" . $fieldExpr . " || '')";
@@ -989,10 +1000,10 @@ class CategoryPage implements ArgumentInterface
             return $scalarExpr . " === ''";
         }
         if ($operator === 'not_equals') {
-            return $scalarExpr . " !== '" . addslashes($value) . "'";
+            return $scalarExpr . ' !== ' . $valueExpr;
         }
 
-        return $scalarExpr . " === '" . addslashes($value) . "'";
+        return $scalarExpr . ' === ' . $valueExpr;
     }
 
     private function getFieldTypeByCode(string $code): string

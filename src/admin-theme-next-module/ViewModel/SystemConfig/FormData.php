@@ -106,10 +106,12 @@ class FormData implements ArgumentInterface
         return (string) $parentBlock->getLayout()
             ->createBlock(Template::class)
             ->setTemplate(self::TEMPLATE_PATH_FIELDSET)
-            ->setData([
+            ->setData(
+                [
                 'view_model' => $this,
                 'fieldset' => $fieldset,
-            ])->toHtml();
+                ]
+            )->toHtml();
     }
 
     public function renderField(AbstractBlock $parentBlock, AbstractElement $field): string
@@ -117,10 +119,12 @@ class FormData implements ArgumentInterface
         return (string) $parentBlock->getLayout()
             ->createBlock(Template::class)
             ->setTemplate(self::TEMPLATE_PATH_FIELD)
-            ->setData([
+            ->setData(
+                [
                 'view_model' => $this,
                 'field' => $field,
-            ])->toHtml();
+                ]
+            )->toHtml();
     }
 
     public function getElementHtml(AbstractElement $field): string

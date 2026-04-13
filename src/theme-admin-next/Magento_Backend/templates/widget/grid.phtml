@@ -38,8 +38,8 @@ $sortDir = strtolower((string)$block->getParam($block->getVarNameDir(), (string)
                 varDir:'<?= $escaper->escapeJs($block->getVarNameDir()) ?>',
                 sortField:'<?= $escaper->escapeJs($sortField) ?>',
                 sortDir:'<?= $escaper->escapeJs($sortDir) ?>',
-                currentPage:<?= $currentPage ?>,
-                lastPage:<?= max(1, $lastPage) ?>
+                currentPage:<?= /* @noEscape */ (int) $currentPage ?>,
+                lastPage:<?= /* @noEscape */ max(1, (int) $lastPage) ?>
             })"
         >
     <?php else: ?>
@@ -106,7 +106,10 @@ $sortDir = strtolower((string)$block->getParam($block->getVarNameDir(), (string)
                 <?php if ($totalCount > 0): ?>
                     <?php foreach ($collection as $item): ?>
                         <?php $rowUrl = $block->getChildBlock('grid.columnSet') ? (string)$block->getChildBlock('grid.columnSet')->getRowUrl($item) : '#'; ?>
-                        <tr class="border-t border-[var(--app-color-border)] hover:bg-[var(--app-color-surface-muted)]/30<?= $rowUrl && $rowUrl !== '#' ? ' cursor-pointer' : '' ?>"<?= $rowUrl && $rowUrl !== '#' ? ' @click="goToRow(\''.$escaper->escapeJs($rowUrl).'\')"' : '' ?>>
+                        <tr
+                            class="border-t border-[var(--app-color-border)] hover:bg-[var(--app-color-surface-muted)]/30<?= $rowUrl && $rowUrl !== '#' ? ' cursor-pointer' : '' ?>"
+                            <?= $rowUrl && $rowUrl !== '#' ? ' @click="goToRow(\'' . $escaper->escapeJs($rowUrl) . '\')"' : '' ?>
+                        >
                             <?php foreach ($columns as $column): ?>
                                 <?php $fieldHtml = preg_replace('#<script\b[^>]*>.*?</script>#is', '', (string)$column->getRowField($item)); ?>
                                 <td class="px-3 py-2 text-[var(--app-color-fg)]"><?= /* @noEscape */ ($fieldHtml !== '' ? $fieldHtml : '&nbsp;') ?></td>

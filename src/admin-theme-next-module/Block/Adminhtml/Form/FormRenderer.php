@@ -63,10 +63,13 @@ class FormRenderer extends Template
             $this->formComponent = $component;
             return $component;
         } catch (\Throwable $e) {
-            $this->logger->warning('Hyva form component creation failed: ' . $e->getMessage(), [
+            $this->logger->warning(
+                'Hyva form component creation failed: ' . $e->getMessage(),
+                [
                 'namespace' => $namespace,
                 'exception' => $e,
-            ]);
+                ]
+            );
             return null;
         }
     }
@@ -117,10 +120,13 @@ class FormRenderer extends Template
             usort($fieldsets, fn ($a, $b) => $a['sortOrder'] <=> $b['sortOrder']);
             return $fieldsets;
         } catch (\Throwable $e) {
-            $this->logger->warning('Hyva form getFieldsets failed: ' . $e->getMessage(), [
+            $this->logger->warning(
+                'Hyva form getFieldsets failed: ' . $e->getMessage(),
+                [
                 'namespace' => (string) ($this->getData('namespace') ?? ''),
                 'exception' => $e,
-            ]);
+                ]
+            );
             return [];
         }
     }
@@ -242,9 +248,12 @@ class FormRenderer extends Template
                     return $this->flattenOptionArray($optionsSource->toOptionArray());
                 }
             } catch (\Throwable $e) {
-                $this->logger->debug('Form field options from object failed: ' . $e->getMessage(), [
+                $this->logger->debug(
+                    'Form field options from object failed: ' . $e->getMessage(),
+                    [
                     'field' => $field->getName(),
-                ]);
+                    ]
+                );
             }
         }
 
@@ -258,10 +267,13 @@ class FormRenderer extends Template
                     return $this->flattenOptionArray($source->toOptionArray());
                 }
             } catch (\Throwable $e) {
-                $this->logger->warning('Form field options resolution failed: ' . $e->getMessage(), [
+                $this->logger->warning(
+                    'Form field options resolution failed: ' . $e->getMessage(),
+                    [
                     'field' => $field->getName(),
                     'class' => $optionsSource,
-                ]);
+                    ]
+                );
             }
         }
 
@@ -283,7 +295,9 @@ class FormRenderer extends Template
             $value = $option['value'] ?? null;
             $label = (string) ($option['label'] ?? '');
             if (is_array($value)) {
-                $flat = array_merge($flat, $this->flattenOptionArray($value, $indent + 1));
+                foreach ($this->flattenOptionArray($value, $indent + 1) as $nestedOption) {
+                    $flat[] = $nestedOption;
+                }
             } else {
                 $prefix = $indent > 0 ? str_repeat("\xc2\xa0\xc2\xa0", $indent) : '';
                 $flat[] = ['value' => (string) ($value ?? ''), 'label' => $prefix . $label];
@@ -371,10 +385,13 @@ class FormRenderer extends Template
             $data = $provider->getButtonData();
             return is_array($data) ? $data : [];
         } catch (\Throwable $e) {
-            $this->logger->warning('Hyva form button provider failed: ' . $e->getMessage(), [
+            $this->logger->warning(
+                'Hyva form button provider failed: ' . $e->getMessage(),
+                [
                 'provider' => $providerClass,
                 'exception' => $e,
-            ]);
+                ]
+            );
             return [];
         }
     }
@@ -402,10 +419,13 @@ class FormRenderer extends Template
 
             return (array) (reset($allData) ?: []);
         } catch (\Throwable $e) {
-            $this->logger->warning('Hyva form data loading failed: ' . $e->getMessage(), [
+            $this->logger->warning(
+                'Hyva form data loading failed: ' . $e->getMessage(),
+                [
                 'namespace' => (string) ($this->getData('namespace') ?? ''),
                 'exception' => $e,
-            ]);
+                ]
+            );
             return [];
         }
     }
@@ -583,14 +603,14 @@ class FormRenderer extends Template
     }
 
     private const FIELD_TEMPLATE_MAP = [
-        'hidden'      => 'Magento_Backend::form/field/hidden.phtml',
-        'checkbox'    => 'Magento_Backend::form/field/checkbox.phtml',
-        'wysiwyg'     => 'Magento_Backend::form/field/wysiwyg.phtml',
-        'textarea'    => 'Magento_Backend::form/field/textarea.phtml',
-        'select'      => 'Magento_Backend::form/field/select.phtml',
-        'multiselect' => 'Magento_Backend::form/field/multiselect.phtml',
-        'date'        => 'Magento_Backend::form/field/date.phtml',
-        'input'       => 'Magento_Backend::form/field/input.phtml',
+        'hidden'      => 'Magento_Backend::form/fields/hidden.phtml',
+        'checkbox'    => 'Magento_Backend::form/fields/checkbox.phtml',
+        'wysiwyg'     => 'Magento_Backend::form/fields/wysiwyg.phtml',
+        'textarea'    => 'Magento_Backend::form/fields/textarea.phtml',
+        'select'      => 'Magento_Backend::form/fields/select.phtml',
+        'multiselect' => 'Magento_Backend::form/fields/multiselect.phtml',
+        'date'        => 'Magento_Backend::form/fields/date.phtml',
+        'input'       => 'Magento_Backend::form/fields/input.phtml',
     ];
 
     /**
@@ -618,14 +638,17 @@ class FormRenderer extends Template
             return self::FIELD_TEMPLATE_MAP[$formElement];
         }
 
-        $this->logger->info('Hyva form: unsupported formElement type', [
+        $this->logger->info(
+            'Hyva form: unsupported formElement type',
+            [
             'formElement' => $formElement,
             'dataType' => $dataType,
             'field' => $field['code'] ?? '',
             'namespace' => (string) ($this->getData('namespace') ?? ''),
-        ]);
+            ]
+        );
 
-        return 'Magento_Backend::form/field/unsupported.phtml';
+        return 'Magento_Backend::form/fields/unsupported.phtml';
     }
 
     /**

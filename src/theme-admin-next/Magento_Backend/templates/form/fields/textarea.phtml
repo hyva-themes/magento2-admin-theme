@@ -27,9 +27,12 @@ $isDisabled = (bool) ($field['disabled'] ?? false);
 $notice = (string) ($field['notice'] ?? '');
 $placeholder = (string) ($field['placeholder'] ?? '');
 
-$modelExpression = "formState['" . addslashes($code) . "']";
+$modelExpression = 'formState[' . json_encode($code, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) . ']';
 
-$baseInputClass = 'w-full rounded-lg border border-[var(--app-color-border)] bg-[var(--app-color-surface)] px-3 py-2 text-sm text-[var(--app-color-fg)] focus:border-[var(--app-color-sidebar-active)] focus:outline-none focus:ring-1 focus:ring-[var(--app-color-sidebar-active)]';
+$baseInputClass = 'w-full rounded-lg border border-[var(--app-color-border)]' .
+    ' bg-[var(--app-color-surface)] px-3 py-2 text-sm text-[var(--app-color-fg)]' .
+    ' focus:border-[var(--app-color-sidebar-active)] focus:outline-none' .
+    ' focus:ring-1 focus:ring-[var(--app-color-sidebar-active)]';
 ?>
 <label class="block space-y-1 md:col-span-2">
     <span class="text-sm font-medium text-[var(--app-color-fg)]">
@@ -41,12 +44,14 @@ $baseInputClass = 'w-full rounded-lg border border-[var(--app-color-border)] bg-
 
     <textarea
         name="<?= $escaper->escapeHtmlAttr($code) ?>"
-        rows="<?= $rows > 0 ? $rows : 4 ?>"
+        rows="<?= $escaper->escapeHtmlAttr((string) ($rows > 0 ? $rows : 4)) ?>"
         class="<?= $escaper->escapeHtmlAttr($baseInputClass) ?>"
         x-model="<?= $escaper->escapeHtmlAttr($modelExpression) ?>"
         <?= $isRequired ? 'required' : '' ?>
         <?= $isDisabled ? 'disabled' : '' ?>
-        <?= $placeholder !== '' ? 'placeholder="' . $escaper->escapeHtmlAttr($placeholder) . '"' : '' ?>
+        <?= $placeholder !== ''
+            ? 'placeholder="' . $escaper->escapeHtmlAttr($placeholder) . '"'
+            : '' ?>
     ></textarea>
 
     <?php if ($notice !== ''): ?>

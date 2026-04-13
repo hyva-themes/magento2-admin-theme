@@ -36,7 +36,9 @@ class AddLayoutHandles implements ObserverInterface
             return;
         }
 
-        /** @var Layout $layout */
+        /**
+ * @var Layout $layout
+*/
         $layout = $observer->getData('layout');
         foreach ($layout->getUpdate()->getHandles() as $handle) {
             if (strpos($handle, 'hyva_') !== 0) {

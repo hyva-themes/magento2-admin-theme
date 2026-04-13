@@ -43,9 +43,19 @@ $tabs = $block->getTabs();
                     :aria-expanded="open.toString()"
                 >
                     <strong class="font-semibold"><?= $escaper->escapeHtml($tab->getLabel()) ?></strong>
-                    <span class="block h-5 w-5 text-[var(--app-color-sidebar-fg)]/80 transition" :class="{ 'rotate-180': open }" aria-hidden="true">
+                    <span
+                        class="block h-5 w-5 text-[var(--app-color-sidebar-fg)]/80 transition"
+                        :class="{ 'rotate-180': open }"
+                        aria-hidden="true"
+                    >
                         <svg viewBox="0 0 20 20" fill="currentColor" class="h-full w-full">
-                            <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.112l3.71-3.88a.75.75 0 0 1 1.08 1.04l-4.25 4.44a.75.75 0 0 1-1.08 0L5.21 8.27a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd"></path>
+                            <path
+                                fill-rule="evenodd"
+                                d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.112l3.71-3.88
+                                    a.75.75 0 0 1 1.08 1.04l-4.25 4.44a.75.75 0 0 1-1.08
+                                    0L5.21 8.27a.75.75 0 0 1 .02-1.06Z"
+                                clip-rule="evenodd"
+                            ></path>
                         </svg>
                     </span>
                 </button>
@@ -59,7 +69,11 @@ $tabs = $block->getTabs();
                         <li class="m-0 list-none <?= $escaper->escapeHtmlAttr($sectionClass) ?>">
                             <a
                                 href="<?= $escaper->escapeUrl($block->getSectionUrl($section)) ?>"
-                                class="block px-4 py-3 text-sm transition hover:bg-[var(--app-color-surface-muted)] hover:text-[var(--app-color-fg)] <?= $isSectionActive ? 'border-l-2 border-[var(--app-color-sidebar-active)] bg-[var(--app-color-surface-muted)] pl-3 font-semibold text-[var(--app-color-fg)]' : 'text-[var(--app-color-fg-muted)]' ?>"
+                                class="block px-4 py-3 text-sm transition hover:bg-[var(--app-color-surface-muted)]
+                                    hover:text-[var(--app-color-fg)]
+                                    <?= $isSectionActive
+                                        ? 'border-l-2 border-[var(--app-color-sidebar-active)] bg-[var(--app-color-surface-muted)] pl-3 font-semibold text-[var(--app-color-fg)]'
+                                        : 'text-[var(--app-color-fg-muted)]' ?>"
                             >
                                 <span><?= $escaper->escapeHtml($section->getLabel()) ?></span>
                             </a>

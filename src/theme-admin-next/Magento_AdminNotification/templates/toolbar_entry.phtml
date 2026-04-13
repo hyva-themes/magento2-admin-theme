@@ -43,7 +43,9 @@ $configJson = json_encode(
 >
     <a
         :href="allNotificationsUrl"
-        class="inline-flex items-center gap-2 rounded-lg border border-[var(--app-color-border)] bg-[var(--app-color-surface)] px-3 py-2 text-sm text-[var(--app-color-fg)] shadow-sm transition hover:bg-[var(--app-color-surface-muted)]"
+        class="inline-flex items-center gap-2 rounded-lg border border-[var(--app-color-border)]
+            bg-[var(--app-color-surface)] px-3 py-2 text-sm text-[var(--app-color-fg)]
+            shadow-sm transition hover:bg-[var(--app-color-surface-muted)]"
         title="<?= $escaper->escapeHtmlAttr(__('Notifications')) ?>"
         @click.prevent="toggle()"
         :aria-expanded="open.toString()"
@@ -52,7 +54,12 @@ $configJson = json_encode(
             <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.17V11a6 6 0 1 0-12 0v3.17a2 2 0 0 1-.6 1.43L4 17h5"></path>
             <path stroke-linecap="round" stroke-linejoin="round" d="M10 17a2 2 0 0 0 4 0"></path>
         </svg>
-        <span x-show="count() > 0" x-text="counterLabel()" class="inline-flex min-w-5 items-center justify-center rounded-full bg-[var(--app-color-sidebar-active)] px-1.5 text-xs font-semibold text-white"></span>
+        <span
+            x-show="count() > 0"
+            x-text="counterLabel()"
+            class="inline-flex min-w-5 items-center justify-center rounded-full
+                bg-[var(--app-color-sidebar-active)] px-1.5 text-xs font-semibold text-white"
+        ></span>
     </a>
 
     <div
@@ -84,7 +91,14 @@ $configJson = json_encode(
                             title="<?= $escaper->escapeHtmlAttr(__('Mark as read')) ?>"
                         >
                             <svg viewBox="0 0 20 20" fill="currentColor" class="h-4 w-4">
-                                <path fill-rule="evenodd" d="M4.22 4.22a.75.75 0 0 1 1.06 0L10 8.94l4.72-4.72a.75.75 0 1 1 1.06 1.06L11.06 10l4.72 4.72a.75.75 0 1 1-1.06 1.06L10 11.06l-4.72 4.72a.75.75 0 0 1-1.06-1.06L8.94 10 4.22 5.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd"></path>
+                                <path
+                                    fill-rule="evenodd"
+                                    d="M4.22 4.22a.75.75 0 0 1 1.06 0L10 8.94l4.72-4.72
+                                        a.75.75 0 1 1 1.06 1.06L11.06 10l4.72 4.72a.75.75
+                                        0 1 1-1.06 1.06L10 11.06l-4.72 4.72a.75.75 0 0
+                                        1-1.06-1.06L8.94 10 4.22 5.28a.75.75 0 0 1 0-1.06Z"
+                                    clip-rule="evenodd"
+                                ></path>
                             </svg>
                         </button>
                     </div>

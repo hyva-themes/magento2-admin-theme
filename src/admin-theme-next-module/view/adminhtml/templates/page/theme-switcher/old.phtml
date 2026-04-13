@@ -31,10 +31,12 @@ $activeTheme = $block->getActiveTheme();
         <select
             id="hyva-admin-theme-switcher"
             name="groups[system_admin_design][fields][active_theme][value]"
-            class="min-w-[18rem] appearance-none rounded-lg border border-[var(--app-color-border)] bg-[var(--app-color-surface)] px-3 py-2 pr-9 text-sm text-[var(--app-color-fg)] shadow-sm outline-none transition focus:border-[var(--app-color-sidebar-active)]"
+            class="min-w-[18rem] appearance-none rounded-lg border border-[var(--app-color-border)]
+                bg-[var(--app-color-surface)] px-3 py-2 pr-9 text-sm text-[var(--app-color-fg)]
+                shadow-sm outline-none transition focus:border-[var(--app-color-sidebar-active)]"
             onchange="this.form.submit()"
         >
-            <?php foreach ($options as $option) : ?>
+            <?php foreach ($options as $option): ?>
                 <?php
                 $value = (string) ($option['value'] ?? '');
                 $label = (string) ($option['label'] ?? '');

@@ -32,21 +32,25 @@ class Form extends Generic
 
     protected function _prepareForm(): self
     {
-        $form = $this->_formFactory->create([
+        $form = $this->_formFactory->create(
+            [
             'data' => [
                 'id' => 'hyva-editor-form',
                 'action' => '#',
                 'method' => 'post',
             ],
-        ]);
+            ]
+        );
 
-        $config = $this->wysiwygConfig->getConfig([
+        $config = $this->wysiwygConfig->getConfig(
+            [
             'add_variables' => false,
             'add_widgets' => false,
             'add_images' => true,
             'add_directives' => true,
             'height' => '500px',
-        ]);
+            ]
+        );
 
         $form->addField(
             'editor_content',

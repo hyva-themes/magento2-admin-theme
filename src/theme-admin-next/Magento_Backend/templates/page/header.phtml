@@ -13,7 +13,11 @@ use Magento\Framework\Escaper;
 /** @var Template $block */
 /** @var Escaper $escaper */
 ?>
-<header class="header sticky top-0 z-30 flex min-w-0 flex-wrap items-center gap-2 border-b border-[var(--app-color-border)] bg-[var(--app-color-header-bg)] px-3 backdrop-blur-md md:flex-nowrap lg:px-4">
+<header
+    class="header sticky top-0 z-30 flex min-w-0 flex-wrap items-center gap-2
+        border-b border-[var(--app-color-border)] bg-[var(--app-color-header-bg)] px-3
+        backdrop-blur-md md:flex-nowrap lg:px-4"
+>
     <div class="flex min-w-0 flex-1 items-center gap-2">
         <?= $block->getChildHtml('logo') ?>
         <div class="order-3 w-full min-w-0 md:order-none md:w-auto md:flex-1">

@@ -59,7 +59,10 @@ $treePayload = base64_encode((string) json_encode($treeData, JSON_UNESCAPED_UNIC
             type="search"
             x-model.trim="searchTerm"
             placeholder="<?= $escaper->escapeHtmlAttr(__('Search categories')) ?>"
-            class="w-full min-w-0 flex-1 rounded-lg border border-[var(--app-color-border)] bg-[var(--app-color-surface)] px-3 py-2 text-sm text-[var(--app-color-fg)] focus:border-[var(--app-color-sidebar-active)] focus:outline-none focus:ring-1 focus:ring-[var(--app-color-sidebar-active)]"
+            class="w-full min-w-0 flex-1 rounded-lg border border-[var(--app-color-border)]
+                bg-[var(--app-color-surface)] px-3 py-2 text-sm text-[var(--app-color-fg)]
+                focus:border-[var(--app-color-sidebar-active)] focus:outline-none
+                focus:ring-1 focus:ring-[var(--app-color-sidebar-active)]"
         >
         <button type="button" class="btn btn-secondary text-xs" @click="toggleAll(true)">
             <?= $escaper->escapeHtml(__('Expand All')) ?>

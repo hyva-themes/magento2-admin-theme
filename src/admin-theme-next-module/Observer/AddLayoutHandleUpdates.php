@@ -36,7 +36,9 @@ class AddLayoutHandleUpdates implements ObserverInterface
             return;
         }
 
-        /** @var LayoutElement $layoutXml */
+        /**
+ * @var LayoutElement $layoutXml
+*/
         $layoutXml = $observer->getData('layoutXml');
         foreach ($layoutXml->xpath('/layouts/handle/update') as $update) {
             $hyvaUpdate = clone $update;

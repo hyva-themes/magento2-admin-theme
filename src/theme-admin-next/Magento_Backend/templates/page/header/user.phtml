@@ -21,7 +21,9 @@ $user = $block->getUser();
     <div class="relative" x-data="{ open: false }">
         <button
             type="button"
-            class="inline-flex items-center gap-2 rounded-lg border border-[var(--app-color-border)] bg-[var(--app-color-surface)] px-3 py-2 text-sm text-[var(--app-color-fg)] shadow-sm transition hover:bg-[var(--app-color-surface-muted)]"
+            class="inline-flex items-center gap-2 rounded-lg border border-[var(--app-color-border)]
+                bg-[var(--app-color-surface)] px-3 py-2 text-sm text-[var(--app-color-fg)]
+                shadow-sm transition hover:bg-[var(--app-color-surface-muted)]"
             @click="open = !open"
             @click.outside="open = false"
             :aria-expanded="open.toString()"
@@ -31,8 +33,17 @@ $user = $block->getUser();
                 <?= $escaper->escapeHtml(strtoupper(substr((string) $user->getUserName(), 0, 1))) ?>
             </span>
             <span><?= $escaper->escapeHtml((string) $user->getUserName()) ?></span>
-            <svg viewBox="0 0 20 20" fill="currentColor" class="h-4 w-4 text-[var(--app-color-fg-muted)] transition" :class="{ 'rotate-180': open }">
-                <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.112l3.71-3.88a.75.75 0 0 1 1.08 1.04l-4.25 4.44a.75.75 0 0 1-1.08 0L5.21 8.27a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd"></path>
+            <svg
+                viewBox="0 0 20 20"
+                fill="currentColor"
+                class="h-4 w-4 text-[var(--app-color-fg-muted)] transition"
+                :class="{ 'rotate-180': open }"
+            >
+                <path
+                    fill-rule="evenodd"
+                    d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.112l3.71-3.88a.75.75 0 0 1 1.08 1.04l-4.25 4.44a.75.75 0 0 1-1.08 0L5.21 8.27a.75.75 0 0 1 .02-1.06Z"
+                    clip-rule="evenodd"
+                ></path>
             </svg>
         </button>
 

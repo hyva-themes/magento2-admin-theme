@@ -59,7 +59,7 @@ class ExportFormData implements ArgumentInterface
     }
 
     /**
-     * @param array<mixed> $options
+     * @param  array<mixed> $options
      * @return array<int, array{value:string, label:string}>
      */
     private function normalizeOptions(array $options): array

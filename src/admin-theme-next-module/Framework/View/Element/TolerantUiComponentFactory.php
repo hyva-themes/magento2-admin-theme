@@ -36,9 +36,6 @@ class TolerantUiComponentFactory extends UiComponentFactory
         return $this->hyvaLogger;
     }
 
-    /**
-     * @inheritDoc
-     */
     protected function createChildComponent(
         array &$bundleComponents,
         ContextInterface $renderContext,

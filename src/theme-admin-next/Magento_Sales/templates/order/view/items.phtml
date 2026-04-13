@@ -17,7 +17,11 @@ use Magento\Framework\Escaper;
 $items = $block->getItemsCollection();
 ?>
 <div class="space-y-3">
-    <div class="hidden grid-cols-10 gap-3 rounded-lg border border-[var(--app-color-border)] bg-[var(--app-color-surface-muted)]/50 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-[var(--app-color-fg-muted)] lg:grid">
+    <div
+        class="hidden grid-cols-10 gap-3 rounded-lg border border-[var(--app-color-border)]
+            bg-[var(--app-color-surface-muted)]/50 px-3 py-2 text-xs font-semibold uppercase
+            tracking-wide text-[var(--app-color-fg-muted)] lg:grid"
+    >
         <div class="col-span-2"><?= $escaper->escapeHtml(__('Product')) ?></div>
         <div><?= $escaper->escapeHtml(__('Status')) ?></div>
         <div><?= $escaper->escapeHtml(__('Original')) ?></div>
@@ -35,11 +39,13 @@ $items = $block->getItemsCollection();
         <?php endif; ?>
         <?php $block->setPriceDataObject($item); ?>
         <?php $productOptions = (array)$item->getProductOptions(); ?>
-        <?php $optionRows = array_merge(
-            (array)($productOptions['attributes_info'] ?? []),
-            (array)($productOptions['options'] ?? []),
-            (array)($productOptions['additional_options'] ?? [])
-        ); ?>
+        <?php $optionRows = (array) ($productOptions['attributes_info'] ?? []); ?>
+        <?php foreach ((array) ($productOptions['options'] ?? []) as $option): ?>
+            <?php $optionRows[] = $option; ?>
+        <?php endforeach; ?>
+        <?php foreach ((array) ($productOptions['additional_options'] ?? []) as $option): ?>
+            <?php $optionRows[] = $option; ?>
+        <?php endforeach; ?>
 
         <article class="rounded-lg border border-[var(--app-color-border)] bg-[var(--app-color-surface)] p-3 shadow-sm">
             <div class="grid gap-3 lg:grid-cols-10">
@@ -75,10 +81,30 @@ $items = $block->getItemsCollection();
                     <p class="text-xs font-medium text-[var(--app-color-fg-muted)] lg:hidden"><?= $escaper->escapeHtml(__('Qty')) ?></p>
                     <div class="space-y-1 text-xs">
                         <div class="flex items-center justify-between gap-2"><p><?= $escaper->escapeHtml(__('Ordered')) ?></p><p><?= (float)$item->getQtyOrdered() ?></p></div>
-                        <?php if ((float)$item->getQtyInvoiced()): ?><div class="flex items-center justify-between gap-2"><p><?= $escaper->escapeHtml(__('Invoiced')) ?></p><p><?= (float)$item->getQtyInvoiced() ?></p></div><?php endif; ?>
-                        <?php if ((float)$item->getQtyShipped()): ?><div class="flex items-center justify-between gap-2"><p><?= $escaper->escapeHtml(__('Shipped')) ?></p><p><?= (float)$item->getQtyShipped() ?></p></div><?php endif; ?>
-                        <?php if ((float)$item->getQtyRefunded()): ?><div class="flex items-center justify-between gap-2"><p><?= $escaper->escapeHtml(__('Refunded')) ?></p><p><?= (float)$item->getQtyRefunded() ?></p></div><?php endif; ?>
-                        <?php if ((float)$item->getQtyCanceled()): ?><div class="flex items-center justify-between gap-2"><p><?= $escaper->escapeHtml(__('Canceled')) ?></p><p><?= (float)$item->getQtyCanceled() ?></p></div><?php endif; ?>
+                        <?php if ((float) $item->getQtyInvoiced()): ?>
+                            <div class="flex items-center justify-between gap-2">
+                                <p><?= $escaper->escapeHtml(__('Invoiced')) ?></p>
+                                <p><?= (float) $item->getQtyInvoiced() ?></p>
+                            </div>
+                        <?php endif; ?>
+                        <?php if ((float) $item->getQtyShipped()): ?>
+                            <div class="flex items-center justify-between gap-2">
+                                <p><?= $escaper->escapeHtml(__('Shipped')) ?></p>
+                                <p><?= (float) $item->getQtyShipped() ?></p>
+                            </div>
+                        <?php endif; ?>
+                        <?php if ((float) $item->getQtyRefunded()): ?>
+                            <div class="flex items-center justify-between gap-2">
+                                <p><?= $escaper->escapeHtml(__('Refunded')) ?></p>
+                                <p><?= (float) $item->getQtyRefunded() ?></p>
+                            </div>
+                        <?php endif; ?>
+                        <?php if ((float) $item->getQtyCanceled()): ?>
+                            <div class="flex items-center justify-between gap-2">
+                                <p><?= $escaper->escapeHtml(__('Canceled')) ?></p>
+                                <p><?= (float) $item->getQtyCanceled() ?></p>
+                            </div>
+                        <?php endif; ?>
                     </div>
                 </div>
 

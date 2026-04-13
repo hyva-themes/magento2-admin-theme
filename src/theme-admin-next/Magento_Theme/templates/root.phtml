@@ -7,13 +7,6 @@
  */
 declare(strict_types=1);
 
-use Magento\Backend\Block\Template;
-use Magento\Framework\Escaper;
-
-/**
- * @var Template $block
- * @var Escaper $escaper
- */
 ?>
 <!doctype html>
 <html <?= /* @noEscape */ $htmlAttributes ?>>
@@ -21,7 +14,7 @@ use Magento\Framework\Escaper;
         <?= /* @noEscape */ $requireJs ?>
         <?= /* @noEscape */ $headContent ?>
         <?= /* @noEscape */ $headAdditional ?>
-        <link rel="stylesheet" href="<?= $this->getViewFileUrl('css/admin.css') ?>" />
+        <link rel="stylesheet" href="<?= /* @noEscape */ (string) $this->getViewFileUrl('css/admin.css') ?>" />
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">

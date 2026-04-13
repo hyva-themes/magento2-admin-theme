@@ -1,7 +1,17 @@
 # Hyvä Admin Theme Next
-A next-generation Magento admin experience with theme and module components.
+A next-generation Magento admin experience built with Tailwind CSS v4 and Alpine.js.
 
 For more information, see https://docs.hyva.io/
+
+## Package Structure
+
+This is a single composer package (`hyva-themes/commerce-theme-admin-next`) containing three components:
+
+| Directory | Description |
+|---|---|
+| `src/theme-admin-next-reset/` | Base reset theme — strips Magento's legacy CSS/JS (RequireJS, ExtJS) |
+| `src/theme-admin-next/` | Main admin theme — Tailwind-styled templates and layout overrides |
+| `src/admin-theme-next-module/` | `Hyva_AdminThemeNext` module — theme detection, layout handle prefixing, view models |
 
 ## Installation
 
@@ -11,9 +21,9 @@ See:
 * https://docs.hyva.io/hyva-commerce/features/cms/installation.html
 
 ### For Contributions and for Technology Partners
-If you have access to the Hyvä Commerce CMS GitLab repository, you can install it in development environments using SSH key authentication.
+If you have access to the Hyvä Commerce Admin Theme Next GitLab repository, you can install it in development environments using SSH key authentication.
 
-You can configure the git repositories in your root composer.json and use the repositories directly as git repo's beneath your vendor directory. 
+You can configure the git repositories in your root composer.json and use the repositories directly as git repos beneath your vendor directory.
 You can check out tags and branches, make commits and push contributions.
 
 1. Ensure your public SSH key is added to your account on gitlab.hyva.io.
@@ -28,22 +38,31 @@ You can check out tags and branches, make commits and push contributions.
     composer config repositories.hyva-themes/commerce-theme-admin-next git git@gitlab.hyva.io:hyva-internal/hyva-commerce-internal/commerce-theme-admin-next.git
     ```
 
-1. Require the `hyva-themes/commerce-theme-admin-next` packages using the `dev-main` branch version:
+1. Require the `hyva-themes/commerce-theme-admin-next` package using the `dev-main` branch version:
     ```sh
     composer require --prefer-source 'hyva-themes/commerce-theme-admin-next:dev-main'
     ```
+
 1. Run `bin/magento setup:upgrade`
 
 1. Run `bin/magento setup:di:compile`
 
-1. Run tailwind to generate the styles for the Hyvä Admin Theme Next, replacing `vendor/hyva-themes/commerce-theme-admin-next/src/theme-admin-next/web/tailwind/` with the path to your theme's `web/tailwind` folder:
+1. Build the Tailwind CSS:
    ```sh
    bin/magento hyva:config:generate
    npm --prefix vendor/hyva-themes/commerce-theme-admin-next/src/theme-admin-next/web/tailwind/ ci
-   npm --prefix vendor/hyva-themes/commerce-theme-admin-next/src/theme-admin-next/web/tailwind/ run build-prod
+   npm --prefix vendor/hyva-themes/commerce-theme-admin-next/src/theme-admin-next/web/tailwind/ run build
    ```
 
-1. You may need to select the Hyvä Admin Theme Next as the default admin theme in the footer dropdown.
+1. Select **Hyvä Admin Default** as the active admin theme in **Stores → Configuration → General → Design**.
+
+## Local Development
+
+To watch for CSS changes during development:
+```sh
+npm --prefix vendor/hyva-themes/commerce-theme-admin-next/src/theme-admin-next/web/tailwind/ install
+npm --prefix vendor/hyva-themes/commerce-theme-admin-next/src/theme-admin-next/web/tailwind/ run watch
+```
 
 ## Documentation
 - https://docs.hyva.io/

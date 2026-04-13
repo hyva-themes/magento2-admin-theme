@@ -48,12 +48,11 @@ $listClasses = $depth === 0
         $linkClasses = $isSelected
             ? 'group flex min-w-0 items-center gap-2 rounded-lg bg-[var(--app-color-sidebar-active)] px-2 py-1.5 text-sm text-white transition'
             : 'group flex min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-[var(--app-color-fg)] transition hover:bg-[var(--app-color-surface-muted)]';
-        $jsLabel = $escaper->escapeJs($label);
         ?>
         <li
             class="space-y-1"
             data-tree-node
-            x-data="{ nodeId: <?= (int) $nodeId ?>, labelText: '<?= $jsLabel ?>', open: <?= $isExpanded ? 'true' : 'false' ?> }"
+            x-data="{ nodeId: <?= (int) $nodeId ?>, labelText: '<?= $escaper->escapeJs($label) ?>', open: <?= $isExpanded ? 'true' : 'false' ?> }"
             x-on:tree-toggle-all.window="open = $event.detail.open"
             x-show="!searchTerm || visibleNodeIds.includes(nodeId)"
             x-effect="if (searchTerm && visibleNodeIds.includes(nodeId)) { open = true }"
@@ -67,8 +66,19 @@ $listClasses = $depth === 0
                         @click="open = !open"
                         :aria-expanded="open.toString()"
                     >
-                        <svg class="h-4 w-4 transition" :class="{ 'rotate-90': open }" viewBox="0 0 20 20" fill="currentColor">
-                            <path fill-rule="evenodd" d="M7.21 14.77a.75.75 0 0 1 .02-1.06L10.94 10 7.23 6.29a.75.75 0 1 1 1.06-1.06l4.24 4.24a.75.75 0 0 1 0 1.06l-4.24 4.24a.75.75 0 0 1-1.08-.02Z" clip-rule="evenodd"/>
+                        <svg
+                            class="h-4 w-4 transition"
+                            :class="{ 'rotate-90': open }"
+                            viewBox="0 0 20 20"
+                            fill="currentColor"
+                        >
+                            <path
+                                fill-rule="evenodd"
+                                d="M7.21 14.77a.75.75 0 0 1 .02-1.06L10.94 10 7.23
+                                    6.29a.75.75 0 1 1 1.06-1.06l4.24 4.24a.75.75 0 0
+                                    1 0 1.06l-4.24 4.24a.75.75 0 0 1-1.08-.02Z"
+                                clip-rule="evenodd"
+                            />
                         </svg>
                     </button>
                 <?php else: ?>

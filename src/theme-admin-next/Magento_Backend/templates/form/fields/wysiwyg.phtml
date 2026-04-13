@@ -24,9 +24,19 @@ $label = (string) ($field['label'] ?? $code);
 $isRequired = (bool) ($field['required'] ?? false);
 $notice = (string) ($field['notice'] ?? '');
 
-$modelExpression = "formState['" . addslashes($code) . "']";
+$codeJs = json_encode($code, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);
+$modelExpression = 'formState[' . $codeJs . ']';
 $editorUrl = $formBlock->getEditorUrl($code);
-$editorMessageHandler = "if (\$event.origin !== window.location.origin || !\$event.data || \$event.data.field !== '" . addslashes($code) . "') return; if (\$event.data.type === 'hyva-editor-save') { {$modelExpression} = String(\$event.data.value || ''); open = false; } if (\$event.data.type === 'hyva-editor-cancel') { open = false; }";
+$editorMessageHandler = "if (\$event.origin !== window.location.origin || !\$event.data || \$event.data.field !== "
+    . $codeJs
+    . ") return;"
+    . " if (\$event.data.type === 'hyva-editor-save') {"
+    . " {$modelExpression} = String(\$event.data.value || '');"
+    . " open = false;"
+    . " }"
+    . " if (\$event.data.type === 'hyva-editor-cancel') {"
+    . " open = false;"
+    . " }";
 ?>
 <label class="block space-y-1 md:col-span-2">
     <span class="text-sm font-medium text-[var(--app-color-fg)]">
@@ -41,13 +51,23 @@ $editorMessageHandler = "if (\$event.origin !== window.location.origin || !\$eve
         x-data="{ open: false, frameUrl: '', requestId: '' }"
         x-on:message.window="<?= $escaper->escapeHtmlAttr($editorMessageHandler) ?>"
     >
-        <div class="max-h-48 overflow-auto rounded-lg border border-[var(--app-color-border)] bg-[var(--app-color-surface-muted)] px-3 py-2 text-sm text-[var(--app-color-fg)] whitespace-pre-wrap" x-text="<?= $escaper->escapeHtmlAttr($modelExpression) ?> || ''"></div>
+        <div
+            class="max-h-48 overflow-auto rounded-lg border border-[var(--app-color-border)]
+                bg-[var(--app-color-surface-muted)] px-3 py-2 text-sm
+                text-[var(--app-color-fg)] whitespace-pre-wrap"
+            x-text="<?= $escaper->escapeHtmlAttr($modelExpression) ?> || ''"
+        ></div>
 
         <div class="flex justify-end">
             <button
                 type="button"
                 class="btn btn-secondary text-xs"
-                @click="requestId = Date.now().toString(); sessionStorage.setItem('hyva-editor-' + requestId, String(<?= $escaper->escapeHtmlAttr($modelExpression) ?> || '')); frameUrl = '<?= $escaper->escapeJs($editorUrl) ?>' + ('<?= $escaper->escapeJs($editorUrl) ?>'.indexOf('?') === -1 ? '?' : '&') + 'request_id=' + encodeURIComponent(requestId); open = true;"
+                @click="
+                    requestId = Date.now().toString();
+                    sessionStorage.setItem('hyva-editor-' + requestId, String(<?= $escaper->escapeHtmlAttr($modelExpression) ?> || ''));
+                    frameUrl = '<?= $escaper->escapeJs($editorUrl) ?>' + ('<?= $escaper->escapeJs($editorUrl) ?>'.indexOf('?') === -1 ? '?' : '&') + 'request_id=' + encodeURIComponent(requestId);
+                    open = true;
+                "
             >
                 <?= $escaper->escapeHtml(__('Edit Content')) ?>
             </button>

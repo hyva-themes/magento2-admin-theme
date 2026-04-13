@@ -30,7 +30,9 @@ class AccountFormData implements ArgumentInterface
     public function getUserData(): array
     {
         $userId = (int) $this->authSession->getUser()->getId();
-        /** @var User $user */
+        /**
+ * @var User $user
+*/
         $user = $this->userFactory->create()->load($userId);
 
         return [
@@ -63,4 +65,3 @@ class AccountFormData implements ArgumentInterface
         return $locales;
     }
 }
-

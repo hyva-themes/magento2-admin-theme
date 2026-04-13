@@ -73,4 +73,3 @@ class Merge extends \Magento\Framework\View\Model\Layout\Merge
         return $layoutXml;
     }
 }
-

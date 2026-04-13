@@ -15,11 +15,11 @@ $sourceCode = $block->getSourceCode();
 ?>
 <?php if ($sourceCode): ?>
     <section class="rounded-xl border border-[var(--app-color-border)] bg-[var(--app-color-surface)] p-4 shadow-sm md:p-5">
-        <h2 class="mb-2 text-base font-semibold text-[var(--app-color-fg)]"><?= $block->escapeHtml(__('Inventory')) ?></h2>
+        <h2 class="mb-2 text-base font-semibold text-[var(--app-color-fg)]"><?= $escaper->escapeHtml(__('Inventory')) ?></h2>
         <p class="text-sm text-[var(--app-color-fg)]">
-            <span class="text-[var(--app-color-fg-muted)]"><?= $block->escapeHtml(__('Source:')) ?></span>
-            <?= $block->escapeHtml($block->getSourceName($sourceCode)) ?>
+            <span class="text-[var(--app-color-fg-muted)]"><?= $escaper->escapeHtml(__('Source:')) ?></span>
+            <?= $escaper->escapeHtml($block->getSourceName($sourceCode)) ?>
         </p>
     </section>
-    <input name="sourceCode" type="hidden" value="<?= $block->escapeHtmlAttr((string)$sourceCode) ?>">
+    <input name="sourceCode" type="hidden" value="<?= $escaper->escapeHtmlAttr((string)$sourceCode) ?>">
 <?php endif; ?>

@@ -23,8 +23,7 @@ class CurrentTheme
         DesignInterface $design,
         ScopeConfigInterface $scopeConfig,
         array $hyvaAdminThemes = []
-    )
-    {
+    ) {
         $this->design = $design;
         $this->scopeConfig = $scopeConfig;
         $this->hyvaAdminThemes = array_values(array_filter(array_map('strval', $hyvaAdminThemes)));

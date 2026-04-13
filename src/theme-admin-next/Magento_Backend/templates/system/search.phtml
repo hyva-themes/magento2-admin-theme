@@ -34,7 +34,11 @@ $pagesUrl = $block->getUrl('cms/page/index/');
             <label class="sr-only" for="search-global"><?= $escaper->escapeHtml(__('Search')) ?></label>
             <input
                 type="text"
-                class="search-global-input h-10 w-full rounded-lg border border-[var(--app-color-border)] bg-[var(--app-color-surface)] px-4 pr-20 text-sm text-[var(--app-color-fg)] shadow-sm transition placeholder:text-[var(--app-color-fg-muted)] focus:border-[var(--app-color-sidebar-active)] focus:outline-none focus:ring-2 focus:ring-[var(--app-color-sidebar-active)]/25"
+                class="search-global-input h-10 w-full rounded-lg border border-[var(--app-color-border)]
+                    bg-[var(--app-color-surface)] px-4 pr-20 text-sm text-[var(--app-color-fg)]
+                    shadow-sm transition placeholder:text-[var(--app-color-fg-muted)]
+                    focus:border-[var(--app-color-sidebar-active)] focus:outline-none
+                    focus:ring-2 focus:ring-[var(--app-color-sidebar-active)]/25"
                 id="search-global"
                 name="query"
                 x-model.debounce.250ms="query"
@@ -54,7 +58,9 @@ $pagesUrl = $block->getUrl('cms/page/index/');
             </button>
             <button
                 type="submit"
-                class="search-global-action absolute inset-y-0 right-1 inline-flex items-center rounded-md px-2 text-[var(--app-color-fg-muted)] transition hover:bg-[var(--app-color-surface-muted)] hover:text-[var(--app-color-fg)]"
+                class="search-global-action absolute inset-y-0 right-1 inline-flex items-center
+                    rounded-md px-2 text-[var(--app-color-fg-muted)] transition
+                    hover:bg-[var(--app-color-surface-muted)] hover:text-[var(--app-color-fg)]"
                 title="<?= $escaper->escapeHtmlAttr(__('Search')) ?>"
             >
                 <svg xmlns="http://www.w3.org/2000/svg" class="size-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">

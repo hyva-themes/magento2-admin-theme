@@ -26,13 +26,13 @@ $confirmMessage = (string) __('Please confirm scope switching. All data that has
     <div
         class="relative"
         x-data="hyvaStoreSwitcher({
-            switchUrl: <?= htmlspecialchars(json_encode((string) $block->getSwitchUrl()), ENT_QUOTES, 'UTF-8') ?>,
+            switchUrl: <?= /* @noEscape */ json_encode((string) $block->getSwitchUrl()) ?>,
             useConfirm: <?= $block->getUseConfirm() ? 'true' : 'false' ?>,
-            storeId: <?= htmlspecialchars(json_encode((string) $block->getStoreId())) ?>,
-            storeParam: <?= htmlspecialchars(json_encode($block->getStoreVarName())) ?>,
-            groupParam: <?= htmlspecialchars(json_encode($block->getStoreGroupVarName())) ?>,
-            websiteParam: <?= htmlspecialchars(json_encode($block->getWebsiteVarName())) ?>,
-            confirmMessage: <?= htmlspecialchars(json_encode($confirmMessage)) ?>
+            storeId: <?= /* @noEscape */ json_encode((string) $block->getStoreId()) ?>,
+            storeParam: <?= /* @noEscape */ json_encode((string) $block->getStoreVarName()) ?>,
+            groupParam: <?= /* @noEscape */ json_encode((string) $block->getStoreGroupVarName()) ?>,
+            websiteParam: <?= /* @noEscape */ json_encode((string) $block->getWebsiteVarName()) ?>,
+            confirmMessage: <?= /* @noEscape */ json_encode($confirmMessage) ?>
         })"
     >
         <input type="hidden" id="store_switcher" data-role="store-view-id" value="<?= $escaper->escapeHtmlAttr((string) $block->getStoreId()) ?>">
@@ -41,15 +41,26 @@ $confirmMessage = (string) __('Please confirm scope switching. All data that has
 
         <button
             type="button"
-            class="inline-flex items-center gap-2 rounded-lg border border-[var(--app-color-border)] bg-[var(--app-color-surface)] px-3 py-2 text-sm text-[var(--app-color-fg)] shadow-sm transition hover:bg-[var(--app-color-surface-muted)]"
+            class="inline-flex items-center gap-2 rounded-lg border border-[var(--app-color-border)]
+                bg-[var(--app-color-surface)] px-3 py-2 text-sm text-[var(--app-color-fg)]
+                shadow-sm transition hover:bg-[var(--app-color-surface-muted)]"
             @click="open = !open"
             @click.outside="open = false"
             :aria-expanded="open.toString()"
             id="store-change-button"
         >
             <span><?= $escaper->escapeHtml($block->getCurrentSelectionName()) ?></span>
-            <svg viewBox="0 0 20 20" fill="currentColor" class="h-4 w-4 text-[var(--app-color-fg-muted)] transition" :class="{ 'rotate-180': open }">
-                <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.112l3.71-3.88a.75.75 0 0 1 1.08 1.04l-4.25 4.44a.75.75 0 0 1-1.08 0L5.21 8.27a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd"></path>
+            <svg
+                viewBox="0 0 20 20"
+                fill="currentColor"
+                class="h-4 w-4 text-[var(--app-color-fg-muted)] transition"
+                :class="{ 'rotate-180': open }"
+            >
+                <path
+                    fill-rule="evenodd"
+                    d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.112l3.71-3.88a.75.75 0 0 1 1.08 1.04l-4.25 4.44a.75.75 0 0 1-1.08 0L5.21 8.27a.75.75 0 0 1 .02-1.06Z"
+                    clip-rule="evenodd"
+                ></path>
             </svg>
         </button>
 
@@ -97,7 +108,12 @@ $confirmMessage = (string) __('Please confirm scope switching. All data that has
                                         <?= $escaper->escapeHtml($website->getName()) ?>
                                     </button>
                                 <?php else: ?>
-                                    <span class="block rounded-lg px-3 py-2 text-sm font-semibold <?= $websiteCurrent ? 'bg-[var(--app-color-surface-muted)] text-[var(--app-color-fg)]' : 'text-[var(--app-color-fg-muted)]' ?>">
+                                    <span
+                                        class="block rounded-lg px-3 py-2 text-sm font-semibold
+                                            <?= $websiteCurrent
+                                                ? 'bg-[var(--app-color-surface-muted)] text-[var(--app-color-fg)]'
+                                                : 'text-[var(--app-color-fg-muted)]' ?>"
+                                    >
                                         <?= $escaper->escapeHtml($website->getName()) ?>
                                     </span>
                                 <?php endif; ?>
@@ -117,7 +133,12 @@ $confirmMessage = (string) __('Please confirm scope switching. All data that has
                                         <?= $escaper->escapeHtml($group->getName()) ?>
                                     </button>
                                 <?php else: ?>
-                                    <span class="block rounded-lg px-3 py-2 pl-6 text-sm <?= $groupCurrent ? 'bg-[var(--app-color-surface-muted)] text-[var(--app-color-fg)]' : 'text-[var(--app-color-fg-muted)]' ?>">
+                                    <span
+                                        class="block rounded-lg px-3 py-2 pl-6 text-sm
+                                            <?= $groupCurrent
+                                                ? 'bg-[var(--app-color-surface-muted)] text-[var(--app-color-fg)]'
+                                                : 'text-[var(--app-color-fg-muted)]' ?>"
+                                    >
                                         <?= $escaper->escapeHtml($group->getName()) ?>
                                     </span>
                                 <?php endif; ?>
@@ -135,7 +156,12 @@ $confirmMessage = (string) __('Please confirm scope switching. All data that has
                                     <?= $escaper->escapeHtml($store->getName()) ?>
                                 </button>
                             <?php else: ?>
-                                <span class="block rounded-lg px-3 py-2 pl-10 text-sm <?= $storeCurrent ? 'bg-[var(--app-color-surface-muted)] font-medium text-[var(--app-color-fg)]' : 'text-[var(--app-color-fg-muted)]' ?>">
+                                <span
+                                    class="block rounded-lg px-3 py-2 pl-10 text-sm
+                                        <?= $storeCurrent
+                                            ? 'bg-[var(--app-color-surface-muted)] font-medium text-[var(--app-color-fg)]'
+                                            : 'text-[var(--app-color-fg-muted)]' ?>"
+                                >
                                     <?= $escaper->escapeHtml($store->getName()) ?>
                                 </span>
                             <?php endif; ?>
@@ -162,7 +188,9 @@ $confirmMessage = (string) __('Please confirm scope switching. All data that has
             href="<?= $escaper->escapeUrl($block->getHintUrl()) ?>"
             target="_blank"
             rel="noopener noreferrer"
-            class="inline-flex items-center rounded-md px-2 py-1 text-xs font-medium text-[var(--app-color-fg-muted)] transition hover:bg-[var(--app-color-surface-muted)] hover:text-[var(--app-color-fg)]"
+            class="inline-flex items-center rounded-md px-2 py-1 text-xs font-medium
+                text-[var(--app-color-fg-muted)] transition
+                hover:bg-[var(--app-color-surface-muted)] hover:text-[var(--app-color-fg)]"
             title="<?= $escaper->escapeHtmlAttr(__('What is this?')) ?>"
         >
             <?= $escaper->escapeHtml(__('What is this?')) ?>

@@ -15,7 +15,10 @@ use Magento\Framework\Escaper;
 ?>
 <button
     type="button"
-    class="sidebar-toggle inline-flex h-10 w-10 items-center justify-center rounded-md border border-[var(--app-color-border)] bg-[var(--app-color-surface)] text-[var(--app-color-fg)] transition hover:bg-[var(--app-color-surface-muted)] lg:hidden"
+    class="sidebar-toggle inline-flex h-10 w-10 items-center justify-center rounded-md
+        border border-[var(--app-color-border)] bg-[var(--app-color-surface)]
+        text-[var(--app-color-fg)] transition hover:bg-[var(--app-color-surface-muted)]
+        lg:hidden"
     aria-label="<?= $escaper->escapeHtmlAttr(__('Toggle navigation')) ?>"
     onclick="window.hyvaAdminToggleSidebar()"
 >

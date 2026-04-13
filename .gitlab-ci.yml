@@ -42,6 +42,10 @@ static:phpcs:
     - if: $RUN_ONLY != ''
       when: never
     - when: on_success
+  script:
+    - composer create-project --no-dev --no-plugins hyva-themes/hyva-coding-standard /tmp/hyva
+    - mkdir reports
+    - php /tmp/hyva/vendor/bin/phpcs $SRC_DIR --standard=HyvaThemes --severity=5 --extensions=xml,php,phtml --exclude=HyvaThemes.Templates.CspRegisterInlineScript ${PHPCS_IGNORE:+--ignore=$PHPCS_IGNORE} --report=full -s --report-file=reports/phpcs-report.log
 
 static:phpcompatibility:
   rules:

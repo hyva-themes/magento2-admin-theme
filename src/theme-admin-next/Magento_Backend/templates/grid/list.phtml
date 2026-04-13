@@ -66,7 +66,11 @@ $initialDataJson = json_encode($initialGridData, JSON_HEX_TAG | JSON_HEX_APOS | 
     <!-- Toolbar -->
     <div class="flex flex-wrap items-center gap-2">
         <?php foreach ($toolbarButtons as $button): ?>
-        <?php if (!is_array($button) || !isset($button['label'], $button['url'])) { continue; } ?>
+            <?php
+            if (!is_array($button) || !isset($button['label'], $button['url'])) {
+                continue;
+            }
+            ?>
         <a
             href="<?= $escaper->escapeUrl($button['url']) ?>"
             class="btn <?= $escaper->escapeHtmlAttr(($button['class'] ?? 'secondary') === 'primary' ? 'btn-primary' : 'btn-secondary') ?>"
@@ -150,7 +154,13 @@ $initialDataJson = json_encode($initialGridData, JSON_HEX_TAG | JSON_HEX_APOS | 
 
     <!-- Loading (only shown after delay to avoid layout jump on fast fetches) -->
     <template x-if="showLoader">
-        <div class="flex flex-col items-center justify-center rounded-xl border border-[var(--app-color-border)] bg-[var(--app-color-surface)] py-12 shadow-sm" role="status" aria-live="polite" aria-label="<?= $escaper->escapeHtmlAttr(__('Loading…')) ?>">
+        <div
+            class="flex flex-col items-center justify-center rounded-xl border border-[var(--app-color-border)]
+                bg-[var(--app-color-surface)] py-12 shadow-sm"
+            role="status"
+            aria-live="polite"
+            aria-label="<?= $escaper->escapeHtmlAttr(__('Loading…')) ?>"
+        >
             <div class="hyva-grid-loader relative h-10 w-10">
                 <span class="hyva-grid-loader-ring"></span>
             </div>
@@ -160,7 +170,12 @@ $initialDataJson = json_encode($initialGridData, JSON_HEX_TAG | JSON_HEX_APOS | 
 
     <!-- Empty state: show when not loading, no items, and no error (same "done" signal as table: !showLoader) -->
     <template x-if="!showLoader && items.length === 0 && !error">
-        <p class="rounded-xl border border-[var(--app-color-border)] bg-[var(--app-color-surface)] p-6 text-center text-sm text-[var(--app-color-fg-muted)]"><?= $escaper->escapeHtml(__('We couldn\'t find any records.')) ?></p>
+        <p
+            class="rounded-xl border border-[var(--app-color-border)] bg-[var(--app-color-surface)]
+                p-6 text-center text-sm text-[var(--app-color-fg-muted)]"
+        >
+            <?= $escaper->escapeHtml(__('We couldn\'t find any records.')) ?>
+        </p>
     </template>
 
     <!-- Error -->
@@ -190,7 +205,9 @@ $initialDataJson = json_encode($initialGridData, JSON_HEX_TAG | JSON_HEX_APOS | 
                         </th>
                         <template x-for="col in columns" :key="col.key">
                             <th
-                                class="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-[var(--app-color-fg-muted)] cursor-pointer select-none hover:text-[var(--app-color-fg)]"
+                                class="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold uppercase
+                                    tracking-wide text-[var(--app-color-fg-muted)] cursor-pointer select-none
+                                    hover:text-[var(--app-color-fg)]"
                                 scope="col"
                                 :aria-sort="sortingField === col.key ? (sortingDirection === 'asc' ? 'ascending' : 'descending') : null"
                                 @click="sortBy(col.key)"
@@ -236,7 +253,9 @@ $initialDataJson = json_encode($initialGridData, JSON_HEX_TAG | JSON_HEX_APOS | 
                                     <template x-if="col.display === 'status_pill'">
                                         <span
                                             class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium"
-                                            :class="item[col.key] == 1 ? 'bg-emerald-200 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300' : 'bg-rose-200 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300'"
+                                            :class="item[col.key] == 1
+                                                ? 'bg-emerald-200 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300'
+                                                : 'bg-rose-200 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300'"
                                             x-text="formatCell(item[col.key], col)"
                                         ></span>
                                     </template>
@@ -271,7 +290,10 @@ $initialDataJson = json_encode($initialGridData, JSON_HEX_TAG | JSON_HEX_APOS | 
                                     >
                                         <button
                                             type="button"
-                                            class="inline-flex items-center gap-1 rounded border border-[var(--app-color-border)] bg-[var(--app-color-surface)] px-2 py-1.5 text-sm text-[var(--app-color-primary)] shadow-sm hover:bg-[var(--app-color-surface-muted)]"
+                                            class="inline-flex items-center gap-1 rounded border border-[var(--app-color-border)]
+                                                bg-[var(--app-color-surface)] px-2 py-1.5 text-sm
+                                                text-[var(--app-color-primary)] shadow-sm
+                                                hover:bg-[var(--app-color-surface-muted)]"
                                             :class="openActionsKey === getItemKey(item) ? 'border-[var(--app-color-primary)]' : ''"
                                             @click.stop="openActionsKey = (openActionsKey === getItemKey(item) ? null : getItemKey(item)); openActionsAt = Date.now()"
                                         >
@@ -351,7 +373,9 @@ $initialDataJson = json_encode($initialGridData, JSON_HEX_TAG | JSON_HEX_APOS | 
             <div class="flex items-center gap-1 border-l border-[var(--app-color-border)] pl-4">
                 <button
                     type="button"
-                    class="inline-flex h-8 w-8 items-center justify-center rounded border border-[var(--app-color-border)] bg-[var(--app-color-surface)] text-[var(--app-color-fg)] hover:bg-[var(--app-color-surface-muted)] disabled:opacity-50"
+                    class="inline-flex h-8 w-8 items-center justify-center rounded border border-[var(--app-color-border)]
+                        bg-[var(--app-color-surface)] text-[var(--app-color-fg)]
+                        hover:bg-[var(--app-color-surface-muted)] disabled:opacity-50"
                     :disabled="pagingCurrent <= 1"
                     aria-label="<?= $escaper->escapeHtmlAttr(__('Previous page')) ?>"
                     @click="prevPage()"
@@ -370,7 +394,9 @@ $initialDataJson = json_encode($initialGridData, JSON_HEX_TAG | JSON_HEX_APOS | 
                 </span>
                 <button
                     type="button"
-                    class="inline-flex h-8 w-8 items-center justify-center rounded border border-[var(--app-color-border)] bg-[var(--app-color-surface)] text-[var(--app-color-fg)] hover:bg-[var(--app-color-surface-muted)] disabled:opacity-50"
+                    class="inline-flex h-8 w-8 items-center justify-center rounded border border-[var(--app-color-border)]
+                        bg-[var(--app-color-surface)] text-[var(--app-color-fg)]
+                        hover:bg-[var(--app-color-surface-muted)] disabled:opacity-50"
                     :disabled="pagingCurrent >= totalPages"
                     aria-label="<?= $escaper->escapeHtmlAttr(__('Next page')) ?>"
                     @click="nextPage()"

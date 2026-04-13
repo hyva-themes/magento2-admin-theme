@@ -29,7 +29,13 @@ $submitUrl = $block->getSubmitUrl();
     <div class="space-y-3 rounded-lg border border-[var(--app-color-border)] bg-[var(--app-color-surface)] p-3">
         <div>
             <label for="history_comment" class="mb-1 block text-sm font-medium text-[var(--app-color-fg)]"><?= $escaper->escapeHtml(__('Comment Text')) ?></label>
-            <textarea id="history_comment" x-model="comment" rows="3" class="w-full rounded-lg border border-[var(--app-color-border)] bg-[var(--app-color-surface)] px-3 py-2 text-sm text-[var(--app-color-fg)]"></textarea>
+            <textarea
+                id="history_comment"
+                x-model="comment"
+                rows="3"
+                class="w-full rounded-lg border border-[var(--app-color-border)]
+                    bg-[var(--app-color-surface)] px-3 py-2 text-sm text-[var(--app-color-fg)]"
+            ></textarea>
         </div>
 
         <div class="flex flex-wrap items-center gap-4 text-sm">

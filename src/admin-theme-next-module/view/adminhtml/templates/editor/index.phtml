@@ -74,7 +74,7 @@ $requestId = $block->getRequestId();
     }
 
     function hyvaApplyInitialContent() {
-        var requestId = <?= json_encode($requestId) ?>;
+        var requestId = '<?= $escaper->escapeJs((string) $requestId) ?>';
         if (!requestId) {
             return;
         }
@@ -108,8 +108,8 @@ $requestId = $block->getRequestId();
     function hyvaEditorPost(type) {
         window.parent.postMessage({
             type: type,
-            field: <?= json_encode($fieldCode) ?>,
-            requestId: <?= json_encode($requestId) ?>,
+            field: '<?= $escaper->escapeJs((string) $fieldCode) ?>',
+            requestId: '<?= $escaper->escapeJs((string) $requestId) ?>',
             value: hyvaGetEditorContent()
         }, window.location.origin);
     }

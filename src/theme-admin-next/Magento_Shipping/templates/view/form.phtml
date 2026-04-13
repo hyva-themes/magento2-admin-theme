@@ -87,7 +87,14 @@ $printPackagesUrl = $block->getUrl('adminhtml/order_shipment/printPackage', ['sh
                             <a class="btn btn-secondary" href="<?= $escaper->escapeUrl($printLabelUrl) ?>"><?= $escaper->escapeHtml(__('Print Shipping Label')) ?></a>
                         <?php endif; ?>
                         <?php if ($shipment->getPackages()): ?>
-                            <a class="btn btn-secondary" href="<?= $escaper->escapeUrl($printPackagesUrl) ?>" target="_blank" rel="noopener noreferrer"><?= $escaper->escapeHtml(__('Show Packages')) ?></a>
+                            <a
+                                class="btn btn-secondary"
+                                href="<?= $escaper->escapeUrl($printPackagesUrl) ?>"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                            >
+                                <?= $escaper->escapeHtml(__('Show Packages')) ?>
+                            </a>
                         <?php endif; ?>
                     </div>
 

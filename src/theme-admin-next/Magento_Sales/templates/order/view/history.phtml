@@ -27,7 +27,7 @@ use Magento\Framework\Escaper;
                 <div class="space-y-2">
                     <label for="history_status" class="block text-xs font-medium text-[var(--app-color-fg-muted)]"><?= $escaper->escapeHtml(__('Status')) ?></label>
                     <select name="history[status]" id="history_status" class="admin__control-select w-full">
-                        <?php foreach ($block->getStatuses() as $code=>$label): ?>
+                        <?php foreach ($block->getStatuses() as $code => $label): ?>
                             <option value="<?= $escaper->escapeHtmlAttr((string)$code) ?>"<?= $code==$block->getOrder()->getStatus() ? ' selected="selected"' : '' ?>>
                                 <?= $escaper->escapeHtml($label) ?>
                             </option>

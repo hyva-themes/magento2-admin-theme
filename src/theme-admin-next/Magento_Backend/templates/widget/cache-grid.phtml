@@ -80,7 +80,12 @@ $configJson = json_encode([
     </div>
 
     <div class="space-y-2">
-        <div class="hidden grid-cols-[2.5rem_1.2fr_2fr_1fr_auto] gap-3 rounded-xl border border-[var(--app-color-border)] bg-[var(--app-color-surface-muted)] px-3 py-2 text-xs font-semibold uppercase tracking-wide text-[var(--app-color-fg-muted)] md:grid">
+        <div
+            class="hidden grid-cols-[2.5rem_1.2fr_2fr_1fr_auto] gap-3 rounded-xl
+                border border-[var(--app-color-border)] bg-[var(--app-color-surface-muted)]
+                px-3 py-2 text-xs font-semibold uppercase tracking-wide
+                text-[var(--app-color-fg-muted)] md:grid"
+        >
             <div></div>
             <div><?= $escaper->escapeHtml(__('Cache Type')) ?></div>
             <div><?= $escaper->escapeHtml(__('Description')) ?></div>
@@ -89,7 +94,11 @@ $configJson = json_encode([
         </div>
 
         <template x-for="row in rows" :key="row.id">
-            <div class="grid grid-cols-1 gap-2 rounded-xl border border-[var(--app-color-border)] bg-[var(--app-color-surface)] p-3 shadow-sm md:grid-cols-[2.5rem_1.2fr_2fr_1fr_auto] md:items-start md:gap-3">
+            <div
+                class="grid grid-cols-1 gap-2 rounded-xl border border-[var(--app-color-border)]
+                    bg-[var(--app-color-surface)] p-3 shadow-sm
+                    md:grid-cols-[2.5rem_1.2fr_2fr_1fr_auto] md:items-start md:gap-3"
+            >
                 <div class="pt-0.5">
                     <input type="checkbox" :value="row.id" x-model="selected" class="admin__control-checkbox">
                 </div>

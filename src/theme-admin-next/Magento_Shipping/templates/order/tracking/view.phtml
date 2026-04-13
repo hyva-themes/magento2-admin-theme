@@ -47,8 +47,14 @@ $submitUrl = $block->getSubmitUrl();
         <div class="space-y-2">
             <?php foreach ($tracks as $track): ?>
                 <?php $removeUrl = $block->getRemoveUrl($track); ?>
-                <div class="grid gap-3 rounded-lg border border-[var(--app-color-border)] bg-[var(--app-color-surface)] p-3 md:grid-cols-[1fr_1fr_1fr_auto]">
-                    <p class="text-sm"><span class="text-[var(--app-color-fg-muted)]"><?= $escaper->escapeHtml(__('Carrier:')) ?></span> <?= $escaper->escapeHtml($block->getCarrierTitle($track->getCarrierCode())) ?></p>
+                <div
+                    class="grid gap-3 rounded-lg border border-[var(--app-color-border)]
+                        bg-[var(--app-color-surface)] p-3 md:grid-cols-[1fr_1fr_1fr_auto]"
+                >
+                    <p class="text-sm">
+                        <span class="text-[var(--app-color-fg-muted)]"><?= $escaper->escapeHtml(__('Carrier:')) ?></span>
+                        <?= $escaper->escapeHtml($block->getCarrierTitle($track->getCarrierCode())) ?>
+                    </p>
                     <p class="text-sm"><span class="text-[var(--app-color-fg-muted)]"><?= $escaper->escapeHtml(__('Title:')) ?></span> <?= $escaper->escapeHtml((string)$track->getTitle()) ?></p>
                     <p class="text-sm">
                         <span class="text-[var(--app-color-fg-muted)]"><?= $escaper->escapeHtml(__('Number:')) ?></span>

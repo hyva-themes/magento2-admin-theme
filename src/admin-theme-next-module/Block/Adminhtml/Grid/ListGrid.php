@@ -60,10 +60,13 @@ class ListGrid extends Template
             $this->listingComponent = $component;
             return $component;
         } catch (\Throwable $e) {
-            $this->logger->warning('Hyva grid component creation failed: ' . $e->getMessage(), [
+            $this->logger->warning(
+                'Hyva grid component creation failed: ' . $e->getMessage(),
+                [
                 'namespace' => $namespace,
                 'exception' => $e,
-            ]);
+                ]
+            );
             return null;
         }
     }
@@ -97,10 +100,13 @@ class ListGrid extends Template
 
             return ['items' => $items, 'totalRecords' => $totalRecords];
         } catch (\Throwable $e) {
-            $this->logger->warning('Hyva grid initial data failed: ' . $e->getMessage(), [
+            $this->logger->warning(
+                'Hyva grid initial data failed: ' . $e->getMessage(),
+                [
                 'namespace' => (string) ($this->getData('namespace') ?? ''),
                 'exception' => $e,
-            ]);
+                ]
+            );
             return ['items' => [], 'totalRecords' => 0];
         }
     }
@@ -190,10 +196,13 @@ class ListGrid extends Template
             $data = $provider->getButtonData();
             return is_array($data) ? $data : [];
         } catch (\Throwable $e) {
-            $this->logger->warning('Hyva grid button provider failed: ' . $e->getMessage(), [
+            $this->logger->warning(
+                'Hyva grid button provider failed: ' . $e->getMessage(),
+                [
                 'provider' => $providerClass,
                 'exception' => $e,
-            ]);
+                ]
+            );
             return [];
         }
     }
@@ -290,10 +299,13 @@ class ListGrid extends Template
             }
             return $result;
         } catch (\Throwable $e) {
-            $this->logger->warning('Hyva grid getColumns failed: ' . $e->getMessage(), [
+            $this->logger->warning(
+                'Hyva grid getColumns failed: ' . $e->getMessage(),
+                [
                 'namespace' => (string) ($this->getData('namespace') ?? ''),
                 'exception' => $e,
-            ]);
+                ]
+            );
             return [];
         }
     }
@@ -361,7 +373,7 @@ class ListGrid extends Template
     /**
      * Convert options array to value => label map.
      *
-     * @param array $options
+     * @param  array $options
      * @return array<string, string>
      */
     private function convertOptionsToMap(array $options): array
@@ -386,9 +398,12 @@ class ListGrid extends Template
     {
         $columnsContainer = $this->getColumnsContainer();
         if ($columnsContainer === null) {
-            $this->logger->warning('Hyva grid: columns container not found', [
+            $this->logger->warning(
+                'Hyva grid: columns container not found',
+                [
                 'namespace' => (string) ($this->getData('namespace') ?? ''),
-            ]);
+                ]
+            );
             return [];
         }
 
@@ -425,21 +440,29 @@ class ListGrid extends Template
                 }
                 if ($filterType === 'select') {
                     $options = $this->resolveFilterOptions($column);
-                    $this->logger->info('Hyva grid filter options resolved', [
+                    $this->logger->info(
+                        'Hyva grid filter options resolved',
+                        [
                         'column' => $name,
                         'options_count' => count($options),
                         'has_config_options' => !empty($column->getData('config/options')),
-                        'config_options_type' => is_object($column->getData('config/options')) ? get_class($column->getData('config/options')) : gettype($column->getData('config/options')),
-                    ]);
+                        'config_options_type' => is_object($column->getData('config/options'))
+                            ? get_class($column->getData('config/options'))
+                            : get_debug_type($column->getData('config/options')),
+                        ]
+                    );
                     $filters[] = ['key' => $name, 'label' => $label, 'type' => 'select', 'options' => $options];
                 }
             }
             return $filters;
         } catch (\Throwable $e) {
-            $this->logger->warning('Hyva grid getFilters failed: ' . $e->getMessage(), [
+            $this->logger->warning(
+                'Hyva grid getFilters failed: ' . $e->getMessage(),
+                [
                 'namespace' => (string) ($this->getData('namespace') ?? ''),
                 'exception' => $e,
-            ]);
+                ]
+            );
             return [];
         }
     }
@@ -510,7 +533,7 @@ class ListGrid extends Template
     /**
      * Normalize options to list of {value, label} for template.
      *
-     * @param array<int, array{value?: mixed, label?: mixed}> $options
+     * @param  array<int, array{value?: mixed, label?: mixed}> $options
      * @return list<array{value: string, label: string}>
      */
     private function normalizeFilterOptions(array $options): array
@@ -551,8 +574,8 @@ class ListGrid extends Template
     /**
      * Resolve an options source (object, class name, or array).
      *
-     * @param mixed $optionsSource
-     * @param UiComponentInterface $column
+     * @param  mixed                $optionsSource
+     * @param  UiComponentInterface $column
      * @return array<int, array{value: string, label: string}>
      */
     private function resolveOptionsSource($optionsSource, UiComponentInterface $column): array
@@ -582,40 +605,55 @@ class ListGrid extends Template
                 $source = $this->objectManager->get($optionsSource);
                 if ($source instanceof OptionSourceInterface) {
                     $result = $this->convertOptionsToArray($source->toOptionArray());
-                    $this->logger->info('Hyva grid: resolved options from OptionSourceInterface', [
+                    $this->logger->info(
+                        'Hyva grid: resolved options from OptionSourceInterface',
+                        [
                         'column' => $column->getName(),
                         'class' => $optionsSource,
                         'count' => count($result),
-                    ]);
+                        ]
+                    );
                     return $result;
                 }
                 if (method_exists($source, 'toOptionArray')) {
                     $result = $this->convertOptionsToArray($source->toOptionArray());
-                    $this->logger->info('Hyva grid: resolved options via toOptionArray method', [
+                    $this->logger->info(
+                        'Hyva grid: resolved options via toOptionArray method',
+                        [
                         'column' => $column->getName(),
                         'class' => $optionsSource,
                         'count' => count($result),
-                    ]);
+                        ]
+                    );
                     return $result;
                 }
-                $this->logger->warning('Hyva grid: options source has no toOptionArray method', [
+                $this->logger->warning(
+                    'Hyva grid: options source has no toOptionArray method',
+                    [
                     'column' => $column->getName(),
                     'class' => $optionsSource,
                     'methods' => get_class_methods($source),
-                ]);
+                    ]
+                );
             } catch (\Throwable $e) {
-                $this->logger->warning('Filter options resolution failed: ' . $e->getMessage(), [
+                $this->logger->warning(
+                    'Filter options resolution failed: ' . $e->getMessage(),
+                    [
                     'column' => $column->getName(),
                     'class' => $optionsSource,
                     'exception' => get_class($e),
-                ]);
+                    ]
+                );
             }
         }
         
-        $this->logger->warning('Hyva grid: no options found for filter', [
+        $this->logger->warning(
+            'Hyva grid: no options found for filter',
+            [
             'column' => $column->getName(),
-            'optionsSourceType' => is_object($optionsSource) ? get_class($optionsSource) : gettype($optionsSource),
-        ]);
+            'optionsSourceType' => is_object($optionsSource) ? get_class($optionsSource) : get_debug_type($optionsSource),
+            ]
+        );
         
         return [];
     }
@@ -623,7 +661,7 @@ class ListGrid extends Template
     /**
      * Convert options array to normalized format.
      *
-     * @param array $options
+     * @param  array $options
      * @return array<int, array{value: string, label: string}>
      */
     private function convertOptionsToArray(array $options): array
@@ -712,10 +750,13 @@ class ListGrid extends Template
 
             return $actions;
         } catch (\Throwable $e) {
-            $this->logger->warning('Failed to get mass actions: ' . $e->getMessage(), [
+            $this->logger->warning(
+                'Failed to get mass actions: ' . $e->getMessage(),
+                [
                 'namespace' => (string) ($this->getData('namespace') ?? ''),
                 'exception' => $e,
-            ]);
+                ]
+            );
             return [];
         }
     }

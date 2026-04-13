@@ -293,7 +293,8 @@ $imagesRelativePath = $viewModel ? $viewModel->getImagesDirectoryRelativePath() 
                 } catch (error) {
                     Alpine.store('importResults').visible = true;
                     Alpine.store('importResults').title = '<?= $escaper->escapeJs(__('Validation Results')) ?>';
-                    Alpine.store('importResults').html = '<div class="message message-error error"><div><?= $escaper->escapeJs(__('Unable to process import request. Please try again.')) ?></div></div>';
+                    Alpine.store('importResults').html =
+                        '<div class="message message-error error"><div><?= $escaper->escapeJs(__('Unable to process import request. Please try again.')) ?></div></div>';
                     this.canImport = false;
                 } finally {
                     this.loading = false;

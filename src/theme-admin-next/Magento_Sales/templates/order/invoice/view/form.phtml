@@ -9,12 +9,10 @@ declare(strict_types=1);
 
 use Magento\Framework\Escaper;
 use Magento\Sales\Block\Adminhtml\Order\Invoice\View\Form;
-use Magento\Tax\Helper\Data;
 
 /** @var Form $block */
 /** @var Escaper $escaper */
 
-$taxHelper = $this->helper(Data::class);
 $invoice = $block->getInvoice();
 $order = $invoice->getOrder();
 $invoiceDate = $block->formatDate($invoice->getCreatedAt(), \IntlDateFormatter::MEDIUM);
@@ -67,14 +65,14 @@ $emailStatus = $invoice->getEmailSent()
                         <p><?= $escaper->escapeHtml((string)$order->getShippingDescription()) ?></p>
                         <div class="flex items-center gap-2">
                             <p class="text-[var(--app-color-fg-muted)]"><?= $escaper->escapeHtml(__('Total Shipping Charges:')) ?></p>
-                            <?php if ($taxHelper->displayShippingPriceIncludingTax()): ?>
+                            <?php if ($block->displayShippingPriceIncludingTax()): ?>
                                 <?php $shippingExcl = $block->displayShippingPriceInclTax($order); ?>
                             <?php else: ?>
                                 <?php $shippingExcl = $block->displayPriceAttribute('shipping_amount', false, ' '); ?>
                             <?php endif; ?>
                             <?php $shippingIncl = $block->displayShippingPriceInclTax($order); ?>
                             <?= /* @noEscape */ $shippingExcl ?>
-                            <?php if ($taxHelper->displayShippingBothPrices() && $shippingIncl !== $shippingExcl): ?>
+                            <?php if ($block->displayShippingBothPrices() && $shippingIncl !== $shippingExcl): ?>
                                 <span class="text-[var(--app-color-fg-muted)]">(<?= $escaper->escapeHtml(__('Incl. Tax')) ?> <?= /* @noEscape */ $shippingIncl ?>)</span>
                             <?php endif; ?>
                         </div>
