@@ -23,27 +23,25 @@ You can check out tags and branches, make commits and push contributions.
    composer config minimum-stability dev
    ```
 
-1. Add the Hyvä CMS and base Hyvä Commerce module repositories to the Magento `composer.json`
+1. Add the Hyvä Admin Theme Next repository to the Magento `composer.json`
     ```sh
-    composer config repositories.hyva-themes/commerce-module-cms git git@gitlab.hyva.io:hyva-commerce/module-cms.git
-    composer config repositories.hyva-themes/commerce-module-commerce git git@gitlab.hyva.io:hyva-commerce/module-commerce.git
+    composer config repositories.hyva-themes/commerce-theme-admin-next git git@gitlab.hyva.io:hyva-internal/hyva-commerce-internal/commerce-theme-admin-next.git
     ```
 
-1. Require the `hyva-themes/commerce-module-cms` packages using the `dev-main` branch version:
+1. Require the `hyva-themes/commerce-theme-admin-next` packages using the `dev-main` branch version:
     ```sh
-    composer require --prefer-source 'hyva-themes/commerce-module-cms:dev-main'
+    composer require --prefer-source 'hyva-themes/commerce-theme-admin-next:dev-main'
     ```
 1. Run `bin/magento setup:upgrade`
 
-1. Run tailwind to generate the styles for the Hyvä CMS, replacing `vendor/hyva-themes/magento2-default-theme/web/tailwind/` with the path to your theme's `web/tailwind` folder:
+1. Run `bin/magento setup:di:compile`
+
+1. Run tailwind to generate the styles for the Hyvä Admin Theme Next, replacing `vendor/hyva-themes/commerce-theme-admin-next/src/theme-admin-next/web/tailwind/` with the path to your theme's `web/tailwind` folder:
    ```sh
    bin/magento hyva:config:generate
-   npm --prefix vendor/hyva-themes/magento2-default-theme/web/tailwind/ ci
-   npm --prefix vendor/hyva-themes/magento2-default-theme/web/tailwind/ run build-prod
+   npm --prefix vendor/hyva-themes/commerce-theme-admin-next/src/theme-admin-next/web/tailwind/ ci
+   npm --prefix vendor/hyva-themes/commerce-theme-admin-next/src/theme-admin-next/web/tailwind/ run build-prod
    ```
 
-#### Additional Setup
-See https://docs.hyva.io/hyva-commerce/features/cms/installation.html#additional-setup
-
 ## Documentation
-- https://docs.hyva.io/hyva-commerce/features/hyva-cms.html
+- https://docs.hyva.io/

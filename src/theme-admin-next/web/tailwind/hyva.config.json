@@ -14,7 +14,24 @@
         "example_src": "app/design/adminhtml/Hyva/magento2-admin-theme"
       }
     ],
-    "exclude": []
+    "exclude": [
+      {
+        "src": "vendor/hyva-themes/commerce-module-cms/src/liveview-editor",
+        "comment": "Frontend module styles are not part of the admin theme build"
+      },
+      {
+        "src": "vendor/hyva-themes/commerce-module-cms/src/components-base",
+        "comment": "Frontend module styles are not part of the admin theme build"
+      },
+      {
+        "src": "vendor/mollie/magento2-hyva-compatibility/src/Mollie_HyvaCompatibility",
+        "comment": "Frontend checkout compatibility styles are not part of the admin theme build"
+      },
+      {
+        "src": "vendor/hyva-themes/magento2-hyva-checkout/src",
+        "comment": "Frontend checkout module uses utilities not defined in admin tokens"
+      }
+    ]
   },
   "tokens": {
     "values": {

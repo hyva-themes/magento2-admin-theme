@@ -561,20 +561,71 @@ class FormRenderer extends Template
      */
     public function getEditorUrl(string $fieldCode): string
     {
-        return $this->getUrl('hyva_admin_next/editor/index', ['field' => $fieldCode]);
+        return $this->getUrl('hyva_admin/editor/index', ['field' => $fieldCode]);
     }
 
     /**
-     * Render a single form field using the field partial template.
+     * Render a single form field using a per-formElement template.
      */
     public function renderFormField(array $field): string
     {
+        $template = $this->resolveFieldTemplate($field);
+        if ($template === '') {
+            return '';
+        }
+
         return (string) $this->getLayout()
             ->createBlock(\Magento\Framework\View\Element\Template::class)
-            ->setTemplate('Magento_Backend::form/field.phtml')
+            ->setTemplate($template)
             ->setData('form_block', $this)
             ->setData('field', $field)
             ->toHtml();
+    }
+
+    private const FIELD_TEMPLATE_MAP = [
+        'hidden'      => 'Magento_Backend::form/field/hidden.phtml',
+        'checkbox'    => 'Magento_Backend::form/field/checkbox.phtml',
+        'wysiwyg'     => 'Magento_Backend::form/field/wysiwyg.phtml',
+        'textarea'    => 'Magento_Backend::form/field/textarea.phtml',
+        'select'      => 'Magento_Backend::form/field/select.phtml',
+        'multiselect' => 'Magento_Backend::form/field/multiselect.phtml',
+        'date'        => 'Magento_Backend::form/field/date.phtml',
+        'input'       => 'Magento_Backend::form/field/input.phtml',
+    ];
+
+    /**
+     * Resolve the template path for a form field based on its formElement and dataType.
+     * Returns the unsupported placeholder template for unknown formElement types.
+     */
+    private function resolveFieldTemplate(array $field): string
+    {
+        $formElement = (string) ($field['formElement'] ?? 'input');
+        $dataType = (string) ($field['dataType'] ?? 'text');
+
+        if ($formElement === 'hidden') {
+            return self::FIELD_TEMPLATE_MAP['hidden'];
+        }
+
+        if ($dataType === 'boolean') {
+            return self::FIELD_TEMPLATE_MAP['checkbox'];
+        }
+
+        if ($dataType === 'date' && !isset(self::FIELD_TEMPLATE_MAP[$formElement])) {
+            return self::FIELD_TEMPLATE_MAP['date'];
+        }
+
+        if (isset(self::FIELD_TEMPLATE_MAP[$formElement])) {
+            return self::FIELD_TEMPLATE_MAP[$formElement];
+        }
+
+        $this->logger->info('Hyva form: unsupported formElement type', [
+            'formElement' => $formElement,
+            'dataType' => $dataType,
+            'field' => $field['code'] ?? '',
+            'namespace' => (string) ($this->getData('namespace') ?? ''),
+        ]);
+
+        return 'Magento_Backend::form/field/unsupported.phtml';
     }
 
     /**

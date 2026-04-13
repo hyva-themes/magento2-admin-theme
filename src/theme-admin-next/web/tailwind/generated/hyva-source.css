@@ -6,15 +6,15 @@
  * please exclude them in your theme using the hyva.config.json configuration.
  */
 
-@source "../../../../../../../../vendor/hyva-themes/magento2-theme-module/src/**/*.phtml";
-@source "../../../../../../../../vendor/hyva-themes/magento2-theme-module/src/**/*.xml";
-@source "../../../../../../../../vendor/mollie/magento2-hyva-compatibility/src/Mollie_HyvaCompatibility/**/*.phtml";
-@source "../../../../../../../../vendor/mollie/magento2-hyva-compatibility/src/Mollie_HyvaCompatibility/**/*.xml";
-@source "../../../../../../../code/Hyva/Admin/**/*.phtml";
-@source "../../../../../../../code/Hyva/Admin/**/*.xml";
+@source "../../../../../../../vendor/hyva-themes/magento2-theme-module/src/**/*.phtml";
+@source "../../../../../../../vendor/hyva-themes/magento2-theme-module/src/**/*.xml";
+@source "../../../../../../../vendor/magewirephp/magewire/src/**/*.phtml";
+@source "../../../../../../../vendor/magewirephp/magewire/src/**/*.xml";
+@source "../../../../../../../vendor/hyva-themes/commerce-module-media-optimization/src/**/*.phtml";
+@source "../../../../../../../vendor/hyva-themes/commerce-module-media-optimization/src/**/*.xml";
+@source "../../../../../../../app/code/Hyva/Admin/**/*.phtml";
+@source "../../../../../../../app/code/Hyva/Admin/**/*.xml";
 
-@import "../../../../../../../../vendor/mollie/magento2-hyva-compatibility/src/Mollie_HyvaCompatibility/view/frontend/tailwind/tailwind-source.css";
+@import "../../../../../../../vendor/magewirephp/magewire/src/view/frontend/tailwind/tailwind-source.css";
 
-@import "../../../../../../../../vendor/hyva-themes/commerce-module-cms/src/liveview-editor/view/frontend/tailwind/module.css";
-@import "../../../../../../../../vendor/hyva-themes/commerce-module-cms/src/components-base/view/frontend/tailwind/module.css";
 

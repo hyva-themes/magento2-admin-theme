@@ -1,0 +1,54 @@
+<?php
+/**
+ * Hyva Themes - https://hyva.io
+ * Copyright (c) Hyva Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+declare(strict_types=1);
+
+use Hyva\Admin\Block\Adminhtml\Form\FormRenderer;
+use Magento\Framework\Escaper;
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var Escaper $escaper */
+
+$formBlock = $block->getData('form_block');
+$field = $block->getData('field');
+
+if (!$formBlock instanceof FormRenderer || !is_array($field)) {
+    return;
+}
+
+$code = (string) ($field['code'] ?? '');
+$label = (string) ($field['label'] ?? $code);
+$isRequired = (bool) ($field['required'] ?? false);
+$isDisabled = (bool) ($field['disabled'] ?? false);
+$notice = (string) ($field['notice'] ?? '');
+$placeholder = (string) ($field['placeholder'] ?? '');
+
+$modelExpression = "formState['" . addslashes($code) . "']";
+
+$baseInputClass = 'w-full rounded-lg border border-[var(--app-color-border)] bg-[var(--app-color-surface)] px-3 py-2 text-sm text-[var(--app-color-fg)] focus:border-[var(--app-color-sidebar-active)] focus:outline-none focus:ring-1 focus:ring-[var(--app-color-sidebar-active)]';
+?>
+<label class="block space-y-1">
+    <span class="text-sm font-medium text-[var(--app-color-fg)]">
+        <?= $escaper->escapeHtml($label) ?>
+        <?php if ($isRequired): ?>
+            <span class="text-red-500">*</span>
+        <?php endif; ?>
+    </span>
+
+    <input
+        type="date"
+        name="<?= $escaper->escapeHtmlAttr($code) ?>"
+        class="<?= $escaper->escapeHtmlAttr($baseInputClass) ?>"
+        x-model="<?= $escaper->escapeHtmlAttr($modelExpression) ?>"
+        <?= $isRequired ? 'required' : '' ?>
+        <?= $isDisabled ? 'disabled' : '' ?>
+        <?= $placeholder !== '' ? 'placeholder="' . $escaper->escapeHtmlAttr($placeholder) . '"' : '' ?>
+    >
+
+    <?php if ($notice !== ''): ?>
+        <p class="text-xs text-[var(--app-color-fg-muted)]"><?= $escaper->escapeHtml($notice) ?></p>
+    <?php endif; ?>
+</label>
