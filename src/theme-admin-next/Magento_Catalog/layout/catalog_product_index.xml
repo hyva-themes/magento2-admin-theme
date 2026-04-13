@@ -14,7 +14,7 @@
             <block
                 class="Hyva\AdminThemeNext\Block\Adminhtml\Grid\ListGrid"
                 name="product_listing"
-                template="Magento_Backend::grid/list.phtml"
+                template="Magento_Ui::listing/grid.phtml"
             >
                 <arguments>
                     <argument name="namespace" xsi:type="string">product_listing</argument>

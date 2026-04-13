@@ -14,7 +14,7 @@
         <referenceContainer name="content">
             <block class="Hyva\AdminThemeNext\Block\Adminhtml\Form\FormRenderer"
                    name="hyva.cms.block.form"
-                   template="Magento_Backend::form/edit.phtml">
+                   template="Magento_Ui::form/edit.phtml">
                 <arguments>
                     <argument name="namespace" xsi:type="string">cms_block_form</argument>
                     <argument name="primary_field" xsi:type="string">block_id</argument>

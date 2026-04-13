@@ -13,7 +13,7 @@
             <block
                 class="Hyva\AdminThemeNext\Block\Adminhtml\Grid\ListGrid"
                 name="media_gallery_category_listing"
-                template="Magento_Backend::grid/list.phtml"
+                template="Magento_Ui::listing/grid.phtml"
             >
                 <arguments>
                     <argument name="namespace" xsi:type="string">media_gallery_category_listing</argument>

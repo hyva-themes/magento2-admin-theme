@@ -2,7 +2,7 @@
 <!--
 /**
  * Replace default CMS Page grid (RequireJS/Knockout) with Alpine.js + Tailwind grid.
- * Uses shared template Magento_Backend::grid/list.phtml and mui/index/render.
+ * Uses shared template Magento_Ui::listing/grid.phtml and mui/index/render.
  */
 -->
 <page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">

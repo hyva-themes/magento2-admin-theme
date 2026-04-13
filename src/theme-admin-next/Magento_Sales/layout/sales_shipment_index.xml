@@ -13,7 +13,7 @@
             <block
                 class="Hyva\AdminThemeNext\Block\Adminhtml\Grid\ListGrid"
                 name="sales_order_shipment_grid"
-                template="Magento_Backend::grid/list.phtml"
+                template="Magento_Ui::listing/grid.phtml"
             >
                 <arguments>
                     <argument name="namespace" xsi:type="string">sales_order_shipment_grid</argument>

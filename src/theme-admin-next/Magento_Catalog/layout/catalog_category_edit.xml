@@ -25,7 +25,7 @@
         <referenceContainer name="content">
             <block class="Hyva\AdminThemeNext\Block\Adminhtml\Form\FormRenderer"
                    name="hyva.category.form"
-                   template="Magento_Backend::form/edit.phtml">
+                   template="Magento_Ui::form/edit.phtml">
                 <arguments>
                     <argument name="namespace" xsi:type="string">category_form</argument>
                     <argument name="primary_field" xsi:type="string">entity_id</argument>

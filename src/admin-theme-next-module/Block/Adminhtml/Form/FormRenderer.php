@@ -603,14 +603,14 @@ class FormRenderer extends Template
     }
 
     private const FIELD_TEMPLATE_MAP = [
-        'hidden'      => 'Magento_Backend::form/fields/hidden.phtml',
-        'checkbox'    => 'Magento_Backend::form/fields/checkbox.phtml',
-        'wysiwyg'     => 'Magento_Backend::form/fields/wysiwyg.phtml',
-        'textarea'    => 'Magento_Backend::form/fields/textarea.phtml',
-        'select'      => 'Magento_Backend::form/fields/select.phtml',
-        'multiselect' => 'Magento_Backend::form/fields/multiselect.phtml',
-        'date'        => 'Magento_Backend::form/fields/date.phtml',
-        'input'       => 'Magento_Backend::form/fields/input.phtml',
+        'hidden'      => 'Magento_Ui::form/element/hidden.phtml',
+        'checkbox'    => 'Magento_Ui::form/element/checkbox.phtml',
+        'wysiwyg'     => 'Magento_Ui::form/element/wysiwyg.phtml',
+        'textarea'    => 'Magento_Ui::form/element/textarea.phtml',
+        'select'      => 'Magento_Ui::form/element/select.phtml',
+        'multiselect' => 'Magento_Ui::form/element/multiselect.phtml',
+        'date'        => 'Magento_Ui::form/element/date.phtml',
+        'input'       => 'Magento_Ui::form/element/input.phtml',
     ];
 
     /**
@@ -648,7 +648,7 @@ class FormRenderer extends Template
             ]
         );
 
-        return 'Magento_Backend::form/fields/unsupported.phtml';
+        return 'Magento_Ui::form/element/unsupported.phtml';
     }
 
     /**

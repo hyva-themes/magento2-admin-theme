@@ -6,7 +6,7 @@
  */
 declare(strict_types=1);
 
-use Hyva\Admin\Block\Adminhtml\Form\FormRenderer;
+use Hyva\AdminThemeNext\Block\Adminhtml\Form\FormRenderer;
 use Magento\Framework\Escaper;
 
 /** @var \Magento\Framework\View\Element\Template $block */
@@ -20,6 +20,7 @@ if (!$formBlock instanceof FormRenderer || !is_array($field)) {
 }
 
 $code = (string) ($field['code'] ?? '');
+$dataType = (string) ($field['dataType'] ?? 'text');
 $label = (string) ($field['label'] ?? $code);
 $isRequired = (bool) ($field['required'] ?? false);
 $isDisabled = (bool) ($field['disabled'] ?? false);
@@ -27,6 +28,12 @@ $notice = (string) ($field['notice'] ?? '');
 $placeholder = (string) ($field['placeholder'] ?? '');
 
 $modelExpression = 'formState[' . json_encode($code, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) . ']';
+
+$htmlInputType = match (true) {
+    $dataType === 'date' => 'date',
+    $dataType === 'number' => 'number',
+    default => 'text',
+};
 
 $baseInputClass = 'w-full rounded-lg border border-[var(--app-color-border)]' .
     ' bg-[var(--app-color-surface)] px-3 py-2 text-sm text-[var(--app-color-fg)]' .
@@ -42,7 +49,7 @@ $baseInputClass = 'w-full rounded-lg border border-[var(--app-color-border)]' .
     </span>
 
     <input
-        type="date"
+        type="<?= $escaper->escapeHtmlAttr($htmlInputType) ?>"
         name="<?= $escaper->escapeHtmlAttr($code) ?>"
         class="<?= $escaper->escapeHtmlAttr($baseInputClass) ?>"
         x-model="<?= $escaper->escapeHtmlAttr($modelExpression) ?>"

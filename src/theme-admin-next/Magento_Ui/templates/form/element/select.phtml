@@ -6,7 +6,7 @@
  */
 declare(strict_types=1);
 
-use Hyva\Admin\Block\Adminhtml\Form\FormRenderer;
+use Hyva\AdminThemeNext\Block\Adminhtml\Form\FormRenderer;
 use Magento\Framework\Escaper;
 
 /** @var \Magento\Framework\View\Element\Template $block */
@@ -21,11 +21,10 @@ if (!$formBlock instanceof FormRenderer || !is_array($field)) {
 
 $code = (string) ($field['code'] ?? '');
 $label = (string) ($field['label'] ?? $code);
-$rows = (int) ($field['rows'] ?? 4);
 $isRequired = (bool) ($field['required'] ?? false);
 $isDisabled = (bool) ($field['disabled'] ?? false);
+$options = (array) ($field['options'] ?? []);
 $notice = (string) ($field['notice'] ?? '');
-$placeholder = (string) ($field['placeholder'] ?? '');
 
 $modelExpression = 'formState[' . json_encode($code, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) . ']';
 
@@ -34,7 +33,7 @@ $baseInputClass = 'w-full rounded-lg border border-[var(--app-color-border)]' .
     ' focus:border-[var(--app-color-sidebar-active)] focus:outline-none' .
     ' focus:ring-1 focus:ring-[var(--app-color-sidebar-active)]';
 ?>
-<label class="block space-y-1 md:col-span-2">
+<label class="block space-y-1">
     <span class="text-sm font-medium text-[var(--app-color-fg)]">
         <?= $escaper->escapeHtml($label) ?>
         <?php if ($isRequired): ?>
@@ -42,17 +41,20 @@ $baseInputClass = 'w-full rounded-lg border border-[var(--app-color-border)]' .
         <?php endif; ?>
     </span>
 
-    <textarea
+    <select
         name="<?= $escaper->escapeHtmlAttr($code) ?>"
-        rows="<?= $escaper->escapeHtmlAttr((string) ($rows > 0 ? $rows : 4)) ?>"
         class="<?= $escaper->escapeHtmlAttr($baseInputClass) ?>"
         x-model="<?= $escaper->escapeHtmlAttr($modelExpression) ?>"
         <?= $isRequired ? 'required' : '' ?>
         <?= $isDisabled ? 'disabled' : '' ?>
-        <?= $placeholder !== ''
-            ? 'placeholder="' . $escaper->escapeHtmlAttr($placeholder) . '"'
-            : '' ?>
-    ></textarea>
+    >
+        <?php foreach ($options as $option): ?>
+            <?php $optionValue = (string) ($option['value'] ?? ''); ?>
+            <option value="<?= $escaper->escapeHtmlAttr($optionValue) ?>">
+                <?= $escaper->escapeHtml((string) ($option['label'] ?? $optionValue)) ?>
+            </option>
+        <?php endforeach; ?>
+    </select>
 
     <?php if ($notice !== ''): ?>
         <p class="text-xs text-[var(--app-color-fg-muted)]"><?= $escaper->escapeHtml($notice) ?></p>

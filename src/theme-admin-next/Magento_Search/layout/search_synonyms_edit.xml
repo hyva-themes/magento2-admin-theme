@@ -14,7 +14,7 @@
         <referenceContainer name="content">
             <block class="Hyva\AdminThemeNext\Block\Adminhtml\Form\FormRenderer"
                    name="hyva.search.synonyms.form"
-                   template="Magento_Backend::form/edit.phtml">
+                   template="Magento_Ui::form/edit.phtml">
                 <arguments>
                     <argument name="namespace" xsi:type="string">search_synonyms_form</argument>
                     <argument name="primary_field" xsi:type="string">group_id</argument>

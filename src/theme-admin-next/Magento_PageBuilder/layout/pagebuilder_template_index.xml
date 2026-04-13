@@ -13,7 +13,7 @@
             <block
                 class="Hyva\AdminThemeNext\Block\Adminhtml\Grid\ListGrid"
                 name="pagebuilder_template_grid"
-                template="Magento_Backend::grid/list.phtml"
+                template="Magento_Ui::listing/grid.phtml"
             >
                 <arguments>
                     <argument name="namespace" xsi:type="string">pagebuilder_template_grid</argument>
