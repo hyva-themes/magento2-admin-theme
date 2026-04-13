@@ -1,0 +1,34 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Hyva Themes - https://hyva.io
+ * Copyright (c) Hyva Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="cms_page_form" remove="true"/>
+
+        <referenceContainer name="content">
+            <block class="Hyva\AdminThemeNext\Block\Adminhtml\Form\FormRenderer"
+                   name="hyva.cms.page.form"
+                   template="Magento_Backend::form/edit.phtml">
+                <arguments>
+                    <argument name="namespace" xsi:type="string">cms_page_form</argument>
+                    <argument name="primary_field" xsi:type="string">page_id</argument>
+                    <argument name="column_map" xsi:type="array">
+                        <item name="general" xsi:type="string">main</item>
+                        <item name="content" xsi:type="string">main</item>
+                        <item name="search_engine_optimisation" xsi:type="string">side</item>
+                        <item name="websites" xsi:type="string">side</item>
+                        <item name="design" xsi:type="string">side</item>
+                        <item name="custom_design_update" xsi:type="string">side</item>
+                        <item name="page_view_optimization" xsi:type="string">side</item>
+                    </argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

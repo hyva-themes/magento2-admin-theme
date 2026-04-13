@@ -1,0 +1,68 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes 2020-present. All rights reserved.
+ * This product is licensed per Magento install
+ * See https://hyva.io/license
+ */
+declare(strict_types=1);
+
+use Hyva\AdminThemeNext\ViewModel\Sales\OrderViewData;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var OrderViewData $viewModel */
+$viewModel = $block->getData('view_model');
+$creditmemos = $viewModel ? $viewModel->getCreditmemos() : [];
+?>
+<section class="space-y-3">
+    <?php if (!$creditmemos): ?>
+        <div class="rounded-lg border border-[var(--app-color-border)] bg-[var(--app-color-surface)] p-4 text-sm text-[var(--app-color-fg-muted)]">
+            <?= $escaper->escapeHtml(__('No credit memos yet.')) ?>
+        </div>
+    <?php endif; ?>
+
+    <?php foreach ($creditmemos as $creditmemo): ?>
+        <?php $order = $creditmemo->getOrder(); ?>
+        <?php $billingAddress = $creditmemo->getBillingAddress(); ?>
+        <article class="rounded-lg border border-[var(--app-color-border)] bg-[var(--app-color-surface)] p-4 shadow-sm">
+            <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+                <div>
+                    <p class="text-xs font-medium text-[var(--app-color-fg-muted)]"><?= $escaper->escapeHtml(__('Credit Memo')) ?></p>
+                    <p class="text-sm font-semibold text-[var(--app-color-fg)]">#<?= $escaper->escapeHtml((string)$creditmemo->getIncrementId()) ?></p>
+                </div>
+                <div>
+                    <p class="text-xs font-medium text-[var(--app-color-fg-muted)]"><?= $escaper->escapeHtml(__('Created')) ?></p>
+                    <p class="text-sm text-[var(--app-color-fg)]"><?= $escaper->escapeHtml($block->formatDate($creditmemo->getCreatedAt(), \IntlDateFormatter::MEDIUM, true)) ?></p>
+                </div>
+                <div>
+                    <p class="text-xs font-medium text-[var(--app-color-fg-muted)]"><?= $escaper->escapeHtml(__('Order #')) ?></p>
+                    <p class="text-sm text-[var(--app-color-fg)]">#<?= $escaper->escapeHtml((string)$order->getIncrementId()) ?></p>
+                </div>
+                <div>
+                    <p class="text-xs font-medium text-[var(--app-color-fg-muted)]"><?= $escaper->escapeHtml(__('Order Date')) ?></p>
+                    <p class="text-sm text-[var(--app-color-fg)]"><?= $escaper->escapeHtml($block->formatDate($order->getCreatedAt(), \IntlDateFormatter::MEDIUM, true)) ?></p>
+                </div>
+                <div>
+                    <p class="text-xs font-medium text-[var(--app-color-fg-muted)]"><?= $escaper->escapeHtml(__('Bill-to Name')) ?></p>
+                    <p class="text-sm text-[var(--app-color-fg)]"><?= $escaper->escapeHtml((string)($billingAddress ? $billingAddress->getName() : '')) ?></p>
+                </div>
+                <div>
+                    <p class="text-xs font-medium text-[var(--app-color-fg-muted)]"><?= $escaper->escapeHtml(__('Status')) ?></p>
+                    <p class="text-sm text-[var(--app-color-fg)]"><?= $escaper->escapeHtml((string)$creditmemo->getStateName()) ?></p>
+                </div>
+                <div>
+                    <p class="text-xs font-medium text-[var(--app-color-fg-muted)]"><?= $escaper->escapeHtml(__('Refunded')) ?></p>
+                    <p class="text-sm font-semibold text-[var(--app-color-fg)]"><?= /* @noEscape */ $order->formatPrice((float)$creditmemo->getGrandTotal()) ?></p>
+                </div>
+                <div class="flex items-end">
+                    <a class="btn btn-secondary w-full justify-center" href="<?= $escaper->escapeUrl($block->getUrl('sales/order_creditmemo/view', ['creditmemo_id' => (int)$creditmemo->getId()])) ?>">
+                        <?= $escaper->escapeHtml(__('View')) ?>
+                    </a>
+                </div>
+            </div>
+        </article>
+    <?php endforeach; ?>
+</section>

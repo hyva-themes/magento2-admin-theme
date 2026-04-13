@@ -1,0 +1,63 @@
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      when: never
+    - when: always
+
+stages:
+  - .pre
+  - build
+  - test
+
+variables:
+  # Set to 'playwright', 'integration', or 'unit' to run only that job type
+  RUN_ONLY: ''
+  # Set to 'true' to run tests in developer mode
+  DEVELOPER_MODE: ''
+  SRC_DIR: './src'
+
+include:
+  - project: 'hyva-themes/base-ci'
+    file: 'build/hyva-build.yml'
+    ref: main
+  - project: 'hyva-themes/base-ci'
+    file: 'lint/php.yml'
+    ref: main
+  - project: 'hyva-themes/base-ci'
+    file: 'static/phpcs.yml'
+    ref: main
+  - project: 'hyva-themes/base-ci'
+    file: 'static/phpcompatibility.yml'
+    ref: main
+
+# Override static jobs to skip when RUN_ONLY is set
+static:lint:
+  rules:
+    - if: $RUN_ONLY != ''
+      when: never
+    - when: on_success
+
+static:phpcs:
+  rules:
+    - if: $RUN_ONLY != ''
+      when: never
+    - when: on_success
+
+static:phpcompatibility:
+  rules:
+    - if: $RUN_ONLY != ''
+      when: never
+    - when: on_success
+
+build:
+  extends: .build:hyva
+  variables:
+    DEPLOY_ADMINHTML: 'true'
+  rules:
+    - if: $RUN_ONLY != ''
+      when: never
+    - when: on_success
+  parallel:
+    matrix:
+      - CI_IMAGE_TAG: ['2.4.8-p4']
+        HYVA_THEME_REF: ['main']

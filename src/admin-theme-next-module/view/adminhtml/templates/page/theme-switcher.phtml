@@ -1,0 +1,77 @@
+<?php
+/**
+ * Hyva Themes - https://hyva.io
+ * Copyright (c) Hyva Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+declare(strict_types=1);
+
+use Hyva\AdminThemeNext\Block\Adminhtml\Page\ThemeSwitcher;
+use Magento\Framework\Escaper;
+
+/** @var ThemeSwitcher $block */
+/** @var Escaper $escaper */
+if (!$block->canShow()) {
+    return;
+}
+
+$options = $block->getThemeOptions();
+if (!$options) {
+    return;
+}
+$activeTheme = $block->getActiveTheme();
+$activeLabel = '';
+foreach ($options as $option) {
+    $value = (string) ($option['value'] ?? '');
+    if ($value === $activeTheme) {
+        $activeLabel = (string) ($option['label'] ?? '');
+        break;
+    }
+}
+?>
+<form action="<?= $escaper->escapeUrl($block->getSaveUrl()) ?>"
+    method="post"
+    class="relative hidden md:block"
+    x-data="{ open: false }">
+    <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+    <input type="hidden" name="groups[system_admin_design][fields][active_theme][value]" x-ref="themeValue" value="<?= $escaper->escapeHtmlAttr($activeTheme) ?>">
+
+    <button
+        type="button"
+        class="inline-flex items-center gap-2 rounded-lg border border-[var(--app-color-border)] bg-[var(--app-color-surface)] px-3 py-2 text-sm text-[var(--app-color-fg)] shadow-sm transition hover:bg-[var(--app-color-surface-muted)]"
+        @click="open = !open"
+        @click.outside="open = false"
+        :aria-expanded="open.toString()"
+        title="<?= $escaper->escapeHtmlAttr(__('Active Admin Theme')) ?>"
+    >
+        <span class="text-[var(--app-color-fg-muted)]"><?= $escaper->escapeHtml(__('Theme')) ?>:</span>
+        <span><?= $escaper->escapeHtml($activeLabel !== '' ? $activeLabel : __('Select')) ?></span>
+        <svg viewBox="0 0 20 20" fill="currentColor" class="h-4 w-4 text-[var(--app-color-fg-muted)] transition" :class="{ 'rotate-180': open }">
+            <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.112l3.71-3.88a.75.75 0 0 1 1.08 1.04l-4.25 4.44a.75.75 0 0 1-1.08 0L5.21 8.27a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd"></path>
+        </svg>
+    </button>
+
+    <ul
+        x-show="open"
+        x-cloak
+        x-transition.origin.bottom.left
+        class="absolute left-0 bottom-full z-50 mt-2 min-w-[18rem] overflow-hidden rounded-xl border border-[var(--app-color-border)] bg-[var(--app-color-surface)] shadow-lg"
+    >
+            <?php foreach ($options as $option) : ?>
+                <?php
+                $value = (string) ($option['value'] ?? '');
+                $label = (string) ($option['label'] ?? '');
+                ?>
+                <li>
+                    <button
+                        type="button"
+                        class="block w-full px-4 py-3 text-left text-sm transition hover:bg-[var(--app-color-surface-muted)] <?= $value === $activeTheme ? 'font-semibold text-[var(--app-color-sidebar-active)]' : 'text-[var(--app-color-fg)]' ?>"
+                        @click="$refs.themeValue.value = '<?= $escaper->escapeHtmlAttr($value) ?>'; $el.form.submit()"
+                    >
+                        <?= $escaper->escapeHtml($label) ?>
+                    </button>
+                </li>
+            <?php endforeach; ?>
+    </ul>
+</form>

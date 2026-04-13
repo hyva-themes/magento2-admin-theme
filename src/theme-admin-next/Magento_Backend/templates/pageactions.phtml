@@ -1,0 +1,41 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes 2020-present. All rights reserved.
+ * This product is licensed per Magento install
+ * See https://hyva.io/license
+ */
+declare(strict_types=1);
+
+use Hyva\AdminThemeNext\ViewModel\Backend\PageActions;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+
+/** @var PageActions $pageActionsViewModel */
+$pageActionsViewModel = $viewModels->require(PageActions::class);
+$buttons = $pageActionsViewModel->getButtons($block);
+?>
+<?php if ($buttons): ?>
+    <div class="page-actions flex flex-wrap items-center justify-end gap-2"
+        <?= $escaper->escapeHtmlAttr($block->getUiId('content-header')) ?>>
+        <?php foreach ($buttons as $button): ?>
+            <?php if ($button['is_link']): ?>
+                <a href="<?= $escaper->escapeUrl((string)$button['href']) ?>"
+                    class="<?= $escaper->escapeHtmlAttr((string)$button['class']) ?>"
+                    <?php if ((string)$button['id'] !== ''): ?>id="<?= $escaper->escapeHtmlAttr((string)$button['id']) ?>"<?php endif; ?>>
+                    <?= $escaper->escapeHtml((string)$button['label']) ?>
+                </a>
+            <?php else: ?>
+                <button type="button"
+                    class="<?= $escaper->escapeHtmlAttr((string)$button['class']) ?>"
+                    <?php if ((string)$button['id'] !== ''): ?>id="<?= $escaper->escapeHtmlAttr((string)$button['id']) ?>"<?php endif; ?>
+                    <?php if ((string)$button['onclick'] !== ''): ?>onclick="<?= /* @noEscape */ $button['onclick'] ?>"<?php endif; ?>>
+                    <?= $escaper->escapeHtml((string)$button['label']) ?>
+                </button>
+            <?php endif; ?>
+        <?php endforeach; ?>
+    </div>
+<?php endif; ?>

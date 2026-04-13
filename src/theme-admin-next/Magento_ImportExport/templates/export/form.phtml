@@ -1,0 +1,251 @@
+<?php
+/**
+ * Hyva Themes - https://hyva.io
+ * Copyright © Hyvä Themes 2020-present. All rights reserved.
+ * This product is licensed per Magento install
+ * See https://hyva.io/license
+ */
+declare(strict_types=1);
+
+use Hyva\AdminThemeNext\ViewModel\ImportExport\ExportFormData;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var ExportFormData|null $viewModel */
+$viewModel = $block->getData('view_model');
+
+$entities = $viewModel ? $viewModel->getEntities() : [];
+$formats = $viewModel ? $viewModel->getFileFormats() : [];
+$getFilterUrl = $viewModel ? $block->getUrl($viewModel->getGetFilterRoute()) : '#';
+$exportUrl = $viewModel ? $block->getUrl($viewModel->getExportRoute()) : '#';
+$fieldsEnclosureField = $viewModel ? $viewModel->getFieldsEnclosureFieldName() : 'fields_enclosure';
+$filterGroupField = $viewModel ? $viewModel->getFilterElementGroupName() : 'export_filter';
+?>
+
+<form
+    id="hyva-export-form"
+    class="md:grid grid-cols-3 gap-8"
+    method="post"
+    action="<?= $escaper->escapeUrl($exportUrl) ?>"
+    x-data="initHyvaExportForm($el)"
+    @submit.prevent="submitExport()"
+    novalidate
+>
+    <script type="application/json" data-role="export-form-config">
+        <?= /* @noEscape */ json_encode([
+            'getFilterUrl' => $getFilterUrl,
+            'exportUrl' => $exportUrl,
+            'filterGroupField' => $filterGroupField,
+        ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>
+    </script>
+
+    <?= $block->getBlockHtml('formkey') ?>
+
+    <div class="mb-6 col-span-3">
+        <div class="page-actions flex flex-wrap items-center justify-end gap-2" <?= /* @noEscape */ $block->getUiId('content-header') ?>>
+            <button type="button" class="btn btn-primary" :disabled="loading" @click="loadFilters()">
+                <span x-show="!loading"><?= $escaper->escapeHtml(__('Load Attributes')) ?></span>
+                <span x-show="loading"><?= $escaper->escapeHtml(__('Loading...')) ?></span>
+            </button>
+            <button type="button" class="btn" :disabled="loading || !filtersLoaded" @click="submitExport()">
+                <?= $escaper->escapeHtml(__('Continue')) ?>
+            </button>
+        </div>
+    </div>
+
+    <fieldset class="card flex flex-col gap-4">
+        <legend class="contents text-h3"><?= $escaper->escapeHtml(__('Export Settings')) ?></legend>
+
+        <div class="field">
+            <label for="entity" class="label"><?= $escaper->escapeHtml(__('Entity Type')) ?></label>
+            <select id="entity" name="entity" class="form-select w-full" required x-model="entity" @change="loadFilters()">
+                <option value=""><?= $escaper->escapeHtml(__('Please Select')) ?></option>
+                <?php foreach ($entities as $entity): ?>
+                    <option value="<?= $escaper->escapeHtmlAttr((string) ($entity['value'] ?? '')) ?>">
+                        <?= $escaper->escapeHtml((string) ($entity['label'] ?? '')) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+
+        <div class="field">
+            <label for="file_format" class="label"><?= $escaper->escapeHtml(__('Export File Format')) ?></label>
+            <select id="file_format" name="file_format" class="form-select w-full" required>
+                <?php foreach ($formats as $format): ?>
+                    <option value="<?= $escaper->escapeHtmlAttr((string) ($format['value'] ?? '')) ?>">
+                        <?= $escaper->escapeHtml((string) ($format['label'] ?? '')) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+
+        <label class="inline-flex items-center gap-2">
+            <input type="checkbox" name="<?= $escaper->escapeHtmlAttr($fieldsEnclosureField) ?>" value="1" class="form-checkbox">
+            <span class="text-sm text-[var(--app-color-fg)]"><?= $escaper->escapeHtml(__('Fields Enclosure')) ?></span>
+        </label>
+    </fieldset>
+
+    <fieldset class="card flex flex-col gap-4 col-span-2">
+        <legend class="contents text-h3"><?= $escaper->escapeHtml(__('Entity Attributes')) ?></legend>
+        <p class="text-sm text-[var(--app-color-fg-muted)]" x-show="!entity">
+            <?= $escaper->escapeHtml(__('Select an entity type to load export filters.')) ?>
+        </p>
+        <div x-show="entity" class="field">
+            <label for="export-filter-search" class="label"><?= $escaper->escapeHtml(__('Search Attributes')) ?></label>
+            <input id="export-filter-search" type="text" class="form-input w-full" x-model.debounce.200ms="filterQuery">
+        </div>
+
+        <div class="space-y-3" x-show="filtersLoaded">
+            <template x-for="attribute in filteredAttributes()" :key="attribute.key">
+                <div class="rounded-lg border border-[var(--app-color-border)] bg-[var(--app-color-surface-muted)] p-3">
+                    <div class="mb-3 flex items-start justify-between gap-3">
+                        <div>
+                            <p class="text-sm font-semibold text-[var(--app-color-fg)]" x-text="attribute.label || attribute.code"></p>
+                            <p class="text-xs text-[var(--app-color-fg-muted)]" x-text="attribute.code"></p>
+                        </div>
+                        <label class="inline-flex items-center gap-2 text-sm text-[var(--app-color-fg)]">
+                            <input type="checkbox" name="skip_attr[]" class="form-checkbox" :id="attribute.id" :value="attribute.skipValue">
+                            <span><?= $escaper->escapeHtml(__('Exclude')) ?></span>
+                        </label>
+                    </div>
+                    <div class="export-filter-control" x-html="attribute.filterHtml"></div>
+                </div>
+            </template>
+            <p class="text-sm text-[var(--app-color-fg-muted)]" x-show="filteredAttributes().length === 0">
+                <?= $escaper->escapeHtml(__('No matching attributes found.')) ?>
+            </p>
+        </div>
+
+        <p class="text-sm text-[var(--app-color-fg-muted)]" x-show="entity && loading">
+            <?= $escaper->escapeHtml(__('Loading attributes...')) ?>
+        </p>
+        <input type="hidden" name="<?= $escaper->escapeHtmlAttr($filterGroupField) ?>" value="1">
+    </fieldset>
+</form>
+
+<style>
+    #hyva-export-form .export-filter-control input[type="text"],
+    #hyva-export-form .export-filter-control select {
+        width: 100%;
+        border: 1px solid var(--app-color-border);
+        border-radius: 0.5rem;
+        background: var(--app-color-surface);
+        color: var(--app-color-fg);
+        padding: 0.5rem 0.75rem;
+    }
+
+    #hyva-export-form .export-filter-control select[multiple] {
+        min-height: 7rem;
+    }
+
+    #hyva-export-form .export-filter-control .admin__control-support-text {
+        color: var(--app-color-fg-muted);
+        font-size: 0.75rem;
+        margin-right: 0.25rem;
+    }
+</style>
+
+<script>
+    function initHyvaExportForm(formEl) {
+        const configEl = formEl.querySelector('script[data-role="export-form-config"]');
+        const config = configEl ? JSON.parse(configEl.textContent || '{}') : {};
+
+        return {
+            loading: false,
+            filtersLoaded: false,
+            entity: '',
+            attributes: [],
+            filterQuery: '',
+
+            async loadFilters() {
+                if (!this.entity) {
+                    this.filtersLoaded = false;
+                    this.attributes = [];
+                    return;
+                }
+
+                this.loading = true;
+                try {
+                    const url = new URL(config.getFilterUrl, window.location.origin);
+                    url.searchParams.set('entity', this.entity);
+                    const formKey = formEl.querySelector('input[name="form_key"]')?.value || '';
+                    if (formKey) {
+                        url.searchParams.set('form_key', formKey);
+                    }
+
+                    const response = await fetch(url.toString(), {
+                        method: 'GET',
+                        credentials: 'same-origin',
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                    });
+
+                    const html = await response.text();
+                    if (!response.ok || html.includes('<html') || html.includes('page-wrapper')) {
+                        throw new Error('Invalid export filter response');
+                    }
+
+                    this.attributes = this.extractAttributes(html);
+                    this.filtersLoaded = true;
+                } catch (error) {
+                    this.filtersLoaded = false;
+                    this.attributes = [];
+                } finally {
+                    this.loading = false;
+                }
+            },
+
+            extractAttributes(html) {
+                const parser = new DOMParser();
+                const documentFragment = parser.parseFromString(html, 'text/html');
+                const rows = Array.from(documentFragment.querySelectorAll('#export_filter_grid_table tbody tr'));
+
+                return rows.map((row, index) => {
+                    const cells = row.querySelectorAll('td');
+                    const skipInput = cells[0]?.querySelector('input[type="checkbox"][name="skip_attr[]"]');
+                    const filterCell = cells[3];
+                    if (filterCell) {
+                        filterCell.querySelectorAll('script').forEach((scriptEl) => scriptEl.remove());
+                    }
+
+                    const code = (cells[2]?.textContent || '').trim();
+                    const label = (cells[1]?.textContent || '').replace(/\u00a0/g, ' ').trim();
+
+                    return {
+                        key: `${code || 'row'}-${index}`,
+                        id: skipInput?.id || `skip_attr_${index}`,
+                        skipValue: skipInput?.value || '',
+                        label,
+                        code,
+                        filterHtml: filterCell ? filterCell.innerHTML : ''
+                    };
+                }).filter((attribute) => attribute.code);
+            },
+
+            filteredAttributes() {
+                const query = (this.filterQuery || '').trim().toLowerCase();
+                if (!query) {
+                    return this.attributes;
+                }
+
+                return this.attributes.filter((attribute) => {
+                    return attribute.code.toLowerCase().includes(query)
+                        || (attribute.label || '').toLowerCase().includes(query);
+                });
+            },
+
+            submitExport() {
+                if (!this.entity) {
+                    return;
+                }
+
+                if (!this.filtersLoaded) {
+                    return;
+                }
+
+                formEl.submit();
+            }
+        };
+    }
+</script>

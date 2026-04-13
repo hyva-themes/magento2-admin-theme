@@ -1,0 +1,140 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes 2020-present. All rights reserved.
+ * This product is licensed per Magento install
+ * See https://hyva.io/license
+ */
+declare(strict_types=1);
+
+use Hyva\AdminThemeNext\ViewModel\Catalog\CategoryPage;
+use Magento\Catalog\Block\Adminhtml\Category\Tree;
+use Magento\Framework\Escaper;
+
+/** @var Tree $block */
+/** @var Escaper $escaper */
+
+$viewModel = $block->getData('view_model');
+if (!$viewModel instanceof CategoryPage) {
+    return;
+}
+
+$treeData = $viewModel->getTreeData((string) $block->getTreeJson());
+$currentCategoryId = $viewModel->getCurrentCategoryId();
+$currentPathIds = $viewModel->getCurrentCategoryPathIds();
+$selectedCategoryId = $currentCategoryId > 0 ? $currentCategoryId : $viewModel->getParentId();
+$selectedCategoryId = $selectedCategoryId > 0 ? $selectedCategoryId : $viewModel->getRootCategoryId();
+
+$addSubUrl = $viewModel->getAddUrl($selectedCategoryId);
+$addRootUrl = $viewModel->getAddUrl($viewModel->getRootCategoryId(), true);
+$treePayload = base64_encode((string) json_encode($treeData, JSON_UNESCAPED_UNICODE));
+?>
+
+<section
+    class="space-y-4 rounded-xl border border-[var(--app-color-border)] bg-[var(--app-color-surface)] p-3 shadow-sm"
+    x-data="hyvaCategoryTree($el)"
+    data-tree-payload="<?= $escaper->escapeHtmlAttr($treePayload) ?>"
+>
+    <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-sm font-semibold uppercase tracking-wide text-[var(--app-color-fg-muted)]">
+            <?= $escaper->escapeHtml(__('Categories')) ?>
+        </h2>
+
+        <div class="flex items-center gap-2">
+            <?php if ($block->canAddRootCategory()): ?>
+                <a href="<?= $escaper->escapeUrl($addRootUrl) ?>" class="btn btn-secondary text-xs">
+                    <?= $escaper->escapeHtml(__('Add Root')) ?>
+                </a>
+            <?php endif; ?>
+            <?php if ($block->canAddSubCategory()): ?>
+                <a href="<?= $escaper->escapeUrl($addSubUrl) ?>" class="btn btn-secondary text-xs">
+                    <?= $escaper->escapeHtml(__('Add Subcategory')) ?>
+                </a>
+            <?php endif; ?>
+        </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+        <input
+            type="search"
+            x-model.trim="searchTerm"
+            placeholder="<?= $escaper->escapeHtmlAttr(__('Search categories')) ?>"
+            class="w-full min-w-0 flex-1 rounded-lg border border-[var(--app-color-border)] bg-[var(--app-color-surface)] px-3 py-2 text-sm text-[var(--app-color-fg)] focus:border-[var(--app-color-sidebar-active)] focus:outline-none focus:ring-1 focus:ring-[var(--app-color-sidebar-active)]"
+        >
+        <button type="button" class="btn btn-secondary text-xs" @click="toggleAll(true)">
+            <?= $escaper->escapeHtml(__('Expand All')) ?>
+        </button>
+        <button type="button" class="btn btn-secondary text-xs" @click="toggleAll(false)">
+            <?= $escaper->escapeHtml(__('Collapse All')) ?>
+        </button>
+    </div>
+
+    <div class="max-h-[65vh] overflow-auto pr-1">
+        <?= /* @noEscape */ $viewModel->renderTreeLevel($block, $treeData, 0, $currentCategoryId, $currentPathIds) ?>
+    </div>
+</section>
+<script>
+    function hyvaCategoryTree(rootElement) {
+        let parsedTree = [];
+        const encodedTree = rootElement && rootElement.dataset ? rootElement.dataset.treePayload : '';
+        if (encodedTree) {
+            try {
+                parsedTree = JSON.parse(atob(encodedTree));
+            } catch (error) {
+                parsedTree = [];
+            }
+        }
+
+        return {
+            treeData: Array.isArray(parsedTree) ? parsedTree : [],
+            searchTerm: '',
+            visibleNodeIds: [],
+            init() {
+                this.recalculateVisible();
+                this.$watch('searchTerm', () => {
+                    this.recalculateVisible();
+                });
+            },
+            recalculateVisible() {
+                if (!this.searchTerm) {
+                    this.visibleNodeIds = [];
+                    return;
+                }
+
+                const needle = this.searchTerm.toLowerCase();
+                const visible = [];
+
+                const walk = (node) => {
+                    if (!node || typeof node !== 'object') {
+                        return false;
+                    }
+
+                    const nodeId = Number(node.id || 0);
+                    const nodeText = String(node.text || '').toLowerCase();
+                    const selfMatch = String(nodeId).includes(needle) || nodeText.includes(needle);
+
+                    const children = Array.isArray(node.children) ? node.children : [];
+                    let childMatch = false;
+                    children.forEach((childNode) => {
+                        if (walk(childNode)) {
+                            childMatch = true;
+                        }
+                    });
+
+                    if (selfMatch || childMatch) {
+                        visible.push(nodeId);
+                        return true;
+                    }
+
+                    return false;
+                };
+
+                this.treeData.forEach((node) => walk(node));
+                this.visibleNodeIds = visible;
+            },
+            toggleAll(open) {
+                this.$dispatch('tree-toggle-all', { open });
+            }
+        };
+    }
+</script>

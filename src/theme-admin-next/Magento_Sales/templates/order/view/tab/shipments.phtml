@@ -1,0 +1,68 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes 2020-present. All rights reserved.
+ * This product is licensed per Magento install
+ * See https://hyva.io/license
+ */
+declare(strict_types=1);
+
+use Hyva\AdminThemeNext\ViewModel\Sales\OrderViewData;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var OrderViewData $viewModel */
+$viewModel = $block->getData('view_model');
+$shipments = $viewModel ? $viewModel->getShipments() : [];
+?>
+<section class="space-y-3">
+    <?php if (!$shipments): ?>
+        <div class="rounded-lg border border-[var(--app-color-border)] bg-[var(--app-color-surface)] p-4 text-sm text-[var(--app-color-fg-muted)]">
+            <?= $escaper->escapeHtml(__('No shipments yet.')) ?>
+        </div>
+    <?php endif; ?>
+
+    <?php foreach ($shipments as $shipment): ?>
+        <?php $order = $shipment->getOrder(); ?>
+        <?php $shippingAddress = $shipment->getShippingAddress(); ?>
+        <article class="rounded-lg border border-[var(--app-color-border)] bg-[var(--app-color-surface)] p-4 shadow-sm">
+            <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+                <div>
+                    <p class="text-xs font-medium text-[var(--app-color-fg-muted)]"><?= $escaper->escapeHtml(__('Shipment')) ?></p>
+                    <p class="text-sm font-semibold text-[var(--app-color-fg)]">#<?= $escaper->escapeHtml((string)$shipment->getIncrementId()) ?></p>
+                </div>
+                <div>
+                    <p class="text-xs font-medium text-[var(--app-color-fg-muted)]"><?= $escaper->escapeHtml(__('Ship Date')) ?></p>
+                    <p class="text-sm text-[var(--app-color-fg)]"><?= $escaper->escapeHtml($block->formatDate($shipment->getCreatedAt(), \IntlDateFormatter::MEDIUM, true)) ?></p>
+                </div>
+                <div>
+                    <p class="text-xs font-medium text-[var(--app-color-fg-muted)]"><?= $escaper->escapeHtml(__('Order #')) ?></p>
+                    <p class="text-sm text-[var(--app-color-fg)]">#<?= $escaper->escapeHtml((string)$order->getIncrementId()) ?></p>
+                </div>
+                <div>
+                    <p class="text-xs font-medium text-[var(--app-color-fg-muted)]"><?= $escaper->escapeHtml(__('Order Date')) ?></p>
+                    <p class="text-sm text-[var(--app-color-fg)]"><?= $escaper->escapeHtml($block->formatDate($order->getCreatedAt(), \IntlDateFormatter::MEDIUM, true)) ?></p>
+                </div>
+                <div>
+                    <p class="text-xs font-medium text-[var(--app-color-fg-muted)]"><?= $escaper->escapeHtml(__('Ship-to Name')) ?></p>
+                    <p class="text-sm text-[var(--app-color-fg)]"><?= $escaper->escapeHtml((string)($shippingAddress ? $shippingAddress->getName() : '')) ?></p>
+                </div>
+                <div>
+                    <p class="text-xs font-medium text-[var(--app-color-fg-muted)]"><?= $escaper->escapeHtml(__('Total Quantity')) ?></p>
+                    <p class="text-sm text-[var(--app-color-fg)]"><?= $escaper->escapeHtml((string)(float)$shipment->getTotalQty()) ?></p>
+                </div>
+                <div>
+                    <p class="text-xs font-medium text-[var(--app-color-fg-muted)]"><?= $escaper->escapeHtml(__('Order Status')) ?></p>
+                    <p class="text-sm text-[var(--app-color-fg)]"><?= $escaper->escapeHtml((string)$order->getStatusLabel()) ?></p>
+                </div>
+                <div class="flex items-end">
+                    <a class="btn btn-secondary w-full justify-center" href="<?= $escaper->escapeUrl($block->getUrl('adminhtml/order_shipment/view', ['shipment_id' => (int)$shipment->getId()])) ?>">
+                        <?= $escaper->escapeHtml(__('View')) ?>
+                    </a>
+                </div>
+            </div>
+        </article>
+    <?php endforeach; ?>
+</section>

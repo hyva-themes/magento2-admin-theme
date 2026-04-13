@@ -1,0 +1,48 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes 2020-present. All rights reserved.
+ * This product is licensed per Magento install
+ * See https://hyva.io/license
+ */
+declare(strict_types=1);
+
+use Hyva\AdminThemeNext\Block\Adminhtml\Page\ThemeSwitcher;
+use Magento\Framework\Escaper;
+
+/** @var ThemeSwitcher $block */
+/** @var Escaper $escaper */
+if (!$block->canShow()) {
+    return;
+}
+
+$options = $block->getThemeOptions();
+if (!$options) {
+    return;
+}
+$activeTheme = $block->getActiveTheme();
+?>
+<form action="<?= $escaper->escapeUrl($block->getSaveUrl()) ?>" method="post">
+    <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+    <label for="hyva-admin-theme-switcher" class="mb-2 block text-xs font-semibold text-[var(--app-color-fg-muted)]">
+        <?= $escaper->escapeHtml(__('Active Admin Theme')) ?>
+    </label>
+    <div class="relative">
+        <select
+            id="hyva-admin-theme-switcher"
+            name="groups[system_admin_design][fields][active_theme][value]"
+            class="min-w-[18rem] appearance-none rounded-lg border border-[var(--app-color-border)] bg-[var(--app-color-surface)] px-3 py-2 pr-9 text-sm text-[var(--app-color-fg)] shadow-sm outline-none transition focus:border-[var(--app-color-sidebar-active)]"
+            onchange="this.form.submit()"
+        >
+            <?php foreach ($options as $option) : ?>
+                <?php
+                $value = (string) ($option['value'] ?? '');
+                $label = (string) ($option['label'] ?? '');
+                ?>
+                <option value="<?= $escaper->escapeHtmlAttr($value) ?>"<?= $value === $activeTheme ? ' selected="selected"' : '' ?>>
+                    <?= $escaper->escapeHtml($label) ?>
+                </option>
+            <?php endforeach; ?>
+        </select>
+    </div>
+</form>
