@@ -523,7 +523,7 @@ class FormRenderer extends Template
             foreach ($component->getChildComponents() as $child) {
                 $config = $child->getData('config') ?? [];
                 if (isset($config['submit_url'])) {
-                    return $this->getUrl((string) $config['submit_url']);
+                    return $this->getUrl((string) $config['submit_url'], ['_current' => true]);
                 }
             }
 
@@ -531,7 +531,7 @@ class FormRenderer extends Template
             $dataProvider = $context->getDataProvider();
             $configData = $dataProvider->getConfigData();
             if (isset($configData['submit_url'])) {
-                return $this->getUrl((string) $configData['submit_url']);
+                return $this->getUrl((string) $configData['submit_url'], ['_current' => true]);
             }
         } catch (\Throwable $e) {
             $this->logger->warning('Hyva form getSaveUrl failed: ' . $e->getMessage());
@@ -634,25 +634,44 @@ class FormRenderer extends Template
 
                 if ($field['formElement'] === 'multiselect') {
                     if (is_array($value)) {
-                        $state[$code] = array_map('strval', $value);
+                        $state[$code] = array_map(
+                            static fn (mixed $item): string => is_scalar($item) ? (string) $item : '',
+                            $value
+                        );
                     } elseif (is_string($value) && $value !== '') {
                         $state[$code] = array_map('trim', explode(',', $value));
                     } else {
-                        $state[$code] = $field['default'] !== null ? [(string) $field['default']] : [];
+                        $state[$code] = $field['default'] !== null ? [$this->normalizeStateValue($field['default'])] : [];
                     }
                 } elseif ($field['formElement'] === 'checkbox' || $field['dataType'] === 'boolean') {
                     if ($value === null && $field['default'] !== null) {
-                        $state[$code] = (string) $field['default'];
+                        $state[$code] = $this->normalizeStateValue($field['default']);
                     } else {
-                        $state[$code] = $value === null ? '0' : (string) $value;
+                        $state[$code] = $value === null ? '0' : $this->normalizeStateValue($value);
                     }
                 } else {
-                    $state[$code] = $value !== null ? (string) $value : '';
+                    $state[$code] = $value !== null ? $this->normalizeStateValue($value) : '';
                 }
             }
         }
 
         return $state;
+    }
+
+    /**
+     * Normalize a field value to a string safe for Alpine state.
+     */
+    private function normalizeStateValue(mixed $value): string
+    {
+        if ($value === null) {
+            return '';
+        }
+
+        if (is_scalar($value)) {
+            return (string) $value;
+        }
+
+        return '';
     }
 
     /**
