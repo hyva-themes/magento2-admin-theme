@@ -28,7 +28,7 @@ $modelExpression = 'formState[' . json_encode($code, JSON_HEX_TAG | JSON_HEX_APO
 ?>
 <label class="block space-y-1">
     <span class="flex items-center justify-between gap-3 rounded-lg border border-[var(--app-color-border)] bg-[var(--app-color-surface-muted)] px-3 py-2">
-        <span class="text-sm font-medium text-[var(--app-color-fg)]"><?= $escaper->escapeHtml($label) ?></span>
+        <?= /* @noEscape */ $formBlock->renderFieldLabel($field) ?>
         <span class="inline-flex items-center">
             <input type="hidden" name="<?= $escaper->escapeHtmlAttr($code) ?>" value="0">
             <input

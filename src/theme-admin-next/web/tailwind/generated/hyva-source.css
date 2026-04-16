@@ -6,14 +6,10 @@
  * please exclude them in your theme using the hyva.config.json configuration.
  */
 
-@source "../../../../../../../vendor/hyva-themes/magento2-theme-module/src/**/*.phtml";
-@source "../../../../../../../vendor/hyva-themes/magento2-theme-module/src/**/*.xml";
-@source "../../../../../../../vendor/magewirephp/magewire/src/**/*.phtml";
-@source "../../../../../../../vendor/magewirephp/magewire/src/**/*.xml";
-@source "../../../../../../../vendor/hyva-themes/commerce-module-media-optimization/src/**/*.phtml";
-@source "../../../../../../../vendor/hyva-themes/commerce-module-media-optimization/src/**/*.xml";
-@source "../../../../../../../app/code/Hyva/Admin/**/*.phtml";
-@source "../../../../../../../app/code/Hyva/Admin/**/*.xml";
+@source "../../../../../../../vendor/hyva-themes/magento2-theme-module/src";
+@source "../../../../../../../vendor/magewirephp/magewire/src";
+@source "../../../../../../../vendor/hyva-themes/commerce-module-media-optimization/src";
+@source "../../../../../../../app/code/Hyva/Admin";
 
 @import "../../../../../../../vendor/magewirephp/magewire/src/view/frontend/tailwind/tailwind-source.css";
 

@@ -87,38 +87,7 @@ class FormRenderer extends Template
         }
 
         try {
-            $fieldsets = [];
-            foreach ($component->getChildComponents() as $child) {
-                if (!$child instanceof Fieldset) {
-                    continue;
-                }
-
-                $config = $child->getData('config') ?? [];
-                $fieldset = [
-                    'name'        => $child->getName(),
-                    'label'       => (string) ($config['label'] ?? ''),
-                    'sortOrder'   => (int) ($config['sortOrder'] ?? 0),
-                    'collapsible' => (bool) ($config['collapsible'] ?? false),
-                    'opened'      => (bool) ($config['opened'] ?? true),
-                    'visible'     => (bool) ($config['visible'] ?? true),
-                    'fields'      => [],
-                ];
-
-                foreach ($child->getChildComponents() as $field) {
-                    if ($field instanceof Field) {
-                        $fieldConfig = $this->extractFieldConfig($field);
-                        if ($fieldConfig !== null) {
-                            $fieldset['fields'][] = $fieldConfig;
-                        }
-                    }
-                }
-
-                usort($fieldset['fields'], fn ($a, $b) => $a['sortOrder'] <=> $b['sortOrder']);
-                $fieldsets[] = $fieldset;
-            }
-
-            usort($fieldsets, fn ($a, $b) => $a['sortOrder'] <=> $b['sortOrder']);
-            return $fieldsets;
+            return $this->sortFieldsetsByOrder($this->collectFieldsets($component));
         } catch (\Throwable $e) {
             $this->logger->warning(
                 'Hyva form getFieldsets failed: ' . $e->getMessage(),
@@ -129,6 +98,83 @@ class FormRenderer extends Template
             );
             return [];
         }
+    }
+
+    /**
+     * Recursively collect fieldsets, flattening nested groups.
+     *
+     * @return list<array{name: string, label: string, sortOrder: int, collapsible: bool, opened: bool, visible: bool, fields: list<array>}>
+     */
+    private function collectFieldsets(UiComponentInterface $component): array
+    {
+        $fieldsets = [];
+
+        foreach ($component->getChildComponents() as $child) {
+            if (!$child instanceof Fieldset) {
+                continue;
+            }
+
+            $config = $child->getData('config') ?? [];
+            $fieldset = [
+                'name'        => $child->getName(),
+                'label'       => (string) ($config['label'] ?? ''),
+                'sortOrder'   => (int) ($config['sortOrder'] ?? 0),
+                'collapsible' => (bool) ($config['collapsible'] ?? false),
+                'opened'      => (bool) ($config['opened'] ?? true),
+                'visible'     => (bool) ($config['visible'] ?? true),
+                'fields'      => [],
+            ];
+
+            $nestedFieldsets = [];
+            foreach ($child->getChildComponents() as $fieldsetChild) {
+                if ($fieldsetChild instanceof Field) {
+                    $fieldConfig = $this->extractFieldConfig($fieldsetChild);
+                    if ($fieldConfig !== null) {
+                        $fieldset['fields'][] = $fieldConfig;
+                    }
+                    continue;
+                }
+
+                if ($fieldsetChild instanceof Fieldset) {
+                    $nestedFieldsets = array_merge($nestedFieldsets, $this->collectFieldsets($fieldsetChild));
+                }
+            }
+
+            usort($fieldset['fields'], fn ($a, $b) => $a['sortOrder'] <=> $b['sortOrder']);
+            if ($fieldset['fields'] !== []) {
+                $fieldsets[] = $fieldset;
+            }
+
+            if ($nestedFieldsets !== []) {
+                $fieldsets = array_merge($fieldsets, $this->sortFieldsetsByOrder($nestedFieldsets));
+            }
+        }
+
+        return $fieldsets;
+    }
+
+    /**
+     * Sort fieldsets by sort order while preserving insertion order ties.
+     *
+     * @param list<array{name: string, label: string, sortOrder: int, collapsible: bool, opened: bool, visible: bool, fields: list<array>}> $fieldsets
+     * @return list<array{name: string, label: string, sortOrder: int, collapsible: bool, opened: bool, visible: bool, fields: list<array>}>
+     */
+    private function sortFieldsetsByOrder(array $fieldsets): array
+    {
+        $indexed = [];
+        foreach ($fieldsets as $index => $fieldset) {
+            $indexed[] = ['index' => $index, 'fieldset' => $fieldset];
+        }
+
+        usort(
+            $indexed,
+            static function (array $a, array $b): int {
+                $sortDiff = ((int) ($a['fieldset']['sortOrder'] ?? 0)) <=> ((int) ($b['fieldset']['sortOrder'] ?? 0));
+                return $sortDiff !== 0 ? $sortDiff : ($a['index'] <=> $b['index']);
+            }
+        );
+
+        return array_values(array_map(static fn (array $item): array => $item['fieldset'], $indexed));
     }
 
     /**
@@ -143,6 +189,7 @@ class FormRenderer extends Template
         $formElement = (string) ($config['formElement'] ?? 'input');
         $dataType = (string) ($config['dataType'] ?? 'text');
         $visible = $config['visible'] ?? true;
+        $label = $this->resolveFieldLabel($field, $config, $formElement);
 
         // Hidden primary key fields: render as hidden inputs
         if ($visible === false || $visible === 'false') {
@@ -169,7 +216,7 @@ class FormRenderer extends Template
 
         return [
             'code'        => $field->getName(),
-            'label'       => (string) ($config['label'] ?? $field->getName()),
+            'label'       => $label,
             'formElement' => $formElement,
             'dataType'    => $dataType,
             'required'    => (bool) ($config['validation']['required-entry'] ?? false),
@@ -186,6 +233,38 @@ class FormRenderer extends Template
             'source'      => (string) ($config['source'] ?? $field->getName()),
             'dataScope'   => $this->resolveDataScope($field, $config),
         ];
+    }
+
+    /**
+     * Resolve the field label from UI component config.
+     *
+     * For some checkbox fields (for example, synonyms mergeOnConflict),
+     * Magento stores the human-readable text under checkbox description
+     * instead of the top-level field label.
+     */
+    private function resolveFieldLabel(UiComponentInterface $field, array $config, string $formElement): string
+    {
+        $label = trim((string) ($config['label'] ?? ''));
+        if ($label !== '') {
+            return $label;
+        }
+
+        if ($formElement === 'checkbox') {
+            $description = trim((string) ($config['description'] ?? ''));
+            if ($description !== '') {
+                return $description;
+            }
+
+            foreach ($field->getChildComponents() as $child) {
+                $childConfig = $child->getData('config') ?? [];
+                $childDescription = trim((string) ($childConfig['description'] ?? ''));
+                if ($childDescription !== '') {
+                    return $childDescription;
+                }
+            }
+        }
+
+        return $field->getName();
     }
 
     /**
@@ -594,11 +673,28 @@ class FormRenderer extends Template
             return '';
         }
 
-        return (string) $this->getLayout()
-            ->createBlock(\Magento\Framework\View\Element\Template::class)
+        /** @var \Magento\Framework\View\Element\Template $templateBlock */
+        $templateBlock = $this->getLayout()->createBlock(\Magento\Framework\View\Element\Template::class);
+
+        return (string) $templateBlock
             ->setTemplate($template)
             ->setData('form_block', $this)
             ->setData('field', $field)
+            ->toHtml();
+    }
+
+    /**
+     * Render the shared field label, including optional tooltip UI.
+     */
+    public function renderFieldLabel(array $field, string $wrapperClass = ''): string
+    {
+        /** @var \Magento\Framework\View\Element\Template $templateBlock */
+        $templateBlock = $this->getLayout()->createBlock(\Magento\Framework\View\Element\Template::class);
+
+        return (string) $templateBlock
+            ->setTemplate('Magento_Ui::form/element/label.phtml')
+            ->setData('field', $field)
+            ->setData('wrapper_class', $wrapperClass)
             ->toHtml();
     }
 
