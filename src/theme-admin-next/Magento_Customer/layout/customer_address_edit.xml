@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Hyva Themes - https://hyva.io
+ * Copyright (c) Hyva Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="customer_address_form" remove="true"/>
+
+        <referenceContainer name="content">
+            <block class="Hyva\AdminThemeNext\Block\Adminhtml\Form\FormRenderer"
+                   name="hyva.customer.address.form"
+                   template="Magento_Ui::form/edit.phtml">
+                <arguments>
+                    <argument name="namespace" xsi:type="string">customer_address_form</argument>
+                    <argument name="primary_field" xsi:type="string">entity_id</argument>
+                    <argument name="column_map" xsi:type="array">
+                        <item name="general" xsi:type="string">main</item>
+                    </argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

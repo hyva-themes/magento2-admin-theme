@@ -1,0 +1,44 @@
+<?xml version="1.0"?>
+<!--Make it look nicer turn
+/**
+ * Hyva Themes - https://hyva.io
+ * Copyright (c) Hyva Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <remove src="Magento_Customer::js/bootstrap/customer-post-action.js"/>
+    </head>
+    <body>
+        <referenceBlock name="customer_form" remove="true"/>
+        <referenceBlock name="after.body.start.product_composite_configure" remove="true"/>
+
+        <referenceContainer name="content">
+            <block class="Hyva\AdminThemeNext\Block\Adminhtml\Form\FormRenderer"
+                   name="hyva.customer.form"
+                   template="Magento_Ui::form/edit.phtml">
+                <arguments>
+                    <argument name="namespace" xsi:type="string">customer_form</argument>
+                    <argument name="primary_field" xsi:type="string">entity_id</argument>
+                    <argument name="column_map" xsi:type="array">
+                        <item name="customer" xsi:type="string">main</item>
+                    </argument>
+                    <argument name="tab_overrides" xsi:type="array">
+                        <item name="customer_edit_tab_view_content" xsi:type="array">
+                            <item name="block_class" xsi:type="string">Magento\Customer\Block\Adminhtml\Edit\Tab\View</item>
+                            <item name="template" xsi:type="string">Magento_Customer::tab/view.phtml</item>
+                            <item name="children" xsi:type="array">
+                                <item name="personal_info" xsi:type="array">
+                                    <item name="block_class" xsi:type="string">Magento\Customer\Block\Adminhtml\Edit\Tab\View\PersonalInfo</item>
+                                    <item name="template" xsi:type="string">Magento_Customer::tab/view/personal_info.phtml</item>
+                                </item>
+                            </item>
+                        </item>
+                    </argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

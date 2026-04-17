@@ -20,6 +20,7 @@ if (!$formBlock instanceof FormRenderer || !is_array($field)) {
 }
 
 $code = (string) ($field['code'] ?? '');
+$inputName = $formBlock->getFieldInputName($field);
 $label = (string) ($field['label'] ?? $code);
 $isRequired = (bool) ($field['required'] ?? false);
 $isDisabled = (bool) ($field['disabled'] ?? false);
@@ -38,7 +39,7 @@ $baseInputClass = 'w-full rounded-lg border border-[var(--app-color-border)]' .
 
     <input
         type="date"
-        name="<?= $escaper->escapeHtmlAttr($code) ?>"
+        name="<?= $escaper->escapeHtmlAttr($inputName) ?>"
         class="<?= $escaper->escapeHtmlAttr($baseInputClass) ?>"
         x-model="<?= $escaper->escapeHtmlAttr($modelExpression) ?>"
         <?= $isRequired ? 'required' : '' ?>

@@ -1,0 +1,40 @@
+<?php
+/**
+ * Hyva Themes - https://hyva.io
+ * Copyright (c) Hyva Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+declare(strict_types=1);
+
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+
+$fieldset = (array) $block->getData('fieldset');
+$label = (string) ($fieldset['label'] ?? '');
+$listings = (array) ($fieldset['listings'] ?? []);
+?>
+<div class="rounded-xl border border-dashed border-[var(--app-color-border)] bg-[var(--app-color-surface-muted)] p-4 shadow-sm">
+    <?php if ($label !== ''): ?>
+        <h3 class="mb-2 text-sm font-semibold uppercase tracking-wide text-[var(--app-color-fg-muted)]">
+            <?= $escaper->escapeHtml((string) __($label)) ?>
+        </h3>
+    <?php endif; ?>
+    <p class="text-sm text-[var(--app-color-fg-muted)]">
+        <?= $escaper->escapeHtml((string) __('This section is not yet supported by the Hyvä admin theme.')) ?>
+    </p>
+    <?php if ($listings !== []): ?>
+        <ul class="mt-3 space-y-1 text-sm">
+            <?php foreach ($listings as $listing): ?>
+                <li>
+                    <span class="text-[var(--app-color-fg-muted)]"><?= $escaper->escapeHtml((string) __('Underlying grid:')) ?></span>
+                    <code class="ml-1 rounded bg-[var(--app-color-surface)] px-1 py-0.5 text-xs text-[var(--app-color-fg)]">
+                        <?= $escaper->escapeHtml((string) $listing['namespace']) ?>
+                    </code>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    <?php endif; ?>
+</div>
