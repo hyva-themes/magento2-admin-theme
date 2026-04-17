@@ -22,6 +22,7 @@
                 <arguments>
                     <argument name="namespace" xsi:type="string">customer_form</argument>
                     <argument name="primary_field" xsi:type="string">entity_id</argument>
+                    <argument name="input_name_scope" xsi:type="string">customer</argument>
                     <argument name="column_map" xsi:type="array">
                         <item name="customer" xsi:type="string">main</item>
                     </argument>

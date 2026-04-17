@@ -345,64 +345,22 @@ class FormRenderer extends Template
 
     /**
      * Resolve the HTML input name for a field.
-     *
      * Uses source/dataScope semantics when explicitly scoped (for example,
      * source=customer + dataScope=firstname => customer[firstname]).
      */
     public function getFieldInputName(array $field): string
     {
-        $path = $this->resolveFieldInputPath($field);
-        if ($path === '') {
-            return (string) ($field['code'] ?? '');
-        }
-
-        return $this->convertDotPathToInputName($path);
-    }
-
-    /**
-     * Resolve the dot-notated input path to post for a field.
-     */
-    private function resolveFieldInputPath(array $field): string
-    {
         $code = (string) ($field['code'] ?? '');
         $dataScope = (string) ($field['dataScope'] ?? $code);
-        $source = (string) ($field['source'] ?? '');
+        $localKey = $dataScope !== '' ? $dataScope : $code;
 
-        if ($dataScope === '') {
-            return $code;
-        }
-
-        if ($source !== ''
-            && $source !== $code
-            && $dataScope !== $source
-            && !str_starts_with($dataScope, $source . '.')
-        ) {
-            return $source . '.' . $dataScope;
-        }
-
-        return $dataScope;
-    }
-
-    /**
-     * Convert a dot-notated path to HTML form bracket notation.
-     */
-    private function convertDotPathToInputName(string $path): string
-    {
-        if ($path === '' || !str_contains($path, '.')) {
-            return $path;
-        }
-
-        $segments = array_values(array_filter(explode('.', $path), static fn (string $segment): bool => $segment !== ''));
-        if ($segments === []) {
+        if ($localKey === '') {
             return '';
         }
 
-        $inputName = array_shift($segments);
-        foreach ($segments as $segment) {
-            $inputName .= '[' . $segment . ']';
-        }
+        $scope = (string) ($this->getData('input_name_scope') ?? '');
 
-        return $inputName;
+        return $scope !== '' ? $scope . '[' . $localKey . ']' : $localKey;
     }
 
     /**
@@ -718,7 +676,8 @@ class FormRenderer extends Template
             }
         }
 
-        return $primaryField;
+        $scope = (string) ($this->getData('input_name_scope') ?? '');
+        return $scope !== '' ? $scope . '[' . $primaryField . ']' : $primaryField;
     }
 
     /**
@@ -728,7 +687,38 @@ class FormRenderer extends Template
     {
         $data = $this->getFormData();
         $primaryField = $this->getPrimaryField();
-        return (int) ($data[$primaryField] ?? 0);
+
+        $flat = (int) ($data[$primaryField] ?? 0);
+        if ($flat > 0) {
+            return $flat;
+        }
+
+        foreach ($this->getFieldsets() as $fieldset) {
+            foreach ((array) ($fieldset['fields'] ?? []) as $field) {
+                if (!is_array($field) || (string) ($field['code'] ?? '') !== $primaryField) {
+                    continue;
+                }
+                $resolved = $this->resolveInitialFieldValue($data, $field);
+                if ($resolved !== null && $resolved !== '') {
+                    $id = (int) $resolved;
+                    if ($id > 0) {
+                        return $id;
+                    }
+                }
+            }
+        }
+
+        foreach (['customer', 'page', 'block'] as $bucket) {
+            if (!is_array($data[$bucket] ?? null)) {
+                continue;
+            }
+            $raw = $data[$bucket][$primaryField] ?? null;
+            if ($raw !== null && (string) $raw !== '' && (int) $raw > 0) {
+                return (int) $raw;
+            }
+        }
+
+        return 0;
     }
 
     /**
@@ -1557,4 +1547,5 @@ class FormRenderer extends Template
         }
         $component->prepare();
     }
+
 }
