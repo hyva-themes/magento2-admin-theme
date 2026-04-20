@@ -53,7 +53,6 @@ $buttonClass = static function (string $variant): string {
     };
 };
 
-$defaultDeleteConfirm = (string) __('Are you sure you want to delete this item?');
 ?>
 <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--app-color-border)] bg-[var(--app-color-surface)] p-4 shadow-sm">
     <h2 class="text-lg font-semibold text-[var(--app-color-fg)]">
@@ -67,13 +66,14 @@ $defaultDeleteConfirm = (string) __('Are you sure you want to delete this item?'
             $url     = (string) $button['url'];
             $onClick = (string) $button['on_click'];
             $options = (array) ($button['options'] ?? []);
+            $backParam = (string) ($button['back_param'] ?? '');
             $variant = $classifyVariant($button);
             $cls     = $buttonClass($variant);
         ?>
             <?php if ($name === 'save' && $options !== []): ?>
                 <div class="relative" x-data="{ open: false }">
                     <div class="flex">
-                        <button type="submit" class="<?= $escaper->escapeHtmlAttr($cls) ?> rounded-r-none" @click="backParam = ''">
+                        <button type="submit" class="<?= $escaper->escapeHtmlAttr($cls) ?> rounded-r-none" @click="backParam = '<?= $escaper->escapeJs($backParam) ?>'">
                             <?= $escaper->escapeHtml($label) ?>
                         </button>
                         <button
@@ -98,33 +98,12 @@ $defaultDeleteConfirm = (string) __('Are you sure you want to delete this item?'
                             $optionLabel = (string) __($optionArray['label'] ?? '');
                             if ($optionLabel === '') { continue; }
 
-                            // Resolve the desired "back" submit parameter from the option's mage-init config.
-                            // Two legacy shapes are supported:
-                            //   mage-init.button.event         — customer save_and_continue style
-                            //   mage-init.buttonAdapter.actions — cms save split-button style
-                            $back = '';
-                            $dataAttr = (array) ($optionArray['data_attribute'] ?? []);
-                            if (!empty($dataAttr['mage-init']['button']['event'])) {
-                                $event = (string) $dataAttr['mage-init']['button']['event'];
-                                if ($event === 'saveAndContinueEdit') {
-                                    $back = 'edit';
-                                }
-                            }
-                            if ($back === '' && !empty($dataAttr['mage-init']['buttonAdapter']['actions'])) {
-                                foreach ((array) $dataAttr['mage-init']['buttonAdapter']['actions'] as $action) {
-                                    foreach ((array) ($action['params'] ?? []) as $param) {
-                                        if (is_array($param) && isset($param['back'])) {
-                                            $back = (string) $param['back'];
-                                            break 2;
-                                        }
-                                    }
-                                }
-                            }
+                            $optionBack = (string) ($optionArray['back_param'] ?? '');
                         ?>
                             <button
                                 type="submit"
                                 class="w-full px-4 py-2 text-left text-sm hover:bg-[var(--app-color-surface-muted)]"
-                                @click="backParam = '<?= $escaper->escapeJs($back) ?>'; open = false"
+                                @click="backParam = '<?= $escaper->escapeJs($optionBack) ?>'; open = false"
                             >
                                 <?= $escaper->escapeHtml($optionLabel) ?>
                             </button>
@@ -133,7 +112,7 @@ $defaultDeleteConfirm = (string) __('Are you sure you want to delete this item?'
                 </div>
 
             <?php elseif ($name === 'save'): ?>
-                <button type="submit" class="<?= $escaper->escapeHtmlAttr($cls) ?>" @click="backParam = ''">
+                <button type="submit" class="<?= $escaper->escapeHtmlAttr($cls) ?>" @click="backParam = '<?= $escaper->escapeJs($backParam) ?>'">
                     <?= $escaper->escapeHtml($label) ?>
                 </button>
 
@@ -147,14 +126,8 @@ $defaultDeleteConfirm = (string) __('Are you sure you want to delete this item?'
                     <?= $escaper->escapeHtml($label) ?>
                 </a>
 
-            <?php elseif ($name === 'delete' && !$isNew && $url !== ''): ?>
-                <button
-                    type="button"
-                    class="<?= $escaper->escapeHtmlAttr($cls) ?>"
-                    onclick="deleteConfirm('<?= $escaper->escapeJs($defaultDeleteConfirm) ?>', '<?= $escaper->escapeJs($url) ?>')"
-                >
-                    <?= $escaper->escapeHtml($label) ?>
-                </button>
+            <?php elseif ($name === 'delete' && $isNew): ?>
+                <?php /* Hide delete on new-entity forms; no server-side target exists yet. */ ?>
 
             <?php elseif ($onClick !== ''): ?>
                 <?php /* Everything else: Force Sign-In, Reset Password, Create Order,

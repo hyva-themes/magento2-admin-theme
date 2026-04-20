@@ -527,6 +527,13 @@ class FormRenderer extends Template
             $url = (string) $buttonData['data_attribute']['url'];
         }
 
+        $options = (array) ($buttonData['options'] ?? []);
+        foreach ($options as $optionKey => $option) {
+            if (is_array($option)) {
+                $options[$optionKey]['back_param'] = $this->resolveButtonBackParam($option);
+            }
+        }
+
         return [
             'name'       => $name,
             'label'      => (string) ($buttonData['label'] ?? ''),
@@ -534,8 +541,69 @@ class FormRenderer extends Template
             'sort_order' => (int) ($buttonData['sort_order'] ?? 0),
             'url'        => $url,
             'on_click'   => (string) ($buttonData['on_click'] ?? ''),
-            'options'    => (array) ($buttonData['options'] ?? []),
+            'options'    => $options,
+            'back_param' => $this->resolveButtonBackParam($buttonData),
         ];
+    }
+
+    /**
+     * Resolve the "back" submit parameter intent from a legacy button config.
+     *
+     * Magento UI component buttons encode their post-save redirect intent in
+     * their `data_attribute.mage-init` block. Two shapes appear in core:
+     *
+     *   1. `mage-init.button.event` — fired as a form event in the legacy JS.
+     *      `save` is a plain submit; `saveAndContinueEdit` maps to `back=edit`.
+     *
+     *   2. `mage-init.buttonAdapter.actions[].params` — the split-button shape
+     *      (CMS Page/Block). The legacy form/client.js reads the first param:
+     *      when it's falsy, it appends `back/edit` to the submit URL so the
+     *      controller returns to the edit page. When it's truthy, no `back`
+     *      is appended and the controller redirects away (typically listing).
+     *      A second param may override with an explicit `['back' => '<value>']`
+     *      (e.g. `duplicate`) — that wins over the first-param inference.
+     *
+     * We return the resolved `back` string (empty when no back intent).
+     */
+    private function resolveButtonBackParam(array $buttonData): string
+    {
+        $dataAttr = (array) ($buttonData['data_attribute'] ?? []);
+        $mageInit = (array) ($dataAttr['mage-init'] ?? []);
+
+        $actions = $mageInit['buttonAdapter']['actions'] ?? null;
+        if (is_array($actions)) {
+            $explicitBack = '';
+            $implicitBack = '';
+            foreach ($actions as $action) {
+                $params = (array) ($action['params'] ?? []);
+                if ($params === []) {
+                    continue;
+                }
+                foreach ($params as $param) {
+                    if (is_array($param) && array_key_exists('back', $param)) {
+                        $explicitBack = (string) $param['back'];
+                        break 2;
+                    }
+                }
+                if ($implicitBack === '' && array_key_exists(0, $params) && $params[0] === false) {
+                    $implicitBack = 'edit';
+                }
+            }
+            if ($explicitBack !== '') {
+                return $explicitBack;
+            }
+            if ($implicitBack !== '') {
+                return $implicitBack;
+            }
+            return '';
+        }
+
+        $event = $mageInit['button']['event'] ?? null;
+        if (is_string($event) && $event === 'saveAndContinueEdit') {
+            return 'edit';
+        }
+
+        return '';
     }
 
     /**
@@ -595,6 +663,22 @@ class FormRenderer extends Template
 
             if (empty($allData)) {
                 return [];
+            }
+
+            // When the data provider returns multiple entities keyed by id
+            // (e.g. Customer\DataProvider loads every row in the collection),
+            // pick the row matching the current request parameter rather
+            // than the first one — otherwise every edit page would prefill
+            // with the first customer/page/block data in the admin.
+            $requestFieldName = '';
+            if (method_exists($dataProvider, 'getRequestFieldName')) {
+                $requestFieldName = (string) $dataProvider->getRequestFieldName();
+            }
+            if ($requestFieldName !== '') {
+                $requestedId = $this->getRequest()->getParam($requestFieldName);
+                if ($requestedId !== null && isset($allData[$requestedId])) {
+                    return (array) $allData[$requestedId];
+                }
             }
 
             return (array) (reset($allData) ?: []);
