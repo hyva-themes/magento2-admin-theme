@@ -34,10 +34,10 @@ declare(strict_types=1);
                 <p class="text-sm" x-text="$store.adminConfirm.message"></p>
                 <div class="flex justify-end gap-2">
                     <button type="button" @click="$store.adminConfirm.handleClose('cancel')" class="btn btn-secondary">
-                        <?= htmlspecialchars((string) __('Cancel'), ENT_QUOTES, 'UTF-8') ?>
+                        <?= $escaper->escapeHtml(__('Cancel')) ?>
                     </button>
                     <button type="button" @click="$store.adminConfirm.handleClose('ok')" class="btn btn-primary">
-                        <?= htmlspecialchars((string) __('OK'), ENT_QUOTES, 'UTF-8') ?>
+                        <?= $escaper->escapeHtml(__('OK')) ?>
                     </button>
                 </div>
             </div>

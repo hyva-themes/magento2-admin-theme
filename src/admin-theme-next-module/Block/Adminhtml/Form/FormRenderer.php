@@ -1631,5 +1631,4 @@ class FormRenderer extends Template
         }
         $component->prepare();
     }
-
 }
