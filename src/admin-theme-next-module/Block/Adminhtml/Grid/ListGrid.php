@@ -80,12 +80,13 @@ class ListGrid extends Template
      */
     public function getInitialGridData(): array
     {
-        $component = $this->getListingComponent();
-        if ($component === null) {
-            return ['items' => [], 'totalRecords' => 0];
-        }
-
+        $backup = $this->applyRequestParams();
         try {
+            $component = $this->getListingComponent();
+            if ($component === null) {
+                return ['items' => [], 'totalRecords' => 0];
+            }
+
             $context = $component->getContext();
             $dataProvider = $context->getDataProvider();
             if (!$dataProvider) {
@@ -108,7 +109,96 @@ class ListGrid extends Template
                 ]
             );
             return ['items' => [], 'totalRecords' => 0];
+        } finally {
+            $this->restoreRequestParams($backup);
         }
+    }
+
+    /**
+     * Return resolved request_params (after placeholder substitution) so the
+     * grid template can forward them to the AJAX fetch URL. Placeholders like
+     * `{id}` are resolved from the current request.
+     *
+     * @return array<string, string>
+     */
+    public function getResolvedRequestParams(): array
+    {
+        $params = $this->getData('request_params');
+        if (!is_array($params) || $params === []) {
+            return [];
+        }
+        $resolved = [];
+        foreach ($params as $key => $value) {
+            if (!is_string($key) || $key === '') {
+                continue;
+            }
+            if (is_array($value) || is_object($value)) {
+                continue;
+            }
+            $resolved[$key] = $this->substituteRequestPlaceholders((string) $value);
+        }
+        return $resolved;
+    }
+
+    /**
+     * Apply configured request_params to the HTTP request so the DataProvider
+     * sees them during initial server-side render. Returns a backup of prior
+     * values keyed by param name so they can be restored afterwards.
+     *
+     * @return array<string, mixed>
+     */
+    private function applyRequestParams(): array
+    {
+        $params = $this->getResolvedRequestParams();
+        if ($params === []) {
+            return [];
+        }
+        /** @var \Magento\Framework\HTTP\PhpEnvironment\Request $request */
+        $request = $this->getRequest();
+        $backup = [];
+        foreach ($params as $key => $value) {
+            $backup[$key] = $request->getParam($key);
+            $request->setParam($key, $value);
+        }
+        return $backup;
+    }
+
+    /**
+     * Restore request params saved by {@see applyRequestParams()}.
+     *
+     * @param array<string, mixed> $backup
+     */
+    private function restoreRequestParams(array $backup): void
+    {
+        if ($backup === []) {
+            return;
+        }
+        /** @var \Magento\Framework\HTTP\PhpEnvironment\Request $request */
+        $request = $this->getRequest();
+        foreach ($backup as $key => $value) {
+            $request->setParam($key, $value);
+        }
+    }
+
+    /**
+     * Substitute `{param_name}` placeholders with values from the current
+     * request. Missing params resolve to an empty string.
+     */
+    private function substituteRequestPlaceholders(string $template): string
+    {
+        if ($template === '' || strpos($template, '{') === false) {
+            return $template;
+        }
+        $request = $this->getRequest();
+        $result = preg_replace_callback(
+            '/\{([A-Za-z0-9_]+)\}/',
+            static function (array $m) use ($request): string {
+                $value = $request->getParam($m[1]);
+                return $value === null ? '' : (string) $value;
+            },
+            $template
+        );
+        return is_string($result) ? $result : $template;
     }
 
     /**

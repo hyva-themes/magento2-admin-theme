@@ -33,6 +33,10 @@ use Psr\Log\LoggerInterface;
 class FormRenderer extends Template
 {
     private ?UiComponentInterface $formComponent = null;
+    private ?string $resolvedPrimaryField = null;
+    private bool $primaryFieldResolved = false;
+    private string $resolvedInputNameScope = '';
+    private bool $inputNameScopeResolved = false;
 
     public function __construct(
         Context $context,
@@ -41,6 +45,7 @@ class FormRenderer extends Template
         private readonly LoggerInterface $logger,
         private readonly ObjectManagerInterface $objectManager,
         private readonly DataInterfaceFactory $uiConfigFactory,
+        private readonly array $fieldTemplateMap = [],
         array $data = []
     ) {
         parent::__construct($context, $data);
@@ -358,9 +363,50 @@ class FormRenderer extends Template
             return '';
         }
 
-        $scope = (string) ($this->getData('input_name_scope') ?? '');
+        $scope = $this->resolveInputNameScope();
 
         return $scope !== '' ? $scope . '[' . $localKey . ']' : $localKey;
+    }
+
+    /**
+     * Resolve the form POST scope (wrapping prefix for field input names).
+     *
+     * Layout argument `input_name_scope` wins. Otherwise, inspect the
+     * DataProvider payload shape — if `getFormData()` returns a single
+     * top-level key whose value is an associative array, that key is the
+     * POST scope (e.g. customer_form → `'customer'`). Ambiguous shapes
+     * fall back to flat (no scope). Result is cached per-request.
+     */
+    private function resolveInputNameScope(): string
+    {
+        if ($this->inputNameScopeResolved) {
+            return $this->resolvedInputNameScope;
+        }
+        $this->inputNameScopeResolved = true;
+
+        $layoutArg = $this->getData('input_name_scope');
+        if (is_string($layoutArg) && $layoutArg !== '') {
+            return $this->resolvedInputNameScope = $layoutArg;
+        }
+
+        $data = $this->getFormData();
+        if (count($data) === 1) {
+            $key = (string) array_key_first($data);
+            $value = $data[$key];
+            if ($key !== '' && is_array($value) && $value !== [] && $this->isAssocArray($value)) {
+                return $this->resolvedInputNameScope = $key;
+            }
+        }
+
+        return $this->resolvedInputNameScope = '';
+    }
+
+    private function isAssocArray(array $arr): bool
+    {
+        if ($arr === []) {
+            return false;
+        }
+        return array_keys($arr) !== range(0, count($arr) - 1);
     }
 
     /**
@@ -727,10 +773,33 @@ class FormRenderer extends Template
 
     /**
      * Get the primary field name (e.g. 'block_id', 'page_id').
+     *
+     * Resolution order: explicit `primary_field` layout argument → UI component
+     * root config `arguments/data/config/primaryFieldName` → `'id'`.
      */
     public function getPrimaryField(): string
     {
-        return (string) ($this->getData('primary_field') ?? 'id');
+        if ($this->primaryFieldResolved) {
+            return $this->resolvedPrimaryField ?? 'id';
+        }
+        $this->primaryFieldResolved = true;
+
+        $layoutArg = $this->getData('primary_field');
+        if (is_string($layoutArg) && $layoutArg !== '') {
+            return $this->resolvedPrimaryField = $layoutArg;
+        }
+
+        $namespace = (string) ($this->getData('namespace') ?? '');
+        if ($namespace !== '') {
+            $raw = $this->loadRawComponentData($namespace);
+            $config = $raw[$namespace]['arguments']['data']['config'] ?? [];
+            $primaryFieldName = $config['primaryFieldName'] ?? null;
+            if (is_string($primaryFieldName) && $primaryFieldName !== '') {
+                return $this->resolvedPrimaryField = $primaryFieldName;
+            }
+        }
+
+        return 'id';
     }
 
     /**
@@ -760,7 +829,7 @@ class FormRenderer extends Template
             }
         }
 
-        $scope = (string) ($this->getData('input_name_scope') ?? '');
+        $scope = $this->resolveInputNameScope();
         return $scope !== '' ? $scope . '[' . $primaryField . ']' : $primaryField;
     }
 
@@ -1077,6 +1146,8 @@ class FormRenderer extends Template
             $ordered[] = $block;
         }
 
+        $ordered = $this->applyTabOverridesToSections($ordered);
+
         // Stable sort: declared position first, then sortOrder as tie-break.
         usort(
             $ordered,
@@ -1093,6 +1164,60 @@ class FormRenderer extends Template
             unset($section['_declaredIndex']);
         }
         return $ordered;
+    }
+
+    /**
+     * Apply configured tab overrides to all discovered sections by name.
+     *
+     * This allows overriding both htmlContent stubs and top-level fieldset
+     * listing stubs (e.g. customer `address`) through one mechanism.
+     *
+     * @param list<array> $sections
+     * @return list<array>
+     */
+    private function applyTabOverridesToSections(array $sections): array
+    {
+        $tabOverrides = $this->getTabOverrides();
+        if ($tabOverrides === []) {
+            return $sections;
+        }
+
+        foreach ($sections as $idx => $section) {
+            $name = (string) ($section['name'] ?? '');
+            if ($name === '') {
+                continue;
+            }
+
+            $overrideConfig = $tabOverrides[$name] ?? null;
+            if (!is_array($overrideConfig)) {
+                continue;
+            }
+
+            // htmlContent stubs may already be rendered as tab_override in
+            // getHtmlContentStubs(); avoid duplicate block creation here.
+            if ((string) ($section['type'] ?? '') === 'tab_override') {
+                continue;
+            }
+
+            $override = $this->renderTabOverride($name, $overrideConfig);
+            if (!$override['visible'] || trim($override['html']) === '') {
+                // Keep the original section as a safe fallback when an override
+                // block fails to render, so tabs don't disappear from the nav.
+                continue;
+            }
+            $section['type'] = 'tab_override';
+            $section['visible'] = $override['visible'];
+            $section['html'] = $override['html'];
+            $section['column'] = (string) ($overrideConfig['column'] ?? ($section['column'] ?? 'main'));
+            $section['sortOrder'] = (int) ($overrideConfig['sort_order'] ?? ($section['sortOrder'] ?? 0));
+            if (isset($overrideConfig['label']) && is_string($overrideConfig['label']) && trim($overrideConfig['label']) !== '') {
+                $section['label'] = (string) $overrideConfig['label'];
+            }
+
+            $sections[$idx] = $section;
+        }
+
+        return $sections;
     }
 
     /**
@@ -1124,7 +1249,6 @@ class FormRenderer extends Template
         }
 
         $stubs = [];
-        $tabOverrides = $this->getTabOverrides();
         foreach ($children as $name => $childData) {
             if (!is_array($childData)) {
                 continue;
@@ -1162,19 +1286,6 @@ class FormRenderer extends Template
                     ?? ''),
             ];
 
-            $overrideConfig = $tabOverrides[(string) $name] ?? null;
-            if (is_array($overrideConfig)) {
-                $override = $this->renderTabOverride((string) $name, $overrideConfig);
-                $stub['type'] = 'tab_override';
-                $stub['visible'] = $override['visible'];
-                $stub['html'] = $override['html'];
-                $stub['column'] = (string) ($overrideConfig['column'] ?? 'main');
-                $stub['sortOrder'] = (int) ($overrideConfig['sort_order'] ?? $sortOrder);
-                if (isset($overrideConfig['label']) && is_string($overrideConfig['label']) && trim($overrideConfig['label']) !== '') {
-                    $stub['label'] = (string) $overrideConfig['label'];
-                }
-            }
-
             $stubs[] = $stub;
         }
 
@@ -1203,7 +1314,7 @@ class FormRenderer extends Template
                 return ['visible' => false, 'html' => ''];
             }
             $isHiddenMethod = 'isHidden';
-            $isHidden = is_callable([$block, $isHiddenMethod]) ? (bool) $block->{$isHiddenMethod}() : false;
+            $isHidden = method_exists($block, $isHiddenMethod) ? (bool) $block->{$isHiddenMethod}() : false;
             if ($isHidden) {
                 return ['visible' => false, 'html' => ''];
             }
@@ -1212,6 +1323,24 @@ class FormRenderer extends Template
             $setTemplateMethod = 'setTemplate';
             if ($template !== '' && is_callable([$block, $setTemplateMethod])) {
                 $block->{$setTemplateMethod}($template);
+            }
+            $blockArgs = [];
+            if (is_array($config['data'] ?? null)) {
+                $blockArgs = array_replace($blockArgs, $config['data']);
+            }
+            if (is_array($config['arguments'] ?? null)) {
+                $blockArgs = array_replace($blockArgs, $config['arguments']);
+            }
+            if (is_array($blockArgs)) {
+                $setDataMethod = 'setData';
+                foreach ($blockArgs as $argKey => $argValue) {
+                    if (!is_string($argKey) || $argKey === '') {
+                        continue;
+                    }
+                    if (is_callable([$block, $setDataMethod])) {
+                        $block->{$setDataMethod}($argKey, $argValue);
+                    }
+                }
             }
 
             $children = (array) ($config['children'] ?? []);
@@ -1229,6 +1358,24 @@ class FormRenderer extends Template
                 }
                 if (!empty($childConfig['template']) && is_callable([$childBlockInstance, $setTemplateMethod])) {
                     $childBlockInstance->{$setTemplateMethod}((string) $childConfig['template']);
+                }
+                $childArgs = [];
+                if (is_array($childConfig['data'] ?? null)) {
+                    $childArgs = array_replace($childArgs, $childConfig['data']);
+                }
+                if (is_array($childConfig['arguments'] ?? null)) {
+                    $childArgs = array_replace($childArgs, $childConfig['arguments']);
+                }
+                if (is_array($childArgs)) {
+                    $setDataMethod = 'setData';
+                    foreach ($childArgs as $argKey => $argValue) {
+                        if (!is_string($argKey) || $argKey === '') {
+                            continue;
+                        }
+                        if (is_callable([$childBlockInstance, $setDataMethod])) {
+                            $childBlockInstance->{$setDataMethod}($argKey, $argValue);
+                        }
+                    }
                 }
                 $setChildMethod = 'setChild';
                 if (is_callable([$block, $setChildMethod])) {
@@ -1571,18 +1718,6 @@ class FormRenderer extends Template
             ->toHtml();
     }
 
-    private const FIELD_TEMPLATE_MAP = [
-        'hidden'      => 'Magento_Ui::form/element/hidden.phtml',
-        'checkbox'    => 'Magento_Ui::form/element/checkbox.phtml',
-        'wysiwyg'     => 'Magento_Ui::form/element/wysiwyg.phtml',
-        'textarea'    => 'Magento_Ui::form/element/textarea.phtml',
-        'select'      => 'Magento_Ui::form/element/select.phtml',
-        'multiselect' => 'Magento_Ui::form/element/multiselect.phtml',
-        'date'        => 'Magento_Ui::form/element/date.phtml',
-        'input'       => 'Magento_Ui::form/element/input.phtml',
-        'email'       => 'Magento_Ui::form/element/input.phtml',
-    ];
-
     /**
      * Resolve the template path for a form field based on its formElement and dataType.
      * Returns the unsupported placeholder template for unknown formElement types.
@@ -1593,19 +1728,19 @@ class FormRenderer extends Template
         $dataType = (string) ($field['dataType'] ?? 'text');
 
         if ($formElement === 'hidden') {
-            return self::FIELD_TEMPLATE_MAP['hidden'];
+            return $this->getFieldTemplateByElement('hidden');
         }
 
         if ($dataType === 'boolean') {
-            return self::FIELD_TEMPLATE_MAP['checkbox'];
+            return $this->getFieldTemplateByElement('checkbox');
         }
 
-        if ($dataType === 'date' && !isset(self::FIELD_TEMPLATE_MAP[$formElement])) {
-            return self::FIELD_TEMPLATE_MAP['date'];
+        if ($dataType === 'date' && !$this->hasFieldTemplate($formElement)) {
+            return $this->getFieldTemplateByElement('date');
         }
 
-        if (isset(self::FIELD_TEMPLATE_MAP[$formElement])) {
-            return self::FIELD_TEMPLATE_MAP[$formElement];
+        if ($this->hasFieldTemplate($formElement)) {
+            return $this->getFieldTemplateByElement($formElement);
         }
 
         $this->logger->info(
@@ -1619,6 +1754,17 @@ class FormRenderer extends Template
         );
 
         return 'Magento_Ui::form/element/unsupported.phtml';
+    }
+
+    private function hasFieldTemplate(string $formElement): bool
+    {
+        return isset($this->fieldTemplateMap[$formElement]) && is_string($this->fieldTemplateMap[$formElement]);
+    }
+
+    private function getFieldTemplateByElement(string $formElement): string
+    {
+        $template = $this->fieldTemplateMap[$formElement] ?? '';
+        return is_string($template) ? $template : '';
     }
 
     /**

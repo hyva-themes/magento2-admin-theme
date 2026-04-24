@@ -12,4 +12,9 @@
         <meta name="viewport" content="width=device-width, initial-scale=1"/>
         <css src="css/admin.css" />
     </head>
+    <body>
+        <referenceContainer name="before.body.end">
+            <block name="admin.confirm.dialog" template="Magento_Theme::components/admin-confirm-dialog.phtml"/>
+        </referenceContainer>
+    </body>
 </page>

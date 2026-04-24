@@ -26,6 +26,22 @@
     <type name="Hyva\AdminThemeNext\Block\Adminhtml\Form\FormRenderer">
         <arguments>
             <argument name="uiConfigFactory" xsi:type="object">uiComponentConfigFactory</argument>
+            <argument name="fieldTemplateMap" xsi:type="array">
+                <item name="hidden" xsi:type="string">Magento_Ui::form/element/hidden.phtml</item>
+                <item name="checkbox" xsi:type="string">Magento_Ui::form/element/checkbox.phtml</item>
+                <item name="wysiwyg" xsi:type="string">Magento_Ui::form/element/wysiwyg.phtml</item>
+                <item name="textarea" xsi:type="string">Magento_Ui::form/element/textarea.phtml</item>
+                <item name="select" xsi:type="string">Magento_Ui::form/element/select.phtml</item>
+                <item name="multiselect" xsi:type="string">Magento_Ui::form/element/multiselect.phtml</item>
+                <item name="date" xsi:type="string">Magento_Ui::form/element/date.phtml</item>
+                <item name="input" xsi:type="string">Magento_Ui::form/element/input.phtml</item>
+                <item name="email" xsi:type="string">Magento_Ui::form/element/input.phtml</item>
+            </argument>
         </arguments>
+    </type>
+    <type name="Magento\Framework\View\Layout\Generator\Block">
+        <plugin name="hyva_admin_theme_next_auto_ui_component"
+                type="Hyva\AdminThemeNext\Plugin\Framework\View\Layout\Generator\AutoUiComponentPlugin"
+                sortOrder="10"/>
     </type>
 </config>

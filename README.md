@@ -1,5 +1,5 @@
 # Hyvä Admin Theme Next
-A next-generation Magento admin experience built with Tailwind CSS v4 and Alpine.js.
+A next-generation Magento admin experience built with Tailwind CSS v4 and Alpine.js, with one core goal: deliver better UI, faster performance, backward compatibility (including third-party modules), and easier customisation.
 
 For more information, see https://docs.hyva.io/
 
@@ -65,4 +65,18 @@ npm --prefix vendor/hyva-themes/commerce-theme-admin-next/src/theme-admin-next/w
 ```
 
 ## Documentation
-- https://docs.hyva.io/
+
+Project-local documentation lives under [`docs/`](docs/):
+
+- **[Overview](docs/overview.md)** — What Hyvä Admin Theme Next is, its core goal, and how it combines UI improvements, speed, backward compatibility, and simpler customisation.
+- **[Architecture](docs/architecture.md)** — Two-theme inheritance chain, PHP module, layout plugins.
+- **[Customising the theme](docs/customization.md)** — Design tokens, template overrides, build commands.
+- **[Admin forms](docs/forms.md)** — Auto-discovery of `*_form` UI components and the `<referenceBlock>` override pattern.
+- **[Admin grids](docs/grids.md)** — `ListGrid` block for listing UI components.
+- **[Legacy admin compatibility](docs/legacy-compatibility.md)** — Fallback routes and the legacy JS globals shim.
+- **[Troubleshooting](docs/troubleshooting.md)** — Common issues with DI metadata, layout cache, handle duplication, and more.
+
+Additional context:
+
+- Upstream Hyvä documentation: https://docs.hyva.io/
+- Design discussions and follow-up work: [`PROJECT-ADMIN-THEME/TASK-MAGENTO-FORMS-ALPINE-TAILWIND/`](../../PROJECT-ADMIN-THEME/TASK-MAGENTO-FORMS-ALPINE-TAILWIND/)

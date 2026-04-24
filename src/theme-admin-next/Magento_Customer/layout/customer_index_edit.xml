@@ -12,34 +12,44 @@
         <remove src="Magento_Customer::js/bootstrap/customer-post-action.js"/>
     </head>
     <body>
-        <referenceBlock name="customer_form" remove="true"/>
         <referenceBlock name="after.body.start.product_composite_configure" remove="true"/>
 
-        <referenceContainer name="content">
-            <block class="Hyva\AdminThemeNext\Block\Adminhtml\Form\FormRenderer"
-                   name="hyva.customer.form"
-                   template="Magento_Ui::form/edit.phtml">
-                <arguments>
-                    <argument name="namespace" xsi:type="string">customer_form</argument>
-                    <argument name="primary_field" xsi:type="string">entity_id</argument>
-                    <argument name="input_name_scope" xsi:type="string">customer</argument>
-                    <argument name="column_map" xsi:type="array">
-                        <item name="customer" xsi:type="string">main</item>
-                    </argument>
-                    <argument name="tab_overrides" xsi:type="array">
-                        <item name="customer_edit_tab_view_content" xsi:type="array">
-                            <item name="block_class" xsi:type="string">Magento\Customer\Block\Adminhtml\Edit\Tab\View</item>
-                            <item name="template" xsi:type="string">Magento_Customer::tab/view.phtml</item>
-                            <item name="children" xsi:type="array">
-                                <item name="personal_info" xsi:type="array">
-                                    <item name="block_class" xsi:type="string">Magento\Customer\Block\Adminhtml\Edit\Tab\View\PersonalInfo</item>
-                                    <item name="template" xsi:type="string">Magento_Customer::tab/view/personal_info.phtml</item>
+        <referenceBlock name="customer_form">
+            <arguments>
+                <argument name="column_map" xsi:type="array">
+                    <item name="customer" xsi:type="string">main</item>
+                </argument>
+                <argument name="tab_overrides" xsi:type="array">
+                    <item name="customer_edit_tab_view_content" xsi:type="array">
+                        <item name="block_class" xsi:type="string">Magento\Customer\Block\Adminhtml\Edit\Tab\View</item>
+                        <item name="template" xsi:type="string">Magento_Customer::tab/view.phtml</item>
+                        <item name="children" xsi:type="array">
+                            <item name="personal_info" xsi:type="array">
+                                <item name="block_class" xsi:type="string">Magento\Customer\Block\Adminhtml\Edit\Tab\View\PersonalInfo</item>
+                                <item name="template" xsi:type="string">Magento_Customer::tab/view/personal_info.phtml</item>
+                            </item>
+                        </item>
+                    </item>
+                    <item name="address" xsi:type="array">
+                        <item name="label" xsi:type="string" translate="true">Addresses</item>
+                        <item name="block_class" xsi:type="string">Hyva\AdminThemeNext\Block\Adminhtml\Customer\AddressTab</item>
+                        <item name="template" xsi:type="string">Hyva_AdminThemeNext::customer/address-tab.phtml</item>
+                        <item name="children" xsi:type="array">
+                            <item name="grid" xsi:type="array">
+                                <item name="block_class" xsi:type="string">Hyva\AdminThemeNext\Block\Adminhtml\Grid\ListGrid</item>
+                                <item name="template" xsi:type="string">Magento_Ui::listing/grid.phtml</item>
+                                <item name="arguments" xsi:type="array">
+                                    <item name="namespace" xsi:type="string">customer_address_listing</item>
+                                    <item name="primary_field" xsi:type="string">entity_id</item>
+                                    <item name="request_params" xsi:type="array">
+                                        <item name="parent_id" xsi:type="string">{id}</item>
+                                    </item>
                                 </item>
                             </item>
                         </item>
-                    </argument>
-                </arguments>
-            </block>
-        </referenceContainer>
+                    </item>
+                </argument>
+            </arguments>
+        </referenceBlock>
     </body>
 </page>
