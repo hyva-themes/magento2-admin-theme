@@ -1,0 +1,152 @@
+<?php
+/**
+ * Hyva Themes - https://hyva.io
+ * Copyright (c) Hyva Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ *
+ * Hyvä port of Magento_Customer/default-address.html.
+ * Receives:
+ *   - $block->getData('entry')   : tagged `<component>` primitive entry
+ *                                  (config + resolved imports already inside)
+ *   - $block->getData('data')    : the resolved `<imports>` payload — the
+ *                                  `address` link points at the concrete
+ *                                  default_billing_address / default_shipping_address
+ *                                  data from DataProviderWithDefaultAddresses.
+ */
+declare(strict_types=1);
+
+use Magento\Framework\Escaper;
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var Escaper $escaper */
+
+$entry = (array) $block->getData('entry');
+$data = (array) $block->getData('data');
+$config = (array) ($entry['config'] ?? []);
+
+$title = (string) ($config['title'] ?? '');
+$notExistsMessage = (string) ($config['notExistsMessage'] ?? '');
+$defaultAddressClass = (string) ($config['defaultAddressClass'] ?? '');
+$defaultAddressId = (string) ($config['defaultAddressId'] ?? '');
+$contentClass = (string) ($config['contentClass'] ?? '');
+
+$address = $data['address'] ?? [];
+if (!is_array($address)) {
+    $address = [];
+}
+
+$nameParts = array_filter([
+    isset($address['prefix']) ? (string) $address['prefix'] : '',
+    isset($address['firstname']) ? (string) $address['firstname'] : '',
+    isset($address['middlename']) ? (string) $address['middlename'] : '',
+    isset($address['lastname']) ? (string) $address['lastname'] : '',
+    isset($address['suffix']) ? (string) $address['suffix'] : '',
+], static fn ($part) => $part !== '');
+$fullName = trim(implode(' ', $nameParts));
+
+$company = isset($address['company']) ? (string) $address['company'] : '';
+
+$streetLines = [];
+$rawStreet = $address['street'] ?? null;
+if (is_array($rawStreet)) {
+    foreach ($rawStreet as $line) {
+        $line = trim((string) $line);
+        if ($line !== '') {
+            $streetLines[] = $line;
+        }
+    }
+} elseif (is_string($rawStreet) && trim($rawStreet) !== '') {
+    $streetLines[] = trim($rawStreet);
+}
+
+$city = isset($address['city']) ? (string) $address['city'] : '';
+
+// `region` may be the resolved string from prepareDefaultAddress() OR a
+// region-data object when the address came from a different code path.
+$region = '';
+$rawRegion = $address['region'] ?? null;
+if (is_string($rawRegion)) {
+    $region = $rawRegion;
+} elseif (is_object($rawRegion) && method_exists($rawRegion, 'getRegion')) {
+    $region = (string) $rawRegion->getRegion();
+} elseif (is_array($rawRegion)) {
+    $region = (string) ($rawRegion['region'] ?? $rawRegion['region_code'] ?? '');
+}
+
+$postcode = isset($address['postcode']) ? (string) $address['postcode'] : '';
+$cityRegionPostcodeParts = array_filter([
+    $city !== '' ? $city : null,
+    $region !== '' ? $region : null,
+    $postcode !== '' ? $postcode : null,
+], static fn ($v) => $v !== null);
+$cityRegionPostcode = implode(', ', $cityRegionPostcodeParts);
+
+$country = isset($address['country']) ? (string) $address['country'] : '';
+$telephone = isset($address['telephone']) ? (string) $address['telephone'] : '';
+$fax = isset($address['fax']) ? (string) $address['fax'] : '';
+$vatId = isset($address['vat_id']) ? (string) $address['vat_id'] : '';
+
+$hasAddress = !empty(array_filter([
+    $fullName, $company, $city, $region, $postcode, $country, $telephone, $fax, $vatId,
+])) || $streetLines !== [];
+
+$wrapperClass = trim('flex flex-col gap-2 ' . $contentClass);
+$captionClass = 'flex items-center gap-2 text-sm font-semibold uppercase tracking-wide '
+    . 'text-[var(--app-color-fg-muted)]';
+?>
+<div class="<?= $escaper->escapeHtmlAttr($wrapperClass) ?>"
+     <?= $defaultAddressClass !== '' ? 'data-address-class="' . $escaper->escapeHtmlAttr($defaultAddressClass) . '"' : '' ?>>
+    <?php if ($title !== ''): ?>
+        <div class="<?= $escaper->escapeHtmlAttr($captionClass) ?>"
+             <?= $defaultAddressId !== '' ? 'id="' . $escaper->escapeHtmlAttr($defaultAddressId) . '"' : '' ?>>
+            <?= $escaper->escapeHtml((string) __($title)) ?>
+        </div>
+    <?php endif; ?>
+
+    <?php if ($hasAddress): ?>
+        <address class="not-italic text-sm leading-relaxed text-[var(--app-color-fg)]">
+            <?php if ($fullName !== ''): ?>
+                <strong class="block text-base font-semibold">
+                    <?= $escaper->escapeHtml($fullName) ?>
+                </strong>
+            <?php endif; ?>
+            <?php if ($company !== ''): ?>
+                <span class="block"><?= $escaper->escapeHtml($company) ?></span>
+            <?php endif; ?>
+            <?php foreach ($streetLines as $line): ?>
+                <span class="block"><?= $escaper->escapeHtml($line) ?></span>
+            <?php endforeach; ?>
+            <?php if ($cityRegionPostcode !== ''): ?>
+                <span class="block"><?= $escaper->escapeHtml($cityRegionPostcode) ?></span>
+            <?php endif; ?>
+            <?php if ($country !== ''): ?>
+                <span class="block"><?= $escaper->escapeHtml($country) ?></span>
+            <?php endif; ?>
+            <?php if ($telephone !== ''): ?>
+                <span class="mt-1 block text-[var(--app-color-fg-muted)]">
+                    <?= $escaper->escapeHtml((string) __('T')) ?>:
+                    <a href="tel:<?= $escaper->escapeHtmlAttr($telephone) ?>"
+                       class="text-[var(--app-color-primary)] hover:underline">
+                        <?= $escaper->escapeHtml($telephone) ?>
+                    </a>
+                </span>
+            <?php endif; ?>
+            <?php if ($fax !== ''): ?>
+                <span class="block text-[var(--app-color-fg-muted)]">
+                    <?= $escaper->escapeHtml((string) __('F')) ?>:
+                    <?= $escaper->escapeHtml($fax) ?>
+                </span>
+            <?php endif; ?>
+            <?php if ($vatId !== ''): ?>
+                <span class="block text-[var(--app-color-fg-muted)]">
+                    <?= $escaper->escapeHtml((string) __('VAT')) ?>:
+                    <?= $escaper->escapeHtml($vatId) ?>
+                </span>
+            <?php endif; ?>
+        </address>
+    <?php elseif ($notExistsMessage !== ''): ?>
+        <p class="text-sm italic text-[var(--app-color-fg-muted)]">
+            <?= $escaper->escapeHtml((string) __($notExistsMessage)) ?>
+        </p>
+    <?php endif; ?>
+</div>

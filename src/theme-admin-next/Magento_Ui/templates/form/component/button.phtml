@@ -1,0 +1,53 @@
+<?php
+/**
+ * Hyva Themes - https://hyva.io
+ * Copyright (c) Hyva Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ *
+ * Renders a `<button>` UI primitive (`<button>` element from the form's
+ * vendor XML). Phase 1: clicks dispatch a `hyva:ui-action` CustomEvent
+ * carrying the actions[] payload (resolved imports baked in). No listener
+ * exists yet — Phase 2 will wire an Alpine store that consumes this event.
+ */
+declare(strict_types=1);
+
+use Hyva\AdminThemeNext\Block\Adminhtml\Form\FormRenderer;
+use Magento\Framework\Escaper;
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var Escaper $escaper */
+/** @var FormRenderer|null $formBlock */
+$formBlock = $block->getData('form_block');
+$entry = (array) $block->getData('entry');
+
+if (!$formBlock instanceof FormRenderer) {
+    return;
+}
+
+$label = (string) ($entry['label'] ?? '');
+$displayAsLink = (bool) ($entry['displayAsLink'] ?? false);
+$payload = [
+    'name'    => (string) ($entry['name'] ?? ''),
+    'actions' => (array) ($entry['actions'] ?? []),
+    'imports' => (array) ($entry['imports'] ?? []),
+];
+$payloadJson = (string) json_encode($payload, JSON_UNESCAPED_SLASHES);
+$clickHandler = "window.dispatchEvent(new CustomEvent('hyva:ui-action', {detail: " . $payloadJson . "}))";
+
+$linkClass = 'inline-flex items-center self-start text-xs font-medium '
+    . 'text-[var(--app-color-primary)] hover:underline focus:outline-none '
+    . 'focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-1';
+$buttonClass = 'inline-flex items-center self-start gap-2 rounded-md '
+    . 'bg-[var(--color-primary)] px-3 py-1.5 text-sm font-medium text-white '
+    . 'shadow-sm transition-colors hover:bg-[var(--color-primary-hover)] '
+    . 'focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] '
+    . 'focus-visible:ring-offset-1';
+?>
+<button
+    type="button"
+    data-button-name="<?= $escaper->escapeHtmlAttr((string) ($entry['name'] ?? '')) ?>"
+    @click="<?= $escaper->escapeHtmlAttr($clickHandler) ?>"
+    class="<?= $escaper->escapeHtmlAttr($displayAsLink ? $linkClass : $buttonClass) ?>"
+>
+    <?= $escaper->escapeHtml((string) __($label)) ?>
+</button>

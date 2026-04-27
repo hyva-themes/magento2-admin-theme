@@ -14,6 +14,7 @@ use Magento\Backend\Block\Template\Context;
 use Magento\Framework\Config\DataInterfaceFactory;
 use Magento\Framework\Data\OptionSourceInterface;
 use Magento\Framework\ObjectManagerInterface;
+use Magento\Framework\View\Element\ComponentVisibilityInterface;
 use Magento\Framework\View\Element\UiComponent\Control\ButtonProviderFactory;
 use Magento\Framework\View\Element\UiComponentFactory;
 use Magento\Framework\View\Element\UiComponentInterface;
@@ -46,6 +47,7 @@ class FormRenderer extends Template
         private readonly ObjectManagerInterface $objectManager,
         private readonly DataInterfaceFactory $uiConfigFactory,
         private readonly array $fieldTemplateMap = [],
+        private readonly array $componentTemplateMap = [],
         array $data = []
     ) {
         parent::__construct($context, $data);
@@ -118,26 +120,44 @@ class FormRenderer extends Template
      *
      * @return list<array{name: string, label: string, sortOrder: int, collapsible: bool, opened: bool, visible: bool, has_fields: bool, listings: list<array{namespace: string, url: string}>, fields: list<array>}>
      */
-    private function collectFieldsets(UiComponentInterface $component): array
+    private function collectFieldsets(UiComponentInterface $component, array $rawParentChildren = []): array
     {
         $fieldsets = [];
+
+        if ($rawParentChildren === []) {
+            $namespace = (string) ($this->getData('namespace') ?? '');
+            $rawTop = $namespace !== '' ? $this->loadRawComponentData($namespace) : [];
+            $rawRoot = $rawTop[$namespace] ?? (reset($rawTop) ?: []);
+            $rawParentChildren = is_array($rawRoot['children'] ?? null) ? $rawRoot['children'] : [];
+        }
 
         foreach ($component->getChildComponents() as $child) {
             if (!$child instanceof Fieldset) {
                 continue;
             }
 
+            // Honour ComponentVisibilityInterface (e.g. AddressFieldset hides
+            // the Addresses tab when editing a not-yet-created customer).
+            if ($child instanceof ComponentVisibilityInterface && !$child->isComponentVisible()) {
+                continue;
+            }
+
             $config = $child->getData('config') ?? [];
+            $rawChild = $rawParentChildren[$child->getName()] ?? [];
+            $rawFieldsetChildren = is_array($rawChild['children'] ?? null) ? $rawChild['children'] : [];
+
             $fieldset = [
-                'name'        => $child->getName(),
-                'label'       => (string) ($config['label'] ?? ''),
-                'sortOrder'   => (int) ($config['sortOrder'] ?? 0),
-                'collapsible' => (bool) ($config['collapsible'] ?? false),
-                'opened'      => (bool) ($config['opened'] ?? true),
-                'visible'     => (bool) ($config['visible'] ?? true),
-                'has_fields'  => false,
-                'listings'    => $this->extractListingStubs($child),
-                'fields'      => [],
+                'name'           => $child->getName(),
+                'label'          => (string) ($config['label'] ?? ''),
+                'sortOrder'      => (int) ($config['sortOrder'] ?? 0),
+                'collapsible'    => (bool) ($config['collapsible'] ?? false),
+                'opened'         => (bool) ($config['opened'] ?? true),
+                'visible'        => (bool) ($config['visible'] ?? true),
+                'has_fields'     => false,
+                'has_primitives' => false,
+                'listings'       => $this->extractListingStubs($child),
+                'fields'         => [],
+                'children'       => [],
             ];
 
             $nestedFieldsets = [];
@@ -146,14 +166,23 @@ class FormRenderer extends Template
                     $fieldConfig = $this->extractFieldConfig($fieldsetChild);
                     if ($fieldConfig !== null) {
                         $fieldset['fields'][] = $fieldConfig;
+                        $fieldset['children'][] = ['type' => 'field', 'config' => $fieldConfig];
                     }
                     continue;
                 }
 
                 if ($fieldsetChild instanceof Fieldset) {
-                    foreach ($this->collectFieldsets($fieldsetChild) as $nestedFieldset) {
+                    foreach ($this->collectFieldsets($fieldsetChild, $rawFieldsetChildren) as $nestedFieldset) {
                         $nestedFieldsets[] = $nestedFieldset;
                     }
+                    continue;
+                }
+
+                $rawForGrandchild = $rawFieldsetChildren[$fieldsetChild->getName()] ?? [];
+                $primitive = $this->extractPrimitiveEntry($fieldsetChild, $rawForGrandchild);
+                if ($primitive !== null) {
+                    $fieldset['children'][] = $primitive;
+                    $fieldset['has_primitives'] = true;
                 }
             }
 
@@ -1096,7 +1125,9 @@ class FormRenderer extends Template
     {
         $fieldsetsByName = [];
         foreach ($this->getFieldsets() as $fieldset) {
-            $type = ($fieldset['has_fields'] ?? true) ? 'fieldset' : 'listing_stub';
+            $hasFields = (bool) ($fieldset['has_fields'] ?? false);
+            $hasPrimitives = (bool) ($fieldset['has_primitives'] ?? false);
+            $type = ($hasFields || $hasPrimitives) ? 'fieldset' : 'listing_stub';
             $fieldset['type'] = $type;
             $fieldsetsByName[$fieldset['name']] = $fieldset;
         }
@@ -1776,5 +1807,351 @@ class FormRenderer extends Template
             $this->prepareComponent($child);
         }
         $component->prepare();
+    }
+
+    /**
+     * Extract a tagged primitive entry for a fieldset child that is not a
+     * `<field>` or `<fieldset>` (e.g. `<container>`, `<component>`,
+     * `<button>`, `<insertListing>`). Unsupported types return null and the
+     * caller skips them silently — `<modal>` / `<insertForm>` are handled in
+     * Phase 2 and intentionally produce no output here.
+     *
+     * @param array<string, mixed> $rawChildData merged raw config for the
+     *        child component (its `arguments.data.config.componentType` is
+     *        the source of truth for type discrimination).
+     * @return array|null
+     */
+    private function extractPrimitiveEntry(UiComponentInterface $child, array $rawChildData = []): ?array
+    {
+        $componentType = $this->resolvePrimitiveComponentType($child, $rawChildData);
+        $rawGrandChildren = is_array($rawChildData['children'] ?? null) ? $rawChildData['children'] : [];
+        return match ($componentType) {
+            'container'     => $this->extractContainerEntry($child, $rawGrandChildren),
+            'component'     => $this->extractComponentEntry($child),
+            'button'        => $this->extractButtonEntry($child),
+            'insertListing' => $this->extractInsertListingEntry($child),
+            default         => null,
+        };
+    }
+
+    /**
+     * Discriminate the XML primitive type for a child component.
+     *
+     * `<container>`, `<component>`, `<button>`, `<insertListing>`, and
+     * `<modal>` all instantiate as `Magento\Ui\Component\Container` at
+     * runtime — `instanceof` can't tell them apart. The framework only
+     * populates `componentType` in the merged config when the source XML
+     * explicitly set `<settings><componentType>X</componentType></settings>`,
+     * which most address-fieldset children do not. Discrimination therefore
+     * combines:
+     *   1. explicit `componentType` (raw config + live data)
+     *   2. JS component attribute (the default class default has a
+     *      distinctive path — e.g. `Magento_Ui/js/form/components/insert-listing`)
+     *   3. structural cues (presence of `template`, child count, config shape)
+     *
+     * @param array<string, mixed> $rawChildData
+     */
+    private function resolvePrimitiveComponentType(UiComponentInterface $child, array $rawChildData = []): string
+    {
+        $explicit = (string) ($rawChildData['arguments']['data']['config']['componentType']
+            ?? $rawChildData['componentType']
+            ?? '');
+        if ($explicit !== '') {
+            return $explicit;
+        }
+        $config = $child->getData('config') ?? [];
+        $explicit = (string) ($child->getData('componentType') ?? ($config['componentType'] ?? ''));
+        if ($explicit !== '') {
+            return $explicit;
+        }
+
+        $rawAttributes = (array) ($rawChildData['attributes'] ?? []);
+        $jsComponent = (string) ($rawAttributes['component'] ?? ($config['component'] ?? ''));
+        if ($jsComponent !== '') {
+            // Default JS-component paths from `definition.xml` are the most
+            // reliable element-name hint. Element-overridden custom paths
+            // (e.g. `Magento_Customer/js/address/default-address` on
+            // edit_billing_address) fall through to structural cues below.
+            if (str_contains($jsComponent, 'insert-listing')) {
+                return 'insertListing';
+            }
+            if (str_contains($jsComponent, 'insert-form')) {
+                return 'insertForm';
+            }
+            if (str_contains($jsComponent, 'modal/modal')) {
+                return 'modal';
+            }
+            if (str_ends_with($jsComponent, '/button')
+                || str_contains($jsComponent, '/components/button')) {
+                return 'button';
+            }
+        }
+
+        $rawArgsConfig = (array) ($rawChildData['arguments']['data']['config'] ?? []);
+        $hasTemplate = !empty($rawAttributes['template']) || !empty($config['template']) || !empty($rawArgsConfig['template']);
+        $hasChildren = !empty($rawChildData['children']) || $child->getChildComponents() !== [];
+        $hasActions = !empty($config['actions']) || !empty($rawArgsConfig['actions']);
+        $hasNs = !empty($config['ns']) || !empty($rawArgsConfig['ns']);
+
+        // `<button>`s often carry an `actions` array (declared via the
+        // `<argument name="data">...<item name="actions">` shape) and never
+        // have child components.
+        if ($hasActions && !$hasChildren) {
+            return 'button';
+        }
+        // `<insertListing>` always declares an `ns`. (`<insertForm>` does too,
+        // but the JS-component check above already caught it.)
+        if ($hasNs && !$hasChildren) {
+            return 'insertListing';
+        }
+        // `<component template="...">` is a leaf with a KO template path.
+        if ($hasTemplate && !$hasChildren) {
+            return 'component';
+        }
+        // `<container>` wraps children; or a templated container that has
+        // children (rare but possible).
+        if ($hasChildren) {
+            return 'container';
+        }
+
+        // Final fallback: `Container::getComponentName()` returns
+        // "container.<type>" if a `type` data attribute is set.
+        $name = (string) $child->getComponentName();
+        if (str_contains($name, '.')) {
+            $parts = explode('.', $name);
+            return (string) end($parts);
+        }
+        return $name;
+    }
+
+    /**
+     * @param array<string, array> $rawGrandChildren merged raw config keyed
+     *        by child name; used to discriminate grand-children types.
+     */
+    private function extractContainerEntry(UiComponentInterface $child, array $rawGrandChildren = []): array
+    {
+        $config = $child->getData('config') ?? [];
+        $children = [];
+        foreach ($child->getChildComponents() as $grandChild) {
+            if ($grandChild instanceof Field) {
+                $fieldConfig = $this->extractFieldConfig($grandChild);
+                if ($fieldConfig !== null) {
+                    $children[] = ['type' => 'field', 'config' => $fieldConfig];
+                }
+                continue;
+            }
+            $rawForGrandChild = $rawGrandChildren[$grandChild->getName()] ?? [];
+            $primitive = $this->extractPrimitiveEntry($grandChild, $rawForGrandChild);
+            if ($primitive !== null) {
+                $children[] = $primitive;
+            }
+        }
+        return [
+            'type'     => 'container',
+            'name'     => (string) $child->getName(),
+            'template' => (string) ($config['template'] ?? ''),
+            'config'   => $config,
+            'children' => $children,
+        ];
+    }
+
+    private function extractComponentEntry(UiComponentInterface $child): array
+    {
+        $config = $child->getData('config') ?? [];
+        $imports = (array) ($config['imports'] ?? []);
+        $resolvedImports = $this->resolveImports($imports);
+        return [
+            'type'     => 'component',
+            'name'     => (string) $child->getName(),
+            'template' => (string) ($config['template'] ?? ''),
+            'config'   => $config,
+            'data'     => $resolvedImports,
+        ];
+    }
+
+    private function extractButtonEntry(UiComponentInterface $child): array
+    {
+        $config = $child->getData('config') ?? [];
+        $imports = (array) ($config['imports'] ?? []);
+        $resolvedImports = $this->resolveImports($imports);
+        $rawActions = (array) ($config['actions'] ?? []);
+        $actions = [];
+        foreach ($rawActions as $action) {
+            if (!is_array($action)) {
+                continue;
+            }
+            $actions[] = [
+                'targetName' => (string) ($action['targetName'] ?? ''),
+                'actionName' => (string) ($action['actionName'] ?? ''),
+                'params'     => (array) ($action['params'] ?? []),
+            ];
+        }
+        return [
+            'type'    => 'button',
+            'name'    => (string) $child->getName(),
+            'label'   => (string) ($config['title'] ?? $config['label'] ?? ''),
+            'class'   => (string) ($config['buttonClasses'] ?? ''),
+            'displayAsLink' => (bool) ($config['displayAsLink'] ?? false),
+            'actions' => $actions,
+            'imports' => $resolvedImports,
+            'config'  => $config,
+        ];
+    }
+
+    private function extractInsertListingEntry(UiComponentInterface $child): array
+    {
+        $config = $child->getData('config') ?? [];
+        $imports = (array) ($config['imports'] ?? []);
+
+        // Only forward `<link>` bindings that successfully resolved against
+        // the form's DataProvider — client-side hooks like `onAction` /
+        // `onMassAction` use a different token shape (`ns = …`) and must not
+        // become HTTP request parameters.
+        $requestParams = [];
+        foreach ($imports as $linkName => $sourceToken) {
+            if (!is_string($linkName) || $linkName === '' || !is_string($sourceToken)) {
+                continue;
+            }
+            $value = $this->resolveProviderToken($sourceToken);
+            if ($value !== null && is_scalar($value)) {
+                $requestParams[$linkName] = (string) $value;
+            }
+        }
+
+        return [
+            'type'           => 'insert_listing',
+            'name'           => (string) $child->getName(),
+            'ns'             => (string) ($config['ns'] ?? $config['dataScope'] ?? $child->getName()),
+            'request_params' => $requestParams,
+            'config'         => $config,
+        ];
+    }
+
+    /**
+     * Resolve a Magento UI `<imports>` block by walking each `<link>` value
+     * through {@see resolveProviderToken()} when it references the form's
+     * data provider. Tokens that point at sibling components (`${ $.ns }`,
+     * `${ $.parentName }`) are stored verbatim — they're client-side concerns
+     * consumed in Phase 2.
+     *
+     * @param array<string, mixed> $imports
+     * @return array<string, mixed>
+     */
+    private function resolveImports(array $imports): array
+    {
+        $resolved = [];
+        foreach ($imports as $linkName => $sourceToken) {
+            if (!is_string($linkName) || $linkName === '') {
+                continue;
+            }
+            if (!is_string($sourceToken)) {
+                $resolved[$linkName] = $sourceToken;
+                continue;
+            }
+            $value = $this->resolveProviderToken($sourceToken);
+            $resolved[$linkName] = $value !== null ? $value : $sourceToken;
+        }
+        return $resolved;
+    }
+
+    /**
+     * Resolve a `${ $.provider }:data.x.y.z` token to the underlying value
+     * from the form data. Returns null when the token is not a data-provider
+     * reference, when the path is empty, or when any segment is missing.
+     */
+    public function resolveProviderToken(string $token): mixed
+    {
+        if (!preg_match('/\$\{\s*\$\.provider\s*\}\s*:\s*(.+)/', $token, $m)) {
+            return null;
+        }
+        $path = trim((string) $m[1]);
+        if (str_starts_with($path, 'data.')) {
+            $path = substr($path, 5);
+        } elseif ($path === 'data') {
+            $path = '';
+        }
+        $data = $this->getFormData();
+        if ($path === '') {
+            return $data;
+        }
+
+        $segments = explode('.', $path);
+        $current = $data;
+        foreach ($segments as $segment) {
+            if (!is_array($current) || !array_key_exists($segment, $current)) {
+                return null;
+            }
+            $current = $current[$segment];
+        }
+        return $current;
+    }
+
+    /**
+     * Render a single primitive entry produced by {@see collectFieldsets()} /
+     * {@see extractPrimitiveEntry()}. Routes to per-type templates.
+     */
+    public function renderPrimitive(array $entry): string
+    {
+        $type = (string) ($entry['type'] ?? '');
+        return match ($type) {
+            'field'          => $this->renderFormField((array) ($entry['config'] ?? [])),
+            'container'      => $this->renderPrimitiveTemplate(
+                'Magento_Ui::form/component/container.phtml',
+                ['entry' => $entry]
+            ),
+            'component'      => $this->renderComponent($entry),
+            'button'         => $this->renderPrimitiveTemplate(
+                'Magento_Ui::form/component/button.phtml',
+                ['entry' => $entry]
+            ),
+            'insert_listing' => $this->renderPrimitiveTemplate(
+                'Magento_Ui::form/component/insert-listing.phtml',
+                ['entry' => $entry]
+            ),
+            default          => '',
+        };
+    }
+
+    /**
+     * Render the Hyvä `.phtml` mapped to the Magento KO template path on a
+     * `<component>` primitive. Falls back to an empty string when the
+     * template is unmapped (no `componentTemplateMap` entry).
+     */
+    private function renderComponent(array $entry): string
+    {
+        $template = (string) ($entry['template'] ?? '');
+        $mapped = $template !== '' ? ($this->componentTemplateMap[$template] ?? '') : '';
+        if (!is_string($mapped) || $mapped === '') {
+            $this->logger->info(
+                'Hyva form: unmapped ui component template',
+                [
+                    'template' => $template,
+                    'name'     => (string) ($entry['name'] ?? ''),
+                ]
+            );
+            return '';
+        }
+        return $this->renderPrimitiveTemplate($mapped, [
+            'entry' => $entry,
+            'data'  => (array) ($entry['data'] ?? []),
+        ]);
+    }
+
+    /**
+     * Shared helper: render a generic primitive template with `form_block`
+     * + entry-specific data.
+     *
+     * @param array<string, mixed> $data
+     */
+    private function renderPrimitiveTemplate(string $template, array $data): string
+    {
+        /** @var \Magento\Framework\View\Element\Template $templateBlock */
+        $templateBlock = $this->getLayout()->createBlock(\Magento\Framework\View\Element\Template::class);
+        $templateBlock->setTemplate($template);
+        $templateBlock->setData('form_block', $this);
+        foreach ($data as $key => $value) {
+            $templateBlock->setData($key, $value);
+        }
+        return (string) $templateBlock->toHtml();
     }
 }

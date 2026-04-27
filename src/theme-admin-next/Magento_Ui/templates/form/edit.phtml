@@ -137,9 +137,38 @@ $initialStatePayload = base64_encode((string) json_encode($block->getFormInitial
                                     </div>
                                 </div>
                             <?php else: ?>
-                                <?php $visibleFields = array_filter($section['fields'] ?? [], fn ($f) => $f['visible']); ?>
-                                <?php if (empty($visibleFields)): ?>
+                                <?php
+                                $visibleEntries = array_values(array_filter($section['children'] ?? [], static function ($entry) {
+                                    if (($entry['type'] ?? '') === 'field') {
+                                        return !empty($entry['config']['visible']);
+                                    }
+                                    return true;
+                                }));
+                                $hasNonField = false;
+                                foreach ($visibleEntries as $entry) {
+                                    if (($entry['type'] ?? '') !== 'field') {
+                                        $hasNonField = true;
+                                        break;
+                                    }
+                                }
+                                ?>
+                                <?php if (empty($visibleEntries)): ?>
                                     <?= /* @noEscape */ $block->renderFieldsetStub($section) ?>
+                                <?php elseif ($hasNonField): ?>
+                                    <section class="space-y-4">
+                                        <?php if (($section['label'] ?? '') !== ''): ?>
+                                            <h3 class="text-lg font-semibold text-[var(--app-color-fg)]">
+                                                <?= $escaper->escapeHtml((string) __($section['label'])) ?>
+                                            </h3>
+                                        <?php endif; ?>
+                                        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                                            <?php foreach ($visibleEntries as $entry): ?>
+                                                <div class="<?= ($entry['type'] ?? '') === 'container' ? '' : 'md:col-span-2' ?>">
+                                                    <?= /* @noEscape */ $block->renderPrimitive($entry) ?>
+                                                </div>
+                                            <?php endforeach; ?>
+                                        </div>
+                                    </section>
                                 <?php else: ?>
                                     <div class="rounded-xl border border-[var(--app-color-border)] bg-[var(--app-color-surface)] p-4 shadow-sm">
                                         <?php if (($section['label'] ?? '') !== ''): ?>
@@ -148,8 +177,8 @@ $initialStatePayload = base64_encode((string) json_encode($block->getFormInitial
                                             </h3>
                                         <?php endif; ?>
                                         <div class="grid gap-4 md:grid-cols-2">
-                                            <?php foreach ($visibleFields as $field): ?>
-                                                <?= /* @noEscape */ $block->renderFormField($field) ?>
+                                            <?php foreach ($visibleEntries as $entry): ?>
+                                                <?= /* @noEscape */ $block->renderPrimitive($entry) ?>
                                             <?php endforeach; ?>
                                         </div>
                                     </div>
@@ -176,8 +205,22 @@ $initialStatePayload = base64_encode((string) json_encode($block->getFormInitial
                                 </div>
                             </div>
                         <?php else: ?>
-                            <?php $visibleFields = array_filter($section['fields'] ?? [], fn ($f) => $f['visible']); ?>
-                            <?php if (empty($visibleFields)) { continue; } ?>
+                            <?php
+                            $visibleEntries = array_values(array_filter($section['children'] ?? [], static function ($entry) {
+                                if (($entry['type'] ?? '') === 'field') {
+                                    return !empty($entry['config']['visible']);
+                                }
+                                return true;
+                            }));
+                            $hasNonField = false;
+                            foreach ($visibleEntries as $entry) {
+                                if (($entry['type'] ?? '') !== 'field') {
+                                    $hasNonField = true;
+                                    break;
+                                }
+                            }
+                            ?>
+                            <?php if (empty($visibleEntries)) { continue; } ?>
                             <div class="rounded-xl border border-[var(--app-color-border)] bg-[var(--app-color-surface)] p-4 shadow-sm">
                                 <?php if (($section['label'] ?? '') !== ''): ?>
                                     <h3 class="mb-4 text-sm font-semibold uppercase tracking-wide text-[var(--app-color-fg-muted)]">
@@ -185,11 +228,19 @@ $initialStatePayload = base64_encode((string) json_encode($block->getFormInitial
                                     </h3>
                                 <?php endif; ?>
 
-                                <div class="grid gap-4 md:grid-cols-2">
-                                    <?php foreach ($visibleFields as $field): ?>
-                                        <?= /* @noEscape */ $block->renderFormField($field) ?>
-                                    <?php endforeach; ?>
-                                </div>
+                                <?php if ($hasNonField): ?>
+                                    <div class="space-y-4">
+                                        <?php foreach ($visibleEntries as $entry): ?>
+                                            <?= /* @noEscape */ $block->renderPrimitive($entry) ?>
+                                        <?php endforeach; ?>
+                                    </div>
+                                <?php else: ?>
+                                    <div class="grid gap-4 md:grid-cols-2">
+                                        <?php foreach ($visibleEntries as $entry): ?>
+                                            <?= /* @noEscape */ $block->renderPrimitive($entry) ?>
+                                        <?php endforeach; ?>
+                                    </div>
+                                <?php endif; ?>
                             </div>
                         <?php endif; ?>
                     <?php endforeach; ?>
@@ -210,8 +261,15 @@ $initialStatePayload = base64_encode((string) json_encode($block->getFormInitial
                                     </div>
                                 </div>
                             <?php else: ?>
-                                <?php $visibleFields = array_filter($section['fields'] ?? [], fn ($f) => $f['visible']); ?>
-                                <?php if (empty($visibleFields)) { continue; } ?>
+                                <?php
+                                $visibleEntries = array_values(array_filter($section['children'] ?? [], static function ($entry) {
+                                    if (($entry['type'] ?? '') === 'field') {
+                                        return !empty($entry['config']['visible']);
+                                    }
+                                    return true;
+                                }));
+                                ?>
+                                <?php if (empty($visibleEntries)) { continue; } ?>
                                 <div class="rounded-xl border border-[var(--app-color-border)] bg-[var(--app-color-surface)] p-4 shadow-sm">
                                     <?php if (($section['label'] ?? '') !== ''): ?>
                                         <h3 class="mb-4 text-sm font-semibold uppercase tracking-wide text-[var(--app-color-fg-muted)]">
@@ -220,8 +278,8 @@ $initialStatePayload = base64_encode((string) json_encode($block->getFormInitial
                                     <?php endif; ?>
 
                                     <div class="space-y-3">
-                                        <?php foreach ($visibleFields as $field): ?>
-                                            <?= /* @noEscape */ $block->renderFormField($field) ?>
+                                        <?php foreach ($visibleEntries as $entry): ?>
+                                            <?= /* @noEscape */ $block->renderPrimitive($entry) ?>
                                         <?php endforeach; ?>
                                     </div>
                                 </div>

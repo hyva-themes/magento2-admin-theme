@@ -30,24 +30,6 @@
                             </item>
                         </item>
                     </item>
-                    <item name="address" xsi:type="array">
-                        <item name="label" xsi:type="string" translate="true">Addresses</item>
-                        <item name="block_class" xsi:type="string">Hyva\AdminThemeNext\Block\Adminhtml\Customer\AddressTab</item>
-                        <item name="template" xsi:type="string">Hyva_AdminThemeNext::customer/address-tab.phtml</item>
-                        <item name="children" xsi:type="array">
-                            <item name="grid" xsi:type="array">
-                                <item name="block_class" xsi:type="string">Hyva\AdminThemeNext\Block\Adminhtml\Grid\ListGrid</item>
-                                <item name="template" xsi:type="string">Magento_Ui::listing/grid.phtml</item>
-                                <item name="arguments" xsi:type="array">
-                                    <item name="namespace" xsi:type="string">customer_address_listing</item>
-                                    <item name="primary_field" xsi:type="string">entity_id</item>
-                                    <item name="request_params" xsi:type="array">
-                                        <item name="parent_id" xsi:type="string">{id}</item>
-                                    </item>
-                                </item>
-                            </item>
-                        </item>
-                    </item>
                 </argument>
             </arguments>
         </referenceBlock>

@@ -1,0 +1,46 @@
+<?php
+/**
+ * Hyva Themes - https://hyva.io
+ * Copyright (c) Hyva Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ *
+ * Renders an `<insertListing>` UI primitive by delegating to the project's
+ * existing ListGrid block. Imports/<link> bindings have already been
+ * resolved server-side and reduced to grid `request_params` by
+ * FormRenderer::extractInsertListingEntry().
+ */
+declare(strict_types=1);
+
+use Hyva\AdminThemeNext\Block\Adminhtml\Form\FormRenderer;
+use Hyva\AdminThemeNext\Block\Adminhtml\Grid\ListGrid;
+use Magento\Framework\Escaper;
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var Escaper $escaper */
+/** @var FormRenderer|null $formBlock */
+$formBlock = $block->getData('form_block');
+$entry = (array) $block->getData('entry');
+
+if (!$formBlock instanceof FormRenderer) {
+    return;
+}
+
+$ns = (string) ($entry['ns'] ?? '');
+if ($ns === '') {
+    return;
+}
+
+$requestParams = (array) ($entry['request_params'] ?? []);
+$config = (array) ($entry['config'] ?? []);
+$primaryField = isset($config['primaryFieldName']) && is_string($config['primaryFieldName'])
+    ? $config['primaryFieldName']
+    : 'entity_id';
+
+/** @var ListGrid $gridBlock */
+$gridBlock = $block->getLayout()->createBlock(ListGrid::class);
+$gridBlock->setData('namespace', $ns);
+$gridBlock->setData('primary_field', $primaryField);
+$gridBlock->setData('request_params', $requestParams);
+$gridBlock->setTemplate('Magento_Ui::listing/grid.phtml');
+
+echo $gridBlock->toHtml();

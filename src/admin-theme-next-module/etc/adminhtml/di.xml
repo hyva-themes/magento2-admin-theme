@@ -37,6 +37,9 @@
                 <item name="input" xsi:type="string">Magento_Ui::form/element/input.phtml</item>
                 <item name="email" xsi:type="string">Magento_Ui::form/element/input.phtml</item>
             </argument>
+            <argument name="componentTemplateMap" xsi:type="array">
+                <item name="Magento_Customer/default-address" xsi:type="string">Magento_Customer::form/component/default-address.phtml</item>
+            </argument>
         </arguments>
     </type>
     <type name="Magento\Framework\View\Layout\Generator\Block">
