@@ -1,0 +1,80 @@
+<?php
+/**
+ * Hyva Themes - https://hyva.io
+ * Copyright (c) Hyva Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ *
+ * Renders the Magento Ui `multiline` field type — N stacked text inputs
+ * sharing one label, posted as `name[0]`, `name[1]`, ... So the backend
+ * receives the value as a string array (used by `street`, which Magento
+ * stores as multi-line text).
+ *
+ * Adobe docs: https://developer.adobe.com/commerce/frontend-core/ui-components/components/multiline
+ */
+declare(strict_types=1);
+
+use Hyva\AdminThemeNext\Block\Adminhtml\Form\FormRenderer;
+use Magento\Framework\Escaper;
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var Escaper $escaper */
+
+$formBlock = $block->getData('form_block');
+$field = $block->getData('field');
+
+if (!$formBlock instanceof FormRenderer || !is_array($field)) {
+    return;
+}
+
+$code = (string) ($field['code'] ?? '');
+$label = (string) ($field['label'] ?? $code);
+$isRequired = (bool) ($field['required'] ?? false);
+$isDisabled = (bool) ($field['disabled'] ?? false);
+$placeholder = (string) ($field['placeholder'] ?? '');
+$notice = (string) ($field['notice'] ?? '');
+
+// Magento ships `size` on the multiline component; falls back to 2 (its
+// default) when the form XML doesn't override it. Customer street is
+// usually configured to 2 via `customer/address/street_lines` but the
+// component renders whatever `size` declares.
+$size = (int) ($field['size'] ?? 0);
+if ($size <= 0) {
+    $size = 2;
+}
+
+$baseInputClass = 'w-full rounded-lg border border-[var(--app-color-border)]' .
+    ' bg-[var(--app-color-surface)] px-3 py-2 text-sm text-[var(--app-color-fg)]' .
+    ' focus:border-[var(--app-color-sidebar-active)] focus:outline-none' .
+    ' focus:ring-1 focus:ring-[var(--app-color-sidebar-active)]';
+?>
+<div class="block space-y-1">
+    <?= /* @noEscape */ $formBlock->renderFieldLabel($field) ?>
+
+    <div class="space-y-2">
+        <?php for ($i = 0; $i < $size; $i++): ?>
+            <?php
+            $modelKey = $code . '.' . $i;
+            $modelExpression = 'formState[' . json_encode($modelKey, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) . ']';
+            $inputName = $code . '[' . $i . ']';
+            // Only the first line carries the `required` attribute — that's
+            // how Magento's metadata treats it (subsequent lines are optional).
+            $isLineRequired = $isRequired && $i === 0;
+            ?>
+            <input
+                type="text"
+                name="<?= $escaper->escapeHtmlAttr($inputName) ?>"
+                class="<?= $escaper->escapeHtmlAttr($baseInputClass) ?>"
+                x-model="<?= $escaper->escapeHtmlAttr($modelExpression) ?>"
+                <?= $isLineRequired ? 'required' : '' ?>
+                <?= $isDisabled ? 'disabled' : '' ?>
+                <?= $placeholder !== ''
+                    ? 'placeholder="' . $escaper->escapeHtmlAttr($placeholder) . '"'
+                    : '' ?>
+            >
+        <?php endfor; ?>
+    </div>
+
+    <?php if ($notice !== ''): ?>
+        <p class="text-xs text-[var(--app-color-fg-muted)]"><?= $escaper->escapeHtml($notice) ?></p>
+    <?php endif; ?>
+</div>

@@ -1,0 +1,80 @@
+<?php
+/**
+ * Hyva Themes - https://hyva.io
+ * Copyright (c) Hyva Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ *
+ * Renders a `<modal>` UI primitive as a teleported `<dialog>` registered
+ * into `$store.hyvaForm.modals[<name>]`. Children (typically a single
+ * `<insertForm>`) render inline inside the dialog.
+ *
+ * `<template x-teleport="body">` parses its contents as an inert
+ * DocumentFragment, so the inner `<form>` (emitted by the insert-form
+ * primitive child) does not violate the outer customer form's
+ * nested-form rules. Alpine moves the dialog to `<body>` at runtime.
+ */
+declare(strict_types=1);
+
+use Hyva\AdminThemeNext\Block\Adminhtml\Form\FormRenderer;
+use Magento\Framework\Escaper;
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var Escaper $escaper */
+/** @var FormRenderer|null $formBlock */
+$formBlock = $block->getData('form_block');
+$entry = (array) $block->getData('entry');
+
+if (!$formBlock instanceof FormRenderer) {
+    return;
+}
+
+$name = (string) ($entry['name'] ?? '');
+if ($name === '') {
+    return;
+}
+
+$title = (string) ($entry['title'] ?? '');
+$children = is_array($entry['children'] ?? null) ? $entry['children'] : [];
+
+$alpineInit = sprintf(
+    "{ init() { \$store.hyvaForm.registerModal('%s', { title: '%s' }); } }",
+    addslashes($name),
+    addslashes($title)
+);
+
+$dialogClass = 'm-auto w-full max-w-3xl rounded-xl border border-[var(--app-color-border)] '
+    . 'bg-[var(--app-color-surface)] p-0 text-[var(--app-color-fg)] shadow-lg backdrop:bg-black/40';
+
+$closeButtonClass = 'text-2xl leading-none text-[var(--app-color-fg-muted)] transition-colors '
+    . 'hover:text-[var(--app-color-fg)] focus:outline-none '
+    . 'focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]';
+?>
+<template x-teleport="body">
+    <dialog
+        x-data="<?= $escaper->escapeHtmlAttr($alpineInit) ?>"
+        x-htmldialog
+        x-show="$store.hyvaForm.modals['<?= $escaper->escapeJs($name) ?>'] && $store.hyvaForm.modals['<?= $escaper->escapeJs($name) ?>'].open"
+        @close="$store.hyvaForm.closeModal('<?= $escaper->escapeJs($name) ?>')"
+        class="<?= $escaper->escapeHtmlAttr($dialogClass) ?>"
+        data-modal-name="<?= $escaper->escapeHtmlAttr($name) ?>"
+    >
+        <header class="flex items-center justify-between gap-4 border-b border-[var(--app-color-border)] px-6 py-3">
+            <h2 class="text-lg font-semibold">
+                <?= $escaper->escapeHtml((string) __($title)) ?>
+            </h2>
+            <button
+                type="button"
+                @click="$store.hyvaForm.closeModal('<?= $escaper->escapeJs($name) ?>')"
+                class="<?= $escaper->escapeHtmlAttr($closeButtonClass) ?>"
+                aria-label="<?= $escaper->escapeHtmlAttr((string) __('Close')) ?>"
+            >
+                &times;
+            </button>
+        </header>
+        <div class="max-h-[80vh] overflow-y-auto p-6">
+            <?php foreach ($children as $child): ?>
+                <?= /* @noEscape */ $formBlock->renderPrimitive((array) $child) ?>
+            <?php endforeach; ?>
+        </div>
+    </dialog>
+</template>

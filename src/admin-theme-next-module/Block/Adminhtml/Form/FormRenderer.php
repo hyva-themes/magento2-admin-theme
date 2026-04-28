@@ -48,6 +48,7 @@ class FormRenderer extends Template
         private readonly DataInterfaceFactory $uiConfigFactory,
         private readonly array $fieldTemplateMap = [],
         private readonly array $componentTemplateMap = [],
+        private readonly array $primitiveTemplateMap = [],
         array $data = []
     ) {
         parent::__construct($context, $data);
@@ -313,6 +314,7 @@ class FormRenderer extends Template
             'options'     => $this->resolveFieldOptions($field),
             'validation'  => (array) ($config['validation'] ?? []),
             'rows'        => (int) ($config['rows'] ?? 4),
+            'size'        => (int) ($config['size'] ?? 0),
             'default'     => $config['default'] ?? null,
             'notice'      => (string) ($config['notice'] ?? ''),
             'tooltip'     => $config['tooltip'] ?? null,
@@ -1830,6 +1832,8 @@ class FormRenderer extends Template
             'component'     => $this->extractComponentEntry($child),
             'button'        => $this->extractButtonEntry($child),
             'insertListing' => $this->extractInsertListingEntry($child),
+            'modal'         => $this->extractModalEntry($child, $rawGrandChildren),
+            'insertForm'    => $this->extractInsertFormEntry($child),
             default         => null,
         };
     }
@@ -1998,6 +2002,58 @@ class FormRenderer extends Template
         ];
     }
 
+    /**
+     * Extract a `<modal>` entry. Children (typically a single `<insertForm>`)
+     * are recursed through {@see extractPrimitiveEntry()} so the modal body
+     * renders inline inside the dialog.
+     *
+     * @param array<string, array> $rawGrandChildren
+     */
+    private function extractModalEntry(UiComponentInterface $child, array $rawGrandChildren = []): array
+    {
+        $config = $child->getData('config') ?? [];
+        $title = (string) ($config['options']['title']
+            ?? $config['title']
+            ?? '');
+
+        $children = [];
+        foreach ($child->getChildComponents() as $grandChild) {
+            $rawForGrandChild = $rawGrandChildren[$grandChild->getName()] ?? [];
+            $primitive = $this->extractPrimitiveEntry($grandChild, $rawForGrandChild);
+            if ($primitive !== null) {
+                $children[] = $primitive;
+            }
+        }
+
+        return [
+            'type'     => 'modal',
+            'name'     => (string) $child->getName(),
+            'title'    => $title,
+            'config'   => $config,
+            'children' => $children,
+        ];
+    }
+
+    /**
+     * Extract an `<insertForm>` entry. Phase 2 renders the nested UI component
+     * (e.g. `customer_address_form`) recursively through a fresh `FormRenderer`
+     * block at template time — see `Magento_Ui::form/component/insert-form.phtml`.
+     */
+    private function extractInsertFormEntry(UiComponentInterface $child): array
+    {
+        $config = $child->getData('config') ?? [];
+        $imports = (array) ($config['imports'] ?? []);
+        $resolvedImports = $this->resolveImports($imports);
+
+        return [
+            'type'    => 'insert_form',
+            'name'    => (string) $child->getName(),
+            'ns'      => (string) ($config['ns'] ?? $child->getName()),
+            'imports' => $resolvedImports,
+            'config'  => $config,
+        ];
+    }
+
     private function extractInsertListingEntry(UiComponentInterface $child): array
     {
         $config = $child->getData('config') ?? [];
@@ -2088,28 +2144,26 @@ class FormRenderer extends Template
 
     /**
      * Render a single primitive entry produced by {@see collectFieldsets()} /
-     * {@see extractPrimitiveEntry()}. Routes to per-type templates.
+     * {@see extractPrimitiveEntry()}. Field + component primitives have
+     * dedicated render paths; everything else (container / button /
+     * insertListing / modal / insertForm) is dispatched through the
+     * `primitiveTemplateMap` configured in di.xml so projects can swap
+     * individual templates without subclassing this block.
      */
     public function renderPrimitive(array $entry): string
     {
         $type = (string) ($entry['type'] ?? '');
-        return match ($type) {
-            'field'          => $this->renderFormField((array) ($entry['config'] ?? [])),
-            'container'      => $this->renderPrimitiveTemplate(
-                'Magento_Ui::form/component/container.phtml',
-                ['entry' => $entry]
-            ),
-            'component'      => $this->renderComponent($entry),
-            'button'         => $this->renderPrimitiveTemplate(
-                'Magento_Ui::form/component/button.phtml',
-                ['entry' => $entry]
-            ),
-            'insert_listing' => $this->renderPrimitiveTemplate(
-                'Magento_Ui::form/component/insert-listing.phtml',
-                ['entry' => $entry]
-            ),
-            default          => '',
-        };
+        if ($type === 'field') {
+            return $this->renderFormField((array) ($entry['config'] ?? []));
+        }
+        if ($type === 'component') {
+            return $this->renderComponent($entry);
+        }
+        $template = $this->primitiveTemplateMap[$type] ?? '';
+        if (!is_string($template) || $template === '') {
+            return '';
+        }
+        return $this->renderPrimitiveTemplate($template, ['entry' => $entry]);
     }
 
     /**

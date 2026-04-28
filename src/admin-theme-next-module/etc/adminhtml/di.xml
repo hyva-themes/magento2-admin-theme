@@ -25,7 +25,32 @@
     </type>
     <type name="Hyva\AdminThemeNext\Block\Adminhtml\Form\FormRenderer">
         <arguments>
+            <!--
+                uiConfigFactory is the SAME factory Magento's UiComponentFactory
+                uses to load the merged UI-component config XML for a namespace.
+                FormRenderer needs raw merged config (not just the instantiated
+                component tree) to discover `<htmlContent>` children that the
+                TolerantUiComponentFactory swallowed during instantiation.
+                Bound to the framework virtualType `uiComponentConfigFactory`,
+                which is `DataInterfaceFactory` configured with the UI config
+                schema — see Magento_Ui::etc/di.xml.
+            -->
             <argument name="uiConfigFactory" xsi:type="object">uiComponentConfigFactory</argument>
+            <!--
+                fieldTemplateMap is keyed by a `<field formElement="X">` value
+                — the form-control type WITHIN a fieldset (input, select,
+                checkbox, multiline, date, etc.). Each entry maps a formElement
+                to the .phtml that renders ONE labeled input bound to
+                `formState[<code>]`. Add an entry when porting another field
+                form-element type. `email` aliases to the input template
+                because it's just an input with `type="email"` validation.
+
+                Distinct from primitiveTemplateMap: fields are leaf form
+                CONTROLS (data-bound, validated, posted as form data); primitives
+                are non-field UI elements (container/button/modal/insertForm/
+                insertListing) that have their own shapes and never bind to
+                formState.
+            -->
             <argument name="fieldTemplateMap" xsi:type="array">
                 <item name="hidden" xsi:type="string">Magento_Ui::form/element/hidden.phtml</item>
                 <item name="checkbox" xsi:type="string">Magento_Ui::form/element/checkbox.phtml</item>
@@ -33,12 +58,44 @@
                 <item name="textarea" xsi:type="string">Magento_Ui::form/element/textarea.phtml</item>
                 <item name="select" xsi:type="string">Magento_Ui::form/element/select.phtml</item>
                 <item name="multiselect" xsi:type="string">Magento_Ui::form/element/multiselect.phtml</item>
+                <item name="multiline" xsi:type="string">Magento_Ui::form/element/multiline.phtml</item>
                 <item name="date" xsi:type="string">Magento_Ui::form/element/date.phtml</item>
                 <item name="input" xsi:type="string">Magento_Ui::form/element/input.phtml</item>
                 <item name="email" xsi:type="string">Magento_Ui::form/element/input.phtml</item>
             </argument>
+            <!--
+                componentTemplateMap is keyed by the KO/RequireJS module path
+                that vendor `<component template="X">` elements declare in
+                their UI-component XML. Those paths point at frontend KO
+                templates (e.g. `Magento_Customer/default-address`) which the
+                Hyvä reset theme cannot evaluate (no RequireJS / Knockout).
+                Each entry maps a KO template path to a Hyvä `.phtml` that
+                replicates the same visual + behavior using Alpine.
+
+                This is independent of the `*_form` -> FormRenderer auto-
+                discovery (see AutoUiComponentPlugin): auto-discovery decides
+                WHICH BLOCK renders the form; this map decides WHICH .phtml a
+                `<component>` primitive INSIDE the form maps to. Without
+                entries here, those primitives render as empty (logged warning).
+                Add a new entry when porting another KO template to Hyvä.
+            -->
             <argument name="componentTemplateMap" xsi:type="array">
                 <item name="Magento_Customer/default-address" xsi:type="string">Magento_Customer::form/component/default-address.phtml</item>
+            </argument>
+            <!--
+                primitiveTemplateMap is keyed by the FormRenderer entry `type`
+                produced by extractPrimitiveEntry() (one of: container, button,
+                insert_listing, modal, insert_form). `field` and `component`
+                have dedicated PHP render paths (see FormRenderer::renderPrimitive()).
+                Override an entry here to swap one primitive's template
+                project-wide without subclassing FormRenderer.
+            -->
+            <argument name="primitiveTemplateMap" xsi:type="array">
+                <item name="container" xsi:type="string">Magento_Ui::form/component/container.phtml</item>
+                <item name="button" xsi:type="string">Magento_Ui::form/component/button.phtml</item>
+                <item name="insert_listing" xsi:type="string">Magento_Ui::form/component/insert-listing.phtml</item>
+                <item name="modal" xsi:type="string">Magento_Ui::form/component/modal.phtml</item>
+                <item name="insert_form" xsi:type="string">Magento_Ui::form/component/insert-form.phtml</item>
             </argument>
         </arguments>
     </type>

@@ -33,6 +33,15 @@ $baseInputClass = 'w-full rounded-lg border border-[var(--app-color-border)]' .
     ' bg-[var(--app-color-surface)] px-3 py-2 text-sm text-[var(--app-color-fg)]' .
     ' focus:border-[var(--app-color-sidebar-active)] focus:outline-none' .
     ' focus:ring-1 focus:ring-[var(--app-color-sidebar-active)]';
+
+// Region cascading marker — `customer_address_form`'s `region_id` is dependent
+// on `country_id`; the cascader in `hyva-form-store.js` rebuilds options on
+// country change and toggles to a free-text `region` input when the selected
+// country has no predefined regions. The cascade is opt-in via this code
+// match so other selects in the codebase remain plain selects.
+$isRegionSelect = $code === 'region_id';
+$cascadeAttr = $isRegionSelect ? ' data-cascade-target="region_id" @change.window="$nextTick(() => applyRegionCascade(false))"' : '';
+$countryChangeHook = $code === 'country_id' ? ' @change="$nextTick(() => applyRegionCascade(false))"' : '';
 ?>
 <label class="block space-y-1">
     <?= /* @noEscape */ $formBlock->renderFieldLabel($field) ?>
@@ -43,6 +52,8 @@ $baseInputClass = 'w-full rounded-lg border border-[var(--app-color-border)]' .
         x-model="<?= $escaper->escapeHtmlAttr($modelExpression) ?>"
         <?= $isRequired ? 'required' : '' ?>
         <?= $isDisabled ? 'disabled' : '' ?>
+        <?= /* @noEscape */ $cascadeAttr ?>
+        <?= /* @noEscape */ $countryChangeHook ?>
     >
         <?php foreach ($options as $option): ?>
             <?php $optionValue = (string) ($option['value'] ?? ''); ?>
@@ -51,6 +62,17 @@ $baseInputClass = 'w-full rounded-lg border border-[var(--app-color-border)]' .
             </option>
         <?php endforeach; ?>
     </select>
+
+    <?php if ($isRegionSelect): ?>
+        <input
+            type="text"
+            name="region"
+            data-cascade-target="region"
+            class="<?= $escaper->escapeHtmlAttr($baseInputClass) ?>"
+            style="display:none"
+            x-model="formState['region']"
+        >
+    <?php endif; ?>
 
     <?php if ($notice !== ''): ?>
         <p class="text-xs text-[var(--app-color-fg-muted)]"><?= $escaper->escapeHtml($notice) ?></p>

@@ -1,0 +1,174 @@
+<?php
+/**
+ * Hyva Themes - https://hyva.io
+ * Copyright (c) Hyva Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ *
+ * Renders an `<insertForm>` UI primitive by recursively constructing a
+ * FormRenderer block scoped to the nested namespace (e.g.
+ * `customer_address_form`). The nested form's fields are emitted inside
+ * a child Alpine `<form>` whose `formState` shadows the outer customer
+ * form's. Submit is intercepted and routed through the validate → save
+ * flow on `$store.hyvaForm`.
+ *
+ * Region cascading uses the directory data exposed by the
+ * `Hyva\AdminThemeNext\ViewModel\Customer\AddressForm` view model.
+ */
+declare(strict_types=1);
+
+use Hyva\AdminThemeNext\Block\Adminhtml\Form\FormRenderer;
+use Hyva\AdminThemeNext\ViewModel\Customer\AddressForm as AddressFormViewModel;
+use Hyva\Theme\Model\ViewModelRegistry;
+use Magento\Framework\Escaper;
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+/** @var FormRenderer|null $formBlock */
+$formBlock = $block->getData('form_block');
+$entry = (array) $block->getData('entry');
+
+if (!$formBlock instanceof FormRenderer) {
+    return;
+}
+
+$insertName = (string) ($entry['name'] ?? '');
+$ns = (string) ($entry['ns'] ?? '');
+if ($insertName === '' || $ns === '') {
+    return;
+}
+
+/** @var FormRenderer $innerRenderer */
+$innerRenderer = $block->getLayout()->createBlock(FormRenderer::class);
+$innerRenderer->setData('namespace', $ns);
+$innerRenderer->setData('input_name_scope', '');
+
+$innerFieldsets = $innerRenderer->getFieldsets();
+$innerInitialState = $innerRenderer->getFormInitialState();
+
+// Resolve the customer id from the outer form's data so the modal can default
+// `parent_id` for the Add flow (button XML for billing/shipping Edit doesn't
+// carry parentId — only the Add button does).
+$customerId = (int) (
+    $formBlock->resolveProviderToken('${ $.provider }:data.customer_id')
+    ?? $formBlock->resolveProviderToken('${ $.provider }:data.customer.entity_id')
+    ?? 0
+);
+
+$initialFormState = is_array($innerInitialState) ? $innerInitialState : [];
+$initialFormState['parent_id'] = $customerId;
+if (!array_key_exists('entity_id', $initialFormState)) {
+    $initialFormState['entity_id'] = '';
+}
+
+$formKey = $formBlock->getFormKey();
+$validateUrl = $formBlock->getUrl('customer/address/validate', ['_secure' => true]);
+$saveUrl = $formBlock->getUrl('customer/address/save', ['_secure' => true]);
+
+$encodedState = base64_encode((string) json_encode($initialFormState, JSON_UNESCAPED_UNICODE));
+
+/** @var AddressFormViewModel $addressFormViewModel */
+$addressFormViewModel = $viewModels->require(AddressFormViewModel::class);
+$regionDataJson = $addressFormViewModel->getRegionDataJson();
+$encodedRegionData = base64_encode($regionDataJson);
+
+$alpineExpression = sprintf(
+    "hyvaInsertForm(%s, %s, %s)",
+    json_encode($insertName, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP),
+    json_encode($ns, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP),
+    'JSON.parse(atob($el.dataset.initialState || \'\'))'
+);
+?>
+<form
+    x-data="<?= $escaper->escapeHtmlAttr($alpineExpression) ?>"
+    @submit.prevent="submit()"
+    method="post"
+    action="<?= $escaper->escapeUrl($saveUrl) ?>"
+    data-insert-form="<?= $escaper->escapeHtmlAttr($insertName) ?>"
+    data-insert-ns="<?= $escaper->escapeHtmlAttr($ns) ?>"
+    data-initial-state="<?= $escaper->escapeHtmlAttr($encodedState) ?>"
+    data-region-data="<?= $escaper->escapeHtmlAttr($encodedRegionData) ?>"
+    data-validate-url="<?= $escaper->escapeUrl($validateUrl) ?>"
+    data-save-url="<?= $escaper->escapeUrl($saveUrl) ?>"
+    class="space-y-4"
+>
+    <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($formKey) ?>">
+    <input type="hidden" name="parent_id" x-model="formState['parent_id']">
+
+    <?php // Hidden fields from the inner form (e.g. entity_id) — rendered first, outside the grid layout. ?>
+    <?php foreach ($innerFieldsets as $fieldset): ?>
+        <?php foreach ((array) ($fieldset['fields'] ?? []) as $field): ?>
+            <?php if (($field['formElement'] ?? '') === 'hidden'): ?>
+                <?= /* @noEscape */ $innerRenderer->renderFormField($field) ?>
+            <?php endif; ?>
+        <?php endforeach; ?>
+    <?php endforeach; ?>
+
+    <div
+        x-show="banner.visible"
+        x-cloak
+        role="alert"
+        class="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800"
+    >
+        <p x-text="banner.message"></p>
+        <ul class="mt-2 list-disc pl-5" x-show="banner.messages.length > 0">
+            <template x-for="msg in banner.messages" :key="msg">
+                <li x-text="msg"></li>
+            </template>
+        </ul>
+    </div>
+
+    <?php foreach ($innerFieldsets as $fieldset): ?>
+        <?php
+        $visibleFields = array_values(array_filter(
+            (array) ($fieldset['fields'] ?? []),
+            static fn(array $f): bool => !empty($f['visible']) && ($f['formElement'] ?? '') !== 'hidden'
+        ));
+        if ($visibleFields === []) {
+            continue;
+        }
+        ?>
+        <?php if (($fieldset['label'] ?? '') !== ''): ?>
+            <h3 class="text-sm font-semibold uppercase tracking-wide text-[var(--app-color-fg-muted)]">
+                <?= $escaper->escapeHtml((string) __($fieldset['label'])) ?>
+            </h3>
+        <?php endif; ?>
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <?php foreach ($visibleFields as $field): ?>
+                <?php $isFullWidth = ($field['formElement'] ?? '') === 'textarea' || ($field['formElement'] ?? '') === 'wysiwyg'; ?>
+                <div class="<?= $isFullWidth ? 'md:col-span-2' : '' ?>">
+                    <?= /* @noEscape */ $innerRenderer->renderFormField($field) ?>
+                </div>
+            <?php endforeach; ?>
+        </div>
+    <?php endforeach; ?>
+
+    <?php
+    $cancelClass = 'inline-flex items-center rounded-md border border-[var(--app-color-border)] '
+        . 'bg-[var(--app-color-surface)] px-3 py-1.5 text-sm font-medium text-[var(--app-color-fg)] '
+        . 'transition-colors hover:bg-[var(--app-color-surface-muted)]';
+    $saveClass = 'inline-flex items-center gap-2 rounded-md bg-[var(--color-primary)] px-3 py-1.5 '
+        . 'text-sm font-medium text-white shadow-sm transition-colors '
+        . 'hover:bg-[var(--color-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60';
+    ?>
+    <div class="flex items-center justify-end gap-2 border-t border-[var(--app-color-border)] pt-4">
+        <button
+            type="button"
+            @click="cancel()"
+            class="<?= $escaper->escapeHtmlAttr($cancelClass) ?>"
+        >
+            <?= $escaper->escapeHtml((string) __('Cancel')) ?>
+        </button>
+        <button
+            type="submit"
+            :disabled="loading"
+            class="<?= $escaper->escapeHtmlAttr($saveClass) ?>"
+        >
+            <svg x-show="loading" x-cloak class="h-4 w-4 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+            </svg>
+            <span x-text="loading ? '<?= $escaper->escapeJs((string) __('Saving…')) ?>' : '<?= $escaper->escapeJs((string) __('Save')) ?>'"></span>
+        </button>
+    </div>
+</form>

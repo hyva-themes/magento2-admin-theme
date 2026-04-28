@@ -19,6 +19,19 @@
                 <argument name="column_map" xsi:type="array">
                     <item name="customer" xsi:type="string">main</item>
                 </argument>
+                <!--
+                    `customer_edit_tab_view_content` is an `<htmlContent>`
+                    component in vendor's customer_form.xml — it wraps a
+                    legacy PHP block (`…\Edit\Tab\View`) rather than a
+                    `<fieldset>` of declarative fields. FormRenderer's
+                    auto-discovery only handles fieldsets; htmlContent stubs
+                    surface in the tab nav as listing_stub placeholders
+                    showing "unsupported" until a `tab_overrides` entry tells
+                    FormRenderer which legacy block to instantiate and which
+                    template it uses. `block_class` and `template` cannot be
+                    inferred from the merged UI config reliably, so the
+                    override stays explicit. (See FormRenderer::renderTabOverride().)
+                -->
                 <argument name="tab_overrides" xsi:type="array">
                     <item name="customer_edit_tab_view_content" xsi:type="array">
                         <item name="block_class" xsi:type="string">Magento\Customer\Block\Adminhtml\Edit\Tab\View</item>
