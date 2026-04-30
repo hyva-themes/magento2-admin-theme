@@ -13,13 +13,5 @@
         <referenceBlock name="import.form.before" remove="true"/>
         <referenceBlock name="import.form.container" remove="true"/>
         <referenceBlock name="import.form.after" remove="true"/>
-
-        <referenceContainer name="content">
-            <block name="hyva.import.form" template="Magento_ImportExport::import/form.phtml">
-                <arguments>
-                    <argument name="view_model" xsi:type="object">Hyva\AdminThemeNext\ViewModel\ImportExport\ImportFormData</argument>
-                </arguments>
-            </block>
-        </referenceContainer>
     </body>
 </page>

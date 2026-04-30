@@ -27,6 +27,8 @@ use Psr\Log\LoggerInterface;
 class ListGrid extends Template
 {
     private ?UiComponentInterface $listingComponent = null;
+    private ?string $resolvedPrimaryField = null;
+    private bool $primaryFieldResolved = false;
 
     public function __construct(
         Context $context,
@@ -37,6 +39,55 @@ class ListGrid extends Template
         array $data = []
     ) {
         parent::__construct($context, $data);
+    }
+
+    /**
+     * Resolve the listing's primary field — the column whose value uniquely
+     * identifies a row (e.g. `entity_id` for products, `page_id` for CMS
+     * pages, `block_id` for CMS blocks). The grid template uses this as the
+     * Alpine `x-for :key` so all rows are uniquely keyed; without it,
+     * multiple rows can share an undefined key and Alpine collapses them.
+     *
+     * Resolution order:
+     *   1. Explicit `primary_field` layout argument (legacy / override).
+     *   2. The data provider's `getPrimaryFieldName()` — every standard
+     *      DataProvider exposes this from its `<dataProvider><settings>`.
+     *   3. Fallback `'id'`.
+     */
+    public function getPrimaryField(): string
+    {
+        if ($this->primaryFieldResolved) {
+            return $this->resolvedPrimaryField ?? 'id';
+        }
+        $this->primaryFieldResolved = true;
+
+        $layoutArg = $this->getData('primary_field');
+        if (is_string($layoutArg) && $layoutArg !== '') {
+            return $this->resolvedPrimaryField = $layoutArg;
+        }
+
+        $component = $this->getListingComponent();
+        if ($component !== null) {
+            try {
+                $dataProvider = $component->getContext()->getDataProvider();
+                if ($dataProvider !== null && method_exists($dataProvider, 'getPrimaryFieldName')) {
+                    $name = (string) $dataProvider->getPrimaryFieldName();
+                    if ($name !== '') {
+                        return $this->resolvedPrimaryField = $name;
+                    }
+                }
+            } catch (\Throwable $e) {
+                $this->logger->warning(
+                    'Hyva grid primary field resolution failed: ' . $e->getMessage(),
+                    [
+                    'namespace' => (string) ($this->getData('namespace') ?? ''),
+                    'exception' => $e,
+                    ]
+                );
+            }
+        }
+
+        return 'id';
     }
 
     /**

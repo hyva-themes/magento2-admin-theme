@@ -14,14 +14,5 @@
         <referenceBlock name="export.form.container" remove="true"/>
         <referenceBlock name="export.form.after" remove="true"/>
         <referenceBlock name="export_grid" remove="true"/>
-
-        <referenceContainer name="content">
-            <block name="hyva.export.form" template="Magento_ImportExport::export/form.phtml">
-                <arguments>
-                    <argument name="view_model" xsi:type="object">Hyva\AdminThemeNext\ViewModel\ImportExport\ExportFormData</argument>
-                </arguments>
-            </block>
-            <uiComponent name="export_grid"/>
-        </referenceContainer>
     </body>
 </page>

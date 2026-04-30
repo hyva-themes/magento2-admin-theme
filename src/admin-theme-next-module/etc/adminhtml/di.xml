@@ -104,4 +104,40 @@
                 type="Hyva\AdminThemeNext\Plugin\Framework\View\Layout\Generator\AutoUiComponentPlugin"
                 sortOrder="10"/>
     </type>
+    <type name="Hyva\AdminThemeNext\Plugin\Framework\View\Layout\Generator\AutoUiComponentPlugin">
+        <arguments>
+            <!--
+                AutoUiComponentPlugin rewrites `<uiComponent name="*"/>` layout
+                elements to Hyvä blocks at layout-generation time. The keys are
+                element-name suffixes; values are the block class + default
+                template to swap in. The plugin matches longest-suffix-first
+                via str_ends_with(), so `_form`, `_listing`, `_grid` etc. are
+                independent buckets.
+
+                - `*_form` -> FormRenderer (renders Magento UI form components
+                  through the Hyvä Tailwind pipeline; see docs/forms.md).
+                - `*_listing` / `*_grid` -> ListGrid (renders Magento UI listing
+                  components; see docs/grids.md). Both suffixes exist because
+                  vendor uses both naming conventions interchangeably (newer
+                  modules tend to use `_listing`, older ones `_grid`).
+
+                Add a new entry here when introducing another auto-discovered
+                UI-component category — no plugin code change required.
+            -->
+            <argument name="mappings" xsi:type="array">
+                <item name="_form" xsi:type="array">
+                    <item name="class" xsi:type="string">Hyva\AdminThemeNext\Block\Adminhtml\Form\FormRenderer</item>
+                    <item name="template" xsi:type="string">Magento_Ui::form/edit.phtml</item>
+                </item>
+                <item name="_listing" xsi:type="array">
+                    <item name="class" xsi:type="string">Hyva\AdminThemeNext\Block\Adminhtml\Grid\ListGrid</item>
+                    <item name="template" xsi:type="string">Magento_Ui::listing/grid.phtml</item>
+                </item>
+                <item name="_grid" xsi:type="array">
+                    <item name="class" xsi:type="string">Hyva\AdminThemeNext\Block\Adminhtml\Grid\ListGrid</item>
+                    <item name="template" xsi:type="string">Magento_Ui::listing/grid.phtml</item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
 </config>

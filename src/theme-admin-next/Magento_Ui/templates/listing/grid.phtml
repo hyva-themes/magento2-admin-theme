@@ -13,7 +13,12 @@ use Magento\Framework\Escaper;
 /** @var Escaper $escaper */
 
 $namespace = (string) ($block->getData('namespace') ?? '');
-$primaryField = (string) ($block->getData('primary_field') ?? '');
+// Resolve through the block helper so auto-discovered listings (no explicit
+// `primary_field` layout argument) still get a unique key per row from the
+// data provider's primaryFieldName declaration. Without this, Alpine's x-for
+// :key falls back to `item.id` which is undefined for many listings (e.g.
+// products use `entity_id`), collapsing all rows to one.
+$primaryField = (string) ($block->getPrimaryField() ?: ($block->getData('primary_field') ?? ''));
 
 // Columns: block returns template-ready format (list with key, label, valueMap, etc.).
 $visibleColumnsConfig = $block->getVisibleColumnsConfig();

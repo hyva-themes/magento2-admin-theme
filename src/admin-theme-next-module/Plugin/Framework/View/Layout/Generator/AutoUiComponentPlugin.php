@@ -9,7 +9,6 @@ declare(strict_types=1);
 
 namespace Hyva\AdminThemeNext\Plugin\Framework\View\Layout\Generator;
 
-use Hyva\AdminThemeNext\Block\Adminhtml\Form\FormRenderer;
 use Hyva\AdminThemeNext\Service\CurrentTheme;
 use Magento\Framework\View\Layout\Element;
 use Magento\Framework\View\Layout\Generator\Block as BlockGenerator;
@@ -17,32 +16,26 @@ use Magento\Framework\View\Layout\Generator\Context as GeneratorContext;
 use Magento\Framework\View\Layout\Reader\Context as ReaderContext;
 
 /**
- * Swap scheduled `<uiComponent name="*_form"/>` elements to FormRenderer blocks
- * before the Block generator runs, so any admin page rendering a form UI
+ * Swap scheduled `<uiComponent name="*"/>` elements to Hyvä-rendered blocks
+ * before the Block generator runs, so any admin page rendering a UI
  * component automatically goes through the Hyva pipeline when this theme is
  * active. Existing layout arguments and attributes (e.g. from a
  * `<referenceBlock name="customer_form">` override) are preserved.
  *
- * The mapping array is open for future `_listing` → ListGrid wiring.
+ * The mappings array is configured in `etc/adminhtml/di.xml` and keyed by
+ * element-name suffix (`_form`, `_listing`, `_grid`). Each entry routes to
+ * a block class + default template. To add a new auto-discovered UI
+ * component category, add an entry in di.xml — no plugin code change needed.
  */
 class AutoUiComponentPlugin
 {
-    /** @var array<string, array{class: string, template: string}> */
-    private array $mappings;
-
     /**
      * @param array<string, array{class: string, template: string}> $mappings
      */
     public function __construct(
         private readonly CurrentTheme $currentTheme,
-        array $mappings = []
+        private readonly array $mappings = []
     ) {
-        $this->mappings = $mappings !== [] ? $mappings : [
-            '_form' => [
-                'class'    => FormRenderer::class,
-                'template' => 'Magento_Ui::form/edit.phtml',
-            ],
-        ];
     }
 
     public function beforeProcess(

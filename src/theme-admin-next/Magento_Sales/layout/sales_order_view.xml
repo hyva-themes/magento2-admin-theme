@@ -7,6 +7,23 @@
  * See https://hyva.io/license
  */
 -->
+<!--
+    The order view page (`/admin/sales/order/view/order_id/N/`) is a LEGACY
+    admin page — it is NOT a `*_form` or `*_listing` UI component, so it is
+    not handled by `AutoUiComponentPlugin`. Vendor renders it via plain
+    `\Magento\Sales\Block\Adminhtml\Order\View` blocks (extending
+    `Magento\Backend\Block\Widget\Container`) plus a tree of legacy backend
+    blocks for tabs (info, invoices, shipments, credit memos, transactions,
+    history, comments).
+
+    This file Hyvä-themes those legacy blocks by overriding their templates
+    and replacing inner grid containers with project blocks that use Hyvä
+    templates (under `Magento_Sales::order/...`). It must stay manually
+    wired — there is no UI-component path to auto-discover here.
+
+    For the parallel migration of order *form* + order *listing* pages,
+    those go through `FormRenderer` / `ListGrid` auto-discovery instead.
+-->
 <page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-1column" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
     <body>
         <referenceBlock name="sales_order_edit" template="Magento_Sales::order/view.phtml"/>
