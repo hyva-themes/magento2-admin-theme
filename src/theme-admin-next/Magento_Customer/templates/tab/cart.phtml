@@ -19,13 +19,14 @@
  * `Magento\Customer\Block\Adminhtml\Edit\Tab\Cart` block (the TabWrapper
  * itself only emits an AJAX placeholder).
  *
- * MVP scope (per user direction):
+ * MVP scope:
  *  - Single-store render only (`getQuote()->getItemsCollection(false)`,
  *    no website filter UI).
- *  - Delete row action stubbed with TODO (do NOT wire to the vendor
- *    `customer/cart/product/delete/...` endpoint — that pulls in a
- *    form-key submission flow + Magento_Ui confirm modal we haven't
- *    migrated yet; revisit when the Tailwind confirm dialog lands.)
+ *  - Delete row action POSTs to vendor `customer/index/cart` with
+ *    `?isAjax=true&ajax=true` + `delete=<id>&form_key=<key>` (matches the
+ *    legacy admin's AJAX flow). Vendor returns a layout fragment we
+ *    discard; we optimistically remove the `<tr>` on 200, surface an
+ *    inline error on failure.
  *  - Configure action elided entirely (legacy `productConfigure` widget,
  *    out of scope for inline rendering in this issue).
  */
@@ -62,66 +63,112 @@ try {
 } catch (\Throwable $e) {
     $items = [];
 }
+
+$customerId = (int) ($block->getRequest()->getParam('id') ?? 0);
+$deleteUrl = $block->getUrl('customer/index/cart', [
+    'id'     => $customerId,
+    '_query' => ['isAjax' => 'true', 'ajax' => 'true'],
+]);
+$formKey = $block->getFormKey();
+$confirmMessage = (string) __('Are you sure you want to remove this item?');
+$errorMessage = (string) __('Failed to remove. Please try again.');
+$networkErrorMessage = (string) __('Network error. Please try again.');
 ?>
-<section class="space-y-4" x-data="{}">
+<section
+    class="space-y-4"
+    x-data="{
+        items: <?= (int) count($items) ?>,
+        deleteUrl: '<?= $escaper->escapeJs($deleteUrl) ?>',
+        formKey: '<?= $escaper->escapeJs($formKey) ?>',
+        confirmMessage: '<?= $escaper->escapeJs($confirmMessage) ?>',
+        errorMessage: '<?= $escaper->escapeJs($errorMessage) ?>',
+        networkErrorMessage: '<?= $escaper->escapeJs($networkErrorMessage) ?>',
+    }"
+>
     <header class="flex items-baseline justify-between">
         <h3 class="text-sm font-semibold uppercase tracking-wide text-[var(--app-color-fg-muted)]">
             <?= $escaper->escapeHtml((string) __('Shopping Cart')) ?>
         </h3>
         <?php if ($currency !== ''): ?>
-            <span class="text-xs text-[var(--app-color-fg-muted)]">
+            <span class="text-xs text-[var(--app-color-fg-muted)]" x-show="items > 0">
                 <?= $escaper->escapeHtml((string) __('Currency: %1', $currency)) ?>
             </span>
         <?php endif; ?>
     </header>
 
-    <?php if ($items === []): ?>
-        <div class="rounded-xl border border-dashed border-[var(--app-color-border)] bg-[var(--app-color-surface-muted)] p-8 text-center text-sm text-[var(--app-color-fg-muted)]">
-            <?= $escaper->escapeHtml((string) __('No items in cart.')) ?>
-        </div>
-    <?php else: ?>
-        <div class="overflow-hidden rounded-xl border border-[var(--app-color-border)] bg-[var(--app-color-surface)]">
-            <table class="w-full text-sm">
-                <thead class="bg-[var(--app-color-surface-muted)] text-left text-xs font-semibold uppercase tracking-wide text-[var(--app-color-fg-muted)]">
-                    <tr>
-                        <th class="px-4 py-3"><?= $escaper->escapeHtml((string) __('ID')) ?></th>
-                        <th class="px-4 py-3"><?= $escaper->escapeHtml((string) __('Product')) ?></th>
-                        <th class="px-4 py-3"><?= $escaper->escapeHtml((string) __('SKU')) ?></th>
-                        <th class="px-4 py-3 text-right"><?= $escaper->escapeHtml((string) __('Qty')) ?></th>
-                        <th class="px-4 py-3 text-right"><?= $escaper->escapeHtml((string) __('Price')) ?></th>
-                        <th class="px-4 py-3 text-right"><?= $escaper->escapeHtml((string) __('Total')) ?></th>
-                        <th class="px-4 py-3 text-right"><?= $escaper->escapeHtml((string) __('Actions')) ?></th>
+    <div x-show="items === 0" class="rounded-xl border border-dashed border-[var(--app-color-border)] bg-[var(--app-color-surface-muted)] p-8 text-center text-sm text-[var(--app-color-fg-muted)]">
+        <?= $escaper->escapeHtml((string) __('No items in cart.')) ?>
+    </div>
+
+    <div x-show="items > 0" class="overflow-hidden rounded-xl border border-[var(--app-color-border)] bg-[var(--app-color-surface)]">
+        <table class="w-full text-sm">
+            <thead class="bg-[var(--app-color-surface-muted)] text-left text-xs font-semibold uppercase tracking-wide text-[var(--app-color-fg-muted)]">
+                <tr>
+                    <th class="px-4 py-3"><?= $escaper->escapeHtml((string) __('ID')) ?></th>
+                    <th class="px-4 py-3"><?= $escaper->escapeHtml((string) __('Product')) ?></th>
+                    <th class="px-4 py-3"><?= $escaper->escapeHtml((string) __('SKU')) ?></th>
+                    <th class="px-4 py-3 text-right"><?= $escaper->escapeHtml((string) __('Qty')) ?></th>
+                    <th class="px-4 py-3 text-right"><?= $escaper->escapeHtml((string) __('Price')) ?></th>
+                    <th class="px-4 py-3 text-right"><?= $escaper->escapeHtml((string) __('Total')) ?></th>
+                    <th class="px-4 py-3 text-right"><?= $escaper->escapeHtml((string) __('Actions')) ?></th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-[var(--app-color-border)]">
+                <?php foreach ($items as $item):
+                    $itemId = (int) $item->getId();
+                ?>
+                    <tr
+                        class="align-top"
+                        x-data="{ removed: false, busy: false, error: '' }"
+                        x-show="!removed"
+                        :class="error ? 'bg-red-50' : ''"
+                    >
+                        <td class="px-4 py-3 text-[var(--app-color-fg-muted)]">
+                            <?= (int) $item->getProductId() ?>
+                        </td>
+                        <td class="px-4 py-3 font-medium text-[var(--app-color-fg)]">
+                            <?= $escaper->escapeHtml((string) $item->getName()) ?>
+                        </td>
+                        <td class="px-4 py-3 font-mono text-xs text-[var(--app-color-fg-muted)]">
+                            <?= $escaper->escapeHtml((string) $item->getSku()) ?>
+                        </td>
+                        <td class="px-4 py-3 text-right tabular-nums">
+                            <?= $escaper->escapeHtml((string) (int) $item->getQty()) ?>
+                        </td>
+                        <td class="px-4 py-3 text-right tabular-nums">
+                            <?= $escaper->escapeHtml(number_format((float) $item->getPrice(), 2)) ?>
+                        </td>
+                        <td class="px-4 py-3 text-right tabular-nums font-medium">
+                            <?= $escaper->escapeHtml(number_format((float) $item->getRowTotal(), 2)) ?>
+                        </td>
+                        <td class="px-4 py-3 text-right text-xs">
+                            <button
+                                type="button"
+                                class="text-[var(--app-color-link)] underline-offset-2 hover:underline disabled:opacity-50 disabled:no-underline"
+                                :disabled="busy"
+                                @click="
+                                    $store.adminConfirm.ask(confirmMessage).then(function (ok) {
+                                        if (!ok) return;
+                                        busy = true; error = '';
+                                        return fetch(deleteUrl, {
+                                            method: 'POST',
+                                            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                                            body: new URLSearchParams({ delete: '<?= $itemId ?>', form_key: formKey })
+                                        });
+                                    }).then(function (r) {
+                                        if (!r) return;
+                                        if (r.ok) { removed = true; items = items - 1; }
+                                        else { busy = false; error = errorMessage; }
+                                    }).catch(function () { busy = false; error = networkErrorMessage; })
+                                "
+                            >
+                                <?= $escaper->escapeHtml((string) __('Delete')) ?>
+                            </button>
+                            <p x-show="error" x-text="error" class="mt-1 text-xs text-red-600" x-cloak></p>
+                        </td>
                     </tr>
-                </thead>
-                <tbody class="divide-y divide-[var(--app-color-border)]">
-                    <?php foreach ($items as $item): ?>
-                        <tr class="align-top">
-                            <td class="px-4 py-3 text-[var(--app-color-fg-muted)]">
-                                <?= (int) $item->getProductId() ?>
-                            </td>
-                            <td class="px-4 py-3 font-medium text-[var(--app-color-fg)]">
-                                <?= $escaper->escapeHtml((string) $item->getName()) ?>
-                            </td>
-                            <td class="px-4 py-3 font-mono text-xs text-[var(--app-color-fg-muted)]">
-                                <?= $escaper->escapeHtml((string) $item->getSku()) ?>
-                            </td>
-                            <td class="px-4 py-3 text-right tabular-nums">
-                                <?= $escaper->escapeHtml((string) (int) $item->getQty()) ?>
-                            </td>
-                            <td class="px-4 py-3 text-right tabular-nums">
-                                <?= $escaper->escapeHtml(number_format((float) $item->getPrice(), 2)) ?>
-                            </td>
-                            <td class="px-4 py-3 text-right tabular-nums font-medium">
-                                <?= $escaper->escapeHtml(number_format((float) $item->getRowTotal(), 2)) ?>
-                            </td>
-                            <td class="px-4 py-3 text-right text-xs text-[var(--app-color-fg-muted)]">
-                                <?php // TODO: wire delete via POST to customer/cart/product/delete/<id> (form-key + Tailwind confirm dialog) ?>
-                                <span class="italic"><?= $escaper->escapeHtml((string) __('— deferred')) ?></span>
-                            </td>
-                        </tr>
-                    <?php endforeach; ?>
-                </tbody>
-            </table>
-        </div>
-    <?php endif; ?>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
 </section>
