@@ -8,6 +8,8 @@
 @import "tailwindcss" source(none);
 @source "../../**/*.phtml";
 @source "../../**/*.xml";
+@source "../../../admin-theme-next-module/**/*.phtml";
+@source "../../../admin-theme-next-module/**/*.xml";
 
 /* Custom styles */
 @import "./base";
