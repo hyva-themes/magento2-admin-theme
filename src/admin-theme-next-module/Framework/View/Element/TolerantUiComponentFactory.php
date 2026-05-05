@@ -23,6 +23,11 @@ use Psr\Log\LoggerInterface;
  * This factory catches those failures and returns null for the failing child, allowing
  * the rest of the component tree to be created successfully. The parent factory's
  * array_filter() already handles null children.
+ *
+ * Injected exclusively into `ComponentResolver` — it is no longer a global preference,
+ * so Magento's standard render paths (AJAX `/mui/index/render`, etc.) keep the stock
+ * factory and its standard error semantics. Tolerance applies only inside Hyvä's
+ * resolver pipeline, which is the only place that needs it.
  */
 class TolerantUiComponentFactory extends UiComponentFactory
 {

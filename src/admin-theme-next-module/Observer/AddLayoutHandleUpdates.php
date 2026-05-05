@@ -9,41 +9,25 @@ declare(strict_types=1);
 
 namespace Hyva\AdminThemeNext\Observer;
 
-use Hyva\AdminThemeNext\Service\CurrentTheme;
-use Magento\Framework\App\RequestInterface;
+use Hyva\AdminThemeNext\Service\LayoutHandlePrefixer;
 use Magento\Framework\Event\Observer;
 use Magento\Framework\Event\ObserverInterface;
 use Magento\Framework\View\Layout\Element as LayoutElement;
 
 class AddLayoutHandleUpdates implements ObserverInterface
 {
-    private CurrentTheme $currentTheme;
-    private RequestInterface $request;
-
-    public function __construct(CurrentTheme $currentTheme, RequestInterface $request)
+    public function __construct(private readonly LayoutHandlePrefixer $prefixer)
     {
-        $this->currentTheme = $currentTheme;
-        $this->request = $request;
     }
 
     public function execute(Observer $observer): void
     {
-        if ($this->request->getFullActionName() === 'hyva_admin_next_editor_index') {
+        if (!$this->prefixer->shouldPrefix()) {
             return;
         }
 
-        if (!$this->currentTheme->isHyvaAdminTheme()) {
-            return;
-        }
-
-        /**
- * @var LayoutElement $layoutXml
-*/
+        /** @var LayoutElement $layoutXml */
         $layoutXml = $observer->getData('layoutXml');
-        foreach ($layoutXml->xpath('/layouts/handle/update') as $update) {
-            $hyvaUpdate = clone $update;
-            $hyvaUpdate->setAttribute('handle', 'hyva_' . $update->getAttribute('handle'));
-            $update->getParent()->appendChild($hyvaUpdate);
-        }
+        $this->prefixer->prefixXmlUpdates($layoutXml);
     }
 }

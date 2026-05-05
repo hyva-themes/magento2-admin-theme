@@ -79,4 +79,5 @@ Project-local documentation lives under [`docs/`](docs/):
 Additional context:
 
 - Upstream Hyvä documentation: https://docs.hyva.io/
-- Design discussions and follow-up work: [`PROJECT-ADMIN-THEME/TASK-MAGENTO-FORMS-ALPINE-TAILWIND/`](../../PROJECT-ADMIN-THEME/TASK-MAGENTO-FORMS-ALPINE-TAILWIND/)
+- Architecture decision records: [`docs/adr/`](docs/adr/)
+- Migration status: [`docs/migration-status.md`](docs/migration-status.md)

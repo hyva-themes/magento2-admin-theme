@@ -282,7 +282,7 @@ $initialDataJson = json_encode($initialGridData, JSON_HEX_TAG | JSON_HEX_APOS | 
                                     <template x-if="col.isHtmlFormatted">
                                         <span x-html="formatCell(item[col.key], col)"></span>
                                     </template>
-                                    <template x-if="col.display !== 'status_pill' && col.display !== 'thumbnail' && !col.bodyTmpl">
+                                    <template x-if="col.display !== 'status_pill' && col.display !== 'thumbnail' && !col.isHtmlFormatted">
                                         <span x-text="formatCell(item[col.key], col)"></span>
                                     </template>
                                 </td>

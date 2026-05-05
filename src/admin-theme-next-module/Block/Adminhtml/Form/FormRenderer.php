@@ -9,21 +9,12 @@ declare(strict_types=1);
 
 namespace Hyva\AdminThemeNext\Block\Adminhtml\Form;
 
+use Hyva\AdminThemeNext\Component\ComponentResolver;
 use Magento\Backend\Block\Template;
 use Magento\Backend\Block\Template\Context;
-use Magento\Customer\Controller\RegistryConstants;
 use Magento\Framework\Config\DataInterfaceFactory;
-use Magento\Framework\Data\OptionSourceInterface;
-use Magento\Framework\ObjectManagerInterface;
-use Magento\Framework\Registry;
-use Magento\Framework\View\Element\BlockInterface;
-use Magento\Framework\View\Element\ComponentVisibilityInterface;
 use Magento\Framework\View\Element\UiComponent\Control\ButtonProviderFactory;
-use Magento\Framework\View\Element\UiComponentFactory;
 use Magento\Framework\View\Element\UiComponentInterface;
-use Magento\Ui\Component\Form\Field;
-use Magento\Ui\Component\Form\Fieldset;
-use Magento\Ui\Component\Layout\Tabs\TabInterface as UiTabInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -36,20 +27,18 @@ use Psr\Log\LoggerInterface;
  */
 class FormRenderer extends Template
 {
-    private ?UiComponentInterface $formComponent = null;
     private ?string $resolvedPrimaryField = null;
     private bool $primaryFieldResolved = false;
     private string $resolvedInputNameScope = '';
     private bool $inputNameScopeResolved = false;
+    private ?TabOverrideRenderer $tabOverrideRenderer = null;
 
     public function __construct(
         Context $context,
-        private readonly UiComponentFactory $uiComponentFactory,
         private readonly ButtonProviderFactory $buttonProviderFactory,
         private readonly LoggerInterface $logger,
-        private readonly ObjectManagerInterface $objectManager,
         private readonly DataInterfaceFactory $uiConfigFactory,
-        private readonly Registry $coreRegistry,
+        private readonly ComponentResolver $componentResolver,
         private readonly array $fieldTemplateMap = [],
         private readonly array $componentTemplateMap = [],
         private readonly array $primitiveTemplateMap = [],
@@ -58,329 +47,157 @@ class FormRenderer extends Template
         parent::__construct($context, $data);
     }
 
-    /**
-     * Get or create the form UI component (cached for the request).
-     */
     private function getFormComponent(): ?UiComponentInterface
     {
-        if ($this->formComponent !== null) {
-            return $this->formComponent;
-        }
+        return $this->componentResolver->resolveUiComponent(
+            (string) ($this->getData('namespace') ?? '')
+        );
+    }
 
-        $namespace = (string) ($this->getData('namespace') ?? '');
-        if ($namespace === '') {
-            return null;
+    private function getTabOverrideRenderer(): TabOverrideRenderer
+    {
+        if ($this->tabOverrideRenderer === null) {
+            /** @var TabOverrideRenderer $renderer */
+            $renderer = $this->getLayout()->createBlock(TabOverrideRenderer::class);
+            $this->tabOverrideRenderer = $renderer;
         }
-
-        try {
-            $component = $this->uiComponentFactory->create($namespace);
-            $this->prepareComponent($component);
-            $this->formComponent = $component;
-            return $component;
-        } catch (\Throwable $e) {
-            $this->logger->warning(
-                'Hyva form component creation failed: ' . $e->getMessage(),
-                [
-                'namespace' => $namespace,
-                'exception' => $e,
-                ]
-            );
-            return null;
-        }
+        return $this->tabOverrideRenderer;
     }
 
     /**
-     * Extract fieldsets with their fields from the form UI component.
+     * Return the resolved fieldset structure with provider tokens substituted
+     * against form data.
      *
-     * @return list<array{name: string, label: string, sortOrder: int, collapsible: bool, opened: bool, visible: bool, fields: list<array>}>
+     * `ComponentResolver` walks the merged UI config request-agnostically and
+     * carries raw provider tokens (`${ $.provider }:data.x.y.z`) inside
+     * `imports` / `request_params` entries on primitives; this method runs
+     * the substitution pass that resolves those tokens against the live
+     * `getFormData()` payload before the template consumes them.
+     *
+     * @return list<array<string, mixed>>
      */
     public function getFieldsets(): array
     {
-        $component = $this->getFormComponent();
-        if ($component === null) {
+        $resolved = $this->componentResolver->resolveForm(
+            (string) ($this->getData('namespace') ?? '')
+        );
+        if ($resolved === null) {
             return [];
         }
 
         try {
-            return $this->sortFieldsetsByOrder($this->collectFieldsets($component));
+            return $this->applyTokenSubstitution($resolved->fieldsets);
         } catch (\Throwable $e) {
             $this->logger->warning(
-                'Hyva form getFieldsets failed: ' . $e->getMessage(),
+                'Hyva form token substitution failed: ' . $e->getMessage(),
                 [
                 'namespace' => (string) ($this->getData('namespace') ?? ''),
                 'exception' => $e,
                 ]
             );
-            return [];
+            return $resolved->fieldsets;
         }
     }
 
     /**
-     * Recursively collect fieldsets, flattening nested groups.
+     * Walk the resolved fieldset structure and substitute raw provider
+     * tokens in primitive `imports` / `request_params` entries against
+     * `getFormData()`. Tokens that don't resolve to a value remain
+     * verbatim for `imports` (sibling-component bindings — client-side
+     * concerns) and are dropped from `request_params` (only scalar form-data
+     * values may become HTTP request parameters).
      *
-     * Top-level fieldsets without direct `Field` children are retained as
-     * "stub" entries when `has_fields` is false, so consumers that render
-     * tabs (e.g. customer_form) can still surface them as listing tabs.
-     * Traditional non-tabs rendering filters them out via `has_fields`.
-     *
-     * @return list<array{name: string, label: string, sortOrder: int, collapsible: bool, opened: bool, visible: bool, has_fields: bool, listings: list<array{namespace: string, url: string}>, fields: list<array>}>
+     * @param  list<array<string, mixed>> $fieldsets
+     * @return list<array<string, mixed>>
      */
-    private function collectFieldsets(UiComponentInterface $component, array $rawParentChildren = []): array
+    private function applyTokenSubstitution(array $fieldsets): array
     {
-        $fieldsets = [];
-
-        if ($rawParentChildren === []) {
-            $namespace = (string) ($this->getData('namespace') ?? '');
-            $rawTop = $namespace !== '' ? $this->loadRawComponentData($namespace) : [];
-            $rawRoot = $rawTop[$namespace] ?? (reset($rawTop) ?: []);
-            $rawParentChildren = is_array($rawRoot['children'] ?? null) ? $rawRoot['children'] : [];
-        }
-
-        foreach ($component->getChildComponents() as $child) {
-            if (!$child instanceof Fieldset) {
-                continue;
-            }
-
-            // Honour ComponentVisibilityInterface (e.g. AddressFieldset hides
-            // the Addresses tab when editing a not-yet-created customer).
-            if ($child instanceof ComponentVisibilityInterface && !$child->isComponentVisible()) {
-                continue;
-            }
-
-            $config = $child->getData('config') ?? [];
-            $rawChild = $rawParentChildren[$child->getName()] ?? [];
-            $rawFieldsetChildren = is_array($rawChild['children'] ?? null) ? $rawChild['children'] : [];
-
-            $fieldset = [
-                'name'           => $child->getName(),
-                'label'          => (string) ($config['label'] ?? ''),
-                'sortOrder'      => (int) ($config['sortOrder'] ?? 0),
-                'collapsible'    => (bool) ($config['collapsible'] ?? false),
-                'opened'         => (bool) ($config['opened'] ?? true),
-                'visible'        => (bool) ($config['visible'] ?? true),
-                'has_fields'     => false,
-                'has_primitives' => false,
-                'listings'       => $this->extractListingStubs($child),
-                'fields'         => [],
-                'children'       => [],
-            ];
-
-            $nestedFieldsets = [];
-            foreach ($child->getChildComponents() as $fieldsetChild) {
-                if ($fieldsetChild instanceof Field) {
-                    $fieldConfig = $this->extractFieldConfig($fieldsetChild);
-                    if ($fieldConfig !== null) {
-                        $fieldset['fields'][] = $fieldConfig;
-                        $fieldset['children'][] = ['type' => 'field', 'config' => $fieldConfig];
-                    }
-                    continue;
-                }
-
-                if ($fieldsetChild instanceof Fieldset) {
-                    foreach ($this->collectFieldsets($fieldsetChild, $rawFieldsetChildren) as $nestedFieldset) {
-                        $nestedFieldsets[] = $nestedFieldset;
-                    }
-                    continue;
-                }
-
-                $rawForGrandchild = $rawFieldsetChildren[$fieldsetChild->getName()] ?? [];
-                $primitive = $this->extractPrimitiveEntry($fieldsetChild, $rawForGrandchild);
-                if ($primitive !== null) {
-                    $fieldset['children'][] = $primitive;
-                    $fieldset['has_primitives'] = true;
-                }
-            }
-
-            usort($fieldset['fields'], fn ($a, $b) => $a['sortOrder'] <=> $b['sortOrder']);
-            $fieldset['has_fields'] = $fieldset['fields'] !== [];
-            $fieldsets[] = $fieldset;
-
-            if ($nestedFieldsets !== []) {
-                foreach ($this->sortFieldsetsByOrder($nestedFieldsets) as $nestedFieldset) {
-                    $fieldsets[] = $nestedFieldset;
-                }
+        foreach ($fieldsets as &$fieldset) {
+            if (isset($fieldset['children']) && is_array($fieldset['children'])) {
+                $fieldset['children'] = $this->substituteTokensInChildren($fieldset['children']);
             }
         }
-
         return $fieldsets;
     }
 
     /**
-     * Collect metadata for `insertListing` descendants of a fieldset so the
-     * template can inform users which legacy MUI grid powers a stub tab.
-     *
-     * @return list<array{namespace: string, url: string}>
+     * @param  list<array<string, mixed>> $children
+     * @return list<array<string, mixed>>
      */
-    private function extractListingStubs(UiComponentInterface $component): array
+    private function substituteTokensInChildren(array $children): array
     {
-        $listings = [];
-        foreach ($component->getChildComponents() as $child) {
-            $config = $child->getData('config') ?? [];
-            $componentType = (string) ($child->getData('componentType') ?? ($config['componentType'] ?? ''));
-            $namespace = '';
-
-            if ($componentType === 'insertListing') {
-                $namespace = (string) ($config['ns'] ?? $config['dataScope'] ?? $child->getName());
-            } elseif (stripos($child->getName(), 'listing') !== false && isset($config['ns'])) {
-                $namespace = (string) $config['ns'];
+        foreach ($children as &$entry) {
+            $type = (string) ($entry['type'] ?? '');
+            switch ($type) {
+                case 'container':
+                case 'modal':
+                    if (isset($entry['children']) && is_array($entry['children'])) {
+                        $entry['children'] = $this->substituteTokensInChildren($entry['children']);
+                    }
+                    break;
+                case 'component':
+                    $entry['data'] = $this->substituteImportsKeepingRaw((array) ($entry['data'] ?? []));
+                    break;
+                case 'button':
+                case 'insert_form':
+                    $entry['imports'] = $this->substituteImportsKeepingRaw((array) ($entry['imports'] ?? []));
+                    break;
+                case 'insert_listing':
+                    $entry['request_params'] = $this->substituteRequestParams(
+                        (array) ($entry['request_params'] ?? [])
+                    );
+                    break;
             }
+        }
+        return $children;
+    }
 
-            if ($namespace !== '') {
-                $listings[] = [
-                    'namespace' => $namespace,
-                    'url'       => $this->getUrl('mui/index/render', ['namespace' => $namespace]),
-                ];
+    /**
+     * Substitute provider tokens in an imports map. Non-string values pass
+     * through; string tokens that resolve to a value via
+     * {@see resolveProviderToken()} are replaced; tokens that don't resolve
+     * (sibling-component bindings, malformed tokens) remain verbatim — they
+     * are client-side concerns the template forwards to the JS layer.
+     *
+     * @param  array<string, mixed> $imports
+     * @return array<string, mixed>
+     */
+    private function substituteImportsKeepingRaw(array $imports): array
+    {
+        $resolved = [];
+        foreach ($imports as $linkName => $sourceToken) {
+            if (!is_string($sourceToken)) {
+                $resolved[$linkName] = $sourceToken;
                 continue;
             }
-
-            // Recurse so nested containers (customer_default_billing_address_wrapper, etc.)
-            // don't hide their insertListing descendants from the template.
-            if ($child->getChildComponents() !== []) {
-                foreach ($this->extractListingStubs($child) as $listing) {
-                    $listings[] = $listing;
-                }
-            }
+            $value = $this->resolveProviderToken($sourceToken);
+            $resolved[$linkName] = $value !== null ? $value : $sourceToken;
         }
-
-        return $listings;
+        return $resolved;
     }
 
     /**
-     * Sort fieldsets by sort order while preserving insertion order ties.
+     * Substitute provider tokens in an `<insertListing>` request-params map.
+     * Only entries that resolve to a scalar form-data value survive — sibling
+     * component bindings (`onAction` / `onMassAction` style tokens) and
+     * unresolved paths must not become HTTP request parameters.
      *
-     * @param list<array{name: string, label: string, sortOrder: int, collapsible: bool, opened: bool, visible: bool, fields: list<array>}> $fieldsets
-     * @return list<array{name: string, label: string, sortOrder: int, collapsible: bool, opened: bool, visible: bool, fields: list<array>}>
+     * @param  array<string, mixed> $imports
+     * @return array<string, string>
      */
-    private function sortFieldsetsByOrder(array $fieldsets): array
+    private function substituteRequestParams(array $imports): array
     {
-        $indexed = [];
-        foreach ($fieldsets as $index => $fieldset) {
-            $indexed[] = ['index' => $index, 'fieldset' => $fieldset];
-        }
-
-        usort(
-            $indexed,
-            static function (array $a, array $b): int {
-                $sortDiff = ((int) ($a['fieldset']['sortOrder'] ?? 0)) <=> ((int) ($b['fieldset']['sortOrder'] ?? 0));
-                return $sortDiff !== 0 ? $sortDiff : ($a['index'] <=> $b['index']);
+        $params = [];
+        foreach ($imports as $linkName => $sourceToken) {
+            if (!is_string($linkName) || $linkName === '' || !is_string($sourceToken)) {
+                continue;
             }
-        );
-
-        return array_values(array_map(static fn (array $item): array => $item['fieldset'], $indexed));
-    }
-
-    /**
-     * Extract field configuration from a UI component field.
-     *
-     * @return array|null
-     */
-    private function extractFieldConfig(UiComponentInterface $field): ?array
-    {
-        $config = $field->getData('config') ?? [];
-
-        $formElement = (string) ($config['formElement'] ?? 'input');
-        $dataType = (string) ($config['dataType'] ?? 'text');
-        $visible = $config['visible'] ?? true;
-        $label = $this->resolveFieldLabel($field, $config, $formElement);
-
-        // Hidden primary key fields: render as hidden inputs
-        if ($visible === false || $visible === 'false') {
-            return [
-                'code'        => $field->getName(),
-                'label'       => '',
-                'formElement' => 'hidden',
-                'dataType'    => $dataType,
-                'required'    => false,
-                'visible'     => false,
-                'disabled'    => false,
-                'sortOrder'   => (int) ($config['sortOrder'] ?? 0),
-                'options'     => [],
-                'validation'  => [],
-                'rows'        => 4,
-                'default'     => $config['default'] ?? null,
-                'notice'      => '',
-                'tooltip'     => null,
-                'placeholder' => '',
-                'source'      => (string) ($config['source'] ?? $field->getName()),
-                'dataScope'   => $this->resolveDataScope($field, $config),
-            ];
-        }
-
-        return [
-            'code'        => $field->getName(),
-            'label'       => $label,
-            'formElement' => $formElement,
-            'dataType'    => $dataType,
-            'required'    => (bool) ($config['validation']['required-entry'] ?? false),
-            'visible'     => true,
-            'disabled'    => (bool) ($config['disabled'] ?? false),
-            'sortOrder'   => (int) ($config['sortOrder'] ?? 0),
-            'options'     => $this->resolveFieldOptions($field),
-            'validation'  => (array) ($config['validation'] ?? []),
-            'rows'        => (int) ($config['rows'] ?? 4),
-            'size'        => (int) ($config['size'] ?? 0),
-            'default'     => $config['default'] ?? null,
-            'notice'      => (string) ($config['notice'] ?? ''),
-            'tooltip'     => $config['tooltip'] ?? null,
-            'placeholder' => (string) ($config['placeholder'] ?? ''),
-            'source'      => (string) ($config['source'] ?? $field->getName()),
-            'dataScope'   => $this->resolveDataScope($field, $config),
-        ];
-    }
-
-    /**
-     * Resolve the field label from UI component config.
-     *
-     * For some checkbox fields (for example, synonyms mergeOnConflict),
-     * Magento stores the human-readable text under checkbox description
-     * instead of the top-level field label.
-     */
-    private function resolveFieldLabel(UiComponentInterface $field, array $config, string $formElement): string
-    {
-        $label = trim((string) ($config['label'] ?? ''));
-        if ($label !== '') {
-            return $label;
-        }
-
-        if ($formElement === 'checkbox') {
-            $description = trim((string) ($config['description'] ?? ''));
-            if ($description !== '') {
-                return $description;
-            }
-
-            foreach ($field->getChildComponents() as $child) {
-                $childConfig = $child->getData('config') ?? [];
-                $childDescription = trim((string) ($childConfig['description'] ?? ''));
-                if ($childDescription !== '') {
-                    return $childDescription;
-                }
+            $value = $this->resolveProviderToken($sourceToken);
+            if ($value !== null && is_scalar($value)) {
+                $params[$linkName] = (string) $value;
             }
         }
-
-        return $field->getName();
-    }
-
-    /**
-     * Resolve the dataScope for a field — this determines which key in the
-     * DataProvider data maps to this field.
-     */
-    private function resolveDataScope(UiComponentInterface $field, array $config): string
-    {
-        // Explicit dataScope in config takes priority
-        if (!empty($config['dataScope'])) {
-            return (string) $config['dataScope'];
-        }
-
-        // Check component-level context for dataScope
-        $context = $field->getContext();
-        if ($context) {
-            $dataScope = $field->getData('dataScope');
-            if ($dataScope !== null && $dataScope !== '') {
-                return (string) $dataScope;
-            }
-        }
-
-        return $field->getName();
+        return $params;
     }
 
     /**
@@ -442,101 +259,6 @@ class FormRenderer extends Template
             return false;
         }
         return array_keys($arr) !== range(0, count($arr) - 1);
-    }
-
-    /**
-     * Resolve options for select/multiselect fields.
-     *
-     * @return list<array{value: string, label: string}>
-     */
-    private function resolveFieldOptions(UiComponentInterface $field): array
-    {
-        $config = $field->getData('config') ?? [];
-        $options = $config['options'] ?? null;
-
-        if ($options !== null) {
-            return $this->resolveOptionsSource($options, $field);
-        }
-
-        return [];
-    }
-
-    /**
-     * Resolve an options source (object, class name, or array).
-     *
-     * @return list<array{value: string, label: string}>
-     */
-    private function resolveOptionsSource(mixed $optionsSource, UiComponentInterface $field): array
-    {
-        if (is_array($optionsSource)) {
-            return $this->flattenOptionArray($optionsSource);
-        }
-
-        if (is_object($optionsSource)) {
-            try {
-                if ($optionsSource instanceof OptionSourceInterface) {
-                    return $this->flattenOptionArray($optionsSource->toOptionArray());
-                }
-                if (method_exists($optionsSource, 'toOptionArray')) {
-                    return $this->flattenOptionArray($optionsSource->toOptionArray());
-                }
-            } catch (\Throwable $e) {
-                $this->logger->debug(
-                    'Form field options from object failed: ' . $e->getMessage(),
-                    [
-                    'field' => $field->getName(),
-                    ]
-                );
-            }
-        }
-
-        if (is_string($optionsSource) && $optionsSource !== '') {
-            try {
-                $source = $this->objectManager->get($optionsSource);
-                if ($source instanceof OptionSourceInterface) {
-                    return $this->flattenOptionArray($source->toOptionArray());
-                }
-                if (method_exists($source, 'toOptionArray')) {
-                    return $this->flattenOptionArray($source->toOptionArray());
-                }
-            } catch (\Throwable $e) {
-                $this->logger->warning(
-                    'Form field options resolution failed: ' . $e->getMessage(),
-                    [
-                    'field' => $field->getName(),
-                    'class' => $optionsSource,
-                    ]
-                );
-            }
-        }
-
-        return [];
-    }
-
-    /**
-     * Flatten a nested toOptionArray() result into a flat list with indentation.
-     *
-     * @return list<array{value: string, label: string}>
-     */
-    private function flattenOptionArray(array $options, int $indent = 0): array
-    {
-        $flat = [];
-        foreach ($options as $option) {
-            if (!is_array($option)) {
-                continue;
-            }
-            $value = $option['value'] ?? null;
-            $label = (string) ($option['label'] ?? '');
-            if (is_array($value)) {
-                foreach ($this->flattenOptionArray($value, $indent + 1) as $nestedOption) {
-                    $flat[] = $nestedOption;
-                }
-            } else {
-                $prefix = $indent > 0 ? str_repeat("\xc2\xa0\xc2\xa0", $indent) : '';
-                $flat[] = ['value' => (string) ($value ?? ''), 'label' => $prefix . $label];
-            }
-        }
-        return $flat;
     }
 
     /**
@@ -820,21 +542,14 @@ class FormRenderer extends Template
         $this->primaryFieldResolved = true;
 
         $layoutArg = $this->getData('primary_field');
-        if (is_string($layoutArg) && $layoutArg !== '') {
-            return $this->resolvedPrimaryField = $layoutArg;
-        }
+        $override = is_string($layoutArg) && $layoutArg !== '' ? $layoutArg : null;
 
-        $namespace = (string) ($this->getData('namespace') ?? '');
-        if ($namespace !== '') {
-            $raw = $this->loadRawComponentData($namespace);
-            $config = $raw[$namespace]['arguments']['data']['config'] ?? [];
-            $primaryFieldName = $config['primaryFieldName'] ?? null;
-            if (is_string($primaryFieldName) && $primaryFieldName !== '') {
-                return $this->resolvedPrimaryField = $primaryFieldName;
-            }
-        }
+        $resolved = $this->componentResolver->resolveForm(
+            (string) ($this->getData('namespace') ?? ''),
+            $override
+        );
 
-        return 'id';
+        return $this->resolvedPrimaryField = $resolved?->primaryField ?? ($override ?? 'id');
     }
 
     /**
@@ -944,23 +659,15 @@ class FormRenderer extends Template
     }
 
     /**
-     * Whether the UI component declares a tabbed layout
-     * (`<settings><layout><type>tabs</type></layout></settings>`).
-     *
-     * The `<layout>` block lives as a top-level data item on the component
-     * (see `module-ui/view/base/ui_component/etc/definition.map.xml`), not
-     * inside `config`.
+     * Whether the UI component declares a tabbed layout (delegates to
+     * ComponentResolver).
      */
     public function isTabsLayout(): bool
     {
-        $component = $this->getFormComponent();
-        if ($component === null) {
-            return false;
-        }
-
-        $layout = $component->getData('layout');
-        $type = is_array($layout) ? ($layout['type'] ?? '') : '';
-        return (string) $type === 'tabs';
+        $resolved = $this->componentResolver->resolveForm(
+            (string) ($this->getData('namespace') ?? '')
+        );
+        return $resolved?->isTabsLayout ?? false;
     }
 
     /**
@@ -972,18 +679,10 @@ class FormRenderer extends Template
      */
     public function getComponentLabel(): string
     {
-        $component = $this->getFormComponent();
-        if ($component === null) {
-            return '';
-        }
-
-        $label = $component->getData('label');
-        if ($label === null || $label === '') {
-            $config = $component->getData('config') ?? [];
-            $label = $config['label'] ?? '';
-        }
-
-        return (string) $label;
+        $resolved = $this->componentResolver->resolveForm(
+            (string) ($this->getData('namespace') ?? '')
+        );
+        return $resolved?->componentLabel ?? '';
     }
 
     /**
@@ -1019,10 +718,9 @@ class FormRenderer extends Template
     }
 
     /**
-     * Get content blocks configured in layout XML.
-     *
-     * Content blocks are legacy Magento blocks (e.g. conditions editors)
-     * rendered as form sections alongside regular fieldsets.
+     * Render content blocks configured in layout XML (legacy Magento blocks
+     * rendered as form sections alongside regular fieldsets — e.g. conditions
+     * editors). Delegates to TabOverrideRenderer.
      *
      * @return list<array{type: string, name: string, label: string, sortOrder: int, collapsible: bool, opened: bool, visible: bool, column: string, html: string}>
      */
@@ -1032,83 +730,7 @@ class FormRenderer extends Template
         if (!is_array($contentBlocks)) {
             return [];
         }
-
-        $blocks = [];
-        foreach ($contentBlocks as $name => $config) {
-            if (!is_array($config)) {
-                continue;
-            }
-            $html = $this->renderContentBlock((string) $name, $config);
-
-            $blocks[] = [
-                'type'        => 'content_block',
-                'name'        => (string) $name,
-                'label'       => (string) ($config['label'] ?? ''),
-                'sortOrder'   => (int) ($config['sort_order'] ?? 0),
-                'collapsible' => (bool) ($config['collapsible'] ?? true),
-                'opened'      => (bool) ($config['opened'] ?? true),
-                'visible'     => $html !== '',
-                'column'      => (string) ($config['column'] ?? 'main'),
-                'html'        => $html,
-            ];
-        }
-
-        usort($blocks, static fn (array $a, array $b): int => $a['sortOrder'] <=> $b['sortOrder']);
-        return $blocks;
-    }
-
-    /**
-     * Render a single content block using layout child lookup or programmatic creation.
-     *
-     * Programmatic creation is preferred to avoid block-name collisions caused by
-     * the Hyvä theme's layout handle duplication.
-     */
-    private function renderContentBlock(string $name, array $config): string
-    {
-        $blockClass = (string) ($config['block_class'] ?? '');
-        $template = (string) ($config['template'] ?? '');
-        $childName = (string) ($config['child_name'] ?? $name);
-        $children = (array) ($config['children'] ?? []);
-
-        try {
-            if ($blockClass !== '') {
-                $block = $this->getLayout()->createBlock($blockClass);
-                $setTemplateMethod = 'setTemplate';
-                if ($template !== '' && is_callable([$block, $setTemplateMethod])) {
-                    $block->{$setTemplateMethod}($template);
-                }
-                foreach ($children as $alias => $childConfig) {
-                    if (!is_array($childConfig)) {
-                        continue;
-                    }
-                    $childClass = (string) ($childConfig['block_class'] ?? '');
-                    if ($childClass === '') {
-                        continue;
-                    }
-                    $childBlockInstance = $this->getLayout()->createBlock($childClass);
-                    if (!empty($childConfig['template']) && is_callable([$childBlockInstance, $setTemplateMethod])) {
-                        $childBlockInstance->{$setTemplateMethod}((string) $childConfig['template']);
-                    }
-                    $setChildMethod = 'setChild';
-                    if (is_callable([$block, $setChildMethod])) {
-                        $block->{$setChildMethod}((string) $alias, $childBlockInstance);
-                    }
-                }
-                return (string) $block->toHtml();
-            }
-
-            $childBlock = $this->getChildBlock($childName);
-            if ($childBlock) {
-                return (string) $childBlock->toHtml();
-            }
-        } catch (\Throwable $e) {
-            $this->logger->debug(
-                'Hyva form content block render failed: ' . $e->getMessage(),
-                ['block' => $name, 'class' => $blockClass, 'exception' => $e]
-            );
-        }
-
-        return '';
+        return $this->getTabOverrideRenderer()->renderContentBlocks($contentBlocks);
     }
 
     /**
@@ -1183,7 +805,7 @@ class FormRenderer extends Template
             $ordered[] = $block;
         }
 
-        $ordered = $this->applyTabOverridesToSections($ordered);
+        $ordered = $this->getTabOverrideRenderer()->applyOverridesToSections($ordered, $this->getTabOverrides());
 
         // Stable sort: declared position first, then sortOrder as tie-break.
         usort(
@@ -1204,61 +826,6 @@ class FormRenderer extends Template
     }
 
     /**
-     * Apply configured tab overrides to all discovered sections by name.
-     *
-     * This allows overriding both htmlContent stubs and top-level fieldset
-     * listing stubs (e.g. customer `address`) through one mechanism.
-     *
-     * @param list<array> $sections
-     * @return list<array>
-     */
-    private function applyTabOverridesToSections(array $sections): array
-    {
-        $tabOverrides = $this->getTabOverrides();
-        if ($tabOverrides === []) {
-            return $sections;
-        }
-
-        foreach ($sections as $idx => $section) {
-            $name = (string) ($section['name'] ?? '');
-            if ($name === '') {
-                continue;
-            }
-
-            $overrideConfig = $tabOverrides[$name] ?? null;
-            if (!is_array($overrideConfig)) {
-                continue;
-            }
-
-            // Don't double-render a section that another pass has already
-            // rendered as a tab_override.
-            $sectionType = (string) ($section['type'] ?? '');
-            if ($sectionType === 'tab_override') {
-                continue;
-            }
-
-            $override = $this->renderTabOverride($name, $overrideConfig);
-            if (!$override['visible'] || trim($override['html']) === '') {
-                // Keep the original section as a safe fallback when an override
-                // block fails to render, so tabs don't disappear from the nav.
-                continue;
-            }
-            $section['type'] = 'tab_override';
-            $section['visible'] = $override['visible'];
-            $section['html'] = $override['html'];
-            $section['column'] = (string) ($overrideConfig['column'] ?? ($section['column'] ?? 'main'));
-            $section['sortOrder'] = (int) ($overrideConfig['sort_order'] ?? ($section['sortOrder'] ?? 0));
-            if (isset($overrideConfig['label']) && is_string($overrideConfig['label']) && trim($overrideConfig['label']) !== '') {
-                $section['label'] = (string) $overrideConfig['label'];
-            }
-
-            $sections[$idx] = $section;
-        }
-
-        return $sections;
-    }
-
-    /**
      * Read the raw merged UI config and surface top-level `htmlContent`
      * children as stub entries so they appear in the tab nav alongside
      * fieldsets. Useful for customer_form's `Customer View`, `Orders`,
@@ -1270,306 +837,10 @@ class FormRenderer extends Template
      */
     private function getHtmlContentStubs(): array
     {
-        $namespace = (string) ($this->getData('namespace') ?? '');
-        if ($namespace === '') {
-            return [];
-        }
-
-        $raw = $this->loadRawComponentData($namespace);
-        if ($raw === []) {
-            return [];
-        }
-
-        $root = $raw[$namespace] ?? reset($raw) ?: [];
-        $children = $root['children'] ?? [];
-        if (!is_array($children)) {
-            return [];
-        }
-
-        $stubs = [];
-        foreach ($children as $name => $childData) {
-            if (!is_array($childData)) {
-                continue;
-            }
-
-            $componentType = (string) ($childData['arguments']['data']['config']['componentType']
-                ?? $childData['componentType']
-                ?? '');
-            $className = (string) ($childData['attributes']['class'] ?? '');
-
-            $isHtmlContent = $componentType === 'htmlContent'
-                || $className === \Magento\Ui\Component\HtmlContent::class
-                || is_subclass_of($className, \Magento\Ui\Component\HtmlContent::class, true);
-
-            if (!$isHtmlContent) {
-                continue;
-            }
-
-            $label = $this->extractHtmlContentLabel((string) $name, $childData);
-            $sortOrder = (int) ($childData['arguments']['data']['config']['sortOrder']
-                ?? $childData['arguments']['data']['config']['sort_order']
-                ?? $this->findFirstBlockArg($childData, 'sort_order')
-                ?? 1000);
-
-            $stubs[] = [
-                'type'        => 'listing_stub',
-                'name'        => (string) $name,
-                'label'       => $label,
-                'sortOrder'   => $sortOrder,
-                'visible'     => true,
-                'has_fields'  => false,
-                'listings'    => [],
-                'block_class' => $this->extractHtmlContentBlockClass($childData),
-            ];
-        }
-
-        return $stubs;
-    }
-
-    /**
-     * Render a `tab_overrides` entry of `type: "listing"` — surface the
-     * tab as a `ListGrid` rendering of an existing `*_grid` / `*_listing`
-     * UI component, scoped to the current entity via `request_params`.
-     *
-     * Mirrors the `<insertListing>` primitive's render path: instantiate
-     * `ListGrid`, set namespace + request_params, and render `toHtml()`.
-     *
-     * Returns ['visible' => false, 'html' => ''] on any failure so the
-     * caller falls through to the safety-net "Unsupported" stub.
-     *
-     * @param array<string, mixed> $config
-     * @return array{visible: bool, html: string}
-     */
-    private function renderTabOverrideListing(array $config): array
-    {
-        $namespace = (string) ($config['namespace'] ?? '');
-        if ($namespace === '') {
-            return ['visible' => false, 'html' => ''];
-        }
-
-        $registryRestorer = $this->seedCurrentCustomerRegistry();
-        try {
-            $block = $this->getLayout()->createBlock(
-                \Hyva\AdminThemeNext\Block\Adminhtml\Grid\ListGrid::class
-            );
-            if ($block === false || $block === null) {
-                return ['visible' => false, 'html' => ''];
-            }
-
-            $setDataMethod = 'setData';
-            if (is_callable([$block, $setDataMethod])) {
-                $block->{$setDataMethod}('namespace', $namespace);
-                if (isset($config['request_params']) && is_array($config['request_params'])) {
-                    $block->{$setDataMethod}('request_params', $config['request_params']);
-                }
-            }
-
-            $setTemplateMethod = 'setTemplate';
-            if (is_callable([$block, $setTemplateMethod])) {
-                $block->{$setTemplateMethod}('Magento_Ui::listing/grid.phtml');
-            }
-
-            $html = (string) $block->toHtml();
-            return ['visible' => trim($html) !== '', 'html' => $html];
-        } catch (\Throwable $e) {
-            $this->logger->debug(
-                'Hyva tab_override listing render failed: ' . $e->getMessage(),
-                ['namespace' => $namespace, 'exception' => $e]
-            );
-        } finally {
-            $registryRestorer();
-        }
-
-        return ['visible' => false, 'html' => ''];
-    }
-
-    /**
-     * Seed `current_customer_id` in the core registry from the current
-     * request's `id` param when not already registered. Returns a closure
-     * that restores the prior registry state — call it on completion via
-     * a `finally` block so the value never leaks across renders.
-     *
-     * Many legacy admin tab blocks (Cart / Orders / Newsletter\Grid …)
-     * read this registry key in `_prepareCollection()` rather than from
-     * request params or block data; without it inline-rendered tabs see
-     * a null customer scope and produce empty grids.
-     *
-     * @return callable(): void
-     */
-    private function seedCurrentCustomerRegistry(): callable
-    {
-        $customerIdParam = $this->getRequest()->getParam('id');
-        if ($customerIdParam === null || $customerIdParam === '') {
-            return static function (): void {};
-        }
-        // Only seed on customer-edit-style routes (request path resolves the
-        // `id` param to a customer). Keep this conservative — register only
-        // when the registry key is currently empty so we never clobber a
-        // controller-set value.
-        if (!class_exists(RegistryConstants::class)) {
-            return static function (): void {};
-        }
-        $key = RegistryConstants::CURRENT_CUSTOMER_ID;
-        if ($this->coreRegistry->registry($key) !== null) {
-            return static function (): void {};
-        }
-        $this->coreRegistry->register($key, (int) $customerIdParam);
-        $registry = $this->coreRegistry;
-        return static function () use ($registry, $key): void {
-            $registry->unregister($key);
-        };
-    }
-
-    /**
-     * Apply a `tab_overrides` entry's `data` / `arguments` config to a
-     * block via `setData()`, resolving `{paramName}` placeholders against
-     * the current request first so config can carry shapes like
-     * `customer_id={id}`. Used at both the top level and for `children`
-     * entries.
-     *
-     * @param array<string, mixed> $config
-     */
-    private function applyHandlerData(BlockInterface $block, array $config): void
-    {
-        $merged = [];
-        if (is_array($config['data'] ?? null)) {
-            $merged = array_replace($merged, $config['data']);
-        }
-        if (is_array($config['arguments'] ?? null)) {
-            $merged = array_replace($merged, $config['arguments']);
-        }
-        if ($merged === []) {
-            return;
-        }
-        foreach ($merged as $argKey => $argValue) {
-            if (!is_string($argKey) || $argKey === '') {
-                continue;
-            }
-            if (is_string($argValue) && strpos($argValue, '{') !== false) {
-                $argValue = $this->substituteHandlerPlaceholders($argValue);
-            }
-            if (is_callable([$block, 'setData'])) {
-                $block->setData($argKey, $argValue);
-            }
-        }
-    }
-
-    /**
-     * Resolve `{paramName}` placeholders in handler-config values against the
-     * current HTTP request — mirrors `ListGrid::substituteRequestPlaceholders()`
-     * so block-handler `data` entries can carry the same `{id}` shape that
-     * listing-handler `request_params` uses.
-     */
-    private function substituteHandlerPlaceholders(string $template): string
-    {
-        if ($template === '' || strpos($template, '{') === false) {
-            return $template;
-        }
-        $request = $this->getRequest();
-        $result = preg_replace_callback(
-            '/\{([A-Za-z0-9_]+)\}/',
-            static function (array $m) use ($request): string {
-                $value = $request->getParam($m[1]);
-                return $value === null ? '' : (string) $value;
-            },
-            $template
+        $resolved = $this->componentResolver->resolveForm(
+            (string) ($this->getData('namespace') ?? '')
         );
-        return is_string($result) ? $result : $template;
-    }
-
-    /**
-     * Render a configured `tab_overrides` entry. Dispatches on `type`:
-     *
-     *   - `type: "listing"` → `renderTabOverrideListing()` (UI-component
-     *     listing rendered via Hyvä `ListGrid`).
-     *   - `type: "block"` (default) → instantiate the configured legacy
-     *     block, apply optional template / data / children, render `toHtml()`.
-     *
-     * Block-shape entries support `{paramName}` placeholders inside `data`
-     * and `arguments` values (e.g. `customer_id={id}`); the registry is
-     * seeded with `current_customer_id` from the request so legacy tab
-     * blocks that read it in `_prepareCollection()` see the right scope.
-     *
-     * @return array{visible: bool, html: string}
-     */
-    private function renderTabOverride(string $tabName, array $config): array
-    {
-        $type = (string) ($config['type'] ?? 'block');
-        if ($type === 'listing') {
-            return $this->renderTabOverrideListing($config);
-        }
-
-        $blockClass = (string) ($config['block_class'] ?? '');
-        if ($blockClass === '') {
-            return ['visible' => false, 'html' => ''];
-        }
-
-        // Several legacy admin tab blocks (Customer\Edit\Tab\Cart,
-        // Customer\Edit\Tab\Orders, Customer\Edit\Tab\Newsletter\Grid, …)
-        // pull the current customer id from the core registry rather than
-        // from request params or block data. The legacy AJAX entry-points
-        // set this in their controllers (`initCurrentCustomer()`); inline
-        // rendering bypasses the controller, so we seed the registry from
-        // the current request's `id` param and unwind on completion.
-        $registryRestorer = $this->seedCurrentCustomerRegistry();
-
-        try {
-            $block = $this->getLayout()->createBlock($blockClass);
-            if ($block === false || $block === null) {
-                return ['visible' => false, 'html' => ''];
-            }
-
-            if ($block instanceof UiTabInterface && !$block->canShowTab()) {
-                return ['visible' => false, 'html' => ''];
-            }
-            $isHiddenMethod = 'isHidden';
-            $isHidden = method_exists($block, $isHiddenMethod) ? (bool) $block->{$isHiddenMethod}() : false;
-            if ($isHidden) {
-                return ['visible' => false, 'html' => ''];
-            }
-
-            $template = (string) ($config['template'] ?? '');
-            $setTemplateMethod = 'setTemplate';
-            if ($template !== '' && is_callable([$block, $setTemplateMethod])) {
-                $block->{$setTemplateMethod}($template);
-            }
-            $this->applyHandlerData($block, $config);
-
-            $children = (array) ($config['children'] ?? []);
-            foreach ($children as $alias => $childConfig) {
-                if (!is_array($childConfig)) {
-                    continue;
-                }
-                $childClass = (string) ($childConfig['block_class'] ?? '');
-                if ($childClass === '') {
-                    continue;
-                }
-                $childBlockInstance = $this->getLayout()->createBlock($childClass);
-                if ($childBlockInstance === false || $childBlockInstance === null) {
-                    continue;
-                }
-                if (!empty($childConfig['template']) && is_callable([$childBlockInstance, $setTemplateMethod])) {
-                    $childBlockInstance->{$setTemplateMethod}((string) $childConfig['template']);
-                }
-                $this->applyHandlerData($childBlockInstance, $childConfig);
-                $setChildMethod = 'setChild';
-                if (is_callable([$block, $setChildMethod])) {
-                    $block->{$setChildMethod}((string) $alias, $childBlockInstance);
-                }
-            }
-
-            $html = (string) $block->toHtml();
-            return ['visible' => $html !== '', 'html' => $html];
-        } catch (\Throwable $e) {
-            $this->logger->debug(
-                'Hyva form tab override render failed: ' . $e->getMessage(),
-                ['tab' => $tabName, 'class' => $blockClass, 'exception' => $e]
-            );
-        } finally {
-            $registryRestorer();
-        }
-
-        return ['visible' => false, 'html' => ''];
+        return $resolved?->htmlContentStubs ?? [];
     }
 
     /**
@@ -1596,138 +867,6 @@ class FormRenderer extends Template
             );
         }
         return [];
-    }
-
-    /**
-     * Resolve a human-readable tab label for an htmlContent child.
-     *
-     * The merged UI config rarely carries the label directly for htmlContent
-     * wrappers (customer_form's `orders_content`, `newsletter_content`, etc.
-     * all omit it), so we derive a label from the wrapped block name after
-     * stripping the `customer_edit_tab_` prefix and `_content` suffix, with
-     * a small map for names whose humanized form would be misleading
-     * (e.g. `cart` → "Shopping cart", `wishlist` → "Wish List").
-     */
-    private function extractHtmlContentLabel(string $name, array $childData): string
-    {
-        $candidates = [
-            $childData['arguments']['data']['config']['label'] ?? null,
-            $childData['arguments']['data']['config']['tab_label'] ?? null,
-            $this->findFirstBlockArg($childData, 'tab_label'),
-            $this->findFirstBlockArg($childData, 'label'),
-        ];
-
-        foreach ($candidates as $candidate) {
-            if (is_string($candidate) && trim($candidate) !== '') {
-                return $this->escapeHtml((string) __($candidate));
-            }
-        }
-
-        $blockName = (string) ($childData['arguments']['block']['name'] ?? $name);
-        $base = (string) preg_replace('/^customer_edit_tab_/', '', $blockName);
-        $base = (string) preg_replace('/_content$/', '', $base);
-
-        $overrides = [
-            'view'        => (string) __('Customer View'),
-            'agreements'  => (string) __('Billing Agreements'),
-            'cart'        => (string) __('Shopping cart'),
-            'carts'       => (string) __('Shopping carts'),
-            'reviews'     => (string) __('Product Reviews'),
-            'wishlist'    => (string) __('Wish List'),
-        ];
-        if (isset($overrides[$base])) {
-            return $this->escapeHtml($overrides[$base]);
-        }
-
-        return $this->escapeHtml((string) __(ucwords(str_replace('_', ' ', $base))));
-    }
-
-    /**
-     * Walk a child component's `block`/`children` tree looking for an
-     * argument with the given name (e.g. `tab_label`, `sort_order`).
-     */
-    private function findFirstBlockArg(array $childData, string $argName): mixed
-    {
-        $stack = [$childData];
-        while ($stack !== []) {
-            $node = array_pop($stack);
-            if (!is_array($node)) {
-                continue;
-            }
-
-            if (isset($node['arguments'][$argName])) {
-                return $node['arguments'][$argName];
-            }
-
-            foreach (($node['children'] ?? []) as $nested) {
-                if (is_array($nested)) {
-                    $stack[] = $nested;
-                }
-            }
-        }
-        return null;
-    }
-
-    /**
-     * Extract the wrapped block FQCN from an `<htmlContent>` child of the
-     * merged UI config.
-     *
-     * The merged UI config stores the htmlContent's nested `<block>` as a
-     * raw layout-XML string under `arguments.block.layout` (verified via
-     * runtime probe), e.g.
-     *
-     *     <layout>
-     *       <block class="Magento\Sales\Block\Adminhtml\CustomerOrdersTab"
-     *              name="orders"/>
-     *     </layout>
-     *
-     * The previous direct-array-access path
-     * (`$childData['arguments']['block']['class']`) returns empty for that
-     * shape, so we fall back to parsing the layout XML for the first
-     * `<block>` element's `class` attribute. Recursive `findFirstBlockArg`
-     * lookup is also attempted (covers the rare case where the merged
-     * config exposes the class as a regular argument named `__class__`).
-     */
-    private function extractHtmlContentBlockClass(array $childData): string
-    {
-        $direct = $childData['arguments']['block']['class'] ?? null;
-        if (is_string($direct) && $direct !== '') {
-            return $direct;
-        }
-
-        $argLookup = $this->findFirstBlockArg($childData, '__class__');
-        if (is_string($argLookup) && $argLookup !== '') {
-            return $argLookup;
-        }
-
-        $layoutXml = $childData['arguments']['block']['layout'] ?? null;
-        if (is_string($layoutXml) && $layoutXml !== '') {
-            $previous = libxml_use_internal_errors(true);
-            try {
-                $sxe = simplexml_load_string($layoutXml);
-                if ($sxe !== false) {
-                    foreach ($sxe->xpath('//block[@class]') ?: [] as $blockNode) {
-                        $attrs = $blockNode->attributes();
-                        if ($attrs !== null && isset($attrs['class'])) {
-                            $class = trim((string) $attrs['class']);
-                            if ($class !== '') {
-                                return $class;
-                            }
-                        }
-                    }
-                }
-            } catch (\Throwable $e) {
-                $this->logger->debug(
-                    'Hyva htmlContent block class XML parse failed: ' . $e->getMessage(),
-                    ['exception' => $e]
-                );
-            } finally {
-                libxml_clear_errors();
-                libxml_use_internal_errors($previous);
-            }
-        }
-
-        return '';
     }
 
     /**
@@ -1901,7 +1040,7 @@ class FormRenderer extends Template
      */
     public function getEditorUrl(string $fieldCode): string
     {
-        return $this->getUrl('hyva_admin/editor/index', ['field' => $fieldCode]);
+        return $this->getUrl('hyva_admin_next/editor/index', ['field' => $fieldCode]);
     }
 
     /**
@@ -2004,316 +1143,6 @@ class FormRenderer extends Template
     {
         $template = $this->fieldTemplateMap[$formElement] ?? '';
         return is_string($template) ? $template : '';
-    }
-
-    /**
-     * Recursively prepare the UI component.
-     */
-    private function prepareComponent(UiComponentInterface $component): void
-    {
-        foreach ($component->getChildComponents() as $child) {
-            $this->prepareComponent($child);
-        }
-        $component->prepare();
-    }
-
-    /**
-     * Extract a tagged primitive entry for a fieldset child that is not a
-     * `<field>` or `<fieldset>` (e.g. `<container>`, `<component>`,
-     * `<button>`, `<insertListing>`). Unsupported types return null and the
-     * caller skips them silently — `<modal>` / `<insertForm>` are handled in
-     * Phase 2 and intentionally produce no output here.
-     *
-     * @param array<string, mixed> $rawChildData merged raw config for the
-     *        child component (its `arguments.data.config.componentType` is
-     *        the source of truth for type discrimination).
-     * @return array|null
-     */
-    private function extractPrimitiveEntry(UiComponentInterface $child, array $rawChildData = []): ?array
-    {
-        $componentType = $this->resolvePrimitiveComponentType($child, $rawChildData);
-        $rawGrandChildren = is_array($rawChildData['children'] ?? null) ? $rawChildData['children'] : [];
-        return match ($componentType) {
-            'container'     => $this->extractContainerEntry($child, $rawGrandChildren),
-            'component'     => $this->extractComponentEntry($child),
-            'button'        => $this->extractButtonEntry($child),
-            'insertListing' => $this->extractInsertListingEntry($child),
-            'modal'         => $this->extractModalEntry($child, $rawGrandChildren),
-            'insertForm'    => $this->extractInsertFormEntry($child),
-            default         => null,
-        };
-    }
-
-    /**
-     * Discriminate the XML primitive type for a child component.
-     *
-     * `<container>`, `<component>`, `<button>`, `<insertListing>`, and
-     * `<modal>` all instantiate as `Magento\Ui\Component\Container` at
-     * runtime — `instanceof` can't tell them apart. The framework only
-     * populates `componentType` in the merged config when the source XML
-     * explicitly set `<settings><componentType>X</componentType></settings>`,
-     * which most address-fieldset children do not. Discrimination therefore
-     * combines:
-     *   1. explicit `componentType` (raw config + live data)
-     *   2. JS component attribute (the default class default has a
-     *      distinctive path — e.g. `Magento_Ui/js/form/components/insert-listing`)
-     *   3. structural cues (presence of `template`, child count, config shape)
-     *
-     * @param array<string, mixed> $rawChildData
-     */
-    private function resolvePrimitiveComponentType(UiComponentInterface $child, array $rawChildData = []): string
-    {
-        $explicit = (string) ($rawChildData['arguments']['data']['config']['componentType']
-            ?? $rawChildData['componentType']
-            ?? '');
-        if ($explicit !== '') {
-            return $explicit;
-        }
-        $config = $child->getData('config') ?? [];
-        $explicit = (string) ($child->getData('componentType') ?? ($config['componentType'] ?? ''));
-        if ($explicit !== '') {
-            return $explicit;
-        }
-
-        $rawAttributes = (array) ($rawChildData['attributes'] ?? []);
-        $jsComponent = (string) ($rawAttributes['component'] ?? ($config['component'] ?? ''));
-        if ($jsComponent !== '') {
-            // Default JS-component paths from `definition.xml` are the most
-            // reliable element-name hint. Element-overridden custom paths
-            // (e.g. `Magento_Customer/js/address/default-address` on
-            // edit_billing_address) fall through to structural cues below.
-            if (str_contains($jsComponent, 'insert-listing')) {
-                return 'insertListing';
-            }
-            if (str_contains($jsComponent, 'insert-form')) {
-                return 'insertForm';
-            }
-            if (str_contains($jsComponent, 'modal/modal')) {
-                return 'modal';
-            }
-            if (str_ends_with($jsComponent, '/button')
-                || str_contains($jsComponent, '/components/button')) {
-                return 'button';
-            }
-        }
-
-        $rawArgsConfig = (array) ($rawChildData['arguments']['data']['config'] ?? []);
-        $hasTemplate = !empty($rawAttributes['template']) || !empty($config['template']) || !empty($rawArgsConfig['template']);
-        $hasChildren = !empty($rawChildData['children']) || $child->getChildComponents() !== [];
-        $hasActions = !empty($config['actions']) || !empty($rawArgsConfig['actions']);
-        $hasNs = !empty($config['ns']) || !empty($rawArgsConfig['ns']);
-
-        // `<button>`s often carry an `actions` array (declared via the
-        // `<argument name="data">...<item name="actions">` shape) and never
-        // have child components.
-        if ($hasActions && !$hasChildren) {
-            return 'button';
-        }
-        // `<insertListing>` always declares an `ns`. (`<insertForm>` does too,
-        // but the JS-component check above already caught it.)
-        if ($hasNs && !$hasChildren) {
-            return 'insertListing';
-        }
-        // `<component template="...">` is a leaf with a KO template path.
-        if ($hasTemplate && !$hasChildren) {
-            return 'component';
-        }
-        // `<container>` wraps children; or a templated container that has
-        // children (rare but possible).
-        if ($hasChildren) {
-            return 'container';
-        }
-
-        // Final fallback: `Container::getComponentName()` returns
-        // "container.<type>" if a `type` data attribute is set.
-        $name = (string) $child->getComponentName();
-        if (str_contains($name, '.')) {
-            $parts = explode('.', $name);
-            return (string) end($parts);
-        }
-        return $name;
-    }
-
-    /**
-     * @param array<string, array> $rawGrandChildren merged raw config keyed
-     *        by child name; used to discriminate grand-children types.
-     */
-    private function extractContainerEntry(UiComponentInterface $child, array $rawGrandChildren = []): array
-    {
-        $config = $child->getData('config') ?? [];
-        $children = [];
-        foreach ($child->getChildComponents() as $grandChild) {
-            if ($grandChild instanceof Field) {
-                $fieldConfig = $this->extractFieldConfig($grandChild);
-                if ($fieldConfig !== null) {
-                    $children[] = ['type' => 'field', 'config' => $fieldConfig];
-                }
-                continue;
-            }
-            $rawForGrandChild = $rawGrandChildren[$grandChild->getName()] ?? [];
-            $primitive = $this->extractPrimitiveEntry($grandChild, $rawForGrandChild);
-            if ($primitive !== null) {
-                $children[] = $primitive;
-            }
-        }
-        return [
-            'type'     => 'container',
-            'name'     => (string) $child->getName(),
-            'template' => (string) ($config['template'] ?? ''),
-            'config'   => $config,
-            'children' => $children,
-        ];
-    }
-
-    private function extractComponentEntry(UiComponentInterface $child): array
-    {
-        $config = $child->getData('config') ?? [];
-        $imports = (array) ($config['imports'] ?? []);
-        $resolvedImports = $this->resolveImports($imports);
-        return [
-            'type'     => 'component',
-            'name'     => (string) $child->getName(),
-            'template' => (string) ($config['template'] ?? ''),
-            'config'   => $config,
-            'data'     => $resolvedImports,
-        ];
-    }
-
-    private function extractButtonEntry(UiComponentInterface $child): array
-    {
-        $config = $child->getData('config') ?? [];
-        $imports = (array) ($config['imports'] ?? []);
-        $resolvedImports = $this->resolveImports($imports);
-        $rawActions = (array) ($config['actions'] ?? []);
-        $actions = [];
-        foreach ($rawActions as $action) {
-            if (!is_array($action)) {
-                continue;
-            }
-            $actions[] = [
-                'targetName' => (string) ($action['targetName'] ?? ''),
-                'actionName' => (string) ($action['actionName'] ?? ''),
-                'params'     => (array) ($action['params'] ?? []),
-            ];
-        }
-        return [
-            'type'    => 'button',
-            'name'    => (string) $child->getName(),
-            'label'   => (string) ($config['title'] ?? $config['label'] ?? ''),
-            'class'   => (string) ($config['buttonClasses'] ?? ''),
-            'displayAsLink' => (bool) ($config['displayAsLink'] ?? false),
-            'actions' => $actions,
-            'imports' => $resolvedImports,
-            'config'  => $config,
-        ];
-    }
-
-    /**
-     * Extract a `<modal>` entry. Children (typically a single `<insertForm>`)
-     * are recursed through {@see extractPrimitiveEntry()} so the modal body
-     * renders inline inside the dialog.
-     *
-     * @param array<string, array> $rawGrandChildren
-     */
-    private function extractModalEntry(UiComponentInterface $child, array $rawGrandChildren = []): array
-    {
-        $config = $child->getData('config') ?? [];
-        $title = (string) ($config['options']['title']
-            ?? $config['title']
-            ?? '');
-
-        $children = [];
-        foreach ($child->getChildComponents() as $grandChild) {
-            $rawForGrandChild = $rawGrandChildren[$grandChild->getName()] ?? [];
-            $primitive = $this->extractPrimitiveEntry($grandChild, $rawForGrandChild);
-            if ($primitive !== null) {
-                $children[] = $primitive;
-            }
-        }
-
-        return [
-            'type'     => 'modal',
-            'name'     => (string) $child->getName(),
-            'title'    => $title,
-            'config'   => $config,
-            'children' => $children,
-        ];
-    }
-
-    /**
-     * Extract an `<insertForm>` entry. Phase 2 renders the nested UI component
-     * (e.g. `customer_address_form`) recursively through a fresh `FormRenderer`
-     * block at template time — see `Magento_Ui::form/component/insert-form.phtml`.
-     */
-    private function extractInsertFormEntry(UiComponentInterface $child): array
-    {
-        $config = $child->getData('config') ?? [];
-        $imports = (array) ($config['imports'] ?? []);
-        $resolvedImports = $this->resolveImports($imports);
-
-        return [
-            'type'    => 'insert_form',
-            'name'    => (string) $child->getName(),
-            'ns'      => (string) ($config['ns'] ?? $child->getName()),
-            'imports' => $resolvedImports,
-            'config'  => $config,
-        ];
-    }
-
-    private function extractInsertListingEntry(UiComponentInterface $child): array
-    {
-        $config = $child->getData('config') ?? [];
-        $imports = (array) ($config['imports'] ?? []);
-
-        // Only forward `<link>` bindings that successfully resolved against
-        // the form's DataProvider — client-side hooks like `onAction` /
-        // `onMassAction` use a different token shape (`ns = …`) and must not
-        // become HTTP request parameters.
-        $requestParams = [];
-        foreach ($imports as $linkName => $sourceToken) {
-            if (!is_string($linkName) || $linkName === '' || !is_string($sourceToken)) {
-                continue;
-            }
-            $value = $this->resolveProviderToken($sourceToken);
-            if ($value !== null && is_scalar($value)) {
-                $requestParams[$linkName] = (string) $value;
-            }
-        }
-
-        return [
-            'type'           => 'insert_listing',
-            'name'           => (string) $child->getName(),
-            'ns'             => (string) ($config['ns'] ?? $config['dataScope'] ?? $child->getName()),
-            'request_params' => $requestParams,
-            'config'         => $config,
-        ];
-    }
-
-    /**
-     * Resolve a Magento UI `<imports>` block by walking each `<link>` value
-     * through {@see resolveProviderToken()} when it references the form's
-     * data provider. Tokens that point at sibling components (`${ $.ns }`,
-     * `${ $.parentName }`) are stored verbatim — they're client-side concerns
-     * consumed in Phase 2.
-     *
-     * @param array<string, mixed> $imports
-     * @return array<string, mixed>
-     */
-    private function resolveImports(array $imports): array
-    {
-        $resolved = [];
-        foreach ($imports as $linkName => $sourceToken) {
-            if (!is_string($linkName) || $linkName === '') {
-                continue;
-            }
-            if (!is_string($sourceToken)) {
-                $resolved[$linkName] = $sourceToken;
-                continue;
-            }
-            $value = $this->resolveProviderToken($sourceToken);
-            $resolved[$linkName] = $value !== null ? $value : $sourceToken;
-        }
-        return $resolved;
     }
 
     /**

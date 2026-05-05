@@ -10,10 +10,23 @@
         xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
     <preference for="Magento\Framework\View\Model\Layout\Merge"
                 type="Hyva\AdminThemeNext\Framework\View\Model\Layout\Merge"/>
-    <preference for="Magento\Framework\View\Element\UiComponentFactory"
-                type="Hyva\AdminThemeNext\Framework\View\Element\TolerantUiComponentFactory"/>
     <preference for="MageOS\ThemeAdminhtmlSwitcher\Plugin\ThemeAdminhtmlSwitcherPlugin"
                 type="Hyva\AdminThemeNext\Plugin\ThemeAdminhtmlSwitcherPlugin"/>
+    <type name="Hyva\AdminThemeNext\Component\ComponentResolver">
+        <arguments>
+            <!--
+                uiConfigFactory must be the framework virtualType
+                `uiComponentConfigFactory` — `DataInterfaceFactory` configured
+                with the UI-component XML schema (see `Magento_Ui::etc/di.xml`).
+                Without this binding, `loadRawComponentData()` returns an empty
+                array, htmlContent stub discovery breaks, and forms with
+                `tab_overrides` (e.g. customer_index_edit's Customer View /
+                Orders / Newsletter / Reviews tabs) collapse to just their
+                top-level fieldsets.
+            -->
+            <argument name="uiConfigFactory" xsi:type="object">uiComponentConfigFactory</argument>
+        </arguments>
+    </type>
     <type name="Hyva\AdminThemeNext\Plugin\ThemeAdminhtmlSwitcherPlugin">
         <arguments>
             <argument name="fallbackRoutes" xsi:type="array">
