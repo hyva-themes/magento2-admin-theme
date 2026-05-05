@@ -11,9 +11,12 @@ namespace Hyva\AdminThemeNext\Block\Adminhtml\Form;
 
 use Magento\Backend\Block\Template;
 use Magento\Backend\Block\Template\Context;
+use Magento\Customer\Controller\RegistryConstants;
 use Magento\Framework\Config\DataInterfaceFactory;
 use Magento\Framework\Data\OptionSourceInterface;
 use Magento\Framework\ObjectManagerInterface;
+use Magento\Framework\Registry;
+use Magento\Framework\View\Element\BlockInterface;
 use Magento\Framework\View\Element\ComponentVisibilityInterface;
 use Magento\Framework\View\Element\UiComponent\Control\ButtonProviderFactory;
 use Magento\Framework\View\Element\UiComponentFactory;
@@ -46,6 +49,7 @@ class FormRenderer extends Template
         private readonly LoggerInterface $logger,
         private readonly ObjectManagerInterface $objectManager,
         private readonly DataInterfaceFactory $uiConfigFactory,
+        private readonly Registry $coreRegistry,
         private readonly array $fieldTemplateMap = [],
         private readonly array $componentTemplateMap = [],
         private readonly array $primitiveTemplateMap = [],
@@ -1226,9 +1230,10 @@ class FormRenderer extends Template
                 continue;
             }
 
-            // htmlContent stubs may already be rendered as tab_override in
-            // getHtmlContentStubs(); avoid duplicate block creation here.
-            if ((string) ($section['type'] ?? '') === 'tab_override') {
+            // Don't double-render a section that another pass has already
+            // rendered as a tab_override.
+            $sectionType = (string) ($section['type'] ?? '');
+            if ($sectionType === 'tab_override') {
                 continue;
             }
 
@@ -1306,7 +1311,7 @@ class FormRenderer extends Template
                 ?? $this->findFirstBlockArg($childData, 'sort_order')
                 ?? 1000);
 
-            $stub = [
+            $stubs[] = [
                 'type'        => 'listing_stub',
                 'name'        => (string) $name,
                 'label'       => $label,
@@ -1314,28 +1319,199 @@ class FormRenderer extends Template
                 'visible'     => true,
                 'has_fields'  => false,
                 'listings'    => [],
-                'block_class' => (string) ($childData['arguments']['block']['class']
-                    ?? $this->findFirstBlockArg($childData, '__class__')
-                    ?? ''),
+                'block_class' => $this->extractHtmlContentBlockClass($childData),
             ];
-
-            $stubs[] = $stub;
         }
 
         return $stubs;
     }
 
     /**
-     * Render a configured htmlContent tab override.
+     * Render a `tab_overrides` entry of `type: "listing"` — surface the
+     * tab as a `ListGrid` rendering of an existing `*_grid` / `*_listing`
+     * UI component, scoped to the current entity via `request_params`.
+     *
+     * Mirrors the `<insertListing>` primitive's render path: instantiate
+     * `ListGrid`, set namespace + request_params, and render `toHtml()`.
+     *
+     * Returns ['visible' => false, 'html' => ''] on any failure so the
+     * caller falls through to the safety-net "Unsupported" stub.
+     *
+     * @param array<string, mixed> $config
+     * @return array{visible: bool, html: string}
+     */
+    private function renderTabOverrideListing(array $config): array
+    {
+        $namespace = (string) ($config['namespace'] ?? '');
+        if ($namespace === '') {
+            return ['visible' => false, 'html' => ''];
+        }
+
+        $registryRestorer = $this->seedCurrentCustomerRegistry();
+        try {
+            $block = $this->getLayout()->createBlock(
+                \Hyva\AdminThemeNext\Block\Adminhtml\Grid\ListGrid::class
+            );
+            if ($block === false || $block === null) {
+                return ['visible' => false, 'html' => ''];
+            }
+
+            $setDataMethod = 'setData';
+            if (is_callable([$block, $setDataMethod])) {
+                $block->{$setDataMethod}('namespace', $namespace);
+                if (isset($config['request_params']) && is_array($config['request_params'])) {
+                    $block->{$setDataMethod}('request_params', $config['request_params']);
+                }
+            }
+
+            $setTemplateMethod = 'setTemplate';
+            if (is_callable([$block, $setTemplateMethod])) {
+                $block->{$setTemplateMethod}('Magento_Ui::listing/grid.phtml');
+            }
+
+            $html = (string) $block->toHtml();
+            return ['visible' => trim($html) !== '', 'html' => $html];
+        } catch (\Throwable $e) {
+            $this->logger->debug(
+                'Hyva tab_override listing render failed: ' . $e->getMessage(),
+                ['namespace' => $namespace, 'exception' => $e]
+            );
+        } finally {
+            $registryRestorer();
+        }
+
+        return ['visible' => false, 'html' => ''];
+    }
+
+    /**
+     * Seed `current_customer_id` in the core registry from the current
+     * request's `id` param when not already registered. Returns a closure
+     * that restores the prior registry state — call it on completion via
+     * a `finally` block so the value never leaks across renders.
+     *
+     * Many legacy admin tab blocks (Cart / Orders / Newsletter\Grid …)
+     * read this registry key in `_prepareCollection()` rather than from
+     * request params or block data; without it inline-rendered tabs see
+     * a null customer scope and produce empty grids.
+     *
+     * @return callable(): void
+     */
+    private function seedCurrentCustomerRegistry(): callable
+    {
+        $customerIdParam = $this->getRequest()->getParam('id');
+        if ($customerIdParam === null || $customerIdParam === '') {
+            return static function (): void {};
+        }
+        // Only seed on customer-edit-style routes (request path resolves the
+        // `id` param to a customer). Keep this conservative — register only
+        // when the registry key is currently empty so we never clobber a
+        // controller-set value.
+        if (!class_exists(RegistryConstants::class)) {
+            return static function (): void {};
+        }
+        $key = RegistryConstants::CURRENT_CUSTOMER_ID;
+        if ($this->coreRegistry->registry($key) !== null) {
+            return static function (): void {};
+        }
+        $this->coreRegistry->register($key, (int) $customerIdParam);
+        $registry = $this->coreRegistry;
+        return static function () use ($registry, $key): void {
+            $registry->unregister($key);
+        };
+    }
+
+    /**
+     * Apply a `tab_overrides` entry's `data` / `arguments` config to a
+     * block via `setData()`, resolving `{paramName}` placeholders against
+     * the current request first so config can carry shapes like
+     * `customer_id={id}`. Used at both the top level and for `children`
+     * entries.
+     *
+     * @param array<string, mixed> $config
+     */
+    private function applyHandlerData(BlockInterface $block, array $config): void
+    {
+        $merged = [];
+        if (is_array($config['data'] ?? null)) {
+            $merged = array_replace($merged, $config['data']);
+        }
+        if (is_array($config['arguments'] ?? null)) {
+            $merged = array_replace($merged, $config['arguments']);
+        }
+        if ($merged === []) {
+            return;
+        }
+        foreach ($merged as $argKey => $argValue) {
+            if (!is_string($argKey) || $argKey === '') {
+                continue;
+            }
+            if (is_string($argValue) && strpos($argValue, '{') !== false) {
+                $argValue = $this->substituteHandlerPlaceholders($argValue);
+            }
+            if (is_callable([$block, 'setData'])) {
+                $block->setData($argKey, $argValue);
+            }
+        }
+    }
+
+    /**
+     * Resolve `{paramName}` placeholders in handler-config values against the
+     * current HTTP request — mirrors `ListGrid::substituteRequestPlaceholders()`
+     * so block-handler `data` entries can carry the same `{id}` shape that
+     * listing-handler `request_params` uses.
+     */
+    private function substituteHandlerPlaceholders(string $template): string
+    {
+        if ($template === '' || strpos($template, '{') === false) {
+            return $template;
+        }
+        $request = $this->getRequest();
+        $result = preg_replace_callback(
+            '/\{([A-Za-z0-9_]+)\}/',
+            static function (array $m) use ($request): string {
+                $value = $request->getParam($m[1]);
+                return $value === null ? '' : (string) $value;
+            },
+            $template
+        );
+        return is_string($result) ? $result : $template;
+    }
+
+    /**
+     * Render a configured `tab_overrides` entry. Dispatches on `type`:
+     *
+     *   - `type: "listing"` → `renderTabOverrideListing()` (UI-component
+     *     listing rendered via Hyvä `ListGrid`).
+     *   - `type: "block"` (default) → instantiate the configured legacy
+     *     block, apply optional template / data / children, render `toHtml()`.
+     *
+     * Block-shape entries support `{paramName}` placeholders inside `data`
+     * and `arguments` values (e.g. `customer_id={id}`); the registry is
+     * seeded with `current_customer_id` from the request so legacy tab
+     * blocks that read it in `_prepareCollection()` see the right scope.
      *
      * @return array{visible: bool, html: string}
      */
     private function renderTabOverride(string $tabName, array $config): array
     {
+        $type = (string) ($config['type'] ?? 'block');
+        if ($type === 'listing') {
+            return $this->renderTabOverrideListing($config);
+        }
+
         $blockClass = (string) ($config['block_class'] ?? '');
         if ($blockClass === '') {
             return ['visible' => false, 'html' => ''];
         }
+
+        // Several legacy admin tab blocks (Customer\Edit\Tab\Cart,
+        // Customer\Edit\Tab\Orders, Customer\Edit\Tab\Newsletter\Grid, …)
+        // pull the current customer id from the core registry rather than
+        // from request params or block data. The legacy AJAX entry-points
+        // set this in their controllers (`initCurrentCustomer()`); inline
+        // rendering bypasses the controller, so we seed the registry from
+        // the current request's `id` param and unwind on completion.
+        $registryRestorer = $this->seedCurrentCustomerRegistry();
 
         try {
             $block = $this->getLayout()->createBlock($blockClass);
@@ -1357,24 +1533,7 @@ class FormRenderer extends Template
             if ($template !== '' && is_callable([$block, $setTemplateMethod])) {
                 $block->{$setTemplateMethod}($template);
             }
-            $blockArgs = [];
-            if (is_array($config['data'] ?? null)) {
-                $blockArgs = array_replace($blockArgs, $config['data']);
-            }
-            if (is_array($config['arguments'] ?? null)) {
-                $blockArgs = array_replace($blockArgs, $config['arguments']);
-            }
-            if (is_array($blockArgs)) {
-                $setDataMethod = 'setData';
-                foreach ($blockArgs as $argKey => $argValue) {
-                    if (!is_string($argKey) || $argKey === '') {
-                        continue;
-                    }
-                    if (is_callable([$block, $setDataMethod])) {
-                        $block->{$setDataMethod}($argKey, $argValue);
-                    }
-                }
-            }
+            $this->applyHandlerData($block, $config);
 
             $children = (array) ($config['children'] ?? []);
             foreach ($children as $alias => $childConfig) {
@@ -1392,24 +1551,7 @@ class FormRenderer extends Template
                 if (!empty($childConfig['template']) && is_callable([$childBlockInstance, $setTemplateMethod])) {
                     $childBlockInstance->{$setTemplateMethod}((string) $childConfig['template']);
                 }
-                $childArgs = [];
-                if (is_array($childConfig['data'] ?? null)) {
-                    $childArgs = array_replace($childArgs, $childConfig['data']);
-                }
-                if (is_array($childConfig['arguments'] ?? null)) {
-                    $childArgs = array_replace($childArgs, $childConfig['arguments']);
-                }
-                if (is_array($childArgs)) {
-                    $setDataMethod = 'setData';
-                    foreach ($childArgs as $argKey => $argValue) {
-                        if (!is_string($argKey) || $argKey === '') {
-                            continue;
-                        }
-                        if (is_callable([$childBlockInstance, $setDataMethod])) {
-                            $childBlockInstance->{$setDataMethod}($argKey, $argValue);
-                        }
-                    }
-                }
+                $this->applyHandlerData($childBlockInstance, $childConfig);
                 $setChildMethod = 'setChild';
                 if (is_callable([$block, $setChildMethod])) {
                     $block->{$setChildMethod}((string) $alias, $childBlockInstance);
@@ -1423,6 +1565,8 @@ class FormRenderer extends Template
                 'Hyva form tab override render failed: ' . $e->getMessage(),
                 ['tab' => $tabName, 'class' => $blockClass, 'exception' => $e]
             );
+        } finally {
+            $registryRestorer();
         }
 
         return ['visible' => false, 'html' => ''];
@@ -1522,6 +1666,68 @@ class FormRenderer extends Template
             }
         }
         return null;
+    }
+
+    /**
+     * Extract the wrapped block FQCN from an `<htmlContent>` child of the
+     * merged UI config.
+     *
+     * The merged UI config stores the htmlContent's nested `<block>` as a
+     * raw layout-XML string under `arguments.block.layout` (verified via
+     * runtime probe), e.g.
+     *
+     *     <layout>
+     *       <block class="Magento\Sales\Block\Adminhtml\CustomerOrdersTab"
+     *              name="orders"/>
+     *     </layout>
+     *
+     * The previous direct-array-access path
+     * (`$childData['arguments']['block']['class']`) returns empty for that
+     * shape, so we fall back to parsing the layout XML for the first
+     * `<block>` element's `class` attribute. Recursive `findFirstBlockArg`
+     * lookup is also attempted (covers the rare case where the merged
+     * config exposes the class as a regular argument named `__class__`).
+     */
+    private function extractHtmlContentBlockClass(array $childData): string
+    {
+        $direct = $childData['arguments']['block']['class'] ?? null;
+        if (is_string($direct) && $direct !== '') {
+            return $direct;
+        }
+
+        $argLookup = $this->findFirstBlockArg($childData, '__class__');
+        if (is_string($argLookup) && $argLookup !== '') {
+            return $argLookup;
+        }
+
+        $layoutXml = $childData['arguments']['block']['layout'] ?? null;
+        if (is_string($layoutXml) && $layoutXml !== '') {
+            $previous = libxml_use_internal_errors(true);
+            try {
+                $sxe = simplexml_load_string($layoutXml);
+                if ($sxe !== false) {
+                    foreach ($sxe->xpath('//block[@class]') ?: [] as $blockNode) {
+                        $attrs = $blockNode->attributes();
+                        if ($attrs !== null && isset($attrs['class'])) {
+                            $class = trim((string) $attrs['class']);
+                            if ($class !== '') {
+                                return $class;
+                            }
+                        }
+                    }
+                }
+            } catch (\Throwable $e) {
+                $this->logger->debug(
+                    'Hyva htmlContent block class XML parse failed: ' . $e->getMessage(),
+                    ['exception' => $e]
+                );
+            } finally {
+                libxml_clear_errors();
+                libxml_use_internal_errors($previous);
+            }
+        }
+
+        return '';
     }
 
     /**

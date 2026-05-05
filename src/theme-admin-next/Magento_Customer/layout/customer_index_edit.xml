@@ -20,20 +20,36 @@
                     <item name="customer" xsi:type="string">main</item>
                 </argument>
                 <!--
-                    `customer_edit_tab_view_content` is an `<htmlContent>`
-                    component in vendor's customer_form.xml — it wraps a
-                    legacy PHP block (`…\Edit\Tab\View`) rather than a
-                    `<fieldset>` of declarative fields. FormRenderer's
-                    auto-discovery only handles fieldsets; htmlContent stubs
-                    surface in the tab nav as listing_stub placeholders
-                    showing "unsupported" until a `tab_overrides` entry tells
-                    FormRenderer which legacy block to instantiate and which
-                    template it uses. `block_class` and `template` cannot be
-                    inferred from the merged UI config reliably, so the
-                    override stays explicit. (See FormRenderer::renderTabOverride().)
+                    `tab_overrides` tells FormRenderer how to render
+                    `<htmlContent>` tabs from vendor `customer_form.xml`
+                    (Account Information / Addresses auto-render through
+                    declarative primitives; htmlContent stubs do not). Each
+                    entry is keyed by the htmlContent element name and takes
+                    one of two shapes:
+
+                    - `type: "block"` (default) — instantiate the named
+                      legacy block, optionally swap to a Tailwind template,
+                      optionally attach children. Used here for Customer
+                      View, Orders, Newsletter, Shopping cart, Billing
+                      Agreements, Product Reviews. Supports `{id}`
+                      placeholders inside `data` values for customer-scoped
+                      block configuration.
+
+                    - `type: "listing"` — render a UI-component listing via
+                      `Hyva\AdminThemeNext\Block\Adminhtml\Grid\ListGrid`
+                      with `namespace` + optional `request_params`. Useful
+                      when the underlying tab is backed by a `*_listing` /
+                      `*_grid` UI component scoped by a customer-id-style
+                      param.
+
+                    See FormRenderer::renderTabOverride().
                 -->
                 <argument name="tab_overrides" xsi:type="array">
+                    <!-- Customer View — legacy hard-coded PHTML wrapped in
+                         an htmlContent component; no auto-discovery is
+                         possible because the block's structure is bespoke. -->
                     <item name="customer_edit_tab_view_content" xsi:type="array">
+                        <item name="type" xsi:type="string">block</item>
                         <item name="block_class" xsi:type="string">Magento\Customer\Block\Adminhtml\Edit\Tab\View</item>
                         <item name="template" xsi:type="string">Magento_Customer::tab/view.phtml</item>
                         <item name="children" xsi:type="array">
@@ -41,6 +57,86 @@
                                 <item name="block_class" xsi:type="string">Magento\Customer\Block\Adminhtml\Edit\Tab\View\PersonalInfo</item>
                                 <item name="template" xsi:type="string">Magento_Customer::tab/view/personal_info.phtml</item>
                             </item>
+                        </item>
+                    </item>
+
+                    <!-- 003c Orders — TabWrapper indirection: vendor wraps
+                         `Sales\…\CustomerOrdersTab` (AJAX-loads
+                         customer/index/orders) but the dispatched block is
+                         `Customer\…\Tab\Orders`, a `Widget\Grid\Extended`
+                         that filters `sales_order_grid_data_source` by
+                         `customer_id` from the core registry's
+                         `current_customer_id`. Inline rendering bypasses
+                         the legacy controller; FormRenderer seeds the
+                         registry from the request `id` so
+                         `_prepareCollection()` finds the customer scope.
+                         Tailwind override iterates `getCollection()`. -->
+                    <item name="orders_content" xsi:type="array">
+                        <item name="type" xsi:type="string">block</item>
+                        <item name="block_class" xsi:type="string">Magento\Customer\Block\Adminhtml\Edit\Tab\Orders</item>
+                        <item name="template" xsi:type="string">Magento_Customer::tab/orders.phtml</item>
+                    </item>
+
+                    <!-- 003d Newsletter — render the vendor `Form\Generic`
+                         directly (server-side Magento\Framework\Data\Form,
+                         no RequireJS coupling) with a Tailwind override.
+                         The newsletter-history grid is attached as a child
+                         under alias `grid` so the parent template's
+                         `$block->getChildHtml('grid')` resolves to a
+                         Tailwind read-only table iterating
+                         `$block->getCollection()`. -->
+                    <item name="newsletter_content" xsi:type="array">
+                        <item name="type" xsi:type="string">block</item>
+                        <item name="block_class" xsi:type="string">Magento\Customer\Block\Adminhtml\Edit\Tab\Newsletter</item>
+                        <item name="template" xsi:type="string">Magento_Customer::tab/newsletter.phtml</item>
+                        <item name="children" xsi:type="array">
+                            <item name="grid" xsi:type="array">
+                                <item name="block_class" xsi:type="string">Magento\Customer\Block\Adminhtml\Edit\Tab\Newsletter\Grid</item>
+                                <item name="template" xsi:type="string">Magento_Customer::tab/newsletter-grid.phtml</item>
+                            </item>
+                        </item>
+                    </item>
+
+                    <!-- 003e Shopping Cart — TabWrapper indirection: vendor
+                         wraps `Sales\…\ShoppingCartsTab` (AJAX placeholder
+                         only); the real data block is
+                         `Customer\…\Tab\Cart` (Grid\Extended). Tailwind
+                         override replaces the vendor's RequireJS
+                         `cartControl` JS with a server-rendered table;
+                         delete row action stubbed for MVP. -->
+                    <item name="cart_content" xsi:type="array">
+                        <item name="type" xsi:type="string">block</item>
+                        <item name="block_class" xsi:type="string">Magento\Customer\Block\Adminhtml\Edit\Tab\Cart</item>
+                        <item name="template" xsi:type="string">Magento_Customer::tab/cart.phtml</item>
+                    </item>
+
+                    <!-- 003f Billing Agreements — render the vendor PayPal
+                         grid block directly with no template override
+                         (inherits the legacy `Widget\Grid\Extended`
+                         template). Most installs have no PayPal sandbox
+                         configured so the grid is empty; the dedicated
+                         /admin/paypal/billing_agreement/ page remains the
+                         place to manage agreements interactively. -->
+                    <item name="customer_edit_tab_agreements_content" xsi:type="array">
+                        <item name="type" xsi:type="string">block</item>
+                        <item name="block_class" xsi:type="string">Magento\Paypal\Block\Adminhtml\Customer\Edit\Tab\Agreement</item>
+                    </item>
+
+                    <!-- 003g Product Reviews — TabWrapper indirection:
+                         vendor wraps `Review\…\ReviewTab` (AJAX-loads
+                         review/customer/productReviews) but the dispatched
+                         block is `Review\…\Edit\Tab\Reviews`, a `Grid`
+                         subclass. The handler's `data.customer_id={id}` is
+                         resolved on the block via setData() so
+                         `_prepareCollection()` finds the customer scope
+                         (via `getCustomerId()`) without needing the
+                         legacy `customerId` request param. -->
+                    <item name="reviews_content" xsi:type="array">
+                        <item name="type" xsi:type="string">block</item>
+                        <item name="block_class" xsi:type="string">Magento\Review\Block\Adminhtml\Edit\Tab\Reviews</item>
+                        <item name="template" xsi:type="string">Magento_Review::admin/edit/tab/reviews.phtml</item>
+                        <item name="data" xsi:type="array">
+                            <item name="customer_id" xsi:type="string">{id}</item>
                         </item>
                     </item>
                 </argument>

@@ -1,0 +1,122 @@
+<?php
+/**
+ * Hyva Themes - https://hyva.io
+ * Copyright (c) Hyva Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ *
+ * Tailwind override of the Customer Orders tab grid. Iterates the
+ * pre-filtered sales-order-grid report collection from
+ * `Magento\Customer\Block\Adminhtml\Edit\Tab\Orders` (the dispatched block,
+ * not the wrapping `CustomerOrdersTab` TabWrapper) and server-renders a
+ * Tailwind table — bypassing the legacy `Widget\Grid\Extended` jQuery +
+ * RequireJS toolbar entirely.
+ *
+ * Customer scope is applied by the block's `_prepareCollection()` via
+ * `addFieldToFilter('customer_id', ...)` reading from the core registry's
+ * `current_customer_id` key, which FormRenderer seeds from the request `id`
+ * param before instantiating the block.
+ *
+ * Auto-discovered by Magento's standard theme template fallback when the
+ * `htmlContentMap` entry for `Magento\Sales\Block\Adminhtml\CustomerOrdersTab`
+ * applies `template="Magento_Customer::tab/orders.phtml"` AND the `class`
+ * field overrides the wrapped TabWrapper to point at the dispatched
+ * `Magento\Customer\Block\Adminhtml\Edit\Tab\Orders` block.
+ *
+ * Out of scope (per Phase 1 plan):
+ *  - Pagination beyond the first 50 orders (collection->setPageSize used as
+ *    a sane safety cap). Revisit if customers with >50 orders appear.
+ *  - Filter/search/sort interactivity (deferred until a generic Tailwind
+ *    grid wrapper exists for legacy `Grid\Extended` blocks).
+ */
+declare(strict_types=1);
+
+use Magento\Customer\Block\Adminhtml\Edit\Tab\Orders;
+use Magento\Framework\Escaper;
+
+/** @var Orders $block */
+/** @var Escaper $escaper */
+
+$orders = [];
+try {
+    $collection = $block->getCollection();
+    if ($collection !== null) {
+        $collection->setPageSize(50)->setCurPage(1);
+        foreach ($collection as $order) {
+            $orders[] = $order;
+        }
+    }
+} catch (\Throwable $e) {
+    $orders = [];
+}
+?>
+<section class="space-y-4">
+    <header class="flex items-baseline justify-between">
+        <h3 class="text-sm font-semibold uppercase tracking-wide text-[var(--app-color-fg-muted)]">
+            <?= $escaper->escapeHtml((string) __('Orders')) ?>
+        </h3>
+        <?php if ($orders !== []): ?>
+            <span class="text-xs text-[var(--app-color-fg-muted)]">
+                <?= $escaper->escapeHtml((string) __('Showing %1 order(s)', count($orders))) ?>
+            </span>
+        <?php endif; ?>
+    </header>
+
+    <?php if ($orders === []): ?>
+        <div class="rounded-xl border border-dashed border-[var(--app-color-border)] bg-[var(--app-color-surface-muted)] p-8 text-center text-sm text-[var(--app-color-fg-muted)]">
+            <?= $escaper->escapeHtml((string) __('No orders found for this customer.')) ?>
+        </div>
+    <?php else: ?>
+        <div class="overflow-hidden rounded-xl border border-[var(--app-color-border)] bg-[var(--app-color-surface)]">
+            <table class="w-full text-sm">
+                <thead class="bg-[var(--app-color-surface-muted)] text-left text-xs font-semibold uppercase tracking-wide text-[var(--app-color-fg-muted)]">
+                    <tr>
+                        <th class="px-4 py-3"><?= $escaper->escapeHtml((string) __('Order #')) ?></th>
+                        <th class="px-4 py-3"><?= $escaper->escapeHtml((string) __('Purchased')) ?></th>
+                        <th class="px-4 py-3"><?= $escaper->escapeHtml((string) __('Bill-to Name')) ?></th>
+                        <th class="px-4 py-3"><?= $escaper->escapeHtml((string) __('Ship-to Name')) ?></th>
+                        <th class="px-4 py-3 text-right"><?= $escaper->escapeHtml((string) __('Order Total')) ?></th>
+                        <th class="px-4 py-3 text-right"><?= $escaper->escapeHtml((string) __('Action')) ?></th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-[var(--app-color-border)]">
+                    <?php foreach ($orders as $order): ?>
+                        <?php
+                        $viewUrl = $block->getUrl(
+                            'sales/order/view',
+                            ['order_id' => $order->getId()]
+                        );
+                        $currency = (string) ($order->getOrderCurrencyCode() ?: '');
+                        ?>
+                        <tr class="align-top">
+                            <td class="px-4 py-3 font-medium text-[var(--app-color-fg)]">
+                                <a class="text-[var(--app-color-link)] underline-offset-2 hover:underline" href="<?= $escaper->escapeUrl($viewUrl) ?>">
+                                    <?= $escaper->escapeHtml((string) $order->getIncrementId()) ?>
+                                </a>
+                            </td>
+                            <td class="px-4 py-3 whitespace-nowrap text-xs text-[var(--app-color-fg-muted)]">
+                                <?= $escaper->escapeHtml((string) $order->getCreatedAt()) ?>
+                            </td>
+                            <td class="px-4 py-3">
+                                <?= $escaper->escapeHtml((string) $order->getBillingName()) ?>
+                            </td>
+                            <td class="px-4 py-3">
+                                <?= $escaper->escapeHtml((string) $order->getShippingName()) ?>
+                            </td>
+                            <td class="px-4 py-3 text-right tabular-nums">
+                                <?= $escaper->escapeHtml(number_format((float) $order->getGrandTotal(), 2)) ?>
+                                <?php if ($currency !== ''): ?>
+                                    <span class="ml-1 text-xs text-[var(--app-color-fg-muted)]"><?= $escaper->escapeHtml($currency) ?></span>
+                                <?php endif; ?>
+                            </td>
+                            <td class="px-4 py-3 text-right text-xs">
+                                <a class="text-[var(--app-color-link)] underline-offset-2 hover:underline" href="<?= $escaper->escapeUrl($viewUrl) ?>">
+                                    <?= $escaper->escapeHtml((string) __('View')) ?>
+                                </a>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    <?php endif; ?>
+</section>
