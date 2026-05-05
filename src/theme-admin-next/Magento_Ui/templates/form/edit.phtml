@@ -42,9 +42,6 @@ foreach ($allSections as $section) {
 
 $tabs = $isTabsLayout ? $block->getTabs() : [];
 $componentLabel = $block->getComponentLabel();
-// Allow deep-linking to a specific tab via ?tab=<section_name>; falls back
-// to the first declared tab. Useful for shareable URLs and Playwright-driven
-// verification of tabs that don't have a standalone admin route.
 $requestedTab = (string) ($block->getRequest()->getParam('tab') ?? '');
 $tabNames = array_column($tabs, 'name');
 $initialTab = ($requestedTab !== '' && in_array($requestedTab, $tabNames, true))

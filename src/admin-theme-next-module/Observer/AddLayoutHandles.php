@@ -9,41 +9,25 @@ declare(strict_types=1);
 
 namespace Hyva\AdminThemeNext\Observer;
 
-use Hyva\AdminThemeNext\Service\CurrentTheme;
+use Hyva\AdminThemeNext\Service\LayoutHandlePrefixer;
 use Magento\Framework\Event\Observer;
 use Magento\Framework\Event\ObserverInterface;
-use Magento\Framework\App\RequestInterface;
 use Magento\Framework\View\Layout;
 
 class AddLayoutHandles implements ObserverInterface
 {
-    private CurrentTheme $currentTheme;
-    private RequestInterface $request;
-
-    public function __construct(CurrentTheme $currentTheme, RequestInterface $request)
+    public function __construct(private readonly LayoutHandlePrefixer $prefixer)
     {
-        $this->currentTheme = $currentTheme;
-        $this->request = $request;
     }
 
     public function execute(Observer $observer): void
     {
-        if ($this->request->getFullActionName() === 'hyva_admin_next_editor_index') {
+        if (!$this->prefixer->shouldPrefix()) {
             return;
         }
 
-        if (!$this->currentTheme->isHyvaAdminTheme()) {
-            return;
-        }
-
-        /**
- * @var Layout $layout
-*/
+        /** @var Layout $layout */
         $layout = $observer->getData('layout');
-        foreach ($layout->getUpdate()->getHandles() as $handle) {
-            if (strpos($handle, 'hyva_') !== 0) {
-                $layout->getUpdate()->addHandle("hyva_{$handle}");
-            }
-        }
+        $this->prefixer->prefixRuntimeHandles($layout);
     }
 }
