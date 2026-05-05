@@ -139,6 +139,24 @@
                             <item name="customer_id" xsi:type="string">{id}</item>
                         </item>
                     </item>
+
+                    <!-- 003h Wish List — vendor's `wishlist_content`
+                         htmlContent points at `Wishlist\Block\Adminhtml\WishlistTab`,
+                         a `TabWrapper` that AJAX-loads `customer/index/wishlist`.
+                         Vendor has no concrete grid subclass — the actual
+                         grid is built inline in `customer_index_wishlist.xml`
+                         from a generic `Widget\Grid`. We ship our own
+                         subclass (`Hyva\AdminThemeNext\…\Tab\Wishlist`) that
+                         injects the `Wishlist\Item\Collection\Grid` data
+                         source; customer-scope filtering happens in the
+                         collection's `_initSelect()` via the registry's
+                         `current_customer_id`, which `TabOverrideRenderer`
+                         seeds. Tailwind override iterates `getCollection()`. -->
+                    <item name="wishlist_content" xsi:type="array">
+                        <item name="type" xsi:type="string">block</item>
+                        <item name="block_class" xsi:type="string">Hyva\AdminThemeNext\Block\Adminhtml\Customer\Edit\Tab\Wishlist</item>
+                        <item name="template" xsi:type="string">Magento_Wishlist::tab/wishlist.phtml</item>
+                    </item>
                 </argument>
             </arguments>
         </referenceBlock>

@@ -1,0 +1,251 @@
+@layer components {
+    .hyva-legacy-card {
+        @apply mb-4 rounded-xl border shadow-sm;
+        border-color: var(--app-color-border);
+        background: var(--app-color-surface);
+    }
+
+    .hyva-legacy-card__header {
+        @apply flex items-center justify-between gap-3 border-b px-6 py-4;
+        border-color: var(--app-color-border);
+    }
+
+    .hyva-legacy-card[x-data] .hyva-legacy-card__header {
+        @apply cursor-pointer select-none;
+    }
+
+    .hyva-legacy-card__title {
+        @apply m-0 text-sm font-semibold uppercase tracking-wide;
+        color: var(--app-color-fg-muted);
+    }
+
+    .hyva-legacy-card__actions {
+        @apply flex items-center gap-2;
+    }
+
+    .hyva-legacy-card__chevron {
+        @apply inline-block text-xs transition-transform;
+        color: var(--app-color-fg-muted);
+    }
+
+    .hyva-legacy-card__notice {
+        @apply mx-6 mt-4 rounded-md px-3 py-2 text-sm;
+        background: var(--app-color-surface-muted);
+        color: var(--app-color-fg);
+    }
+
+    .hyva-legacy-card__body {
+        @apply p-6;
+    }
+
+    .hyva-legacy-card__body > fieldset.admin__fieldset {
+        all: unset;
+        display: block;
+    }
+
+    .hyva-legacy-card__fields {
+        @apply grid gap-4 md:grid-cols-2;
+    }
+
+    .hyva-legacy-card__fields > .admin__field.no-label,
+    .hyva-legacy-card__fields > .admin__field.with-addon,
+    .hyva-legacy-card__fields > .hyva-field-group {
+        grid-column: 1 / -1;
+    }
+
+    .hyva-field-group {
+        @apply col-span-full grid gap-3;
+    }
+
+    .hyva-field-group__title {
+        @apply m-0 text-xs font-semibold uppercase tracking-wide;
+        color: var(--app-color-fg-muted);
+    }
+
+    .hyva-legacy-details {
+        @apply mt-4 rounded-lg border;
+        border-color: var(--app-color-border);
+    }
+
+    .hyva-legacy-details > summary {
+        @apply cursor-pointer px-4 py-2 text-sm font-medium;
+        color: var(--app-color-fg);
+    }
+
+    .hyva-legacy-details[open] > summary {
+        @apply border-b;
+        border-color: var(--app-color-border);
+    }
+
+    .hyva-legacy-details > .details-content {
+        @apply grid gap-4 p-4 md:grid-cols-2;
+    }
+
+    form#edit_form fieldset {
+        min-width: 0;
+    }
+
+    form#edit_form > .fieldset-wrapper,
+    form#edit_form > fieldset.admin__fieldset,
+    form#edit_form > .form-inline > .fieldset-wrapper,
+    form#edit_form > .form-inline > fieldset.admin__fieldset {
+        @apply mb-4 rounded-xl border p-6 shadow-sm;
+        border-color: var(--app-color-border);
+        background: var(--app-color-surface);
+    }
+
+    form#edit_form > .fieldset-wrapper > .fieldset-wrapper-content > fieldset.admin__fieldset,
+    form#edit_form .fieldset-wrapper fieldset.admin__fieldset,
+    form#edit_form fieldset.admin__fieldset fieldset.admin__fieldset {
+        @apply m-0 rounded-none border-0 p-0 shadow-none;
+        background: transparent;
+    }
+
+    form#edit_form fieldset.admin__fieldset > .admin__legend,
+    form#edit_form fieldset.admin__fieldset > legend,
+    form#edit_form > fieldset.admin__fieldset > legend {
+        display: block;
+        width: auto;
+        padding: 0;
+        margin: 0 0 1rem 0;
+        font-size: 0.875rem;
+        font-weight: 600;
+        line-height: 1.25;
+        text-transform: uppercase;
+        letter-spacing: 0.025em;
+        color: var(--app-color-fg-muted);
+    }
+
+    form#edit_form fieldset.admin__fieldset > legend + br,
+    form#edit_form fieldset.admin__fieldset > .admin__legend + br {
+        display: none;
+    }
+
+    form#edit_form fieldset.admin__fieldset > legend > span,
+    form#edit_form fieldset.admin__fieldset > .admin__legend > span {
+        display: inline;
+    }
+
+    form#edit_form .admin__fieldset-wrapper-title {
+        @apply mb-4 flex items-center justify-between gap-3;
+    }
+
+    form#edit_form .admin__fieldset-wrapper-title .title,
+    form#edit_form .admin__fieldset-wrapper-title strong {
+        @apply text-sm font-semibold uppercase tracking-wide;
+        color: var(--app-color-fg-muted);
+    }
+
+    form#edit_form .admin__fieldset-wrapper-title .actions {
+        @apply flex items-center gap-2;
+    }
+
+    form#edit_form .admin__field {
+        @apply mb-4 grid gap-1;
+    }
+
+    form#edit_form .admin__field:last-child {
+        @apply mb-0;
+    }
+
+    form#edit_form .admin__field-label,
+    form#edit_form .admin__field > label.label {
+        @apply block text-sm font-medium;
+        color: var(--app-color-fg);
+    }
+
+    form#edit_form .admin__field._required > .admin__field-label::after,
+    form#edit_form .admin__field._required > label.label::after {
+        content: " *";
+        color: #ef4444;
+    }
+
+    form#edit_form .admin__field-control,
+    form#edit_form .admin__field > .control {
+        @apply min-w-0;
+    }
+
+    form#edit_form .admin__field.choice {
+        @apply flex items-center gap-2;
+    }
+
+    form#edit_form .admin__field.choice > .admin__field-label,
+    form#edit_form .admin__field.choice > label.label {
+        @apply mb-0 font-normal;
+    }
+
+    form#edit_form :is(input, select, textarea):not([type="hidden"]):not([type="checkbox"]):not([type="radio"]) {
+        @apply w-full rounded-lg border px-3 py-2 text-sm;
+        border-color: var(--app-color-border);
+        background-color: var(--app-color-surface);
+        color: var(--app-color-fg);
+    }
+
+    form#edit_form :is(input, select, textarea):not([type="hidden"]):focus {
+        outline: none;
+        border-color: var(--app-color-sidebar-active);
+        box-shadow: 0 0 0 1px var(--app-color-sidebar-active);
+    }
+
+    form#edit_form input[type="checkbox"],
+    form#edit_form input[type="radio"] {
+        @apply h-4 w-4 rounded border align-middle;
+        border-color: var(--app-color-border);
+        accent-color: var(--app-color-sidebar-active);
+    }
+
+    form#edit_form .admin__field-note,
+    form#edit_form .note,
+    form#edit_form .admin__field .note {
+        @apply mt-1 text-xs;
+        color: var(--app-color-fg-muted);
+    }
+
+    form#edit_form .messages {
+        @apply mb-3 empty:hidden;
+    }
+
+    form#edit_form .message,
+    form#edit_form .message-notice,
+    form#edit_form .message-warning,
+    form#edit_form .message-success {
+        @apply rounded-md p-2 text-sm;
+        background: var(--app-color-surface-muted);
+        color: var(--app-color-fg);
+    }
+
+    form#edit_form details.details {
+        @apply mt-4 rounded-lg border;
+        border-color: var(--app-color-border);
+    }
+
+    form#edit_form details.details > summary {
+        @apply cursor-pointer px-3 py-2 text-sm font-medium;
+        color: var(--app-color-fg);
+    }
+
+    form#edit_form details.details[open] > summary {
+        @apply border-b;
+        border-color: var(--app-color-border);
+    }
+
+    form#edit_form details.details > .details-content {
+        @apply p-3;
+    }
+
+    form#edit_form .nested {
+        @apply mt-3 grid gap-3 rounded-md p-3;
+        background: var(--app-color-surface-muted);
+    }
+
+    form#edit_form .field-tooltip,
+    form#edit_form .tooltip {
+        @apply ml-1 inline-flex items-center text-xs;
+        color: var(--app-color-fg-muted);
+    }
+
+    form#edit_form .form-buttons,
+    form#edit_form .form-button {
+        @apply mt-4 flex flex-wrap gap-2;
+    }
+}
