@@ -4,6 +4,24 @@ A Tailwind CSS v4 + Alpine.js replacement for the Magento 2 admin UI. Ships as a
 
 For narrative architecture and rendering details, see [`docs/architecture.md`](docs/architecture.md). For project decisions, see [`docs/adr/`](docs/adr/).
 
+## PHPCS guardrails
+
+Use these defaults when writing or reviewing code in this repo to prevent recurring sniffs:
+
+- **No `final` classes** in Magento module/theme code (including tests) unless an explicit local standards exception is agreed first.
+- **Escape by output context in `.phtml`**:
+  - HTML text nodes: `$escaper->escapeHtml(...)`
+  - HTML attributes: `$escaper->escapeHtmlAttr(...)`
+  - JS string payloads in inline scripts/Alpine handlers: `$escaper->escapeJs(...)` or `json_encode(...)` for JS literals
+- **Do not use `addslashes()` in templates**; prefer `json_encode(...)` when embedding PHP strings into JavaScript.
+- **Prefer `$escaper` over `$block->escape*()`** in templates.
+- **Keep lines below 200 chars** (extract long inline SVG/style/JS fragments to local variables).
+- **Use narrow PHPCS suppressions only when needed**:
+  - Scope suppressions to the smallest block/function possible.
+  - Add a short reason comment next to `phpcs:disable`.
+  - Re-enable immediately with `phpcs:enable`.
+- **Run `sniff src/` before pushing** (or at least run it on changed files) to catch regressions early.
+
 ## Glossary
 
 Terms used throughout this codebase. Use these spellings — avoid synonyms.

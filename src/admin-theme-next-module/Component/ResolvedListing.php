@@ -31,7 +31,7 @@ use Magento\Framework\View\Element\UiComponentInterface;
  * @phpstan-type ToolbarButton array{name: string, label: string, url: string, class: string, sort_order: int}
  * @phpstan-type MassAction array{type: string, label: string, url: string, confirm?: array}
  */
-final class ResolvedListing
+class ResolvedListing
 {
     /**
      * @param array<string, ColumnEntry> $columns

@@ -37,9 +37,9 @@ $title = (string) ($entry['title'] ?? '');
 $children = is_array($entry['children'] ?? null) ? $entry['children'] : [];
 
 $alpineInit = sprintf(
-    "{ init() { \$store.hyvaForm.registerModal('%s', { title: '%s' }); } }",
-    addslashes($name),
-    addslashes($title)
+    '{ init() { $store.hyvaForm.registerModal(%s, { title: %s }); } }',
+    json_encode($name, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP),
+    json_encode($title, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP)
 );
 
 $dialogClass = 'm-auto w-full max-w-3xl rounded-xl border border-[var(--app-color-border)] '

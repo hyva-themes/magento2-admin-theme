@@ -38,14 +38,14 @@ $cssClass = $isField
     : 'admin__fieldset ' . (string) $element->getClass();
 ?>
 <?php if ($isField): ?>
-    <div class="<?= $block->escapeHtmlAttr($cssClass) ?> hyva-field-group" id="<?= $block->escapeHtmlAttr($id) ?>">
+    <div class="<?= $escaper->escapeHtmlAttr($cssClass) ?> hyva-field-group" id="<?= $escaper->escapeHtmlAttr($id) ?>">
         <?php if ($legend !== ''): ?>
-            <p class="hyva-field-group__title"><?= $block->escapeHtml($legend) ?></p>
+            <p class="hyva-field-group__title"><?= $escaper->escapeHtml($legend) ?></p>
         <?php endif; ?>
         <?php if ($beforeHtml !== ''): ?><?= /* @noEscape */ $beforeHtml ?><?php endif; ?>
         <?= /* @noEscape */ $element->getBasicChildrenHtml() ?>
         <?php if ($comment !== ''): ?>
-            <p class="note admin__field-note"><?= $block->escapeHtml($comment) ?></p>
+            <p class="note admin__field-note"><?= $escaper->escapeHtml($comment) ?></p>
         <?php endif; ?>
         <?php if ($element->hasAdvanced()): ?>
             <div class="nested" id="nested<?= /* @noEscape */ $id ?>">
@@ -56,8 +56,8 @@ $cssClass = $isField
 <?php else: ?>
     <section
         class="hyva-legacy-card"
-        id="<?= $block->escapeHtmlAttr($wrapperId) ?>"
-        data-role="<?= $block->escapeHtmlAttr($id) ?>-wrapper"
+        id="<?= $escaper->escapeHtmlAttr($wrapperId) ?>"
+        data-role="<?= $escaper->escapeHtmlAttr($id) ?>-wrapper"
         <?= $isCollapsable ? 'x-data="{ open: true }"' : '' ?>
     >
         <?php if ($legend !== '' || $headerBar !== ''): ?>
@@ -66,7 +66,7 @@ $cssClass = $isField
                 <?= $isCollapsable ? '@click="open = !open" role="button" tabindex="0" :aria-expanded="open"' : '' ?>
             >
                 <?php if ($legend !== ''): ?>
-                    <h3 class="hyva-legacy-card__title"><?= $block->escapeHtml($legend) ?></h3>
+                    <h3 class="hyva-legacy-card__title"><?= $escaper->escapeHtml($legend) ?></h3>
                 <?php endif; ?>
                 <?php if ($headerBar !== '' || $isCollapsable): ?>
                     <div class="hyva-legacy-card__actions">
@@ -80,20 +80,20 @@ $cssClass = $isField
         <?php endif; ?>
 
         <?php if ($comment !== ''): ?>
-            <div class="hyva-legacy-card__notice"><?= $block->escapeHtml($comment) ?></div>
+            <div class="hyva-legacy-card__notice"><?= $escaper->escapeHtml($comment) ?></div>
         <?php endif; ?>
 
         <div
             class="hyva-legacy-card__body"
-            id="<?= $block->escapeHtmlAttr($id) ?>-content"
-            data-role="<?= $block->escapeHtmlAttr($id) ?>-content"
+            id="<?= $escaper->escapeHtmlAttr($id) ?>-content"
+            data-role="<?= $escaper->escapeHtmlAttr($id) ?>-content"
             <?= $isCollapsable ? 'x-show="open" x-collapse' : '' ?>
         >
             <fieldset
-                class="<?= $block->escapeHtmlAttr($cssClass) ?>"
-                id="<?= $block->escapeHtmlAttr($id) ?>"
+                class="<?= $escaper->escapeHtmlAttr($cssClass) ?>"
+                id="<?= $escaper->escapeHtmlAttr($id) ?>"
             >
-                <legend class="sr-only"><span><?= $block->escapeHtml($legend) ?></span></legend>
+                <legend class="sr-only"><span><?= $escaper->escapeHtml($legend) ?></span></legend>
                 <?php if ($beforeHtml !== ''): ?><?= /* @noEscape */ $beforeHtml ?><?php endif; ?>
 
                 <?php if ($element->hasHtmlContent()): ?>
@@ -107,7 +107,7 @@ $cssClass = $isField
 
                     <?php if ($element->hasAdvanced()): ?>
                         <details class="hyva-legacy-details" id="details<?= /* @noEscape */ $id ?>">
-                            <summary><?= $block->escapeHtml($advancedLabel) ?></summary>
+                            <summary><?= $escaper->escapeHtml($advancedLabel) ?></summary>
                             <div class="details-content" id="details-content<?= /* @noEscape */ $id ?>">
                                 <?= /* @noEscape */ $element->getAdvancedChildrenHtml() ?>
                             </div>
