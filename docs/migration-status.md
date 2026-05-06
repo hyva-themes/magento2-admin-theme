@@ -14,6 +14,7 @@ These forms are migrated to `Hyva\AdminThemeNext\Block\Adminhtml\Form\FormRender
 | `search_synonyms_form` | `Magento_Search/layout/search_synonyms_edit.xml` | Done |
 | `design_config_form` | `Magento_Theme/layout/theme_design_config_edit.xml` | Done |
 | `customer_form` | `Magento_Customer/layout/customer_index_edit.xml` | Done |
+| `catalog_rule_form` | `Magento_CatalogRule/layout/catalog_rule_promo_catalog_edit.xml` | Done — Conditions tree rendered via Hyvä Alpine widget (`Hyva\AdminThemeNext\Block\Adminhtml\Rule\Conditions`) replacing the legacy Prototype `varienRulesForm`. Toolbar surfaces Save / Back / Reset / Save and Apply / Save and Continue Edit. |
 
 Auto-discovery (see [ADR-0001](adr/0001-auto-form-discovery.md)) means most additional `*_form` UI components render through `FormRenderer` automatically with no per-form layout XML.
 
@@ -26,8 +27,7 @@ These forms currently fall back to the default Magento admin theme or have no Hy
 | UI component | Layout files | Notes |
 |---|---|---|
 | `customer_address_form` | `customer_address_edit.xml` | Nested within customer edit. |
-| `sales_rule_form` | `sales_rule_promo_quote_edit.xml`, `sales_rule_promo_quote_new.xml` | Cart price rules. Extended by offline-shipping. |
-| `catalog_rule_form` | `catalog_rule_promo_catalog_edit.xml` | Catalog price rules. |
+| `sales_rule_form` | `sales_rule_promo_quote_edit.xml`, `sales_rule_promo_quote_new.xml` | Cart price rules. Extended by offline-shipping. Tracked under [`.scratch/forms-audit/issues/04-cart-price-rule-trees-and-coupons.md`](../.scratch/forms-audit/issues/04-cart-price-rule-trees-and-coupons.md) — depends on the nested-htmlContent slice (issue 02) and child-block-attach slice (issue 03) before the Conditions / Actions / Labels / Manage Coupon Codes bodies can render. The Hyvä Alpine conditions widget from issue 01 is reused for both Conditions and Actions trees. |
 | `inventory_source_form` | `inventory_source_edit.xml` | Extended by inventory-catalog, in-store-pickup modules. |
 | `inventory_stock_form` | `inventory_stock_edit.xml` | Extended by inventory-catalog, inventory-sales modules. |
 | `new_category_form` | `catalog_category_create.xml` | Quick category creation form. |

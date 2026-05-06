@@ -53,11 +53,12 @@ For an admin form with no theme-level layout XML, auto-discovery provides:
 
 Auto-discovery handles form rendering but does not cover every scenario. Known gaps:
 
-- **Third-party custom JavaScript** — Forms that wire behaviour through `mage-init` or `data-bind` lose that behaviour when rendered through Hyvä. The reset theme removes RequireJS, so those directives never execute. The form renders; custom widgets inside it do not activate.
-- **htmlContent tab wrappers** — UI components like `customer_form` include `<htmlContent>` children that wrap legacy Magento PHP blocks (for example `Customer\Block\Adminhtml\Edit\Tab\View`). Auto-discovery marks these tabs as "Unsupported" stubs. A sibling auto-discovery layer for tab providers is specced — see [ADR-0002 — Auto-discovery of tab providers](adr/0002-auto-tab-provider-discovery.md) — but not yet implemented.
+- **Third-party custom JavaScript** — Forms that wire behaviour through `mage-init` or `data-bind` lose that behaviour when rendered through Hyvä. The reset theme removes RequireJS, so those directives never execute. The form renders; custom widgets inside it do not activate. The catalog-rule conditions tree is the canonical example — Hyvä ships its own Alpine widget at `Hyva\AdminThemeNext\Block\Adminhtml\Rule\Conditions` to replace the legacy Prototype `varienRulesForm`. Equivalent rewrites are needed for any other interactive widget a host project depends on.
+- **htmlContent tab wrappers — top-level (auto-derived).** UI components like `customer_form` and `catalog_rule_form` include `<htmlContent>` children that wrap legacy Magento PHP blocks. Top-level htmlContent stubs (those declared as a direct child of the form) are auto-derived: `TabOverrideRenderer::applyOverridesToSections()` synthesises a `{ type: 'block', block_class }` override from the stub's wrapped block FQCN and renders it through the same path as a hand-authored `tab_overrides` entry. See [ADR-0002 — Auto-discovery of tab providers](adr/0002-auto-tab-provider-discovery.md). Phase 1 ships; nested htmlContent (children of fieldset / container) and declared block-children attachment are tracked under [`.scratch/forms-audit/issues/`](../.scratch/forms-audit/issues/) (issues 02 and 03).
+- **htmlContent tab wrappers — nested.** Forms that put their htmlContent inside a `<fieldset>` or `<container>` (sales_rule, category, cms_page) are not yet discovered — the resolver currently walks top-level only. Tracked under issue 02.
 - **Non-`_form` UI component names** — Auto-discovery matches the `_form` name suffix. A UI component named something else (for example `vendor_settings`) is not picked up.
 
-For these cases, write a layout XML override following the pattern below.
+For these cases, write a layout XML override following the pattern below. Explicit `tab_overrides` entries always win over auto-derivation.
 
 ## Customising an auto-discovered form with layout XML
 
@@ -108,7 +109,10 @@ FormRenderer reads the following arguments from layout XML. All are optional —
 : Maps fieldset names to `main` or `side` column placement. Fieldsets not in the map default to `main`.
 
 `tab_overrides`
-: Unified handler config keyed by `<htmlContent>` (or unsupported fieldset) tab name. Each entry accepts a `type` field that selects between two handler shapes — `block` (default) and `listing` — plus shape-specific keys. See [Unified `tab_overrides` mechanism](#unified-tab_overrides-mechanism) below.
+: Unified handler config keyed by `<htmlContent>` (or unsupported fieldset) tab name. Each entry accepts a `type` field that selects between two handler shapes — `block` (default) and `listing` — plus shape-specific keys. See [Unified `tab_overrides` mechanism](#unified-tab_overrides-mechanism) below. Top-level htmlContent stubs auto-derive a `{ type: 'block', block_class }` entry when no explicit override is set; explicit entries always win.
+
+`auto_tab_discovery_excludes`
+: List of htmlContent stub names to opt out of the auto-derived `{ type: 'block', block_class }` synthesis (e.g. when a wrapped block instantiates expensively or misbehaves and the host project would rather render an empty stub). Empty by default. See [ADR-0002](adr/0002-auto-tab-provider-discovery.md).
 
 `content_blocks`
 : Injects legacy Magento blocks as form sections alongside fieldsets. Each entry accepts `block_class`, `label`, `sort_order`, `template`, and `column`. Used for conditions editors, coupon code generators, and similar non-field content.
@@ -168,10 +172,10 @@ UI components that declare `<settings><layout><type>tabs</type></layout></settin
 FormRenderer classifies tabs into three types:
 
 - **fieldset** — a fieldset with direct `<field>` children. Renders inline as a standard form section.
-- **listing_stub** — a top-level fieldset or htmlContent wrapper with no fields. Renders a placeholder card labelled "Unsupported" in the sidebar.
-- **tab_override** — a tab with a `tab_overrides` entry mapping it to a legacy block. Renders the legacy block's output.
+- **listing_stub** — a top-level fieldset or htmlContent wrapper with no fields and no resolvable `block_class`. Renders a placeholder card labelled "Unsupported" in the sidebar. With auto-derivation (ADR-0002 Phase 1) this only occurs when the htmlContent has no wrapped block class to synthesise from, or when the stub name is listed in `auto_tab_discovery_excludes`.
+- **tab_override** — a tab with a `tab_overrides` entry mapping it to a legacy block, OR an htmlContent stub that auto-derived one. Renders the wrapped block's output.
 
-The side nav shows every tab regardless of type, preserving declared order so the first legacy tab remains the first Hyvä tab.
+Section ordering uses the UI-component XML's `sortOrder` as the primary key, with declared XML position as a tie-break. Forms that omit `sortOrder` (e.g. customer_form) keep their declared XML order; forms that set it (e.g. catalog_rule_form, where Conditions has sortOrder=20 between Rule Information=10 and Actions=30) interleave correctly.
 
 ### Unified `tab_overrides` mechanism
 
@@ -300,7 +304,9 @@ Use the `content_blocks` argument to inject them:
 - `column` accepts `main` or `side` (default `main`).
 
 !!! warning "Interactive content blocks may not function"
-    Many legacy content blocks — the Conditions editor, coupon code generator — depend on RequireJS and KnockoutJS for interactivity. Hyvä Admin Theme Next strips RequireJS, so these render their initial HTML but cannot add/remove conditions or generate codes until they are rewritten with Alpine.js.
+    Many legacy content blocks — the Conditions editor, coupon code generator — depend on RequireJS and Prototype/KnockoutJS for interactivity. Hyvä Admin Theme Next strips RequireJS, so these render their initial HTML but cannot add/remove conditions or generate codes until they are rewritten with Alpine.js.
+
+    The catalog-rule conditions widget IS rewritten in Alpine — see [`Hyva\AdminThemeNext\Block\Adminhtml\Rule\Conditions`](../src/admin-theme-next-module/Block/Adminhtml/Rule/Conditions.php) and the layout XML at [`Magento_CatalogRule/layout/catalog_rule_promo_catalog_edit.xml`](../src/theme-admin-next/Magento_CatalogRule/layout/catalog_rule_promo_catalog_edit.xml). It serves as the reference shape for any other rule-tree-style widget (cart price rule conditions/actions are tracked under [issue 04](../.scratch/forms-audit/issues/04-cart-price-rule-trees-and-coupons.md)). Other interactive blocks (sales-rule coupon generator, dynamicRows for inventory sources, etc.) still need bespoke Hyvä replacements.
 
 ## Toolbar buttons
 
@@ -308,7 +314,9 @@ FormRenderer renders the form toolbar (page title and action buttons) through a 
 
 ### Standard buttons
 
-Named buttons `back`, `save`, `save_and_continue`, and `delete` receive special handling so Alpine state (`backParam`) and the legacy `deleteConfirm` dialog wiring remain correct. All other buttons — `Create Order`, `Reset Password`, `Force Sign-In`, `Login as Customer`, etc. — render as secondary buttons with their `on_click` passed through verbatim.
+Named buttons `back`, `save`, `save_and_continue`, `save_and_apply`, and `delete` receive special handling so Alpine state (`backParam` / `autoApply`) and the legacy `deleteConfirm` dialog wiring remain correct. `save_and_apply` (catalog price rule) sets `autoApply='1'` on click; the form has a hidden `<input name="auto_apply">` bound to that state, so the legacy save controller's `auto_apply` check fires the rule-application step. All other buttons — `Create Order`, `Reset Password`, `Force Sign-In`, `Login as Customer`, etc. — render as secondary buttons with their `on_click` passed through verbatim.
+
+`getToolbarButtons()` accepts both shapes vendor uses for button declaration: a button-provider FQCN (`<button class="…SaveButton"/>`) and an inline definition (`<button name="back"><url path="*/*/"/><class>back</class><label>Back</label></button>`). The inline shape resolves its `<url path>` through the backend URL builder and renders as an anchor.
 
 No wiring is required when migrating a form. The UI component's button providers are discovered automatically.
 
