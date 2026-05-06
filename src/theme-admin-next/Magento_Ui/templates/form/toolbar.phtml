@@ -121,6 +121,16 @@ $buttonClass = static function (string $variant): string {
                     <?= $escaper->escapeHtml($label) ?>
                 </button>
 
+            <?php elseif ($name === 'save_and_apply'): ?>
+                <?php /* Catalog Price Rule's "Save and Apply" — submits the
+                         form with `auto_apply=1`. Legacy widget routes this
+                         via Magento_Ui/js/form/button-adapter; we set an
+                         Alpine flag so the hidden input mirrors it on the
+                         POST body. */ ?>
+                <button type="submit" class="<?= $escaper->escapeHtmlAttr($cls) ?>" @click="autoApply = '1'">
+                    <?= $escaper->escapeHtml($label) ?>
+                </button>
+
             <?php elseif ($name === 'back' && $url !== ''): ?>
                 <a href="<?= $escaper->escapeUrl($url) ?>" class="<?= $escaper->escapeHtmlAttr($cls) ?>">
                     <?= $escaper->escapeHtml($label) ?>

@@ -62,6 +62,7 @@ $initialStatePayload = base64_encode((string) json_encode($block->getFormInitial
     >
         <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($formKey) ?>">
         <input type="hidden" name="back" x-model="backParam">
+        <input type="hidden" name="auto_apply" x-model="autoApply">
 
         <?php if (!$isNew): ?>
             <input type="hidden" name="<?= $escaper->escapeHtmlAttr($primaryFieldInputName) ?>" value="<?= (int) $entityId ?>">
@@ -197,7 +198,8 @@ $initialStatePayload = base64_encode((string) json_encode($block->getFormInitial
             <div class="<?= $hasSide ? 'grid gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]' : 'space-y-4' ?>">
                 <div class="space-y-4">
                     <?php foreach ($mainSections as $section): ?>
-                        <?php if (($section['type'] ?? 'fieldset') === 'content_block'): ?>
+                        <?php $sectionType = $section['type'] ?? 'fieldset'; ?>
+                        <?php if ($sectionType === 'content_block' || $sectionType === 'tab_override'): ?>
                             <div class="rounded-xl border border-[var(--app-color-border)] bg-[var(--app-color-surface)] p-4 shadow-sm">
                                 <?php if (($section['label'] ?? '') !== ''): ?>
                                     <h3 class="mb-4 text-sm font-semibold uppercase tracking-wide text-[var(--app-color-fg-muted)]">
@@ -253,7 +255,8 @@ $initialStatePayload = base64_encode((string) json_encode($block->getFormInitial
                 <?php if ($hasSide): ?>
                     <aside class="space-y-4">
                         <?php foreach ($sideSections as $section): ?>
-                            <?php if (($section['type'] ?? 'fieldset') === 'content_block'): ?>
+                            <?php $sectionType = $section['type'] ?? 'fieldset'; ?>
+                            <?php if ($sectionType === 'content_block' || $sectionType === 'tab_override'): ?>
                                 <div class="rounded-xl border border-[var(--app-color-border)] bg-[var(--app-color-surface)] p-4 shadow-sm">
                                     <?php if (($section['label'] ?? '') !== ''): ?>
                                         <h3 class="mb-4 text-sm font-semibold uppercase tracking-wide text-[var(--app-color-fg-muted)]">
@@ -312,6 +315,7 @@ $initialStatePayload = base64_encode((string) json_encode($block->getFormInitial
         return {
             formState: initialState,
             backParam: '',
+            autoApply: '',
             activeTab: initialTab
         };
     }

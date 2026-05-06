@@ -1,0 +1,559 @@
+<?php
+/**
+ * Hyva Themes - https://hyva.io
+ * Copyright (c) Hyva Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ *
+ * Alpine implementation of the legacy Prototype.js `varienRulesForm` widget.
+ * Renders a rule's conditions tree (catalog price rule, cart price rule)
+ * with hidden inputs that mirror the legacy POST shape
+ * (`rule[conditions][PATH][FIELD]`). Replaces the JS the reset theme stripped.
+ */
+
+declare(strict_types=1);
+
+/** @var \Hyva\AdminThemeNext\Block\Adminhtml\Rule\Conditions $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+$payloadJson = $block->getConditionsPayloadJson();
+$rootId = 'hyva-rule-conditions-' . uniqid();
+
+// Compact select used for the inline `If ALL of these conditions are TRUE`
+// row. Uses appearance-none + a custom SVG chevron so the dropdown arrow is
+// flush right rather than overlapping the label text.
+$inlineSelectClass = 'rounded-md border border-[var(--app-color-border)] '
+    . 'bg-[var(--app-color-surface)] py-1 pl-2 pr-7 text-sm text-[var(--app-color-fg)] '
+    . 'appearance-none bg-no-repeat bg-[right_0.4rem_center] bg-[length:0.75rem] '
+    . 'bg-[image:var(--hyva-select-chevron)] focus:outline-none '
+    . 'focus:ring-1 focus:ring-[var(--app-color-sidebar-active)]';
+?>
+<div
+    id="<?= $escaper->escapeHtmlAttr($rootId) ?>"
+    class="hyva-rule-conditions"
+    style="--hyva-select-chevron: url('data:image/svg+xml;utf8,<svg xmlns=&quot;http://www.w3.org/2000/svg&quot; viewBox=&quot;0 0 20 20&quot; fill=&quot;%236b7280&quot;><path fill-rule=&quot;evenodd&quot; d=&quot;M5.23 7.21a.75.75 0 011.06.02L10 11.06l3.71-3.83a.75.75 0 111.08 1.04l-4.25 4.39a.75.75 0 01-1.08 0L5.21 8.27a.75.75 0 01.02-1.06z&quot; clip-rule=&quot;evenodd&quot;/></svg>');"
+    x-data="hyvaRuleConditions(<?= $escaper->escapeHtmlAttr($payloadJson) ?>)"
+    x-init="init()"
+>
+    <p class="mb-3 text-sm text-[var(--app-color-fg-muted)]">
+        <?= $escaper->escapeHtml((string) __("Conditions (don't add conditions if rule is applied to all products)")) ?>
+    </p>
+
+    <div x-show="root">
+        <!-- Recursive combine renderer. The root combine and any nested
+             combine share the same markup; `node` is the current combine
+             and `depth` controls indentation. -->
+        <template x-for="(_, _i) in [root]" :key="root.path">
+            <div></div>
+        </template>
+        <div x-html="''"></div>
+        <div data-combine-mount="root"></div>
+    </div>
+
+    <!-- Hidden inputs that mirror Alpine state into the legacy POST shape.
+         `rule[conditions][PATH][FIELD]` — the rule controller's loadPost()
+         turns the `--`-delimited PATH back into the nested tree. -->
+    <div class="hidden" aria-hidden="true">
+        <template x-for="entry in flattenedFields" :key="entry.path + '/' + entry.field">
+            <input
+                type="hidden"
+                :name="`rule[conditions][${entry.path}][${entry.field}]`"
+                :value="entry.value"
+            >
+        </template>
+    </div>
+</div>
+
+<!-- Recursive combine + leaf templates. We use `<template x-teleport-like>`
+     pattern: define one combine fragment, render it for the root, and
+     re-render it for each nested combine via Alpine's `x-html` hook into
+     a JS-built string. To stay declarative we instead use Alpine's
+     plain-element rendering with a recursive component definition. -->
+<script>
+    window.hyvaRuleConditions = window.hyvaRuleConditions || function (payload) {
+        const buildPath = (parentPath, idx) => parentPath + '--' + idx;
+        const operatorMap = (op) => op;
+
+        return {
+            root: payload.root,
+            metaByType: payload.metaByType || {},
+            newChildOptions: payload.newChildOptions || [],
+            categoryTree: payload.categoryTree || [],
+            productSearchUrl: payload.productSearchUrl || '',
+
+            init() {
+                if (!this.root) {
+                    this.root = {
+                        path: '1',
+                        isCombine: true,
+                        type: '',
+                        aggregator: 'all',
+                        value: '1',
+                        children: [],
+                    };
+                }
+                this.mountCombine(this.root, this.$root.querySelector('[data-combine-mount="root"]'));
+            },
+
+            metaFor(child) {
+                return this.metaByType[child.metaKey] || null;
+            },
+
+            get flattenedNewChildOptions() {
+                const out = [];
+                const walk = (entries, prefix) => {
+                    for (const e of entries) {
+                        if (Array.isArray(e.value)) {
+                            walk(e.value, (prefix ? prefix + ' / ' : '') + e.label);
+                            continue;
+                        }
+                        out.push({
+                            value: e.value,
+                            label: prefix ? prefix + ' / ' + e.label : e.label,
+                        });
+                    }
+                };
+                walk(this.newChildOptions, '');
+                return out;
+            },
+
+            addChildTo(combine) {
+                const sel = combine._newSelection || '';
+                if (!sel) return;
+                const [type, attribute] = sel.split('|');
+                const isCombine = !attribute && /Combine/.test(type);
+                const idx = (combine.children || []).length + 1;
+                const path = buildPath(combine.path, idx);
+                const metaKey = type + '|' + (attribute || '');
+                const meta = this.metaByType[metaKey];
+                const operator = (meta && meta.operators && meta.operators[0]?.value) || '==';
+
+                combine.children.push({
+                    path,
+                    isCombine,
+                    type,
+                    attribute: attribute || '',
+                    operator,
+                    rawValue: '',
+                    metaKey: isCombine ? null : metaKey,
+                    aggregator: isCombine ? 'all' : '',
+                    value: isCombine ? '1' : '',
+                    children: isCombine ? [] : [],
+                });
+                combine._newSelection = '';
+            },
+
+            removeChildOf(combine, idx) {
+                combine.children.splice(idx, 1);
+                combine.children.forEach((c, i) => {
+                    c.path = buildPath(combine.path, i + 1);
+                });
+            },
+
+            // Imperative DOM rendering for the recursive combine block.
+            // Rewriting in pure Alpine x-for would require nested <template>
+            // tags that don't recurse inside cloned content; this helper
+            // builds the DOM once and wires Alpine bindings via x-init in
+            // each emitted node.
+            mountCombine(combine, mountEl) {
+                if (!mountEl) return;
+                mountEl.innerHTML = '';
+
+                const block = document.createElement('div');
+                block.className = 'space-y-2';
+
+                // Header: If [agg] of these conditions are [TRUE/FALSE]:
+                const header = document.createElement('div');
+                header.className = 'flex flex-wrap items-center gap-2 text-sm';
+                header.innerHTML = `
+                    <span>If</span>
+                    <select class="<?= $escaper->escapeJs($inlineSelectClass) ?>" data-bind="aggregator">
+                        <option value="all">ALL</option>
+                        <option value="any">ANY</option>
+                    </select>
+                    <span>of these conditions are</span>
+                    <select class="<?= $escaper->escapeJs($inlineSelectClass) ?>" data-bind="value">
+                        <option value="1">TRUE</option>
+                        <option value="0">FALSE</option>
+                    </select>
+                    <span>:</span>
+                `;
+                header.querySelector('[data-bind="aggregator"]').value = combine.aggregator;
+                header.querySelector('[data-bind="aggregator"]').addEventListener('change', (e) => {
+                    combine.aggregator = e.target.value;
+                });
+                header.querySelector('[data-bind="value"]').value = combine.value;
+                header.querySelector('[data-bind="value"]').addEventListener('change', (e) => {
+                    combine.value = e.target.value;
+                });
+                block.appendChild(header);
+
+                // Children container — bordered + indented to show nesting.
+                const childrenWrap = document.createElement('div');
+                childrenWrap.className = 'ml-6 border-l border-[var(--app-color-border)] pl-4 space-y-2';
+                block.appendChild(childrenWrap);
+
+                const renderChildren = () => {
+                    childrenWrap.innerHTML = '';
+                    combine.children.forEach((child, idx) => {
+                        if (child.isCombine) {
+                            const wrap = document.createElement('div');
+                            wrap.className = 'rounded border border-[var(--app-color-border)] p-2';
+                            const removeRow = document.createElement('div');
+                            removeRow.className = 'flex items-center justify-end mb-1';
+                            const removeBtn = document.createElement('button');
+                            removeBtn.type = 'button';
+                            removeBtn.className = 'text-red-600 hover:text-red-800 text-sm';
+                            removeBtn.innerHTML = '&times;';
+                            removeBtn.title = 'Remove';
+                            removeBtn.addEventListener('click', () => {
+                                this.removeChildOf(combine, idx);
+                                renderChildren();
+                            });
+                            removeRow.appendChild(removeBtn);
+                            wrap.appendChild(removeRow);
+                            const sub = document.createElement('div');
+                            wrap.appendChild(sub);
+                            childrenWrap.appendChild(wrap);
+                            this.mountCombine(child, sub);
+                        } else {
+                            childrenWrap.appendChild(this.buildLeafRow(combine, child, idx, renderChildren));
+                        }
+                    });
+                    childrenWrap.appendChild(this.buildAddRow(combine, renderChildren));
+                };
+                renderChildren();
+
+                mountEl.appendChild(block);
+            },
+
+            buildLeafRow(combine, child, idx, rerender) {
+                const row = document.createElement('div');
+                row.className = 'flex flex-wrap items-center gap-2 text-sm';
+                const meta = this.metaFor(child) || { label: child.attribute, operators: [], valueOptions: [] };
+
+                const label = document.createElement('span');
+                label.className = 'font-medium';
+                label.textContent = meta.label || child.attribute;
+                row.appendChild(label);
+
+                const opSel = document.createElement('select');
+                opSel.className = '<?= $escaper->escapeJs($inlineSelectClass) ?>';
+                (meta.operators || []).forEach(o => {
+                    const opt = document.createElement('option');
+                    opt.value = o.value;
+                    opt.textContent = o.label;
+                    opSel.appendChild(opt);
+                });
+                opSel.value = child.operator;
+                opSel.addEventListener('change', (e) => { child.operator = e.target.value; });
+                row.appendChild(opSel);
+
+                if ((meta.valueOptions || []).length > 0) {
+                    const vSel = document.createElement('select');
+                    vSel.className = '<?= $escaper->escapeJs($inlineSelectClass) ?>';
+                    const blank = document.createElement('option');
+                    blank.value = '';
+                    vSel.appendChild(blank);
+                    meta.valueOptions.forEach(o => {
+                        const opt = document.createElement('option');
+                        opt.value = o.value;
+                        opt.textContent = o.label;
+                        vSel.appendChild(opt);
+                    });
+                    vSel.value = child.rawValue || '';
+                    vSel.addEventListener('change', (e) => { child.rawValue = e.target.value; });
+                    row.appendChild(vSel);
+                } else {
+                    // Text input: shared editor for plain string attributes AND
+                    // chooser-driven attributes (category_ids / sku). Choosers
+                    // mutate this input via the popup and let the user still
+                    // type freeform IDs/SKUs as a fallback.
+                    const inp = document.createElement('input');
+                    inp.type = 'text';
+                    inp.className = 'rounded-md border border-[var(--app-color-border)] '
+                        + 'bg-[var(--app-color-surface)] px-2 py-1 text-sm w-64';
+                    inp.placeholder = meta.chooserType === 'category-tree'
+                        ? 'comma-separated category IDs'
+                        : (meta.chooserType === 'product-grid' ? 'comma-separated SKUs' : '');
+                    inp.value = child.rawValue || '';
+                    inp.addEventListener('input', (e) => { child.rawValue = e.target.value; });
+                    row.appendChild(inp);
+
+                    if (meta.chooserType === 'category-tree') {
+                        row.appendChild(this.buildChooserButton('Pick categories', () => {
+                            this.openCategoryChooser(child, rerender);
+                        }));
+                    } else if (meta.chooserType === 'product-grid') {
+                        row.appendChild(this.buildChooserButton('Pick products', () => {
+                            this.openProductChooser(child, rerender);
+                        }));
+                    }
+                }
+
+                const rm = document.createElement('button');
+                rm.type = 'button';
+                rm.className = 'text-red-600 hover:text-red-800';
+                rm.innerHTML = '&times;';
+                rm.title = 'Remove';
+                rm.addEventListener('click', () => {
+                    this.removeChildOf(combine, idx);
+                    rerender();
+                });
+                row.appendChild(rm);
+                return row;
+            },
+
+            buildChooserButton(label, onClick) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'btn btn-secondary text-sm';
+                btn.textContent = label;
+                btn.addEventListener('click', onClick);
+                return btn;
+            },
+
+            // Category chooser: render the (small) pre-fetched tree with
+            // checkboxes. CSV of selected IDs writes back to child.rawValue
+            // when the user clicks Apply.
+            openCategoryChooser(child, rerender) {
+                const initial = (child.rawValue || '')
+                    .split(',')
+                    .map(s => parseInt(s.trim(), 10))
+                    .filter(n => !isNaN(n));
+                const selected = new Set(initial);
+
+                const close = this.openModal('Choose categories', (body, finish) => {
+                    const list = document.createElement('div');
+                    list.className = 'max-h-[60vh] overflow-auto pr-2';
+                    body.appendChild(list);
+
+                    const renderNode = (node, container, depth) => {
+                        const row = document.createElement('label');
+                        row.className = 'flex items-center gap-2 py-1 cursor-pointer';
+                        row.style.paddingLeft = (depth * 16) + 'px';
+                        const cb = document.createElement('input');
+                        cb.type = 'checkbox';
+                        cb.value = node.id;
+                        cb.checked = selected.has(node.id);
+                        cb.addEventListener('change', (e) => {
+                            if (e.target.checked) selected.add(node.id);
+                            else selected.delete(node.id);
+                        });
+                        const span = document.createElement('span');
+                        span.textContent = node.name + ' (' + node.id + ')';
+                        row.appendChild(cb);
+                        row.appendChild(span);
+                        container.appendChild(row);
+                        (node.children || []).forEach(c => renderNode(c, container, depth + 1));
+                    };
+                    (this.$data.categoryTree || []).forEach(n => renderNode(n, list, 0));
+
+                    finish.apply = () => {
+                        child.rawValue = Array.from(selected).join(',');
+                        close();
+                        if (typeof rerender === 'function') rerender();
+                    };
+                });
+            },
+
+            // Product chooser: searchable, paginated. Writes selected SKUs as
+            // CSV back to child.rawValue. Search hits the
+            // hyva_admin_next/rulechooser/products endpoint.
+            openProductChooser(child, rerender) {
+                const initial = (child.rawValue || '')
+                    .split(',')
+                    .map(s => s.trim())
+                    .filter(Boolean);
+                const selected = new Set(initial);
+                const productSearchUrl = this.$data.productSearchUrl;
+                let currentPage = 1;
+                let currentQuery = '';
+                let totalPages = 1;
+
+                const close = this.openModal('Choose products', (body, finish) => {
+                    const search = document.createElement('input');
+                    search.type = 'search';
+                    search.placeholder = 'Search SKU or name…';
+                    search.className = 'w-full rounded-md border border-[var(--app-color-border)] '
+                        + 'bg-[var(--app-color-surface)] px-3 py-2 text-sm mb-3';
+                    body.appendChild(search);
+
+                    const list = document.createElement('div');
+                    list.className = 'max-h-[60vh] overflow-auto pr-2 space-y-1';
+                    body.appendChild(list);
+
+                    const pager = document.createElement('div');
+                    pager.className = 'mt-3 flex items-center justify-between text-sm';
+                    body.appendChild(pager);
+
+                    const fetchPage = async () => {
+                        list.innerHTML = '<div class="py-3 text-sm text-[var(--app-color-fg-muted)]">Loading…</div>';
+                        try {
+                            const url = `${productSearchUrl}?q=${encodeURIComponent(currentQuery)}&p=${currentPage}`;
+                            const res = await fetch(url, { credentials: 'include' });
+                            const data = await res.json();
+                            list.innerHTML = '';
+                            (data.items || []).forEach(item => {
+                                const row = document.createElement('label');
+                                row.className = 'flex items-center gap-3 py-1 cursor-pointer';
+                                const cb = document.createElement('input');
+                                cb.type = 'checkbox';
+                                cb.checked = selected.has(item.sku);
+                                cb.addEventListener('change', (e) => {
+                                    if (e.target.checked) selected.add(item.sku);
+                                    else selected.delete(item.sku);
+                                });
+                                const meta = document.createElement('span');
+                                meta.innerHTML = `<strong>${item.sku.replace(/</g, '&lt;')}</strong> — ${item.name.replace(/</g, '&lt;')}`;
+                                row.appendChild(cb);
+                                row.appendChild(meta);
+                                list.appendChild(row);
+                            });
+                            totalPages = Math.max(1, Math.ceil((data.total || 0) / (data.pageSize || 20)));
+                            pager.innerHTML = '';
+                            const status = document.createElement('span');
+                            status.textContent = `${data.total || 0} results — page ${currentPage} of ${totalPages}`;
+                            pager.appendChild(status);
+                            const btnWrap = document.createElement('div');
+                            btnWrap.className = 'flex gap-2';
+                            const prev = document.createElement('button');
+                            prev.type = 'button';
+                            prev.className = 'btn btn-secondary text-sm';
+                            prev.textContent = 'Prev';
+                            prev.disabled = currentPage <= 1;
+                            prev.addEventListener('click', () => { currentPage--; fetchPage(); });
+                            const next = document.createElement('button');
+                            next.type = 'button';
+                            next.className = 'btn btn-secondary text-sm';
+                            next.textContent = 'Next';
+                            next.disabled = currentPage >= totalPages;
+                            next.addEventListener('click', () => { currentPage++; fetchPage(); });
+                            btnWrap.appendChild(prev);
+                            btnWrap.appendChild(next);
+                            pager.appendChild(btnWrap);
+                        } catch (e) {
+                            list.innerHTML = '<div class="py-3 text-sm text-red-600">Failed to load products: ' + (e.message || e) + '</div>';
+                        }
+                    };
+
+                    let searchTimer;
+                    search.addEventListener('input', (e) => {
+                        clearTimeout(searchTimer);
+                        searchTimer = setTimeout(() => {
+                            currentQuery = e.target.value;
+                            currentPage = 1;
+                            fetchPage();
+                        }, 200);
+                    });
+                    fetchPage();
+
+                    finish.apply = () => {
+                        child.rawValue = Array.from(selected).join(',');
+                        close();
+                        if (typeof rerender === 'function') rerender();
+                    };
+                });
+            },
+
+            // Tiny modal helper: builds an overlay + dialog body, calls
+            // `builder(body, finish)` so the caller fills in content and
+            // wires up its Apply handler. Returns a `close` function. Avoids
+            // pulling in a fully-fledged modal library — these popups are
+            // simple enough to do inline.
+            openModal(title, builder) {
+                const overlay = document.createElement('div');
+                overlay.className = 'fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4';
+                const dlg = document.createElement('div');
+                dlg.className = 'w-full max-w-2xl rounded-lg bg-[var(--app-color-surface)] p-4 shadow-xl';
+                overlay.appendChild(dlg);
+                const head = document.createElement('div');
+                head.className = 'mb-3 flex items-center justify-between';
+                head.innerHTML = `<h3 class="text-base font-semibold">${title}</h3>`;
+                const closeBtn = document.createElement('button');
+                closeBtn.type = 'button';
+                closeBtn.className = 'text-[var(--app-color-fg-muted)] hover:text-[var(--app-color-fg)]';
+                closeBtn.innerHTML = '&times;';
+                head.appendChild(closeBtn);
+                dlg.appendChild(head);
+                const body = document.createElement('div');
+                dlg.appendChild(body);
+                const footer = document.createElement('div');
+                footer.className = 'mt-4 flex justify-end gap-2';
+                const cancel = document.createElement('button');
+                cancel.type = 'button';
+                cancel.className = 'btn btn-secondary';
+                cancel.textContent = 'Cancel';
+                const apply = document.createElement('button');
+                apply.type = 'button';
+                apply.className = 'btn btn-primary';
+                apply.textContent = 'Apply';
+                footer.appendChild(cancel);
+                footer.appendChild(apply);
+                dlg.appendChild(footer);
+
+                const close = () => { overlay.remove(); };
+                cancel.addEventListener('click', close);
+                closeBtn.addEventListener('click', close);
+                overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+
+                const finish = { apply: close };
+                apply.addEventListener('click', () => finish.apply());
+                document.body.appendChild(overlay);
+                builder(body, finish);
+                return close;
+            },
+
+            buildAddRow(combine, rerender) {
+                const row = document.createElement('div');
+                row.className = 'flex items-center gap-2';
+
+                const sel = document.createElement('select');
+                sel.className = '<?= $escaper->escapeJs($inlineSelectClass) ?>';
+                const blank = document.createElement('option');
+                blank.value = '';
+                blank.textContent = '-- Please choose a condition to add --';
+                sel.appendChild(blank);
+                this.flattenedNewChildOptions.forEach(o => {
+                    const opt = document.createElement('option');
+                    opt.value = o.value;
+                    opt.textContent = o.label;
+                    sel.appendChild(opt);
+                });
+                sel.addEventListener('change', (e) => { combine._newSelection = e.target.value; });
+                row.appendChild(sel);
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'btn btn-primary';
+                btn.textContent = 'Add';
+                btn.addEventListener('click', () => {
+                    this.addChildTo(combine);
+                    sel.value = '';
+                    rerender();
+                });
+                row.appendChild(btn);
+                return row;
+            },
+
+            get flattenedFields() {
+                const out = [];
+                const writeNode = (node) => {
+                    out.push({ path: node.path, field: 'type', value: node.type });
+                    if (node.isCombine) {
+                        out.push({ path: node.path, field: 'aggregator', value: node.aggregator });
+                        out.push({ path: node.path, field: 'value', value: node.value });
+                    } else {
+                        if (node.attribute) {
+                            out.push({ path: node.path, field: 'attribute', value: node.attribute });
+                        }
+                        out.push({ path: node.path, field: 'operator', value: operatorMap(node.operator) });
+                        out.push({ path: node.path, field: 'value', value: node.rawValue });
+                    }
+                    (node.children || []).forEach(writeNode);
+                };
+                writeNode(this.root);
+                return out;
+            },
+        };
+    };
+</script>
