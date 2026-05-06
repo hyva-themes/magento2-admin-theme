@@ -10,9 +10,9 @@ declare(strict_types=1);
 namespace Hyva\AdminThemeNext\Block\Adminhtml\Form;
 
 use Hyva\AdminThemeNext\Component\ComponentResolver;
+use Hyva\AdminThemeNext\Component\ResolvedForm;
 use Magento\Backend\Block\Template;
 use Magento\Backend\Block\Template\Context;
-use Magento\Framework\Config\DataInterfaceFactory;
 use Magento\Framework\View\Element\UiComponent\Control\ButtonProviderFactory;
 use Magento\Framework\View\Element\UiComponentInterface;
 use Psr\Log\LoggerInterface;
@@ -37,7 +37,6 @@ class FormRenderer extends Template
         Context $context,
         private readonly ButtonProviderFactory $buttonProviderFactory,
         private readonly LoggerInterface $logger,
-        private readonly DataInterfaceFactory $uiConfigFactory,
         private readonly ComponentResolver $componentResolver,
         private readonly array $fieldTemplateMap = [],
         private readonly array $componentTemplateMap = [],
@@ -78,9 +77,7 @@ class FormRenderer extends Template
      */
     public function getFieldsets(): array
     {
-        $resolved = $this->componentResolver->resolveForm(
-            (string) ($this->getData('namespace') ?? '')
-        );
+        $resolved = $this->resolveForm();
         if ($resolved === null) {
             return [];
         }
@@ -699,10 +696,7 @@ class FormRenderer extends Template
      */
     public function isTabsLayout(): bool
     {
-        $resolved = $this->componentResolver->resolveForm(
-            (string) ($this->getData('namespace') ?? '')
-        );
-        return $resolved?->isTabsLayout ?? false;
+        return $this->resolveForm()?->isTabsLayout ?? false;
     }
 
     /**
@@ -714,10 +708,7 @@ class FormRenderer extends Template
      */
     public function getComponentLabel(): string
     {
-        $resolved = $this->componentResolver->resolveForm(
-            (string) ($this->getData('namespace') ?? '')
-        );
-        return $resolved?->componentLabel ?? '';
+        return $this->resolveForm()?->componentLabel ?? '';
     }
 
     /**
@@ -790,159 +781,57 @@ class FormRenderer extends Template
     }
 
     /**
-     * Get all form sections (fieldsets + content blocks + htmlContent stubs).
+     * Get all form sections (fieldsets + htmlContent stubs + content blocks).
      *
-     * Section order follows the declaration order in the merged UI XML
-     * config, matching legacy admin behaviour (e.g. `customer_form` declares
-     * `customer_edit_tab_view_content` before the `customer` fieldset, so
-     * Customer View is the first tab). `sortOrder` is used only as a
-     * tie-breaker when two sections share the same declared position.
-     *
-     * htmlContent components (e.g. customer `Customer View`, `Orders`,
-     * `Newsletter`) can't be instantiated via our programmatic factory path
-     * because they rely on a layout-registered block, so we read the merged
-     * UI XML config directly to surface them as stub tabs.
+     * Thin adapter: `ComponentResolver::resolveForm()` builds the
+     * fieldset/htmlContent-stub list (declared XML order, sortOrder primary,
+     * declared position tie-break — all request-agnostic). This adapter
+     * folds in the layout-arg-driven `tab_overrides` via `TabOverrideRenderer`
+     * (request-aware: instantiates legacy blocks, seeds the customer
+     * registry, substitutes request-param placeholders) and appends any
+     * `content_blocks` configured on the layout — preserving the
+     * post-processing seam established by ADR-0004.
      *
      * @return list<array>
      */
     public function getAllSections(): array
     {
-        $fieldsetsByName = [];
-        foreach ($this->getFieldsets() as $fieldset) {
-            $hasFields = (bool) ($fieldset['has_fields'] ?? false);
-            $hasPrimitives = (bool) ($fieldset['has_primitives'] ?? false);
-            $type = ($hasFields || $hasPrimitives) ? 'fieldset' : 'listing_stub';
-            $fieldset['type'] = $type;
-            $fieldsetsByName[$fieldset['name']] = $fieldset;
+        $resolved = $this->resolveForm();
+        if ($resolved === null) {
+            return [];
         }
 
-        $stubsByName = [];
-        foreach ($this->getHtmlContentStubs() as $stub) {
-            $stubsByName[$stub['name']] = $stub;
-        }
-
-        // Iterate the raw UI config children in their declared order so each
-        // section lands in the position the XML author intended.
-        $namespace = (string) ($this->getData('namespace') ?? '');
-        $raw = $namespace !== '' ? $this->loadRawComponentData($namespace) : [];
-        $root = $raw[$namespace] ?? reset($raw) ?: [];
-        $rawChildren = is_array($root['children'] ?? null) ? $root['children'] : [];
-
-        $ordered = [];
-        $seen = [];
-        $index = 0;
-        foreach (array_keys($rawChildren) as $childName) {
-            $section = $fieldsetsByName[$childName] ?? $stubsByName[$childName] ?? null;
-            if ($section === null) {
-                continue;
-            }
-            $section['_declaredIndex'] = $index++;
-            $ordered[] = $section;
-            $seen[$childName] = true;
-        }
-
-        // Fieldsets/stubs that weren't declared at the root (e.g. content
-        // blocks injected by layout XML) still need to appear — tack them on
-        // at the end in their current order.
-        foreach ($fieldsetsByName as $name => $section) {
-            if (!isset($seen[$name])) {
-                $section['_declaredIndex'] = $index++;
-                $ordered[] = $section;
-            }
-        }
-        foreach ($stubsByName as $name => $section) {
-            if (!isset($seen[$name])) {
-                $section['_declaredIndex'] = $index++;
-                $ordered[] = $section;
-            }
-        }
-        foreach ($this->getContentBlocks() as $block) {
-            $block['_declaredIndex'] = $index++;
-            $ordered[] = $block;
-        }
-
-        $ordered = $this->getTabOverrideRenderer()->applyOverridesToSections(
-            $ordered,
+        $sections = $this->getTabOverrideRenderer()->applyOverridesToSections(
+            $resolved->allSections,
             $this->getTabOverrides(),
             $this->getAutoTabDiscoveryExcludes()
         );
 
-        // Sort: sortOrder first (legacy admin's explicit ordering signal),
-        // then declared XML position as tie-break. Forms that declare no
-        // sortOrder (e.g. customer_form's tabs all default to 0) end up
-        // ordered by their XML declaration as before.
-        usort(
-            $ordered,
-            static function (array $a, array $b): int {
-                $orderCmp = ((int) ($a['sortOrder'] ?? 0)) <=> ((int) ($b['sortOrder'] ?? 0));
-                if ($orderCmp !== 0) {
-                    return $orderCmp;
-                }
-                return ($a['_declaredIndex'] ?? 0) <=> ($b['_declaredIndex'] ?? 0);
-            }
-        );
-
-        foreach ($ordered as &$section) {
-            unset($section['_declaredIndex']);
+        foreach ($this->getContentBlocks() as $block) {
+            $sections[] = $block;
         }
-        return $ordered;
-    }
-
-    /**
-     * Read the raw merged UI config and surface top-level `htmlContent`
-     * children as stub entries so they appear in the tab nav alongside
-     * fieldsets. Useful for customer_form's `Customer View`, `Orders`,
-     * `Newsletter`, `Billing Agreements`, `Product Reviews`, `Wish List`,
-     * `Shopping cart` — all of which are htmlContent blocks in the base
-     * module XML (or added by extension modules).
-     *
-     * @return list<array{type: string, name: string, label: string, sortOrder: int, visible: bool, has_fields: bool, listings: list<array{namespace: string, url: string}>, block_class: string, html?: string, column?: string}>
-     */
-    private function getHtmlContentStubs(): array
-    {
-        $resolved = $this->componentResolver->resolveForm(
-            (string) ($this->getData('namespace') ?? '')
-        );
-        return $resolved?->htmlContentStubs ?? [];
-    }
-
-    /**
-     * Load the raw merged UI component XML config for the given namespace.
-     *
-     * Uses `DataInterfaceFactory` — the same path `UiComponentFactory::create()`
-     * uses — which guarantees the merged XML tree is populated even when
-     * child components (like `htmlContent`) would later fail to instantiate.
-     *
-     * @return array<string, array>
-     */
-    private function loadRawComponentData(string $namespace): array
-    {
-        try {
-            $config = $this->uiConfigFactory->create(['componentName' => $namespace]);
-            $componentData = $config->get($namespace);
-            if (is_array($componentData)) {
-                return [$namespace => $componentData];
-            }
-        } catch (\Throwable $e) {
-            $this->logger->debug(
-                'Hyva form: failed to read raw UI config for htmlContent discovery',
-                ['namespace' => $namespace, 'exception' => $e->getMessage()]
-            );
-        }
-        return [];
+        return $sections;
     }
 
     /**
      * Build the tab list for tabbed layouts.
      *
-     * Returns every top-level fieldset (including stubs) and every content
-     * block, sorted by `sortOrder`, with a consistent tab id, label, and
-     * section reference so the template can render both a nav and panels.
+     * Thin adapter: re-derives tab metadata from the override-applied
+     * section list so tab labels and visibility pick up any changes the
+     * `tab_overrides` config introduced. The resolver's `$tabs` property
+     * carries the same shape derived from raw `allSections` (pre-override),
+     * which is the right surface for unit tests that assert against the
+     * resolver in isolation.
      *
      * @return list<array{id: string, name: string, label: string, type: string, section: array}>
      */
     public function getTabs(): array
     {
+        $resolved = $this->resolveForm();
+        if ($resolved === null) {
+            return [];
+        }
+
         $tabs = [];
         foreach ($this->getAllSections() as $section) {
             $name = (string) ($section['name'] ?? '');
@@ -966,8 +855,18 @@ class FormRenderer extends Template
                 'section' => $section,
             ];
         }
-
         return $tabs;
+    }
+
+    /**
+     * Resolve the form's structural view via `ComponentResolver`. Cached
+     * once per render via the resolver's per-request namespace cache.
+     */
+    private function resolveForm(): ?ResolvedForm
+    {
+        return $this->componentResolver->resolveForm(
+            (string) ($this->getData('namespace') ?? '')
+        );
     }
 
     /**

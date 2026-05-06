@@ -39,17 +39,6 @@
     <type name="Hyva\AdminThemeNext\Block\Adminhtml\Form\FormRenderer">
         <arguments>
             <!--
-                uiConfigFactory is the SAME factory Magento's UiComponentFactory
-                uses to load the merged UI-component config XML for a namespace.
-                FormRenderer needs raw merged config (not just the instantiated
-                component tree) to discover `<htmlContent>` children that the
-                TolerantUiComponentFactory swallowed during instantiation.
-                Bound to the framework virtualType `uiComponentConfigFactory`,
-                which is `DataInterfaceFactory` configured with the UI config
-                schema — see Magento_Ui::etc/di.xml.
-            -->
-            <argument name="uiConfigFactory" xsi:type="object">uiComponentConfigFactory</argument>
-            <!--
                 fieldTemplateMap is keyed by a `<field formElement="X">` value
                 — the form-control type WITHIN a fieldset (input, select,
                 checkbox, multiline, date, etc.). Each entry maps a formElement

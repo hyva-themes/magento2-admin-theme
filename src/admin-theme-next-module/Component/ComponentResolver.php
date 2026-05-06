@@ -43,9 +43,9 @@ use Psr\Log\LoggerInterface;
  *     field resolved (forms use raw config; listings use the data provider —
  *     each type's specific fallback chain).
  *
- * Subsequent iterations will promote fieldsets, columns, filters, buttons,
- * and other config-derived data onto the resolved value objects so
- * `FormRenderer` and `ListGrid` collapse to thin block adapters.
+ * Subsequent iterations will promote form-level toolbar buttons (the last
+ * remaining structural cluster on `FormRenderer`) so the block collapses
+ * to a thin adapter on par with `ListGrid`.
  */
 class ComponentResolver
 {
@@ -86,6 +86,8 @@ class ComponentResolver
         $primaryField = $this->resolveFormPrimaryField($namespace, $primaryFieldOverride);
         $htmlContentStubs = $this->resolveFormHtmlContentStubs($namespace);
         $fieldsets = $this->resolveFormFieldsets($component, $namespace);
+        $allSections = $this->buildAllSections($namespace, $fieldsets, $htmlContentStubs);
+        $tabs = $this->buildTabs($allSections);
 
         // The `<layout>` block lives as a top-level data item on the component
         // (see `module-ui/view/base/ui_component/etc/definition.map.xml`),
@@ -109,8 +111,136 @@ class ComponentResolver
             $htmlContentStubs,
             $isTabsLayout,
             $componentLabel,
-            $fieldsets
+            $fieldsets,
+            $allSections,
+            $tabs
         );
+    }
+
+    /**
+     * Build the fully-assembled section list (fieldsets + htmlContent stubs
+     * walked in declared XML order, sorted with the "sortOrder primary,
+     * declared position tie-break" rule established by the forms-audit slice).
+     *
+     * Content blocks are layout-arg-driven and request-aware (rendered via
+     * `TabOverrideRenderer`), so they are appended downstream by the block
+     * adapter — not here.
+     *
+     * @param  list<array<string, mixed>> $fieldsets
+     * @param  list<array<string, mixed>> $htmlContentStubs
+     * @return list<array<string, mixed>>
+     */
+    private function buildAllSections(string $namespace, array $fieldsets, array $htmlContentStubs): array
+    {
+        $fieldsetsByName = [];
+        foreach ($fieldsets as $fieldset) {
+            $hasFields = (bool) ($fieldset['has_fields'] ?? false);
+            $hasPrimitives = (bool) ($fieldset['has_primitives'] ?? false);
+            $type = ($hasFields || $hasPrimitives) ? 'fieldset' : 'listing_stub';
+            $fieldset['type'] = $type;
+            $fieldsetsByName[$fieldset['name']] = $fieldset;
+        }
+
+        $stubsByName = [];
+        foreach ($htmlContentStubs as $stub) {
+            $stubsByName[$stub['name']] = $stub;
+        }
+
+        // Iterate the raw UI config children in their declared order so each
+        // section lands in the position the XML author intended.
+        $raw = $namespace !== '' ? $this->loadRawComponentData($namespace) : [];
+        $root = $raw[$namespace] ?? reset($raw) ?: [];
+        $rawChildren = is_array($root['children'] ?? null) ? $root['children'] : [];
+
+        $ordered = [];
+        $seen = [];
+        $index = 0;
+        foreach (array_keys($rawChildren) as $childName) {
+            $section = $fieldsetsByName[$childName] ?? $stubsByName[$childName] ?? null;
+            if ($section === null) {
+                continue;
+            }
+            $section['_declaredIndex'] = $index++;
+            $ordered[] = $section;
+            $seen[$childName] = true;
+        }
+
+        // Fieldsets/stubs that weren't declared at the root (e.g. nested
+        // groups flattened onto the top level by `collectFieldsets()`) still
+        // need to appear — tack them on at the end in their current order.
+        foreach ($fieldsetsByName as $name => $section) {
+            if (!isset($seen[$name])) {
+                $section['_declaredIndex'] = $index++;
+                $ordered[] = $section;
+            }
+        }
+        foreach ($stubsByName as $name => $section) {
+            if (!isset($seen[$name])) {
+                $section['_declaredIndex'] = $index++;
+                $ordered[] = $section;
+            }
+        }
+
+        // Sort: sortOrder first (legacy admin's explicit ordering signal),
+        // then declared XML position as tie-break. Forms that declare no
+        // sortOrder (e.g. customer_form's tabs all default to 0) end up
+        // ordered by their XML declaration as before.
+        usort(
+            $ordered,
+            static function (array $a, array $b): int {
+                $orderCmp = ((int) ($a['sortOrder'] ?? 0)) <=> ((int) ($b['sortOrder'] ?? 0));
+                if ($orderCmp !== 0) {
+                    return $orderCmp;
+                }
+                return ($a['_declaredIndex'] ?? 0) <=> ($b['_declaredIndex'] ?? 0);
+            }
+        );
+
+        foreach ($ordered as &$section) {
+            unset($section['_declaredIndex']);
+        }
+        return $ordered;
+    }
+
+    /**
+     * Derive the tab-eligible subset of an assembled section list.
+     *
+     * Mirrors the shape `FormRenderer::getTabs()` previously returned: each
+     * tab carries a stable id, label fallback, type, and the underlying
+     * section. Sections without a `name` or with `visible === false` are
+     * skipped. The block adapter re-derives tabs from the override-applied
+     * section list (so override-driven label / visibility changes win), but
+     * unit tests can assert against this property directly.
+     *
+     * @param  list<array<string, mixed>> $sections
+     * @return list<array{id: string, name: string, label: string, type: string, section: array<string, mixed>}>
+     */
+    private function buildTabs(array $sections): array
+    {
+        $tabs = [];
+        foreach ($sections as $section) {
+            $name = (string) ($section['name'] ?? '');
+            if ($name === '') {
+                continue;
+            }
+            if (($section['visible'] ?? true) === false) {
+                continue;
+            }
+
+            $label = (string) ($section['label'] ?? '');
+            if ($label === '') {
+                $label = ucwords(str_replace(['_', '-'], ' ', $name));
+            }
+
+            $tabs[] = [
+                'id'      => 'hyva-form-tab-' . preg_replace('/[^A-Za-z0-9_-]/', '-', $name),
+                'name'    => $name,
+                'label'   => $label,
+                'type'    => (string) ($section['type'] ?? 'fieldset'),
+                'section' => $section,
+            ];
+        }
+        return $tabs;
     }
 
     /**
