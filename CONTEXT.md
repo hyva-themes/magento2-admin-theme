@@ -1,4 +1,4 @@
-# Project context — Hyvä Admin Theme Next
+Then we'll be done with this sessionsnis# Project context — Hyvä Admin Theme Next
 
 A Tailwind CSS v4 + Alpine.js replacement for the Magento 2 admin UI. Ships as a single composer package (`hyva-themes/commerce-theme-admin-next`) containing two adminhtml themes plus the `Hyva_AdminThemeNext` module under `src/`.
 

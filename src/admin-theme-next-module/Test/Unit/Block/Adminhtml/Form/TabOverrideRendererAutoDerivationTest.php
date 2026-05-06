@@ -20,7 +20,7 @@ use PHPUnit\Framework\TestCase;
  * capture the override configs the method receives without booting the
  * Magento layout/DI graph.
  */
-final class TabOverrideRendererAutoDerivationTest extends TestCase
+class TabOverrideRendererAutoDerivationTest extends TestCase
 {
     public function testStubWithBlockClassAndNoExplicitOverrideIsAutoDerived(): void
     {
