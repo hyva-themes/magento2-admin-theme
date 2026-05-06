@@ -422,14 +422,17 @@ class TabOverrideRenderer extends Template
     {
         $customerIdParam = $this->getRequest()->getParam('id');
         if ($customerIdParam === null || $customerIdParam === '') {
-            return static function (): void {};
+            return static function (): void {
+            };
         }
         if (!class_exists(RegistryConstants::class)) {
-            return static function (): void {};
+            return static function (): void {
+            };
         }
         $key = RegistryConstants::CURRENT_CUSTOMER_ID;
         if ($this->coreRegistry->registry($key) !== null) {
-            return static function (): void {};
+            return static function (): void {
+            };
         }
         $this->coreRegistry->register($key, (int) $customerIdParam);
         $registry = $this->coreRegistry;

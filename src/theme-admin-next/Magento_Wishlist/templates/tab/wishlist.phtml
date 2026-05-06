@@ -124,7 +124,7 @@ $networkErrorMessage = (string) __('Network error. Please try again.');
                                         return fetch(deleteUrl, {
                                             method: 'POST',
                                             headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                                            body: new URLSearchParams({ delete: '<?= $itemId ?>', form_key: formKey })
+                                            body: new URLSearchParams({ delete: '<?= $escaper->escapeJs((string) $itemId) ?>', form_key: formKey })
                                         });
                                     }).then(function (r) {
                                         if (!r) return;

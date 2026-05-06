@@ -28,7 +28,7 @@ use Magento\Framework\View\Element\UiComponentInterface;
  * @phpstan-type HtmlContentStub array{type: string, name: string, label: string, sortOrder: int, visible: bool, has_fields: bool, listings: list<array{namespace: string, url: string}>, block_class: string}
  * @phpstan-type Fieldset array{name: string, label: string, sortOrder: int, collapsible: bool, opened: bool, visible: bool, has_fields: bool, has_primitives: bool, listings: list<array{namespace: string, url: string}>, fields: list<array<string, mixed>>, children: list<array<string, mixed>>}
  */
-final class ResolvedForm
+class ResolvedForm
 {
     /**
      * @param list<HtmlContentStub> $htmlContentStubs

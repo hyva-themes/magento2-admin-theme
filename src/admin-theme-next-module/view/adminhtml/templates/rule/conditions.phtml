@@ -26,11 +26,17 @@ $inlineSelectClass = 'rounded-md border border-[var(--app-color-border)] '
     . 'appearance-none bg-no-repeat bg-[right_0.4rem_center] bg-[length:0.75rem] '
     . 'bg-[image:var(--hyva-select-chevron)] focus:outline-none '
     . 'focus:ring-1 focus:ring-[var(--app-color-sidebar-active)]';
+$inlineSelectChevron = "url('data:image/svg+xml;utf8,"
+    . '<svg xmlns=&quot;http://www.w3.org/2000/svg&quot; viewBox=&quot;0 0 20 20&quot; fill=&quot;%236b7280&quot;>'
+    . '<path fill-rule=&quot;evenodd&quot; '
+    . 'd=&quot;M5.23 7.21a.75.75 0 011.06.02L10 11.06l3.71-3.83a.75.75 0 111.08 1.04l-4.25 4.39a.75.75 0 01-1.08 0L5.21 8.27a.75.75 0 01.02-1.06z&quot; '
+    . 'clip-rule=&quot;evenodd&quot;/>'
+    . "</svg>')";
 ?>
 <div
     id="<?= $escaper->escapeHtmlAttr($rootId) ?>"
     class="hyva-rule-conditions"
-    style="--hyva-select-chevron: url('data:image/svg+xml;utf8,<svg xmlns=&quot;http://www.w3.org/2000/svg&quot; viewBox=&quot;0 0 20 20&quot; fill=&quot;%236b7280&quot;><path fill-rule=&quot;evenodd&quot; d=&quot;M5.23 7.21a.75.75 0 011.06.02L10 11.06l3.71-3.83a.75.75 0 111.08 1.04l-4.25 4.39a.75.75 0 01-1.08 0L5.21 8.27a.75.75 0 01.02-1.06z&quot; clip-rule=&quot;evenodd&quot;/></svg>');"
+    style="--hyva-select-chevron: <?= /* @noEscape */ $inlineSelectChevron ?>;"
     x-data="hyvaRuleConditions(<?= $escaper->escapeHtmlAttr($payloadJson) ?>)"
     x-init="init()"
 >

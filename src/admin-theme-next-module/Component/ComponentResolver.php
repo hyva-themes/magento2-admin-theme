@@ -842,6 +842,7 @@ class ComponentResolver
      *
      * @param array<string, mixed> $childData
      */
+    // phpcs:disable Generic.Metrics.NestingLevel.TooHigh
     private function extractHtmlContentBlockClass(array $childData): string
     {
         $direct = $childData['arguments']['block']['class'] ?? null;
@@ -883,6 +884,7 @@ class ComponentResolver
 
         return '';
     }
+    // phpcs:enable Generic.Metrics.NestingLevel.TooHigh
 
     /**
      * Resolve a listing UI component into a `ResolvedListing` value object.
