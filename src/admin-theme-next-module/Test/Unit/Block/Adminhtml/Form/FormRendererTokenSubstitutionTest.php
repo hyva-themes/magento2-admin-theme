@@ -34,7 +34,7 @@ use ReflectionMethod;
  * `getFormData()` contract is satisfied by an anonymous subclass that
  * stores the fixture payload.
  */
-final class FormRendererTokenSubstitutionTest extends TestCase
+class FormRendererTokenSubstitutionTest extends TestCase
 {
     public function testProviderTokensInComponentDataResolveAgainstFormData(): void
     {
