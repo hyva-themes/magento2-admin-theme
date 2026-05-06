@@ -19,21 +19,25 @@ if (!$websites) {
 }
 
 $confirmMessage = (string) __('Please confirm scope switching. All data that has not been saved will be lost.');
+
+$jsonAttrFlags = JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP;
+$alpineConfig = sprintf(
+    'hyvaStoreSwitcher({switchUrl:%s,useConfirm:%s,storeId:%s,storeParam:%s,groupParam:%s,websiteParam:%s,confirmMessage:%s})',
+    json_encode((string) $block->getSwitchUrl(), $jsonAttrFlags),
+    $block->getUseConfirm() ? 'true' : 'false',
+    json_encode((string) $block->getStoreId(), $jsonAttrFlags),
+    json_encode((string) $block->getStoreVarName(), $jsonAttrFlags),
+    json_encode((string) $block->getStoreGroupVarName(), $jsonAttrFlags),
+    json_encode((string) $block->getWebsiteVarName(), $jsonAttrFlags),
+    json_encode($confirmMessage, $jsonAttrFlags)
+);
 ?>
 <div class="store-switcher store-view inline-flex items-center gap-3">
     <span class="text-sm font-medium text-[var(--app-color-fg-muted)]"><?= $escaper->escapeHtml(__('Scope:')) ?></span>
 
     <div
         class="relative"
-        x-data="hyvaStoreSwitcher({
-            switchUrl: <?= /* @noEscape */ json_encode((string) $block->getSwitchUrl()) ?>,
-            useConfirm: <?= $block->getUseConfirm() ? 'true' : 'false' ?>,
-            storeId: <?= /* @noEscape */ json_encode((string) $block->getStoreId()) ?>,
-            storeParam: <?= /* @noEscape */ json_encode((string) $block->getStoreVarName()) ?>,
-            groupParam: <?= /* @noEscape */ json_encode((string) $block->getStoreGroupVarName()) ?>,
-            websiteParam: <?= /* @noEscape */ json_encode((string) $block->getWebsiteVarName()) ?>,
-            confirmMessage: <?= /* @noEscape */ json_encode($confirmMessage) ?>
-        })"
+        x-data="<?= $escaper->escapeHtmlAttr($alpineConfig) ?>"
     >
         <input type="hidden" id="store_switcher" data-role="store-view-id" value="<?= $escaper->escapeHtmlAttr((string) $block->getStoreId()) ?>">
         <input type="hidden" id="store_group_switcher" data-role="store-group-id" value="<?= $escaper->escapeHtmlAttr((string) $block->getStoreGroupId()) ?>">
@@ -68,8 +72,9 @@ $confirmMessage = (string) __('Please confirm scope switching. All data that has
             x-show="open"
             x-cloak
             x-transition.origin.top.left
-            class="absolute left-0 z-40 mt-2 max-h-[70vh] min-w-[20rem] overflow-auto rounded-xl border border-[var(--app-color-border)] bg-[var(--app-color-surface)] py-1 shadow-lg"
+            class="absolute right-0 z-40 mt-2 max-h-[70vh] min-w-[20rem] overflow-auto rounded-xl border border-[var(--app-color-border)] bg-[var(--app-color-surface)] py-1 shadow-lg"
             data-role="stores-list"
+            style="display:none"
         >
             <?php if ($block->hasDefaultOption()): ?>
                 <?php $isDefaultCurrent = !($block->getDefaultSelectionName() != $block->getCurrentSelectionName()); ?>

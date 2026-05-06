@@ -64,14 +64,25 @@ class TabOverrideRenderer extends Template
      * === false` or `isHidden() === true`, the section keeps its original
      * shape so the tab nav doesn't collapse to a blank.
      *
+     * Auto-derivation: sections that originated as htmlContent stubs (carry
+     * `block_class`) and have no explicit `tab_overrides` entry get a
+     * synthesised `{ type: 'block', block_class }` config and travel the
+     * same `renderOverride()` codepath as hand-authored entries. Stubs whose
+     * name appears in `$excludes` skip auto-derivation; empty `block_class`
+     * values pass through untouched.
+     *
      * @param  list<array> $sections
      * @param  array<string, array<string, mixed>> $tabOverrides
+     * @param  list<string> $excludes Stub names opted out of auto-derivation.
      * @return list<array>
      */
-    public function applyOverridesToSections(array $sections, array $tabOverrides): array
+    public function applyOverridesToSections(array $sections, array $tabOverrides, array $excludes = []): array
     {
-        if ($tabOverrides === []) {
-            return $sections;
+        $excludeMap = [];
+        foreach ($excludes as $excluded) {
+            if (is_string($excluded) && $excluded !== '') {
+                $excludeMap[$excluded] = true;
+            }
         }
 
         foreach ($sections as $idx => $section) {
@@ -80,13 +91,20 @@ class TabOverrideRenderer extends Template
                 continue;
             }
 
-            $overrideConfig = $tabOverrides[$name] ?? null;
-            if (!is_array($overrideConfig)) {
+            if ((string) ($section['type'] ?? '') === 'tab_override') {
                 continue;
             }
 
-            if ((string) ($section['type'] ?? '') === 'tab_override') {
-                continue;
+            $overrideConfig = $tabOverrides[$name] ?? null;
+            if (!is_array($overrideConfig)) {
+                if (isset($excludeMap[$name])) {
+                    continue;
+                }
+                $blockClass = (string) ($section['block_class'] ?? '');
+                if ($blockClass === '') {
+                    continue;
+                }
+                $overrideConfig = ['type' => 'block', 'block_class' => $blockClass];
             }
 
             $override = $this->renderOverride($name, $overrideConfig);
@@ -158,7 +176,7 @@ class TabOverrideRenderer extends Template
      * @param  array<string, mixed> $config
      * @return array{visible: bool, html: string}
      */
-    private function renderOverride(string $tabName, array $config): array
+    protected function renderOverride(string $tabName, array $config): array
     {
         $type = (string) ($config['type'] ?? 'block');
         if ($type === 'listing') {

@@ -289,13 +289,26 @@ class FormRenderer extends Template
                 continue;
             }
             if (is_array($buttonData)) {
+                $hadProviderClass = false;
                 foreach ($buttonData as $subKey => $subValue) {
                     if (is_string($subValue) && str_contains($subValue, '\\')) {
+                        $hadProviderClass = true;
                         $resolved = $this->resolveButtonProvider($subValue);
                         if ($resolved !== []) {
                             $buttons[] = $this->normalizeFormButton(is_string($subKey) ? $subKey : '', $resolved);
                         }
                     }
+                }
+                // Inline button definitions (e.g. catalog_rule_form's `back`
+                // button — declared as `<url>`/`<class>`/`<label>` rather than
+                // a `ButtonProviderInterface` FQCN). The button data already
+                // looks like a normalised provider response; pass it straight
+                // to `normalizeFormButton()` when the entry has a label.
+                if (!$hadProviderClass && (string) ($buttonData['label'] ?? '') !== '') {
+                    $buttons[] = $this->normalizeFormButton(
+                        is_string($name) ? $name : '',
+                        $buttonData
+                    );
                 }
             }
         }
@@ -328,6 +341,17 @@ class FormRenderer extends Template
         }
         if ($url === '' && isset($buttonData['data_attribute']['url'])) {
             $url = (string) $buttonData['data_attribute']['url'];
+        }
+        // Inline button definitions (e.g. catalog_rule_form's back button)
+        // declare their target as `<url path="*/*/"/>` rather than via a
+        // location.href on_click. Resolve the path through the backend URL
+        // builder so the rendered link points at the right admin route.
+        if ($url === '' && !empty($buttonData['url'])) {
+            $rawUrl = $buttonData['url'];
+            $path = is_string($rawUrl) ? $rawUrl : (string) ($rawUrl['path'] ?? '');
+            if ($path !== '') {
+                $url = $this->getUrl($path);
+            }
         }
 
         $options = (array) ($buttonData['options'] ?? []);
@@ -473,15 +497,26 @@ class FormRenderer extends Template
             // pick the row matching the current request parameter rather
             // than the first one — otherwise every edit page would prefill
             // with the first customer/page/block data in the admin.
+            //
+            // When the data provider declares a requestFieldName but the
+            // request carries no matching id (the `/new/` route), this is a
+            // new-entity form: return an empty payload so the form renders
+            // blank rather than prefilling with the first existing record
+            // (or with the persisted-on-failure data left over by
+            // dataPersistor->set() in the legacy save controllers).
             $requestFieldName = '';
             if (method_exists($dataProvider, 'getRequestFieldName')) {
                 $requestFieldName = (string) $dataProvider->getRequestFieldName();
             }
             if ($requestFieldName !== '') {
                 $requestedId = $this->getRequest()->getParam($requestFieldName);
-                if ($requestedId !== null && isset($allData[$requestedId])) {
+                if ($requestedId === null || $requestedId === '') {
+                    return [];
+                }
+                if (isset($allData[$requestedId])) {
                     return (array) $allData[$requestedId];
                 }
+                return [];
             }
 
             return (array) (reset($allData) ?: []);
@@ -718,6 +753,27 @@ class FormRenderer extends Template
     }
 
     /**
+     * Stub names a host project has opted out of auto-derivation via the
+     * `auto_tab_discovery_excludes` block argument. Empty by default.
+     *
+     * @return list<string>
+     */
+    public function getAutoTabDiscoveryExcludes(): array
+    {
+        $raw = $this->getData('auto_tab_discovery_excludes');
+        if (!is_array($raw)) {
+            return [];
+        }
+        $excludes = [];
+        foreach ($raw as $value) {
+            if (is_string($value) && $value !== '') {
+                $excludes[] = $value;
+            }
+        }
+        return $excludes;
+    }
+
+    /**
      * Render content blocks configured in layout XML (legacy Magento blocks
      * rendered as form sections alongside regular fieldsets — e.g. conditions
      * editors). Delegates to TabOverrideRenderer.
@@ -805,17 +861,24 @@ class FormRenderer extends Template
             $ordered[] = $block;
         }
 
-        $ordered = $this->getTabOverrideRenderer()->applyOverridesToSections($ordered, $this->getTabOverrides());
+        $ordered = $this->getTabOverrideRenderer()->applyOverridesToSections(
+            $ordered,
+            $this->getTabOverrides(),
+            $this->getAutoTabDiscoveryExcludes()
+        );
 
-        // Stable sort: declared position first, then sortOrder as tie-break.
+        // Sort: sortOrder first (legacy admin's explicit ordering signal),
+        // then declared XML position as tie-break. Forms that declare no
+        // sortOrder (e.g. customer_form's tabs all default to 0) end up
+        // ordered by their XML declaration as before.
         usort(
             $ordered,
             static function (array $a, array $b): int {
-                $posCmp = ($a['_declaredIndex'] ?? 0) <=> ($b['_declaredIndex'] ?? 0);
-                if ($posCmp !== 0) {
-                    return $posCmp;
+                $orderCmp = ((int) ($a['sortOrder'] ?? 0)) <=> ((int) ($b['sortOrder'] ?? 0));
+                if ($orderCmp !== 0) {
+                    return $orderCmp;
                 }
-                return ($a['sortOrder'] ?? 0) <=> ($b['sortOrder'] ?? 0);
+                return ($a['_declaredIndex'] ?? 0) <=> ($b['_declaredIndex'] ?? 0);
             }
         );
 

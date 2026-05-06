@@ -738,10 +738,14 @@ class ComponentResolver
                 continue;
             }
 
+            // Default to 0 (same as fieldsets) so XML-declaration order is the
+            // only signal when no explicit sortOrder is set. A high default
+            // (e.g. 1000) would push every stub to the end after the
+            // sortOrder-primary sort in FormRenderer::getAllSections().
             $sortOrder = (int) ($childData['arguments']['data']['config']['sortOrder']
                 ?? $childData['arguments']['data']['config']['sort_order']
                 ?? $this->findFirstBlockArg($childData, 'sort_order')
-                ?? 1000);
+                ?? 0);
 
             $stubs[] = [
                 'type'        => 'listing_stub',
@@ -771,6 +775,9 @@ class ComponentResolver
         $candidates = [
             $childData['arguments']['data']['config']['label'] ?? null,
             $childData['arguments']['data']['config']['tab_label'] ?? null,
+            // Wrapper-shaped htmlContent (e.g. catalog_rule_form) carries the
+            // label under `arguments.data.wrapper.label` rather than `config`.
+            $childData['arguments']['data']['wrapper']['label'] ?? null,
             $this->findFirstBlockArg($childData, 'tab_label'),
             $this->findFirstBlockArg($childData, 'label'),
         ];

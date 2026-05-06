@@ -110,17 +110,12 @@
                         <item name="template" xsi:type="string">Magento_Customer::tab/cart.phtml</item>
                     </item>
 
-                    <!-- 003f Billing Agreements — render the vendor PayPal
-                         grid block directly with no template override
-                         (inherits the legacy `Widget\Grid\Extended`
-                         template). Most installs have no PayPal sandbox
-                         configured so the grid is empty; the dedicated
-                         /admin/paypal/billing_agreement/ page remains the
-                         place to manage agreements interactively. -->
-                    <item name="customer_edit_tab_agreements_content" xsi:type="array">
-                        <item name="type" xsi:type="string">block</item>
-                        <item name="block_class" xsi:type="string">Magento\Paypal\Block\Adminhtml\Customer\Edit\Tab\Agreement</item>
-                    </item>
+                    <!-- Billing Agreements is handled by the auto-derive
+                         path now: the htmlContent stub carries
+                         `Magento\Paypal\Block\Adminhtml\Customer\Edit\Tab\Agreement`
+                         in its `<block class="…"/>`, and the renderer
+                         synthesises a `{type:block, block_class:<class>}`
+                         override on the fly. No explicit entry needed. -->
 
                     <!-- 003g Product Reviews — TabWrapper indirection:
                          vendor wraps `Review\…\ReviewTab` (AJAX-loads
