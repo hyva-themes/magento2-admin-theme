@@ -1,6 +1,6 @@
 # Complete the `FormRenderer` migration onto `ComponentResolver` / `ResolvedForm`
 
-Status: needs-triage
+Status: complete (Slice A shipped 2026-05-05; Slice B shipped 2026-05-06; Slice C + tests pending merge 2026-05-07). Three follow-up issues split out: 05 (deferred toolbar assertions), customer-toolbar-parity/01 (Delete buttons), save-and-continue-back-param/01 (Alpine ordering).
 
 ## Problem Statement
 
@@ -149,3 +149,35 @@ The first round of tests should land in the same PR as Slice A. Without tests, t
 - **Deferred**: integration tests for `ComponentResolver::resolveForm()` against `customer_form` / `cms_page_form` / `cms_block_form`. Magento's `dev/tests/integration/phpunit.xml.dist` only discovers `app/code/*/*/Test/Integration` — the package lives under `vendor/hyva-themes/...`, so test discovery needs an additional `<directory>` entry or a custom suite. Treating that as adjacent infrastructure work per the PRD's "Out of Scope" caveat. Slice B is the right time to revisit.
 - **Surprise**: `Magento\Framework\View\Element\ComponentVisibilityInterface` import was previously on `FormRenderer` because `collectFieldsets` honoured `isComponentVisible()` — that gate moved to the resolver alongside the recursion. Behaviour preserved (e.g. customer Addresses fieldset still hides on a not-yet-created customer).
 - **Next slice**: B (tab assembly orchestration onto the resolver). Hand-off to human review before starting.
+
+### 2026-05-06 — Slice B shipped
+
+- Committed at `ea5dc73` ("Slice B: migrate tab assembly to ComponentResolver"). On `main`.
+- `ResolvedForm` gained readonly `$allSections` + `$tabs`. `FormRenderer::getAllSections()` collapsed to an 18-line adapter; `getTabs()` re-derives from the override-applied list. Removed: `FormRenderer::loadRawComponentData()`, `getHtmlContentStubs()`, and the `DataInterfaceFactory $uiConfigFactory` DI binding.
+- Browser verified across the canonical smoke set; zero new exception-log entries. See [`./issues/01-slice-b-tab-assembly.md`](./issues/01-slice-b-tab-assembly.md) Comments for full detail.
+
+### 2026-05-07 — Slice C implemented (pending merge to main)
+
+- `ResolvedForm` gained readonly `$toolbarButtons`. Resolver owns form-toolbar resolution end-to-end; `FormRenderer::getToolbarButtons()` is now a thin adapter that only applies the request-aware `back=<route>` substitution. `getFormComponent()` is gone; consumers read `$this->componentResolver->resolveForm(...)?->component`.
+- ADR-0003 status updated to "form fully migrated; listing fully migrated". CONTEXT.md `ResolvedForm` glossary extended.
+- `FormRenderer.php` ended at **1108 lines**, not the PRD's ~400-line target. The methods that would close the gap (form-data/identity cluster, token-substitution pass, rendering helpers) are listed as out-of-scope by this PRD by design — they are request-aware or template-binding code. Closing the remaining gap would require a follow-up PRD that carves out a thinner block adapter, e.g. by promoting more of the substitution pass into a sibling class.
+- Browser verified by a follow-up agent on the uncommitted diff: all 8 acceptance steps pass on functional contract. See [`./issues/02-slice-c-toolbar-and-leftover-readers.md`](./issues/02-slice-c-toolbar-and-leftover-readers.md) Comments for full detail.
+- Two pre-existing parity gaps surfaced (not Slice C regressions): Delete Customer + Delete Page missing on Hyvä toolbars ([`../customer-toolbar-parity/issues/01-delete-customer-button-missing.md`](../customer-toolbar-parity/issues/01-delete-customer-button-missing.md)); Save and Continue Edit Alpine event-ordering bug ([`../save-and-continue-back-param/issues/01-customer-edit-back-param-not-set.md`](../save-and-continue-back-param/issues/01-customer-edit-back-param-not-set.md)).
+
+### 2026-05-07 — Test infrastructure caught up (pending merge to main)
+
+- Issue 03 wired the integration-test runner (`dev/tests/integration/{phpunit.xml.dist,bootstrap.php}` + `Test/Integration/{SmokeTest.php,README.md}`). Lives on worktree branch `worktree-agent-a9a078a821d301647`.
+- Issue 04 shipped the initial resolver test pass: 33 new tests / 226 assertions covering `resolveForm` (sans `toolbarButtons`), `resolveListing`, `resolveOptions`. Lives on worktree branch `worktree-agent-aa6c5b62c0322cbbb`.
+- Combined suite: 34 tests / 227 assertions / all passing (per the runner command in `Test/Integration/README.md`).
+- A bootstrap follow-up surfaced during issue 04 development: `AreaList::getArea(adminhtml)->load(PART_CONFIG)` is required for the resolver's `uiConfigFactory` binding to be picked up. Fix is in issue 04's worktree but must be folded onto issue 03's branch before that branch lands.
+- The PRD's "first round of tests should land in the same PR as Slice A" promise was deferred at the time and is now fulfilled. The deferred toolbar-button assertions are tracked in [`./issues/05-resolver-form-toolbar-button-assertions.md`](./issues/05-resolver-form-toolbar-button-assertions.md).
+
+### 2026-05-07 — PRD complete from this branch's perspective
+
+The three slices the PRD scoped (A on 2026-05-05, B on 2026-05-06, C on 2026-05-07) have shipped or are pending-merge. Test coverage caught up via issues 03 + 04. Three follow-up issues are drafted for separate scheduling — they are not part of this PRD's scope:
+
+- [`./issues/05-resolver-form-toolbar-button-assertions.md`](./issues/05-resolver-form-toolbar-button-assertions.md) — extend the integration suite with `ResolvedForm::$toolbarButtons` assertions (deferred from issue 04 because Slice C wasn't on `main` yet).
+- [`../customer-toolbar-parity/issues/01-delete-customer-button-missing.md`](../customer-toolbar-parity/issues/01-delete-customer-button-missing.md) — Delete Customer / Delete Page missing on Hyvä toolbars (vendor `<button name="delete"/>` shape unhandled).
+- [`../save-and-continue-back-param/issues/01-customer-edit-back-param-not-set.md`](../save-and-continue-back-param/issues/01-customer-edit-back-param-not-set.md) — Alpine event-ordering bug on Save and Continue Edit.
+
+The remaining gap from the PRD's "after all three slices, FormRenderer is roughly the size of `ListGrid` (~400 lines)" target — the actual landing was 1108 lines — is by design: the methods that would close the gap are out-of-scope per the PRD's "Out of Scope" section. A future PRD could carve a thinner block adapter if the size becomes a maintenance pain point.

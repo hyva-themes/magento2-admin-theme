@@ -13,8 +13,6 @@ use Hyva\AdminThemeNext\Component\ComponentResolver;
 use Hyva\AdminThemeNext\Component\ResolvedForm;
 use Magento\Backend\Block\Template;
 use Magento\Backend\Block\Template\Context;
-use Magento\Framework\View\Element\UiComponent\Control\ButtonProviderFactory;
-use Magento\Framework\View\Element\UiComponentInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -35,7 +33,6 @@ class FormRenderer extends Template
 
     public function __construct(
         Context $context,
-        private readonly ButtonProviderFactory $buttonProviderFactory,
         private readonly LoggerInterface $logger,
         private readonly ComponentResolver $componentResolver,
         private readonly array $fieldTemplateMap = [],
@@ -44,13 +41,6 @@ class FormRenderer extends Template
         array $data = []
     ) {
         parent::__construct($context, $data);
-    }
-
-    private function getFormComponent(): ?UiComponentInterface
-    {
-        return $this->componentResolver->resolveUiComponent(
-            (string) ($this->getData('namespace') ?? '')
-        );
     }
 
     private function getTabOverrideRenderer(): TabOverrideRenderer
@@ -261,113 +251,46 @@ class FormRenderer extends Template
     /**
      * Get toolbar buttons from the form UI component.
      *
-     * @return list<array{name: string, label: string, class: string, sort_order: int, url: string, on_click: string, options: array}>
+     * Thin adapter: `ComponentResolver::resolveForm()` walks the
+     * `<settings><buttons>` block (provider FQCNs, split-button buckets,
+     * inline `<url>`/`<class>`/`<label>` shapes) and returns normalised
+     * entries with plain URLs; this method walks them and applies the
+     * request-aware `back=<route>` substitution via `resolveButtonBackParam`
+     * — same layered pattern as the Slice A token-substitution pass for
+     * fieldset primitives.
+     *
+     * @return list<array{name: string, label: string, class: string, sort_order: int, url: string, on_click: string, options: list<array<string, mixed>>, back_param: string}>
      */
     public function getToolbarButtons(): array
     {
-        $component = $this->getFormComponent();
-        if ($component === null) {
-            return [];
-        }
-
-        $raw = $component->getData('buttons') ?? [];
-        if (!is_array($raw)) {
+        $resolved = $this->resolveForm();
+        if ($resolved === null) {
             return [];
         }
 
         $buttons = [];
-        foreach ($raw as $name => $buttonData) {
-            if (is_string($buttonData)) {
-                $resolved = $this->resolveButtonProvider($buttonData);
-                if ($resolved === []) {
-                    continue;
-                }
-                $buttons[] = $this->normalizeFormButton(is_string($name) ? $name : '', $resolved);
-                continue;
-            }
-            if (is_array($buttonData)) {
-                $hadProviderClass = false;
-                foreach ($buttonData as $subKey => $subValue) {
-                    if (is_string($subValue) && str_contains($subValue, '\\')) {
-                        $hadProviderClass = true;
-                        $resolved = $this->resolveButtonProvider($subValue);
-                        if ($resolved !== []) {
-                            $buttons[] = $this->normalizeFormButton(is_string($subKey) ? $subKey : '', $resolved);
-                        }
-                    }
-                }
-                // Inline button definitions (e.g. catalog_rule_form's `back`
-                // button — declared as `<url>`/`<class>`/`<label>` rather than
-                // a `ButtonProviderInterface` FQCN). The button data already
-                // looks like a normalised provider response; pass it straight
-                // to `normalizeFormButton()` when the entry has a label.
-                if (!$hadProviderClass && (string) ($buttonData['label'] ?? '') !== '') {
-                    $buttons[] = $this->normalizeFormButton(
-                        is_string($name) ? $name : '',
-                        $buttonData
-                    );
+        foreach ($resolved->toolbarButtons as $button) {
+            $options = [];
+            foreach ((array) ($button['options'] ?? []) as $option) {
+                if (is_array($option)) {
+                    $option['back_param'] = $this->resolveButtonBackParam($option);
+                    $options[] = $option;
                 }
             }
+            $buttons[] = [
+                'name'       => (string) ($button['name'] ?? ''),
+                'label'      => (string) ($button['label'] ?? ''),
+                'class'      => (string) ($button['class'] ?? ''),
+                'sort_order' => (int) ($button['sort_order'] ?? 0),
+                'url'        => (string) ($button['url'] ?? ''),
+                'on_click'   => (string) ($button['on_click'] ?? ''),
+                'options'    => $options,
+                'back_param' => $this->resolveButtonBackParam([
+                    'data_attribute' => (array) ($button['data_attribute'] ?? []),
+                ]),
+            ];
         }
-
-        usort($buttons, fn (array $a, array $b): int => $a['sort_order'] <=> $b['sort_order']);
-        return array_values($buttons);
-    }
-
-    /**
-     * Normalize a button data array for the template.
-     *
-     * Buttons may express their target in multiple shapes, depending on
-     * whether the provider relied on the legacy jQuery "button" widget:
-     *   - on_click: "location.href = '...';"
-     *   - on_click: "deleteConfirm('msg', 'url'[, {...}])"
-     *   - data_attribute: ['url' => '...']  (widget reads this as confirmSetLocation)
-     * We normalise these into a single url string so the template can render
-     * a predictable link/submit/delete-confirm UI.
-     */
-    private function normalizeFormButton(string $name, array $buttonData): array
-    {
-        $url = '';
-        if (!empty($buttonData['on_click']) && is_string($buttonData['on_click'])) {
-            if (preg_match('/location\.href\s*=\s*[\'"]([^\'"]+)[\'"]/', $buttonData['on_click'], $m)) {
-                $url = $m[1];
-            }
-            if (preg_match('/deleteConfirm\([^,]+,\s*[\'"]([^\'"]+)[\'"]\)/', $buttonData['on_click'], $m)) {
-                $url = $m[1];
-            }
-        }
-        if ($url === '' && isset($buttonData['data_attribute']['url'])) {
-            $url = (string) $buttonData['data_attribute']['url'];
-        }
-        // Inline button definitions (e.g. catalog_rule_form's back button)
-        // declare their target as `<url path="*/*/"/>` rather than via a
-        // location.href on_click. Resolve the path through the backend URL
-        // builder so the rendered link points at the right admin route.
-        if ($url === '' && !empty($buttonData['url'])) {
-            $rawUrl = $buttonData['url'];
-            $path = is_string($rawUrl) ? $rawUrl : (string) ($rawUrl['path'] ?? '');
-            if ($path !== '') {
-                $url = $this->getUrl($path);
-            }
-        }
-
-        $options = (array) ($buttonData['options'] ?? []);
-        foreach ($options as $optionKey => $option) {
-            if (is_array($option)) {
-                $options[$optionKey]['back_param'] = $this->resolveButtonBackParam($option);
-            }
-        }
-
-        return [
-            'name'       => $name,
-            'label'      => (string) ($buttonData['label'] ?? ''),
-            'class'      => (string) ($buttonData['class'] ?? ''),
-            'sort_order' => (int) ($buttonData['sort_order'] ?? 0),
-            'url'        => $url,
-            'on_click'   => (string) ($buttonData['on_click'] ?? ''),
-            'options'    => $options,
-            'back_param' => $this->resolveButtonBackParam($buttonData),
-        ];
+        return $buttons;
     }
 
     /**
@@ -448,34 +371,13 @@ class FormRenderer extends Template
     }
 
     /**
-     * Resolve a button provider FQCN to its button data array.
-     */
-    private function resolveButtonProvider(string $providerClass): array
-    {
-        try {
-            $provider = $this->buttonProviderFactory->create($providerClass);
-            $data = $provider->getButtonData();
-            return is_array($data) ? $data : [];
-        } catch (\Throwable $e) {
-            $this->logger->warning(
-                'Hyva form button provider failed: ' . $e->getMessage(),
-                [
-                'provider' => $providerClass,
-                'exception' => $e,
-                ]
-            );
-            return [];
-        }
-    }
-
-    /**
      * Load form data from the DataProvider.
      *
      * @return array<string, mixed>
      */
     public function getFormData(): array
     {
-        $component = $this->getFormComponent();
+        $component = $this->resolveForm()?->component;
         if ($component === null) {
             return [];
         }
@@ -534,7 +436,7 @@ class FormRenderer extends Template
      */
     public function getSaveUrl(): string
     {
-        $component = $this->getFormComponent();
+        $component = $this->resolveForm()?->component;
         if ($component === null) {
             return '';
         }
@@ -666,25 +568,23 @@ class FormRenderer extends Template
 
     /**
      * Get the form title from form data or component config.
+     *
+     * Thin adapter: prefers data-provider `title` / `name` (request-aware
+     * payload from `getFormData()`), falling back to the resolver-supplied
+     * `componentLabel` for the new-entity / no-data case.
      */
     public function getFormTitle(): string
     {
-        $component = $this->getFormComponent();
         $data = $this->getFormData();
-
-        // Try common title fields
         foreach (['title', 'name'] as $field) {
             if (!empty($data[$field])) {
                 return (string) $data[$field];
             }
         }
 
-        // Fall back to component label
-        if ($component !== null) {
-            $label = $component->getData('label') ?? $component->getData('config/label') ?? '';
-            if ($label !== '') {
-                return (string) $label;
-            }
+        $componentLabel = $this->resolveForm()?->componentLabel ?? '';
+        if ($componentLabel !== '') {
+            return $componentLabel;
         }
 
         return $this->isNewEntity() ? (string) __('New') : (string) __('Edit');
