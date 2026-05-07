@@ -707,6 +707,12 @@ class FormRenderer extends Template
             $this->getAutoTabDiscoveryExcludes()
         );
 
+        // The resolver is request-agnostic, so primitive imports / request_params
+        // come back with raw provider tokens. Mirror the substitution pass
+        // getFieldsets() runs so tab-rendered sections (e.g. customer Addresses)
+        // resolve their tokens before reaching templates.
+        $sections = $this->applyTokenSubstitution($sections);
+
         foreach ($this->getContentBlocks() as $block) {
             $sections[] = $block;
         }
