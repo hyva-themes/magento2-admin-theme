@@ -1,6 +1,6 @@
 # Complete the `FormRenderer` migration onto `ComponentResolver` / `ResolvedForm`
 
-Status: complete (Slice A shipped 2026-05-05; Slice B shipped 2026-05-06; Slice C + tests pending merge 2026-05-07). Three follow-up issues split out: 05 (deferred toolbar assertions), customer-toolbar-parity/01 (Delete buttons), save-and-continue-back-param/01 (Alpine ordering).
+Status: complete (Slice A shipped 2026-05-05 ea5dc73-prior; Slice B shipped 2026-05-06 ea5dc73; Slice C shipped 2026-05-07 b8183e6; tests + follow-ups pending merge 2026-05-07). Three follow-up issues split out: 05 (deferred toolbar assertions), customer-toolbar-parity/01 (Delete buttons), save-and-continue-back-param/01 (Alpine ordering). Plus issue 06 — addresses-tab regression introduced by Slice B and fixed 2026-05-07.
 
 ## Problem Statement
 
@@ -171,6 +171,16 @@ The first round of tests should land in the same PR as Slice A. Without tests, t
 - Combined suite: 34 tests / 227 assertions / all passing (per the runner command in `Test/Integration/README.md`).
 - A bootstrap follow-up surfaced during issue 04 development: `AreaList::getArea(adminhtml)->load(PART_CONFIG)` is required for the resolver's `uiConfigFactory` binding to be picked up. Fix is in issue 04's worktree but must be folded onto issue 03's branch before that branch lands.
 - The PRD's "first round of tests should land in the same PR as Slice A" promise was deferred at the time and is now fulfilled. The deferred toolbar-button assertions are tracked in [`./issues/05-resolver-form-toolbar-button-assertions.md`](./issues/05-resolver-form-toolbar-button-assertions.md).
+
+### 2026-05-07 — Addresses-tab regression from Slice B (fixed)
+
+Browser verification on `/admin/customer/index/edit/id/1/` (Veronica) Addresses tab on Hyvä Admin Default surfaced empty default-billing/shipping cards and an empty addresses grid — bug existed since Slice B (commit `ea5dc73`, 2026-05-06) but was not caught at the time because Slice B's verification covered tab order + Customer View + Account Information + Orders, not the Addresses tab content.
+
+**Root cause:** Slice B promoted `getAllSections()` orchestration into `ComponentResolver::buildAllSections()`, which returns sections with **raw** provider tokens (request-agnostic by contract). Pre-Slice-B, the block-side `getAllSections()` iterated `getFieldsets()` first, which calls `applyTokenSubstitution()`. Slice B's new path returns the resolver's raw sections to `getTabs()` → templates, never substituted. Customer Addresses is the only fieldset that surfaced the regression because it's the only one with primitive children carrying `${ $.provider }:...` tokens that aren't routed through `tab_overrides` (Orders / Newsletter / Cart / Reviews / Wishlist all bypass via `tab_overrides`).
+
+**Fix:** call `applyTokenSubstitution()` on the override-applied section list inside `FormRenderer::getAllSections()`, before content blocks are appended. One line of code + four lines of comment. Idempotent for non-token values, so safe across all section types.
+
+Tracked under [`./issues/06-addresses-tab-regression.md`](./issues/06-addresses-tab-regression.md).
 
 ### 2026-05-07 — PRD complete from this branch's perspective
 
