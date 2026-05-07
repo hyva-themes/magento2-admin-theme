@@ -42,10 +42,6 @@ use Psr\Log\LoggerInterface;
  *     return `ResolvedForm` / `ResolvedListing` value objects with primary
  *     field resolved (forms use raw config; listings use the data provider —
  *     each type's specific fallback chain).
- *
- * Subsequent iterations will promote form-level toolbar buttons (the last
- * remaining structural cluster on `FormRenderer`) so the block collapses
- * to a thin adapter on par with `ListGrid`.
  */
 class ComponentResolver
 {
@@ -88,6 +84,7 @@ class ComponentResolver
         $fieldsets = $this->resolveFormFieldsets($component, $namespace);
         $allSections = $this->buildAllSections($namespace, $fieldsets, $htmlContentStubs);
         $tabs = $this->buildTabs($allSections);
+        $toolbarButtons = $this->resolveFormToolbarButtons($component);
 
         // The `<layout>` block lives as a top-level data item on the component
         // (see `module-ui/view/base/ui_component/etc/definition.map.xml`),
@@ -113,8 +110,138 @@ class ComponentResolver
             $componentLabel,
             $fieldsets,
             $allSections,
-            $tabs
+            $tabs,
+            $toolbarButtons
         );
+    }
+
+    /**
+     * Resolve the form's toolbar buttons from its `<settings><buttons>` block.
+     *
+     * Walks the same shapes the previous FormRenderer adapter handled:
+     *
+     *   1. `'<button name>' => '<ButtonProviderInterface FQCN>'` (the most
+     *      common shape — Save, Reset, Delete, Reset Password, ...).
+     *   2. `'<bucket>' => ['<sub key>' => '<ButtonProviderInterface FQCN>',
+     *      ...]` (split-button buckets — CMS Page/Block save group).
+     *   3. Inline buttons with `<url>`, `<class>`, `<label>` declared
+     *      directly under the bucket (catalog rule's `back` button) — no
+     *      provider FQCN; the data already looks like a normalised provider
+     *      response.
+     *
+     * Returns plain URLs without any `back=<route>` query parameter applied —
+     * the request-aware substitution stays on `FormRenderer::getToolbarButtons()`.
+     *
+     * @return list<array{name: string, label: string, class: string, sort_order: int, url: string, on_click: string, options: list<array<string, mixed>>, data_attribute: array<string, mixed>}>
+     */
+    private function resolveFormToolbarButtons(UiComponentInterface $component): array
+    {
+        $raw = $component->getData('buttons') ?? [];
+        if (!is_array($raw)) {
+            return [];
+        }
+
+        $buttons = [];
+        foreach ($raw as $name => $buttonData) {
+            if (is_string($buttonData)) {
+                $resolved = $this->resolveButtonProvider($buttonData);
+                if ($resolved === []) {
+                    continue;
+                }
+                $buttons[] = $this->normalizeFormButton(is_string($name) ? $name : '', $resolved);
+                continue;
+            }
+            if (is_array($buttonData)) {
+                $hadProviderClass = false;
+                foreach ($buttonData as $subKey => $subValue) {
+                    if (is_string($subValue) && str_contains($subValue, '\\')) {
+                        $hadProviderClass = true;
+                        $resolved = $this->resolveButtonProvider($subValue);
+                        if ($resolved !== []) {
+                            $buttons[] = $this->normalizeFormButton(is_string($subKey) ? $subKey : '', $resolved);
+                        }
+                    }
+                }
+                // Inline button definitions (e.g. catalog_rule_form's `back`
+                // button — declared as `<url>`/`<class>`/`<label>` rather than
+                // a `ButtonProviderInterface` FQCN). The button data already
+                // looks like a normalised provider response; pass it straight
+                // to `normalizeFormButton()` when the entry has a label.
+                if (!$hadProviderClass && (string) ($buttonData['label'] ?? '') !== '') {
+                    $buttons[] = $this->normalizeFormButton(
+                        is_string($name) ? $name : '',
+                        $buttonData
+                    );
+                }
+            }
+        }
+
+        usort($buttons, static fn (array $a, array $b): int => $a['sort_order'] <=> $b['sort_order']);
+        return array_values($buttons);
+    }
+
+    /**
+     * Normalise a form-toolbar button data array.
+     *
+     * Buttons may express their target in multiple shapes, depending on
+     * whether the provider relied on the legacy jQuery "button" widget:
+     *   - on_click: "location.href = '...';"
+     *   - on_click: "deleteConfirm('msg', 'url'[, {...}])"
+     *   - data_attribute: ['url' => '...']  (widget reads this as confirmSetLocation)
+     *   - inline `<url path="*\/*\/"/>` — catalog_rule_form's `back` button
+     *
+     * We normalise these into a single url string so the template can render
+     * a predictable link/submit/delete-confirm UI. `data_attribute` is carried
+     * through verbatim so `FormRenderer::resolveButtonBackParam()` can derive
+     * the request-aware `back` value for the post-save redirect.
+     *
+     * @param  array<string, mixed> $buttonData
+     * @return array{name: string, label: string, class: string, sort_order: int, url: string, on_click: string, options: list<array<string, mixed>>, data_attribute: array<string, mixed>}
+     */
+    private function normalizeFormButton(string $name, array $buttonData): array
+    {
+        $url = '';
+        if (!empty($buttonData['on_click']) && is_string($buttonData['on_click'])) {
+            if (preg_match('/location\.href\s*=\s*[\'"]([^\'"]+)[\'"]/', $buttonData['on_click'], $m)) {
+                $url = $m[1];
+            }
+            if (preg_match('/deleteConfirm\([^,]+,\s*[\'"]([^\'"]+)[\'"]\)/', $buttonData['on_click'], $m)) {
+                $url = $m[1];
+            }
+        }
+        if ($url === '' && isset($buttonData['data_attribute']['url'])) {
+            $url = (string) $buttonData['data_attribute']['url'];
+        }
+        // Inline button definitions (e.g. catalog_rule_form's back button)
+        // declare their target as `<url path="*\/*\/"/>` rather than via a
+        // location.href on_click. Resolve the path through the backend URL
+        // builder so the rendered link points at the right admin route.
+        if ($url === '' && !empty($buttonData['url'])) {
+            $rawUrl = $buttonData['url'];
+            $path = is_string($rawUrl) ? $rawUrl : (string) ($rawUrl['path'] ?? '');
+            if ($path !== '') {
+                $url = $this->backendUrl->getUrl($path);
+            }
+        }
+
+        $rawOptions = (array) ($buttonData['options'] ?? []);
+        $options = [];
+        foreach ($rawOptions as $option) {
+            if (is_array($option)) {
+                $options[] = $option;
+            }
+        }
+
+        return [
+            'name'           => $name,
+            'label'          => (string) ($buttonData['label'] ?? ''),
+            'class'          => (string) ($buttonData['class'] ?? ''),
+            'sort_order'     => (int) ($buttonData['sort_order'] ?? 0),
+            'url'            => $url,
+            'on_click'       => (string) ($buttonData['on_click'] ?? ''),
+            'options'        => $options,
+            'data_attribute' => (array) ($buttonData['data_attribute'] ?? []),
+        ];
     }
 
     /**
