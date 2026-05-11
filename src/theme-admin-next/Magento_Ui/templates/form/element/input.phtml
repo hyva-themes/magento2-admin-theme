@@ -49,7 +49,7 @@ $baseInputClass = 'w-full rounded-lg border border-[var(--app-color-border)]' .
     <input
         type="<?= $escaper->escapeHtmlAttr($htmlInputType) ?>"
         name="<?= $escaper->escapeHtmlAttr($inputName) ?>"
-        class="<?= $escaper->escapeHtmlAttr($baseInputClass) ?>"
+        class="<?= $escaper->escapeHtmlAttr($baseInputClass) ?> foobar"
         x-model="<?= $escaper->escapeHtmlAttr($modelExpression) ?>"
         <?= $isRequired ? 'required' : '' ?>
         <?= $isDisabled ? 'disabled' : '' ?>
