@@ -7,9 +7,22 @@ How to replace a stub tab (marked "Unsupported" in the side nav) with a real Hyv
 Tabbed UI components like `customer_form` declare two kinds of children:
 
 - **Fieldsets** — render inline via `FormRenderer` (already supported).
-- **`<htmlContent>` wrappers** — point at legacy PHP blocks that depend on RequireJS/KnockoutJS (stripped by the reset theme). `TolerantUiComponentFactory` silently drops these, so `FormRenderer::getHtmlContentStubs()` pulls them from the merged UI XML config and renders each as a placeholder card labelled "unsupported".
+- **`<htmlContent>` wrappers** — point at legacy PHP blocks that depend on RequireJS/KnockoutJS (stripped by the reset theme). `TolerantUiComponentFactory` silently drops these, so `ComponentResolver` walks the merged UI XML config to discover them and renders each through `TabOverrideRenderer`.
 
-Each unsupported tab is its own small migration. There is one config surface for all of them: the unified `tab_overrides` argument on the parent form's `FormRenderer` block in layout XML. No per-tab `customer_index_<tab>.xml` layout file is created; no per-tab block class is written. Each tab is a single `<item>` in `tab_overrides` plus (optionally) a Tailwind PHTML override at the wrapped block's existing template path.
+Each unsupported tab is its own small migration. There is one config surface for all of them: the unified `tab_overrides` argument on the parent form's `FormRenderer` block in layout XML. No per-tab `customer_index_<tab>.xml` layout file is created; no per-tab block class is written. Each tab is a single `<item>` in `tab_overrides` plus (optionally) a Tailwind PHTML override at the wrapped block's existing template path. Most tabs do not even need that — auto-derivation (ADR-0002 Phases 1–3) synthesises the `{ type: 'block', block_class, children }` entry from the merged config when no explicit override is configured.
+
+### Top-level vs nested htmlContent
+
+Stubs are categorised by `placement`:
+
+- **`'top-level'`** — declared as a direct child of the form. Renders as a standalone tab/section (its own entry in the side-nav for tabbed forms). All customer_form tabs use this shape.
+- **`'in:<parentFieldsetName>'`** — declared inside a `<fieldset>` or `<container>`. Folds into the parent fieldset's `children` list as a `tab_provider` entry, rendering inline within the fieldset. sales_rule_form's `conditions/conditions_apply_to/html_content` and `actions/actions_apply_to/html_content` are the canonical examples.
+
+Both shapes flow through the same `TabOverrideRenderer::renderHtmlContentStubInline()` path. Hand-authored `tab_overrides` for nested stubs use the **compound override key** shape `<parentFieldsetName>.<stubName>` to disambiguate sibling fieldsets that share a literal stub name (e.g., `conditions.html_content` vs `actions.html_content`). Bare-name keys still work as a fallback for top-level stubs.
+
+### Declared block children (`child_blocks`)
+
+When the htmlContent's wrapped block declares a `<block><block/></block>` child graph in the merged XML (Cart Price Rule's `Coupons` wrapping `Coupons\Form` + `Coupons\Grid` is the canonical case), the resolver captures the descriptors as `child_blocks` on the stub. `TabOverrideRenderer` synthesises a `children` map on the auto-derived override, keyed by descriptor `name` (or class-basename fallback). The existing `renderOverride()` `setChild()` loop attaches them automatically — no hand-authored `children` entry is needed. A child whose class fails to instantiate is logged at debug level and skipped; the parent renders without it.
 
 ## Decision tree
 
