@@ -56,13 +56,15 @@ $inlineSelectChevron = "url('data:image/svg+xml;utf8,"
     </div>
 
     <!-- Hidden inputs that mirror Alpine state into the legacy POST shape.
-         `rule[conditions][PATH][FIELD]` — the rule controller's loadPost()
-         turns the `--`-delimited PATH back into the nested tree. -->
+         `rule[<tree>][PATH][FIELD]` — the rule controller's loadPost() turns
+         the `--`-delimited PATH back into the nested tree. `<tree>` is
+         `conditions` for Catalog Rule and Cart Price Rule's Conditions tab,
+         `actions` for Cart Price Rule's "apply to" cart-items tree. -->
     <div class="hidden" aria-hidden="true">
         <template x-for="entry in flattenedFields" :key="entry.path + '/' + entry.field">
             <input
                 type="hidden"
-                :name="`rule[conditions][${entry.path}][${entry.field}]`"
+                :name="`${inputName}[${entry.path}][${entry.field}]`"
                 :value="entry.value"
             >
         </template>
@@ -81,6 +83,7 @@ $inlineSelectChevron = "url('data:image/svg+xml;utf8,"
 
         return {
             root: payload.root,
+            inputName: payload.inputName || 'rule[conditions]',
             metaByType: payload.metaByType || {},
             newChildOptions: payload.newChildOptions || [],
             categoryTree: payload.categoryTree || [],
