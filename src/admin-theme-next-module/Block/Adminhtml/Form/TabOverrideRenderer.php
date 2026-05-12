@@ -321,6 +321,7 @@ class TabOverrideRenderer extends Template
                 if ($template !== '' && is_callable([$block, $setTemplateMethod])) {
                     $block->{$setTemplateMethod}($template);
                 }
+                $this->applyHandlerData($block, $config);
                 foreach ($children as $alias => $childConfig) {
                     if (!is_array($childConfig)) {
                         continue;

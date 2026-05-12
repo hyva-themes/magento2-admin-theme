@@ -41,7 +41,16 @@ class Conditions extends Template implements UiTabInterface
      */
     private const RULE_REGISTRY_KEYS = [
         'current_promo_catalog_rule',
-        'current_promo_quote_rule',
+        'current_promo_sales_rule',
+    ];
+
+    /**
+     * Form-object names the legacy Prototype JS used to register each rule
+     * form globally. Keyed by rule-family discriminator (catalog vs sales).
+     */
+    private const JS_FORM_OBJECT = [
+        'catalog' => 'catalog_rule_form',
+        'sales'   => 'sales_rule_form',
     ];
 
     public function __construct(
@@ -132,8 +141,9 @@ class Conditions extends Template implements UiTabInterface
             return $this->emptyPayload();
         }
 
-        $rule->getConditions()->setJsFormObject('catalog_rule_form');
-        $rootCombine = $rule->getConditions();
+        $treeSource = $this->getTreeSource();
+        $rootCombine = $treeSource === 'actions' ? $rule->getActions() : $rule->getConditions();
+        $rootCombine->setJsFormObject($this->getJsFormObject($rule));
 
         $newChildOptions = $this->filterPlaceholderOptions(
             $this->normaliseSelectOptions($rootCombine->getNewChildSelectOptions())
@@ -159,11 +169,43 @@ class Conditions extends Template implements UiTabInterface
             'root'            => $tree,
             'newChildOptions' => $newChildOptions,
             'formName'        => 'rule',
-            'inputName'       => 'rule[conditions]',
+            'inputName'       => 'rule[' . $treeSource . ']',
             'metaByType'      => $metaByType,
             'categoryTree'    => $this->getCategoryTree(),
             'productSearchUrl' => $this->getUrl('hyva_admin_next/rulechooser/products'),
         ];
+    }
+
+    /**
+     * Which tree on the rule model this block renders. `'conditions'` (the
+     * default) reads `$rule->getConditions()` and posts under `rule[conditions]`;
+     * `'actions'` reads `$rule->getActions()` and posts under `rule[actions]`.
+     * Sales Rule (Cart Price Rule) is the only form that wires the same block
+     * twice with two different tree sources.
+     */
+    private function getTreeSource(): string
+    {
+        $source = (string) $this->getData('tree_source');
+        return $source === 'actions' ? 'actions' : 'conditions';
+    }
+
+    /**
+     * JS form object name the legacy Prototype JS expected to find on the
+     * page (used by `Combine::setJsFormObject()` when composing element IDs).
+     * Resolved from an explicit `js_form_object` data argument first, then
+     * inferred from the rule model's registry key, then catalog rule's value
+     * as a safe default.
+     */
+    private function getJsFormObject(RuleModel $rule): string
+    {
+        $explicit = (string) $this->getData('js_form_object');
+        if ($explicit !== '') {
+            return $explicit;
+        }
+        if ($this->coreRegistry->registry('current_promo_sales_rule') === $rule) {
+            return self::JS_FORM_OBJECT['sales'];
+        }
+        return self::JS_FORM_OBJECT['catalog'];
     }
 
     /**
@@ -240,7 +282,7 @@ class Conditions extends Template implements UiTabInterface
             ],
             'newChildOptions' => [],
             'formName'        => 'rule',
-            'inputName'       => 'rule[conditions]',
+            'inputName'       => 'rule[' . $this->getTreeSource() . ']',
             'metaByType'      => [],
         ];
     }

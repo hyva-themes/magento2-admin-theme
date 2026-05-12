@@ -30,8 +30,9 @@
     <type name="Hyva\AdminThemeNext\Plugin\ThemeAdminhtmlSwitcherPlugin">
         <arguments>
             <argument name="fallbackRoutes" xsi:type="array">
-                <item name="catalog_product_edit" xsi:type="string">catalog_product_edit</item>
-                <item name="catalog_product_new" xsi:type="string">catalog_product_new</item>
+                <!-- temporarily disabled to inspect current state under Hyva -->
+                <!-- <item name="catalog_product_edit" xsi:type="string">catalog_product_edit</item> -->
+                <!-- <item name="catalog_product_new" xsi:type="string">catalog_product_new</item> -->
                 <item name="catalog_product_set_edit" xsi:type="string">catalog_product_set_edit</item>
             </argument>
         </arguments>

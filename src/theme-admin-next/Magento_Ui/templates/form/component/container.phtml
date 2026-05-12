@@ -21,6 +21,13 @@ if (!$formBlock instanceof FormRenderer) {
 }
 
 $children = is_array($entry['children'] ?? null) ? $entry['children'] : [];
+
+// A container whose children are entirely unrecognised primitives (e.g. a
+// nested `<htmlContent>` stub the resolver doesn't surface yet — sales rule's
+// `actions_apply_to`) would render an empty card. Skip rather than draw it.
+if ($children === []) {
+    return;
+}
 ?>
 <div class="rounded-xl border border-[var(--app-color-border)] bg-[var(--app-color-surface)] p-4 shadow-sm">
     <div class="flex flex-col gap-3">
