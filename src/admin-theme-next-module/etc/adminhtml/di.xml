@@ -29,11 +29,44 @@
     </type>
     <type name="Hyva\AdminThemeNext\Plugin\ThemeAdminhtmlSwitcherPlugin">
         <arguments>
+            <!--
+                fallbackRoutes lists full action names (route_controller_action)
+                that should TEMPORARILY render under the legacy `Magento/backend`
+                theme while their Hyvä migration is in flight. Entries are
+                removed once each route's Hyvä parity work clears its done bar.
+            -->
             <argument name="fallbackRoutes" xsi:type="array">
                 <!-- temporarily disabled to inspect current state under Hyva -->
                 <!-- <item name="catalog_product_edit" xsi:type="string">catalog_product_edit</item> -->
                 <!-- <item name="catalog_product_new" xsi:type="string">catalog_product_new</item> -->
                 <item name="catalog_product_set_edit" xsi:type="string">catalog_product_set_edit</item>
+            </argument>
+            <!--
+                forcedLegacyRoutes lists full action names (route_controller_action)
+                whose controllers MUST always render under the legacy
+                `Magento/backend` theme — irrespective of admin login state. This
+                is the iframed-widget allow-list: heavy vendor widgets (CMS
+                WYSIWYG, media gallery, pagebuilder, configurable variations
+                wizard, custom options, downloadable links, bundle items) are
+                embedded into Hyvä pages via an iframe pointing at a legacy-themed
+                controller. Each iframed widget adds its route here so the parent
+                Hyvä page stays under the Hyvä theme while the iframe inherits
+                vendor admin JS.
+
+                Downstream modules extend the list via DI merge — no plugin code
+                change required:
+
+                <type name="Hyva\AdminThemeNext\Plugin\ThemeAdminhtmlSwitcherPlugin">
+                    <arguments>
+                        <argument name="forcedLegacyRoutes" xsi:type="array">
+                            <item name="my_module_widget_index"
+                                  xsi:type="string">my_module_widget_index</item>
+                        </argument>
+                    </arguments>
+                </type>
+            -->
+            <argument name="forcedLegacyRoutes" xsi:type="array">
+                <item name="hyva_admin_next_editor_index" xsi:type="string">hyva_admin_next_editor_index</item>
             </argument>
         </arguments>
     </type>
@@ -88,10 +121,11 @@
             <!--
                 primitiveTemplateMap is keyed by the FormRenderer entry `type`
                 produced by extractPrimitiveEntry() (one of: container, button,
-                insert_listing, modal, insert_form). `field` and `component`
-                have dedicated PHP render paths (see FormRenderer::renderPrimitive()).
-                Override an entry here to swap one primitive's template
-                project-wide without subclassing FormRenderer.
+                insert_listing, modal, insert_form, dynamic_rows). `field` and
+                `component` have dedicated PHP render paths
+                (see FormRenderer::renderPrimitive()). Override an entry here
+                to swap one primitive's template project-wide without
+                subclassing FormRenderer.
             -->
             <argument name="primitiveTemplateMap" xsi:type="array">
                 <item name="container" xsi:type="string">Magento_Ui::form/component/container.phtml</item>
@@ -99,6 +133,7 @@
                 <item name="insert_listing" xsi:type="string">Magento_Ui::form/component/insert-listing.phtml</item>
                 <item name="modal" xsi:type="string">Magento_Ui::form/component/modal.phtml</item>
                 <item name="insert_form" xsi:type="string">Magento_Ui::form/component/insert-form.phtml</item>
+                <item name="dynamic_rows" xsi:type="string">Magento_Ui::form/component/dynamic-rows.phtml</item>
             </argument>
         </arguments>
     </type>

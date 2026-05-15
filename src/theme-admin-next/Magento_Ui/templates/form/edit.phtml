@@ -49,6 +49,7 @@ $initialTab = ($requestedTab !== '' && in_array($requestedTab, $tabNames, true))
     : ($tabs[0]['name'] ?? '');
 
 $initialStatePayload = base64_encode((string) json_encode($block->getFormInitialState(), JSON_UNESCAPED_UNICODE));
+$validationRulesPayload = base64_encode((string) json_encode($block->getFormValidationRules(), JSON_UNESCAPED_UNICODE));
 ?>
 <section class="space-y-4">
     <form
@@ -57,7 +58,9 @@ $initialStatePayload = base64_encode((string) json_encode($block->getFormInitial
         method="post"
         class="space-y-4"
         x-data="hyvaFormEdit($el)"
+        @submit="onSubmit"
         data-form-state="<?= $escaper->escapeHtmlAttr($initialStatePayload) ?>"
+        data-form-validation-rules="<?= $escaper->escapeHtmlAttr($validationRulesPayload) ?>"
         <?php if ($isTabsLayout): ?>data-initial-tab="<?= $escaper->escapeHtmlAttr($initialTab) ?>"<?php endif; ?>
     >
         <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($formKey) ?>">
@@ -301,6 +304,7 @@ $initialStatePayload = base64_encode((string) json_encode($block->getFormInitial
 <script>
     function hyvaFormEdit(rootElement) {
         let initialState = {};
+        let validationRules = {};
         const encodedState = rootElement && rootElement.dataset ? rootElement.dataset.formState : '';
         if (encodedState) {
             try {
@@ -309,14 +313,127 @@ $initialStatePayload = base64_encode((string) json_encode($block->getFormInitial
                 initialState = {};
             }
         }
+        const encodedRules = rootElement && rootElement.dataset ? rootElement.dataset.formValidationRules : '';
+        if (encodedRules) {
+            try {
+                validationRules = JSON.parse(atob(encodedRules)) || {};
+            } catch (error) {
+                validationRules = {};
+            }
+        }
 
         const initialTab = rootElement && rootElement.dataset ? (rootElement.dataset.initialTab || '') : '';
 
         return {
             formState: initialState,
+            validationRules: validationRules,
+            validationErrors: {},
+            validationTouched: {},
             backParam: '',
             autoApply: '',
-            activeTab: initialTab
+            activeTab: initialTab,
+
+            /**
+             * Evaluate a field's rules against its current state. `silent`
+             * suppresses error surfacing until the field has been touched
+             * (so empty fields don't shout on first paint).
+             */
+            validateFieldByCode: function (code, options) {
+                options = options || {};
+                if (!code || !window.HyvaValidation) { return true; }
+                const rules = this.validationRules[code];
+                if (!rules) {
+                    if (this.validationErrors[code]) {
+                        delete this.validationErrors[code];
+                    }
+                    return true;
+                }
+                const result = window.HyvaValidation.validateField(this.formState[code], rules);
+                if (result.valid) {
+                    if (this.validationErrors[code]) {
+                        delete this.validationErrors[code];
+                    }
+                    return true;
+                }
+                if (options.silent && !this.validationTouched[code]) {
+                    return false;
+                }
+                this.validationErrors[code] = result.message || '';
+                return false;
+            },
+
+            markTouched: function (code) {
+                if (code) { this.validationTouched[code] = true; }
+            },
+
+            validateAll: function () {
+                if (!window.HyvaValidation) { return true; }
+                let ok = true;
+                const codes = Object.keys(this.validationRules);
+                for (let i = 0; i < codes.length; i++) {
+                    const code = codes[i];
+                    this.validationTouched[code] = true;
+                    if (!this.validateFieldByCode(code)) {
+                        ok = false;
+                    }
+                }
+                return ok;
+            },
+
+            firstInvalidCode: function () {
+                const codes = Object.keys(this.validationErrors);
+                return codes.length > 0 ? codes[0] : '';
+            },
+
+            /**
+             * Collect the current draft value from each same-origin iframed
+             * widget before the form posts. The widget's postMessage save
+             * handler is the happy path; this is the fallback for the user
+             * who edits inside the iframe and clicks the parent's Save
+             * button without first clicking Save in the iframe. The
+             * collector consults each widget's `lastSaveAt` / `lastOpenedAt`
+             * stamps to decide whether the iframe's draft or the last saved
+             * value is authoritative — see `docs/iframed-widgets.md`,
+             * section "Save collection".
+             */
+            collectIframedWidgetDrafts: function () {
+                if (!rootElement) { return []; }
+                if (!window.hyvaFormSerialiser
+                    || typeof window.hyvaFormSerialiser.collectIframedWidgetDrafts !== 'function') {
+                    return [];
+                }
+                return window.hyvaFormSerialiser.collectIframedWidgetDrafts(
+                    rootElement,
+                    this.formState
+                );
+            },
+
+            /**
+             * Run validation before submit. Blocking on the form's @submit
+             * handler short-circuits the legacy POST when client validation
+             * fails, surfacing errors inline. Server-side errors still flow
+             * back through the standard request/response cycle.
+             */
+            onSubmit: function (event) {
+                // Collect first so the iframed widgets' current drafts are
+                // in formState before validation runs (rules that target
+                // those fields should see the user's actual final value).
+                this.collectIframedWidgetDrafts();
+                if (!this.validateAll()) {
+                    if (event && typeof event.preventDefault === 'function') {
+                        event.preventDefault();
+                    }
+                    const invalidCode = this.firstInvalidCode();
+                    if (invalidCode && rootElement) {
+                        const target = rootElement.querySelector('[data-validation-field="' + invalidCode + '"]');
+                        if (target && typeof target.scrollIntoView === 'function') {
+                            target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        }
+                    }
+                    return false;
+                }
+                return true;
+            }
         };
     }
 </script>

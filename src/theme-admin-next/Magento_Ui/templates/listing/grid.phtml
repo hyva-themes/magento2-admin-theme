@@ -54,6 +54,18 @@ if (!empty($massActions)) {
     $config['massActions'] = $massActions;
 }
 
+// Sticky request params (e.g. `current_product_id` when this listing is
+// embedded as an `<insertListing>` inside a product form). They scope every
+// fetch the Alpine grid makes — paging, sorting, and filter XHRs all need
+// them or the data provider falls back to the unscoped query and shows the
+// wrong rows. The ListGrid block already applies these to the request for
+// server-side first-page render; we forward them to the client too so the
+// XHR-rebuilt query string keeps the scope.
+$requestParams = $block->getResolvedRequestParams();
+if (!empty($requestParams)) {
+    $config['requestParams'] = $requestParams;
+}
+
 $configJson = json_encode($config, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);
 $configId = 'hyva-grid-config-' . bin2hex(random_bytes(8));
 $initialGridData = $block->getInitialGridData() ?? ['items' => [], 'totalRecords' => 0];
@@ -457,6 +469,7 @@ $initialDataJson = json_encode($initialGridData, JSON_HEX_TAG | JSON_HEX_APOS | 
         const filterDefinitions = Array.isArray(config.filterDefinitions) ? config.filterDefinitions : [];
         const actionsColumnLabelDefault = config.actionsColumnLabel || 'Actions';
         const massActions = Array.isArray(config.massActions) ? config.massActions : [];
+        const requestParams = (config.requestParams && typeof config.requestParams === 'object') ? config.requestParams : {};
         const initialFilters = {};
         filterDefinitions.forEach(function (fd) {
             if (fd && fd.key) initialFilters[fd.key] = '';
@@ -708,6 +721,14 @@ $initialDataJson = json_encode($initialGridData, JSON_HEX_TAG | JSON_HEX_APOS | 
                     'sorting[field]': this.sortingField,
                     'sorting[direction]': this.sortingDirection,
                 };
+                // Forward sticky request params (parent-form scope like
+                // `current_product_id` for `insertListing` grids) on every
+                // XHR so paging/sorting/filter requests stay scoped.
+                Object.keys(requestParams).forEach(function (key) {
+                    const value = requestParams[key];
+                    if (value === null || value === undefined) return;
+                    params[key] = String(value);
+                });
                 const f = this.filters;
                 this.filterDefinitions.forEach(function (fd) {
                     if (!fd || !fd.key) return;

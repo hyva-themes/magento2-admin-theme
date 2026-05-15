@@ -428,6 +428,197 @@ Vendor forms that use the same `<modal>` + `<insertForm>` shape (for example sal
 3. Confirm the validate / save endpoints accept `?isAjax=true` and `X-Requested-With: XMLHttpRequest` and return `{error, messages}` JSON. If they don't, extend `submitAddressForm()` (or add a similar dedicated method) for that form's submit shape.
 4. If the inner form needs cascading dropdowns or other field-level interactivity, extend the relevant field template (similar to the `region_id` cascade hook in `select.phtml`).
 
+## Validation
+
+Auto-discovered forms get client-side validation for free. The pipeline:
+
+1. **PHP-side emission** — [`FormRenderer::getFormValidationRules()`](../src/admin-theme-next-module/Block/Adminhtml/Form/FormRenderer.php) walks the resolved form's fields and returns a `code => rules` map mirroring each field's `<validation>` config from the merged UI XML. Boolean-`false` rule entries (the legacy "disable an inherited rule" convention) are dropped at this layer; everything else is passed through verbatim.
+2. **Transport** — [`edit.phtml`](../src/theme-admin-next/Magento_Ui/templates/form/edit.phtml) base64-encodes the rule map into `data-form-validation-rules` on the `<form>` root. The Alpine root reads it on mount and exposes `validationRules`, `validationErrors`, `validationTouched`, `validateFieldByCode()`, `validateAll()`, `markTouched()`, and `onSubmit()` to descendants.
+3. **JS evaluator** — [`hyva-validation.js`](../src/theme-admin-next/web/js/hyva-validation.js) exposes `window.HyvaValidation` with `validate(value, ruleName, params)`, `validateField(value, rules)`, `addRule(name, handler, message)`, and `hasRule(name)`. Pure JS, no RequireJS dependency.
+4. **Per-field wiring** — each `form/element/*.phtml` template emits `data-validation-field="<code>"`, calls `validateFieldByCode(<code>, { silent: true })` on `@input`, and `markTouched(<code>); validateFieldByCode(<code>)` on `@blur`. An inline `<p>` bound to `validationErrors[<code>]` renders the message; `aria-invalid` reflects state for assistive tech. Submit triggers `validateAll()` and scrolls to the first invalid field.
+
+### Supported rules
+
+The rule names match the strings Magento UI components carry in `<validation>`. Messages match the legacy strings verbatim where the legacy implementation has a fixed string, and use Magento-style `{0}` / `%1` / `%s` substitutions for templated messages.
+
+| Rule | Params | Notes |
+|---|---|---|
+| `required-entry` | `true` | Empty trimmed string / null / `[]` fail |
+| `required` | `true` | Alias of `required-entry` |
+| `validate-no-empty` | `true` | Empty trimmed string fails |
+| `validate-select` | `true` | `'none'`, `''`, `null` fail |
+| `checked` | `true` | Truthy required (excludes `'0'`) |
+| `validate-number` | `true` | Locale-tolerant numeric |
+| `validate-integer` | `true` | Whole numbers |
+| `validate-digits` | `true` | `[0-9]+` only |
+| `validate-zero-or-greater` | `true` | `≥ 0`, no comma thousands |
+| `validate-greater-than-zero` | `true` | `> 0` |
+| `validate-not-negative-number` | `true` | Alias of zero-or-greater |
+| `validate-number-range` | `"min-max"` | Inclusive numeric range |
+| `validate-digits-range` | `"min-max"` | Inclusive integer range |
+| `validate-email` | `true` | Standard email regex with unicode TLD |
+| `validate-emails` | `true` | Comma- or whitespace-separated list |
+| `validate-emailSender` | `true` | No control chars |
+| `validate-url` | `true` | http/https/ftp required |
+| `validate-alphanum` | `true` | `[A-Za-z0-9]+` |
+| `validate-alpha` | `true` | `[A-Za-z]+` |
+| `validate-alphanum-with-spaces` | `true` | `[A-Za-z0-9 ]+` |
+| `validate-code` | `true` | Magento attribute-code shape |
+| `validate-identifier` | `true` | URL-key shape |
+| `validate-xml-identifier` | `true` | First char letter |
+| `validate-no-html-tags` | `true` | Rejects `<tag>` patterns |
+| `validate-trailing-hyphen` | `true` | Rejects leading/trailing hyphens |
+| `validate-css-length` | `true` | `px`, `pc`, `pt`, `ex`, `em`, `mm`, `cm`, `in`, `%` |
+| `validate-zip-international` | `true` | No-op pass (matches legacy) |
+| `validate-date` | `true` | `Date.parse`-compatible |
+| `validate-date-range` | sibling field name | `value ≥ siblingInput.value` |
+| `equal-to`, `equalTo` | CSS selector | Matches another field's value |
+| `less-than-equals-to` | number | `value ≤ param` |
+| `greater-than-equals-to` | number | `value ≥ param` |
+| `min_text_length`, `length-min` | int | Min character count |
+| `max_text_length`, `length-max` | int | Max character count |
+| `pattern`, `regex` | regex string | `new RegExp(param).test(value)` |
+| `no-whitespace` | `true` | No spaces anywhere |
+| `no-marginal-whitespace` | `true` | No leading/trailing space |
+| `integer` | `true` | `-?\d+` |
+| `alphanumeric` | `true` | `\w+` (letters/digits/underscore) |
+| `letters-only` | `true` | `[a-z]+` case-insensitive |
+
+Rules outside this list **degrade gracefully**: the field still renders, the unknown rule is silently skipped, and `console.debug` logs the rule name so it can be ported on demand.
+
+### Adding a project-specific rule
+
+```js
+window.HyvaValidation.addRule(
+    'my-domain-rule',
+    function (value, param) { return /* boolean */; },
+    'Error message when invalid.'   // or a function (param) => string
+);
+```
+
+Register inside an `alpine:init` listener or any `<script>` loaded after `hyva-validation.js`.
+
+### Tests
+
+- **PHP** — [`FormRendererValidationRulesTest`](../src/admin-theme-next-module/Test/Unit/Block/Adminhtml/Form/FormRendererValidationRulesTest.php) covers the emission contract (`getFormValidationRules()`, `normaliseValidationRules()`).
+- **JS** — [`hyva-validation.test.js`](../src/theme-admin-next/web/js/__tests__/hyva-validation.test.js) runs 120+ rule × pass/fail cases through Node's built-in test runner: `node --test src/theme-admin-next/web/js/__tests__/hyva-validation.test.js`.
+
+## Save serialisation
+
+The Hyvä form posts to the legacy save controllers — `Magento\Catalog\Controller\Adminhtml\Product\Save`, `Magento\Customer\Controller\Adminhtml\Index\Save`, `Magento\CatalogRule\Controller\Adminhtml\Promo\Catalog\Save`, etc. Those controllers read `$this->getRequest()->getPostValue('<scope>')` and expect the field shapes that vendor's UI components produce. The serialiser keeps the Hyvä form's POST body identical to the legacy form's so vendor plugins and observers on the save controllers fire unchanged.
+
+Two implementations of the same shape contract:
+
+- **PHP** — [`Hyva\AdminThemeNext\Form\FormSerialiser`](../src/admin-theme-next-module/Form/FormSerialiser.php) walks resolved field configs + an Alpine state snapshot and returns a list of `{type, name, value}` entries. Used by tests; also exposes `getFieldInputName()` / `getNestedRowInputName()` which `.phtml` templates call to render `<input name="…">` attributes.
+- **JS** — [`web/js/hyva-form-serialiser.js`](../src/theme-admin-next/web/js/hyva-form-serialiser.js) is the runtime counterpart that produces a `FormData` ready to `fetch()`. It accepts the same `fieldsets` + `state` plus a `files` map (code → `File` / `File[]`) for multipart uploads.
+
+### Supported shapes
+
+`<scope>[<dataScope>]` — top-level scalar
+: Standard field. `dataScope` defaults to `code`. Renders as `customer[firstname]`, `product[name]`, etc.
+
+`<scope>[<segment1>][<segment2>]` — nested scalar
+: A `dataScope` value containing dots expands segment-per-segment into bracket pairs. Used by product attributes like `qty` whose `dataScope` is `quantity_and_stock_status.qty`, producing `product[quantity_and_stock_status][qty]`. Vendor's `Magento\Framework\Data\Form\Element\Fieldset` uses the same convention.
+
+`<scope>[<dataScope>][]` — multiselect (repeated)
+: Multi-occurrence shape vendor uses for multiselect form-elements (`store_ids`, `website_ids`, `customer_group_ids`). Empty selections emit a single empty value so persistence clears the column.
+
+`<scope>[<collection>][<index>][<column>]` — dynamic-rows collection
+: Tier prices, custom options, media-gallery rows. The collection's primitive is marked as `type: 'dynamic_rows'` in the resolver output; each row in `state[<collection>]` emits one entry per column. Empty collections emit a single `<scope>[<collection>]=` so the controller clears prior rows.
+
+`<scope>[<field>]` — multipart file part
+: Fields with `formElement: 'file' | 'fileUploader' | 'imageUploader'` (or primitive `type: 'file_uploader' | 'image_uploader'`) post their bytes as a multipart file part. Non-file fields ride in the same multipart body as plain form values. The JS serialiser pulls the actual `File` object from the `files` map keyed by field code.
+
+### Marking a field as part of a nested collection
+
+In the resolved fieldset config (the structure `FormRenderer::getFieldsets()` returns), add a `dynamic_rows` entry to the parent fieldset's `children` list:
+
+```php
+[
+    'name' => 'advanced-pricing',
+    'children' => [
+        [
+            'type' => 'dynamic_rows',
+            'config' => [
+                'code' => 'tier_price',
+                'columns' => [
+                    ['code' => 'website_id',        'formElement' => 'select'],
+                    ['code' => 'customer_group_id', 'formElement' => 'select'],
+                    ['code' => 'price_qty',         'formElement' => 'input'],
+                    ['code' => 'value',             'formElement' => 'input'],
+                ],
+            ],
+        ],
+    ],
+]
+```
+
+`ComponentResolver` will surface `<dynamicRows>` declarations in vendor UI XML through this entry shape (extension scheduled with the product-form-parity initiative — see `.scratch/product-form-parity/`).
+
+### Control fields (form_key, back, auto_apply)
+
+The serialiser appends `form_key` (CSRF), `back` (post-save redirect intent), and `auto_apply` (catalog rule "Save & Apply" affordance) verbatim when they're present in the `meta` argument. They're not part of any fieldset's children — they're top-level form control fields the controller reads outside the scope prefix.
+
+### Tests
+
+- **PHP** — [`FormSerialiserTest`](../src/admin-theme-next-module/Test/Unit/Form/FormSerialiserTest.php) drives three reference fixtures (`product_save_tier_price_and_file`, `customer_save`, `catalog_rule_save`) through the serialiser and asserts the entry shape matches `*.expected.json`. The fixtures live at [`src/admin-theme-next-module/Test/Fixtures/`](../src/admin-theme-next-module/Test/Fixtures/) with a README documenting how each was derived. Run: `cd ../.. && warden env exec php-fpm vendor/bin/phpunit --bootstrap dev/tests/unit/framework/bootstrap.php local-src/theme-admin-next/src/admin-theme-next-module/Test/Unit/Form/FormSerialiserTest.php`.
+- **JS** — [`hyva-form-serialiser.test.js`](../src/theme-admin-next/web/js/__tests__/hyva-form-serialiser.test.js) consumes the same fixtures and verifies the JS implementation produces an equivalent `FormData`. Run: `node --test src/theme-admin-next/web/js/__tests__/hyva-form-serialiser.test.js`.
+
+The dual-test-runner setup catches drift in either direction — if PHP and JS implementations disagree on a shape, one of the suites fails.
+
+## Product form tab migration recipe
+
+The product form is rendered by the same `FormRenderer` pipeline as customer / cms_page / catalog_rule. What sets it apart is the data shape — vendor's `Magento\Catalog\Ui\DataProvider\Product\Form\ProductDataProvider` wraps the entity record under a `product` key (`{ product: { name, sku, … }, is_downloadable: '0', links: [...], … }`), whereas customer / cms_page / rule forms return their entity flat. The patterns below are the lock-ins established by the Product Details tab tracer slice; per-tab migration issues (#09–#22) copy them.
+
+### How form-state hydration flows
+
+`FormRenderer::getFormInitialState()` walks every fieldset's resolved fields, looks each field up in `getFormData()` via `resolveInitialFieldValue()`, then emits a `code => value` map the form root encodes as the `data-form-state` base64 payload Alpine decodes on mount. Resolution layers (first hit wins):
+
+1. **Flat lookup** — `data[<dataScope>]`, then `data[<code>]`.
+2. **Form-namespace-wrapped lookup** — `data[<wrapperKey>][<dataScope>]` where the wrapper key is derived from the form namespace by stripping `_form` (so `product_form` → `product`). Customer / CMS / rule forms have no wrapper, so this layer no-ops for them.
+3. **Source-scoped lookup** — `data[<source>][<dataScope>]` for vendor-style explicit scopes.
+4. **Container probe** — scans one level inside `data[<wrapperKey>]` for any associative-array value containing the field's code or dataScope. Catches cases where vendor declares a compound dataScope like `quantity_and_stock_status.qty` in XML but the UI-component pipeline truncates it by the time our resolver sees it.
+5. **Current-product registry fallback** — `Magento\Framework\Registry::registry('current_product')` is force-loaded via `ProductRepositoryInterface::getById()` to surface EAV attributes the data provider's `Eav::modifyData` modifier skipped (typically `weight`, `tax_class_id`, `country_of_manufacture`, and most non-hot-attribute multiselects).
+
+The registry fallback only fires for the product form because customer / CMS / rule controllers do not set `current_product`. Cached per render.
+
+### How the POST scope matches the legacy controller
+
+`FormRenderer::resolveInputNameScope()` decides whether to wrap input names as `<scope>[<code>]` or emit them flat:
+
+- **Single-wrapped-key payload** (customer_form returning `{ customer: {…} }`): scope = the single key (`customer`).
+- **Multi-key payload with a namespace-matching wrapper** (product_form returning `{ product: {…}, is_downloadable: '0', … }`): scope = the wrapper key (`product`), derived from the form namespace by stripping `_form`.
+- **Otherwise**: flat (no scope).
+
+`getFieldInputName()` then bracketises dotted dataScopes (`quantity_and_stock_status.qty` → `product[quantity_and_stock_status][qty]`) so PHP array parsing reconstructs the legacy controller's expected shape.
+
+### What renders, what stubs, what gets a custom template
+
+- **Standard scalars** (`input`, `select`, `multiselect`, `checkbox`, `date`, `textarea`, `hidden`, `wysiwyg`) — map straight to `fieldTemplateMap` in `etc/adminhtml/di.xml`.
+- **`select` with `chipsEnabled=true`** (product form's `category_ids` is the canonical example) is promoted to `multiselect` in `ComponentResolver::extractFieldConfig()`. The multiselect template renders a chip strip above the `<select multiple>` so currently-assigned values show as removable chips.
+- **`select` with `dataType=boolean`** (product form's `product_has_weight` "This item has weight / This item has no weight") prefers the formElement over the dataType so the option labels survive — the resolveFieldTemplate path checks `formElement === 'select'` before the boolean-to-checkbox shortcut.
+- **EAV-container button siblings** (`advanced_pricing_button`, `create_category_button`, `advanced_inventory_button`) come through `ComponentResolver::unwrapAttributeContainer()` as field stubs with `formElement: 'stub'`. The shared `unsupported.phtml` silent-degrades them to an HTML comment — wiring them up to their action handler (modal, route-to-page, etc.) is a per-tab follow-up.
+- **Multiselect tree options** (the product form's category tree under `category_ids`) — `ComponentResolver::flattenOptions()` now recurses into `optgroup` children so the full tree surfaces as indented options rather than just the root.
+
+### Section / fieldset label resolution
+
+Fieldset labels read from `config['label']`. When the merged metadata doesn't carry one (vendor's EAV modifier emits the label but a downstream merge sometimes drops it), `ComponentResolver::collectFieldsets()` falls back to humanising the fieldset code (`product-details` → "Product Details"). This means migrated forms always render a section title rather than going blank or borrowing the page-title block's "New" default.
+
+### Save target
+
+POST goes to `Magento\Catalog\Controller\Adminhtml\Product\Save` unchanged — the same controller every vendor plugin / observer hooks on. The form's `action` URL comes from the UI component's `submit_url` config. No new save endpoint.
+
+### Per-tab issue checklist
+
+When migrating a new tab (issues #09–#22):
+
+1. Toggle the route out of `fallbackRoutes` locally (`src/admin-theme-next-module/etc/adminhtml/di.xml`), `cache:flush`, navigate to the page, verify hydration via the in-browser `JSON.parse(atob(form.dataset.formState))` snippet.
+2. A/B against the legacy theme by re-enabling the fallback (do not commit the toggle — see memory entry `feedback-ab-vs-legacy-via-di-xml`).
+3. For each field in the tab: confirm it hydrates from `data['product']`, render-control is correct, and the input name matches the legacy POST shape (`product[<code>]` or `product[<container>][<sub>]`).
+4. For each non-scalar primitive (insertListing, dynamicRows, image_uploader, iframed wysiwyg): exercise the dedicated template — issues #04 (dynamic_rows), #07b (insert_listing), #01 (iframed widgets) own the contracts.
+5. Run the save round-trip: edit a representative field, click Save, reload, assert persistence.
+6. Run the module unit suite (94 PHPUnit tests today) inside warden — should stay green.
+
 ## Related topics
 
 - **[Architecture of Hyvä Admin Theme Next](architecture.md)** — how AutoUiComponentPlugin fits into the Magento layout generator pipeline.
