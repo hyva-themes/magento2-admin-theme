@@ -3,6 +3,26 @@
  * Hyva Themes - https://hyva.io
  * Copyright (c) Hyva Themes. All rights reserved.
  * See COPYING.txt for license details.
+ *
+ * Silent-degrade fallback for field configs whose `formElement` isn't yet
+ * mapped in `fieldTemplateMap`. Renders a debug-only HTML comment so the
+ * catalog manager doesn't see an in-page warning; the underlying
+ * unmapped-type log entry is already emitted by `FormRenderer::resolveFieldTemplate`.
+ *
+ * Two classes of caller land here:
+ *   1. Unmapped `formElement` types from custom modules (e.g. `image`,
+ *      `swatch_visual`, `gallery`). These are real fields that we just
+ *      haven't ported a template for yet — the comment carries their
+ *      metadata so a developer inspecting the DOM can see the gap.
+ *   2. EAV-container unwrap stubs (formElement === 'stub') — non-Field
+ *      grandchildren of `container_<code>` wrappers (vendor's
+ *      `advanced_pricing_button`, `create_category_button`,
+ *      `advanced_inventory_button`) that surface as a field entry so the
+ *      container's children order survives the unwrap. These are buttons
+ *      that need bespoke rendering per their per-tab issue; rendering nothing
+ *      here is the right default. The Categories field's `create_category_button`
+ *      sibling lands here today — issue #08 will lift it into the categories
+ *      multiselect row when that surface is wired.
  */
 declare(strict_types=1);
 
@@ -22,18 +42,5 @@ if (!$formBlock instanceof FormRenderer || !is_array($field)) {
 $code = (string) ($field['code'] ?? '');
 $formElement = (string) ($field['formElement'] ?? 'unknown');
 $dataType = (string) ($field['dataType'] ?? 'text');
-$label = (string) ($field['label'] ?? $code);
 ?>
-<div class="block space-y-1">
-    <span class="text-sm font-medium text-[var(--app-color-fg)]">
-        <?= $escaper->escapeHtml($label) ?>
-    </span>
-    <div class="rounded-lg border border-dashed border-amber-400 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-600 dark:bg-amber-950/30 dark:text-amber-300">
-        <span class="font-medium">Unsupported field type:</span>
-        <code class="ml-1 rounded bg-amber-100 px-1 py-0.5 text-xs dark:bg-amber-900/50"><?= $escaper->escapeHtml($formElement) ?></code>
-        <?php if ($dataType !== 'text'): ?>
-            <span class="ml-1 text-xs">(dataType: <code class="rounded bg-amber-100 px-1 py-0.5 dark:bg-amber-900/50"><?= $escaper->escapeHtml($dataType) ?></code>)</span>
-        <?php endif; ?>
-        <span class="ml-1 text-xs text-amber-600 dark:text-amber-400">— field: <?= $escaper->escapeHtml($code) ?></span>
-    </div>
-</div>
+<!-- hyva-form-unsupported: code=<?= $escaper->escapeHtml($code) ?> formElement=<?= $escaper->escapeHtml($formElement) ?> dataType=<?= $escaper->escapeHtml($dataType) ?> -->

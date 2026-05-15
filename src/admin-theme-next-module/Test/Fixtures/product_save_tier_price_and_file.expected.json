@@ -1,0 +1,29 @@
+{
+    "meta": { "scope": "product", "form_key": "TESTKEY", "back": "", "auto_apply": "" },
+    "entries": [
+        { "type": "value", "name": "form_key", "value": "TESTKEY" },
+        { "type": "value", "name": "back", "value": "" },
+        { "type": "value", "name": "auto_apply", "value": "" },
+        { "type": "value", "name": "product[name]", "value": "Joust Duffle Bag" },
+        { "type": "value", "name": "product[sku]",  "value": "24-MB01" },
+        { "type": "value", "name": "product[price]", "value": "34.0000" },
+        { "type": "value", "name": "product[weight]", "value": "1.0000" },
+        { "type": "value", "name": "product[status]", "value": "1" },
+        { "type": "value", "name": "product[visibility]", "value": "4" },
+        { "type": "value", "name": "product[tax_class_id]", "value": "2" },
+        { "type": "value", "name": "product[attribute_set_id]", "value": "15" },
+        { "type": "value", "name": "product[type_id]", "value": "simple" },
+        { "type": "value", "name": "product[quantity_and_stock_status][qty]", "value": "100" },
+        { "type": "value", "name": "product[quantity_and_stock_status][is_in_stock]", "value": "1" },
+        { "type": "value", "name": "product[website_ids][]", "value": "1" },
+        { "type": "value", "name": "product[tier_price][0][website_id]", "value": "0" },
+        { "type": "value", "name": "product[tier_price][0][customer_group_id]", "value": "32000" },
+        { "type": "value", "name": "product[tier_price][0][price_qty]", "value": "1" },
+        { "type": "value", "name": "product[tier_price][0][value]", "value": "30.0000" },
+        { "type": "value", "name": "product[tier_price][1][website_id]", "value": "0" },
+        { "type": "value", "name": "product[tier_price][1][customer_group_id]", "value": "1" },
+        { "type": "value", "name": "product[tier_price][1][price_qty]", "value": "5" },
+        { "type": "value", "name": "product[tier_price][1][value]", "value": "25.0000" },
+        { "type": "file_marker", "name": "product[image]", "code": "image" }
+    ]
+}

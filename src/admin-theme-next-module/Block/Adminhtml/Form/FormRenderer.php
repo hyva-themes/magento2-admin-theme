@@ -13,6 +13,7 @@ use Hyva\AdminThemeNext\Component\ComponentResolver;
 use Hyva\AdminThemeNext\Component\ResolvedForm;
 use Magento\Backend\Block\Template;
 use Magento\Backend\Block\Template\Context;
+use Magento\Framework\Registry;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -30,11 +31,14 @@ class FormRenderer extends Template
     private string $resolvedInputNameScope = '';
     private bool $inputNameScopeResolved = false;
     private ?TabOverrideRenderer $tabOverrideRenderer = null;
+    private bool $currentProductHydrated = false;
+    private ?object $fullyLoadedProduct = null;
 
     public function __construct(
         Context $context,
         private readonly LoggerInterface $logger,
         private readonly ComponentResolver $componentResolver,
+        private readonly Registry $coreRegistry,
         private readonly array $fieldTemplateMap = [],
         private readonly array $componentTemplateMap = [],
         private readonly array $primitiveTemplateMap = [],
@@ -131,7 +135,8 @@ class FormRenderer extends Template
                     break;
                 case 'insert_listing':
                     $entry['request_params'] = $this->substituteRequestParams(
-                        (array) ($entry['request_params'] ?? [])
+                        (array) ($entry['request_params'] ?? []),
+                        (array) ($entry['exports'] ?? [])
                     );
                     break;
             }
@@ -169,10 +174,19 @@ class FormRenderer extends Template
      * component bindings (`onAction` / `onMassAction` style tokens) and
      * unresolved paths must not become HTTP request parameters.
      *
+     * The map is keyed by the IMPORT link name (e.g. `productId`), but the
+     * listing's data provider reads from HTTP params keyed by the
+     * corresponding EXPORT target (`params.current_product_id` =>
+     * `current_product_id`). When an exports entry is present for the
+     * import key, its `params.<NAME>` tail wins as the outbound HTTP param
+     * name. Without a matching export the import name is used verbatim
+     * (back-compat for listings that read their import key directly).
+     *
      * @param  array<string, mixed> $imports
+     * @param  array<string, mixed> $exports
      * @return array<string, string>
      */
-    private function substituteRequestParams(array $imports): array
+    private function substituteRequestParams(array $imports, array $exports = []): array
     {
         $params = [];
         foreach ($imports as $linkName => $sourceToken) {
@@ -180,11 +194,35 @@ class FormRenderer extends Template
                 continue;
             }
             $value = $this->resolveProviderToken($sourceToken);
-            if ($value !== null && is_scalar($value)) {
-                $params[$linkName] = (string) $value;
+            if ($value === null || !is_scalar($value)) {
+                continue;
             }
+            $paramName = $this->resolveExportParamName($linkName, $exports) ?? $linkName;
+            $params[$paramName] = (string) $value;
         }
         return $params;
+    }
+
+    /**
+     * Translate an import link name into the HTTP request-param name the
+     * listing's data provider expects by reading the matching `exports`
+     * entry. Magento writes exports as `${ $.externalProvider }:params.<NAME>`
+     * — the tail after `params.` is the param key the data provider reads
+     * via `$request->getParam(<NAME>)`. Returns null when no usable export
+     * is present for the link (caller falls back to the import name).
+     *
+     * @param array<string, mixed> $exports
+     */
+    private function resolveExportParamName(string $linkName, array $exports): ?string
+    {
+        $token = $exports[$linkName] ?? null;
+        if (!is_string($token) || $token === '') {
+            return null;
+        }
+        if (!preg_match('/:\s*params\.([A-Za-z0-9_]+)/', $token, $m)) {
+            return null;
+        }
+        return $m[1] !== '' ? $m[1] : null;
     }
 
     /**
@@ -203,6 +241,20 @@ class FormRenderer extends Template
         }
 
         $scope = $this->resolveInputNameScope();
+
+        // Dotted dataScope (e.g. `quantity_and_stock_status.is_in_stock`) is
+        // Magento's dot-notation shorthand for nested array keys — the input
+        // name must bracketize each segment so the controller receives the
+        // proper PHP array shape (`quantity_and_stock_status[is_in_stock]`)
+        // rather than a literal dotted key. Flat keys pass through unchanged.
+        if (str_contains($localKey, '.')) {
+            $segments = explode('.', $localKey);
+            if ($scope !== '') {
+                array_unshift($segments, $scope);
+            }
+            $head = array_shift($segments);
+            return $head . '[' . implode('][', $segments) . ']';
+        }
 
         return $scope !== '' ? $scope . '[' . $localKey . ']' : $localKey;
     }
@@ -229,12 +281,25 @@ class FormRenderer extends Template
         }
 
         $data = $this->getFormData();
+
+        // Single-wrapped-key shape (e.g. `customer_form` returning
+        // `{ customer: { firstname, …}}`): scope = the single key.
         if (count($data) === 1) {
             $key = (string) array_key_first($data);
             $value = $data[$key];
             if ($key !== '' && is_array($value) && $value !== [] && $this->isAssocArray($value)) {
                 return $this->resolvedInputNameScope = $key;
             }
+        }
+
+        // Multi-key shape with a namespace-matching wrapper (e.g. product_form
+        // returning `{ product: {...}, is_downloadable: '0', links: [...], …}`):
+        // the entity sub-array is keyed by the form-namespace prefix. Derive
+        // the scope from the namespace so input names round-trip to the
+        // legacy controller's `product[<code>]` shape.
+        $wrapper = $this->getDataScopeWrapperKey($data);
+        if ($wrapper !== '') {
+            return $this->resolvedInputNameScope = $wrapper;
         }
 
         return $this->resolvedInputNameScope = '';
@@ -785,6 +850,46 @@ class FormRenderer extends Template
         $data = $this->getFormData();
         $fieldsets = $this->getFieldsets();
         $state = [];
+        if (false && (string) $this->getData('namespace') === 'product_form') {
+            // Dump the raw product-details fieldset config from the merged UI component tree.
+            $rawComponent = $this->resolveForm()?->component;
+            $rawDetails = null;
+            if ($rawComponent) {
+                foreach ($rawComponent->getChildComponents() as $child) {
+                    if ($child->getName() === 'product-details') {
+                        $rawDetails = $child;
+                        break;
+                    }
+                }
+            }
+            $rawConfig = $rawDetails ? ($rawDetails->getData('config') ?? []) : [];
+            $this->logger->info('[hyva-form-state-debug] product-details raw config', [
+                'all_data_keys' => $rawDetails ? array_keys($rawDetails->getData()) : [],
+                'config' => $rawConfig,
+                'label_attr' => $rawDetails ? $rawDetails->getData('label') : '(no-component)',
+            ]);
+            // Sample interesting child components
+            if ($rawDetails) {
+                $allNames = [];
+                foreach ($rawDetails->getChildComponents() as $c) { $allNames[] = $c->getName(); }
+                $this->logger->info('[hyva-form-state-debug] product-details direct children', ['names' => $allNames]);
+                foreach ($rawDetails->getChildComponents() as $c) {
+                    $cn = $c->getName();
+                    if (in_array($cn, ['container_weight', 'container_status', 'container_visibility', 'container_attribute_set_id', 'container_advanced_inventory_button', 'container_quantity_and_stock_status_qty', 'quantity_and_stock_status_qty'], true) || str_contains($cn, 'create_category') || str_contains($cn, 'advanced_pricing') || str_contains($cn, 'advanced_inventory') || str_contains($cn, 'attribute_set') || str_contains($cn, 'category_ids')) {
+                        $cfg = $c->getData('config') ?? [];
+                        $this->logger->info('[hyva-form-state-debug] container '.$cn, [
+                            'class' => get_class($c),
+                            'config' => array_intersect_key($cfg, ['dataScope'=>1, 'label'=>1, 'componentType'=>1, 'formElement'=>1, 'source'=>1, 'template' => 1]),
+                            'children' => array_map(static fn ($gc) => [
+                                'name' => $gc->getName(),
+                                'class' => get_class($gc),
+                                'config' => array_intersect_key($gc->getData('config') ?? [], ['dataScope'=>1, 'label'=>1, 'componentType'=>1, 'formElement'=>1, 'source'=>1, 'prefer' => 1, 'template' => 1, 'elementTmpl' => 1, 'options' => 1, 'multiple' => 1]),
+                            ], $c->getChildComponents()),
+                        ]);
+                    }
+                }
+            }
+        }
 
         foreach ($fieldsets as $fieldset) {
             foreach ($fieldset['fields'] as $field) {
@@ -812,6 +917,20 @@ class FormRenderer extends Template
                     } else {
                         $state[$code] = $value === null ? '0' : $this->normalizeStateValue($value);
                     }
+                } elseif (is_array($value)) {
+                    // A non-multiselect field landed with an array value
+                    // (notably `category_ids` on the product form, which
+                    // vendor surfaces as a custom KO multiselect rather than
+                    // a stock `<multiselect>` element). Pass the array
+                    // through verbatim so the downstream chip-list / picker
+                    // template can iterate over it. Falls back to comma-join
+                    // when the consumer expects a flat scalar — Alpine handles
+                    // both shapes transparently because `x-model` mirrors
+                    // whatever the bound value happens to be.
+                    $state[$code] = array_values(array_map(
+                        static fn (mixed $item): string => is_scalar($item) ? (string) $item : '',
+                        $value
+                    ));
                 } else {
                     $state[$code] = $value !== null ? $this->normalizeStateValue($value) : '';
                 }
@@ -822,10 +941,121 @@ class FormRenderer extends Template
     }
 
     /**
+     * Build the per-field validation rule map for Alpine evaluation.
+     *
+     * Walks the resolved fieldsets + tabbed sections and pulls each field's
+     * `validation` array (the rule-name => params shape Magento UI components
+     * carry under `<validation>`), keyed by the field's Alpine state code.
+     * Rules with boolean-`false` params are dropped (matches the legacy
+     * "disable a rule" convention from
+     * `<rule name="X" xsi:type="boolean">false</rule>`).
+     *
+     * The output is what `hyvaFormEdit()` consumes to drive client-side
+     * validation: `HyvaValidation.validateField(formState[code], rules[code])`.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public function getFormValidationRules(): array
+    {
+        $rules = [];
+        foreach ($this->collectFieldsForState() as $field) {
+            $code = (string) ($field['code'] ?? '');
+            if ($code === '') {
+                continue;
+            }
+            $fieldRules = $this->normaliseValidationRules((array) ($field['validation'] ?? []));
+            if ($fieldRules !== []) {
+                $rules[$code] = $fieldRules;
+            }
+        }
+        return $rules;
+    }
+
+    /**
+     * Walk every field reachable from getFieldsets() and every section
+     * produced by getAllSections() so validation also covers fields rendered
+     * inside tabs that aren't in the top-level fieldset list.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function collectFieldsForState(): array
+    {
+        $collected = [];
+        foreach ($this->getFieldsets() as $fieldset) {
+            foreach ((array) ($fieldset['fields'] ?? []) as $field) {
+                if (is_array($field)) {
+                    $collected[] = $field;
+                }
+            }
+        }
+        foreach ($this->getAllSections() as $section) {
+            $this->walkSectionForFields((array) ($section['children'] ?? []), $collected);
+        }
+        return $collected;
+    }
+
+    /**
+     * @param array<int, mixed>          $entries
+     * @param list<array<string, mixed>> $collected
+     */
+    private function walkSectionForFields(array $entries, array &$collected): void
+    {
+        foreach ($entries as $entry) {
+            if (!is_array($entry)) {
+                continue;
+            }
+            $type = (string) ($entry['type'] ?? '');
+            if ($type === 'field') {
+                $config = (array) ($entry['config'] ?? []);
+                if ($config !== []) {
+                    $collected[] = $config;
+                }
+            }
+            if (isset($entry['children']) && is_array($entry['children'])) {
+                $this->walkSectionForFields($entry['children'], $collected);
+            }
+        }
+    }
+
+    /**
+     * Drop disabled rules (boolean false / string "false"). Leaves enabled
+     * entries intact so the JS side sees exactly what the UI XML declared.
+     *
+     * @param  array<string, mixed> $raw
+     * @return array<string, mixed>
+     */
+    private function normaliseValidationRules(array $raw): array
+    {
+        $out = [];
+        foreach ($raw as $name => $params) {
+            if (!is_string($name) || $name === '') {
+                continue;
+            }
+            if ($params === false || $params === 'false') {
+                continue;
+            }
+            $out[$name] = $params;
+        }
+        return $out;
+    }
+
+    /**
      * Resolve a field's initial value from DataProvider payload.
      *
      * Magento form fields can be scoped (e.g. `source=customer`, `dataScope=firstname`),
      * so we attempt both flat and scoped keys before falling back to defaults.
+     *
+     * Some data providers (notably product_form's
+     * `Magento\Catalog\Ui\DataProvider\Product\Form\ProductDataProvider`) wrap
+     * the entity's field map under a top-level key — for product_form that key
+     * is `product`. The field config itself only knows its own dataScope
+     * (`name`, `sku`, `quantity_and_stock_status.qty`, …); the wrapper key
+     * lives on the parent fieldset's `dataScope` (vendor sets it to
+     * `data.product` in EAV modifier). Rather than threading that fieldset
+     * scope through every layer, we derive the wrapper key from the form's
+     * namespace and probe both the flat path and the wrapped path. Customer-,
+     * CMS-, rule-form data providers return their entity flat so the wrapper
+     * candidate misses and the flat lookup wins — no change for those forms.
      */
     private function resolveInitialFieldValue(array $data, array $field): mixed
     {
@@ -834,8 +1064,12 @@ class FormRenderer extends Template
         $source = (string) ($field['source'] ?? '');
 
         $candidatePaths = [];
+        $wrapperKey = $this->getDataScopeWrapperKey($data);
         if ($dataScope !== '') {
             $candidatePaths[] = $dataScope;
+            if ($wrapperKey !== '' && !str_starts_with($dataScope, $wrapperKey . '.')) {
+                $candidatePaths[] = $wrapperKey . '.' . $dataScope;
+            }
             if ($source !== '' && $dataScope !== $source && !str_starts_with($dataScope, $source . '.')) {
                 $candidatePaths[] = $source . '.' . $dataScope;
             }
@@ -843,6 +1077,9 @@ class FormRenderer extends Template
 
         if ($code !== '') {
             $candidatePaths[] = $code;
+            if ($wrapperKey !== '' && !str_starts_with($code, $wrapperKey . '.')) {
+                $candidatePaths[] = $wrapperKey . '.' . $code;
+            }
             if ($source !== '' && $code !== $source && !str_starts_with($code, $source . '.')) {
                 $candidatePaths[] = $source . '.' . $code;
             }
@@ -855,7 +1092,176 @@ class FormRenderer extends Template
             }
         }
 
+        // Sub-array probe: scan one level inside `data[wrapperKey]` (e.g.
+        // `data.product`) for any associative-array value that contains the
+        // field's code or dataScope as a key. Resolves cases where vendor
+        // declares a compound dataScope like `quantity_and_stock_status.qty`
+        // in XML but the UI-component pipeline truncates it to just `qty`
+        // by the time the field reaches the resolver. The `qty` field is
+        // nested inside `data.product.quantity_and_stock_status.qty` —
+        // probing one level of containers picks it up without needing the
+        // resolver to retain the full path.
+        if ($wrapperKey !== '' && is_array($data[$wrapperKey] ?? null)) {
+            foreach ($data[$wrapperKey] as $subKey => $subVal) {
+                if (!is_array($subVal)) {
+                    continue;
+                }
+                foreach ([$dataScope, $code] as $needle) {
+                    if ($needle !== '' && array_key_exists($needle, $subVal)) {
+                        $value = $subVal[$needle];
+                        if ($value !== null) {
+                            return $value;
+                        }
+                    }
+                }
+            }
+        }
+
+        // Final fallback: probe the `current_product` registry directly. The
+        // product form's `Magento\Catalog\Ui\DataProvider\Product\Form\Modifier\Eav::modifyData`
+        // walks only attributes returned by its attribute-set grouping pass —
+        // attributes like `weight`, `tax_class_id`, `country_of_manufacture`
+        // and many EAV multiselect attributes (`activity`, `material`, etc.)
+        // can land in the meta tree (so the field is rendered) without being
+        // emitted into the data payload (so its initial value is empty). The
+        // canonical source is the registered product entity itself; use it to
+        // backfill the value so the form renders with the user's actual data.
+        // Customer/CMS/rule forms never set `current_product` so this is a
+        // no-op for them.
+        $registryValue = $this->resolveValueFromCurrentProduct($code, $dataScope);
+        if ($registryValue !== null) {
+            return $registryValue;
+        }
+
         return $field['default'] ?? null;
+    }
+
+    /**
+     * Resolve a fully-loaded entity for hydration. For the product form we
+     * look up the product via `Magento\Catalog\Api\ProductRepositoryInterface`
+     * which is the canonical "load every EAV attribute" entrypoint — the
+     * `current_product` registry entry the controller sets is only partially
+     * hydrated (Magento lazy-loads EAV attributes on demand), so attributes
+     * like `weight`, `tax_class_id`, `country_of_manufacture` and every
+     * multiselect EAV attribute (`activity`, `material`, etc.) come back
+     * null off the registry directly. Repository load fixes that in one
+     * pass. Cached per render so we don't repeat the heavy load.
+     */
+    private function getFullyLoadedCurrentProduct(): ?object
+    {
+        if ($this->currentProductHydrated) {
+            return $this->fullyLoadedProduct;
+        }
+        $this->currentProductHydrated = true;
+
+        $registered = $this->coreRegistry->registry('current_product');
+        if (!is_object($registered) || !method_exists($registered, 'getId')) {
+            return $this->fullyLoadedProduct = null;
+        }
+        $productId = (int) $registered->getId();
+        if ($productId <= 0) {
+            return $this->fullyLoadedProduct = $registered;
+        }
+
+        try {
+            /** @var \Magento\Catalog\Api\ProductRepositoryInterface $repo */
+            $repo = \Magento\Framework\App\ObjectManager::getInstance()
+                ->get(\Magento\Catalog\Api\ProductRepositoryInterface::class);
+            $store = (int) ($registered->getStoreId() ?? 0);
+            $loaded = $repo->getById($productId, false, $store, true);
+            return $this->fullyLoadedProduct = $loaded;
+        } catch (\Throwable $e) {
+            $this->logger->warning(
+                'Hyva form: repository load of current_product failed: ' . $e->getMessage(),
+                ['exception' => $e]
+            );
+        }
+
+        return $this->fullyLoadedProduct = $registered;
+    }
+
+    /**
+     * Read a field value off the registered `current_product`. Tries the
+     * field's dataScope first, then the field code, then dot-walks compound
+     * scopes like `quantity_and_stock_status.qty`. Returns null when the
+     * registry is empty or the attribute isn't present on the product.
+     */
+    private function resolveValueFromCurrentProduct(string $code, string $dataScope): mixed
+    {
+        $product = $this->getFullyLoadedCurrentProduct();
+        if (!$product || !is_object($product)) {
+            return null;
+        }
+
+        foreach ([$dataScope, $code] as $key) {
+            if ($key === '') {
+                continue;
+            }
+            if (!str_contains($key, '.')) {
+                if (method_exists($product, 'getData')) {
+                    $value = $product->getData($key);
+                    if ($value !== null && $value !== '') {
+                        return $value;
+                    }
+                }
+                continue;
+            }
+
+            // Compound scope (e.g. `quantity_and_stock_status.qty`). Walk down
+            // through getData on the head, then array access for the tail
+            // since `quantity_and_stock_status` is stored as a nested array.
+            $segments = explode('.', $key);
+            $head = array_shift($segments);
+            $cursor = method_exists($product, 'getData') ? $product->getData($head) : null;
+            foreach ($segments as $seg) {
+                if (!is_array($cursor) || !array_key_exists($seg, $cursor)) {
+                    $cursor = null;
+                    break;
+                }
+                $cursor = $cursor[$seg];
+            }
+            if ($cursor !== null && $cursor !== '') {
+                return $cursor;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Derive the wrapper key under which the data provider nests the
+     * entity record. For `product_form` the key is `product`. For most
+     * other forms (customer, CMS page, catalog rule) the provider returns
+     * the entity flat and this returns `''`.
+     *
+     * Rule: take the form namespace, strip a trailing `_form` suffix, and
+     * use the resulting key if it appears as an associative-array sibling
+     * in `$data`. Returns `''` when there is no such wrapper.
+     *
+     * Cached per-request via `inputNameScopeResolved` neighbour because the
+     * derivation is identity-on-namespace and the data shape does not change
+     * between calls in a single request.
+     *
+     * @param array<string, mixed> $data
+     */
+    private function getDataScopeWrapperKey(array $data): string
+    {
+        $namespace = (string) ($this->getData('namespace') ?? '');
+        if ($namespace === '') {
+            return '';
+        }
+        $candidate = preg_replace('/_form$/', '', $namespace) ?? $namespace;
+        if ($candidate === '') {
+            return '';
+        }
+        if (!array_key_exists($candidate, $data)) {
+            return '';
+        }
+        $wrapped = $data[$candidate];
+        if (!is_array($wrapped) || $wrapped === []) {
+            return '';
+        }
+        return $candidate;
     }
 
     /**
@@ -909,6 +1315,33 @@ class FormRenderer extends Template
     public function getEditorUrl(string $fieldCode): string
     {
         return $this->getUrl('hyva_admin_next/editor/index', ['field' => $fieldCode]);
+    }
+
+    /**
+     * Render the reusable iframed-widget shell.
+     *
+     * Wraps `Magento_Ui::form/widget/iframed-widget.phtml` — the canonical
+     * iframe-bridge used by heavy legacy widgets we keep on the legacy theme
+     * (wysiwyg today; pagebuilder, media gallery, configurable variations,
+     * custom options, downloadable links, bundle items as each lands). The
+     * protocol (sessionStorage handoff key `hyva-editor-{requestId}` plus
+     * `hyva-editor-save` / `hyva-editor-cancel` postMessage events) is
+     * documented in `docs/iframed-widgets.md` — pass the shape described
+     * there as `$widgetConfig` (`frame_url`, `field_name`, `model_expression`
+     * required; `input_name`, `request_id_namespace`, `button_label`,
+     * `modal_title`, `show_preview` optional).
+     *
+     * @param array<string, mixed> $widgetConfig
+     */
+    public function renderIframedWidget(array $widgetConfig): string
+    {
+        /** @var \Magento\Framework\View\Element\Template $templateBlock */
+        $templateBlock = $this->getLayout()->createBlock(\Magento\Framework\View\Element\Template::class);
+
+        return (string) $templateBlock
+            ->setTemplate('Magento_Ui::form/widget/iframed-widget.phtml')
+            ->setData('widget_config', $widgetConfig)
+            ->toHtml();
     }
 
     /**
@@ -975,6 +1408,17 @@ class FormRenderer extends Template
 
         if ($formElement === 'hidden') {
             return $this->getFieldTemplateByElement('hidden');
+        }
+
+        // formElement wins when it's explicitly select/multiselect — vendor
+        // sometimes ships a select with dataType=boolean (e.g. product form's
+        // `product_has_weight` "This item has weight / This item has no
+        // weight" dropdown). Treating dataType=boolean as a checkbox in that
+        // case throws away the option labels.
+        if (($formElement === 'select' || $formElement === 'multiselect')
+            && $this->hasFieldTemplate($formElement)
+        ) {
+            return $this->getFieldTemplateByElement($formElement);
         }
 
         if ($dataType === 'boolean') {

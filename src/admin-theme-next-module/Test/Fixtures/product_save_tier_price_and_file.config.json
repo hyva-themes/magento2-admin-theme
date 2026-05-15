@@ -1,0 +1,48 @@
+{
+    "scope": "product",
+    "fieldsets": [
+        {
+            "name": "product-details",
+            "children": [
+                { "type": "field", "config": { "code": "name", "formElement": "input", "dataType": "text" } },
+                { "type": "field", "config": { "code": "sku", "formElement": "input", "dataType": "text" } },
+                { "type": "field", "config": { "code": "price", "formElement": "input", "dataType": "price" } },
+                { "type": "field", "config": { "code": "weight", "formElement": "input", "dataType": "number" } },
+                { "type": "field", "config": { "code": "status", "formElement": "select", "dataType": "int" } },
+                { "type": "field", "config": { "code": "visibility", "formElement": "select", "dataType": "int" } },
+                { "type": "field", "config": { "code": "tax_class_id", "formElement": "select", "dataType": "int" } },
+                { "type": "field", "config": { "code": "attribute_set_id", "formElement": "hidden", "dataType": "int" } },
+                { "type": "field", "config": { "code": "type_id", "formElement": "hidden", "dataType": "text" } },
+                { "type": "field", "config": { "code": "qty", "dataScope": "quantity_and_stock_status.qty", "formElement": "input", "dataType": "number" } },
+                { "type": "field", "config": { "code": "is_in_stock", "dataScope": "quantity_and_stock_status.is_in_stock", "formElement": "checkbox", "dataType": "boolean" } },
+                { "type": "field", "config": { "code": "website_ids", "formElement": "multiselect", "dataType": "int" } }
+            ]
+        },
+        {
+            "name": "advanced-pricing",
+            "children": [
+                {
+                    "type": "dynamic_rows",
+                    "config": {
+                        "code": "tier_price",
+                        "columns": [
+                            { "code": "website_id", "formElement": "select", "dataType": "int" },
+                            { "code": "customer_group_id", "formElement": "select", "dataType": "int" },
+                            { "code": "price_qty", "formElement": "input", "dataType": "number" },
+                            { "code": "value", "formElement": "input", "dataType": "price" }
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "media-gallery",
+            "children": [
+                {
+                    "type": "image_uploader",
+                    "config": { "code": "image", "formElement": "imageUploader" }
+                }
+            ]
+        }
+    ]
+}

@@ -42,15 +42,20 @@ $baseInputClass = 'w-full rounded-lg border border-[var(--app-color-border)]' .
 $isRegionSelect = $code === 'region_id';
 $cascadeAttr = $isRegionSelect ? ' data-cascade-target="region_id" @change.window="$nextTick(() => applyRegionCascade(false))"' : '';
 $countryChangeHook = $code === 'country_id' ? ' @change="$nextTick(() => applyRegionCascade(false))"' : '';
+
+$codeAttr = json_encode($code, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);
 ?>
-<label class="block space-y-1">
+<label class="block space-y-1" data-validation-field="<?= $escaper->escapeHtmlAttr($code) ?>">
     <?= /* @noEscape */ $formBlock->renderFieldLabel($field) ?>
 
     <select
         name="<?= $escaper->escapeHtmlAttr($inputName) ?>"
         class="<?= $escaper->escapeHtmlAttr($baseInputClass) ?>"
+        :class="validationErrors[<?= $escaper->escapeHtmlAttr($codeAttr) ?>] ? 'border-red-500 focus:border-red-500 focus:ring-red-500' : ''"
         x-model="<?= $escaper->escapeHtmlAttr($modelExpression) ?>"
-        <?= $isRequired ? 'required' : '' ?>
+        @change="markTouched(<?= $escaper->escapeHtmlAttr($codeAttr) ?>); validateFieldByCode(<?= $escaper->escapeHtmlAttr($codeAttr) ?>)"
+        @blur="markTouched(<?= $escaper->escapeHtmlAttr($codeAttr) ?>); validateFieldByCode(<?= $escaper->escapeHtmlAttr($codeAttr) ?>)"
+        :aria-invalid="validationErrors[<?= $escaper->escapeHtmlAttr($codeAttr) ?>] ? 'true' : 'false'"
         <?= $isDisabled ? 'disabled' : '' ?>
         <?= /* @noEscape */ $cascadeAttr ?>
         <?= /* @noEscape */ $countryChangeHook ?>
@@ -73,6 +78,14 @@ $countryChangeHook = $code === 'country_id' ? ' @change="$nextTick(() => applyRe
             x-model="formState['region']"
         >
     <?php endif; ?>
+
+    <p
+        x-show="validationErrors[<?= $escaper->escapeHtmlAttr($codeAttr) ?>]"
+        x-text="validationErrors[<?= $escaper->escapeHtmlAttr($codeAttr) ?>]"
+        x-cloak
+        class="text-xs text-red-500"
+        role="alert"
+    ></p>
 
     <?php if ($notice !== ''): ?>
         <p class="text-xs text-[var(--app-color-fg-muted)]"><?= $escaper->escapeHtml($notice) ?></p>

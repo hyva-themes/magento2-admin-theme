@@ -1,0 +1,16 @@
+{
+    "meta": { "scope": "", "form_key": "TESTKEY" },
+    "entries": [
+        { "type": "value", "name": "form_key", "value": "TESTKEY" },
+        { "type": "value", "name": "entity_id", "value": "1" },
+        { "type": "value", "name": "website_id", "value": "1" },
+        { "type": "value", "name": "group_id", "value": "1" },
+        { "type": "value", "name": "firstname", "value": "Veronica" },
+        { "type": "value", "name": "lastname", "value": "Costello" },
+        { "type": "value", "name": "email", "value": "roni_cost@example.com" },
+        { "type": "value", "name": "dob", "value": "1985-04-12" },
+        { "type": "value", "name": "gender", "value": "2" },
+        { "type": "value", "name": "store_ids[]", "value": "1" },
+        { "type": "value", "name": "store_ids[]", "value": "2" }
+    ]
+}

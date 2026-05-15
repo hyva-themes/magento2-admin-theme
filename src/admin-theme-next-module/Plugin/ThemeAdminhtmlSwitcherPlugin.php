@@ -21,17 +21,46 @@ class ThemeAdminhtmlSwitcherPlugin
     private RequestInterface $request;
     private AuthSession $authSession;
     private array $fallbackRoutes;
+    private array $forcedLegacyRoutes;
 
+    /**
+     * @param ScopeConfigInterface $scopeConfig
+     * @param RequestInterface $request
+     * @param AuthSession $authSession
+     * @param string[] $fallbackRoutes Full action names that should fall back to the legacy
+     *                                 `Magento/backend` theme ONLY while the authenticated
+     *                                 admin is in a feature still being ported.
+     * @param string[] $forcedLegacyRoutes Full action names whose controllers ALWAYS render
+     *                                    under the legacy `Magento/backend` theme regardless
+     *                                    of admin authentication state. Iframed-widget
+     *                                    controllers (CMS WYSIWYG, media gallery, pagebuilder,
+     *                                    configurable variations wizard, custom options,
+     *                                    downloadable links, bundle items) register here so
+     *                                    the parent Hyvä page can embed them as iframes that
+     *                                    reuse vendor admin JS. Downstream modules extend the
+     *                                    list via:
+     *
+     *                                    <type name="Hyva\AdminThemeNext\Plugin\ThemeAdminhtmlSwitcherPlugin">
+     *                                        <arguments>
+     *                                            <argument name="forcedLegacyRoutes" xsi:type="array">
+     *                                                <item name="my_module_widget_index"
+     *                                                      xsi:type="string">my_module_widget_index</item>
+     *                                            </argument>
+     *                                        </arguments>
+     *                                    </type>
+     */
     public function __construct(
         ScopeConfigInterface $scopeConfig,
         RequestInterface $request,
         AuthSession $authSession,
-        array $fallbackRoutes = []
+        array $fallbackRoutes = [],
+        array $forcedLegacyRoutes = []
     ) {
         $this->scopeConfig = $scopeConfig;
         $this->request = $request;
         $this->authSession = $authSession;
         $this->fallbackRoutes = $fallbackRoutes;
+        $this->forcedLegacyRoutes = $forcedLegacyRoutes;
     }
 
     public function beforeSetDesignTheme(Design $subject, $themeId = null, $area = null): array
@@ -44,7 +73,7 @@ class ThemeAdminhtmlSwitcherPlugin
             return [$themeId, $area];
         }
 
-        if ($this->isEditorAction()) {
+        if ($this->isForcedLegacyRoute()) {
             return ['Magento/backend', Area::AREA_ADMINHTML];
         }
 
@@ -64,15 +93,14 @@ class ThemeAdminhtmlSwitcherPlugin
         return [$activeTheme !== '' ? $activeTheme : $themeId, $area];
     }
 
-    private function isEditorAction(): bool
+    /**
+     * True when the current request maps to a controller that has opted in
+     * to render under the legacy `Magento/backend` theme via the
+     * `forcedLegacyRoutes` DI argument (iframed-widget pattern).
+     */
+    private function isForcedLegacyRoute(): bool
     {
-        if ($this->request->getFullActionName() === 'hyva_admin_next_editor_index') {
-            return true;
-        }
-
-        return $this->request->getRouteName() === 'hyva_admin_next'
-            && $this->request->getControllerName() === 'editor'
-            && $this->request->getActionName() === 'index';
+        return in_array($this->request->getFullActionName(), $this->forcedLegacyRoutes, true);
     }
 
     private function isAuthenticatedAdmin(): bool

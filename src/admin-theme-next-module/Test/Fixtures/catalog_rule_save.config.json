@@ -1,0 +1,22 @@
+{
+    "scope": "",
+    "fieldsets": [
+        {
+            "name": "rule_info",
+            "children": [
+                { "type": "field", "config": { "code": "rule_id",          "formElement": "hidden", "dataType": "int" } },
+                { "type": "field", "config": { "code": "name",             "formElement": "input", "dataType": "text" } },
+                { "type": "field", "config": { "code": "description",      "formElement": "textarea", "dataType": "text" } },
+                { "type": "field", "config": { "code": "is_active",        "formElement": "select", "dataType": "int" } },
+                { "type": "field", "config": { "code": "website_ids",      "formElement": "multiselect", "dataType": "int" } },
+                { "type": "field", "config": { "code": "customer_group_ids","formElement": "multiselect", "dataType": "int" } },
+                { "type": "field", "config": { "code": "from_date",        "formElement": "date", "dataType": "date" } },
+                { "type": "field", "config": { "code": "to_date",          "formElement": "date", "dataType": "date" } },
+                { "type": "field", "config": { "code": "sort_order",       "formElement": "input", "dataType": "int" } },
+                { "type": "field", "config": { "code": "simple_action",    "formElement": "select", "dataType": "text" } },
+                { "type": "field", "config": { "code": "discount_amount",  "formElement": "input", "dataType": "price" } },
+                { "type": "field", "config": { "code": "stop_rules_processing", "formElement": "checkbox", "dataType": "boolean" } }
+            ]
+        }
+    ]
+}

@@ -107,6 +107,96 @@ class FormRendererTokenSubstitutionTest extends TestCase
         $this->assertSame(['customer_id' => '42'], $params);
     }
 
+    public function testInsertListingExportsTranslateImportLinkNameIntoRequestParamKey(): void
+    {
+        // Real-world shape: a product form embeds the `review_listing`
+        // `<insertListing>`. The import is bound to `productId` for KO's
+        // sibling-component linking, but the listing's data provider reads
+        // `current_product_id` from the HTTP request — the bridge is the
+        // `<exports>` block (`${ $.externalProvider }:params.current_product_id`).
+        // Without exports-driven translation the outbound XHR carries the
+        // wrong key and every `insertListing` falls back to the unscoped
+        // collection (3 reviews of any product, or every customer's orders).
+        $renderer = $this->makeRendererWithFormData([
+            'product' => ['current_product_id' => '1'],
+        ]);
+
+        $fieldsets = [[
+            'name' => 'review',
+            'children' => [[
+                'type' => 'insert_listing',
+                'request_params' => [
+                    'productId' => '${ $.provider }:data.product.current_product_id',
+                ],
+                'exports' => [
+                    'productId' => '${ $.externalProvider }:params.current_product_id',
+                ],
+            ]],
+        ]];
+
+        $result = $this->invokeApplySubstitution($renderer, $fieldsets);
+        $params = $result[0]['children'][0]['request_params'];
+
+        $this->assertSame(['current_product_id' => '1'], $params);
+    }
+
+    public function testInsertListingFallsBackToImportLinkNameWhenExportIsMissing(): void
+    {
+        // Listings whose data provider happens to read from the same key the
+        // import already uses — e.g. a listing that reads `customer_id` — work
+        // without an explicit exports entry. The substitution must not silently
+        // drop the param in that case.
+        $renderer = $this->makeRendererWithFormData([
+            'customer' => ['entity_id' => '42'],
+        ]);
+
+        $fieldsets = [[
+            'name' => 'orders',
+            'children' => [[
+                'type' => 'insert_listing',
+                'request_params' => [
+                    'customer_id' => '${ $.provider }:data.customer.entity_id',
+                ],
+                // No exports => caller falls back to import name.
+            ]],
+        ]];
+
+        $result = $this->invokeApplySubstitution($renderer, $fieldsets);
+        $params = $result[0]['children'][0]['request_params'];
+
+        $this->assertSame(['customer_id' => '42'], $params);
+    }
+
+    public function testInsertListingExportsWithoutParamsTailLeaveImportNameUnchanged(): void
+    {
+        // Exports that don't follow the `${...}:params.<NAME>` shape — e.g.
+        // `${ $.externalProvider }:onAction` sibling bindings — must not
+        // hijack the param name. Such exports exist on the same primitive as
+        // a legitimate `params.*` export; the resolver only translates when
+        // the matched export entry has a `params.` tail.
+        $renderer = $this->makeRendererWithFormData([
+            'product' => ['current_product_id' => '1'],
+        ]);
+
+        $fieldsets = [[
+            'name' => 'review',
+            'children' => [[
+                'type' => 'insert_listing',
+                'request_params' => [
+                    'productId' => '${ $.provider }:data.product.current_product_id',
+                ],
+                'exports' => [
+                    'productId' => '${ $.externalProvider }:onAction',
+                ],
+            ]],
+        ]];
+
+        $result = $this->invokeApplySubstitution($renderer, $fieldsets);
+        $params = $result[0]['children'][0]['request_params'];
+
+        $this->assertSame(['productId' => '1'], $params);
+    }
+
     public function testSubstitutionRecursesIntoContainersAndModals(): void
     {
         $renderer = $this->makeRendererWithFormData(['customer' => ['entity_id' => '7']]);

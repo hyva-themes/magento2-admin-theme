@@ -1,0 +1,19 @@
+{
+    "meta": { "scope": "", "form_key": "TESTKEY" },
+    "entries": [
+        { "type": "value", "name": "form_key", "value": "TESTKEY" },
+        { "type": "value", "name": "rule_id", "value": "" },
+        { "type": "value", "name": "name", "value": "Test catalog rule" },
+        { "type": "value", "name": "description", "value": "A reference rule for serialisation tests" },
+        { "type": "value", "name": "is_active", "value": "1" },
+        { "type": "value", "name": "website_ids[]", "value": "1" },
+        { "type": "value", "name": "customer_group_ids[]", "value": "0" },
+        { "type": "value", "name": "customer_group_ids[]", "value": "1" },
+        { "type": "value", "name": "from_date", "value": "2026-01-01" },
+        { "type": "value", "name": "to_date", "value": "2026-12-31" },
+        { "type": "value", "name": "sort_order", "value": "0" },
+        { "type": "value", "name": "simple_action", "value": "by_percent" },
+        { "type": "value", "name": "discount_amount", "value": "10.00" },
+        { "type": "value", "name": "stop_rules_processing", "value": "0" }
+    ]
+}

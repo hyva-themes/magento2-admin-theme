@@ -32,14 +32,24 @@ if ($ns === '') {
 
 $requestParams = (array) ($entry['request_params'] ?? []);
 $config = (array) ($entry['config'] ?? []);
-$primaryField = isset($config['primaryFieldName']) && is_string($config['primaryFieldName'])
+
+// Resolve the listing's primary field from the underlying listing's own
+// dataProvider (`<primaryFieldName>` in the listing XML), NOT from the
+// `<insertListing>` wrapper's config — wrappers rarely declare one and
+// fall back to `entity_id`, which makes Alpine collapse every row to a
+// single visible <tr> when the listing primaryField is actually
+// `review_id` / `coupon_id` / etc. Passing `null` lets ListGrid resolve
+// via `resolveListingPrimaryField()` → data-provider → fallback.
+$explicitPrimaryField = isset($config['primaryFieldName']) && is_string($config['primaryFieldName']) && $config['primaryFieldName'] !== ''
     ? $config['primaryFieldName']
-    : 'entity_id';
+    : null;
 
 /** @var ListGrid $gridBlock */
 $gridBlock = $block->getLayout()->createBlock(ListGrid::class);
 $gridBlock->setData('namespace', $ns);
-$gridBlock->setData('primary_field', $primaryField);
+if ($explicitPrimaryField !== null) {
+    $gridBlock->setData('primary_field', $explicitPrimaryField);
+}
 $gridBlock->setData('request_params', $requestParams);
 $gridBlock->setTemplate('Magento_Ui::listing/grid.phtml');
 

@@ -18,6 +18,7 @@ use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\View\Element\ComponentVisibilityInterface;
 use Magento\Framework\View\Element\UiComponent\Control\ButtonProviderFactory;
 use Magento\Framework\View\Element\UiComponentInterface;
+use Magento\Ui\Component\Container as UiContainer;
 use Magento\Ui\Component\Form\Field;
 use Magento\Ui\Component\Form\Fieldset;
 use Magento\Ui\Component\HtmlContent;
@@ -428,9 +429,21 @@ class ComponentResolver
             $rawChild = $rawParentChildren[$child->getName()] ?? [];
             $rawFieldsetChildren = is_array($rawChild['children'] ?? null) ? $rawChild['children'] : [];
 
+            $rawLabel = trim((string) ($config['label'] ?? ''));
+            if ($rawLabel === '') {
+                // Humanise the fieldset code so an EAV-injected group whose
+                // label didn't survive the metadata merge (e.g. `product-details`
+                // on the product form, where the label arrives via
+                // `Eav::modifyMeta` but is dropped by the time our resolver
+                // sees the merged config) still renders with a sensible
+                // human-readable section title rather than blank or the
+                // top-bar "New" the page-title block falls back to.
+                $rawLabel = ucwords((string) preg_replace('/[_-]+/', ' ', (string) $child->getName()));
+            }
+
             $fieldset = [
                 'name'           => $child->getName(),
-                'label'          => (string) ($config['label'] ?? ''),
+                'label'          => $rawLabel,
                 'sortOrder'      => (int) ($config['sortOrder'] ?? 0),
                 'collapsible'    => (bool) ($config['collapsible'] ?? false),
                 'opened'         => (bool) ($config['opened'] ?? true),
@@ -460,6 +473,26 @@ class ComponentResolver
                     continue;
                 }
 
+                // EAV `customAttributes` injection (product form, etc.): the
+                // EAV modifier wraps each attribute in a `container_<code>`
+                // Container whose sole purpose is layout glue. The Field that
+                // carries the actual `formElement` (derived from the
+                // attribute's `frontend_input`) lives one level deeper.
+                // Unwrap these so the attribute surfaces as a normal field on
+                // the parent fieldset — every downstream consumer
+                // (FormRenderer's `getFormValidationRules`, template walks,
+                // field-state collector) then handles it uniformly.
+                if ($this->isAttributeContainer($fieldsetChild)) {
+                    $unwrapped = $this->unwrapAttributeContainer($fieldsetChild);
+                    foreach ($unwrapped as $entry) {
+                        $fieldset['fields'][] = $entry;
+                        $fieldset['children'][] = ['type' => 'field', 'config' => $entry];
+                    }
+                    if ($unwrapped !== []) {
+                        continue;
+                    }
+                }
+
                 $rawForGrandchild = $rawFieldsetChildren[$fieldsetChild->getName()] ?? [];
                 $primitive = $this->extractPrimitiveEntry($fieldsetChild, $rawForGrandchild);
                 if ($primitive !== null) {
@@ -483,6 +516,99 @@ class ComponentResolver
     }
 
     /**
+     * Decide whether a fieldset child is an EAV `customAttributes` wrapper
+     * Container — i.e. one of the per-attribute `container_<code>` shells the
+     * EAV/Eav modifier emits (product form) or any equivalent wrapper that
+     * only exists to host one or more Field grandchildren.
+     *
+     * The match is structural rather than name-based so that any EAV-aware
+     * form using the same "container wrapping a field" pattern (customer
+     * address fieldsets, customer form on stock Magento, custom modules)
+     * benefits without per-form opt-in. Specifically: the child must be a
+     * `Magento\Ui\Component\Container` (not a Fieldset / not a Field) and at
+     * least one of its grandchildren must be a `Field`.
+     */
+    private function isAttributeContainer(UiComponentInterface $child): bool
+    {
+        if (!$child instanceof UiContainer) {
+            return false;
+        }
+        // Fieldsets extend Container — guard against accidentally treating a
+        // nested fieldset (already handled above) as a wrapper.
+        if ($child instanceof Fieldset) {
+            return false;
+        }
+        foreach ($child->getChildComponents() as $grandChild) {
+            if ($grandChild instanceof Field) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Unwrap an EAV `container_<code>` shell into its inner Field entries.
+     *
+     * Returns the resolved field configs for each Field grandchild. Non-Field
+     * grandchildren (rare — e.g. an `advanced_pricing_button` sibling sitting
+     * next to the price input on the product form) emit a stub field entry
+     * with `formElement: 'stub'` so the parent fieldset's `children` order
+     * stays intact and the form keeps rendering instead of throwing.
+     *
+     * The `frontend_input -> formElement` mapping is already applied upstream
+     * by Magento's `Magento\Ui\DataProvider\Mapper\FormElement` (di.xml
+     * argument list — `text -> input`, `boolean -> checkbox`, `datetime ->
+     * date`, etc.). The resolver respects whatever `formElement` the field
+     * carries; if a field lands with an unmapped `formElement` (e.g. `image`,
+     * `gallery`, `swatch_visual`) it still emits a field entry — the
+     * downstream template-map decides how to render or stub.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function unwrapAttributeContainer(UiComponentInterface $container): array
+    {
+        $out = [];
+        foreach ($container->getChildComponents() as $grandChild) {
+            if ($grandChild instanceof Field) {
+                $fieldConfig = $this->extractFieldConfig($grandChild);
+                if ($fieldConfig !== null) {
+                    $out[] = $fieldConfig;
+                }
+                continue;
+            }
+            // Non-Field grandchild (e.g. a sibling button container). Emit a
+            // stub so unknown attribute shapes degrade gracefully — the form
+            // keeps loading, the stub surfaces in the field state map, and
+            // the template-map renders it as a no-op.
+            $name = (string) $grandChild->getName();
+            if ($name === '') {
+                continue;
+            }
+            $grandChildConfig = $grandChild->getData('config') ?? [];
+            $out[] = [
+                'code'        => $name,
+                'label'       => (string) ($grandChildConfig['label'] ?? ''),
+                'formElement' => 'stub',
+                'dataType'    => (string) ($grandChildConfig['dataType'] ?? 'text'),
+                'required'    => false,
+                'visible'     => (bool) ($grandChildConfig['visible'] ?? true),
+                'disabled'    => (bool) ($grandChildConfig['disabled'] ?? false),
+                'sortOrder'   => (int) ($grandChildConfig['sortOrder'] ?? 0),
+                'options'     => [],
+                'validation'  => (array) ($grandChildConfig['validation'] ?? []),
+                'rows'        => 4,
+                'default'     => $grandChildConfig['default'] ?? null,
+                'notice'      => (string) ($grandChildConfig['notice'] ?? ''),
+                'tooltip'     => $grandChildConfig['tooltip'] ?? null,
+                'placeholder' => '',
+                'source'      => (string) ($grandChildConfig['source'] ?? $name),
+                'dataScope'   => (string) ($grandChildConfig['dataScope'] ?? $name),
+            ];
+        }
+        return $out;
+    }
+
+    /**
      * Collect metadata for `insertListing` descendants of a fieldset so the
      * template can inform users which legacy MUI grid powers a stub tab.
      *
@@ -496,9 +622,10 @@ class ComponentResolver
             $componentType = (string) ($child->getData('componentType') ?? ($config['componentType'] ?? ''));
             $namespace = '';
 
+            $childName = (string) $child->getName();
             if ($componentType === 'insertListing') {
-                $namespace = (string) ($config['ns'] ?? $config['dataScope'] ?? $child->getName());
-            } elseif (stripos($child->getName(), 'listing') !== false && isset($config['ns'])) {
+                $namespace = (string) ($config['ns'] ?? $config['dataScope'] ?? $childName);
+            } elseif (stripos($childName, 'listing') !== false && isset($config['ns'])) {
                 $namespace = (string) $config['ns'];
             }
 
@@ -557,6 +684,17 @@ class ComponentResolver
 
         $formElement = (string) ($config['formElement'] ?? 'input');
         $dataType = (string) ($config['dataType'] ?? 'text');
+
+        // Promote chip-enabled selects to a multiselect form element. Vendor
+        // ships `formElement=select` with `chipsEnabled=true` on the product
+        // form's `category_ids` and a few similar chip-pickers (the UI is
+        // logically a multiselect even though the underlying form-element
+        // tag says select). Treating these as multiselect lets the existing
+        // multiselect template render the chip list and lets hydration
+        // surface the array of selected option values.
+        if ($formElement === 'select' && !empty($config['chipsEnabled'])) {
+            $formElement = 'multiselect';
+        }
         $visible = $config['visible'] ?? true;
         $label = $this->resolveFieldLabel($field, $config, $formElement);
 
@@ -696,6 +834,7 @@ class ComponentResolver
             'insertListing' => $this->extractInsertListingEntry($child),
             'modal'         => $this->extractModalEntry($child, $rawGrandChildren),
             'insertForm'    => $this->extractInsertFormEntry($child),
+            'dynamicRows'   => $this->extractDynamicRowsEntry($child, $rawChildData),
             default         => null,
         };
     }
@@ -746,6 +885,13 @@ class ComponentResolver
             if (str_ends_with($jsComponent, '/button')
                 || str_contains($jsComponent, '/components/button')) {
                 return 'button';
+            }
+            // `dynamic-rows-tier-price`, `dynamic-rows-multiselect`, etc. all
+            // hang off the base `dynamic-rows` Magento_Ui module. The bare
+            // `dynamic-rows/dynamic-rows` path is the vanilla case. Match on
+            // the substring so vendor subclasses route to the same primitive.
+            if (str_contains($jsComponent, 'dynamic-rows')) {
+                return 'dynamicRows';
             }
         }
 
@@ -911,10 +1057,100 @@ class ComponentResolver
     }
 
     /**
+     * Extract a `<dynamicRows>` entry — a repeatable row of fields used by
+     * tier prices, custom options, downloadable links, bundle items, and many
+     * vendor forms. The dynamicRows element holds a single `record` container
+     * child whose `<field>` children describe the columns. Each row at runtime
+     * is an instance of that template populated with the parent's dataScope
+     * collection from form data.
+     *
+     * Resolver responsibilities (request-agnostic):
+     *   - emit the row's inner field config (`columns`) extracted from the
+     *     `record` container's `<field>` children;
+     *   - emit metadata the template needs to drive the Alpine repeater:
+     *     `dataScope` (parent collection key under the form's input-name
+     *     scope), `recordTemplate` name, `addButtonLabel`, `deleteButtonLabel`,
+     *     `allowReorder`, `renderDefaultRecord`.
+     *
+     * Request-aware concerns — looking up `formData[dataScope]` for the
+     * initial row payload — stay on the `FormRenderer` block / template
+     * because the resolver does not see form data.
+     *
+     * @param  array<string, mixed> $rawChildData
+     * @return array<string, mixed>
+     */
+    private function extractDynamicRowsEntry(UiComponentInterface $child, array $rawChildData = []): array
+    {
+        $config = $child->getData('config') ?? [];
+
+        // The record container is conventionally `record`, but
+        // `recordTemplate` on the parent config explicitly names it. Pull both
+        // so we honour the XML override path used by some vendor modules.
+        $recordTemplateName = (string) ($config['recordTemplate'] ?? 'record');
+
+        $columns = [];
+        $recordContainer = null;
+        foreach ($child->getChildComponents() as $grandChild) {
+            if ($recordContainer === null || $grandChild->getName() === $recordTemplateName) {
+                $recordContainer = $grandChild;
+                if ($grandChild->getName() === $recordTemplateName) {
+                    break;
+                }
+            }
+        }
+
+        if ($recordContainer !== null) {
+            foreach ($recordContainer->getChildComponents() as $columnComponent) {
+                if (!$columnComponent instanceof Field) {
+                    continue;
+                }
+                $fieldConfig = $this->extractFieldConfig($columnComponent);
+                if ($fieldConfig !== null) {
+                    $columns[] = $fieldConfig;
+                }
+            }
+            usort($columns, static fn ($a, $b) => $a['sortOrder'] <=> $b['sortOrder']);
+        }
+
+        // `dndConfig.enabled` carries the reorder opt-in/opt-out. Default to
+        // true (Magento's default behaviour) when the config doesn't say
+        // otherwise. Tier prices explicitly disable reorder for example.
+        $dndConfig = (array) ($config['dndConfig'] ?? []);
+        $allowReorder = !array_key_exists('enabled', $dndConfig) || $dndConfig['enabled'] !== false;
+
+        // Resolve the parent collection key. `dataScope` empty/missing falls
+        // back to the component name — same fallback as `extractFieldConfig`.
+        $dataScope = (string) ($config['dataScope'] ?? '');
+        if ($dataScope === '') {
+            $dataScope = (string) $child->getName();
+        }
+
+        return [
+            'type'              => 'dynamic_rows',
+            'name'              => (string) $child->getName(),
+            'label'             => (string) ($config['label'] ?? ''),
+            'dataScope'         => $dataScope,
+            'recordTemplate'    => $recordTemplateName,
+            'addButtonLabel'    => (string) ($config['addButtonLabel'] ?? __('Add')),
+            'deleteButtonLabel' => (string) ($config['deleteButtonLabel'] ?? __('Delete')),
+            'allowReorder'      => $allowReorder,
+            'renderDefaultRecord' => (bool) ($config['renderDefaultRecord'] ?? false),
+            'columns'           => $columns,
+            'visible'           => ($config['visible'] ?? true) !== false,
+            'disabled'          => (bool) ($config['disabled'] ?? false),
+            'sortOrder'         => (int) ($config['sortOrder'] ?? 0),
+            'config'            => $config,
+        ];
+    }
+
+    /**
      * Extract an `<insertListing>` entry. `request_params` carries the raw
-     * `<link>` imports (provider tokens preserved verbatim); `FormRenderer`
-     * resolves them against form data and drops entries that don't yield a
-     * scalar (sibling-component bindings like `${ ns = ... }`).
+     * `<link>` imports (provider tokens preserved verbatim) keyed by the
+     * IMPORT link name; `exports` carries the matching outbound binding so
+     * `FormRenderer` can translate the import name into the HTTP request
+     * parameter name the listing's data provider actually reads (e.g.
+     * `productId` import => `params.current_product_id` export =>
+     * `current_product_id` HTTP param).
      *
      * @return array<string, mixed>
      */
@@ -922,11 +1158,13 @@ class ComponentResolver
     {
         $config = $child->getData('config') ?? [];
         $imports = (array) ($config['imports'] ?? []);
+        $exports = (array) ($config['exports'] ?? []);
         return [
             'type'           => 'insert_listing',
             'name'           => (string) $child->getName(),
             'ns'             => (string) ($config['ns'] ?? $config['dataScope'] ?? $child->getName()),
             'request_params' => $this->collectRawImports($imports),
+            'exports'        => $this->collectRawImports($exports),
             'config'         => $config,
         ];
     }
@@ -1651,6 +1889,17 @@ class ComponentResolver
 
             $prefix = $depth > 0 ? str_repeat("\xc2\xa0\xc2\xa0", $depth) : '';
             $flat[] = ['value' => (string) ($value ?? ''), 'label' => $prefix . $label];
+
+            // Magento's jstree-style options carry their children under
+            // `optgroup` (e.g. the category tree on the product form's
+            // `category_ids` field). Recurse so child categories surface as
+            // selectable options alongside their parent, indented one level
+            // deeper.
+            if (isset($option['optgroup']) && is_array($option['optgroup'])) {
+                foreach ($this->flattenOptions($option['optgroup'], $depth + 1) as $nested) {
+                    $flat[] = $nested;
+                }
+            }
         }
         return $flat;
     }

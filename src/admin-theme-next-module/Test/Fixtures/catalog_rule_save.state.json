@@ -1,0 +1,14 @@
+{
+    "rule_id": "",
+    "name": "Test catalog rule",
+    "description": "A reference rule for serialisation tests",
+    "is_active": "1",
+    "website_ids": ["1"],
+    "customer_group_ids": ["0", "1"],
+    "from_date": "2026-01-01",
+    "to_date": "2026-12-31",
+    "sort_order": "0",
+    "simple_action": "by_percent",
+    "discount_amount": "10.00",
+    "stop_rules_processing": "0"
+}

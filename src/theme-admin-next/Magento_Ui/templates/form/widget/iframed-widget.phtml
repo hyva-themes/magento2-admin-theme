@@ -1,0 +1,183 @@
+<?php
+/**
+ * Hyva Themes - https://hyva.io
+ * Copyright (c) Hyva Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+declare(strict_types=1);
+
+use Magento\Framework\Escaper;
+
+/**
+ * Generic iframed-widget shell.
+ *
+ * Renders the modal-iframe-postMessage bridge used by heavy legacy widgets
+ * (wysiwyg, media gallery, configurable variations wizard, custom options,
+ * downloadable links, bundle items) that we keep on the legacy theme and
+ * iframe in. The protocol — sessionStorage handoff under
+ * `hyva-editor-{requestId}` plus `hyva-editor-save` / `hyva-editor-cancel`
+ * postMessage events — is documented in `docs/iframed-widgets.md`.
+ *
+ * Expected `widget_config` keys (set by the caller via `setData`):
+ *   - `frame_url`            (string, required) Base URL for the iframe.
+ *                                              `request_id` is appended on open.
+ *   - `field_name`           (string, required) The `field` identifier the
+ *                                              iframe must echo back in its
+ *                                              postMessage payload. Distinct
+ *                                              from `input_name` because complex
+ *                                              widgets may post multiple inputs
+ *                                              while still being identified by a
+ *                                              single canonical name.
+ *   - `model_expression`     (string, required) Alpine expression carrying the
+ *                                              current value (e.g.
+ *                                              `formState['description']`).
+ *   - `input_name`           (string, optional) When non-empty, a hidden
+ *                                              textarea bound to
+ *                                              `model_expression` is rendered
+ *                                              under this name so the parent
+ *                                              form submission carries the value.
+ *                                              Leave empty when the caller
+ *                                              renders the value-carrying input
+ *                                              itself (e.g. complex widgets
+ *                                              emitting multiple fields).
+ *   - `request_id_namespace` (string, optional) Prefix segment used when
+ *                                              generating request ids so
+ *                                              multiple widget instances on the
+ *                                              same page never collide.
+ *                                              Defaults to `field_name`.
+ *   - `label`                (string, optional) Reserved for callers that pass
+ *                                              their own label HTML; the shell
+ *                                              itself does not render a label
+ *                                              so each caller can wrap the
+ *                                              shell in whatever container
+ *                                              (e.g. a `renderFieldLabel()`).
+ *   - `button_label`         (string, optional) Trigger button text. Defaults
+ *                                              to `Edit`.
+ *   - `modal_title`          (string, optional) Accessible `title` for the
+ *                                              iframe element. Defaults to
+ *                                              `Editor`.
+ *   - `show_preview`         (bool, optional)   When true (default) a read-only
+ *                                              preview of the current value
+ *                                              renders above the button.
+ */
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var Escaper $escaper */
+
+$widgetConfig = $block->getData('widget_config');
+
+if (!is_array($widgetConfig)) {
+    return;
+}
+
+$frameUrl = (string) ($widgetConfig['frame_url'] ?? '');
+$fieldName = (string) ($widgetConfig['field_name'] ?? '');
+$modelExpression = (string) ($widgetConfig['model_expression'] ?? '');
+
+// frame_url + field_name + model_expression form the minimum viable contract.
+// Bail silently when any is missing so a misconfigured caller can't render a
+// broken modal that postMessages back to nobody.
+if ($frameUrl === '' || $fieldName === '' || $modelExpression === '') {
+    return;
+}
+
+$inputName = (string) ($widgetConfig['input_name'] ?? '');
+$requestIdNamespace = (string) ($widgetConfig['request_id_namespace'] ?? $fieldName);
+$buttonLabel = (string) ($widgetConfig['button_label'] ?? __('Edit'));
+$modalTitle = (string) ($widgetConfig['modal_title'] ?? __('Editor'));
+$showPreview = !array_key_exists('show_preview', $widgetConfig) || $widgetConfig['show_preview'] !== false;
+
+// json_encode the field name so it lands as a JS string literal inside the
+// inline x-on:message handler without needing nested escapeJs+escapeHtmlAttr.
+$fieldNameJs = json_encode($fieldName, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);
+
+// The handler honours the documented protocol:
+//   - same-origin guard
+//   - `field` discriminator so multiple widgets can coexist
+//   - `hyva-editor-save` writes the value into `modelExpression`, stamps
+//     `lastSaveAt` (so the on-submit collector knows the saved value is
+//     authoritative for the period since the last open), and closes
+//   - `hyva-editor-cancel` just closes
+$messageHandler = "if (\$event.origin !== window.location.origin || !\$event.data || \$event.data.field !== "
+    . $fieldNameJs
+    . ") return;"
+    . " if (\$event.data.type === 'hyva-editor-save') {"
+    . " " . $modelExpression . " = String(\$event.data.value || '');"
+    . " lastSaveAt = Date.now();"
+    . " open = false;"
+    . " }"
+    . " if (\$event.data.type === 'hyva-editor-cancel') {"
+    . " open = false;"
+    . " }";
+
+// Open handler: mint a namespaced request id, seed sessionStorage under
+// `hyva-editor-{requestId}`, then append `request_id` as a query param on the
+// iframe URL. Namespacing the request id (vs. the storage key) keeps the
+// editor-side code unchanged — it reads the storage key as `hyva-editor-` +
+// whatever requestId arrived in the query string. Stamping `lastOpenedAt`
+// makes the on-submit draft collector authoritative for any post-open edits
+// the user makes inside the iframe (the comparison `lastOpenedAt > lastSaveAt`
+// is the rule: if the user reopened the iframe after the last save, a fresh
+// scrape of the iframe wins; if the iframe was last closed via save, the
+// saved value stays.)
+$namespaceJs = json_encode($requestIdNamespace, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);
+$frameUrlJs = json_encode($frameUrl, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);
+$openHandler = "requestId = " . $namespaceJs . " + '-' + Date.now().toString();"
+    . " sessionStorage.setItem('hyva-editor-' + requestId, String(" . $modelExpression . " || ''));"
+    . " frameUrl = " . $frameUrlJs . " + (" . $frameUrlJs . ".indexOf('?') === -1 ? '?' : '&') + 'request_id=' + encodeURIComponent(requestId);"
+    . " lastOpenedAt = Date.now();"
+    . " open = true;";
+?>
+<div
+    class="space-y-2 hyva-iframed-widget"
+    data-hyva-iframed-widget="<?= $escaper->escapeHtmlAttr($fieldName) ?>"
+    data-hyva-iframed-widget-field-name="<?= $escaper->escapeHtmlAttr($fieldName) ?>"
+    x-data="{ open: false, frameUrl: '', requestId: '', lastSaveAt: 0, lastOpenedAt: 0 }"
+    x-on:message.window="<?= $escaper->escapeHtmlAttr($messageHandler) ?>"
+>
+    <?php if ($showPreview): ?>
+        <div
+            class="max-h-48 overflow-auto rounded-lg border border-[var(--app-color-border)]
+                bg-[var(--app-color-surface-muted)] px-3 py-2 text-sm
+                text-[var(--app-color-fg)] whitespace-pre-wrap"
+            x-text="<?= $escaper->escapeHtmlAttr($modelExpression) ?> || ''"
+        ></div>
+    <?php endif; ?>
+
+    <div class="flex justify-end">
+        <button
+            type="button"
+            class="btn btn-secondary text-xs"
+            data-hyva-iframed-widget-open="<?= $escaper->escapeHtmlAttr($fieldName) ?>"
+            @click="<?= $escaper->escapeHtmlAttr($openHandler) ?>"
+        >
+            <?= $escaper->escapeHtml($buttonLabel) ?>
+        </button>
+    </div>
+
+    <?php if ($inputName !== ''): ?>
+        <textarea
+            name="<?= $escaper->escapeHtmlAttr($inputName) ?>"
+            class="hidden"
+            data-hyva-iframed-widget-input="<?= $escaper->escapeHtmlAttr($fieldName) ?>"
+            x-model="<?= $escaper->escapeHtmlAttr($modelExpression) ?>"
+        ></textarea>
+    <?php endif; ?>
+
+    <div
+        x-show="open"
+        x-cloak
+        class="fixed inset-0 z-50 flex items-stretch justify-end bg-black/40 p-4"
+        data-hyva-iframed-widget-modal="<?= $escaper->escapeHtmlAttr($fieldName) ?>"
+        @click.self="open = false"
+    >
+        <div class="h-full w-full max-w-6xl overflow-hidden rounded-xl border border-[var(--app-color-border)] bg-[var(--app-color-surface)] shadow-xl">
+            <iframe
+                :src="frameUrl"
+                class="h-full w-full border-0"
+                title="<?= $escaper->escapeHtmlAttr($modalTitle) ?>"
+                data-hyva-iframed-widget-frame="<?= $escaper->escapeHtmlAttr($fieldName) ?>"
+            ></iframe>
+        </div>
+    </div>
+</div>
