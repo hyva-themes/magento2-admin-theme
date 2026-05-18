@@ -329,6 +329,12 @@ $validationRulesPayload = base64_encode((string) json_encode($block->getFormVali
             validationRules: validationRules,
             validationErrors: {},
             validationTouched: {},
+            // Pre-toggle snapshots for "Use Config Settings" companion
+            // switchers — see Magento_Ui::form/element/use-config-companion.phtml.
+            // Keyed by primary field code; populated when the switcher flips
+            // ON so flipping OFF restores the user's override rather than
+            // the resolved config value the data provider injected.
+            useConfigSnapshots: {},
             backParam: '',
             autoApply: '',
             activeTab: initialTab,

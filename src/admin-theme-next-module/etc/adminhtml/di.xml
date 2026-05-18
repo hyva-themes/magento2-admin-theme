@@ -135,6 +135,23 @@
                 <item name="insert_form" xsi:type="string">Magento_Ui::form/component/insert-form.phtml</item>
                 <item name="dynamic_rows" xsi:type="string">Magento_Ui::form/component/dynamic-rows.phtml</item>
             </argument>
+            <!--
+                extraValidationRules is keyed by form namespace (matching the
+                `*_form` block name) → field code → rule-name => params map.
+                Patches rules that vendor wires through JS-only form components
+                (e.g. product_form's `custom_design_to` date-range pair, which
+                vendor enforces via `Magento_Ui/js/form/components/group`
+                rather than the `<validation>` metadata our resolver reads).
+                Field rules merge field-by-field with whatever the resolver
+                emitted from the UI XML, so this layer adds without replacing.
+            -->
+            <argument name="extraValidationRules" xsi:type="array">
+                <item name="product_form" xsi:type="array">
+                    <item name="custom_design_to" xsi:type="array">
+                        <item name="validate-date-range" xsi:type="string">custom_design_from</item>
+                    </item>
+                </item>
+            </argument>
         </arguments>
     </type>
     <type name="Magento\Framework\View\Layout\Generator\Block">

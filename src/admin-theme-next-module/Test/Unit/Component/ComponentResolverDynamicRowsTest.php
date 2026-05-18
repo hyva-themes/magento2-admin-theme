@@ -203,6 +203,198 @@ class ComponentResolverDynamicRowsTest extends TestCase
         $this->assertCount(1, $entry['columns']);
     }
 
+    public function testDataDotLinksScopeSurfacesTopLevelScopeAndCollectionKey(): void
+    {
+        // Issue #16: vendor's grouped / related / upsell / crosssell dynamicRows
+        // declare `dataScope='data.links'`. The resolver must translate that
+        // into `topLevelScope='links'` + `collectionKey=<componentName>` so
+        // the template can hydrate from `formData[links][<componentName>]`
+        // and emit POST input names matching the legacy controller shape
+        // (`links[associated][N][col]`, NOT `product[data][links][N][col]`).
+        $resolver = $this->makeResolver();
+
+        $record = $this->makeContainer('record', [
+            'config' => ['componentType' => 'container'],
+            'fields' => [
+                ['name' => 'id', 'config' => [
+                    'formElement' => 'input', 'dataType' => 'text',
+                    'label' => 'ID', 'sortOrder' => 10, 'dataScope' => 'id',
+                    'elementTmpl' => 'ui/dynamic-rows/cells/text',
+                ]],
+                ['name' => 'qty', 'config' => [
+                    'formElement' => 'input', 'dataType' => 'number',
+                    'label' => 'Default Quantity', 'sortOrder' => 80, 'dataScope' => 'qty',
+                ]],
+                ['name' => 'position', 'config' => [
+                    'formElement' => 'input', 'dataType' => 'number',
+                    'label' => 'Position', 'sortOrder' => 110, 'dataScope' => 'position',
+                    'visible' => false,
+                ]],
+            ],
+        ]);
+
+        $dynamicRows = $this->makeContainer('associated', [
+            'config' => [
+                'componentType' => 'dynamicRows',
+                'dataScope'     => 'data.links',
+                'addButton'     => false,
+                'deleteButtonLabel' => 'Remove',
+            ],
+        ], [$record]);
+
+        $entry = $this->invokeExtract($resolver, $dynamicRows, [
+            'arguments' => ['data' => ['config' => ['componentType' => 'dynamicRows']]],
+        ]);
+
+        $this->assertSame('dynamic_rows', $entry['type']);
+        $this->assertSame('associated', $entry['name']);
+        $this->assertSame('data.links', $entry['dataScope']);
+        $this->assertSame('links', $entry['topLevelScope']);
+        $this->assertSame('associated', $entry['collectionKey']);
+        $codes = array_column($entry['columns'], 'code');
+        $this->assertContains('id', $codes);
+        $this->assertContains('qty', $codes);
+        $this->assertContains('position', $codes);
+        // elementTmpl flows through so the template can render the read-only
+        // text cell variant for display columns (id, name, sku, …) while
+        // qty / positionCalculated stay editable.
+        $idColumn = $entry['columns'][array_search('id', $codes, true)];
+        $this->assertSame('ui/dynamic-rows/cells/text', $idColumn['elementTmpl']);
+    }
+
+    public function testActionDeleteColumnIsSkipped(): void
+    {
+        // Issue #16: vendor's grouped (and related/upsell/crosssell) dynamicRows
+        // declare an `actionDelete` column alongside the data columns to render
+        // a per-row remove icon. Our template emits a delete button in the last
+        // cell unconditionally, so an explicit actionDelete column would
+        // duplicate it. The resolver should drop it.
+        $resolver = $this->makeResolver();
+
+        $record = new class ('record', ['componentType' => 'container']) extends Field {
+            public function __construct(
+                private readonly string $stubName,
+                private readonly array $stubConfig
+            ) {
+            }
+            public function getName()
+            {
+                return $this->stubName;
+            }
+            public function getData($key = '', $index = null)
+            {
+                if ($key === 'config') {
+                    return $this->stubConfig;
+                }
+                return null;
+            }
+            public function getChildComponents()
+            {
+                $real = new class ('qty', [
+                    'formElement' => 'input', 'dataType' => 'number',
+                    'label' => 'Qty', 'sortOrder' => 10, 'dataScope' => 'qty',
+                ]) extends Field {
+                    public function __construct(
+                        private readonly string $stubName,
+                        private readonly array $stubConfig
+                    ) {
+                    }
+                    public function getName()
+                    {
+                        return $this->stubName;
+                    }
+                    public function getData($key = '', $index = null)
+                    {
+                        if ($key === 'config') {
+                            return $this->stubConfig;
+                        }
+                        if ($key === 'dataScope') {
+                            return $this->stubConfig['dataScope'] ?? null;
+                        }
+                        return null;
+                    }
+                    public function getContext()
+                    {
+                        return null;
+                    }
+                    public function getChildComponents()
+                    {
+                        return [];
+                    }
+                };
+                // actionDelete is a plain Container, not a Field — and is
+                // additionally identified by `componentType=actionDelete`.
+                $actionDelete = new class ('actionDelete', [
+                    'componentType' => 'actionDelete',
+                    'label' => 'Actions',
+                    'sortOrder' => 100,
+                ]) {
+                    public function __construct(
+                        private readonly string $stubName,
+                        private readonly array $stubConfig
+                    ) {
+                    }
+                    public function getName()
+                    {
+                        return $this->stubName;
+                    }
+                    public function getData($key = '', $index = null)
+                    {
+                        if ($key === 'config') {
+                            return $this->stubConfig;
+                        }
+                        return null;
+                    }
+                    public function getChildComponents()
+                    {
+                        return [];
+                    }
+                };
+                return ['qty' => $real, 'actionDelete' => $actionDelete];
+            }
+        };
+
+        $dynamicRows = $this->makeContainer('associated', [
+            'config' => ['componentType' => 'dynamicRows', 'dataScope' => 'data.links'],
+        ], [$record]);
+
+        $entry = $this->invokeExtract($resolver, $dynamicRows, [
+            'arguments' => ['data' => ['config' => ['componentType' => 'dynamicRows']]],
+        ]);
+
+        $codes = array_column($entry['columns'], 'code');
+        $this->assertSame(['qty'], $codes, 'actionDelete column must be skipped');
+    }
+
+    public function testFlatDataScopeDoesNotSetTopLevelScope(): void
+    {
+        // Back-compat: tier prices declare `dataScope='tier_price'` (no
+        // `data.` prefix). The top-level-scope shortcut must NOT fire for
+        // these; they continue to POST as `<form_scope>[tier_price][N][col]`.
+        $resolver = $this->makeResolver();
+
+        $record = $this->makeContainer('record', [
+            'config' => ['componentType' => 'container'],
+            'fields' => [
+                ['name' => 'value', 'config' => [
+                    'formElement' => 'input', 'dataType' => 'text',
+                    'label' => 'Value', 'sortOrder' => 10, 'dataScope' => 'value',
+                ]],
+            ],
+        ]);
+
+        $dynamicRows = $this->makeContainer('tier_price', [
+            'config' => ['componentType' => 'dynamicRows', 'dataScope' => 'tier_price'],
+        ], [$record]);
+
+        $entry = $this->invokeExtract($resolver, $dynamicRows, [
+            'arguments' => ['data' => ['config' => ['componentType' => 'dynamicRows']]],
+        ]);
+
+        $this->assertSame('', $entry['topLevelScope']);
+        $this->assertSame('', $entry['collectionKey']);
+    }
+
     public function testDataScopeFallsBackToComponentName(): void
     {
         $resolver = $this->makeResolver();

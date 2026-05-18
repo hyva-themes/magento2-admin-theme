@@ -50,6 +50,8 @@ $deleteLabel      = (string) ($entry['deleteButtonLabel'] ?? __('Delete'));
 $allowReorder     = (bool) ($entry['allowReorder'] ?? true);
 $renderDefaultRow = (bool) ($entry['renderDefaultRecord'] ?? false);
 $isDisabled       = (bool) ($entry['disabled'] ?? false);
+$topLevelScope    = (string) ($entry['topLevelScope'] ?? '');
+$collectionKey    = (string) ($entry['collectionKey'] ?? '');
 
 if ($name === '' || $columns === []) {
     // No columns means we can't render meaningful cells — fail silent rather
@@ -64,7 +66,22 @@ if ($name === '' || $columns === []) {
 // payload that holds the collection (e.g. `tier_price`).
 $formData = $formBlock->getFormData();
 $initialRows = [];
-if ($dataScope !== '' && isset($formData[$dataScope]) && is_array($formData[$dataScope])) {
+
+// Vendor's product-form link collections (grouped `associated`, related /
+// upsell / crosssell) carry `dataScope='data.<linkType>'`; the resolver
+// translates that into `topLevelScope` (`links`) + `collectionKey`
+// (`associated` / `related` / …). The actual row list is at
+// `formData[topLevelScope][collectionKey]`. Check this path first so the
+// product-form link tabs hydrate before the dot-walk falls through to the
+// vendor-literal `data.<x>` segments (which won't exist in the unwrapped
+// formData and would otherwise yield an empty list).
+if ($topLevelScope !== ''
+    && $collectionKey !== ''
+    && isset($formData[$topLevelScope][$collectionKey])
+    && is_array($formData[$topLevelScope][$collectionKey])
+) {
+    $initialRows = $formData[$topLevelScope][$collectionKey];
+} elseif ($dataScope !== '' && isset($formData[$dataScope]) && is_array($formData[$dataScope])) {
     $initialRows = $formData[$dataScope];
 } elseif ($dataScope !== '' && str_contains($dataScope, '.')) {
     $segments = explode('.', $dataScope);
@@ -121,10 +138,21 @@ foreach ($columns as $column) {
 
 // Resolve the outer-form name scope so cell input names match the legacy
 // POST shape (`product[tier_price][N][website_id]`).
-$scope = $formBlock->getFieldInputName([
-    'code'      => $dataScope,
-    'dataScope' => $dataScope,
-]);
+//
+// Vendor's product-form link collections POST as a top-level `links[…]` key
+// — `Magento\Catalog\Model\Product\Link\Resolver` reads
+// `$request->getParam('links', [])` directly, NOT under the product wrapper.
+// When the resolver flagged the entry with `topLevelScope`/`collectionKey`,
+// emit `<topLevelScope>[<collectionKey>]` so cell inputs land as
+// `links[associated][N][id|qty|position]` (legacy parity).
+if ($topLevelScope !== '' && $collectionKey !== '') {
+    $scope = $topLevelScope . '[' . $collectionKey . ']';
+} else {
+    $scope = $formBlock->getFieldInputName([
+        'code'      => $dataScope,
+        'dataScope' => $dataScope,
+    ]);
+}
 
 $alpineInit = htmlspecialchars(
     (string) json_encode([
@@ -196,7 +224,23 @@ $baseInputClass = 'w-full rounded-lg border border-[var(--app-color-border)]' .
                         <?php endif; ?>
                         <?php foreach ($columns as $column): ?>
                             <?php
-                            if (($column['visible'] ?? true) === false) { continue; }
+                            if (($column['visible'] ?? true) === false) {
+                                // Hidden columns still need to round-trip — emit
+                                // a single hidden input bound to the row value so
+                                // the legacy POST shape carries `position` /
+                                // similar bookkeeping fields the controller reads.
+                                $hiddenCode = (string) ($column['code'] ?? '');
+                                if ($hiddenCode === '') { continue; }
+                                $hiddenModelExpr = 'row[' . json_encode($hiddenCode, JSON_HEX_APOS | JSON_HEX_QUOT) . ']';
+                                $hiddenNameExpr = "'" . addslashes($scope) . "[' + rowIndex + '][" . addslashes($hiddenCode) . "]'";
+                                ?>
+                                <td class="hidden">
+                                    <input type="hidden"
+                                           x-bind:name="<?= $escaper->escapeHtmlAttr($hiddenNameExpr) ?>"
+                                           x-model="<?= $escaper->escapeHtmlAttr($hiddenModelExpr) ?>">
+                                </td>
+                                <?php continue; ?>
+                            <?php }
                             $columnCode    = (string) ($column['code'] ?? '');
                             $columnElement = (string) ($column['formElement'] ?? 'input');
                             $columnDataType = (string) ($column['dataType'] ?? 'text');
@@ -204,11 +248,23 @@ $baseInputClass = 'w-full rounded-lg border border-[var(--app-color-border)]' .
                             $columnDisabled = (bool) ($column['disabled'] ?? false) || $isDisabled;
                             $columnOptions = (array) ($column['options'] ?? []);
                             $columnNotice = (string) ($column['notice'] ?? '');
+                            $columnElementTmpl = (string) ($column['elementTmpl'] ?? '');
                             // x-model binds to row[columnCode]; the input name
                             // includes a template placeholder we replace via
                             // x-bind so the index is reactive.
                             $modelExpr = 'row[' . json_encode($columnCode, JSON_HEX_APOS | JSON_HEX_QUOT) . ']';
                             $cellNameExpr = "'" . addslashes($scope) . "[' + rowIndex + '][" . addslashes($columnCode) . "]'";
+                            // Vendor's `elementTmpl` opts cells into display-only
+                            // (`ui/dynamic-rows/cells/text` for read-only text,
+                            // `ui/dynamic-rows/cells/thumbnail` for product
+                            // images). Without an elementTmpl the cell renders
+                            // as a normal editable input (tier prices, custom
+                            // options, grouped `qty`, grouped `positionCalculated`,
+                            // etc).
+                            $isDisplayText = $columnElementTmpl === 'ui/dynamic-rows/cells/text';
+                            $isDisplayThumbnail = $columnElementTmpl === 'ui/dynamic-rows/cells/thumbnail'
+                                || $columnElementTmpl === 'Magento_Catalog/product/grid/cells/thumbnail-uploader'
+                                || $columnCode === 'thumbnail';
                             $cellInputType = match (true) {
                                 $columnElement === 'email' || $columnDataType === 'email' => 'email',
                                 $columnDataType === 'date'   => 'date',
@@ -218,7 +274,23 @@ $baseInputClass = 'w-full rounded-lg border border-[var(--app-color-border)]' .
                             };
                             ?>
                             <td class="px-3 py-2 align-top">
-                                <?php if ($columnElement === 'select'): ?>
+                                <?php if ($isDisplayThumbnail): ?>
+                                    <img
+                                        x-bind:src="<?= $escaper->escapeHtmlAttr($modelExpr) ?>"
+                                        x-show="<?= $escaper->escapeHtmlAttr($modelExpr) ?>"
+                                        class="h-10 w-10 rounded border border-[var(--app-color-border)] object-cover"
+                                        alt=""
+                                    >
+                                    <input type="hidden"
+                                           x-bind:name="<?= $escaper->escapeHtmlAttr($cellNameExpr) ?>"
+                                           x-model="<?= $escaper->escapeHtmlAttr($modelExpr) ?>">
+                                <?php elseif ($isDisplayText): ?>
+                                    <span class="text-sm text-[var(--app-color-fg)]"
+                                          x-text="<?= $escaper->escapeHtmlAttr($modelExpr) ?>"></span>
+                                    <input type="hidden"
+                                           x-bind:name="<?= $escaper->escapeHtmlAttr($cellNameExpr) ?>"
+                                           x-model="<?= $escaper->escapeHtmlAttr($modelExpr) ?>">
+                                <?php elseif ($columnElement === 'select'): ?>
                                     <select
                                         x-bind:name="<?= $escaper->escapeHtmlAttr($cellNameExpr) ?>"
                                         x-model="<?= $escaper->escapeHtmlAttr($modelExpr) ?>"

@@ -26,6 +26,13 @@ $isDisabled = (bool) ($field['disabled'] ?? false);
 $notice = (string) ($field['notice'] ?? '');
 
 $modelExpression = 'formState[' . json_encode($code, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) . ']';
+
+// "Use Config Settings" companion — see select.phtml for the canonical
+// description.
+$useConfigCompanion = is_array($field['use_config_companion'] ?? null) ? $field['use_config_companion'] : null;
+$useConfigDisableExpr = $useConfigCompanion
+    ? "formState['" . addslashes((string) $useConfigCompanion['code']) . "'] === '1'"
+    : 'false';
 ?>
 <label class="block space-y-1">
     <span class="flex items-center justify-between gap-3 rounded-lg border border-[var(--app-color-border)] bg-[var(--app-color-surface-muted)] px-3 py-2">
@@ -40,6 +47,7 @@ $modelExpression = 'formState[' . json_encode($code, JSON_HEX_TAG | JSON_HEX_APO
                 class="form-switch"
                 :checked="<?= $escaper->escapeHtmlAttr($modelExpression) ?> === '1'"
                 @change="<?= $escaper->escapeHtmlAttr($modelExpression) ?> = $event.target.checked ? '1' : '0'"
+                :disabled="<?= $escaper->escapeHtmlAttr($useConfigDisableExpr) ?>"
                 <?= $isDisabled ? 'disabled' : '' ?>
             >
         </span>
@@ -48,4 +56,6 @@ $modelExpression = 'formState[' . json_encode($code, JSON_HEX_TAG | JSON_HEX_APO
     <?php if ($notice !== ''): ?>
         <p class="text-xs text-[var(--app-color-fg-muted)]"><?= $escaper->escapeHtml($notice) ?></p>
     <?php endif; ?>
+
+    <?= /* @noEscape */ $formBlock->renderUseConfigCompanion($field) ?>
 </label>

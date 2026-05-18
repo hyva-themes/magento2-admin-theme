@@ -1,0 +1,83 @@
+<?php
+/**
+ * Hyva Themes - https://hyva.io
+ * Copyright (c) Hyva Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+declare(strict_types=1);
+
+use Hyva\AdminThemeNext\Block\Adminhtml\Form\FormRenderer;
+use Magento\Framework\Escaper;
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var Escaper $escaper */
+
+$formBlock = $block->getData('form_block');
+$field = $block->getData('field');
+$companion = $block->getData('companion');
+$companionInputName = (string) $block->getData('companion_input_name');
+
+if (!$formBlock instanceof FormRenderer || !is_array($field) || !is_array($companion)) {
+    return;
+}
+
+$companionCode = (string) ($companion['code'] ?? '');
+$companionLabel = (string) ($companion['label'] ?? __('Use Config Settings'));
+$primaryCode = (string) ($field['code'] ?? '');
+
+$companionModelExpression = 'formState[' .
+    json_encode($companionCode, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) . ']';
+$primaryModelExpression = 'formState[' .
+    json_encode($primaryCode, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) . ']';
+
+// When the toggle flips to "Use Config" (`'1'`), the legacy form posts the
+// magic sentinel value `2` (`Boolean::VALUE_USE_CONFIG`) for boolean
+// attributes — the save controller stores that and the data provider
+// resolves it back to the system-config value on next render. For non-
+// boolean primary fields (e.g. `gift_wrapping_price`) no sentinel exists;
+// the controller reads the companion checkbox alone and skips the value.
+// We snapshot the pre-toggle override value into `useConfigSnapshots` so
+// flipping back restores what the user typed rather than the resolved
+// config value the data provider injected while "Use Config" was on.
+// Detect whether the primary field carries a "Use Config" sentinel option
+// (`Magento\Catalog\Model\Product\Attribute\Source\Boolean::VALUE_USE_CONFIG
+// = 2`). When present, flipping the toggle ON posts `2` so the legacy save
+// controller persists "use config" rather than the resolved config value.
+// Plain inputs (`gift_wrapping_price` and similar Commerce-only fields)
+// have no sentinel — the controller reads the companion checkbox alone
+// and skips the value entirely. Detect by scanning the options for the
+// `2` value; pulls in any UI XML the resolver surfaces.
+$primaryOptions = (array) ($field['options'] ?? []);
+$useConfigSentinel = '';
+foreach ($primaryOptions as $option) {
+    if (is_array($option) && (string) ($option['value'] ?? '') === '2') {
+        $useConfigSentinel = '2';
+        break;
+    }
+}
+?>
+<label class="mt-1 flex items-center gap-2 text-xs text-[var(--app-color-fg-muted)]">
+    <input type="hidden" name="<?= $escaper->escapeHtmlAttr($companionInputName) ?>" value="0">
+    <input
+        type="checkbox"
+        name="<?= $escaper->escapeHtmlAttr($companionInputName) ?>"
+        value="1"
+        role="switch"
+        class="form-switch"
+        :checked="<?= $escaper->escapeHtmlAttr($companionModelExpression) ?> === '1'"
+        @change="
+            const on = $event.target.checked;
+            useConfigSnapshots = useConfigSnapshots || {};
+            if (on) {
+                useConfigSnapshots[<?= $escaper->escapeHtmlAttr(json_encode($primaryCode)) ?>] = <?= $escaper->escapeHtmlAttr($primaryModelExpression) ?>;
+                <?php if ($useConfigSentinel !== ''): ?>
+                <?= $escaper->escapeHtmlAttr($primaryModelExpression) ?> = '<?= $escaper->escapeHtmlAttr($useConfigSentinel) ?>';
+                <?php endif; ?>
+            } else if (useConfigSnapshots[<?= $escaper->escapeHtmlAttr(json_encode($primaryCode)) ?>] !== undefined) {
+                <?= $escaper->escapeHtmlAttr($primaryModelExpression) ?> = useConfigSnapshots[<?= $escaper->escapeHtmlAttr(json_encode($primaryCode)) ?>];
+            }
+            <?= $escaper->escapeHtmlAttr($companionModelExpression) ?> = on ? '1' : '0';
+        "
+    >
+    <span><?= $escaper->escapeHtml($companionLabel) ?></span>
+</label>
