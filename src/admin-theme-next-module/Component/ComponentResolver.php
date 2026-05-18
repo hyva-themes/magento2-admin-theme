@@ -413,6 +413,7 @@ class ComponentResolver
     private function collectFieldsets(UiComponentInterface $component, array $rawParentChildren): array
     {
         $fieldsets = [];
+        $rootName = (string) $component->getName();
 
         foreach ($component->getChildComponents() as $child) {
             if (!$child instanceof Fieldset) {
@@ -467,7 +468,15 @@ class ComponentResolver
                 }
 
                 if ($fieldsetChild instanceof Fieldset) {
-                    foreach ($this->collectFieldsets($fieldsetChild, $rawFieldsetChildren) as $nestedFieldset) {
+                    // Nested fieldset inside another fieldset (e.g. the
+                    // product form's `related` group wraps three sibling
+                    // fieldsets — related, upsell, crosssell). The nested
+                    // fieldset is itself a section: process it AND any
+                    // descendant fieldsets it contains. Without this,
+                    // `collectFieldsets($fieldsetChild, ...)` walks the
+                    // GRANDCHILDREN looking for further-nested Fieldsets
+                    // and silently drops the inner ones.
+                    foreach ($this->processNestedFieldset($fieldsetChild, $rawFieldsetChildren) as $nestedFieldset) {
                         $nestedFieldsets[] = $nestedFieldset;
                     }
                     continue;
@@ -502,8 +511,37 @@ class ComponentResolver
             }
 
             usort($fieldset['fields'], fn ($a, $b) => $a['sortOrder'] <=> $b['sortOrder']);
+
+            // Product form's Websites tab — vendor's
+            // `Magento\Catalog\Ui\DataProvider\Product\Form\Modifier\Websites`
+            // emits one checkbox per website (dataScope `website_ids.<id>`) plus
+            // an unselected-website `copy_to_stores.<id>` dynamicRows that only
+            // works inside the legacy KO admin. Collapse all of them into a
+            // single multiselect (`website_ids[]`) carrying the website list as
+            // options. The save controller accepts both indexed and
+            // associative shapes via `filterWebsiteIds(array_filter(...))`, so
+            // posting `product[website_ids][]=<id>` is on-spec.
+            $this->promoteWebsitesMultiselect($fieldset);
+
             $fieldset['has_fields'] = $fieldset['fields'] !== [];
-            $fieldsets[] = $fieldset;
+
+            // A top-level fieldset that has no own fields, no own primitives,
+            // and only nested fieldsets is a grouping wrapper — never a
+            // renderable section itself. Vendor's `Magento\Catalog\Ui\
+            // DataProvider\Product\Form\Modifier\Related` is the canonical
+            // example: it injects a `related` parent group whose only
+            // children are three sibling fieldsets (related, upsell,
+            // crosssell). Keeping the parent in the section list causes a
+            // name collision with its `related` child, drops the child's
+            // primitive payload, and renders an empty card. Skip the
+            // wrapper here so the nested fieldsets surface as the
+            // independent sections the catalog manager expects.
+            $isPureWrapper = $fieldset['fields'] === []
+                && $fieldset['has_primitives'] === false
+                && $nestedFieldsets !== [];
+            if (!$isPureWrapper) {
+                $fieldsets[] = $fieldset;
+            }
 
             if ($nestedFieldsets !== []) {
                 foreach ($this->sortFieldsetsByOrder($nestedFieldsets) as $nestedFieldset) {
@@ -513,6 +551,110 @@ class ComponentResolver
         }
 
         return $fieldsets;
+    }
+
+    /**
+     * Process a single nested Fieldset and return it (with its fields and
+     * primitive children) plus any further-nested Fieldset descendants in
+     * declared sort order. This is the recursion target for fieldsets
+     * nested inside other fieldsets — `collectFieldsets()` walks
+     * `getChildComponents()` looking for top-level Fieldsets, so calling
+     * `collectFieldsets($innerFieldset, ...)` would silently drop the
+     * inner fieldset itself and only return its grandchild fieldsets.
+     *
+     * Mirrors the per-fieldset assembly logic in `collectFieldsets()`. The
+     * shape returned matches what consumers (buildAllSections, edit.phtml)
+     * already expect.
+     *
+     * Use case: the vendor `Catalog\…\Modifier\Related` injects three
+     * sibling Fieldsets (related, upsell, crosssell) inside a parent
+     * `related` Fieldset group on `product_form`. Without this helper they
+     * never surface as renderable sections.
+     *
+     * @param  array<string, mixed> $rawParentChildren merged raw config
+     *         children of the inner fieldset's parent (threaded for primitive
+     *         discrimination).
+     * @return list<array<string, mixed>>
+     */
+    private function processNestedFieldset(Fieldset $child, array $rawParentChildren): array
+    {
+        // Honour ComponentVisibilityInterface (same gate as the top-level
+        // loop in collectFieldsets()).
+        if ($child instanceof ComponentVisibilityInterface && !$child->isComponentVisible()) {
+            return [];
+        }
+
+        $config = $child->getData('config') ?? [];
+        $rawChild = $rawParentChildren[$child->getName()] ?? [];
+        $rawFieldsetChildren = is_array($rawChild['children'] ?? null) ? $rawChild['children'] : [];
+
+
+        $rawLabel = trim((string) ($config['label'] ?? ''));
+        if ($rawLabel === '') {
+            $rawLabel = ucwords((string) preg_replace('/[_-]+/', ' ', (string) $child->getName()));
+        }
+
+        $fieldset = [
+            'name'           => $child->getName(),
+            'label'          => $rawLabel,
+            'sortOrder'      => (int) ($config['sortOrder'] ?? 0),
+            'collapsible'    => (bool) ($config['collapsible'] ?? false),
+            'opened'         => (bool) ($config['opened'] ?? true),
+            'visible'        => (bool) ($config['visible'] ?? true),
+            'has_fields'     => false,
+            'has_primitives' => false,
+            'listings'       => $this->extractListingStubs($child),
+            'fields'         => [],
+            'children'       => [],
+        ];
+
+        $nestedFieldsets = [];
+        foreach ($child->getChildComponents() as $fieldsetChild) {
+            if ($fieldsetChild instanceof Field) {
+                $fieldConfig = $this->extractFieldConfig($fieldsetChild);
+                if ($fieldConfig !== null) {
+                    $fieldset['fields'][] = $fieldConfig;
+                    $fieldset['children'][] = ['type' => 'field', 'config' => $fieldConfig];
+                }
+                continue;
+            }
+
+            if ($fieldsetChild instanceof Fieldset) {
+                foreach ($this->processNestedFieldset($fieldsetChild, $rawFieldsetChildren) as $deeperNested) {
+                    $nestedFieldsets[] = $deeperNested;
+                }
+                continue;
+            }
+
+            if ($this->isAttributeContainer($fieldsetChild)) {
+                $unwrapped = $this->unwrapAttributeContainer($fieldsetChild);
+                foreach ($unwrapped as $entry) {
+                    $fieldset['fields'][] = $entry;
+                    $fieldset['children'][] = ['type' => 'field', 'config' => $entry];
+                }
+                if ($unwrapped !== []) {
+                    continue;
+                }
+            }
+
+            $rawForGrandchild = $rawFieldsetChildren[$fieldsetChild->getName()] ?? [];
+            $primitive = $this->extractPrimitiveEntry($fieldsetChild, $rawForGrandchild);
+            if ($primitive !== null) {
+                $fieldset['children'][] = $primitive;
+                $fieldset['has_primitives'] = true;
+            }
+        }
+
+        usort($fieldset['fields'], fn ($a, $b) => $a['sortOrder'] <=> $b['sortOrder']);
+        $fieldset['has_fields'] = $fieldset['fields'] !== [];
+
+        $out = [$fieldset];
+        if ($nestedFieldsets !== []) {
+            foreach ($this->sortFieldsetsByOrder($nestedFieldsets) as $deeperNested) {
+                $out[] = $deeperNested;
+            }
+        }
+        return $out;
     }
 
     /**
@@ -567,12 +709,21 @@ class ComponentResolver
      */
     private function unwrapAttributeContainer(UiComponentInterface $container): array
     {
-        $out = [];
+        // First pass: build a code => fieldConfig map for Field grandchildren
+        // and a list of stub entries for non-Field grandchildren. We can't
+        // emit the primary entry immediately because we need to detect a
+        // `use_config_<X>` sibling (the "Use Config Settings" companion
+        // checkbox vendor emits next to its main field — see Magento's
+        // GiftMessage / Tax modifier for the canonical shape) and fold it
+        // into the primary field's metadata so the template can render the
+        // composite "Use Config Settings" switcher pattern as a single row.
+        $fields = [];
+        $stubs = [];
         foreach ($container->getChildComponents() as $grandChild) {
             if ($grandChild instanceof Field) {
                 $fieldConfig = $this->extractFieldConfig($grandChild);
                 if ($fieldConfig !== null) {
-                    $out[] = $fieldConfig;
+                    $fields[(string) $fieldConfig['code']] = $fieldConfig;
                 }
                 continue;
             }
@@ -585,7 +736,7 @@ class ComponentResolver
                 continue;
             }
             $grandChildConfig = $grandChild->getData('config') ?? [];
-            $out[] = [
+            $stubs[] = [
                 'code'        => $name,
                 'label'       => (string) ($grandChildConfig['label'] ?? ''),
                 'formElement' => 'stub',
@@ -605,7 +756,172 @@ class ComponentResolver
                 'dataScope'   => (string) ($grandChildConfig['dataScope'] ?? $name),
             ];
         }
+
+        // Second pass: pair each `use_config_<X>` companion with its primary
+        // `<X>` sibling. Both must live in the same attribute container — the
+        // EAV modifier that emits the pattern (e.g.
+        // `Magento\GiftMessage\Ui\DataProvider\Product\Modifier\GiftMessage`)
+        // always nests them as siblings of the same `container_<X>` group.
+        $out = [];
+        $consumedCodes = [];
+        foreach ($fields as $code => $fieldConfig) {
+            if (isset($consumedCodes[$code])) {
+                continue;
+            }
+            $companionCode = 'use_config_' . $code;
+            if (isset($fields[$companionCode])) {
+                $companion = $fields[$companionCode];
+                // Attach companion metadata to the primary field. Keep the
+                // companion as its own form-state entry (so its checkbox
+                // POSTs as `product[use_config_<X>]`) but skip rendering it
+                // as a top-level row — the primary field's template renders
+                // it inline.
+                $fieldConfig['use_config_companion'] = [
+                    'code'      => (string) $companion['code'],
+                    'label'     => (string) ($companion['label'] !== '' ? $companion['label'] : __('Use Config Settings')),
+                    'dataScope' => (string) ($companion['dataScope'] ?? $companion['code']),
+                    'default'   => $companion['default'] ?? null,
+                ];
+                // Emit a state-only companion sibling so
+                // FormRenderer::getFormInitialState() hydrates its checkbox
+                // state under `formState[use_config_<X>]`. The companion has
+                // no field-template render path (formElement=state) —
+                // resolveFieldTemplate() falls through to the unsupported
+                // silent-degrade comment, leaving the inline render emitted
+                // by the primary field's `renderUseConfigCompanion()` call
+                // as the only DOM emitter for the toggle. This avoids
+                // duplicate `product[use_config_<X>]` POST keys.
+                $companion['use_config_companion_of'] = (string) $code;
+                $companion['formElement'] = 'state';
+                $companion['visible'] = false;
+                $consumedCodes[$companionCode] = true;
+                $out[] = $fieldConfig;
+                $out[] = $companion;
+                continue;
+            }
+            $out[] = $fieldConfig;
+        }
+        foreach ($stubs as $stub) {
+            $out[] = $stub;
+        }
         return $out;
+    }
+
+    /**
+     * Collapse the per-website checkbox set the catalog product form's
+     * Websites modifier emits into a single multiselect (`website_ids[]`) that
+     * lists all websites with the product's current assignments pre-selected.
+     *
+     * Vendor's `Magento\Catalog\Ui\DataProvider\Product\Form\Modifier\Websites`
+     * builds the `websites` fieldset by emitting one Checkbox per website with
+     * `dataScope = 'website_ids.<id>'`, plus an unselected-website
+     * `copy_to_stores.<id>` `dynamicRows` whose hide/show is driven by KO
+     * `imports.visible='${ns}.websites.<id>:checked'`. Neither pattern carries
+     * over cleanly to the Hyvä template pipeline:
+     *
+     *   - Field codes are bare website IDs (`'1'`, `'2'`, …) so the per-field
+     *     state collides with the namespace and POSTs as `product[website_ids][<id>]=<id|0>`.
+     *   - The `copy_to_stores` dynamicRows depends on KO bindings and a
+     *     mocked vendor select component we have no Hyvä equivalent for.
+     *
+     * The legacy save controller's `filterWebsiteIds()` accepts both
+     * `product[website_ids][]` (indexed) and `product[website_ids][<id>]=<id>`
+     * (associative) shapes — vendor calls `array_filter` regardless. Posting
+     * the multiselect's `[]` shape is on-spec and bypasses the legacy KO
+     * widget altogether.
+     *
+     * Detection is structural: a fieldset whose Field children all carry
+     * `dataScope` matching `website_ids.<digits>`. This matches vendor's
+     * Websites modifier output without name-hardcoding the fieldset.
+     *
+     * @param array<string, mixed> $fieldset
+     */
+    private function promoteWebsitesMultiselect(array &$fieldset): void
+    {
+        if ($fieldset['fields'] === []) {
+            return;
+        }
+
+        $websiteFields = [];
+        foreach ($fieldset['fields'] as $field) {
+            $dataScope = (string) ($field['dataScope'] ?? '');
+            if (!preg_match('/^website_ids\.(\d+)$/', $dataScope, $m)) {
+                return;
+            }
+            $websiteFields[] = ['id' => $m[1], 'field' => $field];
+        }
+        if ($websiteFields === []) {
+            return;
+        }
+
+        // Build options from the per-website children — vendor sets each
+        // checkbox's `description` config to the website name (vendor:
+        // `'description' => __($website['name'])` in the Websites modifier).
+        // The `label` config is `'Websites'` on the first row and `' '` on
+        // subsequent rows, so it cannot be used as the per-option label.
+        $options = [];
+        foreach ($websiteFields as $entry) {
+            $field = $entry['field'];
+            $name = trim((string) ($field['description'] ?? ''));
+            if ($name === '') {
+                $name = trim((string) ($field['label'] ?? ''));
+            }
+            if ($name === '' || $name === 'Websites') {
+                $name = (string) $entry['id'];
+            }
+            $options[] = [
+                'value' => (string) $entry['id'],
+                'label' => $name,
+            ];
+        }
+
+        $sortOrder = (int) ($websiteFields[0]['field']['sortOrder'] ?? 0);
+
+        $synthesised = [
+            'code'        => 'website_ids',
+            'label'       => (string) __('Websites'),
+            'formElement' => 'multiselect',
+            'dataType'    => 'number',
+            'required'    => false,
+            'visible'     => true,
+            'disabled'    => false,
+            'sortOrder'   => $sortOrder,
+            'options'     => $options,
+            'validation'  => [],
+            'rows'        => 4,
+            'size'        => 0,
+            'default'     => null,
+            'notice'      => '',
+            'tooltip'     => null,
+            'placeholder' => '',
+            'source'      => 'product',
+            'dataScope'   => 'website_ids',
+        ];
+
+        $fieldset['fields'] = [$synthesised];
+
+        // Replace the per-website field children and drop any
+        // `copy_to_stores.*` dynamicRows the modifier emitted for unselected
+        // websites — these stay legacy-only.
+        $newChildren = [['type' => 'field', 'config' => $synthesised]];
+        foreach ($fieldset['children'] as $child) {
+            if (($child['type'] ?? '') === 'field') {
+                continue;
+            }
+            $name = (string) ($child['name'] ?? $child['config']['code'] ?? '');
+            if (str_starts_with($name, 'copy_to_stores')) {
+                continue;
+            }
+            $newChildren[] = $child;
+        }
+        $fieldset['children'] = $newChildren;
+        $fieldset['has_primitives'] = false;
+        foreach ($newChildren as $child) {
+            if (($child['type'] ?? '') !== 'field') {
+                $fieldset['has_primitives'] = true;
+                break;
+            }
+        }
     }
 
     /**
@@ -724,6 +1040,7 @@ class ComponentResolver
         return [
             'code'        => $field->getName(),
             'label'       => $label,
+            'description' => (string) ($config['description'] ?? ''),
             'formElement' => $formElement,
             'dataType'    => $dataType,
             'required'    => (bool) ($config['validation']['required-entry'] ?? false),
@@ -1101,13 +1418,35 @@ class ComponentResolver
 
         if ($recordContainer !== null) {
             foreach ($recordContainer->getChildComponents() as $columnComponent) {
+                $columnConfig = $columnComponent->getData('config') ?? [];
+                $columnComponentType = (string) ($columnConfig['componentType'] ?? '');
+
+                // `actionDelete` columns are vendor's per-row delete affordance,
+                // not `Field`s but plain Containers whose role is to render a
+                // remove icon. Our template emits a delete button
+                // unconditionally in the last cell, so an explicit
+                // actionDelete column would render as a duplicate. Skip.
+                if ($columnComponentType === 'actionDelete') {
+                    continue;
+                }
+
                 if (!$columnComponent instanceof Field) {
                     continue;
                 }
                 $fieldConfig = $this->extractFieldConfig($columnComponent);
-                if ($fieldConfig !== null) {
-                    $columns[] = $fieldConfig;
+                if ($fieldConfig === null) {
+                    continue;
                 }
+
+                // Carry `elementTmpl` and `componentType` through to the
+                // dynamic-rows template so it can choose between editable
+                // input vs read-only text/thumbnail cell rendering. Vendor
+                // uses `ui/dynamic-rows/cells/text` for plain text display,
+                // `ui/dynamic-rows/cells/thumbnail` for product images, and
+                // unspecified for the default editable input.
+                $fieldConfig['elementTmpl'] = (string) ($columnConfig['elementTmpl'] ?? '');
+                $fieldConfig['componentType'] = $columnComponentType;
+                $columns[] = $fieldConfig;
             }
             usort($columns, static fn ($a, $b) => $a['sortOrder'] <=> $b['sortOrder']);
         }
@@ -1125,21 +1464,50 @@ class ComponentResolver
             $dataScope = (string) $child->getName();
         }
 
+        // Vendor's product-form link collections (grouped `associated`,
+        // related / upsell / crosssell) declare `dataScope='data.<linkType>'`
+        // on the dynamicRows but the actual row list lives at
+        // `data[<linkType>][<componentName>]` (`links.associated` for grouped,
+        // `links.related` / `links.upsell` / `links.crosssell` for the rest).
+        // The `data.` prefix is vendor's "escape the local component scope to
+        // the dataProvider root" convention.
+        //
+        // For these collections POST also escapes the form's input-name
+        // wrapper — vendor's catalog Save controller reads `links` as a
+        // top-level request param via `$request->getParam('links', [])`, NOT
+        // under `product[links]`. When we see the `data.` prefix we surface a
+        // `topLevelScope` (e.g. `links`) plus the resolved `collectionKey`
+        // (the dynamicRows' own component name, e.g. `associated`); the
+        // template uses these to hydrate from
+        // `formData[topLevelScope][collectionKey]` and to emit unwrapped
+        // input names `<topLevelScope>[<collectionKey>][N][col]`.
+        $topLevelScope = '';
+        $collectionKey = '';
+        if (str_starts_with($dataScope, 'data.')) {
+            $tail = substr($dataScope, 5);
+            if ($tail !== '') {
+                $topLevelScope = $tail;
+                $collectionKey = (string) $child->getName();
+            }
+        }
+
         return [
-            'type'              => 'dynamic_rows',
-            'name'              => (string) $child->getName(),
-            'label'             => (string) ($config['label'] ?? ''),
-            'dataScope'         => $dataScope,
-            'recordTemplate'    => $recordTemplateName,
-            'addButtonLabel'    => (string) ($config['addButtonLabel'] ?? __('Add')),
-            'deleteButtonLabel' => (string) ($config['deleteButtonLabel'] ?? __('Delete')),
-            'allowReorder'      => $allowReorder,
+            'type'                => 'dynamic_rows',
+            'name'                => (string) $child->getName(),
+            'label'               => (string) ($config['label'] ?? ''),
+            'dataScope'           => $dataScope,
+            'topLevelScope'       => $topLevelScope,
+            'collectionKey'       => $collectionKey,
+            'recordTemplate'      => $recordTemplateName,
+            'addButtonLabel'      => (string) ($config['addButtonLabel'] ?? __('Add')),
+            'deleteButtonLabel'   => (string) ($config['deleteButtonLabel'] ?? __('Delete')),
+            'allowReorder'        => $allowReorder,
             'renderDefaultRecord' => (bool) ($config['renderDefaultRecord'] ?? false),
-            'columns'           => $columns,
-            'visible'           => ($config['visible'] ?? true) !== false,
-            'disabled'          => (bool) ($config['disabled'] ?? false),
-            'sortOrder'         => (int) ($config['sortOrder'] ?? 0),
-            'config'            => $config,
+            'columns'             => $columns,
+            'visible'             => ($config['visible'] ?? true) !== false,
+            'disabled'            => (bool) ($config['disabled'] ?? false),
+            'sortOrder'           => (int) ($config['sortOrder'] ?? 0),
+            'config'              => $config,
         ];
     }
 

@@ -600,6 +600,33 @@ The registry fallback only fires for the product form because customer / CMS / r
 - **EAV-container button siblings** (`advanced_pricing_button`, `create_category_button`, `advanced_inventory_button`) come through `ComponentResolver::unwrapAttributeContainer()` as field stubs with `formElement: 'stub'`. The shared `unsupported.phtml` silent-degrades them to an HTML comment — wiring them up to their action handler (modal, route-to-page, etc.) is a per-tab follow-up.
 - **Multiselect tree options** (the product form's category tree under `category_ids`) — `ComponentResolver::flattenOptions()` now recurses into `optgroup` children so the full tree surfaces as indented options rather than just the root.
 
+### "Use Config Settings" switcher pattern
+
+Several product-form fields ship with a paired `use_config_<X>` companion that gates whether the field's value persists or whether the system-config default applies. The canonical example is the Gift Options tab's `gift_message_available` / `use_config_gift_message_available` pair (Magento Open Source); Adobe Commerce installs add `gift_wrapping_available` + `gift_wrapping_price` with matching companions, and the pattern shows up again on the Product Details tab around `tax_class_id`, `country_of_manufacture`, and the `quantity_and_stock_status.use_config_*` family of stock-data flags.
+
+Vendor's EAV modifiers (`Magento\GiftMessage\Ui\DataProvider\Product\Modifier\GiftMessage`, the GiftWrapping equivalent, the Tax modifier, etc.) emit both fields as siblings under a single `container_<X>` shell. `ComponentResolver::unwrapAttributeContainer()` detects the `use_config_<X>` sibling and folds it into the primary field's `use_config_companion` metadata:
+
+```php
+$fieldConfig['use_config_companion'] = [
+    'code'      => 'use_config_gift_message_available',
+    'label'     => 'Use Config Settings',
+    'dataScope' => 'use_config_gift_message_available',
+    'default'   => null,
+];
+```
+
+The companion also surfaces as a sibling field entry — but with `formElement: 'state'` (a resolver-internal sentinel). That entry flows through `FormRenderer::getFormInitialState()` so `formState[use_config_<X>]` hydrates and validation walkers still see it, then `resolveFieldTemplate()` silent-degrades it to a no-op HTML comment so it doesn't render as a separate row. The companion's `<input type="checkbox">` and `<input type="hidden">` POST inputs render inline via `FormRenderer::renderUseConfigCompanion()` — the primary field's template (select.phtml, input.phtml, checkbox.phtml) invokes that method at the bottom of its `<label>` wrapper.
+
+Toggling the companion drives three side-effects (encoded in `Magento_Ui::form/element/use-config-companion.phtml`):
+
+1. **Snapshot the user's override** into `useConfigSnapshots[<primary_code>]` so flipping the toggle off again restores the typed-in value rather than the resolved config value the data provider injected.
+2. **Substitute the use-config sentinel** when the primary field carries the `2` option (`Magento\Catalog\Model\Product\Attribute\Source\Boolean::VALUE_USE_CONFIG`) — `formState[<primary_code>]` becomes `'2'` so the legacy save controller persists "use config" rather than the resolved config value.
+3. **Mirror the toggle state** into `formState[<companion_code>]` (`'0'` / `'1'`).
+
+The primary input doesn't get a real `disabled` attribute — disabled inputs are not POSTed, and the legacy save controller relies on the value being present so its plugins can observe it. Templates apply `:class="… (useConfig ? 'opacity-60 pointer-events-none' : '')"` + `:aria-disabled` for the visual signal while keeping the value in the form-data stream.
+
+This pattern handles every `use_config_*` pair Magento ships today and is extension-agnostic — any third-party EAV modifier that emits the same `container_<X>` + `<X>` + `use_config_<X>` shape picks up the switcher behaviour for free. Tests live in `Test/Unit/Component/ComponentResolverUseConfigCompanionTest.php` (4 tests pin the resolver pairing logic).
+
 ### Section / fieldset label resolution
 
 Fieldset labels read from `config['label']`. When the merged metadata doesn't carry one (vendor's EAV modifier emits the label but a downstream merge sometimes drops it), `ComponentResolver::collectFieldsets()` falls back to humanising the fieldset code (`product-details` → "Product Details"). This means migrated forms always render a section title rather than going blank or borrowing the page-title block's "New" default.

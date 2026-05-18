@@ -44,6 +44,14 @@ $baseInputClass = 'w-full rounded-lg border border-[var(--app-color-border)]' .
     ' focus:ring-1 focus:ring-[var(--app-color-sidebar-active)]';
 
 $codeAttr = json_encode($code, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);
+
+// "Use Config Settings" companion — see select.phtml for the canonical
+// description. The same switcher convention gates plain inputs (e.g.
+// `gift_wrapping_price` on Adobe Commerce installs).
+$useConfigCompanion = is_array($field['use_config_companion'] ?? null) ? $field['use_config_companion'] : null;
+$useConfigDisableExpr = $useConfigCompanion
+    ? "formState['" . addslashes((string) $useConfigCompanion['code']) . "'] === '1'"
+    : 'false';
 ?>
 <label class="block space-y-1" data-validation-field="<?= $escaper->escapeHtmlAttr($code) ?>">
     <?= /* @noEscape */ $formBlock->renderFieldLabel($field) ?>
@@ -52,11 +60,12 @@ $codeAttr = json_encode($code, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JS
         type="<?= $escaper->escapeHtmlAttr($htmlInputType) ?>"
         name="<?= $escaper->escapeHtmlAttr($inputName) ?>"
         class="<?= $escaper->escapeHtmlAttr($baseInputClass) ?>"
-        :class="validationErrors[<?= $escaper->escapeHtmlAttr($codeAttr) ?>] ? 'border-red-500 focus:border-red-500 focus:ring-red-500' : ''"
+        :class="(validationErrors[<?= $escaper->escapeHtmlAttr($codeAttr) ?>] ? 'border-red-500 focus:border-red-500 focus:ring-red-500 ' : '') + (<?= $escaper->escapeHtmlAttr($useConfigDisableExpr) ?> ? 'opacity-60 pointer-events-none' : '')"
         x-model="<?= $escaper->escapeHtmlAttr($modelExpression) ?>"
         @input="validateFieldByCode(<?= $escaper->escapeHtmlAttr($codeAttr) ?>, { silent: true })"
         @blur="markTouched(<?= $escaper->escapeHtmlAttr($codeAttr) ?>); validateFieldByCode(<?= $escaper->escapeHtmlAttr($codeAttr) ?>)"
         :aria-invalid="validationErrors[<?= $escaper->escapeHtmlAttr($codeAttr) ?>] ? 'true' : 'false'"
+        :aria-disabled="<?= $escaper->escapeHtmlAttr($useConfigDisableExpr) ?>"
         <?= $isDisabled ? 'disabled' : '' ?>
         <?= $placeholder !== ''
             ? 'placeholder="' . $escaper->escapeHtmlAttr($placeholder) . '"'
@@ -74,4 +83,6 @@ $codeAttr = json_encode($code, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JS
     <?php if ($notice !== ''): ?>
         <p class="text-xs text-[var(--app-color-fg-muted)]"><?= $escaper->escapeHtml($notice) ?></p>
     <?php endif; ?>
+
+    <?= /* @noEscape */ $formBlock->renderUseConfigCompanion($field) ?>
 </label>

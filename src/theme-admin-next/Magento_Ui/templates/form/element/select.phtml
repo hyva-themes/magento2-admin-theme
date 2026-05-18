@@ -44,6 +44,23 @@ $cascadeAttr = $isRegionSelect ? ' data-cascade-target="region_id" @change.windo
 $countryChangeHook = $code === 'country_id' ? ' @change="$nextTick(() => applyRegionCascade(false))"' : '';
 
 $codeAttr = json_encode($code, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);
+
+// "Use Config Settings" companion (e.g. `use_config_gift_message_available`
+// gating `gift_message_available`): when present, the primary field is
+// visually disabled while the companion's state is `'1'` (use config) and
+// editable when it is `'0'` (override). The companion's checkbox + hidden
+// mirror render below via $formBlock->renderUseConfigCompanion(). Documented
+// in docs/forms.md § "Use Config Settings switcher pattern".
+//
+// IMPORTANT: a real `disabled` attribute on the `<select>` prevents the
+// browser from posting its value. The legacy save controller relies on
+// the field being present (even at value=0) so its stock plugins can
+// observe the change. Instead, we use `aria-disabled` + `pointer-events:
+// none` + opacity for the visual signal — the value still posts.
+$useConfigCompanion = is_array($field['use_config_companion'] ?? null) ? $field['use_config_companion'] : null;
+$useConfigDisableExpr = $useConfigCompanion
+    ? "formState['" . addslashes((string) $useConfigCompanion['code']) . "'] === '1'"
+    : 'false';
 ?>
 <label class="block space-y-1" data-validation-field="<?= $escaper->escapeHtmlAttr($code) ?>">
     <?= /* @noEscape */ $formBlock->renderFieldLabel($field) ?>
@@ -51,11 +68,12 @@ $codeAttr = json_encode($code, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JS
     <select
         name="<?= $escaper->escapeHtmlAttr($inputName) ?>"
         class="<?= $escaper->escapeHtmlAttr($baseInputClass) ?>"
-        :class="validationErrors[<?= $escaper->escapeHtmlAttr($codeAttr) ?>] ? 'border-red-500 focus:border-red-500 focus:ring-red-500' : ''"
+        :class="(validationErrors[<?= $escaper->escapeHtmlAttr($codeAttr) ?>] ? 'border-red-500 focus:border-red-500 focus:ring-red-500 ' : '') + (<?= $escaper->escapeHtmlAttr($useConfigDisableExpr) ?> ? 'opacity-60 pointer-events-none' : '')"
         x-model="<?= $escaper->escapeHtmlAttr($modelExpression) ?>"
         @change="markTouched(<?= $escaper->escapeHtmlAttr($codeAttr) ?>); validateFieldByCode(<?= $escaper->escapeHtmlAttr($codeAttr) ?>)"
         @blur="markTouched(<?= $escaper->escapeHtmlAttr($codeAttr) ?>); validateFieldByCode(<?= $escaper->escapeHtmlAttr($codeAttr) ?>)"
         :aria-invalid="validationErrors[<?= $escaper->escapeHtmlAttr($codeAttr) ?>] ? 'true' : 'false'"
+        :aria-disabled="<?= $escaper->escapeHtmlAttr($useConfigDisableExpr) ?>"
         <?= $isDisabled ? 'disabled' : '' ?>
         <?= /* @noEscape */ $cascadeAttr ?>
         <?= /* @noEscape */ $countryChangeHook ?>
@@ -90,4 +108,6 @@ $codeAttr = json_encode($code, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JS
     <?php if ($notice !== ''): ?>
         <p class="text-xs text-[var(--app-color-fg-muted)]"><?= $escaper->escapeHtml($notice) ?></p>
     <?php endif; ?>
+
+    <?= /* @noEscape */ $formBlock->renderUseConfigCompanion($field) ?>
 </label>

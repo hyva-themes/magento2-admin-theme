@@ -42,6 +42,7 @@ class FormRenderer extends Template
         private readonly array $fieldTemplateMap = [],
         private readonly array $componentTemplateMap = [],
         private readonly array $primitiveTemplateMap = [],
+        private readonly array $extraValidationRules = [],
         array $data = []
     ) {
         parent::__construct($context, $data);
@@ -781,6 +782,7 @@ class FormRenderer extends Template
         foreach ($this->getContentBlocks() as $block) {
             $sections[] = $block;
         }
+
         return $sections;
     }
 
@@ -911,7 +913,12 @@ class FormRenderer extends Template
                     } else {
                         $state[$code] = $field['default'] !== null ? [$this->normalizeStateValue($field['default'])] : [];
                     }
-                } elseif ($field['formElement'] === 'checkbox' || $field['dataType'] === 'boolean') {
+                } elseif ($field['formElement'] === 'checkbox' || $field['dataType'] === 'boolean' || $field['formElement'] === 'state') {
+                    // `state` is the sentinel for `use_config_<X>` companion
+                    // siblings paired into the primary field's metadata —
+                    // they need a defaulted '0'/'1' state entry so the
+                    // inline toggle binding renders the correct initial
+                    // checked state. Same hydration as checkbox/boolean.
                     if ($value === null && $field['default'] !== null) {
                         $state[$code] = $this->normalizeStateValue($field['default']);
                     } else {
@@ -968,6 +975,29 @@ class FormRenderer extends Template
                 $rules[$code] = $fieldRules;
             }
         }
+
+        // Merge DI-supplied extras keyed by form namespace. Lets host projects
+        // patch in rules vendor declared in JS-only form components (e.g.
+        // product_form's date-range pair, which vendor wires through
+        // `Magento_Ui/js/form/components/group` rather than the `<validation>`
+        // metadata our resolver reads). Per-namespace rules merge field-by-field
+        // so an extras entry adds to (never replaces) any field already carrying
+        // rules from the merged UI XML.
+        $namespace = (string) ($this->getData('namespace') ?? '');
+        if ($namespace !== '' && isset($this->extraValidationRules[$namespace])) {
+            $extras = (array) $this->extraValidationRules[$namespace];
+            foreach ($extras as $fieldCode => $extraRules) {
+                if (!is_string($fieldCode) || $fieldCode === '' || !is_array($extraRules)) {
+                    continue;
+                }
+                $normalised = $this->normaliseValidationRules($extraRules);
+                if ($normalised === []) {
+                    continue;
+                }
+                $rules[$fieldCode] = array_merge($rules[$fieldCode] ?? [], $normalised);
+            }
+        }
+
         return $rules;
     }
 
@@ -1204,6 +1234,21 @@ class FormRenderer extends Template
                         return $value;
                     }
                 }
+                // Some product fields (notably `website_ids`) are exposed only
+                // through dedicated getter methods on the loaded product —
+                // `getData('website_ids')` returns null because the resource
+                // model populates the linkage via `getWebsiteIds()` rather
+                // than as a regular data column. Camel-case the snake_case
+                // key and try the matching `getXxx()` method as a fallback.
+                $getter = 'get' . str_replace(' ', '', ucwords(str_replace('_', ' ', $key)));
+                if (method_exists($product, $getter)) {
+                    /** @var callable $callable */
+                    $callable = [$product, $getter];
+                    $value = $callable();
+                    if ($value !== null && $value !== '' && $value !== []) {
+                        return $value;
+                    }
+                }
                 continue;
             }
 
@@ -1383,6 +1428,55 @@ class FormRenderer extends Template
     }
 
     /**
+     * Render the "Use Config Settings" companion toggle for a field that
+     * carries a `use_config_companion` metadata entry (paired into the
+     * primary field by `ComponentResolver::unwrapAttributeContainer()` —
+     * see the `gift_message_available` / `use_config_gift_message_available`
+     * shape on the product form, and the same convention vendor uses for
+     * `tax_class_id`, `country_of_manufacture`, and the gift-wrapping fields
+     * on Adobe Commerce).
+     *
+     * The toggle binds to `formState[<companion_code>]` (`'1'` = use config
+     * → primary field is disabled; `'0'` = override → primary field is
+     * editable). A hidden input mirrors the same state into the POST so
+     * `product[use_config_<X>]=0|1` round-trips through the legacy save
+     * controller exactly like the legacy admin posts it.
+     *
+     * Field templates render this AFTER their own input element so the
+     * toggle sits to the right (or under, depending on the parent grid)
+     * of the field it gates. Templates that don't call this method silently
+     * degrade to two separate rows (functional but visually two rows
+     * instead of one — degraded, not broken).
+     */
+    public function renderUseConfigCompanion(array $field): string
+    {
+        $companion = $field['use_config_companion'] ?? null;
+        if (!is_array($companion) || empty($companion['code'])) {
+            return '';
+        }
+
+        /** @var \Magento\Framework\View\Element\Template $templateBlock */
+        $templateBlock = $this->getLayout()->createBlock(\Magento\Framework\View\Element\Template::class);
+
+        // Compute the POST input name through the same scope-resolution
+        // path the field templates use so multi-form parity (product_form
+        // vs customer_form vs flat) holds without duplication.
+        $companionField = [
+            'code'      => (string) $companion['code'],
+            'dataScope' => (string) ($companion['dataScope'] ?? $companion['code']),
+            'source'    => (string) ($companion['source'] ?? ''),
+        ];
+
+        return (string) $templateBlock
+            ->setTemplate('Magento_Ui::form/element/use-config-companion.phtml')
+            ->setData('form_block', $this)
+            ->setData('field', $field)
+            ->setData('companion', $companion)
+            ->setData('companion_input_name', $this->getFieldInputName($companionField))
+            ->toHtml();
+    }
+
+    /**
      * Render the shared field label, including optional tooltip UI.
      */
     public function renderFieldLabel(array $field, string $wrapperClass = ''): string
@@ -1408,6 +1502,17 @@ class FormRenderer extends Template
 
         if ($formElement === 'hidden') {
             return $this->getFieldTemplateByElement('hidden');
+        }
+
+        // `state` is a sentinel emitted by ComponentResolver for
+        // form-state-only sibling entries (`use_config_<X>` companions
+        // paired into the primary field's `use_config_companion` metadata).
+        // The primary field's template renders the companion's checkbox +
+        // hidden inline via FormRenderer::renderUseConfigCompanion(), so
+        // emitting a separate field row here would duplicate the
+        // `product[use_config_<X>]` POST key. Silent-degrade to a no-op.
+        if ($formElement === 'state') {
+            return 'Magento_Ui::form/element/unsupported.phtml';
         }
 
         // formElement wins when it's explicitly select/multiselect — vendor

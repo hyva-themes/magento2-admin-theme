@@ -142,6 +142,68 @@ class FormRendererValidationRulesTest extends TestCase
         $this->assertSame('array', (string) $method->getReturnType());
     }
 
+    public function testExtraValidationRulesMergeIntoNamespaceMatch(): void
+    {
+        // product_form's `custom_design_to` carries no `<validation>` block
+        // in vendor XML — vendor wires the date-range check via the
+        // `Magento_Ui/js/form/components/group` KO component. The
+        // `extraValidationRules` DI argument patches the rule back in so
+        // the Hyvä client validator fires on blur/submit.
+        $renderer = $this->makeRendererWithExtras(
+            'product_form',
+            [
+                'product_form' => [
+                    'custom_design_to' => [
+                        'validate-date-range' => 'custom_design_from',
+                    ],
+                ],
+            ]
+        );
+
+        $rules = $renderer->getFormValidationRules();
+
+        $this->assertArrayHasKey('custom_design_to', $rules);
+        $this->assertSame('custom_design_from', $rules['custom_design_to']['validate-date-range']);
+    }
+
+    public function testExtraValidationRulesNoOpForOtherNamespace(): void
+    {
+        // The extras map is keyed by namespace — a customer_form render must
+        // not inherit product_form's rule additions.
+        $renderer = $this->makeRendererWithExtras(
+            'customer_form',
+            [
+                'product_form' => [
+                    'custom_design_to' => [
+                        'validate-date-range' => 'custom_design_from',
+                    ],
+                ],
+            ]
+        );
+
+        $this->assertSame([], $renderer->getFormValidationRules());
+    }
+
+    public function testExtraValidationRulesIgnoresBooleanFalseExtras(): void
+    {
+        // Same `<rule … xsi:type="boolean">false</rule>` semantics apply to
+        // the DI-injected extras layer — a `false` entry means "disable this
+        // rule" and must not surface.
+        $renderer = $this->makeRendererWithExtras(
+            'product_form',
+            [
+                'product_form' => [
+                    'custom_design_to' => [
+                        'validate-date-range' => false,
+                    ],
+                ],
+            ]
+        );
+
+        $rules = $renderer->getFormValidationRules();
+        $this->assertArrayNotHasKey('custom_design_to', $rules);
+    }
+
     private function makeRenderer(): FormRenderer
     {
         $reflection = new ReflectionClass(FormRenderer::class);
@@ -152,4 +214,32 @@ class FormRendererValidationRulesTest extends TestCase
         $dataProperty->setValue($renderer, []);
         return $renderer;
     }
+
+    /**
+     * @param array<string, mixed> $extras
+     */
+    private function makeRendererWithExtras(string $namespace, array $extras): FormRenderer
+    {
+        $reflection = new ReflectionClass(FormRenderer::class);
+        /** @var FormRenderer $renderer */
+        $renderer = $reflection->newInstanceWithoutConstructor();
+        $dataProperty = $reflection->getProperty('_data');
+        $dataProperty->setAccessible(true);
+        $dataProperty->setValue($renderer, ['namespace' => $namespace]);
+
+        $extrasProperty = $reflection->getProperty('extraValidationRules');
+        $extrasProperty->setAccessible(true);
+        $extrasProperty->setValue($renderer, $extras);
+
+        // Stub componentResolver so getFieldsets() → resolveForm() returns
+        // null and collectFieldsForState() sees an empty resolver pass.
+        $resolverStub = $this->createMock(\Hyva\AdminThemeNext\Component\ComponentResolver::class);
+        $resolverStub->method('resolveForm')->willReturn(null);
+        $resolverProperty = $reflection->getProperty('componentResolver');
+        $resolverProperty->setAccessible(true);
+        $resolverProperty->setValue($renderer, $resolverStub);
+
+        return $renderer;
+    }
+
 }
