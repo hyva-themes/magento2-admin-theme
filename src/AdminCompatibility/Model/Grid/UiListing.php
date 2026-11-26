@@ -23,7 +23,9 @@ use Magento\Ui\Component\Listing;
 use Magento\Ui\Component\Listing\Columns;
 use Magento\Ui\Component\MassAction;
 use Magento\Ui\Component\Paging;
+use PDOException;
 use Psr\Log\LoggerInterface;
+use Zend_Db_Statement_Exception;
 
 class UiListing implements SourceInterface, RouteCapabilityInterface
 {
@@ -71,7 +73,16 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
             $original[$key] = $request->getParam($key);
         }
         try {
-            return $this->prepareGrid($request, $scope);
+            try {
+                return $this->prepareGrid($request, $scope);
+            } catch (Zend_Db_Statement_Exception | PDOException $exception) {
+                $field = $this->unavailableSortField($request, $exception);
+                if ($field === null) {
+                    throw $exception;
+                }
+                $request->setParams($original);
+                return $this->prepareGrid($request, $scope, $field);
+            }
         } catch (LocalizedException | \InvalidArgumentException $exception) {
             $this->logger->debug('Cannot translate UI listing ' . $this->namespace, ['exception' => $exception]);
             return $this->reject('grid.listing.preparation_error');
@@ -97,7 +108,23 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
         return is_array($filters) && array_intersect_key($filters, $scope) === array_fill_keys(array_keys($scope), '*');
     }
 
-    private function prepareGrid(RequestInterface $request, array $scope): bool
+    private function unavailableSortField(RequestInterface $request, \Exception $exception): ?string
+    {
+        $sorting = $request->getParam('sorting');
+        $field = is_array($sorting) ? ($sorting['field'] ?? null) : null;
+        $cause = $exception instanceof PDOException ? $exception : $exception->getPrevious();
+        if (!is_string($field) || $field === '' || !$cause instanceof PDOException
+            || (int) ($cause->errorInfo[1] ?? 0) !== 1054
+            || !preg_match("/Unknown column '(?:[^'.]+\\.)?" . preg_quote($field, '/')
+                . "' in '(?:order clause|order by)'/i", $cause->getMessage())
+        ) {
+            return null;
+        }
+
+        return $field;
+    }
+
+    private function prepareGrid(RequestInterface $request, array $scope, ?string $unavailableSort = null): bool
     {
         $hasQuery = array_intersect_key($request->getParams(), array_flip(['search', 'filters', 'sorting', 'paging']));
         $params = $this->input->normalise($request, $this->filterAdapters, $this->defaultPageSize);
@@ -138,6 +165,19 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
             [$listing, $provider, $columns] = $listingParts;
             $bookmark = $this->find($listing, Bookmark::class);
             $bookmark?->prepare();
+        }
+
+        if ($unavailableSort !== null) {
+            if (($params['sorting']['field'] ?? null) === $unavailableSort) {
+                $params['sorting'] = [];
+                $request->setParam('sorting', []);
+            }
+            $column = $columns->getChildComponents()[$unavailableSort] ?? null;
+            if ($column) {
+                $config = $column->getData('config');
+                $config['sortable'] = false;
+                $column->setData('config', $config);
+            }
         }
 
         $defaultSorting = $this->defaultSorting($columns);
@@ -308,6 +348,7 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
             'searchable' => $searchable,
             'pageSizes' => $pageSizes,
             'query' => $query,
+            'unavailableSort' => $unavailableSort !== null ? ($translated[$unavailableSort]['label'] ?? $unavailableSort) : null,
             'inlineEdit' => $editor,
             'bulk' => $bulk,
             'exports' => $exports,

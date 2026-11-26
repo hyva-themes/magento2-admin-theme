@@ -10,10 +10,17 @@ use Magento\Framework\View\Element\Block\ArgumentInterface;
 
 class OriginalPage implements ArgumentInterface
 {
+    private array $excludedParams = [];
+
     public function __construct(
         private readonly Http $request,
         private readonly UrlInterface $url
     ) {
+    }
+
+    public function excludeQueryParam(string $name): void
+    {
+        $this->excludedParams[$name] = true;
     }
 
     public function getUrl(): string
@@ -21,7 +28,7 @@ class OriginalPage implements ArgumentInterface
         $params = array_filter($this->request->getUserParams(),
             static fn ($name): bool => is_string($name) && !str_starts_with($name, '_'), ARRAY_FILTER_USE_KEY);
         $query = $this->getQuery();
-        foreach (['key', 'form_key', 'hyva_admin_config_frame', 'hyva_admin_product_frame'] as $key) {
+        foreach (['key', 'form_key', 'hyva_admin_config_frame', 'hyva_admin_product_frame', ...array_keys($this->excludedParams)] as $key) {
             unset($params[$key], $query[$key]);
         }
         $params['_query'] = [SelectTheme::LEGACY_PARAM => 1] + $query;

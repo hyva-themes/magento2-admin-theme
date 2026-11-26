@@ -4,6 +4,7 @@ use Hyva\AdminCompatibility\Model\Grid\SourceInterface;
 use Hyva\AdminCompatibility\Model\Grid\UiBookmarks;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminCompatibility\ViewModel\AssetGridOriginalPage;
+use Hyva\AdminFoundation\ViewModel\OriginalPage;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
@@ -19,9 +20,13 @@ if (!$grid) {
 $classes = (array) $block->getData('classes');
 $label = $grid['listingLabel'] ?? __($block->getData('listing_label'));
 $query = $grid['query'];
+$unavailableSort = $grid['unavailableSort'] ?? null;
 $originalPage = $block->getData('original_page');
 if ($originalPage instanceof AssetGridOriginalPage) {
     $originalPage->setListingQuery($query);
+}
+if ($unavailableSort !== null && $originalPage instanceof OriginalPage) {
+    $originalPage->excludeQueryParam('sorting');
 }
 $state = $grid['state'] ?? [];
 $bookmark = $grid['bookmark'] ?? [];
@@ -203,6 +208,11 @@ $headerActions = static function () use ($export, $exports, $exportPrefix, $grid
                 <?= /* @noEscape */ $headerActions() ?>
             </div>
         </header>
+    <?php endif; ?>
+    <?php if ($unavailableSort !== null): ?>
+        <div class="ha-notices" data-grid-sort-notice>
+            <p class="message message-notice"><?= $escaper->escapeHtml(__('The %1 column cannot be sorted.', $unavailableSort)) ?></p>
+        </div>
     <?php endif; ?>
     <div class="ha-grid-card grid min-w-0 gap-3 lg:gap-0" data-grid-card>
     <?php if ($tabs): ?>

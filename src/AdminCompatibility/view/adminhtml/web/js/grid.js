@@ -153,7 +153,8 @@
         announcements.className = 'sr-only';
         announcements.setAttribute('role', 'status');
         grid.after(announcements);
-        history.replaceState({ ...history.state, hyvaAdminGridState: grid.dataset.gridStateUrl }, '');
+        const initialUrl = grid.querySelector('[data-grid-sort-notice]') ? grid.dataset.gridStateUrl + location.hash : undefined;
+        history.replaceState({ ...history.state, hyvaAdminGridState: grid.dataset.gridStateUrl }, '', initialUrl);
 
         function isGridUrl(url) {
             return url.origin === location.origin
@@ -202,8 +203,10 @@
                 }
 
                 const state = { ...history.state, hyvaAdminGridState: fragment.dataset.gridStateUrl };
-                if (replace) history.replaceState(state, '', url);
-                else if (!followHistory && !reload && url.href !== location.href) history.pushState(state, '', url);
+                const sortNotice = fragment.querySelector('[data-grid-sort-notice]');
+                const destination = sortNotice ? state.hyvaAdminGridState : url.href;
+                if (replace || (sortNotice && (followHistory || reload))) history.replaceState(state, '', destination);
+                else if (!followHistory && !reload && destination !== location.href) history.pushState(state, '', destination);
                 else history.replaceState(state, '');
                 grid = fragment;
                 previous.replaceWith(grid);
@@ -211,11 +214,11 @@
                 if (originalPage && grid.dataset.gridOriginalUrl) originalPage.href = grid.dataset.gridOriginalUrl;
                 grid.dispatchEvent(new CustomEvent('hyva:admin-grid:updated', {
                     bubbles: true,
-                    detail: { href: url.href, previous, replace },
+                    detail: { href: destination, previous, replace },
                 }));
                 const viewport = grid.querySelector(viewportSelector);
                 if (viewport) viewport.scrollLeft = scrolledAcross;
-                announcements.textContent = grid.dataset.gridSummary;
+                announcements.textContent = [sortNotice?.textContent.trim(), grid.dataset.gridSummary].filter(Boolean).join(' ');
                 restoreFocus(previous, grid, focused);
             } catch (error) {
                 if (!active.signal.aborted && !replace) {
