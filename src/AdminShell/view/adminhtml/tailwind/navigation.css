@@ -344,14 +344,24 @@
         overflow-wrap: anywhere;
     }
 
+    /* Direction E hovers in the accent: a light tint with the stronger accent text. */
     .ha-nav-item:hover {
-        background: var(--color-navigation-hover);
-        color: var(--color-navigation-accent);
+        background: var(--color-accent-subtle);
+        color: var(--color-accent-strong);
     }
 
     /* The current page: stronger text with a small accent dot after the label. */
-    :is(.ha-nav-item, .ha-nav-panel-link, .ha-nav-heading-link)[aria-current='page'] {
+    :is(.ha-nav-panel-link, .ha-nav-heading-link)[aria-current='page'] {
         color: var(--color-navigation-accent);
+    }
+
+    /* The current page carries the same accent fill as its section in the list, in its menu and when
+       it appears again under Pinned or Recent. */
+    .ha-nav-item[aria-current='page'],
+    .ha-nav-item[aria-current='page']:hover {
+        background: var(--color-accent-muted);
+        color: var(--color-accent-strong);
+        font-weight: 600;
     }
 
     :is(.ha-nav-item, .ha-nav-panel-link, .ha-nav-heading-link)[aria-current='page']::after {
@@ -434,6 +444,11 @@
 
     .ha-nav-item[aria-current='page']::after {
         order: 1;
+    }
+
+    /* The dot marks the current page in its menu only; pinned and recent copies stay plain. */
+    .ha-nav-item[data-nav-copy][aria-current='page']::after {
+        content: none;
     }
 
     .ha-nav-empty {

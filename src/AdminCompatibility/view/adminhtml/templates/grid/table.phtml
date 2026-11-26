@@ -145,7 +145,7 @@ $actionSlots = $actionSlots >= 1 && $actionSlots <= 3 ? $actionSlots : null;
                         }
                         $detail = isset($extra[$key]);
                         $cellClass = ($classes['cell'] ?? '') . match (true) {
-                            $key === $primary => ' col-span-full min-w-0 text-start font-semibold'
+                            $key === $primary => ' col-span-full min-w-0 text-start font-medium'
                                 . ($hasPhoto ? ' max-lg:min-h-10 max-lg:ps-13' : ''),
                             $key === $photo => ' max-lg:absolute max-lg:start-3 max-lg:top-3' . ($hasPhoto ? '' : ' max-lg:hidden'),
                             isset($actions[$key]) => ' col-span-full min-w-0',

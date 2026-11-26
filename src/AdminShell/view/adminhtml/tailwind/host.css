@@ -11,7 +11,6 @@
     body {
         @apply m-0 bg-frame font-sans text-sm leading-normal text-frame-ink;
         font-feature-settings: "cv11";
-        -webkit-font-smoothing: antialiased;
     }
 
     :focus-visible {
@@ -31,7 +30,7 @@
     }
 
     .ha-heading {
-        @apply m-0 text-2xl/[1.2] font-semibold tracking-[-.015em] wrap-anywhere text-ink;
+        @apply m-0 text-[1.75rem]/[1.2] font-bold tracking-[-.015em] wrap-anywhere text-ink;
     }
 
     .ha-page-subtitle {
@@ -115,7 +114,7 @@
     }
 
     .ha-kpi-value {
-        @apply text-[1.625rem]/8 font-semibold tracking-[-.01em] tabular-nums;
+        @apply text-[1.625rem]/8 font-[650] tracking-[-.01em] tabular-nums;
     }
 
     .ha-kpi-note {

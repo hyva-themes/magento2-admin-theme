@@ -6,7 +6,7 @@ namespace Hyva\AdminShell\Ui;
 final class ControlClasses
 {
     private const BUTTON_FRAME = 'ha-button inline-flex cursor-pointer items-center justify-center'
-        . ' gap-2 rounded-control border font-medium'
+        . ' gap-2 rounded-control border font-semibold'
         . ' disabled:cursor-not-allowed disabled:opacity-65 aria-disabled:cursor-not-allowed aria-disabled:opacity-65';
 
     private const BUTTON_SIZE = 'min-h-(--size-control) py-1.5 text-[.8125rem]/[1.3]';
