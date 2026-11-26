@@ -28,6 +28,7 @@ $classes = (array) $block->getData('classes');
            x-bind:data-navigation-open="drawerState" @click="handleNavigationClick">
         <?= $block->getChildHtml('sidebar') ?>
     </aside>
+    <?= $block->getChildHtml('navigation_state') ?>
     <header class="ha-topbar <?= $escaper->escapeHtmlAttr($classes['topbar'] ?? '') ?>" x-ref="pageHeader">
         <button type="button"
                 class="ha-shell-nav-toggle me-1 border-line-strong! bg-surface! shadow-control <?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"

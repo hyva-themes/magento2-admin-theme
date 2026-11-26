@@ -1,0 +1,12 @@
+<?php
+
+use Magento\Framework\View\Element\Template;
+use Magento\Framework\View\Helper\SecureHtmlRenderer;
+
+/** @var Template $block */
+/** @var SecureHtmlRenderer $secureRenderer */
+// Synchronous on purpose: it must run before the page paints (see navigation-state.js).
+?>
+<?= /* @noEscape */ $secureRenderer->renderTag('script', [
+    'src' => $block->getViewFileUrl('Hyva_AdminShell::js/navigation-state.js'),
+]) ?>

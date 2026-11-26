@@ -97,6 +97,7 @@
                     </container>
                 </container>
                 <block name="hyva.admin.appearance" as="appearance" template="Hyva_AdminShell::admin/appearance.phtml"/>
+                <block name="hyva.admin.navigation.state" as="navigation_state" template="Hyva_AdminShell::admin/navigation-state.phtml"/>
             </block>
         </referenceContainer>
         <referenceBlock name="menu" class="Hyva\AdminShell\Block\Menu" template="Hyva_AdminShell::admin/menu.phtml"/>

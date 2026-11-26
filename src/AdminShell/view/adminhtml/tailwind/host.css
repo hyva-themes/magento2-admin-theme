@@ -466,3 +466,94 @@
     }
 
 }
+
+/* Page transitions between admin pages (cross-document view transitions). The menu and top bar are their own
+   transition groups, so they hold still while only the page content changes. */
+@view-transition {
+    navigation: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    @view-transition {
+        navigation: none;
+    }
+}
+
+.ha-sidebar {
+    view-transition-name: ha-sidebar;
+}
+
+.ha-topbar {
+    view-transition-name: ha-topbar;
+}
+
+.ha-workspace {
+    view-transition-name: ha-page;
+}
+
+::view-transition-group(ha-sidebar),
+::view-transition-group(ha-topbar) {
+    animation-duration: 0s;
+}
+
+::view-transition-old(ha-sidebar),
+::view-transition-old(ha-topbar) {
+    display: none;
+}
+
+::view-transition-new(ha-sidebar),
+::view-transition-new(ha-topbar) {
+    animation: none;
+}
+
+::view-transition-group(ha-page) {
+    animation-duration: 0s;
+}
+
+::view-transition-old(ha-page) {
+    animation: ha-page-out 120ms cubic-bezier(.4, 0, 1, 1) both;
+}
+
+::view-transition-new(ha-page) {
+    animation: ha-page-in 260ms cubic-bezier(.2, .8, .2, 1) 60ms both;
+}
+
+@keyframes ha-page-out {
+    to { opacity: 0; }
+}
+
+@keyframes ha-page-in {
+    from { opacity: 0; transform: translateY(6px); }
+}
+
+/* Loader line along the top while the next page loads. It waits a moment so quick pages never show it,
+   then runs most of the way and eases off, finishing only when the new page arrives. */
+html[data-navigating]::after {
+    position: fixed;
+    inset: 0 auto auto 0;
+    z-index: 2147483647;
+    width: 100%;
+    height: 2px;
+    background: linear-gradient(90deg, color-mix(in oklab, var(--color-accent) 40%, transparent), var(--color-accent));
+    box-shadow: 0 0 8px color-mix(in oklab, var(--color-accent) 50%, transparent);
+    transform-origin: 0 50%;
+    pointer-events: none;
+    animation: ha-loading 12s cubic-bezier(.1, .7, .2, 1) 150ms both;
+    content: "";
+}
+
+@keyframes ha-loading {
+    0% { transform: scaleX(0); opacity: 0; }
+    1% { opacity: 1; }
+    6% { transform: scaleX(.35); }
+    30% { transform: scaleX(.7); }
+    100% { transform: scaleX(.92); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html[data-navigating]::after {
+        animation: none;
+        transform: scaleX(1);
+        background: color-mix(in oklab, var(--color-accent) 70%, transparent);
+    }
+}
