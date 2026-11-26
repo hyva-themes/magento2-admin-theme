@@ -19,12 +19,32 @@
 
         const save = form.querySelector('[data-legacy-save]');
         if (!save) continue;
+        const toolbar = form.querySelector('[data-legacy-form-toolbar]');
+        const state = toolbar?.querySelector('[data-legacy-edit-state]');
+        const pane = toolbar?.closest('.ha-main');
         const deleteTrigger = form.querySelector('[data-legacy-open-delete]');
         const deleteDialog = deleteTrigger && document.getElementById(deleteTrigger.getAttribute('aria-controls'));
         const dialog = form.querySelector('[data-legacy-confirm-dialog]');
         const confirmation = dialog ? JSON.parse(form.dataset.legacyConfirmation) : null;
         let approved = false;
         let submitting = false;
+        let dirty = false;
+
+        const syncState = () => {
+            if (state) state.textContent = submitting ? state.dataset.saving : (dirty ? state.dataset.unsaved : '');
+        };
+        const trackChange = () => {
+            dirty = true;
+            syncState();
+        };
+        form.addEventListener('input', trackChange);
+        form.addEventListener('change', trackChange);
+        form.addEventListener('reset', event => queueMicrotask(() => {
+            if (event.defaultPrevented) return;
+            dirty = false;
+            syncState();
+        }));
+        pane?.addEventListener('scroll', () => toolbar.toggleAttribute('data-scrolled', pane.scrollTop > 0), { passive: true });
 
         const blankMessage = form.dataset.legacyRejectBlankText;
         if (blankMessage) {
@@ -71,10 +91,12 @@
             }
             submitting = true;
             save.disabled = true;
+            syncState();
         });
         window.addEventListener('pageshow', () => {
             submitting = false;
             save.disabled = false;
+            syncState();
         });
     }
 })();

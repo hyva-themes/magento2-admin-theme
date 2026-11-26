@@ -1,9 +1,11 @@
 <?php
 
+use Hyva\AdminCompatibility\Ui\EditorToolbar;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
+use Magento\Theme\Block\Html\Title;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
@@ -18,6 +20,8 @@ $confirmation = $data['confirmation'] ?? null;
 $confirmationTitle = str_replace('.', '-', $block->getNameInLayout()) . '-confirm-title';
 $delete = $data['deletePost'] ?? null;
 $deleteId = str_replace('.', '-', $block->getNameInLayout()) . '-delete';
+$pageTitle = $block->getLayout()->getBlock('page.title');
+$heading = $pageTitle instanceof Title ? $pageTitle->getPageHeading() : '';
 ?>
 <form action="<?= $escaper->escapeUrl($data['action']) ?>" method="post" data-legacy-form
     <?php if ($block->getData('form_id')): ?>id="<?= $escaper->escapeHtmlAttr($block->getData('form_id')) ?>"<?php endif; ?>
@@ -33,16 +37,35 @@ $deleteId = str_replace('.', '-', $block->getNameInLayout()) . '-delete';
     <?php endif; ?>
       data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
       data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
-    <div class="sticky top-0 z-4 flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-line
-                bg-surface/95 px-2 py-2 backdrop-blur-sm sm:px-3" data-legacy-form-toolbar>
-        <?php if ($back !== ''): ?>
-            <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" href="<?= $escaper->escapeUrl($back) ?>">
-                <svg class="size-4 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
-                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m6-6-6 6 6 6"/></svg>
-                <?= $escaper->escapeHtml($data['backLabel'] ?? __($block->getData('back_label'))) ?>
-            </a>
-        <?php endif; ?>
-        <div class="ms-auto flex flex-wrap items-center gap-2">
+    <div class="<?= $escaper->escapeHtmlAttr(EditorToolbar::FRAME) ?> @max-[36rem]:grid-cols-1
+                @max-[36rem]:[grid-template-areas:'identity'_'save']"
+         role="region" aria-label="<?= $escaper->escapeHtmlAttr(__('Editor controls')) ?>"
+         data-editor-toolbar data-legacy-form-toolbar>
+        <div class="<?= $escaper->escapeHtmlAttr(EditorToolbar::IDENTITY) ?>">
+            <?php if ($back !== ''): ?>
+                <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
+                   href="<?= $escaper->escapeUrl($back) ?>"
+                   aria-label="<?= $escaper->escapeHtmlAttr($data['backLabel'] ?? __($block->getData('back_label') ?: 'Back')) ?>"
+                   data-admin-tooltip>
+                    <svg class="size-4 shrink-0 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m6-6-6 6 6 6"/></svg>
+                </a>
+            <?php endif; ?>
+            <div class="grid min-w-0 gap-1">
+                <?php if ($heading !== ''): ?>
+                    <p class="<?= $escaper->escapeHtmlAttr(EditorToolbar::TITLE) ?>" data-admin-tooltip-overflow>
+                        <?= $escaper->escapeHtml($heading) ?>
+                    </p>
+                <?php endif; ?>
+                <?php if (empty($data['readOnly'])): ?>
+                    <span role="status" class="<?= $escaper->escapeHtmlAttr(EditorToolbar::META) ?> text-accent">
+                        <span data-legacy-edit-state data-unsaved="<?= $escaper->escapeHtmlAttr(__('Unsaved changes')) ?>"
+                              data-saving="<?= $escaper->escapeHtmlAttr(__('Saving…')) ?>"></span>
+                    </span>
+                <?php endif; ?>
+            </div>
+        </div>
+        <div class="<?= $escaper->escapeHtmlAttr(EditorToolbar::ACTIONS) ?> flex-wrap @min-[36rem]:max-w-[54cqw]">
             <?= $block->getChildHtml('actions') ?>
             <?php if (($data['reset'] ?? null) === true): ?>
                 <button type="reset" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>">

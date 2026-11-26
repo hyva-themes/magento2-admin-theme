@@ -4,6 +4,7 @@ use Hyva\AdminCompatibility\Block\Adminhtml\Customer\Editor;
 use Hyva\AdminCompatibility\Model\Customer\Activity;
 use Hyva\AdminCompatibility\Model\Customer\AttachmentField;
 use Hyva\AdminCompatibility\Model\Customer\Form;
+use Hyva\AdminCompatibility\Ui\EditorToolbar;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
@@ -36,16 +37,37 @@ $activityTitle = match ($form['view']) {
 <div class="mx-auto grid w-full max-w-[80rem] min-w-0 gap-5" data-customer-editor
      data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
-    <div class="sticky top-0 z-4 flex min-h-16 min-w-0 flex-wrap items-center justify-between gap-2 border-b border-line bg-canvas py-2">
-        <div class="min-w-0">
-            <h1 class="truncate text-base font-semibold text-ink"><?= $escaper->escapeHtml($form['title']) ?></h1>
-            <?php if (!$creating): ?>
-                <p class="text-xs text-muted"><?= $escaper->escapeHtml($form['website']) ?></p>
-            <?php endif; ?>
+    <div class="<?= $escaper->escapeHtmlAttr(EditorToolbar::FRAME) ?> @max-[36rem]:grid-cols-1
+                @max-[36rem]:[grid-template-areas:'identity'_'save']"
+         role="region" aria-label="<?= $escaper->escapeHtmlAttr(__('Customer editor controls')) ?>"
+         data-editor-toolbar data-customer-toolbar>
+        <div class="<?= $escaper->escapeHtmlAttr(EditorToolbar::IDENTITY) ?>">
+            <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
+               href="<?= $escaper->escapeUrl($form['backUrl']) ?>" aria-label="<?= $escaper->escapeHtmlAttr(__('Back to Customers')) ?>"
+               data-admin-tooltip>
+                <svg class="size-4 shrink-0 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m6-6-6 6 6 6"/></svg>
+            </a>
+            <div class="grid min-w-0 gap-1">
+                <h1 class="<?= $escaper->escapeHtmlAttr(EditorToolbar::TITLE) ?>" data-admin-tooltip-overflow>
+                    <?= $escaper->escapeHtml($form['title']) ?>
+                </h1>
+                <div class="<?= $escaper->escapeHtmlAttr(EditorToolbar::META) ?>">
+                    <?php if (!$creating): ?>
+                        <span class="text-muted"><?= $escaper->escapeHtml($form['website']) ?></span>
+                        <?php if (isset($form['tabs'][$form['view']])): ?>
+                            <span class="font-medium text-muted"><?= $escaper->escapeHtml($form['tabs'][$form['view']]['label']) ?></span>
+                        <?php endif; ?>
+                    <?php endif; ?>
+                    <?php if ($editable): ?>
+                        <span role="status" class="text-accent" data-customer-edit-state
+                              data-unsaved="<?= $escaper->escapeHtmlAttr(__('Unsaved changes')) ?>"
+                              data-saving="<?= $escaper->escapeHtmlAttr(__('Saving customer')) ?>"></span>
+                    <?php endif; ?>
+                </div>
+            </div>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-            <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>"
-               href="<?= $escaper->escapeUrl($form['backUrl']) ?>"><?= $escaper->escapeHtml(__('Back')) ?></a>
+        <div class="<?= $escaper->escapeHtmlAttr(EditorToolbar::ACTIONS) ?> flex-wrap @min-[36rem]:max-w-[54cqw]">
             <?php if ($creating): ?>
                 <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>"
                    href="<?= $escaper->escapeUrl($form['resetUrl']) ?>"><?= $escaper->escapeHtml(__('Reset')) ?></a>

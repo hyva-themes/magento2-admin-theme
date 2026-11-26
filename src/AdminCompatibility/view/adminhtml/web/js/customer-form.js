@@ -1,11 +1,15 @@
 (() => {
     const editor = document.querySelector('[data-customer-editor]');
     const form = editor?.querySelector('[data-customer-form]');
+    const toolbar = editor?.querySelector('[data-customer-toolbar]');
+    const pane = toolbar?.closest('.ha-main');
+    pane?.addEventListener('scroll', () => toolbar.toggleAttribute('data-scrolled', pane.scrollTop > 0), { passive: true });
     if (!form) return;
 
     const saves = editor.querySelectorAll('[data-customer-save], [data-customer-save-option]');
     const continueValue = form.querySelector('[data-customer-continue-value]');
     const errors = form.querySelector('[data-customer-errors]');
+    const state = toolbar?.querySelector('[data-customer-edit-state]');
     const dateFields = JSON.parse(form.dataset.dates);
     const omissions = Object.entries(JSON.parse(form.dataset.omitUntouched));
     const isUploading = window.hyvaAdminCustomerAttachments?.(form) ?? (() => false);
@@ -111,6 +115,11 @@
 
     const serialized = () => new URLSearchParams(new FormData(form)).toString();
     const initial = serialized();
+    const syncState = () => {
+        if (state) state.textContent = submitting ? state.dataset.saving : (serialized() !== initial ? state.dataset.unsaved : '');
+    };
+    form.addEventListener('input', syncState);
+    form.addEventListener('change', syncState);
 
     for (const tab of editor.querySelectorAll('[data-customer-tab]')) {
         tab.addEventListener('click', event => {
@@ -139,6 +148,7 @@
         const body = serialized();
         submitting = true;
         setSaving(true);
+        syncState();
         errors.hidden = true;
         let saved = false;
         try {
@@ -174,6 +184,7 @@
                 submitting = false;
                 if (continueValue) continueValue.disabled = true;
                 setSaving(false);
+                syncState();
             }
         }
     });
@@ -182,5 +193,6 @@
         submitting = false;
         if (continueValue) continueValue.disabled = true;
         setSaving(false);
+        syncState();
     });
 })();

@@ -269,7 +269,8 @@
             popup.action = dialog.dataset.createSave;
             status.dataset.url = dialog.dataset.createValidate;
             popup.setAttribute('data-attribute-embedded', '');
-            toolbar.replaceChildren(submit);
+            toolbar.replaceWith(submit);
+            submit.classList.add('sticky', 'top-0', 'z-4', 'justify-self-end');
             createStatus.hidden = true;
             createContent.append(popup);
             popup.dispatchEvent(new CustomEvent('hyva:admin-product-attribute:mounted', { bubbles: true }));
