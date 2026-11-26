@@ -38,12 +38,13 @@ for (const name of names) {
     const filters = {
         missing: !oldSamples.length || !newSamples.length || oldSamples.length !== newSamples.length,
         failed: [...oldSamples, ...newSamples].filter(sample => sample.error).length,
+        failedRequests: [...oldSamples, ...newSamples].reduce((total, sample) => total + (sample.firstPartyFailures ?? 0), 0),
         nonStock: oldSamples.filter(sample => !sample.error && sample.renderer !== 'stock').length,
         fallback: newSamples.filter(sample => !sample.error && sample.renderer !== 'native').length,
     };
     const oldSet = new Set(oldSamples.filter(sample => !sample.error).map(semanticOutcome));
     const newSet = new Set(native.map(semanticOutcome));
-    const comparable = !filters.missing && !filters.failed && !filters.nonStock && !filters.fallback
+    const comparable = !filters.missing && !filters.failed && !filters.failedRequests && !filters.nonStock && !filters.fallback
         && oldSet.size === 1 && newSet.size === 1 && !oldSet.has(null) && newSet.has([...oldSet][0]);
     const oldMetrics = stock.summary.find(item => item.group === `${name}/stock`);
     const newMetrics = hyva.summary.find(item => item.group === `${name}/native`);

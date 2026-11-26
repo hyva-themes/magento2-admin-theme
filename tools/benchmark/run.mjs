@@ -60,7 +60,7 @@ async function signIn(browser, fixture, account, width, height, timeout) {
             form.requestSubmit();
         }, account);
         const links = await waitFor('Admin login did not reach the dashboard and role menu', () => page.evaluate(() => {
-            if (!document.querySelector('#hyva-admin-main, #nav, .admin__menu')) return null;
+            if (document.readyState === 'loading' || !document.querySelector('#hyva-admin-main, #nav, .admin__menu')) return null;
             return [...document.querySelectorAll('a[href]')].map(link => link.href);
         }), timeout);
         const targets = {};
@@ -77,6 +77,8 @@ async function signIn(browser, fixture, account, width, height, timeout) {
 
 function probe(kind, route, oldTimeOrigin, previousRows, operation) {
     if (!location.pathname.includes(route) || performance.timeOrigin === oldTimeOrigin) return null;
+    const paint = performance.getEntriesByName('first-contentful-paint')[0];
+    if (!paint) return null;
     const visible = element => !!element && !element.disabled && element.getClientRects().length > 0
         && getComputedStyle(element).visibility !== 'hidden';
     const shell = !!document.querySelector('#hyva-admin-main');
@@ -92,12 +94,12 @@ function probe(kind, route, oldTimeOrigin, previousRows, operation) {
         const stockAssets = !!document.querySelector('[href*="/adminhtml/Magento/backend/"], [src*="/adminhtml/Magento/backend/"]');
         return {
             renderer: frame ? 'embedded-fallback' : shell && native ? 'native'
-                : shell ? 'shell-fallback' : stockAssets ? 'stock' : 'legacy-theme',
+                : shell ? 'shell-fallback' : report ? 'legacy-fallback' : stockAssets ? 'stock' : 'legacy-theme',
             fallback: report?.mode ?? null,
             fallbackReasons: report?.reasons?.map(reason => reason.code).filter(Boolean) ?? [],
             readyMs: performance.now(), timeOrigin: performance.timeOrigin,
             ttfbMs: nav?.responseStart ?? null,
-            firstContentfulPaintMs: performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? null,
+            firstContentfulPaintMs: paint.startTime,
         };
     }
 
@@ -152,9 +154,12 @@ function probe(kind, route, oldTimeOrigin, previousRows, operation) {
     return { ...ready(native), controls: names.length, section: section ?? null, entityId: id ?? null, scope: scope || null, fieldValue };
 }
 
-function capture(page) {
+function capture(page, origin) {
     const requests = new Map();
-    const totals = { requests: 0, bytes: 0, htmlBytes: 0, jsBytes: 0, cssBytes: 0, cacheHits: 0, networkFailures: 0, httpErrors: 0 };
+    const totals = {
+        requests: 0, bytes: 0, htmlBytes: 0, jsBytes: 0, cssBytes: 0, cacheHits: 0,
+        networkFailures: 0, httpErrors: 0, firstPartyFailures: 0,
+    };
     let lastEvent = performance.now();
     page.events((method, event) => {
         if (!method.startsWith('Network.')) return;
@@ -163,11 +168,16 @@ function capture(page) {
             if (!['https:', 'http:'].some(protocol => event.request.url.startsWith(protocol))) return;
             totals.requests++;
             if (event.redirectResponse?.encodedDataLength > 0) totals.bytes += event.redirectResponse.encodedDataLength;
-            requests.set(event.requestId, { type: event.type, cached: false });
+            requests.set(event.requestId, {
+                type: event.type, cached: false, firstParty: event.request.url.startsWith(`${origin}/`),
+            });
         } else if (entry && method === 'Network.responseReceived') {
             entry.type = event.type;
             entry.cached ||= event.response.fromDiskCache || event.response.fromPrefetchCache;
-            if (event.response.status >= 400) totals.httpErrors++;
+            if (event.response.status >= 400) {
+                totals.httpErrors++;
+                if (entry.firstParty) totals.firstPartyFailures++;
+            }
         } else if (entry && method === 'Network.loadingFinished') {
             totals.bytes += event.encodedDataLength;
             if (entry.cached) totals.cacheHits++;
@@ -175,7 +185,10 @@ function capture(page) {
             if (category) totals[category] += event.encodedDataLength;
             requests.delete(event.requestId);
         } else if (entry && method === 'Network.loadingFailed') {
-            if (!event.canceled) totals.networkFailures++;
+            if (!event.canceled) {
+                totals.networkFailures++;
+                if (entry.firstParty) totals.firstPartyFailures++;
+            }
             requests.delete(event.requestId);
         } else if (entry && method === 'Network.requestServedFromCache') {
             entry.cached = true;
@@ -297,13 +310,13 @@ async function prepare(session, scenario, cache, timeout, origin) {
         initial = await navigate(link, activeRoute, route);
     }
 
-    return { page, navigate, target, route, initial };
+    return { page, navigate, target, route, initial, origin };
 }
 
 async function measure(prepared, scenario, timeout) {
-    const { page, initial, navigate, target, route } = prepared;
+    const { page, initial, navigate, target, route, origin } = prepared;
     const { name, kind, operation, configSearch, store } = scenario;
-    const network = capture(page);
+    const network = capture(page, origin);
     let observed;
     try {
         if (store) {
