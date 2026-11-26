@@ -1,0 +1,51 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$groups = (array) $block->getData('groups');
+$link = 'block rounded-control px-2.5 py-1.5 text-[.8125rem] font-medium wrap-anywhere text-muted'
+    . ' hover:bg-control-hover hover:text-ink'
+    . ' aria-[current=location]:bg-surface aria-[current=location]:text-ink aria-[current=location]:shadow-navigation-selected';
+$search = __('Find a field or value');
+?>
+<details class="group/cms-nav sticky top-[var(--ha-cms-toolbar-height,4rem)] z-3 min-w-0 bg-canvas
+                lg:top-[calc(var(--ha-cms-toolbar-height,4rem)+1rem)]" data-cms-section-nav open>
+    <summary class="flex min-h-(--size-control) cursor-pointer items-center justify-between gap-2 rounded-control border
+                    border-line px-3 py-1.5 text-start text-sm font-semibold text-ink hover:bg-control-hover
+                    lg:hidden [&::-webkit-details-marker]:hidden">
+        <span class="min-w-0 truncate" data-cms-active-section>
+            <?= $escaper->escapeHtml($groups[0]['label'] ?? __('Sections')) ?>
+        </span>
+        <svg class="size-4 shrink-0 text-accent group-open/cms-nav:rotate-180 motion-safe:transition-transform motion-safe:duration-150"
+             viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"
+             stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </summary>
+    <div class="absolute inset-x-0 top-full z-2 mt-1 grid max-h-[min(52dvh,24rem)] gap-2 overflow-y-auto
+                overscroll-contain rounded-control border border-line bg-surface p-2 shadow-overlay
+                lg:static lg:mt-0 lg:max-h-[calc(100dvh-var(--size-topbar)-var(--ha-cms-toolbar-height,4rem)-2rem)]
+                lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
+        <label class="relative min-w-0" data-cms-search-wrap hidden>
+            <span class="sr-only"><?= $escaper->escapeHtml($search) ?></span>
+            <svg class="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted"
+                 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                <circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4" stroke-linecap="round"/>
+            </svg>
+            <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> ps-8.5" type="search"
+                   placeholder="<?= $escaper->escapeHtmlAttr($search) ?>" data-cms-search autocomplete="off">
+        </label>
+        <p class="sr-only" role="status" data-cms-search-status
+           data-matches="<?= $escaper->escapeHtmlAttr(__('%1 matching fields', '%1')) ?>"></p>
+        <nav class="grid gap-0.5" aria-label="<?= $escaper->escapeHtmlAttr(__('Sections')) ?>">
+            <?php foreach ($groups as $group): ?>
+                <a class="<?= $escaper->escapeHtmlAttr($link) ?> pointer-coarse:min-h-11"
+                   href="#<?= $escaper->escapeHtmlAttr($group['id']) ?>" data-cms-section-link>
+                    <?= $escaper->escapeHtml($group['label']) ?>
+                </a>
+            <?php endforeach; ?>
+        </nav>
+    </div>
+</details>

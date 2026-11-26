@@ -10,6 +10,7 @@
         <script src="Hyva_AdminCompatibility::js/rich-text.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/product-page-builder.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/cms-form.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/cms-navigation.js" defer="defer"/>
     </head>
     <body>
         <referenceBlock name="google.maps.api" remove="true"/>
@@ -21,6 +22,8 @@
         <referenceContainer name="content">
             <block class="Hyva\AdminCompatibility\Block\Adminhtml\Cms\Editor" name="hyva.admin.cms.editor"
                    template="Hyva_AdminCompatibility::cms/editor.phtml">
+                <block name="hyva.admin.cms.navigation" as="navigation"
+                       template="Hyva_AdminCompatibility::cms/navigation.phtml"/>
                 <block name="hyva.admin.cms.delete" as="delete" template="Hyva_AdminCompatibility::cms/delete.phtml"/>
                 <block name="hyva.admin.cms.field" as="field" template="Hyva_AdminCompatibility::product/field.phtml">
                     <block name="hyva.admin.cms.rich-text" as="richText" template="Hyva_AdminCompatibility::product/rich-text.phtml">

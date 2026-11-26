@@ -23,7 +23,7 @@
     const yearFormatter = new Intl.NumberFormat(form.dataset.dateLocale, { useGrouping: false });
     let submitting = false;
     let prepared = false;
-    let edited = false;
+    let edited = Boolean(dirty.textContent.trim());
 
     function setSubmitting(value, submitter = null) {
         submitting = value;
@@ -77,7 +77,10 @@
     const preview = cmsPreviewField ? form.elements.namedItem(cmsPreviewField) : null;
     if (liveview) {
         const updateEditor = () => {
-            form.querySelectorAll('[data-cms-stock-editor]').forEach(field => { field.hidden = liveview.checked; });
+            form.querySelectorAll('[data-cms-stock-editor]').forEach(field => {
+                field.hidden = liveview.checked;
+                if (field instanceof HTMLFieldSetElement) field.disabled = liveview.checked;
+            });
             form.querySelectorAll('[data-cms-external-editor]').forEach(field => { field.hidden = !liveview.checked; });
             if (preview) {
                 preview.disabled = !liveview.checked;
@@ -109,20 +112,31 @@
         }
     }
 
+    const warnBeforeLeaving = event => {
+        if (!submitting) event.preventDefault();
+    };
+    function setEdited(value) {
+        edited = value;
+        dirty.textContent = edited ? dirty.dataset.message : '';
+        if (edited) window.addEventListener('beforeunload', warnBeforeLeaving);
+        else window.removeEventListener('beforeunload', warnBeforeLeaving);
+    }
+    setEdited(edited);
     const markEdited = () => {
-        edited = true;
-        dirty.hidden = false;
+        if (!edited) setEdited(true);
     };
     form.addEventListener('input', markEdited);
     form.addEventListener('change', markEdited);
     toolbar.querySelector('[data-cms-reset]')?.addEventListener('click', event => {
         if (!event.defaultPrevented && event.button === 0 && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
-            edited = false;
+            setEdited(false);
         }
     });
     form.addEventListener('formdata', event => {
         if (event.formData.get('back') === 'duplicate') {
-            for (const [name, value] of Object.entries(duplicateFields)) event.formData.set(name, value);
+            for (const [name, value] of Object.entries(duplicateFields)) {
+                if (!event.formData.has(name)) event.formData.set(name, value);
+            }
         } else if (block && !event.formData.has('content') && Object.hasOwn(duplicateFields, 'content')) {
             event.formData.set('content', duplicateFields.content);
         } else if (!block && form.dataset.creating !== '1' && form.dataset.contentDraft !== '1' && content?.value === original) {
@@ -143,7 +157,7 @@
             event.preventDefault();
             return;
         }
-        if (content && content.value !== original && form.dataset.pageBuilder !== '1'
+        if (content && !content.matches(':disabled') && content.value !== original && form.dataset.pageBuilder !== '1'
             && /<[^>]+\sdata-content-type\s*=/i.test(content.value)) {
             event.preventDefault();
             content.setCustomValidity(form.dataset.invalidContent);
@@ -184,9 +198,6 @@
             prepared = false;
             if (!error.hidden) setSubmitting(false);
         }
-    });
-    window.addEventListener('beforeunload', event => {
-        if (edited && !submitting) event.preventDefault();
     });
     window.addEventListener('pageshow', () => setSubmitting(false));
 })();

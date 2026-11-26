@@ -38,8 +38,14 @@ class FormFields
     ) {
     }
 
-    public function prepare(UiComponentInterface $form, array $record, string $idField, int $id, array $draft = []): ?array
-    {
+    public function prepare(
+        UiComponentInterface $form,
+        array $record,
+        string $idField,
+        int $id,
+        array $draft = [],
+        bool $allowEditorSelection = true
+    ): ?array {
         $groups = [];
         $dates = [];
         $hidden = $id ? [$idField => (string) $id] : [];
@@ -49,12 +55,15 @@ class FormFields
         $stylesField = $this->externalEditor['stylesField'] ?? '';
         $previewField = $this->externalEditor['previewField'] ?? '';
         $ignoredFields = $this->externalEditor['ignoredFields'] ?? [];
-        if ($id && $editorField !== '') {
-            $values[$editorField] = $record[$editorField] ?? '0';
-        }
         $group = $form->getComponent($idField === 'page_id' ? 'content' : 'general');
         $liveviewConfig = (array) ($editorField !== '' ? $group?->getComponent($editorField)?->getData('config') : []);
-        $selectEditor = !$id && $liveviewConfig && !$this->isInactive($liveviewConfig);
+        $selectExisting = $id && $idField === 'page_id' && !empty($this->externalEditor['selectOnExistingPage']);
+        $selectEditor = $allowEditorSelection && (!$id || $selectExisting)
+            && $liveviewConfig && !$this->isInactive($liveviewConfig);
+        $savedLiveview = $id && !empty($record[$editorField]);
+        if (!$selectEditor && $editorField !== '') {
+            $values[$editorField] = $savedLiveview ? '1' : '0';
+        }
         if ($selectEditor && !isset($values[$editorField]) && $idField === 'block_id'
             && !empty($this->externalEditor['blocksEnabledPath'])
             && $this->config->isSetFlag($this->externalEditor['blocksEnabledPath'])
@@ -70,14 +79,15 @@ class FormFields
         }
         $protectedContent = ($liveview && !$selectEditor)
             || (!$pageBuilder && preg_match('/<[^>]+\sdata-content-type\s*=/i', $rawContent));
-        $duplicateFields = $protectedContent ? ['content' => $rawContent] : [];
+        $preserveContent = $protectedContent || ($id && $selectEditor);
+        $duplicateFields = $preserveContent ? ['content' => $rawContent] : [];
         if ($protectedContent && $liveview) {
             $duplicateFields[$editorField] = '1';
             if ($idField === 'block_id' && $previewField !== '' && isset($record[$previewField])) {
                 $duplicateFields[$previewField] = (string) $record[$previewField];
             }
         }
-        if ($protectedContent && $stylesField !== '' && isset($record[$stylesField]) && $group?->getComponent($stylesField)) {
+        if ($preserveContent && $stylesField !== '' && isset($record[$stylesField]) && $group?->getComponent($stylesField)) {
             $duplicateFields[$stylesField] = empty($record[$stylesField]) ? '0' : '1';
         }
         $inputCount = 7;
@@ -109,6 +119,9 @@ class FormFields
                             || $field['type'] !== 'checkbox'
                         ) {
                             return null;
+                        }
+                        if ($name === $editorField && !empty($this->externalEditor['toggleLabel'])) {
+                            $field['label'] = (string) __($this->externalEditor['toggleLabel']);
                         }
                         $fields[] = $field;
                         $inputCount += 2;
@@ -216,6 +229,7 @@ class FormFields
             'previewField' => $previewField,
             'editorContentFields' => array_filter(['content', $stylesField, $previewField]),
             'liveview' => $liveview,
+            'savedLiveview' => $savedLiveview,
             'pageBuilder' => $pageBuilder,
         ];
     }

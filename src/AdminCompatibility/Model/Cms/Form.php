@@ -33,7 +33,8 @@ class Form
         private readonly OriginalToolbarActions $originalToolbar,
         private readonly DeleteAction $deleteAction,
         private readonly FallbackDiagnostics $diagnostics,
-        private readonly array $externalEditor = []
+        private readonly array $externalEditor = [],
+        private readonly ?ExternalEditorAccessInterface $editorAccess = null
     ) {
     }
 
@@ -72,7 +73,15 @@ class Form
             return null;
         }
 
-        $translated = $this->fields->prepare($form, $record, $idField, $id, $draft);
+        $editorType = 'cms_' . $kind;
+        $translated = $this->fields->prepare(
+            $form,
+            $record,
+            $idField,
+            $id,
+            $draft,
+            $this->editorAccess?->canCreate($editorType) ?? true
+        );
         if ($translated === null) {
             return null;
         }
@@ -89,11 +98,12 @@ class Form
             'originalActions' => $buttons['original'],
             'deleteAction' => $buttons['delete'],
             'backUrl' => $this->url->getUrl('cms/' . $kind . '/index'),
-            'liveviewUrl' => $id && $translated['liveview']
+            'liveviewUrl' => $id && $translated['savedLiveview']
                 && !empty($this->externalEditor['route'])
                 && $this->modules->isEnabled($this->externalEditor['module'])
                 && $this->authorization->isAllowed($this->externalEditor['resource'])
-                    ? $this->url->getUrl($this->externalEditor['route'], ['type' => 'cms_' . $kind, 'id' => $id])
+                && ($this->editorAccess?->canOpen($editorType) ?? true)
+                    ? $this->url->getUrl($this->externalEditor['route'], ['type' => $editorType, 'id' => $id])
                     : '',
             'editorLabel' => $this->externalEditor['label'] ?? '',
         ] + $translated;

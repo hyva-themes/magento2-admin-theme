@@ -15,15 +15,19 @@ $fieldBlock = $block->getChildBlock('field');
 $selectEditor = $form['selectEditor'];
 $liveview = $form['liveview'];
 $save = $form['saveActions'];
+$preview = $form['kind'] === 'page' && $form['liveviewUrl'] ? ($block->getChildBlock('externalEditorPreview') ?: null) : null;
+$preview?->setData('page_id', $form['id']);
 ?>
-<div class="mx-auto grid w-full max-w-[86rem] min-w-0 gap-5"
+<div class="mx-auto grid w-full max-w-[86rem] min-w-0 gap-5 [&_[data-cms-search-excluded]]:hidden"
+     data-cms-editor
      data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
     <div class="sticky top-0 z-4 flex min-h-16 flex-wrap items-center justify-between gap-2 border-b border-line bg-canvas py-2" data-cms-toolbar>
         <div class="min-w-0">
             <h1 class="truncate text-base font-semibold text-ink"><?= $escaper->escapeHtml($form['title']) ?></h1>
-            <p class="text-xs text-muted" data-cms-dirty <?= $form['draft'] ? '' : 'hidden' ?>>
-                <?= $escaper->escapeHtml(__('Unsaved changes')) ?>
+            <p class="text-xs font-medium text-accent" role="status" data-cms-dirty
+               data-message="<?= $escaper->escapeHtmlAttr(__('Unsaved changes')) ?>">
+                <?= $form['draft'] ? $escaper->escapeHtml(__('Unsaved changes')) : '' ?>
             </p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
@@ -66,12 +70,9 @@ $save = $form['saveActions'];
         </div>
     </div>
     <div class="grid min-w-0 items-start gap-x-8 gap-y-4 lg:grid-cols-[minmax(11rem,14rem)_minmax(0,1fr)]">
-        <nav class="flex flex-wrap gap-1 lg:sticky lg:top-24 lg:grid" aria-label="<?= $escaper->escapeHtmlAttr(__('Sections')) ?>">
-            <?php foreach ($form['groups'] as $group): ?>
-                <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> justify-start px-3"
-                   href="#<?= $escaper->escapeHtmlAttr($group['id']) ?>"><?= $escaper->escapeHtml($group['label']) ?></a>
-            <?php endforeach; ?>
-        </nav>
+        <?php if ($navigation = $block->getChildBlock('navigation')): ?>
+            <?= $navigation->setData('groups', $form['groups'])->toHtml() ?>
+        <?php endif; ?>
         <form id="hyva-admin-cms-form" class="grid min-w-0 gap-5" action="<?= $escaper->escapeUrl($form['saveUrl']) ?>"
               method="post" data-cms-form
               <?= $form['kind'] === 'block' ? 'data-cms-block' : '' ?>
@@ -94,7 +95,7 @@ $save = $form['saveActions'];
                            value="<?= $escaper->escapeHtmlAttr($inputValue) ?>">
                 <?php endforeach; ?>
             <?php endforeach; ?>
-            <?php if ($form['protectedContent']): ?>
+            <?php if ($form['protectedContent'] && !$selectEditor): ?>
                 <section class="flex min-w-0 flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
                     <div class="grid min-w-0 gap-1">
                         <h2 class="text-base font-semibold"><?= $escaper->escapeHtml(__('Content editor')) ?></h2>
@@ -108,31 +109,60 @@ $save = $form['saveActions'];
                         <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>"
                            href="<?= $escaper->escapeUrl($form['liveviewUrl']) ?>"><?= $escaper->escapeHtml(__('Open %1', $form['editorLabel'])) ?></a>
                     <?php endif; ?>
+                    <?php if ($preview): ?>
+                        <div class="w-full"><?= $block->getChildHtml('externalEditorPreview') ?></div>
+                    <?php endif; ?>
                 </section>
             <?php endif; ?>
             <p class="text-sm font-medium text-danger" data-cms-error tabindex="-1" role="alert" hidden></p>
+            <p class="rounded-panel border border-line px-4 py-5 text-sm text-muted" data-cms-no-results hidden>
+                <?= $escaper->escapeHtml(__('No fields match your search.')) ?>
+            </p>
             <?php foreach ($form['groups'] as $group): ?>
                 <section id="<?= $escaper->escapeHtmlAttr($group['id']) ?>" aria-labelledby="<?= $escaper->escapeHtmlAttr($group['id'] . '-title') ?>"
-                         class="min-w-0 scroll-mt-24 border-b border-line pb-5">
-                    <h2 id="<?= $escaper->escapeHtmlAttr($group['id'] . '-title') ?>" class="pb-4 text-base font-semibold">
+                         class="min-w-0 scroll-mt-24 border-b border-line pb-5" data-cms-section>
+                    <h2 id="<?= $escaper->escapeHtmlAttr($group['id'] . '-title') ?>" class="pb-4 text-base font-semibold"
+                        data-cms-section-title tabindex="-1">
                         <?= $escaper->escapeHtml($group['label']) ?>
                     </h2>
                     <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_GROUP) ?>">
                         <?php foreach ($group['fields'] as $field): ?>
-                            <?php if ($selectEditor && in_array($field['name'], $form['editorContentFields'], true)): ?>
-                                <?php $legacy = $field['name'] !== $form['previewField']; ?>
-                                <div <?= $legacy ? 'data-cms-stock-editor' : 'data-cms-external-editor' ?>
-                                     class="min-w-0"
-                                     <?= $legacy === $liveview ? 'hidden' : '' ?>>
+                            <?php if ($selectEditor && $field['name'] === $form['previewField']): ?>
+                                <div class="min-w-0" data-cms-external-editor <?= $liveview ? '' : 'hidden' ?>>
                                     <?= $fieldBlock->setData('field', $field)->toHtml() ?>
                                 </div>
+                            <?php elseif ($selectEditor && in_array($field['name'], $form['editorContentFields'], true)): ?>
+                                <fieldset class="m-0 min-w-0 border-0 p-0"
+                                          data-cms-stock-editor <?= $liveview ? 'hidden disabled' : '' ?>>
+                                    <?= $fieldBlock->setData('field', $field)->toHtml() ?>
+                                </fieldset>
                             <?php else: ?>
                                 <?= $fieldBlock->setData('field', $field)->toHtml() ?>
                             <?php endif; ?>
                             <?php if ($selectEditor && $field['name'] === $form['editorField']): ?>
-                                <p class="text-sm text-muted" data-cms-external-editor <?= $liveview ? '' : 'hidden' ?>>
-                                    <?= $escaper->escapeHtml(__('Save to open this content in %1.', $form['editorLabel'])) ?>
-                                </p>
+                                <div class="min-w-0" data-cms-external-editor <?= $liveview ? '' : 'hidden' ?>>
+                                    <?php if ($form['liveviewUrl']): ?>
+                                        <div class="grid justify-items-start gap-4">
+                                            <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"
+                                               href="<?= $escaper->escapeUrl($form['liveviewUrl']) ?>"
+                                               target="_blank" rel="noopener">
+                                                <?= $escaper->escapeHtml(__('Open %1', $form['editorLabel'])) ?>
+                                            </a>
+                                            <?php if ($preview): ?>
+                                                <div class="w-full"><?= $block->getChildHtml('externalEditorPreview') ?></div>
+                                            <?php endif; ?>
+                                        </div>
+                                    <?php else: ?>
+                                        <p class="text-sm text-muted">
+                                            <?= $escaper->escapeHtml(__('Save to open this content in %1.', $form['editorLabel'])) ?>
+                                        </p>
+                                    <?php endif; ?>
+                                </div>
+                                <?php if ($form['protectedContent']): ?>
+                                    <p class="text-sm text-muted" data-cms-stock-editor <?= $liveview ? 'hidden' : '' ?>>
+                                        <?= $escaper->escapeHtml(__('Use the original Magento page linked below to edit Page Builder content.')) ?>
+                                    </p>
+                                <?php endif; ?>
                             <?php endif; ?>
                         <?php endforeach; ?>
                     </div>
