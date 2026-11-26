@@ -310,6 +310,21 @@ function findConfiguration(query) {
     return true;
 }
 
+function failedPageState(route) {
+    const frame = document.querySelector('iframe[data-config-frame], iframe[data-product-frame]');
+    const doc = frame?.contentDocument ?? document;
+    const visible = selector => [...doc.querySelectorAll(selector)].some(element => !element.disabled
+        && element.getClientRects().length > 0 && getComputedStyle(element).visibility !== 'hidden');
+    return {
+        expectedRoute: location.pathname.includes(route), readyState: doc.readyState, hidden: document.hidden,
+        painted: !!performance.getEntriesByName('first-contentful-paint').length,
+        shell: !!document.querySelector('#hyva-admin-main'), login: !!doc.querySelector('#login-form'),
+        embedded: !!frame, grid: visible('[data-admin-grid], table[data-role="grid"]'),
+        name: visible('[data-index="name"] input, [name="name"], [name="product[name]"]'),
+        save: visible('#save, #save-button, [data-category-save], [data-product-save], button[form="config-edit-form"]'),
+    };
+}
+
 function switchConfigurationScope(value) {
     const select = document.querySelector('#hyva-admin-config-scope');
     if (select) {
@@ -402,6 +417,7 @@ async function measure(prepared, scenario, timeout) {
     const { name, kind, operation, configSearch, store } = scenario;
     const network = capture(page, origin, operation ? request => matchesGridOperation(request, kind, operation) : undefined);
     let observed;
+    let failure;
     try {
         if (store) {
             const start = await page.evaluate(() => performance.timeOrigin + performance.now());
@@ -424,9 +440,13 @@ async function measure(prepared, scenario, timeout) {
         } else {
             observed = await navigate(target, kind, route);
         }
+    } catch (error) {
+        failure = error;
+        throw error;
     } finally {
         const counters = await network.done();
         if (observed) Object.assign(observed, counters);
+        if (failure) failure.benchmark = { ...counters, matchedGridResponse: !!network.isOperationComplete() };
     }
     const { rowIds, rowIdentity, detail, timeOrigin, entityId, fieldValue, stockViewDirty, stockBookmarkDirty, ...sample } = observed;
     if (entityId) sample.entityDigest = digest(entityId);
@@ -550,7 +570,9 @@ async function run() {
                                     }
                                     return { ...context, ...sample };
                                 } catch (error) {
-                                    return { ...context, error: error.message.replace(/https?:\/\/\S+/g, '[url]') };
+                                    const route = setup.status === 'fulfilled' ? setup.value.route : routes[scenario.from ?? scenario.kind];
+                                    const pageState = await sessions[index].page.evaluate(failedPageState, route).catch(() => null);
+                                    return { ...context, ...error.benchmark, pageState, error: error.message.replace(/https?:\/\/\S+/g, '[url]') };
                                 }
                             }));
                             samples.push(...observations);
