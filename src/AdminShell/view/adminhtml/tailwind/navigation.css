@@ -352,7 +352,6 @@
     /* The current page: stronger text with a small accent dot after the label. */
     :is(.ha-nav-item, .ha-nav-panel-link, .ha-nav-heading-link)[aria-current='page'] {
         color: var(--color-navigation-accent);
-        font-weight: 600;
     }
 
     :is(.ha-nav-item, .ha-nav-panel-link, .ha-nav-heading-link)[aria-current='page']::after {
@@ -407,8 +406,14 @@
         color: var(--color-accent);
     }
 
-    .ha-nav-pin[aria-pressed='true'] svg {
-        fill: currentColor;
+    /* Pinned block: the outlined pin sits before the label and unpins on click. */
+    [data-nav-pin-list] .ha-nav-pin {
+        inset-inline: 0.375rem auto;
+        opacity: 1;
+    }
+
+    [data-nav-pin-list] .ha-nav-entry > .ha-nav-item {
+        padding-inline: 2.125rem 0.625rem;
     }
 
     .ha-nav-item .ha-menu-label {

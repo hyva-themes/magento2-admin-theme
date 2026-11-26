@@ -151,7 +151,7 @@ document.addEventListener('alpine:init', () => {
                 .slice(0, MAX_RECENT)));
         },
 
-        shortcut(id, pinned) {
+        shortcut(id, pinned, leadingPin = false) {
             const link = this.menuLink(id);
             if (!link) return null;
             const item = document.createElement('li');
@@ -176,7 +176,9 @@ document.addEventListener('alpine:init', () => {
             if (pin) {
                 const button = pin.cloneNode(true);
                 button.setAttribute('aria-pressed', String(pinned));
-                item.append(button);
+                // In the Pinned block the pin leads the row, so it reads as the way to unpin.
+                if (leadingPin) item.prepend(button);
+                else item.append(button);
             }
             return item;
         },
@@ -193,7 +195,7 @@ document.addEventListener('alpine:init', () => {
 
             const pinList = menu.querySelector('[data-nav-pin-list]');
             if (pinList) {
-                pinList.replaceChildren(...this.pins.map(id => this.shortcut(id, true)).filter(Boolean));
+                pinList.replaceChildren(...this.pins.map(id => this.shortcut(id, true, true)).filter(Boolean));
                 menu.querySelector('[data-nav-pins]').hidden = !pinList.children.length;
             }
             const recentList = menu.querySelector('[data-nav-recent-list]');
