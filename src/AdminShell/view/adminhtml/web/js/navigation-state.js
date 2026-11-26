@@ -53,13 +53,23 @@
 
     // Keep the menu (and the open Adaptive panel) scrolled where it was.
     const scrollKey = scope ? `hyva-admin:navigation-scroll:${scope}` : null;
-    const scrollers = () => [menu.querySelector('.ha-rail'), menu.querySelector('.ha-nav-panel.is-shown')];
+    const rail = menu.querySelector('.ha-rail');
+    const openPanel = () => menu.querySelector(':scope[data-navigation-layout="adaptive"] .ha-nav-panel.is-shown');
     try {
-        const saved = JSON.parse(sessionStorage.getItem(scrollKey) ?? 'null');
-        if (Array.isArray(saved)) scrollers().forEach((element, index) => { if (element) element.scrollTop = saved[index] ?? 0; });
+        const saved = scrollKey && JSON.parse(sessionStorage.getItem(scrollKey) ?? 'null');
+        if (Array.isArray(saved)) {
+            const [railTop, panelTop, panelId] = saved;
+            if (rail) rail.scrollTop = railTop ?? 0;
+            const panel = openPanel();
+            if (panel && panel.id === panelId) panel.scrollTop = panelTop ?? 0;
+        }
     } catch {}
     addEventListener('pagehide', () => {
-        try { if (scrollKey) sessionStorage.setItem(scrollKey, JSON.stringify(scrollers().map(element => element?.scrollTop ?? 0))); } catch {}
+        if (!scrollKey) return;
+        try {
+            const panel = openPanel();
+            sessionStorage.setItem(scrollKey, JSON.stringify([rail?.scrollTop ?? 0, panel?.scrollTop ?? 0, panel?.id]));
+        } catch {}
     });
 
     // Loader line: shown from the moment a same-site page is requested until it replaces this one.
@@ -75,15 +85,24 @@
         });
         navigation.addEventListener('navigateerror', stop);
     } else {
-        document.addEventListener('click', event => {
+        const sameTab = target => !target || target.toLowerCase() === '_self';
+        addEventListener('click', event => {
             const link = event.target.closest?.('a[href]');
-            if (!link || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey
-                || event.altKey || (link.target && link.target !== '_self') || quiet(link)) return;
-            const url = new URL(link.href, location.href);
-            if (url.origin === location.origin && !(url.hash && url.pathname === location.pathname && url.search === location.search)) start();
+            if (!link || link.origin !== location.origin || event.defaultPrevented || event.button || event.metaKey
+                || event.ctrlKey || event.shiftKey || event.altKey || !sameTab(link.target) || quiet(link)) return;
+            const fragment = link.href.includes('#') && link.pathname === location.pathname && link.search === location.search;
+            if (!fragment) start();
         });
-        document.addEventListener('submit', event => {
-            if (!event.defaultPrevented && !quiet(event.submitter ?? event.target) && !event.target.target) start();
+        addEventListener('submit', event => {
+            const { target: form, submitter } = event;
+            if (!(form instanceof HTMLFormElement) || event.defaultPrevented || quiet(form) || quiet(submitter)) return;
+            const target = submitter?.getAttribute('formtarget') ?? form.target;
+            const method = submitter?.getAttribute('formmethod') ?? form.method;
+            if (!sameTab(target) || method.toLowerCase() === 'dialog') return;
+            const action = submitter?.getAttribute('formaction') ?? form.getAttribute('action');
+            try {
+                if (new URL(action || location.href, document.baseURI).origin === location.origin) start();
+            } catch {}
         });
     }
     // Hide it before the browser captures this page for the transition, and when a page returns from the back/forward cache.

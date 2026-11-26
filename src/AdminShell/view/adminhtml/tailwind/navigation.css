@@ -1113,8 +1113,13 @@
         display: block;
     }
 
-    .ha-navigation[data-navigation-layout='tree'] .ha-nav-panel-head {
+    .ha-navigation[data-navigation-layout='tree'] .ha-nav-panel-head:not(:has(.ha-nav-panel-link)),
+    .ha-navigation[data-navigation-layout='tree'] .ha-nav-panel-head :is(.ha-nav-panel-icon, .ha-nav-panel-actions) {
         display: none;
+    }
+
+    .ha-navigation[data-navigation-layout='tree'] .ha-nav-panel-head {
+        padding: 0.3125rem 0.625rem;
     }
 
     .ha-navigation[data-navigation-layout='tree'] .ha-nav-groups {
