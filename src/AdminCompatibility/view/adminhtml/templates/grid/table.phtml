@@ -27,34 +27,29 @@ $extra = array_diff_key($ordered, array_fill_keys(array_filter([$primary, $photo
 $sortField = $grid['query']['sorting']['field'] ?? null;
 $ascending = ($grid['query']['sorting']['direction'] ?? null) === 'asc';
 $position = 0;
-// Size the actions column to the busiest row: icon buttons are 1.75rem, text actions grow with their label.
-$actionsWidth = 0.0;
+// Count the icon buttons in the busiest row so the actions column is only as wide as it needs to be.
+// A text action (anything but Edit or View) keeps the default width. CSP blocks inline styles, so CSS maps the count.
+$actionSlots = 0;
 foreach ($actions as $key => $column) {
     foreach ($grid['items'] as $row) {
         $choices = array_filter($row[$key] ?? [], static fn ($action): bool =>
             is_array($action) && !empty($action['href']) && empty($action['hidden']));
         $first = isset($choices['edit']) ? 'edit' : array_key_first($choices);
-        $width = 0.0;
-        $buttons = 0;
+        $slots = 0;
         if ($first !== null && empty($choices[$first]['confirm'])) {
             $text = (string) ($choices[$first]['label'] ?? __('Open'));
-            $width += in_array($text, [(string) __('Edit'), (string) __('View')], true) ? 1.75 : 1.25 + mb_strlen($text) * 0.45;
-            $buttons++;
+            if (!in_array($text, [(string) __('Edit'), (string) __('View')], true)) {
+                $actionSlots = null;
+                break 2;
+            }
+            $slots++;
             unset($choices[$first]);
         }
-        if ($choices) {
-            $width += 1.75;
-            $buttons++;
-        }
-        if ($inlineEdit) {
-            $width += 1.75;
-            $buttons++;
-        }
-        $actionsWidth = max($actionsWidth, $width + max(0, $buttons - 1) * 0.125);
+        $slots += ($choices ? 1 : 0) + ($inlineEdit ? 1 : 0);
+        $actionSlots = max($actionSlots, $slots);
     }
 }
-// Cell padding: .75rem before the buttons and 1.125rem after them (the column is last).
-$actionsWidth = $actionsWidth > 0 ? round($actionsWidth + 1.875, 3) : 0;
+$actionSlots = $actionSlots >= 1 && $actionSlots <= 3 ? $actionSlots : null;
 ?>
 <div class="<?= $escaper->escapeHtmlAttr($classes['viewport'] ?? '') ?>"
      tabindex="0" role="region" aria-label="<?= $escaper->escapeHtmlAttr(__('%1 results', $label)) ?>" data-grid-viewport>
@@ -72,7 +67,7 @@ $actionsWidth = $actionsWidth > 0 ? round($actionsWidth + 1.875, 3) : 0;
                     default => 'text',
                 }; ?>
                 <col data-grid-col="<?= $escaper->escapeHtmlAttr($key) ?>" data-grid-size="<?= $escaper->escapeHtmlAttr($size) ?>"
-                    <?php if (isset($actions[$key]) && $actionsWidth > 0): ?>style="--ha-grid-actions-width: <?= $escaper->escapeHtmlAttr($actionsWidth) ?>rem"<?php endif; ?>>
+                    <?php if (isset($actions[$key]) && $actionSlots): ?>data-grid-actions-slots="<?= (int) $actionSlots ?>"<?php endif; ?>>
             <?php endforeach; ?>
         </colgroup>
         <thead class="max-lg:sr-only" role="rowgroup">

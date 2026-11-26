@@ -119,19 +119,37 @@
             width: var(--ha-grid-column-width, 7rem);
         }
 
-        /* The table measures its busiest row of actions; the fixed widths are only fallbacks. */
+        /* The table counts the icon buttons in its busiest row: 1.75rem each plus .125rem gaps,
+           .75rem before and 1.125rem after. Text actions keep the fixed fallbacks. */
         [data-grid-size="actions"] {
-            width: var(--ha-grid-actions-width, 7rem);
+            width: 7rem;
+            --ha-grid-action-button: 1.75rem;
         }
 
         [data-grid-size="actions-wide"] {
-            width: var(--ha-grid-actions-width, 8rem);
+            width: 8rem;
+            --ha-grid-action-button: 1.75rem;
+        }
+
+        [data-grid-actions-slots="1"] {
+            width: calc(var(--ha-grid-action-button) + 1.875rem);
+        }
+
+        [data-grid-actions-slots="2"] {
+            width: calc(var(--ha-grid-action-button) * 2 + 2rem);
+        }
+
+        [data-grid-actions-slots="3"] {
+            width: calc(var(--ha-grid-action-button) * 3 + 2.125rem);
         }
 
         @media (pointer: coarse) {
-            [data-grid-size="actions"],
-            [data-grid-size="actions-wide"] {
-                width: calc(var(--ha-grid-actions-width, 7rem) * 1.6);
+            [data-grid-size^="actions"] {
+                --ha-grid-action-button: 2.75rem;
+            }
+
+            [data-grid-size="actions-wide"]:not([data-grid-actions-slots]) {
+                width: 11rem;
             }
         }
 

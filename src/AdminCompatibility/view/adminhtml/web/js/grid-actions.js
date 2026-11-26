@@ -45,8 +45,9 @@
             if (actionGroup) actionGroup.hidden = state.count === 0;
             if (clear) clear.hidden = !state.excluded && state.count === 0;
             if (selectAll) {
+                const allIds = toolbar.dataset.allIds.split(',').filter(Boolean);
                 const everything = state.excluded ? state.ids.size === 0
-                    : toolbar.dataset.allIds.split(',').filter(Boolean).every(id => state.ids.has(id));
+                    : allIds.length > 0 && allIds.every(id => state.ids.has(id));
                 selectAll.hidden = state.count === 0 || everything;
             }
         }
