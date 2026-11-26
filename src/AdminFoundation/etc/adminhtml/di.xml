@@ -4,6 +4,9 @@
     <type name="Magento\Theme\Model\View\Design">
         <plugin name="hyva_admin_theme" type="Hyva\AdminFoundation\Plugin\SelectTheme" sortOrder="100"/>
     </type>
+    <type name="Magento\Framework\View\Layout">
+        <plugin name="hyva_admin_preflight_cacheability" type="Hyva\AdminFoundation\Plugin\SelectTheme"/>
+    </type>
     <type name="Hyva\AdminFoundation\Plugin\SelectTheme">
         <arguments>
             <argument name="session" xsi:type="object">Magento\Backend\Model\Auth\Session\Proxy</argument>

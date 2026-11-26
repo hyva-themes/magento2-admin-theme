@@ -17,6 +17,7 @@ use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\View\Design\Theme\ThemeProviderInterface;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\DesignInterface;
+use Magento\Framework\View\Layout;
 use Magento\Theme\Model\View\Design;
 
 class SelectTheme
@@ -85,6 +86,12 @@ class SelectTheme
         }
 
         return $initialDesign ?? $proceed($fallback, $area);
+    }
+
+    public function aroundIsCacheable(Layout $subject, callable $proceed): bool
+    {
+        // Magento builds the page when asked about cacheability. Preflight runs before its handles are ready.
+        return !$this->preparingRoute && $proceed();
     }
 
     public function isKnownRoute(): bool
