@@ -6,6 +6,7 @@ namespace Hyva\AdminCompatibility\Model\Form;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Magento\Framework\Interception\InterceptorInterface;
 use Magento\Framework\Phrase;
+use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\Element\UiComponentInterface;
 use Magento\Ui\Component\DataSource;
 use Magento\Ui\Component\Form\Field;
@@ -24,8 +25,10 @@ class UiFields
     private const VALIDATION = ['required-entry', 'min_text_length', 'max_text_length'];
     private const BEHAVIORS = ['imports', 'exports', 'links', 'listens', 'switcherConfig', 'filterBy', 'service', 'deps'];
 
-    public function __construct(private readonly UiDynamicRows $dynamicRows)
-    {
+    public function __construct(
+        private readonly UiDynamicRows $dynamicRows,
+        private readonly FieldExtensions $extensions
+    ) {
     }
 
     public function translate(
@@ -34,18 +37,20 @@ class UiFields
         string $prefix,
         array $patterns = [],
         array $switchers = [],
-        bool $allowDynamicRows = false
+        bool $allowDynamicRows = false,
+        ?ThemeInterface $theme = null
     ): ?array {
-        return $this->translateFields($form, $record, $prefix, $patterns, $switchers, $allowDynamicRows);
+        return $this->translateFields($form, $record, $prefix, $patterns, $switchers, $allowDynamicRows, $theme);
     }
 
     public function supports(
         UiComponentInterface $form,
         callable $unsupported,
         array $switchers = [],
-        bool $allowDynamicRows = false
+        bool $allowDynamicRows = false,
+        ?ThemeInterface $theme = null
     ): bool {
-        return $this->translateFields($form, null, '', [], $switchers, $allowDynamicRows, $unsupported) !== null;
+        return $this->translateFields($form, null, '', [], $switchers, $allowDynamicRows, $theme, $unsupported) !== null;
     }
 
     private function translateFields(
@@ -55,6 +60,7 @@ class UiFields
         array $patterns,
         array $switchers,
         bool $allowDynamicRows,
+        ?ThemeInterface $theme,
         ?callable $unsupported = null
     ): ?array {
         $groups = [];
@@ -87,18 +93,40 @@ class UiFields
                 $isDynamicRows = $allowDynamicRows && ($config['componentType'] ?? null) === 'dynamicRows';
                 $name = $isDynamicRows ? $component->getName() : ($config['dataScope'] ?? $component->getName());
                 $field = null;
+                $reason = 'form-controls-unsupported';
                 if (is_string($name) && preg_match('/\A[a-zA-Z][a-zA-Z0-9_]*\z/', $name) && !isset($names[$name])) {
                     if ($isDynamicRows) {
                         $field = $this->dynamicRows->translate($component, $record, $prefix);
-                    } elseif ($this->isCore($component, Field::class) && !$component->getChildComponents()
-                        && ($record !== null || !array_diff(array_keys((array) $component->getData('js_config')), ['extends']))
-                    ) {
-                        $field = $this->translateField($config, $name, $record, $prefix, $patterns, $switchers['targets'][$id] ?? []);
+                    } elseif ($this->isCore($component, Field::class) && !$component->getChildComponents()) {
+                        $javascript = (array) $component->getData('js_config');
+                        $element = $config['formElement'] ?? '';
+                        $declared = $config['component'] ?? $javascript['component'] ?? '';
+                        $standard = is_string($element) && isset(self::ELEMENTS[$element])
+                            && $declared === 'Magento_Ui/js/form/element/' . self::ELEMENTS[$element][1];
+                        $nativeTemplate = !$standard && is_string($declared)
+                            ? $this->extensions->template($declared, $config, $theme) : null;
+                        $allowedJs = $nativeTemplate === null ? ['extends'] : ['extends', 'component'];
+                        if (!$standard && $nativeTemplate === null) {
+                            $reason = 'form-field-renderer-unsupported';
+                        } elseif ($record !== null || !array_diff(array_keys($javascript), $allowedJs)) {
+                            $rules = $config['validation'] ?? [];
+                            $validation = is_string($element) && is_array($rules)
+                                ? $this->extensions->validation($element, $rules, [...self::VALIDATION, ...array_keys($patterns)])
+                                : null;
+                            if ($validation === null) {
+                                $reason = 'form-field-validator-unsupported';
+                            } else {
+                                $field = $this->translateField(
+                                    $config, $name, $record, $prefix, $patterns, $switchers['targets'][$id] ?? [],
+                                    $nativeTemplate, $validation
+                                );
+                            }
+                        }
                     }
                 }
                 if ($field === null) {
                     if ($unsupported !== null) {
-                        $unsupported($component);
+                        $unsupported($component, $reason);
                     }
                     return null;
                 }
@@ -126,7 +154,9 @@ class UiFields
         ?array $record,
         string $prefix,
         array $patterns,
-        array $effects
+        array $effects,
+        ?string $nativeTemplate,
+        array $extensionValidation
     ): ?array {
         $element = $config['formElement'] ?? '';
         $validation = $config['validation'] ?? [];
@@ -135,17 +165,15 @@ class UiFields
             || ($element !== 'multiselect' && !is_scalar($value))
             || $this->hasBehavior($config) || (!empty($config['disabled']) && empty($effects['enabled']))
             || !empty($config['readonly'])
-            || !is_array($validation) || array_diff(array_keys(array_filter($validation)), [...self::VALIDATION, ...array_keys($patterns)])
         ) {
             return null;
         }
         if ($record === null && !$this->supportsValidation($validation, $element)) {
             return null;
         }
-        [$type, $component] = self::ELEMENTS[$element];
-        if (($config['component'] ?? '') !== 'Magento_Ui/js/form/element/' . $component
-            || ($config['template'] ?? 'ui/form/field') !== ($type === 'hidden' ? 'ui/form/element/hidden' : 'ui/form/field')
-            || !in_array($config['elementTmpl'] ?? '', ['', 'ui/form/element/' . $element], true)
+        [$type] = self::ELEMENTS[$element];
+        if (($config['template'] ?? 'ui/form/field') !== ($type === 'hidden' ? 'ui/form/element/hidden' : 'ui/form/field')
+            || ($nativeTemplate === null && !in_array($config['elementTmpl'] ?? '', ['', 'ui/form/element/' . $element], true))
         ) {
             return null;
         }
@@ -158,6 +186,8 @@ class UiFields
         if ($label === null || $notice === null || ($renderControl ? $label === '' : !in_array($type, ['text', 'hidden'], true))
             || ($patternRules && (!$renderControl || $type !== 'text' || count($patternRules) !== 1))
             || (!$renderControl && $effects)
+            || (!$renderControl && ($nativeTemplate !== null || $extensionValidation))
+            || ($patternRules && $extensionValidation)
         ) {
             return null;
         }
@@ -201,7 +231,10 @@ class UiFields
             'disabled' => !empty($config['disabled']),
             'validation' => array_diff_key($validation, $patternRules),
             'omitUntouched' => false,
-        ];
+        ] + $extensionValidation;
+        if ($nativeTemplate !== null) {
+            $field['nativeTemplate'] = $nativeTemplate;
+        }
         if ($renderControl && !$visible) {
             $field['hidden'] = true;
         }

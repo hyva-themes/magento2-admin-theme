@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Product;
 
+use Hyva\AdminCompatibility\Model\Form\FieldExtensions;
 use Hyva\AdminCompatibility\Model\Product\Translator\FixedProductTax;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
 use Magento\Bundle\Model\Product\Type as BundleType;
@@ -77,6 +78,7 @@ class FormFields
         private readonly WysiwygConfig $wysiwyg,
         private readonly FixedProductTax $fixedTax,
         private readonly FallbackDiagnostics $diagnostics,
+        private readonly FieldExtensions $extensions,
         private readonly array $sectionTranslators = [],
         private readonly array $legacyFields = []
     ) {
@@ -656,11 +658,15 @@ class FormFields
         }
         $editable = $element === 'hidden' || !empty($config['visible']) || !isset($config['visible']);
         $fixedComponent = $root ? null : (self::EXISTING_PRODUCT_FIELDS[$scope] ?? null);
+        $standard = in_array($component, self::STANDARD_COMPONENTS[$element] ?? [], true) || $component === $fixedComponent;
+        $nativeTemplate = !$standard && isset(self::STANDARD_COMPONENTS[$element]) && $element !== 'hidden'
+            ? $this->extensions->template($component, $config) : null;
+        $extensionValidation = $this->extensions->validation($element, $validation, $supportedRules);
         $unsupportedRules = array_diff(array_keys($validation), $supportedRules);
         if (!preg_match('/\A[a-zA-Z0-9_]+(?:\.[a-zA-Z0-9_]+)*\z/', $scope)
             || ($root && !$this->isRootField($field, $config, $scope, $element))
-            || (!in_array($component, self::STANDARD_COMPONENTS[$element] ?? [], true) && $component !== $fixedComponent)
-            || $unsupportedRules
+            || (!$standard && $nativeTemplate === null)
+            || $extensionValidation === null
             || !empty($config['switcherConfig'])
             || !empty($config['exports'])
             || !empty($config['links'])
@@ -742,7 +748,7 @@ class FormFields
                 ? ($this->wysiwyg->isHidden() ? 'optional' : 'default')
                 : '',
             'allowUtf8mb4' => ($config['validationParams']['allowUtf8mb4'] ?? false) === true,
-        ];
+        ] + $extensionValidation + ($nativeTemplate !== null ? ['nativeTemplate' => $nativeTemplate] : []);
     }
 
     private function usesPageBuilder(array $config): bool

@@ -387,6 +387,7 @@
         }
     });
     form.addEventListener('submit', event => {
+        if (event.defaultPrevented) return;
         if (submitting || loadingSet) {
             event.preventDefault();
             return;

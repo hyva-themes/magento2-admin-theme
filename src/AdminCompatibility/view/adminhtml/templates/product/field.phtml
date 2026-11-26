@@ -40,6 +40,10 @@ if (!empty($field['mask'])) {
     $attrs .= ' data-product-mask="' . $escaper->escapeHtmlAttr($field['mask']) . '"';
     $attrs .= empty($field['autoImportIfEmpty']) ? '' : ' data-product-mask-refill';
 }
+if (isset($field['nativePattern'])) {
+    $attrs .= ' pattern="' . $escaper->escapeHtmlAttr($field['nativePattern']) . '"';
+    $attrs .= ' title="' . $escaper->escapeHtmlAttr(__($field['nativePatternMessage'])) . '"';
+}
 $renderOptions = static function (array $options, array $selected) use ($escaper): void {
     foreach ($options as $option) {
         if (!is_array($option) || !isset($option['value'], $option['label']) || !is_scalar($option['value'])) {
@@ -92,7 +96,11 @@ $renderOptions = static function (array $options, array $selected) use ($escaper
             </button>
         <?php endif; ?>
     </div>
-    <?php if ($type === 'select' || $type === 'multiselect'): ?>
+    <?php if (isset($field['nativeTemplate'])): ?>
+        <?php $block->setData('input_attributes', $attrs); ?>
+        <?= $block->fetchView($block->getTemplateFile($field['nativeTemplate'])) ?>
+        <?php $block->unsetData('input_attributes'); ?>
+    <?php elseif ($type === 'select' || $type === 'multiselect'): ?>
         <?php $selected = array_map('strval', is_array($value) ? $value : ($type === 'multiselect' ? explode(',', (string) $value) : [$value])); ?>
         <?php
         $options = PickerConfig::optionGroups($field['options']);

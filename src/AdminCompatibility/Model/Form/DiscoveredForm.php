@@ -9,6 +9,12 @@ use Magento\Framework\View\Result\Page;
 
 class DiscoveredForm implements ArgumentInterface
 {
+    public const OPTIONAL_SLOTS = [
+        'hyva.admin.discovered.form.actions',
+        'hyva.admin.discovered.form.sidebar',
+        'hyva.admin.discovered.form.after',
+    ];
+
     private string $action = '';
     private string $component = '';
     private ?array $prepared = null;
@@ -31,6 +37,7 @@ class DiscoveredForm implements ArgumentInterface
         $page->addHandle([
             'hyva_admin_discovered_form',
             'hyva_admin_form_component_' . hash('sha256', $this->component),
+            'hyva_admin_native_form_' . $this->component,
         ]);
     }
 

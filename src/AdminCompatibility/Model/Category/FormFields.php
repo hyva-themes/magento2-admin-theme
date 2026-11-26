@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Category;
 
+use Hyva\AdminCompatibility\Model\Form\FieldExtensions;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
 use Magento\Catalog\Model\Category;
 use Magento\Framework\View\Element\UiComponentInterface;
@@ -34,6 +35,7 @@ class FormFields
         private readonly DesignFields $designFields,
         private readonly Description $description,
         private readonly FallbackDiagnostics $diagnostics,
+        private readonly FieldExtensions $extensions,
         private readonly array $legacyGroups = [],
         private readonly array $legacyContent = []
     ) {
@@ -249,13 +251,18 @@ class FormFields
         if ($type === 'date') {
             $allowedRules[] = 'validate-date';
         }
+        $component = $config['component'] ?? '';
+        $standard = $component === (self::COMPONENTS[$type] ?? null);
+        $nativeTemplate = !$standard && is_string($component) && isset(self::COMPONENTS[$type]) && $type !== 'hidden'
+            ? $this->extensions->template($component, $config) : null;
+        $extensionValidation = $this->extensions->validation($type, $validation, $allowedRules);
         if (!preg_match('/\A[a-zA-Z0-9_]+(?:\.[a-zA-Z0-9_]+)*\z/', $scope)
-            || !isset(self::COMPONENTS[$type]) || ($config['component'] ?? '') !== self::COMPONENTS[$type]
+            || (!$standard && $nativeTemplate === null)
             || !in_array($config['source'] ?? '', ['', 'category'], true)
             || ($config['template'] ?? $template) !== $template
             || (!empty($config['elementTmpl']) && !($type === 'date' && $config['elementTmpl'] === 'ui/form/element/date'))
             || $this->hasBehavior($config)
-            || array_diff(array_keys($validation), $allowedRules)
+            || $extensionValidation === null
         ) {
             return null;
         }
@@ -313,7 +320,7 @@ class FormFields
             'validation' => $validation,
             'omitUntouched' => false,
             'addBefore' => (string) ($config['addbefore'] ?? ''),
-        ];
+        ] + $extensionValidation + ($nativeTemplate !== null ? ['nativeTemplate' => $nativeTemplate] : []);
         if ($inherit) {
             $field['inherit'] = [
                 'name' => 'use_default[' . $scope . ']',

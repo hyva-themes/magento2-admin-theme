@@ -14,12 +14,16 @@
                    template="Hyva_AdminCompatibility::form/legacy.phtml">
                 <arguments>
                     <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Form\DiscoveredForm</argument>
+                    <argument name="optional_content" xsi:type="object">Hyva\AdminCompatibility\Model\Form\OptionalContent</argument>
                 </arguments>
                 <block name="hyva.admin.discovered.form.field" as="field" template="Hyva_AdminCompatibility::product/field.phtml"/>
                 <block name="hyva.admin.discovered.form.dynamic.rows" as="dynamic_rows"
                        template="Hyva_AdminCompatibility::form/dynamic-rows.phtml"/>
                 <block name="hyva.admin.discovered.form.continue" as="additional_save"
                        template="Hyva_AdminCompatibility::form/tax-rule-continue.phtml"/>
+                <container name="hyva.admin.discovered.form.actions" as="optional_actions"/>
+                <container name="hyva.admin.discovered.form.sidebar" as="optional_sidebar"/>
+                <container name="hyva.admin.discovered.form.after" as="optional_after"/>
             </block>
         </referenceContainer>
     </body>

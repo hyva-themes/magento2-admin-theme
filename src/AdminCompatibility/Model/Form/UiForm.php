@@ -8,6 +8,7 @@ use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\AuthorizationInterface;
+use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\Element\UiComponent\ContextFactory;
 use Magento\Framework\View\Element\UiComponentFactory;
 use Magento\Framework\View\Element\UiComponentInterface;
@@ -39,7 +40,8 @@ class UiForm
         string $namespace,
         string $resource,
         RequestInterface $request,
-        ?callable $mapRecord = null
+        ?callable $mapRecord = null,
+        ?ThemeInterface $theme = null
     ): ?array {
         if (!$request instanceof Http || !$request->isGet() || $request->isAjax()
             || !$this->authorization->isAllowed($resource)
@@ -48,15 +50,19 @@ class UiForm
         }
 
         try {
-            return $this->providerDraft->prepare(fn (): ?array => $this->prepareForm($namespace, $request, $mapRecord));
+            return $this->providerDraft->prepare(fn (): ?array => $this->prepareForm($namespace, $request, $mapRecord, $theme));
         } catch (\Throwable $error) {
             $this->logger->debug('Cannot translate UI form ' . $namespace, ['exception' => $error]);
             return $this->reject($namespace, 'form-preparation-failed');
         }
     }
 
-    private function prepareForm(string $namespace, Http $request, ?callable $mapRecord): ?array
-    {
+    private function prepareForm(
+        string $namespace,
+        Http $request,
+        ?callable $mapRecord,
+        ?ThemeInterface $theme
+    ): ?array {
         $context = $this->contexts->create(['namespace' => $namespace, 'pageLayout' => $this->layouts->create()]);
         $form = $this->components->create($namespace, null, ['context' => $context, 'structure' => $this->structures->create()]);
         if (!$form instanceof Form || !$this->supportsForm($form, $namespace)) {
@@ -110,7 +116,7 @@ class UiForm
             $form,
             fn (UiComponentInterface $control) => $rejectControl($control, 'form-switcher-unsupported')
         ) : [];
-        if ($switchers === null || !$this->fields->supports($form, $rejectControl, $switchers, $mapRecord === null)) {
+        if ($switchers === null || !$this->fields->supports($form, $rejectControl, $switchers, $mapRecord === null, $theme)) {
             return null;
         }
 
@@ -126,7 +132,7 @@ class UiForm
             $record = $mapRecord($record);
         }
         $prefix = str_replace('_', '-', $namespace);
-        $translated = $this->fields->translate($form, $record, $prefix, [], $switchers, $mapRecord === null);
+        $translated = $this->fields->translate($form, $record, $prefix, [], $switchers, $mapRecord === null, $theme);
         if ($translated === null || ($mapRecord === null && !$this->addProviderValues($translated, $record, $prefix))) {
             return $this->reject($namespace, 'form-payload-unsupported', ['field' => $primaryField]);
         }

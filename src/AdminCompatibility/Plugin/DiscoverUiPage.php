@@ -171,7 +171,7 @@ class DiscoverUiPage
             }
             return false;
         }
-        $prepared = $this->forms->prepare($component, $resource, $this->request);
+        $prepared = $this->forms->prepare($component, $resource, $this->request, theme: $theme);
         if ($prepared === null) {
             return false;
         }
@@ -208,7 +208,7 @@ class DiscoverUiPage
                 $name = (string) $container['name'];
                 $tag = $container->getName();
                 if ($tag === 'referenceContainer' && $name !== '' && count($container->attributes()) === 1
-                    && $container->count() === 0
+                    && ($container->count() === 0 || in_array($name, DiscoveredForm::OPTIONAL_SLOTS, true))
                 ) {
                     continue;
                 }
