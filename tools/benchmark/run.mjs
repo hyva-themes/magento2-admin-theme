@@ -147,6 +147,9 @@ function probe(kind, route, oldTimeOrigin, previousRows, operation) {
         'order-detail': { marker: '[data-order-detail]', native: '[data-order-status]', stock: '#order_status, .order-information, .order-view-billing-shipping' },
     }[kind];
     const native = !!select(controls.marker);
+    if (kind === 'configuration' && !native && select('#store-change-button') && typeof doc.defaultView.switchScope !== 'function') {
+        return null;
+    }
     const inputs = [...doc.querySelectorAll(native ? controls.native : controls.stock)];
     if (!inputs.some(visible)) return null;
     if (kind !== 'order-detail' && !visible(doc.querySelector('#save, #save-button, [data-category-save], [data-product-save], button[form="config-edit-form"]'))) return null;
@@ -154,22 +157,42 @@ function probe(kind, route, oldTimeOrigin, previousRows, operation) {
     const formAction = select('#config-edit-form')?.action ?? '';
     const section = kind === 'configuration' ? (doc.location.pathname + formAction).match(/\/section\/([^/]+)/)?.[1] : null;
     const id = doc.location.pathname.match(/\/(?:id|order_id)\/(\d+)/)?.[1];
+    const store = doc.location.pathname.match(/\/store\/([^/]+)(?:\/|$)/)?.[1]
+        ?? new URLSearchParams(doc.location.search).get('store');
     const scope = select('#hyva-admin-config-scope')?.selectedOptions?.[0]?.textContent.trim()
         ?? select('#store-change-button')?.textContent.trim();
     const scopedForm = kind === 'product-detail' || kind === 'categories';
     const fieldValue = scopedForm ? inputs.find(visible)?.value : undefined;
-    const storeId = scopedForm ? Number(doc.location.pathname.match(/\/store\/(\d+)(?:\/|$)/)?.[1]
-        ?? new URLSearchParams(doc.location.search).get('store') ?? 0) : undefined;
-    return { ...ready(native), controls: names.length, section: section ?? null, entityId: id ?? null, scope: scope || null, storeId, fieldValue };
+    return { ...ready(native), controls: names.length, section: section ?? null, entityId: id ?? null,
+        scope: scope || null, scopeStore: kind === 'configuration' ? store : undefined,
+        storeId: scopedForm ? Number(store ?? 0) : undefined, fieldValue };
 }
 
-function capture(page, origin) {
+function matchesGridOperation(request, kind, operation) {
+    const url = new URL(request.url);
+    const namespace = kind === 'orders' ? 'sales_order_grid' : 'product_listing';
+    const fragment = url.pathname.includes(routes[kind]) && Object.entries(request.headers)
+        .some(([name, value]) => name.toLowerCase() === 'x-hyva-admin-grid' && value === 'fragment');
+    if (!fragment && !(url.pathname.includes('/mui/index/render/') && url.searchParams.get('namespace') === namespace)) return false;
+    if (operation.page) return Number(url.searchParams.get('paging[current]')) === operation.page;
+    if (operation.search) return url.searchParams.get('search') === operation.search;
+    if (operation.filters) return operation.filters.every(([name, value]) => {
+        const sent = url.searchParams.get(name);
+        return name.startsWith('filters[created_at]') ? sent?.startsWith(value) : sent === value;
+    });
+    const sorting = url.searchParams.get('sorting[field]');
+    return sorting && (operation.sort !== 'SKU' || sorting === 'sku')
+        && (operation.sort !== 'ID' || sorting === (kind === 'orders' ? 'increment_id' : 'entity_id'));
+}
+
+function capture(page, origin, matchOperation) {
     const requests = new Map();
     const totals = {
         requests: 0, bytes: 0, htmlBytes: 0, jsBytes: 0, cssBytes: 0, cacheHits: 0,
         networkFailures: 0, httpErrors: 0, firstPartyFailures: 0,
     };
     let lastEvent = performance.now();
+    let operationComplete = false;
     page.events((method, event) => {
         if (!method.startsWith('Network.')) return;
         const entry = requests.get(event.requestId);
@@ -179,15 +202,18 @@ function capture(page, origin) {
             if (event.redirectResponse?.encodedDataLength > 0) totals.bytes += event.redirectResponse.encodedDataLength;
             requests.set(event.requestId, {
                 type: event.type, cached: false, firstParty: event.request.url.startsWith(`${origin}/`),
+                operation: matchOperation?.(event.request),
             });
         } else if (entry && method === 'Network.responseReceived') {
             entry.type = event.type;
             entry.cached ||= event.response.fromDiskCache || event.response.fromPrefetchCache;
+            entry.responseOk = event.response.status < 400;
             if (event.response.status >= 400) {
                 totals.httpErrors++;
                 if (entry.firstParty) totals.firstPartyFailures++;
             }
         } else if (entry && method === 'Network.loadingFinished') {
+            operationComplete ||= entry.operation && entry.responseOk;
             totals.bytes += event.encodedDataLength;
             if (entry.cached) totals.cacheHits++;
             const category = { Document: 'htmlBytes', Script: 'jsBytes', Stylesheet: 'cssBytes' }[entry.type];
@@ -207,6 +233,7 @@ function capture(page, origin) {
         lastEvent = performance.now();
     });
     return {
+        isOperationComplete: () => operationComplete,
         async done() {
             const deadline = performance.now() + 1500;
             while (performance.now() < deadline && performance.now() - lastEvent < 200) await delay(40);
@@ -290,14 +317,14 @@ function switchConfigurationScope(value) {
         if (!option) return null;
         select.value = option.value;
         select.dispatchEvent(new Event('change', { bubbles: true }));
-        return option.textContent.trim();
+        return new URL(option.value, location.origin).pathname.match(/\/store\/([^/]+)\//)[1];
     }
 
     const link = [...document.querySelectorAll('[data-role="stores-list"] a[data-role="store-view-id"][data-value]:not([data-value=""])')]
         .find(item => value === 'first' || value === item.dataset.value || value === item.textContent.trim());
     if (!link) return null;
     link.click();
-    return link.textContent.trim();
+    return link.dataset.value;
 }
 
 async function waitForScope(page, value, previous, route, timeout) {
@@ -307,7 +334,7 @@ async function waitForScope(page, value, previous, route, timeout) {
             if (modal?.textContent.includes('Please confirm scope switching')) modal.querySelector('button.action-accept')?.click();
         });
         const sample = await page.evaluate(probe, 'configuration', route, previous);
-        return sample?.scope === value ? sample : null;
+        return sample?.scopeStore === value ? sample : null;
     }, timeout);
 }
 
@@ -349,6 +376,9 @@ async function prepare(session, scenario, cache, timeout, origin, stack, totals)
             await delay(2300);
         }
     }
+    if (store && stack === 'stock') {
+        await waitFor('Stock Configuration controls did not finish loading', () => page.evaluate(() => document.readyState === 'complete'), timeout);
+    }
     let target = link;
     let route = routes[activeRoute];
     if (from && !configSearch) {
@@ -368,7 +398,7 @@ async function prepare(session, scenario, cache, timeout, origin, stack, totals)
 async function measure(prepared, scenario, timeout) {
     const { page, initial, navigate, target, route, origin } = prepared;
     const { name, kind, operation, configSearch, store } = scenario;
-    const network = capture(page, origin);
+    const network = capture(page, origin, operation ? request => matchesGridOperation(request, kind, operation) : undefined);
     let observed;
     try {
         if (store) {
@@ -381,9 +411,11 @@ async function measure(prepared, scenario, timeout) {
             const start = await page.evaluate(() => performance.timeOrigin + performance.now());
             const started = configSearch ? await page.evaluate(findConfiguration, configSearch) : await page.evaluate(updateGrid, operation);
             if (!started) throw new Error(`${name} control is unavailable`);
-            observed = await waitFor(`${name} did not produce results`, () => page.evaluate(
-                probe, kind, route, null, initial.rowIdentity, operation
-            ), timeout);
+            observed = await waitFor(`${name} did not produce results`, async () => {
+                if (operation && !network.isOperationComplete()) return null;
+                const result = await page.evaluate(probe, kind, route, null, initial.rowIdentity, operation);
+                return !scenario.total || result?.total === scenario.total ? result : null;
+            }, timeout);
             observed.readyMs = observed.timeOrigin + observed.readyMs - start;
             observed.ttfbMs = null;
             observed.firstContentfulPaintMs = null;
@@ -430,6 +462,7 @@ const { values: options } = parseArgs({ options: {
     'insecure-local-tls': { type: 'boolean' }, 'config-store': { type: 'string' }, 'config-search': { type: 'string' },
     'products-filter': { type: 'string' }, 'orders-filter': { type: 'string' },
     'expect-products': { type: 'string' }, 'expect-orders': { type: 'string' },
+    'expect-order-search': { type: 'string' },
 } });
 
 async function run() {
@@ -473,7 +506,10 @@ async function run() {
             operation: { filters: readFilters(options[`${kind}-filter`], kind) } });
         if (options.detail) cases.push({ name: `${prefix}-detail`, kind: `${prefix}-detail`, from: kind });
         if (options.page) cases.push({ name: `${kind}-deep-page`, kind, operation: { page: positive(options.page, 'page', 100000) } });
-        if (options[`${prefix}-search`]) cases.push({ name: `${kind}-search`, kind, operation: { search: options[`${prefix}-search`] } });
+        if (options[`${prefix}-search`]) cases.push({ name: `${kind}-search`, kind,
+            operation: { search: options[`${prefix}-search`] },
+            total: kind === 'orders' && options['expect-order-search']
+                ? positive(options['expect-order-search'], 'order search total', 1000000) : undefined });
         if (options[`${prefix}-sort`]) cases.push({ name: `${kind}-sort`, kind, operation: { sort: options[`${prefix}-sort`] } });
         return cases;
     });
@@ -482,7 +518,8 @@ async function run() {
     const browser = await launchChrome(executable, options['insecure-local-tls']);
     const samples = [];
     const rounds = [];
-    const totals = Object.fromEntries(scenarios.filter(scenario => scenario.total).map(({ kind, total }) => [kind, total]));
+    const totals = Object.fromEntries(scenarios.filter(scenario => scenario.total && scenario.name === scenario.kind)
+        .map(({ kind, total }) => [kind, total]));
     try {
         for (const concurrent of concurrency) {
             const sessions = await Promise.all(accounts.slice(0, concurrent).map(account => signIn(browser, { origin, adminPath }, account, width, height, timeout)));

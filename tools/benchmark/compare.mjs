@@ -32,7 +32,9 @@ function semanticOutcome(sample) {
         return JSON.stringify([sample.rows, sample.total, sample.pageNumber, sample.rowDigest]);
     }
     if (sample.scenario.endsWith('-detail') && !sample.entityDigest) return null;
-    if (sample.scenario === 'configuration-scope' && !sample.scope) return null;
+    if (sample.scenario === 'configuration-scope') {
+        return sample.scopeStore ? JSON.stringify([sample.section, sample.scopeStore]) : null;
+    }
     if (['product-detail', 'categories'].includes(sample.scenario)) {
         if (!sample.fieldDigest || !Number.isInteger(sample.storeId)) return null;
         return JSON.stringify([sample.storeId, sample.entityDigest, sample.fieldDigest]);
