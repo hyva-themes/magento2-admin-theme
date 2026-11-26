@@ -63,6 +63,7 @@
                         </argument>
                     </arguments>
                     <container name="hyva.admin.product.aside" as="asideCards"/>
+                    <container name="hyva.admin.product.aside.navigation" as="asideNavigation"/>
                     <block name="hyva.admin.product.salable-quantity" as="salableQuantity"
                            template="Hyva_AdminCompatibility::product/salable-quantity.phtml"/>
                     <block name="hyva.admin.product.attributes" as="attributeAssignment"

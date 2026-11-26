@@ -4,13 +4,13 @@
     const search = editor?.querySelector('[data-product-search]');
     if (!form || !search) return;
 
-    const linkSelector = '[data-product-section-link], [data-product-toolbar-link]';
+    const linkSelector = '[data-product-section-link], [data-product-toolbar-link], [data-product-aside-link]';
     const getLinks = () => [...editor.querySelectorAll(linkSelector)];
-    // Side cards are searchable but have no section link, so scroll tracking skips them.
+    // Keep sidebar cards out of the main column's active section tracking.
     const getSections = () => [...form.querySelectorAll('[data-product-section]')].map(element => ({
         element,
         title: element.querySelector('[data-product-section-title]'),
-        aside: element.parentElement?.matches('[data-product-aside]') ?? false,
+        aside: Boolean(element.closest('[data-product-aside]')),
     }));
     let links = getLinks();
     let sections = getSections();
@@ -73,6 +73,12 @@
         const atEnd = pane.scrollTop > 0 && pane.scrollHeight - pane.clientHeight - pane.scrollTop <= 2;
         const boundary = scrollBoundary();
         const viewportBottom = pane.getBoundingClientRect().bottom;
+        if (followedSection?.aside && !followedSection.element.hidden
+            && followedSection.element.getBoundingClientRect().top < viewportBottom
+            && links.some(link => link.hasAttribute('data-product-aside-link') && link.hash === '#' + followedSection.element.id)) {
+            setActive(followedSection);
+            return;
+        }
         const endSection = visible.includes(followedSection) ? followedSection : visible.at(-1);
         if (atEnd && endSection && endSection.element.getBoundingClientRect().top < viewportBottom) {
             setActive(endSection);
