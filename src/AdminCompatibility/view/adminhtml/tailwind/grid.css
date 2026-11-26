@@ -115,18 +115,23 @@
             width: var(--ha-grid-column-width, 15.5rem);
         }
 
-        [data-grid-size="actions"],
         [data-grid-size="image"] {
             width: var(--ha-grid-column-width, 7rem);
         }
 
+        /* The table measures its busiest row of actions; the fixed widths are only fallbacks. */
+        [data-grid-size="actions"] {
+            width: var(--ha-grid-actions-width, 7rem);
+        }
+
         [data-grid-size="actions-wide"] {
-            width: var(--ha-grid-column-width, 8rem);
+            width: var(--ha-grid-actions-width, 8rem);
         }
 
         @media (pointer: coarse) {
+            [data-grid-size="actions"],
             [data-grid-size="actions-wide"] {
-                width: var(--ha-grid-column-width, 11rem);
+                width: calc(var(--ha-grid-actions-width, 7rem) * 1.6);
             }
         }
 
@@ -210,4 +215,10 @@
     [data-grid-summary-row] {
         display: none;
     }
+}
+
+/* Selection toolbar (Direction E): the bulk bar turns into a tinted strip of actions while rows are selected. */
+.ha-grid-bulk[data-selection-active] {
+    border-color: transparent;
+    background-color: var(--color-accent-subtle);
 }

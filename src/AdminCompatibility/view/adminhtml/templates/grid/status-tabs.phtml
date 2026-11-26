@@ -23,12 +23,13 @@ $known = in_array($active, array_column($tabs['statuses'], 'status'), true);
     <a class="ha-tab" href="<?= $escaper->escapeUrl($changeFilters($query['search'], $others)) ?>" data-grid-request
         <?= $active === '' ? 'aria-current="page"' : '' ?>>
         <?= $escaper->escapeHtml(__('All')) ?>
+        <span class="ha-tab-count"><?= (int) $tabs['total'] ?></span>
     </a>
     <?php foreach ($tabs['statuses'] as $tab): ?>
         <a class="ha-tab" href="<?= $escaper->escapeUrl($changeFilters($query['search'], $others + [$field => $tab['status']])) ?>"
            data-grid-request<?= $active === $tab['status'] ? ' aria-current="page"' : '' ?>>
             <?= $escaper->escapeHtml($tab['label']) ?>
-            <span class="ha-tab-count"><?= (int) $tab['count'] ?></span>
+            <span class="ha-tab-count<?= $tab['count'] ? '' : ' opacity-55' ?>"><?= (int) $tab['count'] ?></span>
         </a>
     <?php endforeach; ?>
     <?php if ($active !== '' && !$known): ?>

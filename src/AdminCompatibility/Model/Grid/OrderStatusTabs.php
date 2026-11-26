@@ -9,12 +9,11 @@ use Magento\Sales\Model\Order\Config as OrderConfig;
 use Psr\Log\LoggerInterface;
 
 /**
- * Quick status views above the Orders list, with the number of orders in each status.
+ * Quick status views above the Orders list: every configured order status, with the number of orders in each.
  */
 class OrderStatusTabs implements ArgumentInterface
 {
     private const PREFERRED = ['processing', 'pending', 'pending_payment', 'payment_review', 'holded', 'complete', 'canceled', 'closed'];
-    private const LIMIT = 6;
 
     public function __construct(
         private readonly ResourceConnection $resource,
@@ -37,19 +36,22 @@ class OrderStatusTabs implements ArgumentInterface
             $this->logger->debug('Cannot count orders by status.', ['exception' => $error]);
             return null;
         }
-        $labels = $this->orderConfig->getStatuses();
+        $labels = array_map('strval', $this->orderConfig->getStatuses());
         $order = array_flip(self::PREFERRED);
-        $statuses = array_filter(array_keys($counts), static fn ($status): bool => (string) $status !== '' && $counts[$status] > 0);
-        usort($statuses, static fn ($a, $b): int =>
-            [$order[$a] ?? PHP_INT_MAX, -$counts[$a]] <=> [$order[$b] ?? PHP_INT_MAX, -$counts[$b]]);
+        // Configured statuses appear even before any order uses them; unknown ones in the grid still get a tab.
+        $statuses = array_values(array_filter(array_unique(array_map('strval', [...array_keys($labels), ...array_keys($counts)])),
+            static fn (string $status): bool => $status !== ''));
+        usort($statuses, static fn (string $a, string $b): int =>
+            [$order[$a] ?? PHP_INT_MAX, -($counts[$a] ?? 0), $labels[$a] ?? $a]
+            <=> [$order[$b] ?? PHP_INT_MAX, -($counts[$b] ?? 0), $labels[$b] ?? $b]);
 
         return [
             'total' => array_sum($counts),
-            'statuses' => array_map(static fn ($status): array => [
-                'status' => (string) $status,
-                'label' => (string) ($labels[$status] ?? $status),
-                'count' => $counts[$status],
-            ], array_slice($statuses, 0, self::LIMIT)),
+            'statuses' => array_map(static fn (string $status): array => [
+                'status' => $status,
+                'label' => $labels[$status] ?? $status,
+                'count' => $counts[$status] ?? 0,
+            ], $statuses),
         ];
     }
 }

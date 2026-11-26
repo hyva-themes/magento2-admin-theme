@@ -26,7 +26,8 @@ $inline = $block->getChildBlock('inline_edit_button');
     <?php if ($action): ?>
         <?php
         $label = $action['label'] ?? __('Open');
-        $edit = (string) $label === (string) __('Edit');
+        // Opening a record reads the same whether Magento calls it View or Edit, so both use the pencil.
+        $edit = in_array((string) $label, [(string) __('Edit'), (string) __('View')], true);
         $ariaLabel = $action['ariaLabel'] ?? ($rowLabel === '' ? $label : __('%1 %2', $label, $rowLabel));
         ?>
         <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', $edit)) ?>"

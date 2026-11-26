@@ -17,6 +17,7 @@
         const selectAll = toolbar.querySelector('[data-grid-select-all]');
         const clear = toolbar.querySelector('[data-grid-clear-selection]');
         const actions = [...toolbar.querySelectorAll('[data-grid-action-mass]')];
+        const actionGroup = toolbar.querySelector('[data-grid-bulk-actions]');
         const inlineEdit = toolbar.querySelector('[data-grid-inline-batch]');
         const scope = toolbar.dataset.selectionScope;
         const previousScope = previous?.querySelector('[data-grid-massaction]')?.dataset.selectionScope;
@@ -39,7 +40,15 @@
             count.textContent = toolbar.dataset.selectionLabel.replace('%1', state.count);
             for (const button of actions) button.disabled = state.count === 0;
             if (inlineEdit) inlineEdit.disabled = checked === 0;
+            // The bar becomes the selection toolbar: actions appear only while something is selected.
+            toolbar.toggleAttribute('data-selection-active', state.count > 0);
+            if (actionGroup) actionGroup.hidden = state.count === 0;
             if (clear) clear.hidden = !state.excluded && state.count === 0;
+            if (selectAll) {
+                const everything = state.excluded ? state.ids.size === 0
+                    : toolbar.dataset.allIds.split(',').filter(Boolean).every(id => state.ids.has(id));
+                selectAll.hidden = state.count === 0 || everything;
+            }
         }
 
         for (const row of rows) {
@@ -66,7 +75,7 @@
             state.ids.clear();
             state.excluded = false;
             update();
-            selectAll.focus();
+            page.focus();
         });
         toolbar.hidden = false;
         update();

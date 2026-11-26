@@ -157,6 +157,7 @@ $headerActions = static function () use ($export, $exports, $exportPrefix, $grid
         <div class="<?= $escaper->escapeHtmlAttr($classes['toolbar'] ?? '') ?>">
             <?php if ($grid['searchable'] || $quickFilter): ?>
                 <?php $searchLabel = __('Search %1', $label); ?>
+                <?php $searchPlaceholder = $block->getData('search_placeholder') ? __($block->getData('search_placeholder')) : $searchLabel; ?>
                 <div class="flex min-w-0 flex-1 basis-60 items-center gap-2 sm:max-w-lg">
                     <label class="relative min-w-0 grow">
                         <span class="sr-only"><?= $escaper->escapeHtml($searchLabel) ?></span>
@@ -167,7 +168,7 @@ $headerActions = static function () use ($export, $exports, $exportPrefix, $grid
                         <input class="<?= /* @noEscape */ $inputClass ?> ps-9" type="search" maxlength="200"
                                name="<?= $escaper->escapeHtmlAttr($quickFilter ? 'filters[' . $quickFilter['key'] . ']' : 'search') ?>"
                                value="<?= $escaper->escapeHtmlAttr($quickFilter ? ($activeFilters[$quickFilter['key']] ?? '') : $query['search']) ?>"
-                               placeholder="<?= $escaper->escapeHtmlAttr($searchLabel) ?>">
+                               placeholder="<?= $escaper->escapeHtmlAttr($searchPlaceholder) ?>">
                     </label>
                     <button class="<?= /* @noEscape */ $secondary ?>" type="submit"><?= $escaper->escapeHtml(__('Search')) ?></button>
                 </div>
