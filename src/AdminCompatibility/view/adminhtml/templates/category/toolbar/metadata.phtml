@@ -2,6 +2,7 @@
 
 use Hyva\AdminCompatibility\Block\Adminhtml\Form\Toolbar;
 use Hyva\AdminCompatibility\Ui\EditorToolbar;
+use Hyva\AdminCompatibility\Ui\StatusPill;
 use Magento\Framework\Escaper;
 
 /** @var Escaper $escaper */
@@ -15,12 +16,9 @@ $enabled = $presentation['enabled'];
 ?>
 <div class="<?= $escaper->escapeHtmlAttr(EditorToolbar::META) ?>">
     <?php if ($enabled !== null): ?>
-        <span class="ha-grid-pill shrink-0" data-grid-tone="<?= $enabled ? 'success' : 'neutral' ?>"
-              data-category-enabled
-              data-enabled-label="<?= $escaper->escapeHtmlAttr(__('Enabled')) ?>"
-              data-disabled-label="<?= $escaper->escapeHtmlAttr(__('Disabled')) ?>">
-            <?= $escaper->escapeHtml($enabled ? __('Enabled') : __('Disabled')) ?>
-        </span>
+        <?= /* @noEscape */ StatusPill::render($block, $enabled ? __('Enabled') : __('Disabled'), $enabled ? 'success' : 'neutral', 'shrink-0', [
+            'category-enabled' => null, 'enabled-label' => __('Enabled'), 'disabled-label' => __('Disabled'),
+        ]) ?>
     <?php endif; ?>
     <?php if ($isSubcategory): ?>
         <span class="min-w-0 truncate text-muted" data-admin-tooltip-overflow>

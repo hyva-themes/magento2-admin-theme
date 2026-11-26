@@ -1,6 +1,7 @@
 <?php
 
 use Hyva\AdminCompatibility\Block\Adminhtml\Form\Toolbar;
+use Hyva\AdminCompatibility\Ui\StatusPill;
 use Magento\Framework\Escaper;
 
 /** @var Escaper $escaper */
@@ -11,11 +12,9 @@ $form = $presentation['form'];
 $isEnabled = $presentation['isEnabled'];
 ?>
 <?php if ($isEnabled !== null): ?>
-    <span class="ha-grid-pill shrink-0" data-grid-tone="<?= $isEnabled ? 'success' : 'neutral' ?>"
-          data-cms-state data-enabled="<?= $escaper->escapeHtmlAttr(__('Enabled')) ?>"
-          data-disabled="<?= $escaper->escapeHtmlAttr(__('Disabled')) ?>">
-        <?= $escaper->escapeHtml($isEnabled ? __('Enabled') : __('Disabled')) ?>
-    </span>
+    <?= /* @noEscape */ StatusPill::render($block, $isEnabled ? __('Enabled') : __('Disabled'), $isEnabled ? 'success' : 'neutral', 'shrink-0', [
+        'cms-state' => null, 'enabled' => __('Enabled'), 'disabled' => __('Disabled'),
+    ]) ?>
 <?php endif; ?>
 <p class="sr-only" role="status" id="hyva-admin-cms-status" data-cms-dirty
    data-message="<?= $escaper->escapeHtmlAttr(__('Unsaved changes')) ?>"

@@ -1,5 +1,6 @@
 <?php
 
+use Hyva\AdminCompatibility\Ui\StatusPill;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
@@ -31,9 +32,7 @@ $tone = match ($document['state']) {
                     <?= $escaper->escapeHtml($document['title']) ?>
                 </h1>
                 <?php if ($document['status']): ?>
-                    <span class="ha-grid-pill" data-grid-tone="<?= $escaper->escapeHtmlAttr($tone) ?>" data-document-status>
-                        <?= $escaper->escapeHtml($document['status']) ?>
-                    </span>
+                    <?= /* @noEscape */ StatusPill::render($block, $document['status'], $tone, data: ['document-status' => null]) ?>
                 <?php endif; ?>
             </div>
             <p class="mt-2 text-sm text-muted"><?= $escaper->escapeHtml($document['date']) ?></p>

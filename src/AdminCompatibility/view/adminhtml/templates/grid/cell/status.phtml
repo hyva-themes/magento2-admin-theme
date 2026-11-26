@@ -1,5 +1,6 @@
 <?php
 
+use Hyva\AdminCompatibility\Ui\StatusPill;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
@@ -9,9 +10,7 @@ $key = $block->getData('column')['key'];
 $status = $block->getData('row')[$key];
 ?>
 <?php if (isset($status['tone'])): ?>
-    <span class="ha-grid-pill" data-grid-tone="<?= $escaper->escapeHtmlAttr($status['tone']) ?>">
-        <?= $escaper->escapeHtml($status['label']) ?>
-    </span>
+    <?= /* @noEscape */ StatusPill::render($block, $status['label'], $status['tone']) ?>
 <?php elseif ($status['label'] !== ''): ?>
     <div class="flex min-w-0 max-w-full" data-admin-tooltip-overflow>
         <span class="min-w-0 wrap-anywhere" data-grid-clip data-admin-tooltip-text><?= $escaper->escapeHtml($status['label']) ?></span>

@@ -1,5 +1,6 @@
 <?php
 
+use Hyva\AdminCompatibility\Ui\StatusPill;
 use Magento\Framework\Escaper;
 use Magento\Framework\Phrase;
 use Magento\Framework\View\Element\Template;
@@ -41,9 +42,12 @@ $href = $tone === null && $text !== '' ? $block->getData('row_href') : null;
         <a class="min-w-0 wrap-anywhere rounded-control underline-offset-3 hover:text-accent hover:underline
                   focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
            href="<?= $escaper->escapeUrl($href) ?>" data-grid-clip data-admin-tooltip-text data-grid-open><?= $escaper->escapeHtml($text) ?></a>
+    <?php elseif ($tone): ?>
+        <?= /* @noEscape */ StatusPill::render($block, $text, $tone, 'min-w-0 wrap-anywhere', [
+            'grid-clip' => null, 'admin-tooltip-text' => null,
+        ]) ?>
     <?php else: ?>
-        <span class="min-w-0 wrap-anywhere<?= $tone ? ' ha-grid-pill' : '' ?>" data-grid-clip data-admin-tooltip-text
-              <?php if ($tone): ?>data-grid-tone="<?= $escaper->escapeHtmlAttr($tone) ?>"<?php endif; ?>><?= $escaper->escapeHtml($text) ?></span>
+        <span class="min-w-0 wrap-anywhere" data-grid-clip data-admin-tooltip-text><?= $escaper->escapeHtml($text) ?></span>
     <?php endif; ?>
     <?php if ($path !== '' && ($hint = $block->getChildBlock('scope_hint'))): ?>
         <?php $hint->setData('id', $block->getData('cell_id') . '-scope')->setData('path', $path); ?>

@@ -1,5 +1,6 @@
 <?php
 
+use Hyva\AdminCompatibility\Ui\StatusPill;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
@@ -49,9 +50,7 @@ $meta = array_filter([
                     <span class="sr-only"><?= $escaper->escapeHtml(__('Order')) ?></span>
                     #<?= $escaper->escapeHtml($order['number']) ?>
                 </h1>
-                <span class="ha-grid-pill" data-grid-tone="<?= $escaper->escapeHtmlAttr($tone) ?>" data-order-status>
-                    <?= $escaper->escapeHtml($order['status']) ?>
-                </span>
+                <?= /* @noEscape */ StatusPill::render($block, $order['status'], $tone, data: ['order-status' => null]) ?>
             </div>
         <?php if ($order['actions'] || $order['transactions']): ?>
             <nav class="flex flex-wrap items-center gap-2" aria-label="<?= $escaper->escapeHtmlAttr(__('Order actions')) ?>" data-admin-grid>

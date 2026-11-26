@@ -1,5 +1,6 @@
 <?php
 
+use Hyva\AdminCompatibility\Ui\StatusPill;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
@@ -32,9 +33,7 @@ $detailClass = 'rounded-panel border border-line bg-surface p-4 sm:p-5';
                     <?= $escaper->escapeHtml($title) ?>
                 <?php endif; ?>
             </h1>
-            <span class="ha-grid-pill" data-grid-tone="<?= $transaction['closed'] ? 'neutral' : 'success' ?>">
-                <?= $escaper->escapeHtml($transaction['closed'] ? __('Closed') : __('Open')) ?>
-            </span>
+            <?= /* @noEscape */ StatusPill::render($block, $transaction['closed'] ? __('Closed') : __('Open'), $transaction['closed'] ? 'neutral' : 'success') ?>
         </div>
         <?php if ($transaction['actions']): ?>
             <nav class="flex flex-wrap gap-2" aria-label="<?= $escaper->escapeHtmlAttr(__('Transaction actions')) ?>" data-grid-action-scope>

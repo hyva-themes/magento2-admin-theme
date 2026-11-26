@@ -1,5 +1,6 @@
 <?php
 
+use Hyva\AdminCompatibility\Ui\StatusPill;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
@@ -19,9 +20,7 @@ if (!$details) {
                 <?= $escaper->escapeHtml($details['title']) ?>
             </h1>
             <?php if (isset($details['status'])): ?>
-                <span class="ha-grid-pill" data-grid-tone="<?= $escaper->escapeHtmlAttr($details['status']['tone']) ?>">
-                    <?= $escaper->escapeHtml($details['status']['label']) ?>
-                </span>
+                <?= /* @noEscape */ StatusPill::render($block, $details['status']['label'], $details['status']['tone']) ?>
             <?php endif; ?>
         </div>
         <nav class="flex flex-wrap gap-2" aria-label="<?= $escaper->escapeHtmlAttr(__('Record actions')) ?>" data-admin-grid>
