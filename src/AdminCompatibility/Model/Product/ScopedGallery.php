@@ -6,7 +6,6 @@ namespace Hyva\AdminCompatibility\Model\Product;
 use Magento\Catalog\Api\Data\ProductInterface;
 use Magento\Catalog\Model\Attribute\ScopeOverriddenValue;
 use Magento\Catalog\Model\Product;
-use Magento\Catalog\Model\Product\Gallery\DefaultValueProcessor;
 use Magento\Eav\Model\Entity\Attribute\AbstractAttribute;
 use Magento\Store\Model\StoreManagerInterface;
 
@@ -29,7 +28,7 @@ class ScopedGallery
     public function __construct(
         private readonly ScopedSaveToken $tokens,
         private readonly StoreManagerInterface $stores,
-        private readonly DefaultValueProcessor $defaults,
+        private readonly GalleryDefaults $defaults,
         private readonly ScopeOverriddenValue $overridden
     ) {
     }
@@ -279,7 +278,8 @@ class ScopedGallery
     private function files(Product $product): ?array
     {
         $store = (int) $product->getStoreId();
-        if (!$product->getId() || !$store || $this->stores->hasSingleStore() || $product->isReadonly()
+        if (!$this->defaults->supportsScopedEditing()
+            || !$product->getId() || !$store || $this->stores->hasSingleStore() || $product->isReadonly()
             || $product->getMediaReadonly() || $product->isLockedAttribute('media')
             || $product->isLockedAttribute('media_gallery') || !in_array($store, $product->getStoreIds(), false)
         ) {

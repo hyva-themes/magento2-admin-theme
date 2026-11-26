@@ -4,12 +4,12 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Product\Translator;
 
 use Hyva\AdminCompatibility\Model\Product\DefaultGalleryDraft;
+use Hyva\AdminCompatibility\Model\Product\GalleryDefaults;
 use Hyva\AdminCompatibility\Model\Product\ScopedGallery;
 use Hyva\AdminCompatibility\Model\Product\SectionTranslatorInterface;
 use Magento\Backend\Model\UrlInterface;
 use Magento\Catalog\Block\Adminhtml\Product\Helper\Form\Gallery;
 use Magento\Catalog\Model\Product;
-use Magento\Catalog\Model\Product\Gallery\DefaultValueProcessor;
 use Magento\Catalog\Model\Product\Media\Config;
 use Magento\Framework\Module\Manager;
 use Magento\Framework\View\Element\UiComponentInterface;
@@ -20,7 +20,7 @@ class MediaGallery implements SectionTranslatorInterface
     private const VIDEO_DETAILS = ['video_url', 'video_title', 'video_description'];
 
     public function __construct(
-        private readonly DefaultValueProcessor $defaults,
+        private readonly GalleryDefaults $defaults,
         private readonly Config $media,
         private readonly DataFactory $uiConfig,
         private readonly UrlInterface $url,
