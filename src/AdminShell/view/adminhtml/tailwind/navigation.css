@@ -273,6 +273,20 @@
         color: var(--color-navigation-accent);
     }
 
+    .ha-nav-panel-actions {
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: 0.125rem;
+    }
+
+    /* Outlined like the item pins; pinned reads from the accent tint, as an active menu item does. */
+    .ha-nav-keep[aria-pressed='true'],
+    .ha-nav-keep[aria-pressed='true']:hover {
+        background: var(--color-accent-muted);
+        color: var(--color-accent-strong);
+    }
+
     .ha-nav-panel-title {
         display: flex;
         align-items: center;
@@ -506,7 +520,8 @@
         }
 
         /* The drawer has its own close button, so the panel's would only repeat it. */
-        .ha-nav-close {
+        .ha-nav-close,
+        .ha-nav-panel-actions {
             display: none;
         }
 

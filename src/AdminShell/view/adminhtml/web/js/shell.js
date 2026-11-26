@@ -3,17 +3,18 @@ document.addEventListener('alpine:init', () => {
     const desktop = window.matchMedia('(min-width: 48rem)');
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const scope = document.querySelector('meta[name="hyva-admin-appearance-scope"]')?.content;
-    const navigationKey = scope ? `hyva-admin:navigation:${scope}` : null;
 
     const storageKey = name => (scope ? `hyva-admin:${name}:${scope}` : null);
     const MAX_PINS = 12;
     const MAX_RECENT = 8;
 
-    function readCollapsed() {
+    // Pinned (the default) keeps the panel open from page to page; unpinned, each page starts with it closed.
+    function readPanelPinned() {
         try {
-            return navigationKey !== null && window.localStorage.getItem(navigationKey) === 'collapsed';
+            return storageKey('navigation-panel') === null
+                || window.localStorage.getItem(storageKey('navigation-panel')) !== 'unpinned';
         } catch {
-            return false;
+            return true;
         }
     }
 
@@ -45,7 +46,8 @@ document.addEventListener('alpine:init', () => {
     Alpine.data('hyvaAdminShell', () => ({
         navigationOpen: false,
         desktopNavigation: desktop.matches,
-        navigationCollapsed: readCollapsed(),
+        panelPinned: readPanelPinned(),
+        navigationCollapsed: !readPanelPinned(),
         navigationCompact: (() => {
             try {
                 return storageKey('navigation-compact') !== null
@@ -134,6 +136,7 @@ document.addEventListener('alpine:init', () => {
             menu.setAttribute('data-navigation-ready', '');
             this.recordRecent();
             this.renderShortcuts();
+            this.renderPanelPin();
             this.refreshMenu();
         },
 
@@ -259,12 +262,17 @@ document.addEventListener('alpine:init', () => {
         setCollapsed(collapsed) {
             this.navigationCollapsed = collapsed;
             this.navigationInteracted = true;
-            try {
-                if (navigationKey !== null) {
-                    window.localStorage.setItem(navigationKey, collapsed ? 'collapsed' : 'expanded');
-                }
-            } catch {
-                // Keep navigation usable when browser storage is unavailable.
+        },
+
+        togglePanelPin() {
+            this.panelPinned = !this.panelPinned;
+            store('navigation-panel', this.panelPinned ? 'pinned' : 'unpinned');
+            this.renderPanelPin();
+        },
+
+        renderPanelPin() {
+            for (const button of this.$refs.menu?.querySelectorAll('button[data-nav-keep]') ?? []) {
+                button.setAttribute('aria-pressed', String(this.panelPinned));
             }
         },
 
@@ -322,6 +330,11 @@ document.addEventListener('alpine:init', () => {
         },
 
         handleNavigationClick(event) {
+            if (event.target.closest('button[data-nav-keep]')) {
+                this.togglePanelPin();
+                return;
+            }
+
             const pin = event.target.closest('button[data-nav-pin]');
             if (pin) {
                 this.togglePin(pin);

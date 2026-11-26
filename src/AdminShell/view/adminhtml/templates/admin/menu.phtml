@@ -63,8 +63,13 @@ $collect = static function (array $entries, ?array $heading, array &$groups) use
         unset($groups[$index]);
     }
 };
-$closeButton = '<button type="button" class="ha-nav-close" data-nav-close aria-label="' . $escaper->escapeHtmlAttr(__('Close menu')) . '"'
-    . ' data-admin-tooltip>' . $svg('<path d="M6 6l12 12M18 6 6 18"/>', 'size-4') . '</button>';
+// Pinned keeps the panel open on the next page; unpinned, it closes once you go to a page.
+$closeButton = '<div class="ha-nav-panel-actions">'
+    . '<button type="button" class="ha-nav-close ha-nav-keep" data-nav-keep aria-pressed="true"'
+    . ' aria-label="' . $escaper->escapeHtmlAttr(__('Keep menu open')) . '" data-admin-tooltip>'
+    . $svg($pinIcon, 'size-4') . '</button>'
+    . '<button type="button" class="ha-nav-close" data-nav-close aria-label="' . $escaper->escapeHtmlAttr(__('Close menu')) . '"'
+    . ' data-admin-tooltip>' . $svg('<path d="M6 6l12 12M18 6 6 18"/>', 'size-4') . '</button></div>';
 $root = 'hyva-admin-nav-root';
 $recent = 'hyva-admin-nav-recent';
 $navigation = $block->getNavigation();
