@@ -9,9 +9,19 @@ if (stock.stack !== 'stock' || hyva.stack !== 'hyva' || stock.browser !== hyva.b
 }
 
 const groups = report => Map.groupBy(report.samples, sample => [sample.scenario, sample.cache, sample.concurrency].join('/'));
+const workloadRates = report => Map.groupBy(report.rounds ?? [], round => [round.scenario, round.cache, round.concurrency].join('/'));
 const baseline = groups(stock);
 const next = groups(hyva);
+const stockRates = workloadRates(stock);
+const nativeRates = workloadRates(hyva);
 const names = new Set([...baseline.keys(), ...next.keys()]);
+
+function throughput(rounds) {
+    if (!rounds?.length) return null;
+    const elapsed = rounds.reduce((total, round) => total + round.elapsedMs, 0);
+    const successes = rounds.reduce((total, round) => total + round.success, 0);
+    return successes * 1000 / elapsed;
+}
 
 function semanticOutcome(sample) {
     if ('rows' in sample) {
@@ -30,7 +40,7 @@ for (const name of names) {
     const newSamples = next.get(name) ?? [];
     if (!oldSamples.length && name.startsWith('configuration-search/')) {
         const metrics = hyva.summary.find(item => item.group === `${name}/native`);
-        const failed = newSamples.filter(sample => sample.error || sample.renderer !== 'native').length;
+        const failed = newSamples.filter(sample => sample.error || sample.firstPartyFailures || sample.renderer !== 'native').length;
         differences.push({ scenario: name, nativeOnly: true, samples: newSamples.length, failed, native: metrics?.readyMs ?? null });
         continue;
     }
@@ -49,10 +59,12 @@ for (const name of names) {
     const oldMetrics = stock.summary.find(item => item.group === `${name}/stock`);
     const newMetrics = hyva.summary.find(item => item.group === `${name}/native`);
     differences.push({
-        scenario: name, comparable, ...filters, stockOutcomes: oldSet.size, nativeOutcomes: newSet.size,
+        scenario: name, comparable, ...filters,
+        stockSamples: oldSamples.length, nativeSamples: newSamples.length, stockOutcomes: oldSet.size, nativeOutcomes: newSet.size,
         ...(comparable && oldMetrics && newMetrics ? {
             readyMs: { stock: oldMetrics.readyMs, native: newMetrics.readyMs },
             ttfbMs: { stock: oldMetrics.ttfbMs, native: newMetrics.ttfbMs },
+            completedPerSecond: { stock: throughput(stockRates.get(name)), native: throughput(nativeRates.get(name)) },
             browserRequests: { stock: oldMetrics.requests.p50, native: newMetrics.requests.p50 },
             encodedHtmlBytes: { stock: oldMetrics.htmlBytes.p50, native: newMetrics.htmlBytes.p50 },
             encodedScriptAndCssBytes: {
