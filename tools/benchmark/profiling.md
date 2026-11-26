@@ -4,7 +4,7 @@ Run these diagnostics on the isolated fixture after generation, indexing and oth
 
 ## PHP and query shapes
 
-`profile.php` renders one allowlisted GET inside the Magento CLI process. It uses a fresh session with an active fixture administrator’s Magento role. The original controllers still check permissions. Use the browser runner for authentication, browser timing and the sequence of requests a real screen makes.
+`profile.php` renders one allowlisted GET inside the Magento CLI process. It uses a fresh session with an active fixture administrator’s Magento role. The original controllers still check permissions. Use a dedicated test account for profiling because Magento updates its session tracking and may invalidate the account’s other sessions. Use the browser runner for authentication, browser timing and the sequence of requests a real screen makes.
 
 ```bash
 umask 077
