@@ -21,8 +21,11 @@ $resources = Bootstrap::create(BP, $_SERVER)->getObjectManager()->get(ResourceCo
 $db = $resources->getConnection();
 $table = static fn (string $name): string => $db->quoteIdentifier($resources->getTableName($name));
 $stores = $table('store');
+$storeGroups = $table('store_group');
 $products = $table('catalog_product_entity');
 $websites = $table('catalog_product_website');
+$categories = $table('catalog_category_entity');
+$assignments = $table('catalog_category_product');
 $orders = $table('sales_order');
 $grid = $table('sales_order_grid');
 $items = $table('sales_order_item');
@@ -65,11 +68,24 @@ $inconsistencies['empty_stores'] = count(array_filter(
     $storeDistribution,
     static fn (array $store): bool => (int) $store['orders'] === 0 || (int) $store['website_products'] === 0
 ));
+$categoryDistribution = $db->fetchAll(
+    "SELECT g.group_id, g.root_category_id, COUNT(c.entity_id) AS categories,
+            SUM(EXISTS (SELECT 1 FROM $assignments a WHERE a.category_id = c.entity_id)) AS with_products,
+            MAX(c.level) AS deepest_level
+     FROM $storeGroups g
+     LEFT JOIN $categories c ON c.path LIKE CONCAT('1/', g.root_category_id, '/%')
+     WHERE g.group_id > 0 GROUP BY g.group_id, g.root_category_id ORDER BY g.group_id"
+);
+$inconsistencies['store_groups_without_assigned_categories'] = count(array_filter(
+    $categoryDistribution,
+    static fn (array $group): bool => (int) $group['with_products'] === 0
+));
 $result = [
     'expected' => $expected,
     'observed' => $observed,
     'inconsistencies' => $inconsistencies,
     'stores' => $storeDistribution,
+    'categories' => $categoryDistribution,
     'order_items' => (int) $db->fetchOne("SELECT COUNT(*) FROM $items"),
     'order_distribution' => $db->fetchAll(
         "SELECT status, MIN(created_at) AS earliest, MAX(created_at) AS latest, COUNT(*) AS orders
