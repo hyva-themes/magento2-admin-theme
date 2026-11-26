@@ -647,6 +647,11 @@ class FormFields
         $element = (string) ($config['formElement'] ?? '');
         $component = (string) ($config['component'] ?? ($root ? $field->getData('js_config/component') : ''));
         $validation = array_filter((array) ($config['validation'] ?? []));
+        $noUtf8mb4 = $element === 'wysiwyg' && isset($validation['validate-no-utf8mb4-characters']);
+        if ($noUtf8mb4) {
+            unset($validation['validate-no-utf8mb4-characters']);
+            $validation['validate-wysiwyg-content-characters'] = true;
+        }
         $supportedRules = ['required-entry', 'max_text_length', 'validate-zero-or-greater',
             'validate-number', 'validate-digits', 'validate-integer', 'less-than-equals-to',
             'validate-trailing-hyphen', 'no-marginal-whitespace'];
@@ -747,7 +752,7 @@ class FormFields
             'visualMode' => $element === 'wysiwyg' && $this->wysiwyg->isEnabled() && !$this->usesPageBuilder($config)
                 ? ($this->wysiwyg->isHidden() ? 'optional' : 'default')
                 : '',
-            'allowUtf8mb4' => ($config['validationParams']['allowUtf8mb4'] ?? false) === true,
+            'allowUtf8mb4' => !$noUtf8mb4 && ($config['validationParams']['allowUtf8mb4'] ?? false) === true,
         ] + $extensionValidation + ($nativeTemplate !== null ? ['nativeTemplate' => $nativeTemplate] : []);
     }
 
