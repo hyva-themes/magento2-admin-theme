@@ -42,7 +42,7 @@ $canMove = $tree->canMoveNodes() && !empty($node['allowDrag']);
         </button>
     <?php endif; ?>
     <a href="<?= $escaper->escapeUrl($tree->getNodeUrl($id)) ?>" title="<?= $escaper->escapeHtmlAttr($name) ?>"
-       class="col-start-2 flex min-h-8 min-w-0 items-center gap-1.5 border-s-2 border-transparent px-2 py-1.5 text-sm text-muted hover:bg-control-hover hover:text-ink aria-[current=page]:border-accent aria-[current=page]:bg-accent/10 aria-[current=page]:font-semibold aria-[current=page]:text-accent pointer-coarse:min-h-11
+       class="ha-nav-item col-start-2 min-h-8 min-w-0 gap-1.5 px-2 pointer-coarse:min-h-11
               data-[category-drop-active=before]:inset-shadow-[0_2px_var(--color-accent)] data-[category-drop-active=after]:inset-shadow-[0_-2px_var(--color-accent)] data-[category-drop-active=inside]:bg-accent-subtle"
        <?= $current ? 'aria-current="page"' : '' ?>>
         <span class="min-w-0 truncate"><?= $escaper->escapeHtml($name) ?></span>

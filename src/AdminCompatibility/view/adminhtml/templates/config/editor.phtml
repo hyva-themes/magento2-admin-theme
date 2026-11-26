@@ -134,9 +134,9 @@ $renderGroup = static function (array $group) use (
                         <ul>
                             <?php foreach ($tab['links'] as $link): ?>
                                 <li>
-                                    <a class="ha-config-nav-link" href="<?= $escaper->escapeUrl($link['url']) ?>"
+                                    <a class="ha-nav-item pointer-coarse:min-h-11" href="<?= $escaper->escapeUrl($link['url']) ?>"
                                         <?= $link['current'] ? 'aria-current="page"' : '' ?>>
-                                        <?= $escaper->escapeHtml($link['label']) ?>
+                                        <span class="ha-menu-label"><?= $escaper->escapeHtml($link['label']) ?></span>
                                     </a>
                                 </li>
                             <?php endforeach; ?>

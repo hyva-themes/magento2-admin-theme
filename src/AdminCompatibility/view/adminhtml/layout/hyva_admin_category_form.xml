@@ -11,6 +11,7 @@
         <remove src="Magento_Backend::js/bootstrap/editor.js"/>
         <remove src="prototype/windows/themes/default.css"/>
         <script src="Hyva_AdminCompatibility::js/category.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/category-navigation.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/category-assignments.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/category-tree-move.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/localized-date.js" defer="defer"/>
@@ -35,6 +36,7 @@
         <referenceContainer name="content">
             <block class="Hyva\AdminCompatibility\Block\Adminhtml\Category\Editor" name="hyva.admin.category.editor"
                    template="Hyva_AdminCompatibility::category/editor.phtml">
+                <block name="hyva.admin.category.navigation" as="navigation" template="Hyva_AdminCompatibility::category/navigation.phtml"/>
                 <block class="Hyva\AdminCompatibility\Block\Adminhtml\Category\Tree" name="hyva.admin.category.tree"
                        as="tree" template="Hyva_AdminCompatibility::category/tree.phtml">
                     <block name="hyva.admin.category.tree.move" as="move" template="Hyva_AdminCompatibility::category/tree-move.phtml"/>
@@ -83,6 +85,7 @@
                 <block name="hyva.admin.category.schedule-date" as="scheduleDate" template="Hyva_AdminCompatibility::form/localized-date.phtml"/>
                 <block name="hyva.admin.category.delete" as="delete" template="Hyva_AdminCompatibility::category/delete.phtml"/>
                 <block name="hyva.admin.category.assignments" as="assignments" template="Hyva_AdminCompatibility::category/assignments.phtml"/>
+                <container name="hyva.admin.category.sections" as="sections"/>
             </block>
         </referenceContainer>
         <move element="category.store.switcher" destination="hyva.admin.category.editor" as="store_switcher"/>

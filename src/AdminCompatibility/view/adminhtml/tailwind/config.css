@@ -122,18 +122,13 @@
         @apply mt-0.5 mb-1.5 ms-3.5 grid gap-0.5 border-s border-line ps-1.5;
     }
 
-    .ha-config-nav-link {
-        @apply block rounded-[var(--radius-control)] border-s-2 border-transparent px-2.5 py-2 text-[.8125rem] text-muted [overflow-wrap:anywhere];
-    }
-
     .ha-config-tab > summary:hover,
-    .ha-config-nav-link:hover,
     .ha-config-section > summary:hover {
         @apply bg-control-hover text-ink;
     }
 
-    .ha-config-nav-link[aria-current='page'] {
-        @apply rounded-none border-s-action bg-accent-subtle font-semibold text-ink;
+    .ha-config-tab .ha-nav-item[aria-current='page'] {
+        @apply rounded-none;
     }
 
     .ha-config-editor {

@@ -22,7 +22,8 @@ $hasBranches = (bool) array_filter(
     static fn (array $node): bool => !empty($node['children']) || isset($node['childrenUrl'])
 );
 ?>
-<aside class="min-w-0 lg:sticky lg:top-18 lg:max-h-[calc(100dvh-var(--size-topbar)-5rem)] lg:overflow-y-auto"
+<aside class="min-w-0 lg:sticky lg:top-[calc(var(--ha-category-toolbar-height,3.5rem)+.75rem)]
+             lg:max-h-[calc(100dvh-var(--size-topbar)-var(--ha-category-toolbar-height,3.5rem)-1.5rem)] lg:overflow-y-auto"
        aria-label="<?= $escaper->escapeHtmlAttr(__('Category navigation')) ?>"
        data-category-branch-error="<?= $escaper->escapeHtmlAttr(__('Subcategories could not be loaded. Try again.')) ?>"
     <?php if ($move): ?>

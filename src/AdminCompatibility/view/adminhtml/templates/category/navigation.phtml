@@ -1,0 +1,15 @@
+<?php
+
+use Magento\Framework\Escaper;
+
+/** @var Escaper $escaper */
+?>
+<nav class="flex min-w-0 gap-1 overflow-x-auto overscroll-x-contain px-2 pt-0.5 pb-2 sm:px-3"
+     aria-label="<?= $escaper->escapeHtmlAttr(__('Category sections')) ?>" data-category-section-nav hidden>
+    <template>
+        <a class="inline-flex shrink-0 items-center whitespace-nowrap rounded-control px-2.5 py-1.5 text-[.8125rem] font-medium text-muted
+                  hover:bg-control-hover hover:text-ink pointer-coarse:min-h-11
+                  aria-[current=location]:bg-accent-subtle aria-[current=location]:font-semibold
+                  aria-[current=location]:text-ink aria-[current=location]:shadow-navigation-selected" data-category-section-link></a>
+    </template>
+</nav>
