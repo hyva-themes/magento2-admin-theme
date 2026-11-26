@@ -5,11 +5,32 @@ document.addEventListener('alpine:init', () => {
     const scope = document.querySelector('meta[name="hyva-admin-appearance-scope"]')?.content;
     const navigationKey = scope ? `hyva-admin:navigation:${scope}` : null;
 
+    const storageKey = name => (scope ? `hyva-admin:${name}:${scope}` : null);
+    const MAX_PINS = 12;
+    const MAX_RECENT = 8;
+
     function readCollapsed() {
         try {
             return navigationKey !== null && window.localStorage.getItem(navigationKey) === 'collapsed';
         } catch {
             return false;
+        }
+    }
+
+    function readList(name) {
+        try {
+            const value = JSON.parse(window.localStorage.getItem(storageKey(name)) ?? '[]');
+            return Array.isArray(value) ? value.filter(id => typeof id === 'string') : [];
+        } catch {
+            return [];
+        }
+    }
+
+    function store(name, value) {
+        try {
+            if (storageKey(name) !== null) window.localStorage.setItem(storageKey(name), value);
+        } catch {
+            // Keep navigation usable when browser storage is unavailable.
         }
     }
 
@@ -25,6 +46,15 @@ document.addEventListener('alpine:init', () => {
         navigationOpen: false,
         desktopNavigation: desktop.matches,
         navigationCollapsed: readCollapsed(),
+        navigationCompact: (() => {
+            try {
+                return storageKey('navigation-compact') !== null
+                    && window.localStorage.getItem(storageKey('navigation-compact')) === 'compact';
+            } catch {
+                return false;
+            }
+        })(),
+        pins: readList('navigation-pins'),
         navigationInteracted: false,
         currentPane: '',
         panes: new Map(),
@@ -45,7 +75,7 @@ document.addEventListener('alpine:init', () => {
         },
 
         get navigationExpanded() {
-            return String(this.desktopNavigation ? !this.panelClosed : this.navigationOpen);
+            return String(this.desktopNavigation ? !this.navigationCompact : this.navigationOpen);
         },
 
         // The panel beside the rail is closed when collapsed, or when no menu has been chosen yet.
@@ -59,6 +89,11 @@ document.addEventListener('alpine:init', () => {
 
         get drawerState() {
             return this.desktopNavigation ? null : this.navigationExpanded;
+        },
+
+        // The labelled list shrinks to the icon rail on request, and always inside the mobile drawer.
+        get sidebarCompact() {
+            return String(!this.desktopNavigation || this.navigationCompact);
         },
 
         get sidebarCollapsed() {
@@ -97,7 +132,104 @@ document.addEventListener('alpine:init', () => {
             }
             this.currentPane = menu.querySelector('button[data-current-ancestor]')?.dataset.navForward ?? '';
             menu.setAttribute('data-navigation-ready', '');
+            this.recordRecent();
+            this.renderShortcuts();
             this.refreshMenu();
+        },
+
+        // The real menu link for a stored item ID; stored URLs would carry an expired secret key.
+        menuLink(id) {
+            return this.$refs.menu.querySelector(`.ha-nav-panel:not([data-nav-recent]) a[data-nav-item="${CSS.escape(id)}"]:not([data-nav-copy]),`
+                + ` .ha-rail-list a[data-nav-item="${CSS.escape(id)}"]`);
+        },
+
+        recordRecent() {
+            const current = this.$refs.menu.querySelector('a[data-nav-item][aria-current="page"]:not([data-nav-copy])');
+            if (!current) return;
+            const id = current.dataset.navItem;
+            store('navigation-recent', JSON.stringify([id, ...readList('navigation-recent').filter(item => item !== id)]
+                .slice(0, MAX_RECENT)));
+        },
+
+        shortcut(id, pinned) {
+            const link = this.menuLink(id);
+            if (!link) return null;
+            const item = document.createElement('li');
+            item.className = 'ha-nav-entry';
+            const copy = document.createElement('a');
+            copy.className = 'ha-nav-item';
+            copy.href = link.href;
+            copy.dataset.navItem = id;
+            copy.dataset.navCopy = '';
+            for (const name of ['target', 'rel', 'title', 'aria-current']) {
+                if (link.hasAttribute(name)) copy.setAttribute(name, link.getAttribute(name));
+            }
+            const label = document.createElement('span');
+            label.className = 'ha-menu-label';
+            label.textContent = link.textContent.trim();
+            const context = link.closest('.ha-nav-panel')?.getAttribute('aria-label');
+            copy.append(label);
+            if (context) {
+                const hint = document.createElement('span');
+                hint.className = 'ha-nav-context';
+                hint.textContent = context;
+                copy.append(hint);
+            }
+            item.append(copy);
+            const pin = link.parentElement.querySelector(':scope > [data-nav-pin]');
+            if (pin) {
+                const button = pin.cloneNode(true);
+                button.setAttribute('aria-pressed', String(pinned));
+                item.append(button);
+            }
+            return item;
+        },
+
+        renderShortcuts() {
+            const menu = this.$refs.menu;
+            this.pins = this.pins.filter(id => this.menuLink(id));
+            for (const button of menu.querySelectorAll('[data-nav-pin]')) {
+                const id = button.parentElement.querySelector(':scope > a[data-nav-item]')?.dataset.navItem;
+                const pinned = this.pins.includes(id);
+                button.setAttribute('aria-pressed', String(pinned));
+                button.setAttribute('aria-label', pinned ? button.dataset.labelUnpin : button.dataset.labelPin);
+            }
+
+            const pinList = menu.querySelector('[data-nav-pin-list]');
+            if (pinList) {
+                pinList.replaceChildren(...this.pins.map(id => this.shortcut(id, true)).filter(Boolean));
+                menu.querySelector('[data-nav-pins]').hidden = !pinList.children.length;
+            }
+            const recentList = menu.querySelector('[data-nav-recent-list]');
+            if (recentList) {
+                recentList.replaceChildren(...readList('navigation-recent')
+                    .map(id => this.shortcut(id, this.pins.includes(id))).filter(Boolean));
+                menu.querySelector('[data-nav-recent-empty]').hidden = recentList.children.length > 0;
+            }
+        },
+
+        togglePin(button) {
+            const id = button.parentElement.querySelector(':scope > a[data-nav-item]')?.dataset.navItem;
+            if (!id) return;
+            const pinned = this.pins.includes(id);
+            this.pins = pinned ? this.pins.filter(item => item !== id) : [...this.pins, id].slice(-MAX_PINS);
+            store('navigation-pins', JSON.stringify(this.pins));
+            const inPinList = button.closest('[data-nav-pin-list]');
+            this.renderShortcuts();
+            // Keep focus on the control that was used, or on the list when it vanished with an unpin.
+            const replacement = inPinList
+                ? this.$refs.menu.querySelector('[data-nav-pin-list] [data-nav-pin]')
+                : [...this.$refs.menu.querySelectorAll('[data-nav-pin]')].find(control =>
+                    control.closest('.ha-nav-panel') === button.closest('.ha-nav-panel')
+                    && control.parentElement.querySelector(':scope > a')?.dataset.navItem === id);
+            (replacement ?? this.forwardButtons.get(this.currentPane) ?? this.$refs.menu.querySelector('.ha-rail-item'))
+                ?.focus({ preventScroll: true });
+        },
+
+        toggleCompact() {
+            this.navigationCompact = !this.navigationCompact;
+            this.navigationInteracted = true;
+            store('navigation-compact', this.navigationCompact ? 'compact' : 'expanded');
         },
 
         // Mobile drawers always show a panel; desktop shows one only while it is open.
@@ -149,7 +281,7 @@ document.addEventListener('alpine:init', () => {
 
         toggleNavigation() {
             if (this.desktopNavigation) {
-                this.toggleSidebar();
+                this.toggleCompact();
                 return;
             }
             if (this.navigationOpen) {
@@ -192,6 +324,23 @@ document.addEventListener('alpine:init', () => {
         },
 
         handleNavigationClick(event) {
+            const pin = event.target.closest('button[data-nav-pin]');
+            if (pin) {
+                this.togglePin(pin);
+                return;
+            }
+
+            if (event.target.closest('button[data-nav-close]')) {
+                const button = this.forwardButtons.get(this.currentPane);
+                if (this.desktopNavigation) {
+                    this.setCollapsed(true);
+                    this.refreshMenu(false, button);
+                } else {
+                    this.closeNavigation();
+                }
+                return;
+            }
+
             const forward = event.target.closest('button[data-nav-forward]');
             if (forward) {
                 const pane = forward.dataset.navForward;

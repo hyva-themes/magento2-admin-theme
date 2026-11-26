@@ -26,7 +26,8 @@
         const branchLinks = new Map(Array.from(menu?.querySelectorAll('[data-nav-forward]') ?? [], button => [
             button.dataset.navForward, button,
         ]));
-        entries = Array.from(menu?.querySelectorAll('a[href]') ?? [], link => {
+        // Pinned and recent shortcuts repeat real menu links, so search only the originals.
+        entries = Array.from(menu?.querySelectorAll('a[href]:not([data-nav-copy])') ?? [], link => {
             const levels = [];
             let branch = branchLinks.get(link.closest('[data-nav-pane]')?.id);
             while (branch) {
