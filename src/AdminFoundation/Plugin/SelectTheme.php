@@ -43,19 +43,21 @@ class SelectTheme
     ) {
     }
 
-    public function beforeSetDesignTheme(Design $subject, mixed $theme, ?string $area = null): ?array
+    public function aroundSetDesignTheme(Design $subject, callable $proceed, mixed $theme, ?string $area = null): Design
     {
         if ($this->preparingRoute || ($area ?? $subject->getArea()) !== Area::AREA_ADMINHTML) {
-            return null;
+            return $proceed($theme, $area);
         }
 
         $selected = $this->getTheme($theme);
         $usesReset = $selected && $this->resetTheme->matches($selected);
         $action = strtolower($this->request->getFullActionName());
         if ($this->isDiscoveredRoute() && $this->isShellRequest()) {
-            return [$this->discoveredTheme, $area];
+            return $proceed($this->discoveredTheme, $area);
         }
 
+        $fallback = $usesReset ? $this->getLegacyTheme($subject) : $theme;
+        $initialDesign = null;
         $route = $this->routes[$action] ?? null;
         if ($route && $this->canUseShell($route)) {
             $candidate = $usesReset && $this->resetTheme->matches($selected, self::SHELL_THEME)
@@ -64,8 +66,12 @@ class SelectTheme
             if ($candidate && $this->resetTheme->matches($candidate, self::SHELL_THEME)) {
                 $this->preparingRoute = true;
                 try {
+                    if (is_object($route) && !$subject->getDesignTheme()->getId()) {
+                        // Prepared components read view.xml and resolve asset URLs before the page is rendered.
+                        $initialDesign = $proceed($fallback, $area);
+                    }
                     if ($this->prepareRoute($route, $candidate)) {
-                        return [$candidate, $area];
+                        return $proceed($candidate, $area);
                     }
                     $this->diagnostics->record('route-preparation-rejected', is_object($route) ? [
                         'adapter' => $route::class,
@@ -78,7 +84,7 @@ class SelectTheme
             }
         }
 
-        return $usesReset ? [$this->getLegacyTheme($subject), $area] : null;
+        return $initialDesign ?? $proceed($fallback, $area);
     }
 
     public function isKnownRoute(): bool
