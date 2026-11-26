@@ -268,7 +268,8 @@
                 section = source.cloneNode(true);
                 sectionFields(section).replaceChildren();
                 const host = asideFor(source, freshForm) ?? form;
-                host.insertBefore(section, following?.parentElement === host ? following : null);
+                const end = host.querySelector(':scope > [data-product-aside-additions]');
+                host.insertBefore(section, following?.parentElement === host ? following : end);
             }
             following = section;
             const parent = sectionFields(section);
@@ -286,7 +287,7 @@
             if (!next.has(id)) section.remove();
         }
         const aside = form.querySelector(':scope > [data-product-aside]');
-        if (aside && !aside.querySelector('[data-product-section]')) aside.remove();
+        if (aside && !aside.children.length) aside.remove();
         for (const selector of ['[data-product-section-link]', '[data-product-toolbar-link]']) {
             const links = new Map([...editor.querySelectorAll(selector)].map(link => [link.hash, link]));
             const host = links.values().next().value?.parentElement;

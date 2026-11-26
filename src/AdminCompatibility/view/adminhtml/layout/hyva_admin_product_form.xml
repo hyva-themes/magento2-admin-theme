@@ -62,6 +62,7 @@
                             <item name="fields" xsi:type="string">px-4.5 pt-3 pb-4.5</item>
                         </argument>
                     </arguments>
+                    <container name="hyva.admin.product.aside" as="asideCards"/>
                     <block name="hyva.admin.product.salable-quantity" as="salableQuantity"
                            template="Hyva_AdminCompatibility::product/salable-quantity.phtml"/>
                     <block name="hyva.admin.product.attributes" as="attributeAssignment"

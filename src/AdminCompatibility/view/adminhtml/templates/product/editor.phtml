@@ -348,9 +348,10 @@ foreach ($stores as $options) {
                 <?php foreach ($form['hidden'] as $name => $value): ?>
                     <input type="hidden" name="<?= $escaper->escapeHtmlAttr($name) ?>" value="<?= $escaper->escapeHtmlAttr($value) ?>">
                 <?php endforeach; ?>
-                <?php if ($asideCards): ?>
+                <?php $asideAdditions = $block->getChildHtml('asideCards'); ?>
+                <?php if ($asideCards || $asideAdditions !== ''): ?>
                     <aside class="grid min-w-0 content-start gap-5" data-product-aside
-                           aria-label="<?= $escaper->escapeHtmlAttr(__('Availability, inventory and categories')) ?>">
+                           aria-label="<?= $escaper->escapeHtmlAttr(__('Additional product information')) ?>">
                         <?php foreach ($asideCards as $key => $card): ?>
                             <?php $cardId = 'product-section-aside-' . $key; ?>
                             <section class="<?= $escaper->escapeHtmlAttr($classes['section'] ?? '') ?>" id="<?= $escaper->escapeHtmlAttr($cardId) ?>"
@@ -365,6 +366,11 @@ foreach ($stores as $options) {
                                 </div>
                             </section>
                         <?php endforeach; ?>
+                        <?php if ($asideAdditions !== ''): ?>
+                            <div class="grid min-w-0 gap-5" data-product-aside-additions>
+                                <?= /* @noEscape */ $asideAdditions ?>
+                            </div>
+                        <?php endif; ?>
                     </aside>
                 <?php endif; ?>
                 <?php foreach ($groups as $group): ?>
