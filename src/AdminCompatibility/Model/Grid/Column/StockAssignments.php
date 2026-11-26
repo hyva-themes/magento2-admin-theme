@@ -3,7 +3,14 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Grid\Column;
 
+use Magento\Framework\Interception\PluginListInterface;
+use Magento\Framework\ObjectManager\ConfigInterface;
+use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\View\Element\UiComponentInterface;
+use Magento\InventoryCatalog\Model\Cache\ProductTypesBySkusStorage;
+use Magento\InventoryCatalog\Model\ResourceModel\GetProductTypesBySkus;
+use Magento\InventoryCatalog\Model\ResourceModel\GetProductTypesBySkusCache;
+use Magento\InventoryCatalogApi\Model\GetProductTypesBySkusInterface;
 use Magento\InventorySalesAdminUi\Model\ResourceModel\GetStockIdsBySourceCodes;
 use Magento\InventorySalesAdminUi\Model\ResourceModel\GetStockNamesByIds;
 use Magento\InventorySalesAdminUi\Ui\Component\Listing\Column\SalableQuantity;
@@ -11,6 +18,13 @@ use Magento\InventorySalesAdminUi\Ui\Component\Listing\Column\SalableQuantity;
 class StockAssignments implements BatchDataSourceInterface
 {
     private ?array $assignments = null;
+
+    public function __construct(
+        private readonly ObjectManagerInterface $objects,
+        private readonly ConfigInterface $objectConfig,
+        private readonly PluginListInterface $plugins
+    ) {
+    }
 
     public function supportsBatch(UiComponentInterface $column): bool
     {
@@ -22,9 +36,51 @@ class StockAssignments implements BatchDataSourceInterface
         $previous = $this->assignments;
         $this->assignments = [];
         try {
+            if ($column->getContext()->getNamespace() === 'product_listing') {
+                $this->warmProductTypes($dataSource['data']['items'] ?? []);
+            }
             return $column->prepareDataSource($dataSource);
         } finally {
             $this->assignments = $previous;
+        }
+    }
+
+    private function warmProductTypes(array $items): void
+    {
+        $typeCache = GetProductTypesBySkusCache::class;
+        if (count($items) < 2 || $this->objectConfig->getPreference(GetProductTypesBySkusInterface::class) !== $typeCache
+            || !class_exists($typeCache)
+        ) {
+            return;
+        }
+
+        $arguments = $this->objectConfig->getArguments($typeCache) ?? [];
+        foreach ([
+            'getProductTypesBySkus' => [GetProductTypesBySkus::class, ['execute']],
+            'cache' => [ProductTypesBySkusStorage::class, ['get', 'set']],
+        ] as $key => [$service, $methods]) {
+            $argument = $arguments[$key] ?? [];
+            if (($argument['_i_'] ?? $argument['instance'] ?? $service) !== $service
+                || $this->objectConfig->getPreference($service) !== $service
+            ) {
+                return;
+            }
+            foreach ($methods as $method) {
+                if ($this->plugins->getNext($service, $method)) {
+                    return;
+                }
+            }
+        }
+
+        $skus = array_unique(array_map(
+            static fn (string $sku): string => htmlspecialchars_decode($sku, ENT_QUOTES | ENT_SUBSTITUTE),
+            array_filter(array_column($items, 'sku'), 'is_string')
+        ));
+        if (count($skus) > 1) {
+            $productTypes = $this->objects->get(GetProductTypesBySkusInterface::class);
+            if ($productTypes::class === $typeCache) {
+                $productTypes->execute($skus);
+            }
         }
     }
 
