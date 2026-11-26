@@ -9,13 +9,14 @@ use Magento\Framework\View\Element\Template;
 $groups = (array) $block->getData('groups');
 $link = 'block rounded-control px-2.5 py-1.5 text-[.8125rem] font-medium wrap-anywhere text-muted'
     . ' hover:bg-control-hover hover:text-ink'
-    . ' aria-[current=location]:bg-surface aria-[current=location]:text-ink aria-[current=location]:shadow-navigation-selected';
+    . ' aria-[current=location]:bg-accent-subtle aria-[current=location]:font-semibold'
+    . ' aria-[current=location]:text-ink aria-[current=location]:shadow-navigation-selected';
 $search = __('Find a field or value');
 ?>
 <details class="group/cms-nav sticky top-[var(--ha-cms-toolbar-height,4rem)] z-3 min-w-0 bg-canvas
                 lg:top-[calc(var(--ha-cms-toolbar-height,4rem)+1rem)]" data-cms-section-nav open>
     <summary class="flex min-h-(--size-control) cursor-pointer items-center justify-between gap-2 rounded-control border
-                    border-line px-3 py-1.5 text-start text-sm font-semibold text-ink hover:bg-control-hover
+                    border-line bg-accent-subtle px-3 py-1.5 text-start text-sm font-semibold text-ink hover:text-accent
                     lg:hidden [&::-webkit-details-marker]:hidden">
         <span class="min-w-0 truncate" data-cms-active-section>
             <?= $escaper->escapeHtml($groups[0]['label'] ?? __('Sections')) ?>

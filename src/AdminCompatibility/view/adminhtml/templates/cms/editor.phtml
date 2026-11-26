@@ -15,7 +15,8 @@ $fieldBlock = $block->getChildBlock('field');
 $selectEditor = $form['selectEditor'];
 $liveview = $form['liveview'];
 $save = $form['saveActions'];
-$preview = $form['kind'] === 'page' && $form['liveviewUrl'] ? ($block->getChildBlock('externalEditorPreview') ?: null) : null;
+$preview = $form['kind'] === 'page' && $form['id'] && ($form['liveviewUrl'] || $selectEditor)
+    ? ($block->getChildBlock('externalEditorPreview') ?: null) : null;
 $preview?->setData('page_id', $form['id']);
 ?>
 <div class="mx-auto grid w-full max-w-[86rem] min-w-0 gap-5 [&_[data-cms-search-excluded]]:hidden"
@@ -140,22 +141,20 @@ $preview?->setData('page_id', $form['id']);
                                 <?= $fieldBlock->setData('field', $field)->toHtml() ?>
                             <?php endif; ?>
                             <?php if ($selectEditor && $field['name'] === $form['editorField']): ?>
-                                <div class="min-w-0" data-cms-external-editor <?= $liveview ? '' : 'hidden' ?>>
+                                <div class="grid min-w-0 justify-items-start gap-4" data-cms-external-editor <?= $liveview ? '' : 'hidden' ?>>
                                     <?php if ($form['liveviewUrl']): ?>
-                                        <div class="grid justify-items-start gap-4">
-                                            <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"
-                                               href="<?= $escaper->escapeUrl($form['liveviewUrl']) ?>"
-                                               target="_blank" rel="noopener">
-                                                <?= $escaper->escapeHtml(__('Open %1', $form['editorLabel'])) ?>
-                                            </a>
-                                            <?php if ($preview): ?>
-                                                <div class="w-full"><?= $block->getChildHtml('externalEditorPreview') ?></div>
-                                            <?php endif; ?>
-                                        </div>
+                                        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"
+                                           href="<?= $escaper->escapeUrl($form['liveviewUrl']) ?>"
+                                           target="_blank" rel="noopener">
+                                            <?= $escaper->escapeHtml(__('Open %1', $form['editorLabel'])) ?>
+                                        </a>
                                     <?php else: ?>
                                         <p class="text-sm text-muted">
                                             <?= $escaper->escapeHtml(__('Save to open this content in %1.', $form['editorLabel'])) ?>
                                         </p>
+                                    <?php endif; ?>
+                                    <?php if ($preview): ?>
+                                        <div class="w-full"><?= $block->getChildHtml('externalEditorPreview') ?></div>
                                     <?php endif; ?>
                                 </div>
                                 <?php if ($form['protectedContent']): ?>
