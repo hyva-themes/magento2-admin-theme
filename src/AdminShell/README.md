@@ -1,6 +1,6 @@
 # Hyvä Admin
 
-Hyvä Admin is enabled by default once the modules are installed. Open **Dashboard** from the sidebar or select the logo to return to your workspace dashboard.
+Activate Hyvä Admin after installing the modules. Open **Dashboard** from the sidebar or select the logo to return to your workspace dashboard.
 
 Ordinary authenticated admin pages use the Hyvä Admin shell. Pages that require their original controls keep Magento’s original layout and assets inside the shell. The footer’s **Original Magento page** link opens the configured legacy theme. Standalone editors with their own page layout and popup and partial requests keep their normal rendering.
 
@@ -19,6 +19,7 @@ bin/magento cache:clean config
 bin/magento setup:di:compile
 bin/magento setup:static-content:deploy -f --area adminhtml en_US
 bin/magento hyva:admin:layout:prewarm
+bin/magento config:set admin/hyva_admin/enabled 1
 bin/magento cache:clean config layout block_html
 ```
 
