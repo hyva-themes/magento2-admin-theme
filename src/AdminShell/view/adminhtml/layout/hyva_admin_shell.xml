@@ -24,9 +24,9 @@
                         <item name="skip" xsi:type="string">fixed start-2 top-2 z-20 rounded-control bg-surface px-4 py-2.5 text-ink not-focus:[clip-path:inset(50%)]</item>
                         <item name="sidebar" xsi:type="string">group/sidebar relative col-start-1 max-md:row-start-2 grid min-h-0 min-w-0 ha-sidebar-columns grid-rows-[auto_minmax(0,1fr)] overflow-clip bg-navigation text-navigation-text max-md:group-not-data-[navigation-viewport]/shell:max-h-[34dvh] max-md:data-[navigation-open]:fixed max-md:data-[navigation-open]:inset-y-0 max-md:data-[navigation-open]:start-0 max-md:data-[navigation-open]:z-6 max-md:data-[navigation-open]:w-[min(20rem,calc(100%-2.75rem))] max-md:data-[navigation-open]:shadow-overlay md:row-span-2 md:row-start-1</item>
                         <item name="topbar" xsi:type="string">relative z-2 max-md:col-start-1 row-start-1 flex min-h-(--size-topbar) min-w-0 items-center bg-frame py-2 text-frame-ink max-[29rem]:gap-1 max-[29rem]:px-2.5 min-[29rem]:gap-2.5 min-[29rem]:px-(--page-gutter) md:col-start-2 md:ps-3 md:pe-4</item>
-                        <item name="workspace" xsi:type="string">ha-workspace-panel isolate grid min-h-0 min-w-0 grid-rows-[minmax(0,1fr)_auto] overflow-clip rounded-workspace bg-canvas text-canvas-ink shadow-workspace max-md:mx-2 max-md:mb-2 md:me-2.5 md:mb-2.5 row-start-2 max-md:col-start-1 max-md:group-not-data-[navigation-viewport]/shell:row-start-3 md:col-start-2</item>
-                        <item name="main" xsi:type="string">min-h-0 min-w-0 overflow-auto overscroll-contain bg-canvas [scrollbar-gutter:stable]</item>
-                        <item name="content" xsi:type="string">mx-auto w-full max-w-[calc(77rem+2*var(--page-gutter))] px-(--page-gutter) pt-[clamp(1.25rem,3vw,1.75rem)] pb-[clamp(1.5rem,3.5vw,2.25rem)] has-[.ha-config]:max-w-[calc(92rem+2*var(--page-gutter))]</item>
+                        <item name="workspace" xsi:type="string">ha-workspace-panel isolate grid min-h-0 min-w-0 grid-rows-[minmax(0,1fr)] overflow-clip rounded-workspace bg-canvas text-canvas-ink shadow-workspace max-md:mx-2 max-md:mb-2 md:me-2.5 md:mb-2.5 row-start-2 max-md:col-start-1 max-md:group-not-data-[navigation-viewport]/shell:row-start-3 md:col-start-2</item>
+                        <item name="main" xsi:type="string">flex min-h-0 min-w-0 flex-col overflow-auto overscroll-contain bg-canvas [scrollbar-gutter:stable]</item>
+                        <item name="content" xsi:type="string">mx-auto w-full flex-[1_0_auto] max-w-[calc(77rem+2*var(--page-gutter))] px-(--page-gutter) pt-[clamp(1.25rem,3vw,1.75rem)] pb-[clamp(1.5rem,3.5vw,2.25rem)] has-[.ha-config]:max-w-[calc(92rem+2*var(--page-gutter))]</item>
                     </argument>
                 </arguments>
                 <container name="hyva.admin.topbar" as="topbar" label="Admin Top Bar">
@@ -68,15 +68,23 @@
                 </container>
                 <container name="hyva.admin.main" as="main" label="Admin Main"/>
                 <container name="hyva.admin.footer" as="footer" label="Admin Footer"
-                           htmlTag="footer" htmlClass="ha-footer flex min-w-0 flex-wrap items-center justify-between gap-x-5 gap-y-1 border-t border-line bg-canvas px-(--page-gutter) py-2.5 text-canvas-ink">
+                           htmlTag="footer" htmlClass="ha-footer mx-(--page-gutter) mt-7 flex flex-none flex-wrap items-end justify-between gap-x-8 gap-y-4 border-t border-line pt-5 pb-6 text-[.78125rem]/[1.125rem] text-muted">
                     <block name="hyva.admin.footer.metadata" template="Hyva_AdminShell::admin/footer.phtml" before="-">
                         <arguments>
                             <argument name="view_model" xsi:type="object">Hyva\AdminShell\ViewModel\Footer</argument>
                         </arguments>
                     </block>
-                    <container name="hyva.admin.footer.links" label="Admin Footer Links" htmlTag="div"
-                               htmlClass="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted"
-                               after="hyva.admin.footer.metadata"/>
+                    <container name="hyva.admin.footer.end" label="Admin Footer Version and Links" htmlTag="div"
+                               htmlClass="grid min-w-0 gap-1 sm:justify-items-end sm:text-end" after="hyva.admin.footer.metadata">
+                        <block name="hyva.admin.footer.platform" template="Hyva_AdminShell::admin/footer/platform.phtml">
+                            <arguments>
+                                <argument name="view_model" xsi:type="object">Hyva\AdminShell\ViewModel\Footer</argument>
+                            </arguments>
+                        </block>
+                        <container name="hyva.admin.footer.links" label="Admin Footer Links" htmlTag="nav"
+                                   htmlClass="flex min-w-0 flex-wrap items-center gap-x-3.5 gap-y-1"
+                                   after="hyva.admin.footer.platform"/>
+                    </container>
                 </container>
                 <block name="hyva.admin.appearance" as="appearance" template="Hyva_AdminShell::admin/appearance.phtml"/>
             </block>
@@ -130,7 +138,7 @@
         <move element="notices.wrapper" destination="hyva.admin.main" before="-"/>
         <move element="page.breadcrumbs" destination="hyva.admin.main" after="notices.wrapper"/>
         <move element="page.content" destination="hyva.admin.main" after="page.breadcrumbs"/>
-        <move element="version" destination="hyva.admin.footer.metadata" as="release"/>
+        <move element="version" destination="hyva.admin.footer.platform" as="release"/>
         <move element="privacyPolicy" destination="hyva.admin.footer.links" after="-"/>
         <move element="report" destination="hyva.admin.footer.links" after="-"/>
     </body>

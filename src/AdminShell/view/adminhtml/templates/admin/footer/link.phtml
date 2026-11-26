@@ -10,7 +10,7 @@ if (!$url) {
     return;
 }
 ?>
-<a class="hover:text-ink hover:underline underline-offset-3"
+<a class="font-medium text-secondary underline-offset-3 hover:text-accent hover:underline"
    id="<?= $escaper->escapeHtmlAttr($block->getData('link_id')) ?>"
    href="<?= $escaper->escapeUrl($url) ?>" target="_blank" rel="noopener noreferrer">
     <?= $escaper->escapeHtml($block->getData('label')) ?>

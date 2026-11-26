@@ -87,6 +87,12 @@ $actionSlots = $actionSlots >= 1 && $actionSlots <= 3 ? $actionSlots : null;
                         <?php if ($pinned): ?>data-grid-pin="<?= $escaper->escapeHtmlAttr($pinned) ?>"<?php endif; ?>
                         <?= $active ? 'aria-sort="' . ($ascending ? 'ascending' : 'descending') . '"' : '' ?>>
                         <div class="flex min-w-0 items-center gap-1.5" data-admin-tooltip-overflow>
+                            <?php if ($key === $primary && !empty($grid['bulk']) && $grid['items']): ?>
+                                <label class="me-0.5 grid size-7 shrink-0 place-items-center">
+                                    <input type="checkbox" class="size-4 accent-action" data-grid-select-page hidden
+                                           aria-label="<?= $escaper->escapeHtmlAttr(__('Select all on this page')) ?>">
+                                </label>
+                            <?php endif; ?>
                             <?php if ($column['sortable']): ?>
                                 <a class="min-w-0 items-center gap-1.5 rounded-control hover:text-accent"
                                    href="<?= $escaper->escapeUrl($sortUrl($key)) ?>" data-grid-request data-grid-sort-link>

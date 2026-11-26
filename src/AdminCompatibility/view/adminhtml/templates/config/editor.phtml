@@ -113,7 +113,7 @@ $renderGroup = static function (array $group) use (
             <label class="relative mb-1.5 block" x-cloak>
                 <span class="sr-only"><?= $escaper->escapeHtml(__('Search configuration')) ?></span>
                 <span class="ha-config-search-icon" aria-hidden="true"></span>
-                <input class="<?= $escaper->escapeHtmlAttr(Classes::INPUT) ?> ps-8 text-[.8125rem]" type="search" data-setting-search-input autocomplete="off" maxlength="120"
+                <input class="<?= $escaper->escapeHtmlAttr(Classes::INPUT) ?> ps-8! text-[.8125rem]" type="search" data-setting-search-input autocomplete="off" maxlength="120"
                        placeholder="<?= $escaper->escapeHtmlAttr(__('Search configuration')) ?>">
             </label>
             <div class="ha-setting-search-results" data-setting-search-results hidden>

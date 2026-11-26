@@ -14,6 +14,13 @@ final class Footer implements ArgumentInterface
     {
     }
 
+    public function getDistributionName(): string
+    {
+        return $this->product instanceof DistributionMetadataInterface
+            ? (string) $this->product->getDistributionName()
+            : (string) $this->product->getName();
+    }
+
     public function getPlatform(): Phrase
     {
         if ($this->product instanceof DistributionMetadataInterface) {

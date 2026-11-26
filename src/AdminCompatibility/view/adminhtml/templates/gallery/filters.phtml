@@ -34,7 +34,7 @@ $clear = array_replace($state, ['search' => '', 'filters' => array_intersect_key
                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
                 <circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4" stroke-linecap="round"/>
             </svg>
-            <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> ps-9" type="search" name="search" maxlength="200"
+            <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> ps-9!" type="search" name="search" maxlength="200"
                    value="<?= $escaper->escapeHtmlAttr($query['search']) ?>" placeholder="<?= $escaper->escapeHtmlAttr($searchLabel) ?>">
         </label>
         <button class="<?= /* @noEscape */ $secondary ?>" type="submit"><?= $escaper->escapeHtml(__('Search')) ?></button>

@@ -12,7 +12,8 @@
         const toolbar = grid.querySelector('[data-grid-massaction]');
         if (!toolbar) return;
         const rows = [...grid.querySelectorAll('[data-grid-select-row]')];
-        const page = toolbar.querySelector('[data-grid-select-page]');
+        // The page checkbox sits in the table header on wide screens and in the bulk bar on narrow ones.
+        const pages = [...grid.querySelectorAll('[data-grid-select-page]')];
         const count = toolbar.querySelector('[data-grid-selection-count]');
         const selectAll = toolbar.querySelector('[data-grid-select-all]');
         const clear = toolbar.querySelector('[data-grid-clear-selection]');
@@ -34,8 +35,10 @@
         function update() {
             for (const row of rows) row.checked = state.ids.has(row.value) !== state.excluded;
             const checked = rows.filter(row => row.checked).length;
-            page.checked = rows.length > 0 && checked === rows.length;
-            page.indeterminate = checked > 0 && !page.checked;
+            for (const page of pages) {
+                page.checked = rows.length > 0 && checked === rows.length;
+                page.indeterminate = checked > 0 && !page.checked;
+            }
             state.count = state.excluded ? Math.max(0, total - state.ids.size) : state.ids.size;
             count.textContent = toolbar.dataset.selectionLabel.replace('%1', state.count);
             for (const button of actions) button.disabled = state.count === 0;
@@ -59,10 +62,13 @@
                 update();
             });
         }
-        page.addEventListener('change', () => {
-            for (const row of rows) setRow(row.value, page.checked);
-            update();
-        });
+        for (const page of pages) {
+            page.hidden = false;
+            page.addEventListener('change', () => {
+                for (const row of rows) setRow(row.value, page.checked);
+                update();
+            });
+        }
         selectAll?.addEventListener('click', () => {
             if (toolbar.hasAttribute('data-grid-selection-excluded')) {
                 state.ids.clear();
@@ -76,7 +82,7 @@
             state.ids.clear();
             state.excluded = false;
             update();
-            page.focus();
+            pages.find(page => page.getClientRects().length)?.focus();
         });
         toolbar.hidden = false;
         update();

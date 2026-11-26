@@ -14,6 +14,8 @@ final class ControlClasses
     private const SECONDARY = 'border-line-strong bg-surface text-ink shadow-control ha-accent-hover hover:border-line-hover';
     private const QUIET = 'ha-button-quiet border-transparent bg-transparent text-ink ha-accent-hover';
     private const PRIMARY = 'ha-button-primary border-action bg-action text-accent-ink ha-accent-fill';
+    // Direction E secondary: a soft accent tint without a border, for page-level actions next to the primary.
+    private const TINTED = 'ha-button-tinted border-transparent bg-accent-subtle text-accent-strong hover:bg-accent-muted';
 
     private const SIZES = [
         'small' => ['min-h-7 text-xs', 'px-2.5 py-1', 'w-7'],
@@ -53,6 +55,7 @@ final class ControlClasses
         $style = match ($variant) {
             'primary' => self::PRIMARY,
             'quiet' => self::QUIET,
+            'tinted' => self::TINTED,
             default => self::SECONDARY,
         };
         $touch = $size === 'small' ? ' pointer-coarse:min-h-11' : '';

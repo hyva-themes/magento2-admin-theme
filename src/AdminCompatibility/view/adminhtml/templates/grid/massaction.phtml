@@ -41,7 +41,7 @@ $iconFor = static function (string $label) use ($icons): string {
      <?php endif; ?>
      data-selection-label="<?= $escaper->escapeHtmlAttr(__('%1 selected')) ?>"
      data-all-ids="<?= $escaper->escapeHtmlAttr($bulk['allIds'] ?? '') ?>" hidden>
-    <label class="inline-flex min-h-8 cursor-pointer items-center gap-2 pe-1 text-[.8125rem]">
+    <label class="inline-flex min-h-8 cursor-pointer items-center gap-2 pe-1 text-[.8125rem]" data-grid-select-page-label>
         <input type="checkbox" class="size-4 accent-action" data-grid-select-page>
         <span><?= $escaper->escapeHtml(__('Select this page')) ?></span>
     </label>

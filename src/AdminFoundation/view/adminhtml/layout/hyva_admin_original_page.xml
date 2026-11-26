@@ -2,7 +2,7 @@
 <page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
       xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
     <body>
-        <referenceContainer name="hyva.admin.footer">
+        <referenceContainer name="hyva.admin.footer.links">
             <block name="hyva.admin.original.page" template="Hyva_AdminFoundation::footer/original-page.phtml">
                 <arguments>
                     <argument name="view_model" xsi:type="object">Hyva\AdminFoundation\ViewModel\OriginalPage</argument>

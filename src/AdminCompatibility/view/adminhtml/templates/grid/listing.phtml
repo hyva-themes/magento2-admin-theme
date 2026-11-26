@@ -115,6 +115,7 @@ $headerActions = static function () use ($export, $exports, $exportPrefix, $grid
 ?>
 <section class="<?= $escaper->escapeHtmlAttr($classes['wrapper'] ?? '') ?>"
          aria-label="<?= $escaper->escapeHtmlAttr($label) ?>" tabindex="-1" data-admin-grid
+         <?= $block->getData('page_header') !== false ? 'data-grid-fill' : '' ?>
          data-grid-id="<?= $escaper->escapeHtmlAttr($id) ?>"
          data-grid-view-index="<?= $escaper->escapeHtmlAttr($bookmark['index'] ?? '') ?>"
          data-grid-endpoint="<?= $escaper->escapeUrl($getUrl()) ?>"
@@ -140,7 +141,7 @@ $headerActions = static function () use ($export, $exports, $exportPrefix, $grid
             </div>
         </header>
     <?php endif; ?>
-    <div class="grid min-w-0 gap-3 lg:gap-0 lg:rounded-panel lg:border lg:border-line lg:bg-surface lg:shadow-panel" data-grid-card>
+    <div class="ha-grid-card grid min-w-0 gap-3 lg:gap-0" data-grid-card>
     <?php if ($tabs): ?>
         <?= $tabs->addData(['query' => $query, 'change_filters' => $changeFilters, 'filters' => $grid['filters']])->toHtml() ?>
     <?php endif; ?>
@@ -154,91 +155,105 @@ $headerActions = static function () use ($export, $exports, $exportPrefix, $grid
             <input type="hidden" name="sorting[<?= $escaper->escapeHtmlAttr($name) ?>]" value="<?= $escaper->escapeHtmlAttr($value) ?>">
         <?php endforeach; ?>
         <input type="hidden" name="paging[pageSize]" value="<?= (int) $size ?>">
-        <div class="<?= $escaper->escapeHtmlAttr($classes['toolbar'] ?? '') ?>">
+        <div class="<?= $escaper->escapeHtmlAttr($classes['toolbar'] ?? '') ?> relative" data-grid-toolbar>
             <?php if ($grid['searchable'] || $quickFilter): ?>
                 <?php $searchLabel = __('Search %1', $label); ?>
                 <?php $searchPlaceholder = $block->getData('search_placeholder') ? __($block->getData('search_placeholder')) : $searchLabel; ?>
-                <div class="flex min-w-0 flex-1 basis-60 items-center gap-2 sm:max-w-lg">
-                    <label class="relative min-w-0 grow">
-                        <span class="sr-only"><?= $escaper->escapeHtml($searchLabel) ?></span>
-                        <svg class="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted"
-                             viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                            <circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4" stroke-linecap="round"/>
-                        </svg>
-                        <input class="<?= /* @noEscape */ $inputClass ?> ps-9" type="search" maxlength="200"
-                               name="<?= $escaper->escapeHtmlAttr($quickFilter ? 'filters[' . $quickFilter['key'] . ']' : 'search') ?>"
-                               value="<?= $escaper->escapeHtmlAttr($quickFilter ? ($activeFilters[$quickFilter['key']] ?? '') : $query['search']) ?>"
-                               placeholder="<?= $escaper->escapeHtmlAttr($searchPlaceholder) ?>">
-                    </label>
-                    <button class="<?= /* @noEscape */ $secondary ?>" type="submit"><?= $escaper->escapeHtml(__('Search')) ?></button>
-                </div>
+                <label class="relative min-w-0 flex-1 basis-52 sm:max-w-72 sm:flex-none sm:basis-72">
+                    <span class="sr-only"><?= $escaper->escapeHtml($searchLabel) ?></span>
+                    <svg class="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-hint"
+                         viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                        <circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4" stroke-linecap="round"/>
+                    </svg>
+                    <input class="<?= /* @noEscape */ $inputClass ?> h-8 min-h-8 ps-8.5! text-[.84375rem]" type="search" maxlength="200"
+                           name="<?= $escaper->escapeHtmlAttr($quickFilter ? 'filters[' . $quickFilter['key'] . ']' : 'search') ?>"
+                           value="<?= $escaper->escapeHtmlAttr($quickFilter ? ($activeFilters[$quickFilter['key']] ?? '') : $query['search']) ?>"
+                           placeholder="<?= $escaper->escapeHtmlAttr($searchPlaceholder) ?>" data-grid-search autocomplete="off">
+                </label>
+                <noscript><button class="<?= /* @noEscape */ $secondary ?>" type="submit"><?= $escaper->escapeHtml(__('Search')) ?></button></noscript>
+            <?php endif; ?>
+            <?php if ($activeFilterCount): ?>
+                <?php $chips = $block->getChildBlock('chips'); ?>
+                <?= $chips->setData('query', $query)->setData('filters', $grid['filters'])
+                    ->setData('change_filters', $changeFilters)->setData('without_search', true)->toHtml() ?>
+            <?php endif; ?>
+            <?php if ($filters): ?>
+                <details class="min-w-0" data-grid-filter-panel>
+                    <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?> gap-1.5 list-none text-secondary [&::-webkit-details-marker]:hidden">
+                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+                             stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                        <span><?= $escaper->escapeHtml(__('Add filter')) ?></span>
+                    </summary>
+                    <div class="absolute inset-x-0 top-full z-30 mx-0 mt-1 grid gap-4 rounded-panel border border-line bg-surface p-3 shadow-overlay sm:p-4 lg:mx-4.5">
+                        <?php if (count($filters) > 5): ?>
+                            <label class="block max-w-xs" data-grid-filter-search hidden>
+                                <span class="mb-1 block text-sm font-semibold text-ink"><?= $escaper->escapeHtml(__('Find a filter')) ?></span>
+                                <input type="search" class="<?= /* @noEscape */ $inputClass ?>"
+                                       data-grid-filter-search-input autocomplete="off">
+                            </label>
+                        <?php endif; ?>
+                        <div class="grid max-h-[min(60dvh,32rem)] gap-x-4 gap-y-3 overflow-y-auto sm:grid-cols-2 xl:grid-cols-3">
+                            <?php $field = $block->getChildBlock('filter'); ?>
+                            <?php foreach ($filters as $key => $filter): ?>
+                                <div class="min-w-0" data-grid-filter-field="<?= $escaper->escapeHtmlAttr($filter['label']) ?>">
+                                    <?php $field->setData('filter', $filter)->setData('value', $activeFilters[$key] ?? ''); ?>
+                                    <?= $block->getChildHtml('filter', false) ?>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                        <p class="text-sm text-muted" role="status" data-grid-filter-empty hidden>
+                            <?= $escaper->escapeHtml(__('No matching filters.')) ?>
+                        </p>
+                        <div class="flex justify-end border-t border-line pt-3">
+                            <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" type="submit" data-grid-apply>
+                                <?= $escaper->escapeHtml(__('Apply filters')) ?>
+                            </button>
+                        </div>
+                    </div>
+                </details>
+            <?php endif; ?>
+            <?php if ($hasQuery): ?>
+                <a class="<?= /* @noEscape */ $quiet ?> h-8 min-h-8 text-[.8125rem] text-muted" href="<?= $escaper->escapeUrl($changeFilters('', [])) ?>" data-grid-request>
+                    <?= $escaper->escapeHtml(__('Clear all')) ?>
+                </a>
             <?php endif; ?>
             <div class="ms-auto flex min-w-0 flex-wrap items-center gap-2">
-                <?php if ($bookmark): ?>
-                    <button class="<?= /* @noEscape */ $secondary ?> min-w-0 max-w-full" type="button"
-                            data-grid-open-settings="views" aria-haspopup="dialog"
-                            id="<?= $escaper->escapeHtmlAttr($id . '-views-toggle') ?>" hidden>
-                        <span class="min-w-0 truncate"><?= $escaper->escapeHtml($bookmark['views'][$bookmark['index']]['label']) ?></span>
-                        <span class="sr-only"><?= $escaper->escapeHtml(__('Saved views')) ?></span>
-                        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
-                            <path d="m6 9 6 6 6-6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
-                        </svg>
-                    </button>
-                <?php endif; ?>
-                <?php if ($columnChoices): ?>
-                    <button class="<?= /* @noEscape */ $secondary ?>" type="button" data-grid-open-settings="columns"
-                            aria-haspopup="dialog" id="<?= $escaper->escapeHtmlAttr($id . '-columns-toggle') ?>" hidden>
-                        <?= $escaper->escapeHtml(__('Columns')) ?>
-                    </button>
-                <?php endif; ?>
                 <?php if (!$pageHeader): ?>
                     <?= /* @noEscape */ $headerActions() ?>
                 <?php endif; ?>
+                <?php if ($bookmark || $columnChoices): ?>
+                    <?php $settingsMenu = $id . '-settings'; ?>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?> text-secondary"
+                            popovertarget="<?= $escaper->escapeHtmlAttr($settingsMenu) ?>" data-grid-actions-trigger
+                            aria-label="<?= $escaper->escapeHtmlAttr(__('Views and columns')) ?>" data-admin-tooltip>
+                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+                             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/>
+                        </svg>
+                    </button>
+                    <div id="<?= $escaper->escapeHtmlAttr($settingsMenu) ?>" popover="auto" data-grid-actions-menu
+                         class="fixed inset-auto m-0 w-56 max-w-[calc(100vw-1rem)] rounded-panel border border-line bg-surface p-1 text-ink shadow-overlay">
+                        <?php if ($bookmark): ?>
+                            <button type="button" class="grid w-full rounded-control px-2.5 py-2 text-start text-sm hover:bg-control-hover"
+                                    data-grid-open-settings="views" aria-haspopup="dialog"
+                                    popovertarget="<?= $escaper->escapeHtmlAttr($settingsMenu) ?>" popovertargetaction="hide"
+                                    id="<?= $escaper->escapeHtmlAttr($id . '-views-toggle') ?>" hidden>
+                                <span><?= $escaper->escapeHtml(__('Saved views')) ?></span>
+                                <span class="truncate text-xs text-muted"><?= $escaper->escapeHtml($bookmark['views'][$bookmark['index']]['label']) ?></span>
+                            </button>
+                        <?php endif; ?>
+                        <?php if ($columnChoices): ?>
+                            <button type="button" class="block w-full rounded-control px-2.5 py-2 text-start text-sm hover:bg-control-hover"
+                                    data-grid-open-settings="columns" aria-haspopup="dialog"
+                                    popovertarget="<?= $escaper->escapeHtmlAttr($settingsMenu) ?>" popovertargetaction="hide"
+                                    id="<?= $escaper->escapeHtmlAttr($id . '-columns-toggle') ?>" hidden>
+                                <?= $escaper->escapeHtml(__('Columns')) ?>
+                            </button>
+                        <?php endif; ?>
+                    </div>
+                <?php endif; ?>
             </div>
         </div>
-        <?php if ($filters): ?>
-            <details class="min-w-0" data-grid-filter-panel>
-                <summary class="<?= /* @noEscape */ $secondary ?> w-fit list-none [&::-webkit-details-marker]:hidden">
-                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
-                         stroke-linecap="round" aria-hidden="true">
-                        <path d="M4 7h16M7 12h10m-7 5h4"/>
-                    </svg>
-                    <span><?= $escaper->escapeHtml(__('Filters')) ?></span>
-                    <?php if ($activeFilterCount): ?>
-                        <span class="min-w-5 rounded-control bg-accent-subtle px-1 text-center text-ink">
-                            <span class="sr-only"><?= $escaper->escapeHtml(__('Applied filters')) ?></span>
-                            <?= (int) $activeFilterCount ?>
-                        </span>
-                    <?php endif; ?>
-                </summary>
-                <div class="mt-2 grid gap-4 rounded-panel border border-line bg-surface p-3 sm:p-4">
-                    <?php if (count($filters) > 5): ?>
-                        <label class="block max-w-xs" data-grid-filter-search hidden>
-                            <span class="mb-1 block text-sm font-semibold text-ink"><?= $escaper->escapeHtml(__('Find a filter')) ?></span>
-                            <input type="search" class="<?= /* @noEscape */ $inputClass ?>"
-                                   data-grid-filter-search-input autocomplete="off">
-                        </label>
-                    <?php endif; ?>
-                    <div class="grid gap-x-4 gap-y-3 sm:grid-cols-2 xl:grid-cols-3">
-                        <?php $field = $block->getChildBlock('filter'); ?>
-                        <?php foreach ($filters as $key => $filter): ?>
-                            <div class="min-w-0" data-grid-filter-field="<?= $escaper->escapeHtmlAttr($filter['label']) ?>">
-                                <?php $field->setData('filter', $filter)->setData('value', $activeFilters[$key] ?? ''); ?>
-                                <?= $block->getChildHtml('filter', false) ?>
-                            </div>
-                        <?php endforeach; ?>
-                    </div>
-                    <p class="text-sm text-muted" role="status" data-grid-filter-empty hidden>
-                        <?= $escaper->escapeHtml(__('No matching filters.')) ?>
-                    </p>
-                    <div class="flex justify-end border-t border-line pt-3">
-                        <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" type="submit" data-grid-apply>
-                            <?= $escaper->escapeHtml(__('Apply filters')) ?>
-                        </button>
-                    </div>
-                </div>
-            </details>
-        <?php endif; ?>
     </form>
     <?php if ($bookmark): ?>
         <?= $block->getChildBlock('views')->addData([
@@ -261,16 +276,6 @@ $headerActions = static function () use ($export, $exports, $exportPrefix, $grid
             <?php endforeach; ?>
         </form>
     <?php endforeach; ?>
-    <?php if ($hasQuery): ?>
-        <div class="flex flex-wrap items-center gap-2 lg:px-4.5 lg:pb-2.5" aria-label="<?= $escaper->escapeHtmlAttr(__('Applied filters')) ?>">
-            <?php $chips = $block->getChildBlock('chips'); ?>
-            <?php $chips->setData('query', $query)->setData('filters', $grid['filters'])->setData('change_filters', $changeFilters); ?>
-            <?= $block->getChildHtml('chips', false) ?>
-            <a class="<?= /* @noEscape */ $quiet ?>" href="<?= $escaper->escapeUrl($changeFilters('', [])) ?>" data-grid-request>
-                <?= $escaper->escapeHtml(__('Clear all')) ?>
-            </a>
-        </div>
-    <?php endif; ?>
     <div class="flex flex-wrap items-center justify-between gap-2" data-grid-summary-row>
         <p class="text-sm font-medium text-muted tabular-nums">
             <?= $escaper->escapeHtml($summary) ?>
@@ -310,7 +315,7 @@ $headerActions = static function () use ($export, $exports, $exportPrefix, $grid
     <?php $block->getChildBlock('table')->setData('grid', ['columns' => $visible] + $grid)
         ->setData('primary', $primary)->setData('grid_id', $id)->setData('sort_url', $sortUrl); ?>
     <?= $block->getChildHtml('table') ?>
-    <div class="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 lg:border-t lg:border-line lg:px-4.5 lg:py-2"
+    <div class="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 lg:px-4.5 lg:py-2.5"
          data-grid-footer>
         <p class="text-[.8125rem] text-muted tabular-nums" data-grid-footer-summary><?= $escaper->escapeHtml($summary) ?></p>
         <?php if ($paged): ?>

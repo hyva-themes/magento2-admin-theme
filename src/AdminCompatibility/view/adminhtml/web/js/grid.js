@@ -2,6 +2,62 @@
     'use strict';
 
     const requestHeader = 'X-Hyva-Admin-Grid';
+    const searchDelay = 500;
+    const wideGrid = window.matchMedia('(min-width: 64rem)');
+    const minimumGridHeight = 352;
+    let fitObserver;
+
+    // On wide screens the table stretches to the bottom of the page, above the pager and footer, and scrolls
+    // inside that space; it never gets shorter than a usable minimum.
+    function fitViewport(grid) {
+        fitObserver?.disconnect();
+        const viewport = grid.querySelector(viewportSelector);
+        const card = grid.querySelector('[data-grid-card]');
+        const main = grid.closest('.ha-main');
+        const content = grid.closest('.ha-main-content');
+        if (!grid.hasAttribute('data-grid-fill')) return;
+        if (!viewport || !card || !main || !content || typeof ResizeObserver === 'undefined') return;
+
+        const fit = () => {
+            if (!grid.isConnected) return;
+            if (!wideGrid.matches) {
+                viewport.style.removeProperty('height');
+                return;
+            }
+            const mainBox = main.getBoundingClientRect();
+            const top = viewport.getBoundingClientRect().top - mainBox.top + main.scrollTop;
+            const afterInCard = card.getBoundingClientRect().bottom - viewport.getBoundingClientRect().bottom;
+            const afterCard = grid.getBoundingClientRect().bottom - card.getBoundingClientRect().bottom;
+            const footer = main.querySelector(':scope > .ha-footer');
+            const footerSpace = footer ? footer.offsetHeight + parseFloat(getComputedStyle(footer).marginTop) : 0;
+            const contentPadding = parseFloat(getComputedStyle(content).paddingBottom);
+            const height = Math.max(minimumGridHeight,
+                Math.floor(main.clientHeight - top - afterInCard - afterCard - contentPadding - footerSpace));
+            if (Math.abs(viewport.offsetHeight - height) > 1) viewport.style.height = height + 'px';
+        };
+
+        fitObserver = new ResizeObserver(() => requestAnimationFrame(fit));
+        fitObserver.observe(main);
+        for (const part of card.querySelectorAll('[data-grid-toolbar], [data-grid-massaction], [data-grid-status-tabs]')) {
+            fitObserver.observe(part);
+        }
+        wideGrid.addEventListener('change', fit, { once: true });
+        fit();
+    }
+
+    // The refreshed grid replaces the search box, so keep anything typed while the request was running
+    // and leave the caret at the end of the text.
+    document.addEventListener('hyva:admin-grid:updated', event => {
+        const before = event.detail?.previous?.querySelector('[data-grid-search]');
+        const after = event.target.querySelector('[data-grid-search]');
+        if (!before || !after) return;
+        const typedSince = before.value !== after.value && before.value.trim() !== after.value.trim();
+        if (before.value !== after.value) after.value = before.value;
+        requestAnimationFrame(() => {
+            if (document.activeElement === after) after.setSelectionRange(after.value.length, after.value.length);
+            if (typedSince) after.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+    });
     const viewportSelector = '[data-grid-viewport]';
 
     function enhance(grid) {
@@ -16,6 +72,24 @@
         for (const form of grid.querySelectorAll('form[data-grid-request][data-grid-auto-submit]')) {
             const submit = form.querySelector('button[type="submit"]');
             if (submit) submit.hidden = true;
+        }
+
+        // Search updates the grid 500ms after the last keystroke; Enter still submits straight away.
+        fitViewport(grid);
+
+        const search = grid.querySelector('[data-grid-search]');
+        if (search) {
+            let timer;
+            let submitted = search.value.trim();
+            search.addEventListener('input', () => {
+                clearTimeout(timer);
+                timer = setTimeout(() => {
+                    if (!search.isConnected || search.value.trim() === submitted) return;
+                    submitted = search.value.trim();
+                    search.form.requestSubmit();
+                }, searchDelay);
+            });
+            search.form.addEventListener('submit', () => clearTimeout(timer));
         }
 
         const input = grid.querySelector('[data-grid-filter-search-input]');

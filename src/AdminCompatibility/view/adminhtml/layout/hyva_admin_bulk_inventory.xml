@@ -18,7 +18,7 @@
                 <block name="hyva.admin.bulk.inventory.field" as="field" template="Hyva_AdminCompatibility::product/field.phtml"/>
             </block>
         </referenceContainer>
-        <referenceContainer name="hyva.admin.footer">
+        <referenceContainer name="hyva.admin.footer.links">
             <block class="Magento\Backend\Block\Template" name="hyva.admin.original.page"
                    template="Hyva_AdminCompatibility::bulk-inventory/original.phtml">
                 <arguments>

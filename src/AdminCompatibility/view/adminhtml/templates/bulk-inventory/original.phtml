@@ -15,7 +15,7 @@ if ($data === null) {
     <?php foreach ($data['originalFields'] as [$name, $value]): ?>
         <input type="hidden" name="<?= $escaper->escapeHtmlAttr($name) ?>" value="<?= $escaper->escapeHtmlAttr($value) ?>">
     <?php endforeach; ?>
-    <button type="submit" class="inline-flex min-h-7 items-center text-sm text-muted underline underline-offset-4 hover:text-ink" data-admin-original-page>
+    <button type="submit" class="font-medium text-secondary underline-offset-3 hover:text-accent hover:underline" data-admin-original-page>
         <?= $escaper->escapeHtml(__('Original Magento page')) ?>
     </button>
 </form>

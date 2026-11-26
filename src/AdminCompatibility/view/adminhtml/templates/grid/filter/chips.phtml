@@ -10,7 +10,7 @@ $query = $block->getData('query');
 $definitions = $block->getData('filters');
 $changeFilters = $block->getData('change_filters');
 $applied = [];
-if ($query['search'] !== '') {
+if ($query['search'] !== '' && !$block->getData('without_search')) {
     $applied[] = [__('Search'), $query['search'], $changeFilters('', $query['filters'])];
 }
 foreach ($query['filters'] as $key => $value) {
@@ -43,15 +43,12 @@ foreach ($query['filters'] as $key => $value) {
 }
 ?>
 <?php foreach ($applied as [$label, $value, $url]): ?>
-    <a class="inline-flex min-h-8 max-w-full items-center gap-2 rounded-control border border-line bg-surface
-              px-2.5 py-1.5 text-xs text-ink hover:border-accent hover:bg-accent-subtle"
-       href="<?= $escaper->escapeUrl($url) ?>" data-grid-request
+    <a class="ha-grid-chip" href="<?= $escaper->escapeUrl($url) ?>" data-grid-request
        aria-label="<?= $escaper->escapeHtmlAttr(__('Remove filter %1: %2', $label, $value)) ?>">
-        <span class="min-w-0 wrap-anywhere"><span class="font-semibold"><?= $escaper->escapeHtml($label) ?></span>
-            <span class="text-muted"><?= $escaper->escapeHtml($value) ?></span></span>
-        <svg class="size-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-             stroke-linecap="round" aria-hidden="true">
-            <path d="m6 6 12 12M18 6 6 18"/>
-        </svg>
+        <span class="min-w-0 truncate"><?= $escaper->escapeHtml(__('%1: %2', $label, $value)) ?></span>
+        <span class="ha-grid-chip-remove" aria-hidden="true">
+            <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </span>
     </a>
 <?php endforeach; ?>
