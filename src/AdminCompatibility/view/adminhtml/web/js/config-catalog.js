@@ -32,6 +32,12 @@
                     if (formAction && (input?.form !== form || input.matches(':disabled'))) continue;
                     body.set(name, input?.form === form ? input.value : '');
                 }
+                for (const [name, required] of Object.entries(widget.requiredFields ?? {})) {
+                    if (!body.get(name)) {
+                        message = required;
+                        return;
+                    }
+                }
                 const headers = { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
                 if (formAction) headers['X-Hyva-Config-Action'] = '1';
                 const response = await fetch(url, {
@@ -47,6 +53,8 @@
                     if (typeof result.message === 'string') status.textContent = result.message;
                 } else if (typeof result.errorMessage === 'string') {
                     status.textContent = result.errorMessage;
+                } else if (formAction && typeof result.message === 'string') {
+                    status.textContent = result.message;
                 }
             } catch {
                 // Keep the translated failure message when the endpoint is unavailable.

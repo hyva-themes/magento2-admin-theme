@@ -36,6 +36,8 @@
                 <item name="Magento\Reports\Block\Adminhtml\Config\Form\Field\MtdStart" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Sequence</item>
                 <item name="Magento\Elasticsearch8\Block\Adminhtml\System\Config\TestConnection" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\SearchConnection</item>
                 <item name="Magento\OpenSearch\Block\Adminhtml\System\Config\TestConnection" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\SearchConnection</item>
+                <item name="Magento\AdobeStockAdminUi\Block\Adminhtml\System\Config\HideAdminAdobeImsStatus" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\HiddenControl</item>
+                <item name="Magento\AdobeStockAdminUi\Block\Adminhtml\System\Config\TestConnection" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\AdobeStockConnection</item>
                 <item name="Magento\Directory\Block\Adminhtml\Frontend\Currency\Base" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\BaseCurrency</item>
                 <item name="Magento\Developer\Block\Adminhtml\System\Config\WorkflowType" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\WorkflowType</item>
                 <item name="Magento\TwoFactorAuth\Block\Adminhtml\System\Config\Providers" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\TwoFactorProviders</item>

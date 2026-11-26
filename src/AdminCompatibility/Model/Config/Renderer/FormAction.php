@@ -21,7 +21,8 @@ final class FormAction
         string $resource,
         string|Phrase $label,
         array $fields,
-        array $params = []
+        array $params = [],
+        array $requiredFields = []
     ): array {
         $allowed = $this->authorization->isAllowed($resource);
         return array_replace($field, [
@@ -34,6 +35,7 @@ final class FormAction
                 'kind' => 'formAction',
                 'url' => $this->url->getUrl($route, $params),
                 'fields' => $fields,
+                'requiredFields' => array_map('strval', $requiredFields),
                 'success' => (string) __('Completed.'),
                 'failure' => (string) __('The action could not be completed.'),
             ] : [],
