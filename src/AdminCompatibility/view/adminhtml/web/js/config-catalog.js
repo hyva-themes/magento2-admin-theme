@@ -1,12 +1,15 @@
 (() => {
-    function bindConnection(row, widget) {
-        const button = row.querySelector('[data-config-test-connection]');
+    function bindAction(row, widget) {
+        const button = row.querySelector('[data-config-form-action]');
         const status = row.querySelector('[data-config-test-result]');
-        const formKey = button.form?.elements.namedItem('form_key');
+        if (!button || !status) return;
+        const form = button.form;
+        const formKey = form?.elements.namedItem('form_key');
         if (!formKey) {
             button.disabled = true;
             return;
         }
+        const formAction = widget.kind === 'formAction';
 
         button.addEventListener('click', async () => {
             if (button.disabled) {
@@ -24,25 +27,35 @@
                 }
                 const body = new URLSearchParams({ form_key: formKey.value });
                 for (const [name, id] of Object.entries(widget.fields)) {
-                    body.set(name, document.getElementById(id)?.value ?? '');
+                    if (name === 'form_key') continue;
+                    const input = document.getElementById(id);
+                    if (formAction && (input?.form !== form || input.matches(':disabled'))) continue;
+                    body.set(name, input?.form === form ? input.value : '');
                 }
+                const headers = { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
+                if (formAction) headers['X-Hyva-Config-Action'] = '1';
                 const response = await fetch(url, {
                     method: 'POST',
                     body,
                     credentials: 'same-origin',
                     redirect: 'error',
-                    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    headers,
                 });
                 const result = await response.json();
-                if (response.ok && result.success) {
+                if (response.ok && result.success === true) {
                     message = widget.success;
+                    if (typeof result.message === 'string') status.textContent = result.message;
                 } else if (typeof result.errorMessage === 'string') {
                     status.textContent = result.errorMessage;
                 }
             } catch {
                 // Keep the translated failure message when the endpoint is unavailable.
             } finally {
-                button.textContent = message;
+                if (formAction) {
+                    status.textContent ||= message;
+                } else {
+                    button.textContent = message;
+                }
                 button.disabled = false;
                 button.removeAttribute('aria-busy');
             }
@@ -51,8 +64,8 @@
 
     for (const row of document.querySelectorAll('[data-config-widget]')) {
         const widget = JSON.parse(row.dataset.configWidget);
-        if (widget.kind === 'searchConnection') {
-            bindConnection(row, widget);
+        if (widget.kind === 'searchConnection' || widget.kind === 'formAction') {
+            bindAction(row, widget);
         } else if (widget.kind === 'categoryRewrites') {
             const control = row.querySelector('[data-config-input]');
             control.addEventListener('change', () => {

@@ -9,7 +9,8 @@ use Magento\Framework\View\Element\Template;
 $field = $block->getData('field');
 ?>
 <button type="button" class="<?= $escaper->escapeHtmlAttr(Classes::BUTTON) ?>"
-        id="<?= $escaper->escapeHtmlAttr($field['id']) ?>" data-config-test-connection
+        id="<?= $escaper->escapeHtmlAttr($field['id']) ?>" data-config-form-action
+        <?= ($field['widget']['kind'] ?? null) === 'searchConnection' ? 'data-config-test-connection' : '' ?>
         <?= !$field['allowed'] ? ' disabled' : '' ?>>
     <?= $escaper->escapeHtml($field['label']) ?>
 </button>

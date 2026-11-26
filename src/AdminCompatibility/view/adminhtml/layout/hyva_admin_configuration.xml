@@ -38,6 +38,8 @@
                            template="Hyva_AdminCompatibility::config/control/sequence.phtml"/>
                     <block name="hyva.admin.config.field.search.connection" as="searchConnection"
                            template="Hyva_AdminCompatibility::config/control/search-connection.phtml"/>
+                    <block name="hyva.admin.config.field.form.action" as="formAction"
+                           template="Hyva_AdminCompatibility::config/control/search-connection.phtml"/>
                     <block name="hyva.admin.config.field.pagebuilder.maps.key" as="googleMapsKey"
                            template="Hyva_AdminCompatibility::config/control/google-maps-key.phtml"/>
                     <block name="hyva.admin.config.field.table.rates.export" as="tableRatesExport"
