@@ -15,6 +15,13 @@ $editor = $toolbar->getEditor();
 $form = $presentation['form'];
 $attributeAssignment = $presentation['attributeAssignment'];
 ?>
+<?php $storefront = $block->getData('header')?->getStorefrontUrl(); ?>
+<?php if ($storefront): ?>
+    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'tinted')) ?> max-[43rem]:hidden" href="<?= $escaper->escapeUrl($storefront) ?>"
+       target="_blank" rel="noopener">
+        <?= $escaper->escapeHtml(__('View on storefront')) ?>
+    </a>
+<?php endif; ?>
 <?php if ($attributeAssignment): ?>
     <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?> max-[29rem]:hidden"
             aria-label="<?= $escaper->escapeHtmlAttr(__('Add Attribute')) ?>" data-admin-tooltip

@@ -55,6 +55,11 @@
                             <argument name="hook" xsi:type="string">product</argument>
                         </arguments>
                         <block name="hyva.admin.product.toolbar.identity" as="identity" template="Hyva_AdminCompatibility::toolbar/identity.phtml">
+                            <block name="hyva.admin.product.toolbar.thumbnail" as="thumbnail" template="Hyva_AdminCompatibility::product/toolbar/thumbnail.phtml">
+                                <arguments>
+                                    <argument name="header" xsi:type="object">Hyva\AdminCompatibility\ViewModel\ProductHeader</argument>
+                                </arguments>
+                            </block>
                             <block name="hyva.admin.product.toolbar.metadata" as="metadata" template="Hyva_AdminCompatibility::product/toolbar/metadata.phtml"/>
                             <block name="hyva.admin.product.toolbar.navigation" as="navigation" template="Hyva_AdminCompatibility::product/toolbar/navigation.phtml"/>
                         </block>
@@ -65,7 +70,11 @@
                                 </arguments>
                             </block>
                         </block>
-                        <block name="hyva.admin.product.toolbar.actions" as="actions" template="Hyva_AdminCompatibility::product/toolbar/actions.phtml"/>
+                        <block name="hyva.admin.product.toolbar.actions" as="actions" template="Hyva_AdminCompatibility::product/toolbar/actions.phtml">
+                            <arguments>
+                                <argument name="header" xsi:type="object">Hyva\AdminCompatibility\ViewModel\ProductHeader</argument>
+                            </arguments>
+                        </block>
                         <block name="hyva.admin.product.toolbar.after" as="after" template="Hyva_AdminCompatibility::product/toolbar/after.phtml"/>
                     </block>
                     <arguments>

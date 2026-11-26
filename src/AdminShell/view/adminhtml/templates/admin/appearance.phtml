@@ -5,58 +5,94 @@ use Magento\Framework\Escaper;
 
 /** @var Escaper $escaper */
 $schemes = [
-    'system' => __('System'),
-    'light' => __('Light'),
-    'dark' => __('Dark'),
+    'system' => [__('System'), '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>'],
+    'light' => [__('Light'), '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'],
+    'dark' => [__('Dark'), '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/>'],
+];
+$navigation = [
+    'tree' => [__('Tree'), __('Pages unfold in the menu')],
+    'adaptive' => [__('Adaptive'), __('Pages in a panel beside the menu')],
 ];
 $colours = [
-    'accent' => __('Accent'),
-    'navigation' => __('Navigation'),
-    'canvas' => __('Page background'),
-    'surface' => __('Panels'),
+    'accent' => [__('Accent'), __('Buttons, links and highlights')],
+    'navigation' => [__('Navigation'), __('Frame and menu')],
+    'canvas' => [__('Page background'), __('Behind the page content')],
+    'surface' => [__('Panels'), __('Cards and lists')],
 ];
 $stockColours = [
-    'stockLow' => __('Low'),
-    'stockBetween' => __('Between'),
-    'stockHigh' => __('High'),
+    'stockLow' => [__('Low'), __('below the low level')],
+    'stockBetween' => [__('Between'), __('between the two')],
+    'stockHigh' => [__('High'), __('above the high level')],
 ];
+$svg = static fn (string $paths): string => '<svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"'
+    . ' stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' . $paths . '</svg>';
 ?>
-<dialog class="ha-appearance-dialog fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[min(28rem,calc(100%-2rem))] overflow-auto overscroll-contain rounded-panel border border-line bg-surface p-0 text-ink shadow-overlay backdrop:bg-overlay" id="hyva-admin-appearance"
-        aria-labelledby="hyva-admin-appearance-title" x-ref="appearanceDialog">
+<dialog class="ha-appearance-dialog" id="hyva-admin-appearance" aria-labelledby="hyva-admin-appearance-title" x-ref="appearanceDialog">
     <form method="dialog" @input="changeAppearanceColour" @change="changeAppearanceSetting">
-        <header class="sticky top-0 z-1 grid gap-1 border-b border-line bg-surface px-4.5 py-3.5">
-            <h2 class="text-lg font-semibold" id="hyva-admin-appearance-title" tabindex="-1" autofocus><?= $escaper->escapeHtml(__('Appearance')) ?></h2>
-            <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>"><?= $escaper->escapeHtml(__('Preferences are saved for your account in this browser.')) ?></p>
+        <header class="ha-appearance-head">
+            <div class="grid gap-0.5">
+                <h2 class="ha-appearance-title" id="hyva-admin-appearance-title" tabindex="-1" autofocus><?= $escaper->escapeHtml(__('Appearance')) ?></h2>
+                <p class="ha-appearance-help"><?= $escaper->escapeHtml(__('Saved for your account in this browser.')) ?></p>
+            </div>
+            <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
+                    aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip>
+                <?= /* @noEscape */ $svg('<path d="M6 6l12 12M18 6 6 18"/>') ?>
+            </button>
         </header>
-        <div class="grid gap-4.5 px-4.5 pt-4 pb-4.5">
-            <fieldset class="grid min-w-0 gap-1.5 [&>legend]:mb-1.5 [&>legend]:font-semibold [&>legend]:text-ink">
-                <legend><?= $escaper->escapeHtml(__('Colour mode')) ?></legend>
-                <div class="grid grid-cols-3 gap-1.5">
-                    <?php foreach ($schemes as $value => $label): ?>
-                        <label class="inline-flex min-h-(--size-control) cursor-pointer items-center justify-center gap-1.5 rounded-control border border-line p-1 text-[.8125rem] hover:bg-accent-subtle has-checked:border-accent has-checked:bg-accent-subtle">
-                            <input class="size-3.5 flex-none accent-action" type="radio" name="scheme" value="<?= $escaper->escapeHtmlAttr($value) ?>">
-                            <span><?= $escaper->escapeHtml($label) ?></span>
+        <div class="ha-appearance-body">
+            <fieldset class="ha-appearance-section">
+                <legend class="ha-appearance-legend"><?= $escaper->escapeHtml(__('Colour mode')) ?></legend>
+                <div class="grid grid-cols-3 gap-2.5">
+                    <?php foreach ($schemes as $value => [$label, $icon]): ?>
+                        <label class="ha-appearance-choice">
+                            <input class="sr-only" type="radio" name="scheme" value="<?= $escaper->escapeHtmlAttr($value) ?>">
+                            <span class="ha-appearance-preview" data-preview="<?= $escaper->escapeHtmlAttr($value) ?>" aria-hidden="true">
+                                <i></i><i></i>
+                            </span>
+                            <span class="ha-appearance-choice-label"><?= /* @noEscape */ $svg($icon) ?><?= $escaper->escapeHtml($label) ?></span>
                         </label>
                     <?php endforeach; ?>
                 </div>
             </fieldset>
-            <fieldset class="grid min-w-0 gap-1.5 [&>legend]:mb-1.5 [&>legend]:font-semibold [&>legend]:text-ink">
-                <legend><?= $escaper->escapeHtml(__('Colours')) ?></legend>
-                <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>"><?= $escaper->escapeHtml(__('Light and Dark each have their own colours.')) ?></p>
-                <div class="mt-0.5 grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-1.5">
-                    <?php foreach ($colours as $value => $label): ?>
-                        <label class="flex min-h-(--size-control) cursor-pointer items-center justify-between gap-2 rounded-control border border-line px-2.5 py-1.25 text-[.8125rem] hover:bg-accent-subtle">
-                            <span><?= $escaper->escapeHtml($label) ?></span>
+            <fieldset class="ha-appearance-section">
+                <legend class="ha-appearance-legend"><?= $escaper->escapeHtml(__('Navigation')) ?></legend>
+                <p class="ha-appearance-help"><?= $escaper->escapeHtml(__('How the menu shows sections and their pages.')) ?></p>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <?php foreach ($navigation as $value => [$label, $help]): ?>
+                        <label class="ha-appearance-choice">
+                            <input class="sr-only" type="radio" name="navigation" value="<?= $escaper->escapeHtmlAttr($value) ?>">
+                            <span class="ha-appearance-preview" data-preview="<?= $escaper->escapeHtmlAttr($value) ?>" aria-hidden="true">
+                                <i></i><i></i><b></b>
+                            </span>
+                            <span class="ha-appearance-choice-label grid! gap-0!">
+                                <span><?= $escaper->escapeHtml($label) ?></span>
+                                <small><?= $escaper->escapeHtml($help) ?></small>
+                            </span>
+                        </label>
+                    <?php endforeach; ?>
+                </div>
+            </fieldset>
+            <fieldset class="ha-appearance-section">
+                <legend class="ha-appearance-legend"><?= $escaper->escapeHtml(__('Colours')) ?></legend>
+                <p class="ha-appearance-help"><?= $escaper->escapeHtml(__('Light and Dark each keep their own colours.')) ?></p>
+                <div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-2">
+                    <?php foreach ($colours as $value => [$label, $help]): ?>
+                        <label class="ha-appearance-swatch">
+                            <span class="grid min-w-0">
+                                <span class="font-medium text-ink"><?= $escaper->escapeHtml($label) ?></span>
+                                <small><?= $escaper->escapeHtml($help) ?></small>
+                            </span>
                             <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::COLOR_INPUT) ?>" type="color" name="<?= $escaper->escapeHtmlAttr($value) ?>">
                         </label>
                     <?php endforeach; ?>
                 </div>
             </fieldset>
-            <fieldset class="grid min-w-0 gap-2.5 [&>legend]:mb-1.5 [&>legend]:font-semibold [&>legend]:text-ink">
-                <legend><?= $escaper->escapeHtml(__('Stock quantity')) ?></legend>
-                <div class="grid grid-cols-2 gap-2">
-                    <?php foreach (['low' => __('Low stock below'), 'high' => __('High stock above')] as $key => $label): ?>
-                        <label class="grid min-w-0 gap-1.5 text-[.8125rem]">
+            <fieldset class="ha-appearance-section">
+                <legend class="ha-appearance-legend"><?= $escaper->escapeHtml(__('Stock levels')) ?></legend>
+                <p class="ha-appearance-help"><?= $escaper->escapeHtml(__('How quantities are coloured in product lists.')) ?></p>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <?php foreach (['low' => __('Low below'), 'high' => __('High above')] as $key => $label): ?>
+                        <label class="grid min-w-0 gap-1.5 text-[.8125rem] font-medium text-ink">
                             <span><?= $escaper->escapeHtml($label) ?></span>
                             <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" name="<?= $escaper->escapeHtmlAttr($key) ?>"
                                    data-stock-threshold type="number" min="0" step="any" required>
@@ -65,30 +101,32 @@ $stockColours = [
                 </div>
                 <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP_ERROR) ?>" data-stock-error hidden role="status"
                    data-message="<?= $escaper->escapeHtmlAttr(__('High stock must be greater than low stock.')) ?>"></p>
-                <div class="grid grid-cols-3 gap-1.5">
-                    <?php foreach ($stockColours as $value => $label): ?>
-                        <label class="flex min-h-(--size-control) flex-wrap items-center justify-between gap-1 rounded-control border border-line px-2 py-1 text-xs hover:bg-accent-subtle">
-                            <span><?= $escaper->escapeHtml($label) ?></span>
+                <div class="grid grid-cols-3 gap-2">
+                    <?php foreach ($stockColours as $value => [$label, $help]): ?>
+                        <label class="ha-appearance-swatch ha-appearance-swatch-compact">
                             <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::COLOR_INPUT) ?>" type="color" name="<?= $escaper->escapeHtmlAttr($value) ?>">
+                            <span class="grid min-w-0">
+                                <span class="font-medium text-ink"><?= $escaper->escapeHtml($label) ?></span>
+                                <small><?= $escaper->escapeHtml($help) ?></small>
+                            </span>
                         </label>
                     <?php endforeach; ?>
                 </div>
             </fieldset>
-            <fieldset class="grid min-w-0 gap-1.5 [&>legend]:mb-1.5 [&>legend]:font-semibold [&>legend]:text-ink">
-                <legend><?= $escaper->escapeHtml(__('Fallback pages')) ?></legend>
-                <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?>">
-                    <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" type="checkbox" role="switch"
-                           name="compatibilityStyles" aria-describedby="hyva-admin-appearance-compatibility-help" checked>
-                    <span><?= $escaper->escapeHtml(__('Use compatibility styles')) ?></span>
-                </label>
-                <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>" id="hyva-admin-appearance-compatibility-help">
-                    <?= $escaper->escapeHtml(__('Turn off to show fallback controls in Magento’s original style.')) ?>
-                </p>
-            </fieldset>
+            <div class="ha-appearance-toggle">
+                <span class="grid min-w-0 gap-0.5">
+                    <label class="font-semibold text-ink" for="hyva-admin-appearance-compatibility"><?= $escaper->escapeHtml(__('Compatibility styles')) ?></label>
+                    <small id="hyva-admin-appearance-compatibility-help">
+                        <?= $escaper->escapeHtml(__('Pages that haven’t been redesigned yet get the admin’s styling. Turn off to see them in Magento’s original style.')) ?>
+                    </small>
+                </span>
+                <input class="ha-switch" id="hyva-admin-appearance-compatibility" type="checkbox" role="switch"
+                       name="compatibilityStyles" aria-describedby="hyva-admin-appearance-compatibility-help" checked>
+            </div>
         </div>
-        <footer class="sticky bottom-0 z-1 flex items-center justify-between gap-3 border-t border-line bg-surface px-4.5 py-3.5">
+        <footer class="ha-appearance-foot">
             <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" type="button" @click="resetAppearance">
-                <?= $escaper->escapeHtml(__('Reset defaults')) ?>
+                <?= $escaper->escapeHtml(__('Reset to defaults')) ?>
             </button>
             <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" type="submit">
                 <?= $escaper->escapeHtml(__('Done')) ?>

@@ -308,3 +308,64 @@
     display: inline-flex;
     overflow: hidden;
 }
+
+/* Store view scope beside a listing's count. */
+.ha-scope-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    max-width: 18rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: none;
+    color: var(--color-accent);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.ha-scope-trigger:hover {
+    color: var(--color-accent-strong);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.ha-scope-group {
+    display: block;
+    padding: 0.5rem 0.625rem 0.25rem;
+    color: var(--color-muted);
+    font: 600 0.75rem/1rem var(--font-sans);
+    overflow-wrap: anywhere;
+}
+
+.ha-scope-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.4375rem 0.625rem;
+    border-radius: var(--radius-control);
+    color: var(--color-ink);
+    font-size: 0.8125rem;
+    text-decoration: none;
+}
+
+.ha-scope-option:hover {
+    background: var(--color-accent-subtle);
+    color: var(--color-accent-strong);
+}
+
+.ha-scope-option[aria-checked='true'] {
+    color: var(--color-accent-strong);
+    font-weight: 600;
+}
+
+.ha-scope-option[aria-checked='true']::after {
+    width: 0.375rem;
+    height: 0.375rem;
+    flex: none;
+    border-radius: 50%;
+    background: var(--color-action);
+    content: '';
+}

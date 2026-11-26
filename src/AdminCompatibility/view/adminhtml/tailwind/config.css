@@ -39,6 +39,17 @@
         grid-template-areas: "identity context save";
     }
 
+    /* Products: the name and image get a row of their own, with scope and saving underneath. */
+    .ha-product-toolbar[data-has-context] {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: "identity identity" "context save";
+        row-gap: 0.75rem;
+    }
+
+    [data-product-editor]:has(> .ha-product-toolbar[data-has-context]) {
+        --ha-product-toolbar-initial: 8rem;
+    }
+
     @container (width < 43rem) {
         [data-product-editor]:has(> [data-has-context]) {
             --ha-product-toolbar-initial: 8rem;
@@ -47,6 +58,7 @@
         :is(.ha-product-toolbar, .ha-editor-toolbar)[data-has-context] {
             grid-template-columns: minmax(0, 1fr) auto;
             grid-template-areas: "identity save" "context context";
+            row-gap: 0.25rem;
         }
     }
 
@@ -277,5 +289,13 @@
 @media (width < 80rem) {
     [data-product-form] > [data-product-aside] {
         order: 1;
+    }
+}
+
+/* Product toolbar, second row: pills on the left, lined up with the image; store view and attribute set keep
+   their own width on the right. Unlayered, so it wins over the fields' flex-1 utility. */
+@container (width >= 43rem) {
+    .ha-product-toolbar[data-has-context] > .\[grid-area\:context\] > [data-product-badges] ~ * {
+        flex: none;
     }
 }

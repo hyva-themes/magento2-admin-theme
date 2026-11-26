@@ -12,7 +12,7 @@ $classes = (array) $block->getData('classes');
      @keydown.escape="handleEscape" @keydown.tab="keepNavigationFocus"
      x-bind:data-navigation-viewport="navigationViewport"
      x-bind:data-sidebar-collapsed="sidebarCollapsed" x-bind:data-sidebar-compact="sidebarCompact"
-     x-bind:data-sidebar-used="sidebarUsed"
+     x-bind:data-sidebar-used="sidebarUsed" x-bind:data-navigation-layout="navigationLayout"
      @hyva-admin-appearance-change.window="syncAppearance">
     <a class="ha-skip-link <?= $escaper->escapeHtmlAttr($classes['skip'] ?? '') ?>" href="#hyva-admin-main" x-ref="skipLink">
         <?= $escaper->escapeHtml(__('Skip to main content')) ?>

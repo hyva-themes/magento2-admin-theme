@@ -25,6 +25,7 @@
                    template="Hyva_AdminCompatibility::order/view.phtml">
                 <arguments>
                     <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\OrderPage</argument>
+                    <argument name="neighbours" xsi:type="object">Hyva\AdminCompatibility\ViewModel\OrderNeighbours</argument>
                 </arguments>
                 <block class="Magento\Backend\Block\Template" name="hyva.admin.order.confirm" as="confirm"
                        template="Hyva_AdminCompatibility::grid/action-confirm.phtml">

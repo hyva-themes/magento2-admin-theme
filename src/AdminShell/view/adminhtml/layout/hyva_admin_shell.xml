@@ -22,7 +22,7 @@
                     <argument name="classes" xsi:type="array">
                         <item name="root" xsi:type="string">group/shell fixed inset-x-0 top-0 grid h-dvh min-w-0 max-md:grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] overflow-clip bg-frame text-frame-ink [--page-gutter:clamp(1rem,3vw,2rem)] max-[29rem]:[--page-gutter:.875rem] max-md:not-data-[navigation-viewport]:grid-rows-[auto_fit-content(34dvh)_minmax(0,1fr)] md:grid-cols-[30.75rem_minmax(0,1fr)] md:data-[sidebar-collapsed=true]:grid-cols-[14.5rem_minmax(0,1fr)] md:data-[sidebar-compact=true]:grid-cols-[21rem_minmax(0,1fr)] md:data-[sidebar-compact=true]:data-[sidebar-collapsed=true]:grid-cols-[4.75rem_minmax(0,1fr)] motion-safe:md:data-[sidebar-used=true]:transition-[grid-template-columns] motion-safe:md:data-[sidebar-used=true]:duration-260 motion-safe:md:data-[sidebar-used=true]:ease-admin</item>
                         <item name="skip" xsi:type="string">fixed start-2 top-2 z-20 rounded-control bg-surface px-4 py-2.5 text-ink not-focus:[clip-path:inset(50%)]</item>
-                        <item name="sidebar" xsi:type="string">group/sidebar relative col-start-1 max-md:row-start-2 grid min-h-0 min-w-0 ha-sidebar-columns grid-rows-[auto_minmax(0,1fr)] overflow-clip bg-navigation text-navigation-text max-md:group-not-data-[navigation-viewport]/shell:max-h-[34dvh] max-md:data-[navigation-open]:fixed max-md:data-[navigation-open]:inset-y-0 max-md:data-[navigation-open]:start-0 max-md:data-[navigation-open]:z-6 max-md:data-[navigation-open]:w-[min(20rem,calc(100%-2.75rem))] max-md:data-[navigation-open]:shadow-overlay md:row-span-2 md:row-start-1</item>
+                        <item name="sidebar" xsi:type="string">group/sidebar relative col-start-1 max-md:row-start-2 grid min-h-0 min-w-0 ha-sidebar-columns grid-rows-[auto_auto_minmax(0,1fr)_auto] overflow-clip bg-navigation text-navigation-text max-md:group-not-data-[navigation-viewport]/shell:max-h-[34dvh] max-md:data-[navigation-open]:fixed max-md:data-[navigation-open]:inset-y-0 max-md:data-[navigation-open]:start-0 max-md:data-[navigation-open]:z-6 max-md:data-[navigation-open]:w-[min(20rem,calc(100%-2.75rem))] max-md:data-[navigation-open]:shadow-overlay md:row-span-2 md:row-start-1</item>
                         <item name="topbar" xsi:type="string">relative z-2 max-md:col-start-1 row-start-1 flex min-h-(--size-topbar) min-w-0 items-center bg-frame py-2 text-frame-ink max-[29rem]:gap-1 max-[29rem]:px-2.5 min-[29rem]:gap-2.5 min-[29rem]:px-(--page-gutter) md:col-start-2 md:ps-3 md:pe-4</item>
                         <item name="workspace" xsi:type="string">ha-workspace-panel isolate grid min-h-0 min-w-0 grid-rows-[minmax(0,1fr)] overflow-clip rounded-workspace bg-canvas text-canvas-ink shadow-workspace max-md:mx-2 max-md:mb-2 md:me-2.5 md:mb-2.5 row-start-2 max-md:col-start-1 max-md:group-not-data-[navigation-viewport]/shell:row-start-3 md:col-start-2</item>
                         <item name="main" xsi:type="string">flex min-h-0 min-w-0 flex-col overflow-auto overscroll-contain bg-canvas [scrollbar-gutter:stable]</item>
@@ -31,28 +31,7 @@
                 </arguments>
                 <container name="hyva.admin.topbar" as="topbar" label="Admin Top Bar">
                     <container name="hyva.admin.topbar.title" htmlTag="div" htmlClass="ha-topbar-title min-w-0"/>
-                    <container name="hyva.admin.topbar.controls" htmlTag="div" htmlClass="ha-topbar-controls ms-auto flex flex-none items-center min-[23rem]:gap-1">
-                        <block class="Magento\Backend\Block\GlobalSearch" name="hyva.admin.menu.search"
-                               template="Hyva_AdminShell::admin/menu-search-button.phtml" before="hyva.admin.appearance.button">
-                            <container name="hyva.admin.menu.search.sources" as="sources" label="Quick Search Sources"/>
-                        </block>
-                        <block name="hyva.admin.appearance.button" template="Hyva_AdminShell::admin/appearance-button.phtml"/>
-                        <block class="Magento\Backend\Block\Template" name="hyva.admin.notices"
-                               template="Hyva_AdminShell::admin/notices.phtml" after="hyva.admin.appearance.button">
-                            <arguments>
-                                <argument name="system_messages" xsi:type="object">Hyva\AdminShell\ViewModel\SystemMessages</argument>
-                            </arguments>
-                        </block>
-                        <block class="Magento\AdminNotification\Block\ToolbarEntry" name="hyva.admin.notifications"
-                               template="Hyva_AdminShell::admin/notifications.phtml" after="hyva.admin.notices"
-                               aclResource="Magento_AdminNotification::show_toolbar"/>
-                        <block class="Magento\Backend\Block\Template" name="hyva.admin.inline.translation"
-                               template="Hyva_AdminShell::admin/inline-translation.phtml" after="hyva.admin.appearance.button">
-                            <arguments>
-                                <argument name="view_model" xsi:type="object">Hyva\AdminShell\ViewModel\InlineTranslation</argument>
-                            </arguments>
-                        </block>
-                    </container>
+                    <container name="hyva.admin.topbar.controls" htmlTag="div" htmlClass="ha-topbar-controls ms-auto flex flex-none items-center min-[23rem]:gap-1"/>
                 </container>
                 <container name="hyva.admin.sidebar" as="sidebar" label="Admin Sidebar">
                     <container name="hyva.admin.sidebar.header" label="Admin Sidebar Header"
@@ -61,14 +40,43 @@
                             <arguments>
                                 <argument name="classes" xsi:type="array">
                                     <item name="link" xsi:type="string">flex min-h-11 min-w-0 items-center justify-center rounded-control</item>
-                                    <item name="mark" xsi:type="string">size-7 shrink-0 text-brand-mark</item>
+                                    <item name="mark" xsi:type="string">size-7 shrink-0</item>
                                 </argument>
                             </arguments>
                         </block>
                         <block name="hyva.admin.sidebar.controls" template="Hyva_AdminShell::admin/sidebar-controls.phtml" after="hyva.admin.brand"/>
+                        <block class="Magento\AdminNotification\Block\ToolbarEntry" name="hyva.admin.notifications"
+                               template="Hyva_AdminShell::admin/notifications.phtml" after="hyva.admin.brand"
+                               aclResource="Magento_AdminNotification::show_toolbar"/>
+                    </container>
+                    <!-- Menu-only chrome: what used to sit in the top bar lives in the menu. -->
+                    <container name="hyva.admin.sidebar.tools" label="Admin Sidebar Tools"
+                               htmlTag="div" htmlClass="ha-sidebar-tools" after="hyva.admin.sidebar.header">
+                        <block class="Magento\Backend\Block\GlobalSearch" name="hyva.admin.menu.search"
+                               template="Hyva_AdminShell::admin/menu-search-button.phtml">
+                            <container name="hyva.admin.menu.search.sources" as="sources" label="Quick Search Sources"/>
+                        </block>
+                        <block class="Magento\Backend\Block\Template" name="hyva.admin.inline.translation"
+                               template="Hyva_AdminShell::admin/inline-translation.phtml" after="-">
+                            <arguments>
+                                <argument name="view_model" xsi:type="object">Hyva\AdminShell\ViewModel\InlineTranslation</argument>
+                            </arguments>
+                        </block>
+                    </container>
+                    <container name="hyva.admin.sidebar.footer" label="Admin Sidebar Footer"
+                               htmlTag="div" htmlClass="ha-sidebar-foot" after="-">
+                        <block class="Magento\Backend\Block\Template" name="hyva.admin.notices"
+                               template="Hyva_AdminShell::admin/notices.phtml" before="-">
+                            <arguments>
+                                <argument name="system_messages" xsi:type="object">Hyva\AdminShell\ViewModel\SystemMessages</argument>
+                            </arguments>
+                        </block>
+                        <block name="hyva.admin.sidebar.collapse" template="Hyva_AdminShell::admin/sidebar-collapse.phtml" after="-"/>
                     </container>
                 </container>
-                <container name="hyva.admin.main" as="main" label="Admin Main"/>
+                <container name="hyva.admin.main" as="main" label="Admin Main">
+                    <block name="hyva.admin.page.heading" template="Hyva_AdminShell::admin/page-heading.phtml" before="-"/>
+                </container>
                 <container name="hyva.admin.footer" as="footer" label="Admin Footer"
                            htmlTag="footer" htmlClass="ha-footer mx-(--page-gutter) mt-7 flex flex-none flex-wrap items-end justify-between gap-x-8 gap-y-4 border-t border-line pt-5 pb-6 text-[.78125rem]/[1.125rem] text-muted">
                     <block name="hyva.admin.footer.metadata" template="Hyva_AdminShell::admin/footer.phtml" before="-">
@@ -135,9 +143,9 @@
         <move element="hyva.admin.assets" destination="head.additional" after="-"/>
         <move element="page.menu" destination="hyva.admin.sidebar" after="hyva.admin.sidebar.header"/>
         <move element="page.title" destination="hyva.admin.topbar.title"/>
-        <move element="user" destination="hyva.admin.topbar.controls" after="-"/>
+        <move element="user" destination="hyva.admin.sidebar.footer" after="hyva.admin.notices"/>
         <move element="global.notices" destination="hyva.admin.notices" as="persistent_notices"/>
-        <move element="notices.wrapper" destination="hyva.admin.main" before="-"/>
+        <move element="notices.wrapper" destination="hyva.admin.main" after="hyva.admin.page.heading"/>
         <move element="page.breadcrumbs" destination="hyva.admin.main" after="notices.wrapper"/>
         <move element="page.content" destination="hyva.admin.main" after="page.breadcrumbs"/>
         <move element="version" destination="hyva.admin.footer.platform" as="release"/>

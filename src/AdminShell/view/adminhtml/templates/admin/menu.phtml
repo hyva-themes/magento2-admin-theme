@@ -5,8 +5,9 @@ use Magento\Framework\Escaper;
 
 /** @var Menu $block */
 /** @var Escaper $escaper */
-// Direction E navigation: a labelled list of top-level menus with the open menu docked in a panel beside it.
-// Destinations can be pinned to the top of the list; recently opened pages have their own panel.
+// Navigation: a labelled list of top-level menus. Adaptive docks the open menu in a panel beside the list;
+// Tree unfolds each menu in place (shell.js moves the panels into the list). Pinned destinations and recently
+// opened pages share one menu at the top of the list.
 $icons = [
     'Magento_Backend::dashboard' => '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/>'
         . '<rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
@@ -22,6 +23,8 @@ $icons = [
     'Magento_Backend::system' => '<circle cx="12" cy="12" r="3"/>'
         . '<path d="M12 3v2.5M12 18.5V21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M3 12h2.5M18.5 12H21M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/>',
     'recent' => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    'pinned' => '<path d="M12 17v5M9 10.8a2 2 0 0 1-1.1 1.8l-1.8.9A2 2 0 0 0 5 15.2V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.8'
+        . 'a2 2 0 0 0-1.1-1.8l-1.8-.9a2 2 0 0 1-1.1-1.8V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>',
 ];
 $fallbackIcon = '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/>'
     . '<rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>';
@@ -71,22 +74,19 @@ $closeButton = '<div class="ha-nav-panel-actions">'
     . '<button type="button" class="ha-nav-close" data-nav-close aria-label="' . $escaper->escapeHtmlAttr(__('Close menu')) . '"'
     . ' data-admin-tooltip>' . $svg('<path d="M6 6l12 12M18 6 6 18"/>', 'size-4') . '</button></div>';
 $root = 'hyva-admin-nav-root';
-$recent = 'hyva-admin-nav-recent';
+$shortcuts = 'hyva-admin-nav-shortcuts';
 $navigation = $block->getNavigation();
 ?>
 <nav class="ha-navigation" x-ref="menu" aria-label="<?= $escaper->escapeHtmlAttr(__('Admin navigation')) ?>">
     <div class="ha-rail" id="<?= $escaper->escapeHtmlAttr($root) ?>" data-nav-pane="<?= $escaper->escapeHtmlAttr($root) ?>">
-        <section class="ha-nav-pins" aria-labelledby="hyva-admin-nav-pins-title" data-nav-pins hidden>
-            <h2 class="ha-nav-group-title" id="hyva-admin-nav-pins-title"><?= $escaper->escapeHtml(__('Pinned')) ?></h2>
-            <ul class="ha-nav-list" data-nav-pin-list></ul>
-        </section>
         <ul class="ha-rail-list">
             <li class="min-w-0">
-                <button type="button" class="ha-rail-item" data-nav-forward="<?= $escaper->escapeHtmlAttr($recent) ?>"
-                        aria-controls="<?= $escaper->escapeHtmlAttr($recent) ?>" aria-expanded="false"
-                        data-admin-tooltip="<?= $escaper->escapeHtmlAttr(__('Recent')) ?>">
-                    <?= /* @noEscape */ $icon('recent', 'ha-rail-icon') ?>
-                    <span class="ha-menu-label"><?= $escaper->escapeHtml(__('Recent')) ?></span>
+                <button type="button" class="ha-rail-item" data-nav-forward="<?= $escaper->escapeHtmlAttr($shortcuts) ?>"
+                        aria-controls="<?= $escaper->escapeHtmlAttr($shortcuts) ?>" aria-expanded="false"
+                        data-admin-tooltip="<?= $escaper->escapeHtmlAttr(__('Pinned and recent')) ?>">
+                    <?= /* @noEscape */ $icon('pinned', 'ha-rail-icon') ?>
+                    <span class="ha-menu-label"><?= $escaper->escapeHtml(__('Pinned')) ?></span>
+                    <span class="ha-rail-chevron" aria-hidden="true"></span>
                 </button>
             </li>
             <li class="ha-rail-separator" aria-hidden="true"></li>
@@ -104,6 +104,7 @@ $navigation = $block->getNavigation();
                                 <?= $entry['active'] ? 'data-current-ancestor' : '' ?>>
                             <?= /* @noEscape */ $icon($id, 'ha-rail-icon') ?>
                             <span class="ha-menu-label"><?= $escaper->escapeHtml($text) ?></span>
+                            <span class="ha-rail-chevron" aria-hidden="true"></span>
                         </button>
                     <?php else: ?>
                         <a class="ha-rail-item" href="<?= $escaper->escapeUrl($entry['url']) ?>"
@@ -120,17 +121,27 @@ $navigation = $block->getNavigation();
         </ul>
     </div>
     <div class="ha-nav-panels">
-        <section class="ha-nav-panel" id="<?= $escaper->escapeHtmlAttr($recent) ?>" data-nav-pane="<?= $escaper->escapeHtmlAttr($recent) ?>"
-                 aria-label="<?= $escaper->escapeHtmlAttr(__('Recent')) ?>" data-nav-recent>
+        <section class="ha-nav-panel" id="<?= $escaper->escapeHtmlAttr($shortcuts) ?>" data-nav-pane="<?= $escaper->escapeHtmlAttr($shortcuts) ?>"
+                 aria-label="<?= $escaper->escapeHtmlAttr(__('Pinned and recent')) ?>" data-nav-shortcuts>
             <div class="ha-nav-panel-head">
                 <h2 class="ha-nav-panel-title">
-                    <span class="ha-nav-panel-icon"><?= /* @noEscape */ $icon('recent', 'size-4') ?></span>
-                    <span class="min-w-0 truncate"><?= $escaper->escapeHtml(__('Recent')) ?></span>
+                    <span class="ha-nav-panel-icon"><?= /* @noEscape */ $icon('pinned', 'size-4') ?></span>
+                    <span class="min-w-0 truncate"><?= $escaper->escapeHtml(__('Pinned and recent')) ?></span>
                 </h2>
                 <?= /* @noEscape */ $closeButton ?>
             </div>
-            <ul class="ha-nav-list" data-nav-recent-list></ul>
-            <p class="ha-nav-empty" data-nav-recent-empty><?= $escaper->escapeHtml(__('Pages you open from the menu appear here.')) ?></p>
+            <div class="ha-nav-groups">
+                <div class="ha-nav-group">
+                    <h3 class="ha-nav-group-title"><?= $escaper->escapeHtml(__('Pinned')) ?></h3>
+                    <ul class="ha-nav-list" data-nav-pin-list></ul>
+                    <p class="ha-nav-empty" data-nav-pin-empty><?= $escaper->escapeHtml(__('Hover a page in the menu and select its pin to keep it here.')) ?></p>
+                </div>
+                <div class="ha-nav-group">
+                    <h3 class="ha-nav-group-title"><?= $escaper->escapeHtml(__('Recent')) ?></h3>
+                    <ul class="ha-nav-list" data-nav-recent-list></ul>
+                    <p class="ha-nav-empty" data-nav-recent-empty><?= $escaper->escapeHtml(__('Pages you open from the menu appear here.')) ?></p>
+                </div>
+            </div>
         </section>
         <?php foreach ($navigation as $entry): ?>
             <?php if (!$entry['children']) { continue; } ?>

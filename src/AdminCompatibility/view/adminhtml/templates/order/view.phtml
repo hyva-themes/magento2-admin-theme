@@ -52,44 +52,102 @@ $meta = array_filter([
                 </h1>
                 <?= /* @noEscape */ StatusPill::render($block, $order['status'], $tone, data: ['order-status' => null]) ?>
             </div>
-        <?php if ($order['actions'] || $order['transactions']): ?>
+        <?php
+        // Utility bar: step between orders, one tinted secondary action, everything else under "More", and the
+        // next step (ship, else invoice) as the primary button.
+        $neighbours = $block->getData('neighbours')?->get((int) $order['id']) ?? ['previous' => null, 'next' => null];
+        $plain = static fn (array $action): bool => empty($action['post']) && !isset($action['message']) && !isset($action['assistance']);
+        $secondaryUrl = '';
+        foreach (['/order_creditmemo/', ''] as $route) {
+            foreach ($order['actions'] as $action) {
+                if ($plain($action) && $action['url'] !== $primaryUrl && str_contains((string) $action['url'], $route)) {
+                    $secondaryUrl = $action['url'];
+                    break 2;
+                }
+            }
+        }
+        $more = array_filter($order['actions'], static fn (array $action): bool => !isset($action['assistance'])
+            && !($plain($action) && in_array($action['url'], [$primaryUrl, $secondaryUrl], true)));
+        $assistance = array_filter($order['actions'], static fn (array $action): bool => isset($action['assistance']));
+        $byUrl = static fn (string $url): ?array => array_values(array_filter($order['actions'],
+            static fn (array $action): bool => $plain($action) && $action['url'] === $url))[0] ?? null;
+        $menuItem = 'flex w-full items-center gap-2 rounded-control px-2.5 py-2 text-start text-sm text-ink hover:bg-accent-subtle hover:text-accent-strong';
+        $chevron = static fn (string $path): string => '<svg class="size-4 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor"'
+            . ' stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' . $path . '"/></svg>';
+        ?>
             <nav class="flex flex-wrap items-center gap-2" aria-label="<?= $escaper->escapeHtmlAttr(__('Order actions')) ?>" data-admin-grid>
-                <?php foreach ($order['actions'] as $action): ?>
-                    <?php if (isset($action['assistance'])): ?>
-                        <?= $block->getChildBlock('assistance')->setData('assistance', $action['assistance'])->toHtml() ?>
-                    <?php elseif (isset($action['message'])): ?>
-                        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?><?= $action['post'] && empty($action['neutral']) ? ' text-danger' : '' ?>"
-                                <?= $action['post'] ? 'data-grid-action-post' : 'data-grid-action-get' ?>="<?= $escaper->escapeUrl($action['url']) ?>"
-                                <?= !empty($action['neutral']) ? 'data-grid-action-neutral' : '' ?>
-                                data-grid-action-title="<?= $escaper->escapeHtmlAttr($action['label']) ?>"
-                                data-grid-action-message="<?= $escaper->escapeHtmlAttr($action['message']) ?>">
-                            <?= $escaper->escapeHtml($action['label']) ?>
-                        </button>
-                    <?php elseif (!empty($action['post'])): ?>
-                        <form method="post" action="<?= $escaper->escapeUrl($action['url']) ?>" data-order-action>
-                            <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
-                            <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>">
-                                <?= $escaper->escapeHtml($action['label']) ?>
-                            </button>
-                        </form>
-                    <?php else: ?>
-                        <?php $primary = $primaryUrl !== '' && $action['url'] === $primaryUrl; ?>
-                        <a class="<?= $escaper->escapeHtmlAttr($primary ? ControlClasses::PRIMARY_BUTTON . ' order-last' : ControlClasses::BUTTON) ?>"
-                           href="<?= $escaper->escapeUrl($action['url']) ?>">
-                            <?= $escaper->escapeHtml($action['label']) ?>
-                        </a>
-                    <?php endif; ?>
+                <?php if ($neighbours['previous'] || $neighbours['next']): ?>
+                    <span class="me-1 flex items-center gap-0.5">
+                        <?php foreach (['previous' => [__('Previous order'), 'm15 6-6 6 6 6'], 'next' => [__('Next order'), 'm9 6 6 6-6 6']] as $key => [$label, $path]): ?>
+                            <?php if ($neighbours[$key]): ?>
+                                <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
+                                   href="<?= $escaper->escapeUrl($neighbours[$key]) ?>" aria-label="<?= $escaper->escapeHtmlAttr($label) ?>" data-admin-tooltip>
+                                    <?= /* @noEscape */ $chevron($path) ?>
+                                </a>
+                            <?php else: ?>
+                                <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?> opacity-40" aria-hidden="true">
+                                    <?= /* @noEscape */ $chevron($path) ?>
+                                </span>
+                            <?php endif; ?>
+                        <?php endforeach; ?>
+                    </span>
+                <?php endif; ?>
+                <?php foreach ($assistance as $action): ?>
+                    <?= $block->getChildBlock('assistance')->setData('assistance', $action['assistance'])->toHtml() ?>
                 <?php endforeach; ?>
-                <?php if ($order['transactions']): ?>
-                    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" href="#hyva-order-transactions">
-                        <?= $escaper->escapeHtml(__('Transactions')) ?>
+                <?php if ($secondaryUrl !== '' && ($secondary = $byUrl($secondaryUrl))): ?>
+                    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'tinted')) ?>" href="<?= $escaper->escapeUrl($secondary['url']) ?>">
+                        <?= $escaper->escapeHtml($secondary['label']) ?>
+                    </a>
+                <?php endif; ?>
+                <?php if ($more || $order['transactions']): ?>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'tinted', true)) ?>"
+                            aria-label="<?= $escaper->escapeHtmlAttr(__('More order actions')) ?>"
+                            popovertarget="hyva-order-more" data-grid-actions-trigger data-admin-tooltip>
+                        <svg class="size-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <circle cx="5" cy="12" r="1.75"/><circle cx="12" cy="12" r="1.75"/><circle cx="19" cy="12" r="1.75"/>
+                        </svg>
+                    </button>
+                    <div id="hyva-order-more" popover="auto" data-grid-actions-menu
+                         class="fixed inset-auto m-0 max-h-[calc(100dvh-1rem)] w-56 max-w-[calc(100vw-1rem)] overflow-auto rounded-panel border border-line bg-surface p-1 text-ink shadow-overlay">
+                        <?php foreach ($more as $action): ?>
+                            <?php if (isset($action['message'])): ?>
+                                <button type="button" class="<?= $escaper->escapeHtmlAttr($menuItem) ?><?= $action['post'] && empty($action['neutral']) ? ' text-danger!' : '' ?>"
+                                        <?= $action['post'] ? 'data-grid-action-post' : 'data-grid-action-get' ?>="<?= $escaper->escapeUrl($action['url']) ?>"
+                                        <?= !empty($action['neutral']) ? 'data-grid-action-neutral' : '' ?>
+                                        data-grid-action-title="<?= $escaper->escapeHtmlAttr($action['label']) ?>"
+                                        data-grid-action-message="<?= $escaper->escapeHtmlAttr($action['message']) ?>">
+                                    <?= $escaper->escapeHtml($action['label']) ?>
+                                </button>
+                            <?php elseif (!empty($action['post'])): ?>
+                                <form method="post" action="<?= $escaper->escapeUrl($action['url']) ?>" data-order-action>
+                                    <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+                                    <button type="submit" class="<?= $escaper->escapeHtmlAttr($menuItem) ?>">
+                                        <?= $escaper->escapeHtml($action['label']) ?>
+                                    </button>
+                                </form>
+                            <?php else: ?>
+                                <a class="<?= $escaper->escapeHtmlAttr($menuItem) ?>" href="<?= $escaper->escapeUrl($action['url']) ?>">
+                                    <?= $escaper->escapeHtml($action['label']) ?>
+                                </a>
+                            <?php endif; ?>
+                        <?php endforeach; ?>
+                        <?php if ($order['transactions']): ?>
+                            <a class="<?= $escaper->escapeHtmlAttr($menuItem) ?>" href="#hyva-order-transactions">
+                                <?= $escaper->escapeHtml(__('Transactions')) ?>
+                            </a>
+                        <?php endif; ?>
+                    </div>
+                <?php endif; ?>
+                <?php if ($primaryUrl !== '' && ($primary = $byUrl($primaryUrl))): ?>
+                    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" href="<?= $escaper->escapeUrl($primary['url']) ?>">
+                        <?= $escaper->escapeHtml($primary['label']) ?>
                     </a>
                 <?php endif; ?>
                 <?php if (array_filter($order['actions'], static fn (array $action): bool => isset($action['message']))): ?>
                     <?= $block->getChildHtml('confirm') ?>
                 <?php endif; ?>
             </nav>
-        <?php endif; ?>
         </div>
         <?php if ($meta): ?>
             <p class="m-0 text-[.8125rem] text-muted"><?= $escaper->escapeHtml(implode(' · ', $meta)) ?></p>
