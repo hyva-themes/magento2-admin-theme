@@ -33,6 +33,170 @@
         @apply m-0 text-[1.75rem]/[1.2] font-bold tracking-[-.015em] wrap-anywhere text-ink;
     }
 
+    /* Appearance dialog (level 3). */
+    .ha-appearance-dialog {
+        @apply fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[min(31rem,calc(100%-2rem))] overflow-auto overscroll-contain rounded-[1rem] border-0 bg-surface p-0 text-ink shadow-overlay backdrop:bg-overlay;
+    }
+
+    .ha-appearance-head {
+        @apply sticky top-0 z-1 flex items-start justify-between gap-3 bg-surface px-5 pt-4.5 pb-3;
+    }
+
+    .ha-appearance-title {
+        @apply m-0 text-lg/6 font-bold text-ink;
+    }
+
+    .ha-appearance-help {
+        @apply m-0 text-[.78125rem]/[1.125rem] text-muted;
+    }
+
+    .ha-appearance-body {
+        @apply grid gap-5 px-5 pt-1 pb-5;
+    }
+
+    .ha-appearance-section {
+        @apply m-0 grid min-w-0 gap-2.5 border-0 p-0;
+    }
+
+    .ha-appearance-legend {
+        @apply mb-0.5 p-0 text-[.84375rem] font-semibold text-ink;
+    }
+
+    .ha-appearance-section > .ha-appearance-help {
+        @apply -mt-1.5;
+    }
+
+    .ha-appearance-choice {
+        @apply grid min-w-0 cursor-pointer gap-2 rounded-[.75rem] bg-subtle p-1.5 pb-2 text-[.8125rem] text-ink outline-2 outline-transparent transition-[background-color,outline-color] hover:bg-accent-subtle has-checked:bg-accent-subtle has-checked:outline-accent has-focus-visible:outline-focus;
+    }
+
+    .ha-appearance-choice-label {
+        @apply flex min-w-0 items-center gap-1.5 px-1 font-medium;
+    }
+
+    .ha-appearance-choice:has(:checked) .ha-appearance-choice-label {
+        @apply text-accent-strong;
+    }
+
+    .ha-appearance-choice small {
+        @apply text-[.75rem]/4 font-normal text-muted;
+    }
+
+    /* Small sketches of each choice: the menu (first block) beside the page (second block). */
+    .ha-appearance-preview {
+        @apply relative grid h-16 grid-cols-[30%_1fr] gap-1.5 overflow-hidden rounded-[.5rem] border border-line bg-[#eef0f6] p-1.5;
+    }
+
+    .ha-appearance-preview i {
+        @apply rounded-[.3125rem] bg-[#dfe3ee];
+    }
+
+    .ha-appearance-preview i + i {
+        @apply bg-white;
+    }
+
+    .ha-appearance-preview[data-preview='dark'] {
+        @apply border-[#2a2f3b] bg-[#14171d];
+    }
+
+    .ha-appearance-preview[data-preview='dark'] i {
+        @apply bg-[#262b36];
+    }
+
+    .ha-appearance-preview[data-preview='dark'] i + i {
+        @apply bg-[#1d2129];
+    }
+
+    .ha-appearance-preview[data-preview='system'] {
+        background: linear-gradient(115deg, #eef0f6 50%, #14171d 50%);
+    }
+
+    .ha-appearance-preview[data-preview='system'] i {
+        background: linear-gradient(115deg, #dfe3ee 62%, #262b36 62%);
+    }
+
+    .ha-appearance-preview[data-preview='system'] i + i {
+        background: linear-gradient(115deg, #fff 30%, #1d2129 30%);
+    }
+
+    .ha-appearance-preview b {
+        @apply hidden;
+    }
+
+    /* Tree: indented rows inside the menu. Adaptive: a second column beside it. */
+    .ha-appearance-preview[data-preview='tree'] i:first-child {
+        background:
+            linear-gradient(#b7bfd3 0 0) 0.375rem 0.5rem / 60% 0.1875rem no-repeat,
+            linear-gradient(#c8cfdf 0 0) 0.75rem 1.125rem / 45% 0.1875rem no-repeat,
+            linear-gradient(#c8cfdf 0 0) 0.75rem 1.625rem / 50% 0.1875rem no-repeat,
+            linear-gradient(#c8cfdf 0 0) 0.75rem 2.125rem / 40% 0.1875rem no-repeat,
+            linear-gradient(#b7bfd3 0 0) 0.375rem 2.75rem / 55% 0.1875rem no-repeat,
+            #dfe3ee;
+    }
+
+    .ha-appearance-preview[data-preview='adaptive'] {
+        @apply grid-cols-[22%_24%_1fr];
+    }
+
+    .ha-appearance-preview[data-preview='adaptive'] b {
+        @apply order-1 block rounded-[.3125rem] bg-[#e8ebf3];
+        background:
+            linear-gradient(#c8cfdf 0 0) 0.3125rem 0.5rem / 60% 0.1875rem no-repeat,
+            linear-gradient(#c8cfdf 0 0) 0.3125rem 1rem / 50% 0.1875rem no-repeat,
+            linear-gradient(#c8cfdf 0 0) 0.3125rem 1.5rem / 55% 0.1875rem no-repeat,
+            #e8ebf3;
+    }
+
+    .ha-appearance-preview[data-preview='adaptive'] i + i {
+        @apply order-2;
+    }
+
+    .ha-appearance-swatch {
+        @apply flex min-h-12 min-w-0 cursor-pointer items-center justify-between gap-3 rounded-[.75rem] bg-subtle px-3 py-2 text-[.8125rem] hover:bg-accent-subtle;
+    }
+
+    .ha-appearance-swatch small,
+    .ha-appearance-toggle small {
+        @apply text-[.75rem]/4 text-muted;
+    }
+
+    .ha-appearance-swatch-compact {
+        @apply justify-start gap-2 px-2.5;
+    }
+
+    .ha-appearance-toggle {
+        @apply flex items-start justify-between gap-4 rounded-[.75rem] bg-subtle px-3.5 py-3 text-[.8125rem];
+    }
+
+    .ha-switch {
+        @apply relative mt-0.5 h-5 w-9 flex-none cursor-pointer appearance-none rounded-full bg-line-strong transition-colors checked:bg-action;
+    }
+
+    .ha-switch::after {
+        @apply absolute start-0.5 top-0.5 size-4 rounded-full bg-white shadow-control transition-[translate] content-[''];
+    }
+
+    .ha-switch:checked::after {
+        @apply translate-x-4;
+    }
+
+    :root[dir='rtl'] .ha-switch:checked::after {
+        @apply -translate-x-4;
+    }
+
+    .ha-appearance-foot {
+        @apply sticky bottom-0 z-1 flex items-center justify-between gap-3 border-t border-line bg-surface px-5 py-3.5;
+    }
+
+    /* The page title heads the content on wide screens when the page has no heading of its own. */
+    .ha-page-heading-row {
+        @apply mb-5 max-md:hidden;
+    }
+
+    .ha-main-content:has(:is(h1, .ha-heading):not(.ha-page-heading), [data-editor-toolbar]) .ha-page-heading-row {
+        display: none;
+    }
+
     .ha-page-subtitle {
         @apply mt-1 text-[.8125rem] text-muted;
     }
@@ -163,22 +327,6 @@
         display: none;
     }
 
-    .ha-account > summary::after {
-        content: "";
-        flex: none;
-        margin-inline-start: auto;
-        inline-size: 0.4375rem;
-        block-size: 0.4375rem;
-        border-inline-end: 1.5px solid currentColor;
-        border-block-end: 1.5px solid currentColor;
-        rotate: 45deg;
-        translate: 0 -0.125rem;
-    }
-
-    .ha-account[open] > summary::after {
-        rotate: 225deg;
-        translate: 0 0.125rem;
-    }
 
     .ha-line-icon {
         position: relative;
@@ -299,9 +447,4 @@
         @apply border-info-line bg-info-subtle text-info;
     }
 
-    @media (width < 29rem) {
-        .ha-account > summary::after {
-            display: none;
-        }
-    }
 }

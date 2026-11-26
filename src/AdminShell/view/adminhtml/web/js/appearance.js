@@ -7,8 +7,9 @@
     if (workspace) root.dataset.appearanceWorkspace = workspace;
     const colourMode = window.matchMedia('(prefers-color-scheme: dark)');
     const defaultStock = { low: 10, high: 100 };
-    const defaults = { scheme: 'system', palettes: {}, stock: defaultStock, compatibilityStyles: true };
+    const defaults = { scheme: 'system', navigation: 'tree', palettes: {}, stock: defaultStock, compatibilityStyles: true };
     const schemes = ['system', 'light', 'dark'];
+    const navigationModels = ['tree', 'adaptive'];
     const colours = {
         accent: ['--color-accent', '--color-accent-ink', '--color-action', '--color-action-highlight'],
         navigation: [
@@ -38,6 +39,7 @@
         const saved = readSavedPreferences();
         return {
             scheme: schemes.includes(saved?.scheme) ? saved.scheme : defaults.scheme,
+            navigation: navigationModels.includes(saved?.navigation) ? saved.navigation : defaults.navigation,
             palettes: saved?.[paletteKey] ?? {},
             stock: validStock(saved?.stock) ? saved.stock : defaultStock,
             compatibilityStyles: saved?.compatibilityStyles !== false,
@@ -90,6 +92,7 @@
         const scheme = activeScheme();
         const palette = preferences.palettes[scheme] ?? {};
         root.dataset.appearance = scheme;
+        root.dataset.navigationModel = preferences.navigation;
         root.toggleAttribute('data-compatibility-styles-disabled', !preferences.compatibilityStyles);
         Object.keys(colours).forEach(name => applyColour(name, palette[name]));
         const { low, high } = preferences.stock;
@@ -136,6 +139,9 @@
         get scheme() {
             return preferences.scheme;
         },
+        get navigation() {
+            return preferences.navigation;
+        },
         get stock() {
             return { ...preferences.stock };
         },
@@ -147,6 +153,12 @@
             if (schemes.includes(value)) {
                 preferences.scheme = value;
                 savePreferences({ scheme: value });
+            }
+        },
+        setNavigation(value) {
+            if (navigationModels.includes(value)) {
+                preferences.navigation = value;
+                savePreferences({ navigation: value });
             }
         },
         setColour(name, value) {
@@ -174,7 +186,7 @@
         },
         reset() {
             preferences = { ...defaults };
-            savePreferences({ scheme: defaults.scheme, [paletteKey]: defaults.palettes, stock: defaultStock,
+            savePreferences({ scheme: defaults.scheme, navigation: defaults.navigation, [paletteKey]: defaults.palettes, stock: defaultStock,
                 compatibilityStyles: defaults.compatibilityStyles });
         },
     };

@@ -59,10 +59,13 @@
 
         const count = persistent.length + history.length;
         panel.hidden = count === 0;
-        badge.hidden = count < 2;
+        badge.hidden = count < 1;
         badge.textContent = count > 99 ? '99+' : count;
         button.setAttribute('aria-label', panel.dataset.countLabel.replace('%count%', count));
-        button.dataset.adminTooltip = shorten(persistent[0] || history[0]?.text || '', 160);
+        // The card in the menu previews the first message; the panel beside it lists them all.
+        const preview = panel.querySelector('[data-admin-notices-preview]');
+        if (preview) preview.textContent = shorten(persistent[0] || history[0]?.text || '', 80);
+        else button.dataset.adminTooltip = shorten(persistent[0] || history[0]?.text || '', 160);
     }
 
     function capturePageMessages() {

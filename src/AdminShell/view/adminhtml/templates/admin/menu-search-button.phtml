@@ -11,11 +11,16 @@ $search = $block->getAuthorization()->isAllowed('Magento_Backend::global_search'
     : null;
 $sources = $block->getChildHtml('sources');
 ?>
-<button type="button" class="ha-menu-find <?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>" data-admin-menu-find hidden
-        aria-label="<?= $escaper->escapeHtmlAttr(__('Quick search')) ?>"
-        data-admin-tooltip aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k"
+<button type="button" class="ha-side-row ha-menu-find" data-admin-menu-find hidden
+        aria-label="<?= $escaper->escapeHtmlAttr(__('Search or jump to')) ?>"
+        aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k"
         data-empty-message="<?= $escaper->escapeHtmlAttr(__('No matching destinations.')) ?>">
-    <span class="ha-menu-find-icon" aria-hidden="true"></span>
+    <svg class="ha-side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+    </svg>
+    <span class="ha-side-label"><?= $escaper->escapeHtml(__('Search…')) ?></span>
+    <kbd class="ha-side-kbd" data-admin-menu-find-key aria-hidden="true">Ctrl K</kbd>
 </button>
 <template data-admin-menu-find-dialog>
     <dialog class="ha-menu-dialog mx-auto mt-[clamp(1rem,12dvh,8rem)] mb-auto max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100%-1.5rem))] rounded-[.625rem] border border-line bg-surface text-ink shadow-overlay backdrop:bg-overlay"

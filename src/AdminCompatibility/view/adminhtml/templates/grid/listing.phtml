@@ -104,6 +104,34 @@ $presentation = $block->getChildBlock('presentation');
 $buttonBlock = $block->getChildBlock('button');
 $pageHeader = $block->getData('page_header') !== false;
 $tabs = $block->getChildBlock('tabs');
+// A listing filtered by store view gets a scope picker beside its count, like the store switcher on records.
+$scopeFilter = null;
+foreach (['store_id', 'store_ids', 'store'] as $scopeKey) {
+    if (($grid['filters'][$scopeKey]['type'] ?? null) === 'select' && !empty($grid['filters'][$scopeKey]['options'])) {
+        $scopeFilter = $grid['filters'][$scopeKey];
+        break;
+    }
+}
+$scopeValue = $scopeFilter ? (string) (is_array($activeFilters[$scopeFilter['key']] ?? null)
+    ? reset($activeFilters[$scopeFilter['key']]) : ($activeFilters[$scopeFilter['key']] ?? '')) : '';
+$scopeLabel = __('All store views');
+$scopeGroups = $scopeFilter ? PickerConfig::optionGroups($scopeFilter['options']) : [];
+foreach ($scopeGroups as $scopeOptions) {
+    foreach ($scopeOptions as $scopeOption) {
+        if ($scopeValue !== '' && (string) ($scopeOption['value'] ?? '') === $scopeValue) {
+            $scopeLabel = $scopeOption['label'];
+        }
+    }
+}
+$scopeUrl = static function (string $value) use ($scopeFilter, $activeFilters, $query, $changeFilters): string {
+    $filters = $activeFilters;
+    unset($filters[$scopeFilter['key']]);
+    if ($value !== '') {
+        $filters[$scopeFilter['key']] = $value;
+    }
+
+    return $changeFilters($query['search'], $filters);
+};
 $headerActions = static function () use ($export, $exports, $exportPrefix, $grid, $buttonBlock, $block): string {
     $html = $export ? $export->setData('links', $exports)->setData('form_prefix', $exportPrefix)->toHtml() : '';
     foreach ($grid['buttons'] ?? [] as $button) {
@@ -132,8 +160,43 @@ $headerActions = static function () use ($export, $exports, $exportPrefix, $grid
         <header class="ha-page-header">
             <div class="min-w-0">
                 <h2 class="ha-heading"><?= $escaper->escapeHtml($label) ?></h2>
-                <p class="ha-page-subtitle tabular-nums">
-                    <?= $escaper->escapeHtml($total === 1 ? __('1 record') : __('%1 records', $total)) ?>
+                <p class="ha-page-subtitle flex flex-wrap items-center gap-x-1.5 tabular-nums">
+                    <span><?= $escaper->escapeHtml($total === 1 ? __('1 record') : __('%1 records', $total)) ?></span>
+                    <?php if ($scopeFilter): ?>
+                        <span aria-hidden="true">·</span>
+                        <button type="button" class="ha-scope-trigger" popovertarget="<?= $escaper->escapeHtmlAttr($id . '-scope') ?>"
+                                aria-label="<?= $escaper->escapeHtmlAttr(__('Store view: %1', $scopeLabel)) ?>" data-grid-actions-trigger>
+                            <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+                                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M4 9 5.5 4h13L20 9z"/><path d="M5 13v7h14v-7M10 20v-4h4v4"/>
+                                <path d="M4 9v1.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0V9"/>
+                            </svg>
+                            <span class="truncate"><?= $escaper->escapeHtml($scopeLabel) ?></span>
+                            <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+                                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                        </button>
+                        <span id="<?= $escaper->escapeHtmlAttr($id . '-scope') ?>" popover="auto" data-grid-actions-menu
+                              class="fixed inset-auto m-0 max-h-[min(60dvh,26rem)] w-64 max-w-[calc(100vw-1rem)] overflow-auto rounded-panel border border-line bg-surface p-1 text-ink shadow-overlay"
+                              role="menu" aria-label="<?= $escaper->escapeHtmlAttr(__('Store view')) ?>">
+                            <a class="ha-scope-option" role="menuitemradio" aria-checked="<?= $scopeValue === '' ? 'true' : 'false' ?>"
+                               href="<?= $escaper->escapeUrl($scopeUrl('')) ?>" data-grid-request>
+                                <?= $escaper->escapeHtml(__('All store views')) ?>
+                            </a>
+                            <?php foreach ($scopeGroups as $scopeGroup => $scopeOptions): ?>
+                                <?php if ($scopeGroup !== ''): ?>
+                                    <span class="ha-scope-group" role="presentation"><?= $escaper->escapeHtml($scopeGroup) ?></span>
+                                <?php endif; ?>
+                                <?php foreach ($scopeOptions as $scopeOption): ?>
+                                    <?php $optionValue = (string) ($scopeOption['value'] ?? ''); ?>
+                                    <?php if ($optionValue === '' || $optionValue === '0' && $scopeGroup === '') { continue; } ?>
+                                    <a class="ha-scope-option" role="menuitemradio" aria-checked="<?= $optionValue === $scopeValue ? 'true' : 'false' ?>"
+                                       href="<?= $escaper->escapeUrl($scopeUrl($optionValue)) ?>" data-grid-request>
+                                        <?= $escaper->escapeHtml($scopeOption['label'] ?? '') ?>
+                                    </a>
+                                <?php endforeach; ?>
+                            <?php endforeach; ?>
+                        </span>
+                    <?php endif; ?>
                 </p>
             </div>
             <div class="flex min-w-0 flex-wrap items-center gap-2">

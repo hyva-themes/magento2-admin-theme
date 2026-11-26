@@ -57,6 +57,10 @@ document.addEventListener('alpine:init', () => {
             }
         })(),
         pins: readList('navigation-pins'),
+        // Tree unfolds menus inside the list; Adaptive docks the open menu beside it (Appearance setting).
+        navigationModel: document.documentElement.dataset.navigationModel === 'adaptive' ? 'adaptive' : 'tree',
+        treeOpen: new Set(readList('navigation-tree')),
+        panelHome: null,
         navigationInteracted: false,
         currentPane: '',
         panes: new Map(),
@@ -85,6 +89,16 @@ document.addEventListener('alpine:init', () => {
             return this.navigationCollapsed || !this.currentPane;
         },
 
+        // Tree needs room for the labels, so a collapsed (icon) menu and the mobile drawer dock panels instead.
+        get navigationLayout() {
+            return this.desktopNavigation && !this.navigationCompact && this.navigationModel === 'tree' ? 'tree' : 'adaptive';
+        },
+
+        get collapseLabel() {
+            const labels = document.querySelector('.ha-side-collapse')?.dataset;
+            return this.navigationCompact ? labels?.labelExpand : labels?.labelCollapse;
+        },
+
         get navigationViewport() {
             return this.desktopNavigation ? 'desktop' : 'mobile';
         },
@@ -99,7 +113,7 @@ document.addEventListener('alpine:init', () => {
         },
 
         get sidebarCollapsed() {
-            return String(this.desktopNavigation && this.panelClosed);
+            return String(this.desktopNavigation && (this.navigationLayout === 'tree' || this.panelClosed));
         },
 
         get sidebarUsed() {
@@ -133,7 +147,13 @@ document.addEventListener('alpine:init', () => {
                 }
             }
             this.currentPane = menu.querySelector('button[data-current-ancestor]')?.dataset.navForward ?? '';
+            this.panelHome = menu.querySelector('.ha-nav-panels');
+            // Tree opens the current page's menu; the others keep the state you left them in.
+            if (this.currentPane) this.treeOpen.add(this.currentPane);
+            this.layoutMenu();
             menu.setAttribute('data-navigation-ready', '');
+            this.labelShortcutKey();
+            this.watchSidePops();
             this.recordRecent();
             this.renderShortcuts();
             this.renderPanelPin();
@@ -142,7 +162,7 @@ document.addEventListener('alpine:init', () => {
 
         // The real menu link for a stored item ID; stored URLs would carry an expired secret key.
         menuLink(id) {
-            return this.$refs.menu.querySelector(`.ha-nav-panel:not([data-nav-recent]) a[data-nav-item="${CSS.escape(id)}"]:not([data-nav-copy]),`
+            return this.$refs.menu.querySelector(`.ha-nav-panel:not([data-nav-shortcuts]) a[data-nav-item="${CSS.escape(id)}"]:not([data-nav-copy]),`
                 + ` .ha-rail-list a[data-nav-item="${CSS.escape(id)}"]`);
         },
 
@@ -199,7 +219,7 @@ document.addEventListener('alpine:init', () => {
             const pinList = menu.querySelector('[data-nav-pin-list]');
             if (pinList) {
                 pinList.replaceChildren(...this.pins.map(id => this.shortcut(id, true, true)).filter(Boolean));
-                menu.querySelector('[data-nav-pins]').hidden = !pinList.children.length;
+                menu.querySelector('[data-nav-pin-empty]').hidden = pinList.children.length > 0;
             }
             const recentList = menu.querySelector('[data-nav-recent-list]');
             if (recentList) {
@@ -231,6 +251,74 @@ document.addEventListener('alpine:init', () => {
             this.navigationCompact = !this.navigationCompact;
             this.navigationInteracted = true;
             store('navigation-compact', this.navigationCompact ? 'compact' : 'expanded');
+            this.layoutMenu();
+        },
+
+        // Tree puts each menu's panel right under its button; Adaptive keeps them together beside the list.
+        layoutMenu() {
+            if (!this.panes.size || !this.panelHome) return;
+            const tree = this.navigationLayout === 'tree';
+            this.$refs.menu.dataset.navigationLayout = this.navigationLayout;
+            for (const [id, pane] of this.panes) {
+                const button = this.forwardButtons.get(id);
+                const home = tree ? button.parentElement : this.panelHome;
+                if (pane.parentElement !== home) home.append(pane);
+            }
+            this.refreshMenu();
+        },
+
+        applyNavigationModel() {
+            const model = document.documentElement.dataset.navigationModel === 'adaptive' ? 'adaptive' : 'tree';
+            if (model === this.navigationModel) return;
+            this.navigationModel = model;
+            this.navigationInteracted = true;
+            this.layoutMenu();
+        },
+
+        labelShortcutKey() {
+            const key = document.querySelector('[data-admin-menu-find-key]');
+            if (key && /Mac|iP/.test(navigator.platform)) key.textContent = '⌘K';
+        },
+
+        // Notifications, Needs attention and the account menu open beside the menu, level with their row.
+        watchSidePops() {
+            const sidebar = this.$refs.sidebar;
+            const pops = [...sidebar.querySelectorAll('details[data-side-pop]')];
+            const place = details => {
+                const pop = details.querySelector('.ha-side-pop');
+                if (!pop || !details.open) return;
+                if (!desktop.matches) {
+                    pop.style.removeProperty('--side-pop-x');
+                    pop.style.removeProperty('--side-pop-y');
+                    return;
+                }
+                const row = details.querySelector('summary').getBoundingClientRect();
+                const column = this.$refs.menu?.querySelector('.ha-rail') ?? sidebar;
+                const edge = column.getBoundingClientRect();
+                const height = pop.offsetHeight;
+                const top = details.dataset.sidePopAlign === 'end' ? row.bottom - height : row.top;
+                pop.style.setProperty('--side-pop-x', `${Math.round(edge.right + 8)}px`);
+                pop.style.setProperty('--side-pop-y', `${Math.round(Math.min(Math.max(8, top), innerHeight - height - 8))}px`);
+            };
+            for (const details of pops) {
+                details.addEventListener('toggle', () => {
+                    if (!details.open) return;
+                    pops.forEach(other => { if (other !== details) other.open = false; });
+                    place(details);
+                    requestAnimationFrame(() => place(details));
+                });
+            }
+            window.addEventListener('resize', () => pops.forEach(place));
+            document.addEventListener('click', event => {
+                pops.forEach(details => { if (details.open && !details.contains(event.target)) details.open = false; });
+            });
+            document.addEventListener('keydown', event => {
+                if (event.key !== 'Escape') return;
+                const open = pops.find(details => details.open);
+                if (!open) return;
+                open.open = false;
+                open.querySelector('summary').focus();
+            });
         },
 
         // Mobile drawers always show a panel; desktop shows one only while it is open.
@@ -245,6 +333,19 @@ document.addEventListener('alpine:init', () => {
 
             if (!this.desktopNavigation && !this.currentPane) {
                 this.currentPane = this.defaultPane();
+            }
+            if (this.navigationLayout === 'tree') {
+                for (const [id, pane] of this.panes) {
+                    const open = this.treeOpen.has(id);
+                    pane.classList.toggle('is-shown', open);
+                    pane.inert = !open;
+                    this.forwardButtons.get(id).setAttribute('aria-expanded', String(open));
+                }
+                if (animate && this.panes.get(this.currentPane)?.classList.contains('is-shown')) {
+                    animatePanel(this.panes.get(this.currentPane));
+                }
+                focus?.focus({ preventScroll: true });
+                return;
             }
             const closed = this.desktopNavigation && this.panelClosed;
             for (const [id, pane] of this.panes) {
@@ -316,6 +417,7 @@ document.addEventListener('alpine:init', () => {
 
         syncNavigationViewport() {
             this.desktopNavigation = desktop.matches;
+            this.layoutMenu();
             if (desktop.matches && this.navigationOpen) {
                 this.closeNavigation();
             } else {
@@ -353,6 +455,16 @@ document.addEventListener('alpine:init', () => {
             }
 
             const forward = event.target.closest('button[data-nav-forward]');
+            if (forward && this.navigationLayout === 'tree') {
+                const pane = forward.dataset.navForward;
+                const opening = !this.treeOpen.has(pane);
+                if (opening) this.treeOpen.add(pane);
+                else this.treeOpen.delete(pane);
+                store('navigation-tree', JSON.stringify([...this.treeOpen]));
+                this.currentPane = pane;
+                this.refreshMenu(opening);
+                return;
+            }
             if (forward) {
                 const pane = forward.dataset.navForward;
                 if (this.desktopNavigation && !this.panelClosed && this.currentPane === pane) {
@@ -418,6 +530,7 @@ document.addEventListener('alpine:init', () => {
 
         openAppearance() {
             if (appearance && this.$refs.appearanceDialog) {
+                this.$refs.sidebar.querySelectorAll('details[data-side-pop][open]').forEach(details => { details.open = false; });
                 this.syncAppearance();
                 this.$refs.appearanceDialog.showModal();
             }
@@ -428,8 +541,12 @@ document.addEventListener('alpine:init', () => {
             if (!dialog) {
                 return;
             }
+            this.applyNavigationModel();
             dialog.querySelectorAll('input[name="scheme"]').forEach(input => {
                 input.checked = input.value === appearance.scheme;
+            });
+            dialog.querySelectorAll('input[name="navigation"]').forEach(input => {
+                input.checked = input.value === appearance.navigation;
             });
             dialog.querySelectorAll('input[type="color"]').forEach(input => {
                 input.value = appearance.getColour(input.name);
@@ -445,6 +562,9 @@ document.addEventListener('alpine:init', () => {
         changeAppearanceSetting(event) {
             if (event.target.name === 'scheme') {
                 appearance.setScheme(event.target.value);
+            }
+            if (event.target.name === 'navigation') {
+                appearance.setNavigation(event.target.value);
             }
             if (event.target.name === 'compatibilityStyles') {
                 appearance.setCompatibilityStyles(event.target.checked);

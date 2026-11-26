@@ -35,6 +35,7 @@ if (!empty($presentation['mobileNavigation'])) {
             </svg>
         </a>
     <?php endif; ?>
+    <?= $block->getChildHtml('thumbnail') ?>
     <div class="min-w-0<?= !empty($presentation['grow']) ? ' grow' : '' ?>">
         <div class="<?= $escaper->escapeHtmlAttr($titleClasses) ?>">
             <?php if ((string) $presentation['title'] !== ''): ?>

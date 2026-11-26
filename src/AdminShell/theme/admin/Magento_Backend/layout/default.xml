@@ -5,7 +5,6 @@
         <referenceBlock name="hyva.admin.assets" template="Magento_Backend::admin/assets.phtml"/>
         <referenceBlock name="hyva.admin.shell" template="Magento_Backend::admin/shell.phtml"/>
         <referenceBlock name="hyva.admin.menu.search" template="Magento_Backend::admin/menu-search-button.phtml"/>
-        <referenceBlock name="hyva.admin.appearance.button" template="Magento_Backend::admin/appearance-button.phtml"/>
         <referenceBlock name="hyva.admin.brand" template="Magento_Backend::admin/brand.phtml"/>
         <referenceBlock name="hyva.admin.sidebar.controls" template="Magento_Backend::admin/sidebar-controls.phtml"/>
         <referenceBlock name="hyva.admin.appearance" template="Magento_Backend::admin/appearance.phtml"/>
