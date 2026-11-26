@@ -24,7 +24,8 @@ class ScopedFields
 
     public function __construct(
         private readonly ScopeOverriddenValue $overridden,
-        private readonly FormFields $translator
+        private readonly FormFields $translator,
+        private readonly array $scopedBackends = []
     ) {
     }
 
@@ -117,10 +118,13 @@ class ScopedFields
             }
             $urlKey = $name === 'url_key' && $group->getName() === 'container_url_key';
             $backend = (string) $attribute->getBackendModel();
+            $supportedBackend = in_array($backend, self::BACKENDS, true)
+                || ($this->scopedBackends[$backend] ?? false) === true
+                || ($urlKey && $backend === Url::class);
             if (($config['service'] ?? null) !== ['template' => 'ui/form/element/helper/service']
                 || ($config['dataScope'] ?? '') !== $name
                 || !in_array($config['formElement'] ?? '', self::ELEMENTS, true)
-                || (!in_array($backend, self::BACKENDS, true) && (!$urlKey || $backend !== Url::class))
+                || !$supportedBackend
                 || PreservedData::usesDefinitionDefault($attribute)
             ) {
                 if ($attribute->getIsRequired() || !empty($config['required'])) {
