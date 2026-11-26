@@ -117,6 +117,7 @@ function probe(kind, route, oldTimeOrigin, previousRows, operation) {
         const detailPath = kind === 'products' ? '/catalog/product/edit/' : '/sales/order/view/';
         const rowLinks = rows.map(row => [...row.querySelectorAll('a[href]')].find(link => link.pathname.includes(detailPath)));
         const rowIds = rowLinks.map(link => link?.pathname.match(/\/(?:id|order_id)\/(\d+)/)?.[1] ?? null);
+        if (rowIds.some(id => id === null)) return null;
         const summary = grid?.dataset.gridSummary ?? [...doc.querySelectorAll('.admin__control-support-text')]
             .find(element => /records found/.test(element.textContent))?.textContent ?? '';
         const total = /([\d,]+)\s+(?:results|records found)/.exec(summary)?.[1]?.replaceAll(',', '');
@@ -154,8 +155,11 @@ function probe(kind, route, oldTimeOrigin, previousRows, operation) {
     const id = doc.location.pathname.match(/\/(?:id|order_id)\/(\d+)/)?.[1];
     const scope = select('#hyva-admin-config-scope')?.selectedOptions?.[0]?.textContent.trim()
         ?? select('#store-change-button')?.textContent.trim();
-    const fieldValue = kind === 'product-detail' || kind === 'categories' ? inputs.find(visible)?.value : undefined;
-    return { ...ready(native), controls: names.length, section: section ?? null, entityId: id ?? null, scope: scope || null, fieldValue };
+    const scopedForm = kind === 'product-detail' || kind === 'categories';
+    const fieldValue = scopedForm ? inputs.find(visible)?.value : undefined;
+    const storeId = scopedForm ? Number(doc.location.pathname.match(/\/store\/(\d+)(?:\/|$)/)?.[1]
+        ?? new URLSearchParams(doc.location.search).get('store') ?? 0) : undefined;
+    return { ...ready(native), controls: names.length, section: section ?? null, entityId: id ?? null, scope: scope || null, storeId, fieldValue };
 }
 
 function capture(page, origin) {
@@ -230,10 +234,40 @@ function updateGrid(operation) {
         else input.closest('.data-grid-search-control-wrap').querySelector('button.action-submit')?.click();
         return true;
     }
+    if (operation.filters) {
+        const panel = choose(grid ? '[data-grid-filter-panel]' : '[data-part="filter-form"]');
+        const apply = choose(grid ? '[data-grid-apply]' : '[data-action="grid-filter-apply"]');
+        if (!panel || !apply) return false;
+        if (grid) panel.open = true;
+        else choose('[data-action="grid-filter-expand"]')?.click();
+        for (const [name, value] of operation.filters) {
+            const field = grid ? name : name.replace(/^filters\[([^\]]+)\]/, '$1');
+            const input = panel.querySelector(`[name="${CSS.escape(field)}"]`);
+            const date = !grid && /^created_at\[/.test(field) && /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+            if (!edit(input, date ? `${date[2]}/${date[3]}/${date[1]}` : value)) return false;
+        }
+        apply.click();
+        return true;
+    }
     const headings = [...document.querySelectorAll(grid ? '[data-grid-sort-link]' : 'table[data-role="grid"] th._sortable')];
     const sort = headings.find(element => element.textContent.trim() === operation.sort);
     sort?.click();
     return !!sort;
+}
+
+function resetStockGrid() {
+    const bookmarks = document.querySelector('.admin__data-grid-action-bookmarks');
+    const defaults = [...(bookmarks?.querySelectorAll('.action-dropdown-menu-link') ?? [])]
+        .find(link => link.textContent.trim() === 'Default View');
+    const page = document.querySelector('[data-ui-id="current-page-input"]');
+    if (!defaults || !page) return false;
+    defaults.click();
+    document.querySelector('[data-action="grid-filter-reset"]')?.click();
+    if (page.value !== '1') {
+        page.value = '1';
+        page.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    return true;
 }
 
 function findConfiguration(query) {
@@ -280,17 +314,12 @@ function digest(rows) {
     return createHash('sha256').update(JSON.stringify(rows)).digest('hex');
 }
 
-async function prepare(session, scenario, cache, timeout, origin) {
+async function prepare(session, scenario, cache, timeout, origin, stack, totals) {
     const { page, targets } = session;
-    const { kind, operation, from, store, configSearch, filters } = scenario;
+    const { kind, operation, from, store, configSearch } = scenario;
     const activeRoute = from ?? kind;
-    let link = targets[activeRoute];
+    const link = targets[activeRoute];
     if (!link) throw new Error(`Role menu does not contain ${activeRoute}`);
-    if (filters) {
-        const url = new URL(link);
-        for (const [name, value] of filters) url.searchParams.set(name, value);
-        link = safeUrl(url.href, origin, routes[activeRoute]);
-    }
     await page.call('Network.setCacheDisabled', { cacheDisabled: cache === 'cold' });
 
     async function navigate(target, pageKind, route) {
@@ -300,7 +329,25 @@ async function prepare(session, scenario, cache, timeout, origin) {
     }
 
     let initial;
-    if (from || operation || store || cache === 'warm') initial = await navigate(link, activeRoute, routes[activeRoute]);
+    const grid = Object.hasOwn(detailRoutes, activeRoute);
+    if (grid || from || operation || store || cache === 'warm') {
+        initial = await navigate(link, activeRoute, routes[activeRoute]);
+    }
+    if (grid && stack === 'stock') {
+        // Magento persists grid controls in the account's working bookmark across navigations.
+        const previous = initial;
+        if (!await page.evaluate(resetStockGrid)) throw new Error('Stock grid default view could not be restored');
+        initial = await waitFor('Stock grid did not return to its unfiltered first page', async () => {
+            const observed = await page.evaluate(probe, activeRoute, routes[activeRoute]);
+            const clean = await page.evaluate(() => !document.querySelector('[data-action="grid-filter-reset"]')
+                && document.querySelector('.data-grid-search-control')?.value === '');
+            return clean && observed?.pageNumber === 1 && (!totals[activeRoute] || observed.total === totals[activeRoute]) ? observed : null;
+        }, timeout);
+        if (!operation && !from && (initial.rowIdentity !== previous.rowIdentity || initial.pageNumber !== previous.pageNumber)) {
+            // Magento throttles the working-bookmark save by two seconds.
+            await delay(2300);
+        }
+    }
     let target = link;
     let route = routes[activeRoute];
     if (from && !configSearch) {
@@ -426,9 +473,8 @@ async function run() {
         }
         if (!Object.hasOwn(detailRoutes, kind)) return cases;
         const prefix = kind === 'products' ? 'product' : 'order';
-        if (options[`${kind}-filter`]) {
-            cases.push({ name: `${kind}-filter`, kind, filters: readFilters(options[`${kind}-filter`], kind) });
-        }
+        if (options[`${kind}-filter`]) cases.push({ name: `${kind}-filter`, kind,
+            operation: { filters: readFilters(options[`${kind}-filter`], kind) } });
         if (options.detail) cases.push({ name: `${prefix}-detail`, kind: `${prefix}-detail`, from: kind });
         if (options.page) cases.push({ name: `${kind}-deep-page`, kind, operation: { page: positive(options.page, 'page', 100000) } });
         if (options[`${prefix}-search`]) cases.push({ name: `${kind}-search`, kind, operation: { search: options[`${prefix}-search`] } });
@@ -440,6 +486,7 @@ async function run() {
     const browser = await launchChrome(executable, options['insecure-local-tls']);
     const samples = [];
     const rounds = [];
+    const totals = Object.fromEntries(scenarios.filter(scenario => scenario.total).map(({ kind, total }) => [kind, total]));
     try {
         for (const concurrent of concurrency) {
             const sessions = await Promise.all(accounts.slice(0, concurrent).map(account => signIn(browser, { origin, adminPath }, account, width, height, timeout)));
@@ -447,7 +494,7 @@ async function run() {
                 for (const cache of cacheModes) {
                     for (const scenario of scenarios) {
                         for (let iteration = 1; iteration <= repeats; iteration++) {
-                            const ready = await Promise.allSettled(sessions.map(session => prepare(session, scenario, cache, timeout, origin)));
+                            const ready = await Promise.allSettled(sessions.map(session => prepare(session, scenario, cache, timeout, origin, options.stack, totals)));
                             const started = performance.now();
                             const observations = await Promise.all(ready.map(async (setup, index) => {
                                 const context = { scenario: scenario.name, cache, concurrency: concurrent, iteration, session: index + 1 };

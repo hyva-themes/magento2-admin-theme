@@ -30,8 +30,11 @@ function semanticOutcome(sample) {
     }
     if (sample.scenario.endsWith('-detail') && !sample.entityDigest) return null;
     if (sample.scenario === 'configuration-scope' && !sample.scope) return null;
-    if (['product-detail', 'categories'].includes(sample.scenario) && !sample.fieldDigest) return null;
-    return JSON.stringify([sample.section, sample.scope, sample.entityDigest, sample.fieldDigest]);
+    if (['product-detail', 'categories'].includes(sample.scenario)) {
+        if (!sample.fieldDigest || !Number.isInteger(sample.storeId)) return null;
+        return JSON.stringify([sample.storeId, sample.entityDigest, sample.fieldDigest]);
+    }
+    return JSON.stringify([sample.section, sample.scope, sample.entityDigest]);
 }
 
 const differences = [];
