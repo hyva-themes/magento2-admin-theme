@@ -50,7 +50,8 @@ class OrderDetails
         private readonly OrderStateActions $stateActions,
         private readonly OrderPickupFactory $pickup,
         private readonly AssistanceFactory $assistance,
-        private readonly OrderFileOptions $fileOptions
+        private readonly OrderFileOptions $fileOptions,
+        private readonly OrderOverview $overview
     ) {
     }
 
@@ -147,7 +148,7 @@ class OrderDetails
             'comment' => $this->comment($order, $history, $view),
             'history' => $this->history($order, $history),
             'documents' => $this->documents($order, $info),
-        ];
+        ] + $this->overview->prepare($order, $info, $history);
     }
 
     private function trackingUrl(Order $order, LayoutInterface $layout): string
