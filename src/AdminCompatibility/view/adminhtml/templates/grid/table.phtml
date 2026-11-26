@@ -50,6 +50,22 @@ foreach ($actions as $key => $column) {
     }
 }
 $actionSlots = $actionSlots >= 1 && $actionSlots <= 3 ? $actionSlots : null;
+// The record's own page (the pencil's Edit or View link), so the ID and primary cells can open it directly.
+$openLabels = [(string) __('Edit'), (string) __('View')];
+$openHref = static function (array $row) use ($actions, $openLabels): ?string {
+    foreach (array_keys($actions) as $key) {
+        $choices = array_filter($row[$key] ?? [], static fn ($action): bool =>
+            is_array($action) && !empty($action['href']) && empty($action['hidden']));
+        $first = isset($choices['edit']) ? 'edit' : array_key_first($choices);
+        $action = $first === null ? null : $choices[$first];
+        if ($action && empty($action['confirm']) && empty($action['post']) && ($action['target'] ?? '') !== '_blank'
+            && in_array((string) ($action['label'] ?? ''), $openLabels, true)) {
+            return (string) $action['href'];
+        }
+    }
+
+    return null;
+};
 ?>
 <div class="<?= $escaper->escapeHtmlAttr($classes['viewport'] ?? '') ?>"
      tabindex="0" role="region" aria-label="<?= $escaper->escapeHtmlAttr(__('%1 results', $label)) ?>" data-grid-viewport>
@@ -135,6 +151,7 @@ $actionSlots = $actionSlots >= 1 && $actionSlots <= 3 ? $actionSlots : null;
                 $rowLabel = is_array($primaryValue) ? ($primaryValue['label'] ?? '') : $primaryValue;
                 $hasPhoto = $photo !== null && !empty($row[$photo . '_src']);
                 $detailIds = array_map(static fn ($key): string => $rowId . '-' . $key, array_keys($extra));
+                $rowHref = $actions ? $openHref($row) : null;
                 ?>
                 <tr class="group/row relative max-lg:grid max-lg:grid-cols-2
                            max-lg:gap-2.5 max-lg:rounded-panel max-lg:border max-lg:border-line max-lg:p-3"
@@ -147,7 +164,8 @@ $actionSlots = $actionSlots >= 1 && $actionSlots <= 3 ? $actionSlots : null;
                                 ->setData('is_quantity', isset($quantities[$key]))
                                 ->setData('status_tones', $statuses[$key] ?? [])
                                 ->setData('inline_edit', $inlineEdit)
-                                ->setData('row_label', $rowLabel);
+                                ->setData('row_label', $rowLabel)
+                                ->setData('row_href', $key === $primary || in_array($key, $identifiers, true) ? $rowHref : null);
                         }
                         $detail = isset($extra[$key]);
                         $cellClass = ($classes['cell'] ?? '') . match (true) {

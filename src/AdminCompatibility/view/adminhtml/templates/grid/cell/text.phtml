@@ -34,10 +34,17 @@ if (!empty($column['choices']) && $value !== '') {
 $annotation = !empty($column['scopeHint']) ? ($row['__scopehint_' . $column['key']] ?? '') : '';
 $path = trim(preg_replace('/\s+/', ' ', strip_tags($annotation)));
 $text = is_scalar($value) || $value instanceof Phrase ? (string) $value : '';
+$href = $tone === null && $text !== '' ? $block->getData('row_href') : null;
 ?>
 <div class="flex min-w-0 max-w-full items-center gap-1">
-    <span class="min-w-0 wrap-anywhere<?= $tone ? ' ha-grid-pill' : '' ?>" data-grid-clip data-admin-tooltip-text
-          <?php if ($tone): ?>data-grid-tone="<?= $escaper->escapeHtmlAttr($tone) ?>"<?php endif; ?>><?= $escaper->escapeHtml($text) ?></span>
+    <?php if ($href): ?>
+        <a class="min-w-0 wrap-anywhere rounded-control underline-offset-3 hover:text-accent hover:underline
+                  focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+           href="<?= $escaper->escapeUrl($href) ?>" data-grid-clip data-admin-tooltip-text data-grid-open><?= $escaper->escapeHtml($text) ?></a>
+    <?php else: ?>
+        <span class="min-w-0 wrap-anywhere<?= $tone ? ' ha-grid-pill' : '' ?>" data-grid-clip data-admin-tooltip-text
+              <?php if ($tone): ?>data-grid-tone="<?= $escaper->escapeHtmlAttr($tone) ?>"<?php endif; ?>><?= $escaper->escapeHtml($text) ?></span>
+    <?php endif; ?>
     <?php if ($path !== '' && ($hint = $block->getChildBlock('scope_hint'))): ?>
         <?php $hint->setData('id', $block->getData('cell_id') . '-scope')->setData('path', $path); ?>
         <?= $block->getChildHtml('scope_hint', false) ?>
