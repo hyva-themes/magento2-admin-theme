@@ -123,11 +123,14 @@ function probe(kind, route, oldTimeOrigin, previousRows, operation) {
             .find(element => /records found/.test(element.textContent))?.textContent ?? '';
         const total = /([\d,]+)\s+(?:results|records found)/.exec(summary)?.[1]?.replaceAll(',', '');
         const pageNumber = Number(select('[data-grid-page-number], [data-ui-id="current-page-input"]')?.value ?? 1);
+        const unsavedView = select('.admin__data-grid-action-bookmarks li.action-dropdown-menu-item-last');
+        const stockViewDirty = !grid && (pageNumber !== 1 || !!control.value || !!select('[data-action="grid-filter-reset"]'));
+        const stockBookmarkDirty = !grid && !!unsavedView && unsavedView.style.display !== 'none';
         const rowIdentity = rowIds.join(',');
         if (operation && (rowIdentity === previousRows || operation.page && pageNumber !== operation.page)) return null;
         return {
             ...ready(!!grid), rows: rows.length, total: total === undefined ? null : Number(total), pageNumber,
-            rowIds, detail: rowLinks.find(Boolean)?.href ?? null, rowIdentity,
+            rowIds, detail: rowLinks.find(Boolean)?.href ?? null, rowIdentity, stockViewDirty, stockBookmarkDirty,
         };
     }
 
@@ -362,18 +365,17 @@ async function prepare(session, scenario, cache, timeout, origin, stack, totals)
         initial = await navigate(link, activeRoute, routes[activeRoute]);
     }
     if (grid && stack === 'stock') {
-        // Magento persists grid controls in the account's working bookmark across navigations.
-        const previous = initial;
-        if (!await page.evaluate(resetStockGrid)) throw new Error('Stock grid default view could not be restored');
-        initial = await waitFor('Stock grid did not return to its unfiltered first page', async () => {
-            const observed = await page.evaluate(probe, activeRoute, routes[activeRoute]);
-            const clean = await page.evaluate(() => !document.querySelector('[data-action="grid-filter-reset"]')
-                && document.querySelector('.data-grid-search-control')?.value === '');
-            return clean && observed?.pageNumber === 1 && (!totals[activeRoute] || observed.total === totals[activeRoute]) ? observed : null;
-        }, timeout);
-        if (!operation && !from && (initial.rowIdentity !== previous.rowIdentity || initial.pageNumber !== previous.pageNumber)) {
-            // Magento throttles the working-bookmark save by two seconds.
+        const isDefault = sample => sample && !sample.stockViewDirty && (!totals[activeRoute] || sample.total === totals[activeRoute]);
+        if (!isDefault(initial) || initial.stockBookmarkDirty) {
+            if (!await page.evaluate(resetStockGrid)) throw new Error('Stock grid default view could not be restored');
+            await waitFor('Stock grid did not return to its unfiltered first page', async () => {
+                const sample = await page.evaluate(probe, activeRoute, routes[activeRoute]);
+                return isDefault(sample) ? sample : null;
+            }, timeout);
+            // Reopen after Magento saves the working bookmark so the old page data isn't in its in-page cache.
             await delay(2300);
+            initial = await navigate(link, activeRoute, routes[activeRoute]);
+            if (!isDefault(initial)) throw new Error('Stock grid default view did not persist across navigation');
         }
     }
     if (store && stack === 'stock') {
@@ -426,7 +428,7 @@ async function measure(prepared, scenario, timeout) {
         const counters = await network.done();
         if (observed) Object.assign(observed, counters);
     }
-    const { rowIds, rowIdentity, detail, timeOrigin, entityId, fieldValue, ...sample } = observed;
+    const { rowIds, rowIdentity, detail, timeOrigin, entityId, fieldValue, stockViewDirty, stockBookmarkDirty, ...sample } = observed;
     if (entityId) sample.entityDigest = digest(entityId);
     if (typeof fieldValue === 'string') sample.fieldDigest = digest(fieldValue);
     sample.jsCssBytes = sample.jsBytes + sample.cssBytes;
@@ -453,7 +455,7 @@ function summarise(samples) {
 
 const { values: options } = parseArgs({ options: {
     stack: { type: 'string' }, output: { type: 'string' }, chrome: { type: 'string' }, credentials: { type: 'string' },
-    scenarios: { type: 'string', default: 'products,orders,categories,configuration' },
+    scenarios: { type: 'string', default: 'products,orders,categories,configuration' }, cases: { type: 'string' },
     concurrency: { type: 'string', default: '1' }, repeats: { type: 'string', default: '5' },
     cache: { type: 'string', default: 'cold,warm' }, timeout: { type: 'string', default: '90' },
     width: { type: 'string', default: '1440' }, height: { type: 'string', default: '940' },
@@ -491,7 +493,7 @@ async function run() {
     const height = positive(options.height, 'height', 2160);
     const cacheModes = options.cache.split(',');
     if (cacheModes.some(cache => !['cold', 'warm'].includes(cache))) throw new Error('Cache mode must be cold, warm or cold,warm');
-    const scenarios = options.scenarios.split(',').flatMap(kind => {
+    const configured = options.scenarios.split(',').flatMap(kind => {
         if (!Object.hasOwn(routes, kind)) throw new Error('Invalid benchmark scenario');
         const expected = options[`expect-${kind}`];
         const cases = [{ name: kind, kind, total: expected ? positive(expected, `${kind} total`, 10_000_000) : undefined }];
@@ -517,12 +519,17 @@ async function run() {
         if (options[`${prefix}-sort`]) cases.push({ name: `${kind}-sort`, kind, operation: { sort: options[`${prefix}-sort`] } });
         return cases;
     });
+    const selected = options.cases?.split(',');
+    const scenarios = selected ? configured.filter(scenario => selected.includes(scenario.name)) : configured;
+    if (selected && selected.some(name => !scenarios.some(scenario => scenario.name === name))) {
+        throw new Error('A requested case is missing its workload options');
+    }
     const executable = options.chrome ?? process.env.HYVA_BENCH_CHROME;
     if (!executable) throw new Error('Provide --chrome or HYVA_BENCH_CHROME');
     const browser = await launchChrome(executable, options['insecure-local-tls']);
     const samples = [];
     const rounds = [];
-    const totals = Object.fromEntries(scenarios.filter(scenario => scenario.total && scenario.name === scenario.kind)
+    const totals = Object.fromEntries(configured.filter(scenario => scenario.total && scenario.name === scenario.kind)
         .map(({ kind, total }) => [kind, total]));
     try {
         for (const concurrent of concurrency) {
