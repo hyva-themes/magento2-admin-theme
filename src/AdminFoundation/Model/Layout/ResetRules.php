@@ -11,6 +11,9 @@ final class ResetRules
 {
     private const CORE_THEME = 'adminhtml/Magento/backend';
 
+    private const CONFIG_LAYOUTS = ['adminhtml_system_config_index.xml', 'adminhtml_system_config_edit.xml'];
+    private const CONFIG_SCRIPTS = '/page/head/script | /page/head/link[substring(@src, string-length(@src) - 2) = ".js"]';
+
     private const STRUCTURE = '/layout//container/@htmlClass'
         . ' | /layout//container[not(@htmlId)]/@htmlTag';
 
@@ -77,6 +80,13 @@ final class ResetRules
     public function forFile(File $file): ?string
     {
         $theme = $file->getTheme();
+        if (($theme === null || $theme->getFullPath() === self::CORE_THEME)
+            && in_array($file->getName(), self::CONFIG_LAYOUTS, true)
+        ) {
+            // The outer editor replaces these controls. The original form loads its own scripts in the frame.
+            return self::CONFIG_SCRIPTS;
+        }
+
         $legacyWrapper = false;
         if ($theme === null) {
             $module = $file->getModule();
