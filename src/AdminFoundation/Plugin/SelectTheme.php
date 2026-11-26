@@ -1,0 +1,170 @@
+<?php
+declare(strict_types=1);
+
+namespace Hyva\AdminFoundation\Plugin;
+
+use Hyva\AdminFoundation\Model\Layout\ResetTheme;
+use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
+use Hyva\AdminFoundation\Model\Routing\PostPageCapabilityInterface;
+use Hyva\AdminFoundation\Model\Routing\RouteCapabilityInterface;
+use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
+use Magento\Backend\Model\Auth\Session;
+use Magento\Framework\App\Area;
+use Magento\Framework\App\Config\Initial;
+use Magento\Framework\App\Config\ScopeConfigInterface;
+use Magento\Framework\App\Request\Http;
+use Magento\Framework\AuthorizationInterface;
+use Magento\Framework\View\Design\Theme\ThemeProviderInterface;
+use Magento\Framework\View\Design\ThemeInterface;
+use Magento\Framework\View\DesignInterface;
+use Magento\Theme\Model\View\Design;
+
+class SelectTheme
+{
+    public const XML_PATH_ENABLED = 'admin/hyva_admin/enabled';
+    public const XML_PATH_THEME = 'admin/hyva_admin/theme';
+    public const SHELL_THEME = 'adminhtml/Hyva/admin';
+    public const LEGACY_PARAM = 'hyva_admin_legacy';
+
+    private bool $preparingRoute = false;
+    private ?ThemeInterface $discoveredTheme = null;
+    private string $discoveredAction = '';
+
+    public function __construct(
+        private readonly ScopeConfigInterface $config,
+        private readonly Http $request,
+        private readonly Session $session,
+        private readonly AuthorizationInterface $authorization,
+        private readonly ThemeProviderInterface $themes,
+        private readonly ResetTheme $resetTheme,
+        private readonly Initial $initialConfig,
+        private readonly FallbackDiagnostics $diagnostics,
+        private readonly array $routes = []
+    ) {
+    }
+
+    public function beforeSetDesignTheme(Design $subject, mixed $theme, ?string $area = null): ?array
+    {
+        if ($this->preparingRoute || ($area ?? $subject->getArea()) !== Area::AREA_ADMINHTML) {
+            return null;
+        }
+
+        $selected = $this->getTheme($theme);
+        $usesReset = $selected && $this->resetTheme->matches($selected);
+        $action = strtolower($this->request->getFullActionName());
+        if ($this->isDiscoveredRoute() && $this->isShellRequest()) {
+            return [$this->discoveredTheme, $area];
+        }
+
+        $route = $this->routes[$action] ?? null;
+        if ($route && $this->canUseShell($route)) {
+            $candidate = $usesReset && $this->resetTheme->matches($selected, self::SHELL_THEME)
+                ? $selected
+                : $this->getTheme($this->config->getValue(self::XML_PATH_THEME));
+            if ($candidate && $this->resetTheme->matches($candidate, self::SHELL_THEME)) {
+                $this->preparingRoute = true;
+                try {
+                    if ($this->prepareRoute($route, $candidate)) {
+                        return [$candidate, $area];
+                    }
+                    $this->diagnostics->record('route-preparation-rejected', is_object($route) ? [
+                        'adapter' => $route::class,
+                    ] : []);
+                } finally {
+                    $this->preparingRoute = false;
+                }
+            } else {
+                $this->diagnostics->record('native-theme-unavailable');
+            }
+        }
+
+        return $usesReset ? [$this->getLegacyTheme($subject), $area] : null;
+    }
+
+    public function isKnownRoute(): bool
+    {
+        return isset($this->routes[strtolower($this->request->getFullActionName())]);
+    }
+
+    public function isEnabledRequest(): bool
+    {
+        return $this->request->isDispatched()
+            && $this->config->isSetFlag(self::XML_PATH_ENABLED)
+            && $this->session->isLoggedIn();
+    }
+
+    public function isDiscoveredRoute(): bool
+    {
+        return $this->discoveredTheme !== null
+            && $this->discoveredAction === strtolower($this->request->getFullActionName());
+    }
+
+    public function getCandidateTheme(): ?ThemeInterface
+    {
+        if (!$this->request->isGet() || !$this->isShellRequest()) {
+            return null;
+        }
+        $active = $this->getTheme($this->config->getValue('admin/system_admin_design/active_theme'));
+        $theme = $active && $this->resetTheme->matches($active, self::SHELL_THEME)
+            ? $active
+            : $this->getTheme($this->config->getValue(self::XML_PATH_THEME));
+
+        return $theme && $this->resetTheme->matches($theme, self::SHELL_THEME) ? $theme : null;
+    }
+
+    public function selectDiscoveredTheme(DesignInterface $design, ThemeInterface $theme): void
+    {
+        $this->discoveredTheme = $theme;
+        $this->discoveredAction = strtolower($this->request->getFullActionName());
+        $design->setDesignTheme($theme, Area::AREA_ADMINHTML);
+    }
+
+    private function canUseShell(string|RouteCapabilityInterface|ThemeRouteCapabilityInterface $route): bool
+    {
+        return ($this->request->isGet()
+                || ($this->request->isPost() && $route instanceof PostPageCapabilityInterface
+                    && $route->acceptsPostPage($this->request)))
+            && $this->isShellRequest();
+    }
+
+    private function isShellRequest(): bool
+    {
+        return !in_array($this->request->getParam(self::LEGACY_PARAM), ['1', 1], true)
+            && $this->isEnabledRequest();
+    }
+
+    private function prepareRoute(
+        string|RouteCapabilityInterface|ThemeRouteCapabilityInterface $route,
+        ThemeInterface $theme
+    ): bool {
+        return match (true) {
+            $route instanceof ThemeRouteCapabilityInterface => $route->prepareForTheme($this->request, $theme),
+            $route instanceof RouteCapabilityInterface => $route->prepare($this->request),
+            default => $this->authorization->isAllowed($route),
+        };
+    }
+
+    private function getLegacyTheme(Design $design): ThemeInterface|string|int
+    {
+        $defaults = $this->initialConfig->getData(ScopeConfigInterface::SCOPE_TYPE_DEFAULT);
+        $theme = $this->getTheme($defaults['admin']['system_admin_design']['active_theme'] ?? null);
+
+        return $theme && !$this->resetTheme->matches($theme)
+            ? $theme
+            : $design->getConfigurationDesignTheme(Area::AREA_ADMINHTML);
+    }
+
+    private function getTheme(mixed $theme): ?ThemeInterface
+    {
+        $candidate = match (true) {
+            $theme instanceof ThemeInterface => $theme,
+            is_numeric($theme) => $this->themes->getThemeById($theme),
+            is_string($theme) && $theme !== '' => $this->themes->getThemeByFullPath(Area::AREA_ADMINHTML . '/' . $theme),
+            default => null,
+        };
+
+        return $candidate && $candidate->getId() && $candidate->getArea() === Area::AREA_ADMINHTML
+            ? $candidate
+            : null;
+    }
+}

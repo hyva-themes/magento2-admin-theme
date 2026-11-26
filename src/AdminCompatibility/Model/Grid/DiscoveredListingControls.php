@@ -1,0 +1,247 @@
+<?php
+declare(strict_types=1);
+
+namespace Hyva\AdminCompatibility\Model\Grid;
+
+use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
+use Magento\Framework\AuthorizationInterface;
+use Magento\Framework\Phrase;
+use Magento\Framework\View\Element\UiComponent\Control\ButtonProviderFactory;
+use Magento\Framework\View\Element\UiComponentInterface;
+use Magento\Ui\Component\Bookmark;
+use Magento\Ui\Component\Container;
+use Magento\Ui\Component\DataSource;
+use Magento\Ui\Component\ExportButton;
+use Magento\Ui\Component\Filters;
+use Magento\Ui\Component\Filters\Type\Search;
+use Magento\Ui\Component\Listing\Columns;
+use Magento\Ui\Component\MassAction;
+use Magento\Ui\Component\MassAction\Columns\Column as Selection;
+use Magento\Ui\Component\Paging;
+
+class DiscoveredListingControls
+{
+    public function __construct(
+        private readonly PreparedAdminAction $actions,
+        private readonly AuthorizationInterface $authorization,
+        private readonly ListingEditor $editor,
+        private readonly ButtonProviderFactory $buttonProviders,
+        private readonly FallbackDiagnostics $diagnostics
+    ) {
+    }
+
+    public function supports(UiComponentInterface $listing): bool
+    {
+        if ($listing->getData('actions') || $listing->getData('html_blocks')) {
+            $this->diagnostics->record('grid.controls.legacy_actions', ['component' => $listing->getName()]);
+            return false;
+        }
+        $toolbar = false;
+        foreach ($listing->getChildComponents() as $child) {
+            if ($child instanceof DataSource || $child instanceof Columns) {
+                continue;
+            }
+            $component = $child->getData('config/component');
+            if ($toolbar || !$child instanceof Container || ($component !== 'Magento_Ui/js/grid/toolbar'
+                && ($component !== 'uiComponent' || $child->getData('config/template') !== 'ui/grid/toolbar'))
+            ) {
+                $this->rejectControl('grid.controls.toolbar', $listing->getName(), $child);
+                return false;
+            }
+            $toolbar = true;
+            foreach ($child->getChildComponents() as $control) {
+                $component = $control->getData('config/component');
+                $supported = match (true) {
+                    $control instanceof Bookmark => $component === 'Magento_Ui/js/grid/controls/bookmarks/bookmarks',
+                    $control instanceof Search => $component === 'Magento_Ui/js/grid/search/search',
+                    $control instanceof Paging => $component === 'Magento_Ui/js/grid/paging/paging',
+                    $control instanceof Filters => $component === 'Magento_Ui/js/grid/filters/filters',
+                    $control instanceof MassAction => in_array($component, [
+                        'Magento_Ui/js/grid/massactions', 'Magento_Ui/js/grid/tree-massactions',
+                    ], true),
+                    $control instanceof ExportButton => $component === 'Magento_Ui/js/grid/export',
+                    default => $component === 'Magento_Ui/js/grid/controls/columns',
+                };
+                if (!$supported) {
+                    $this->rejectControl('grid.controls.toolbar_item', $listing->getName(), $control);
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    public function buttons(UiComponentInterface $listing): ?array
+    {
+        $buttons = [];
+        foreach ($listing->getData('buttons') ?? [] as $name => $button) {
+            $context = ['component' => $listing->getName(), 'control' => (string) $name];
+            if (!is_array($button) || !$this->isText($button['label'] ?? null)
+                || array_diff(array_keys($button), ['url', 'on_click', 'name', 'label', 'class', 'sort_order', 'aclResource'])
+                || !in_array($button['class'] ?? '', ['', 'primary', 'secondary'], true)
+            ) {
+                $this->diagnostics->record('grid.controls.button_configuration', $context);
+                return null;
+            }
+            $url = $this->buttonUrl($listing, $button);
+            $resource = $url !== null ? $this->actions->getResource($url, 'GET') : null;
+            if ($resource === null) {
+                $this->diagnostics->record('grid.controls.button_action', $context);
+                return null;
+            }
+            if ($this->authorization->isAllowed($resource)
+                && $this->authorization->isAllowed($button['aclResource'] ?? $resource)
+            ) {
+                $buttons[] = [
+                    'url' => $url,
+                    'label' => $button['label'],
+                    'primary' => ($button['class'] ?? '') === 'primary',
+                    'sort' => (int) ($button['sort_order'] ?? 0),
+                ];
+            }
+        }
+        usort($buttons, static fn (array $left, array $right): int => $left['sort'] <=> $right['sort']);
+
+        return $buttons;
+    }
+
+    public function resolveButtonProviders(UiComponentInterface $listing): void
+    {
+        $buttons = $listing->getData('buttons');
+        if (!$buttons) {
+            return;
+        }
+        foreach ($buttons as $key => $button) {
+            if (!is_string($button)) {
+                continue;
+            }
+            $data = $this->buttonProviders->create($button)->getButtonData();
+            if ($data) {
+                $buttons[$key] = $data;
+            } else {
+                unset($buttons[$key]);
+            }
+        }
+        $listing->setData('buttons', $buttons);
+    }
+
+    public function editorContract(Columns $columns): ?array
+    {
+        $config = $columns->getData('config/editorConfig');
+        if (empty($config['enabled'])) {
+            return [];
+        }
+        $url = $config['clientConfig']['saveUrl'] ?? null;
+        $field = $config['indexField'] ?? null;
+        $resource = is_string($url) ? $this->actions->getResource($url, 'POST') : null;
+
+        if (!$resource || !is_string($field) || !preg_match('/\A[a-zA-Z0-9_]+\z/', $field)) {
+            $this->rejectControl('grid.controls.inline_editor', $columns->getContext()->getNamespace(), $columns);
+            return null;
+        }
+
+        return ['saveUrl' => $url, 'resource' => $resource, 'indexField' => $field];
+    }
+
+    public function bulkActions(
+        ?UiComponentInterface $component,
+        Columns $columns,
+        string $namespace,
+        array $editorContract,
+        bool $canEdit
+    ): ?array {
+        if (!$component instanceof MassAction || $component->getData('config/componentDisabled')
+            || $component->getData('config/visible') === false
+        ) {
+            return [];
+        }
+        $selections = array_filter($columns->getChildComponents(), static fn ($column) => $column instanceof Selection);
+        $selection = count($selections) === 1 ? reset($selections) : null;
+        $id = $selection ? $selection->getData('config/indexField') : null;
+        if (!is_string($id) || !preg_match('/\A[a-zA-Z0-9_]+\z/', $id)
+            || $selection->getData('config/component') !== 'Magento_Ui/js/grid/columns/multiselect'
+            || $selection->getData('config/componentDisabled')
+        ) {
+            $this->rejectControl('grid.controls.mass_action_selection', $namespace, $selection ?? $component);
+            return null;
+        }
+        $edit = $id === ($editorContract['indexField'] ?? null)
+            ? $this->editor->batchLabel($component, $columns, $namespace, $id) : null;
+        $fields = ListingInput::postFields($component, $namespace);
+        $actions = [];
+        foreach ($component->getConfiguration()['actions'] ?? [] as $action) {
+            if (!empty($action['actionDisable']) || !($action['visible'] ?? true)) {
+                continue;
+            }
+            if (($action['type'] ?? null) === 'edit' && $edit !== null && $edit === ($action['label'] ?? null)) {
+                continue;
+            }
+            $type = $action['type'] ?? null;
+            $url = $action['url'] ?? null;
+            $confirm = $action['confirm'] ?? null;
+            $acl = $action['aclResource'] ?? null;
+            $resource = is_string($url) ? $this->actions->getResource($url, 'POST') : null;
+            if (!$resource || !is_string($type) || !preg_match('/\A[a-zA-Z0-9_-]+\z/', $type)
+                || ($action['component'] ?? null) !== 'uiComponent' || !$this->isText($action['label'] ?? null)
+                || ($action['isAjax'] ?? false) !== false
+                || (array_key_exists('aclResource', $action) && (!is_string($acl) || $acl === ''))
+                || (array_key_exists('confirm', $action) && (!is_array($confirm)
+                    || !$this->isText($confirm['message'] ?? null)
+                    || array_diff(array_keys($confirm), ['title', 'message'])))
+                || array_diff(array_keys($action), [
+                    'type', 'url', 'label', 'confirm', 'actionDisable', 'component', 'isAjax', 'visible', 'aclResource',
+                ])
+            ) {
+                $this->rejectControl('grid.controls.mass_action', $namespace, $component, [
+                    'action' => is_string($type) ? $type : '',
+                ]);
+                return null;
+            }
+            if ($this->authorization->isAllowed($resource) && ($acl === null || $this->authorization->isAllowed($acl))) {
+                $actions[$type] = [
+                    'url' => $url,
+                    'label' => $action['label'],
+                    'message' => $confirm['message'] ?? null,
+                    'option' => [],
+                    'fields' => $fields,
+                    'direct' => $confirm === null,
+                ];
+            }
+        }
+
+        if (!$actions && !($edit !== null && $canEdit)) {
+            return [];
+        }
+        $bulk = UiBulkActions::selection($id, $actions, $actions ? $fields : null);
+        if ($edit !== null && $canEdit) {
+            $bulk['inlineEdit'] = $edit;
+        }
+
+        return $bulk;
+    }
+
+    private function buttonUrl(UiComponentInterface $listing, array $button): ?string
+    {
+        if (isset($button['url'])) {
+            return is_string($button['url']) && !isset($button['on_click'])
+                ? $listing->getContext()->getUrl($button['url']) : null;
+        }
+        return $this->actions->getNavigationUrl($button['on_click'] ?? null);
+    }
+
+    private function rejectControl(string $code, string $listing, UiComponentInterface $control, array $context = []): void
+    {
+        $this->diagnostics->record($code, $context + [
+            'component' => $listing,
+            'control' => $control->getName(),
+            'class' => $control::class,
+            'javascript' => $control->getData('config/component'),
+        ]);
+    }
+
+    private function isText(mixed $value): bool
+    {
+        return is_string($value) || $value instanceof Phrase;
+    }
+}

@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_grid_inline_edit"/>
+    <body>
+        <referenceBlock name="hyva.admin.grid">
+            <arguments>
+                <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\DiscoveredListing</argument>
+                <argument name="page_route" xsi:type="string">*/*/*</argument>
+            </arguments>
+        </referenceBlock>
+    </body>
+</page>

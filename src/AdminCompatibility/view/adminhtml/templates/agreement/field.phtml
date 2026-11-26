@@ -1,0 +1,45 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$field = $block->getData('field');
+$textarea = $field['type'] === 'textarea' && in_array($field['name'], ['checkbox_text', 'content'], true);
+$height = $field['type'] === 'text' && !empty($field['validation']['validate-css-length']);
+if (!$textarea && !$height) {
+    echo $block->getChildBlock('control')->setData('field', $field)->toHtml();
+    return;
+}
+$help = $field['notice'] ?: ($height ? __('For example 100px, .5em, or 50%. A number without a unit uses pixels.') : '');
+$id = $escaper->escapeHtmlAttr($field['id']);
+$name = $escaper->escapeHtmlAttr($field['name']);
+$attrs = ' id="' . $id . '" name="' . $name . '"';
+$attrs .= $field['required'] ? ' required' : '';
+$attrs .= $field['disabled'] ? ' disabled' : '';
+$attrs .= $help !== '' ? ' aria-describedby="' . $id . '-help"' : '';
+$maxlength = $field['validation']['max_text_length'] ?? null;
+?>
+<div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+    <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?> text-sm" for="<?= /* @noEscape */ $id ?>">
+        <?= $escaper->escapeHtml($field['label']) ?>
+    </label>
+    <?php if ($textarea): ?>
+        <textarea class="<?= $escaper->escapeHtmlAttr(ControlClasses::TEXTAREA) ?>"
+                  rows="<?= $field['name'] === 'content' ? '12' : '5' ?>"<?= /* @noEscape */ $attrs ?>
+            <?= $maxlength === null ? '' : 'maxlength="' . (int) $maxlength . '"' ?>><?= /* @noEscape */
+            "\n" . htmlspecialchars((string) $field['value'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></textarea>
+    <?php else: ?>
+        <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> max-w-xs"
+               type="text" value="<?= $escaper->escapeHtmlAttr($field['value']) ?>"
+               pattern="[0-9]*\.*[0-9]+(?:px|pc|pt|ex|em|mm|cm|in|%)?"<?= /* @noEscape */ $attrs ?>
+            <?= $maxlength === null ? '' : 'maxlength="' . (int) $maxlength . '"' ?>>
+    <?php endif; ?>
+    <?php if ($help !== ''): ?>
+        <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>" id="<?= /* @noEscape */ $id ?>-help">
+            <?= $escaper->escapeHtml($help) ?>
+        </p>
+    <?php endif; ?>
+</div>

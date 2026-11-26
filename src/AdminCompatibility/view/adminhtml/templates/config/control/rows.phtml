@@ -1,0 +1,86 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses as Classes;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$field = $block->getData('field');
+$locked = $field['disabled'] || $field['readonly'];
+$disabled = $locked || $field['inherit'];
+$renderRow = static function ($key, array $row) use ($block, $field, $escaper, $locked, $disabled): void {
+    ?>
+    <div class="flex flex-wrap items-end gap-2" data-config-row>
+        <?php foreach ($field['columns'] as $name => $column): ?>
+            <?php
+            $id = $field['id'] . '_' . $key . '_' . $name;
+            $inputName = $field['name'] . '[' . $key . '][' . $name . ']';
+            $value = (string) ($row[$name] ?? '');
+            $validation = implode(' ', $column['validation']);
+            $controlBlock = isset($column['controlBlock']) ? $block->getChildBlock($column['controlBlock']) : null;
+            ?>
+            <div class="grid min-w-28 flex-1 gap-1">
+                <label class="<?= $escaper->escapeHtmlAttr(Classes::HELP) ?>" for="<?= $escaper->escapeHtmlAttr($id) ?>">
+                    <?= $escaper->escapeHtml($column['label']) ?>
+                </label>
+                <?php if ($controlBlock): ?>
+                    <?php $controlBlock->setData('control', compact('id', 'name', 'inputName', 'value', 'validation', 'locked', 'disabled')); ?>
+                    <?= $block->getChildHtml($column['controlBlock'], false) ?>
+                <?php elseif ($column['options'] !== null): ?>
+                    <select class="<?= $escaper->escapeHtmlAttr(Classes::INPUT) ?>"
+                            id="<?= $escaper->escapeHtmlAttr($id) ?>" name="<?= $escaper->escapeHtmlAttr($inputName) ?>"
+                            data-config-input data-config-picker data-validation="<?= $escaper->escapeHtmlAttr($validation) ?>"
+                            <?= $locked ? ' data-config-locked' : '' ?><?= $disabled ? ' disabled' : '' ?>>
+                        <?php foreach ($column['options'] as $option): ?>
+                            <option value="<?= $escaper->escapeHtmlAttr($option['value']) ?>"
+                                    <?= $value === (string) $option['value'] ? 'selected' : '' ?>>
+                                <?= $escaper->escapeHtml($option['label']) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                <?php else: ?>
+                    <input type="<?= $escaper->escapeHtmlAttr($column['inputType'] ?? 'text') ?>"
+                           class="<?= $escaper->escapeHtmlAttr(Classes::INPUT) ?>"
+                           id="<?= $escaper->escapeHtmlAttr($id) ?>" name="<?= $escaper->escapeHtmlAttr($inputName) ?>"
+                           value="<?= $escaper->escapeHtmlAttr($value) ?>"
+                           data-config-row-column="<?= $escaper->escapeHtmlAttr($name) ?>"
+                           <?= ($column['inputType'] ?? '') === 'password' ? ' autocomplete="new-password"' : '' ?>
+                           data-config-input data-validation="<?= $escaper->escapeHtmlAttr($validation) ?>"
+                           <?= $locked ? ' data-config-locked' : '' ?><?= $disabled ? ' disabled' : '' ?>>
+                <?php endif; ?>
+            </div>
+        <?php endforeach; ?>
+        <?php if (!empty($field['addAfter'])): ?>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(Classes::QUIET_BUTTON) ?>"
+                    data-config-row-action="add-after" <?= $locked ? ' data-config-locked' : '' ?><?= $disabled ? ' disabled' : '' ?>>
+                <?= $escaper->escapeHtml(__('Add after')) ?>
+            </button>
+        <?php endif; ?>
+        <button type="button" class="<?= $escaper->escapeHtmlAttr(Classes::QUIET_BUTTON) ?>"
+                data-config-row-action="remove" <?= $locked ? ' data-config-locked' : '' ?><?= $disabled ? ' disabled' : '' ?>>
+            <?= $escaper->escapeHtml(__('Remove')) ?>
+        </button>
+    </div>
+    <?php
+};
+?>
+<div class="grid min-w-0 flex-1 gap-3" data-config-rows
+     role="group" aria-labelledby="<?= $escaper->escapeHtmlAttr($field['id'] . '-label') ?>"
+     id="<?= $escaper->escapeHtmlAttr($field['id']) ?>">
+    <input type="hidden" name="<?= $escaper->escapeHtmlAttr($field['name'] . '[__empty]') ?>" value=""
+           data-config-input data-validation=""
+           <?= $locked ? ' data-config-locked' : '' ?><?= $disabled ? ' disabled' : '' ?>>
+    <div class="grid gap-2" data-config-row-list>
+        <?php foreach ($field['rows'] as $key => $row): ?>
+            <?php $renderRow($key, $row); ?>
+        <?php endforeach; ?>
+    </div>
+    <template>
+        <?php $renderRow('__row__', []); ?>
+    </template>
+    <button type="button" class="<?= $escaper->escapeHtmlAttr(Classes::BUTTON . ' justify-self-start') ?>"
+            data-config-row-action="add" <?= $locked ? ' data-config-locked' : '' ?><?= $disabled ? ' disabled' : '' ?>>
+        <?= $escaper->escapeHtml($field['addLabel']) ?>
+    </button>
+</div>

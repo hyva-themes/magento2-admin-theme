@@ -1,0 +1,31 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+
+/** @var Escaper $escaper */
+?>
+<dialog class="m-auto max-h-[calc(100dvh-2rem)] w-[min(40rem,calc(100%-2rem))] rounded-panel border border-line
+               bg-surface text-ink shadow-overlay backdrop:bg-overlay"
+        aria-labelledby="hyva-tracking-details-title" data-tracking-dialog
+        data-loading="<?= $escaper->escapeHtmlAttr(__('Loading tracking information…')) ?>"
+        data-error="<?= $escaper->escapeHtmlAttr(__('Could not load tracking information. Try again or open the original tracking page.')) ?>">
+    <header class="sticky top-0 z-1 flex items-center justify-between gap-3 border-b border-line bg-surface px-4 py-3 sm:px-5">
+        <h2 id="hyva-tracking-details-title" class="text-lg font-semibold"><?= $escaper->escapeHtml(__('Tracking details')) ?></h2>
+        <form method="dialog">
+            <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
+                    aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip autofocus>
+                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                    <path d="m6 6 12 12M18 6 6 18" stroke-linecap="round"/>
+                </svg>
+            </button>
+        </form>
+    </header>
+    <div class="grid min-w-0 gap-3 px-4 py-4 sm:px-5">
+        <p class="text-sm text-muted empty:hidden data-[error]:text-danger" role="status" data-tracking-status></p>
+        <div class="min-w-0 empty:hidden" data-tracking-result></div>
+        <a class="w-fit text-sm text-accent underline underline-offset-4" target="_blank" rel="noopener" data-tracking-original>
+            <?= $escaper->escapeHtml(__('Open original tracking page')) ?>
+        </a>
+    </div>
+</dialog>

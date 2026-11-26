@@ -1,0 +1,95 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$id = $block->getData('dialog_id');
+$upload = $block->getData('upload_config');
+$multiple = empty($upload['filesystem']);
+$extensions = $upload['extensions'];
+$accept = implode(',', array_map(static fn (string $extension): string => '.' . $extension, $extensions));
+?>
+<details data-media-picker-upload class="rounded-control border border-line bg-surface"
+         data-folders-loading="<?= $escaper->escapeHtmlAttr(__('Loading folders…')) ?>"
+         data-folders-error="<?= $escaper->escapeHtmlAttr(__('Folders could not be loaded. Reopen upload to try again.')) ?>"
+         data-folders-empty="<?= $escaper->escapeHtmlAttr(__('No upload folders are available.')) ?>"
+         data-uploading="<?= $escaper->escapeHtmlAttr(__('Uploading image…')) ?>"
+         data-uploaded="<?= $escaper->escapeHtmlAttr(__('Image uploaded. Choose it from the results to insert it.')) ?>"
+         data-upload-progress="<?= $escaper->escapeHtmlAttr(__('Uploading %1 of %2…')) ?>"
+         data-upload-complete="<?= $escaper->escapeHtmlAttr(__('%1 images uploaded. Choose one from the results to insert it.')) ?>"
+         data-upload-error="<?= $escaper->escapeHtmlAttr(__('The upload could not be verified. Check the gallery before trying again.')) ?>"
+         data-upload-count-error="<?= $escaper->escapeHtmlAttr(__('Drop one image at a time.')) ?>"
+         data-upload-type-error="<?= $escaper->escapeHtmlAttr(__('Choose a supported image file.')) ?>"
+         data-upload-size-error="<?= $escaper->escapeHtmlAttr(__('The image exceeds the upload size limit.')) ?>"
+         data-upload-name-error="<?= $escaper->escapeHtmlAttr(__('Image filenames must use no more than 90 characters.')) ?>">
+    <summary class="cursor-pointer px-3 py-2 text-sm font-medium"><?= $escaper->escapeHtml(
+        $upload['url'] ? ($multiple ? __('Upload images') : __('Upload image')) : __('Manage folders')
+    ) ?></summary>
+    <fieldset class="m-0 grid min-w-0 gap-3 border-0 px-3 pb-3" data-media-upload-fields>
+        <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+            <?php if (!empty($upload['filesystem'])): ?>
+                <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Destination folder')) ?></span>
+                <p class="text-sm text-muted" data-media-upload-current
+                   data-empty="<?= $escaper->escapeHtmlAttr(__('Choose a folder below.')) ?>"></p>
+            <?php else: ?>
+                <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>" for="<?= $escaper->escapeHtmlAttr($id . '-upload-folder') ?>">
+                    <?= $escaper->escapeHtml(__('Destination folder')) ?>
+                </label>
+                <select id="<?= $escaper->escapeHtmlAttr($id . '-upload-folder') ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+                        data-media-upload-folder data-config-picker disabled>
+                    <option value="" selected disabled><?= $escaper->escapeHtml(__('Choose a folder')) ?></option>
+                </select>
+            <?php endif; ?>
+        </div>
+        <?php if (!empty($upload['createUrl'])): ?>
+            <details data-media-create-folder
+                     data-name-error="<?= $escaper->escapeHtmlAttr(__('Use letters, numbers, underscores, and hyphens.')) ?>"
+                     data-creating="<?= $escaper->escapeHtmlAttr(__('Creating folder…')) ?>"
+                     data-created="<?= $escaper->escapeHtmlAttr(__('Folder created and selected.')) ?>"
+                     data-create-error="<?= $escaper->escapeHtmlAttr(__('The new folder could not be verified. Check the gallery before trying again.')) ?>">
+                <summary class="cursor-pointer text-sm font-medium"><?= $escaper->escapeHtml(__('New Folder')) ?></summary>
+                <div class="grid min-w-0 gap-3 pt-2">
+                    <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+                        <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Folder Name')) ?></span>
+                        <input type="text" maxlength="128" autocomplete="off" data-media-folder-name
+                               class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>">
+                    </label>
+                    <button type="button" data-media-folder-create disabled
+                            class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> justify-self-start">
+                        <?= $escaper->escapeHtml(__('Create Folder')) ?>
+                    </button>
+                </div>
+            </details>
+        <?php endif; ?>
+        <?php if ($upload['url']): ?>
+            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?> relative" data-media-upload-drop>
+                <span id="<?= $escaper->escapeHtmlAttr($id . '-upload-file-label') ?>"
+                      class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>">
+                    <?= $escaper->escapeHtml($multiple ? __('Images') : __('Image')) ?>
+                </span>
+                <input type="file" accept="<?= $escaper->escapeHtmlAttr($accept) ?>" data-media-upload-file
+                       aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-upload-file-label') ?>"
+                       <?= $multiple ? 'multiple' : '' ?>
+                       class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> cursor-pointer file:me-2 file:cursor-pointer
+                              file:rounded-control file:border-0 file:bg-control-hover file:px-2 file:py-1 file:text-ink">
+                <span class="text-xs text-muted" data-media-upload-drop-hint hidden>
+                    <?= $escaper->escapeHtml($multiple ? __('Or drop images here.') : __('Or drop an image here.')) ?>
+                </span>
+                <span class="pointer-events-none absolute inset-0 z-1 grid place-items-center rounded-panel border-2 border-dashed
+                             border-accent bg-accent-subtle text-center text-sm font-semibold text-ink"
+                      aria-hidden="true" data-media-drop-indicator hidden>
+                    <?= $escaper->escapeHtml($multiple ? __('Drop to select images.') : __('Drop to select the image.')) ?>
+                </span>
+            </label>
+            <button type="button" data-media-upload-submit disabled
+                    class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?> justify-self-start">
+                <?= $escaper->escapeHtml($multiple ? __('Upload images') : __('Upload image')) ?>
+            </button>
+        <?php endif; ?>
+    </fieldset>
+    <p class="mx-3 mb-3 whitespace-pre-line text-sm text-muted wrap-anywhere data-[error]:text-danger"
+       role="status" data-media-upload-status hidden></p>
+</details>

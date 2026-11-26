@@ -1,0 +1,99 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$quiet = $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true));
+$arrow = 'm6 15 6-6 6 6';
+$drag = 'M9 5.5h.01M15 5.5h.01M9 12h.01M15 12h.01M9 18.5h.01M15 18.5h.01';
+?>
+<div class="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]" data-set-tree hidden>
+    <section class="min-w-0 rounded-panel border border-line bg-surface" aria-labelledby="hyva-set-groups-label">
+        <header class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
+            <h2 class="text-base font-semibold text-ink" id="hyva-set-groups-label"><?= $escaper->escapeHtml(__('Groups')) ?></h2>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small')) ?>" data-set-command="add">
+                <?= $escaper->escapeHtml(__('Add Group')) ?>
+            </button>
+        </header>
+        <p class="px-4 py-3 text-sm text-muted" data-set-no-groups hidden><?= $escaper->escapeHtml(__('No groups')) ?></p>
+        <ul class="grid min-w-0 gap-2 p-3" data-set-groups></ul>
+    </section>
+    <section class="min-w-0 rounded-panel border border-line bg-surface data-[drop]:border-accent data-[drop]:bg-accent/10"
+             data-unassigned-drop aria-labelledby="hyva-set-unassigned-label">
+        <header class="grid gap-3 border-b border-line px-4 py-3">
+            <h2 class="text-base font-semibold text-ink" id="hyva-set-unassigned-label">
+                <?= $escaper->escapeHtml(__('Unassigned Attributes')) ?>
+            </h2>
+            <label class="grid gap-1">
+                <span class="sr-only"><?= $escaper->escapeHtml(__('Filter unassigned attributes')) ?></span>
+                <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" type="search" data-set-filter
+                       placeholder="<?= $escaper->escapeHtmlAttr(__('Filter attributes')) ?>">
+            </label>
+        </header>
+        <p class="px-4 py-3 text-sm text-muted" data-set-no-unassigned hidden>
+            <?= $escaper->escapeHtml(__('No matching attributes')) ?>
+        </p>
+        <ul class="grid min-w-0 p-2" data-set-unassigned></ul>
+    </section>
+</div>
+<template data-set-template="group">
+    <li class="min-w-0 rounded-control border border-line data-[drop]:border-accent data-[drop]:bg-accent/10" data-set-group>
+        <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-2 py-1" data-set-heading>
+            <button type="button" class="group flex min-w-0 flex-1 items-center gap-2 rounded-control p-2 text-start hover:bg-control-hover"
+                    data-set-command="toggle" aria-expanded="false">
+                <svg class="size-4 shrink-0 group-aria-expanded:rotate-180" viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                <span class="min-w-0 flex-1 text-sm font-semibold wrap-anywhere text-ink" data-set-name></span>
+                <span class="shrink-0 text-xs text-muted" data-set-count></span>
+            </button>
+            <div class="flex items-center gap-1" data-set-tools>
+                <span class="grid size-7 shrink-0 cursor-grab place-items-center text-muted max-sm:hidden" draggable="true"
+                      data-set-drag="group" aria-hidden="true">
+                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="3" stroke-linecap="round"><path d="<?= $escaper->escapeHtmlAttr($drag) ?>"/></svg>
+                </span>
+                <?php foreach (['group-up' => $arrow, 'group-down' => $arrow, 'rename' => 'M5 19h4l10-10-4-4L5 15z', 'remove' => 'm7 7 10 10M17 7 7 17'] as $command => $path): ?>
+                    <button type="button" class="<?= $quiet ?>" data-set-command="<?= $escaper->escapeHtmlAttr($command) ?>">
+                        <svg class="size-4<?= $command === 'group-down' ? ' rotate-180' : '' ?>" viewBox="0 0 24 24" fill="none"
+                             stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="<?= $escaper->escapeHtmlAttr($path) ?>"/>
+                        </svg>
+                    </button>
+                <?php endforeach; ?>
+            </div>
+        </div>
+        <ul class="grid min-w-0 border-t border-line p-2" data-set-attributes hidden></ul>
+    </li>
+</template>
+<template data-set-template="attribute">
+    <li class="flex min-w-0 items-center justify-between gap-1 rounded-control px-2 py-1 text-sm
+               hover:bg-control-hover data-[drop]:bg-accent/10" data-set-attribute>
+        <span class="flex min-w-0 items-center gap-2">
+            <span class="cursor-grab text-muted max-sm:hidden" draggable="true" data-set-drag="attribute" aria-hidden="true">
+                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="3" stroke-linecap="round"><path d="<?= $escaper->escapeHtmlAttr($drag) ?>"/></svg>
+            </span>
+            <span class="min-w-0 wrap-anywhere text-ink" data-set-name></span>
+            <span class="shrink-0 text-muted" data-set-locked hidden>
+                <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M6 11h12v9H6zm2 0V8a4 4 0 0 1 8 0v3"/>
+                </svg>
+                <span class="sr-only"><?= $escaper->escapeHtml(__('Required attribute')) ?></span>
+            </span>
+        </span>
+        <div class="flex items-center gap-1" data-set-tools>
+            <?php foreach (['attribute-up' => $arrow, 'attribute-down' => $arrow, 'move' => 'M3 8h16m-4-4 4 4-4 4M21 16H5m4-4-4 4 4 4'] as $command => $path): ?>
+                <button type="button" class="<?= $quiet ?>" data-set-command="<?= $escaper->escapeHtmlAttr($command) ?>">
+                    <svg class="size-4<?= $command === 'attribute-down' ? ' rotate-180' : '' ?>" viewBox="0 0 24 24" fill="none"
+                         stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="<?= $escaper->escapeHtmlAttr($path) ?>"/>
+                    </svg>
+                </button>
+            <?php endforeach; ?>
+        </div>
+    </li>
+</template>

@@ -1,0 +1,79 @@
+<?php
+declare(strict_types=1);
+
+namespace Hyva\AdminCompatibility\Controller\Adminhtml\Search;
+
+use Hyva\AdminCompatibility\Model\Config\PaymentSection;
+use Hyva\AdminCompatibility\Model\Config\SettingSearch;
+use Magento\Backend\App\Action;
+use Magento\Framework\App\Action\HttpGetActionInterface;
+use Magento\Framework\Controller\Result\Json;
+use Magento\Framework\Controller\Result\JsonFactory;
+use Magento\Framework\Exception\NoSuchEntityException;
+use Magento\Store\Model\StoreManagerInterface;
+
+class Index extends Action implements HttpGetActionInterface
+{
+    public const ADMIN_RESOURCE = 'Magento_Config::config';
+
+    public function __construct(
+        Action\Context $context,
+        private readonly SettingSearch $search,
+        private readonly JsonFactory $jsonFactory,
+        private readonly StoreManagerInterface $storeManager
+    ) {
+        parent::__construct($context);
+    }
+
+    protected function _isAllowed(): bool
+    {
+        return parent::_isAllowed() || $this->search->hasVisibleSections();
+    }
+
+    public function execute(): Json
+    {
+        $result = $this->jsonFactory->create();
+        $result->setHeader('Cache-Control', 'private, no-store', true);
+        $request = $this->getRequest();
+        $query = $request->getParam('q', '');
+        $payment = PaymentSection::getCountryParameters($request);
+        try {
+            $scope = $this->getScope();
+            if (!is_string($query) || mb_strlen($query) > 120
+                || ($request->getParam(PaymentSection::COUNTRY) !== null && !$payment)
+            ) {
+                throw new \InvalidArgumentException();
+            }
+        } catch (\InvalidArgumentException | NoSuchEntityException) {
+            return $result->setHttpResponseCode(400)->setData(['results' => []]);
+        }
+
+        return $result->setData(['results' => $this->search->find($query, $scope, $payment)]);
+    }
+
+    private function getScope(): array
+    {
+        $scope = [];
+        foreach (['website', 'store'] as $type) {
+            $value = $this->getRequest()->getParam($type, '');
+            if (is_int($value)) {
+                $value = (string) $value;
+            }
+            if (!is_string($value) || ($value !== '' && !preg_match('/\A[a-zA-Z0-9_]+\z/', $value))) {
+                throw new \InvalidArgumentException();
+            }
+
+            if ($value !== '' && $value !== '0') {
+                $entity = $type === 'store'
+                    ? $this->storeManager->getStore($value)
+                    : $this->storeManager->getWebsite($value);
+                if ((int) $entity->getId() < 1) {
+                    throw new \InvalidArgumentException();
+                }
+                $scope[$type] = (string) $entity->getId();
+            }
+        }
+
+        return $scope;
+    }
+}

@@ -1,0 +1,173 @@
+<?php
+
+use Hyva\AdminCompatibility\Model\Sales\DocumentFormDraft;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+use Magento\Framework\Measure\Length;
+use Magento\Framework\Measure\Weight;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$packaging = $block->getData('packaging');
+$create = $packaging['create'];
+$draft = isset($packaging['returnUrl']);
+$config = [
+    'items' => $create['items'], 'customizable' => $create['customizable'], 'requiresDimensions' => $create['dimensionsRequired'],
+    'sizeContainers' => $create['sizeContainers'] ?? [], 'girthContainers' => $create['girthContainers'] ?? [],
+    'recoveredPackages' => $packaging['recoveredPackages'] ?? [],
+    'retry' => isset($packaging['retryToken']) ? [DocumentFormDraft::retryParam('shipment'), $packaging['retryToken']] : [],
+    'unitPairs' => [[Weight::POUND, Length::INCH], [Weight::KILOGRAM, Length::CENTIMETER]],
+    'inputLimit' => (int) ini_get('max_input_vars'),
+];
+$messages = [
+    'number' => __('Package %1'),
+    'quantity' => $draft ? __('Pack the selected quantity for %1.') : __('Pack the exact shipped quantity for %1.'),
+    'selected' => __('Selected to ship: %1'),
+    'maximum' => __('The quantity to ship for %1 must be between zero and %2.'),
+    'empty' => __('Add products to every package or remove any empty packages.'),
+    'positive' => __('Enter a value greater than zero.'),
+    'limit' => __('There are too many packed items to send in one request. Review the package assignments.'),
+    'uncertain' => $draft
+        ? __('Could not confirm the shipment and label. Check the order before trying again.')
+        : __('Could not confirm whether shipping labels were created. Reload the shipment before trying again.'),
+];
+$sizes = $create['sizes'] ?? [];
+$selects = ['container' => [__('Package Type'), $create['containers']], 'size' => [__('Size'), $sizes],
+    'delivery_confirmation' => [__('Delivery Confirmation'), $create['confirmations']],
+    'content_type' => [__('Contents'), $create['contents']],
+];
+$dimensions = ['weight' => __('Total Weight'), 'length' => __('Length'), 'width' => __('Width'), 'height' => __('Height')];
+if ($sizes) {
+    $dimensions['girth'] = __('Girth');
+}
+?>
+<dialog class="m-auto w-[min(55rem,calc(100%-1rem))] max-h-[calc(100dvh-1rem)] rounded-panel border border-line bg-surface text-ink shadow-overlay backdrop:bg-overlay sm:w-[min(55rem,calc(100%-2rem))]"
+        aria-labelledby="hyva-shipping-label-title" aria-describedby="hyva-shipping-label-description" data-packaging-dialog
+        <?php if ($draft): ?>data-packaging-return-url="<?= $escaper->escapeUrl($packaging['returnUrl']) ?>"<?php endif; ?>>
+    <form class="flex max-h-[calc(100dvh-1rem)] flex-col" method="post" action="<?= $escaper->escapeUrl($create['url']) ?>"
+          data-packaging-form data-packaging-config="<?= $escaper->escapeHtmlAttr(json_encode($config, JSON_THROW_ON_ERROR)) ?>"
+          data-packaging-messages="<?= $escaper->escapeHtmlAttr(json_encode($messages, JSON_THROW_ON_ERROR)) ?>">
+        <?php if (!$draft): ?>
+            <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+        <?php endif; ?>
+        <header class="flex shrink-0 items-start justify-between gap-3 border-b border-line p-4 sm:p-5">
+            <div>
+                <h2 id="hyva-shipping-label-title" class="text-lg font-semibold">
+                    <?= $escaper->escapeHtml($draft ? __('Package shipment') : __('Create Shipping Label')) ?>
+                </h2>
+                <p id="hyva-shipping-label-description" class="mt-1 text-sm text-muted">
+                    <?= $escaper->escapeHtml($draft
+                        ? __('Assign the selected items to packages. Submitting creates the shipment and sends package details to the shipping carrier.')
+                        : (!empty($packaging['labelUrl'])
+                            ? __('Assign each shipped item to a package. Creating labels sends these details to the shipping carrier and replaces the existing labels.')
+                            : __('Assign each shipped item to a package. Creating labels sends these details to the shipping carrier.'))) ?>
+                </p>
+            </div>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>" aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>"
+                    data-admin-tooltip data-packaging-close autofocus>
+                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke-linecap="round"/></svg>
+            </button>
+        </header>
+        <div class="min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5">
+            <?php if (!empty($packaging['recoveredPackages'])): ?>
+                <p class="mb-3 text-sm text-muted" role="status">
+                    <?= $escaper->escapeHtml(__('Package details were restored. Review quantities before creating the label.')) ?>
+                </p>
+            <?php endif; ?>
+            <div class="grid gap-4" data-package-list></div>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> mt-4" data-package-add>
+                <?= $escaper->escapeHtml(__('Add Package')) ?>
+            </button>
+        </div>
+        <footer class="shrink-0 border-t border-line p-4 sm:p-5">
+            <p class="mb-3 text-sm text-danger" role="alert" data-packaging-error hidden></p>
+            <div class="flex flex-wrap justify-end gap-2">
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-packaging-close><?= $escaper->escapeHtml(__('Cancel')) ?></button>
+                <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>">
+                    <?= $escaper->escapeHtml($draft ? __('Submit shipment and create label') : __('Create Shipping Label')) ?>
+                </button>
+            </div>
+        </footer>
+        <template data-package-template>
+            <fieldset class="grid min-w-0 gap-4 rounded-control border border-line p-3 sm:p-4" data-package>
+                <legend class="px-1.5 text-sm font-semibold" data-package-number></legend>
+                <div class="flex flex-wrap items-center justify-end gap-2">
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small')) ?>" data-pack-remaining>
+                        <?= $escaper->escapeHtml(__('Pack Remaining Items')) ?>
+                    </button>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>" aria-label="<?= $escaper->escapeHtmlAttr(__('Remove package')) ?>"
+                            data-admin-tooltip data-package-remove>
+                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke-linecap="round"/></svg>
+                    </button>
+                </div>
+                <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    <?php foreach ($selects as $key => [$label, $options]): ?>
+                        <?php if (!$options): continue; endif; ?>
+                        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?> text-sm">
+                            <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml($label) ?></span>
+                            <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" data-package-param="<?= $escaper->escapeHtmlAttr($key) ?>">
+                                <?php foreach ($options as $value => $text): ?>
+                                    <option value="<?= $escaper->escapeHtmlAttr($value) ?>"><?= $escaper->escapeHtml($text) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </label>
+                    <?php endforeach; ?>
+                    <?php if ($create['contents']): ?>
+                        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?> text-sm" data-package-other-label hidden>
+                            <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Describe the contents')) ?></span>
+                            <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" data-package-param="content_type_other" disabled>
+                        </label>
+                    <?php endif; ?>
+                    <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?> text-sm">
+                        <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Units')) ?></span>
+                        <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" data-package-units>
+                            <option value="0"><?= $escaper->escapeHtml(__('Pounds / inches')) ?></option>
+                            <option value="1"><?= $escaper->escapeHtml(__('Kilograms / centimeters')) ?></option>
+                        </select>
+                    </label>
+                    <?php foreach ($dimensions as $key => $label): ?>
+                        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?> text-sm">
+                            <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml($label) ?></span>
+                            <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" type="number" inputmode="decimal" step="any" min="0"
+                                   data-package-param="<?= $escaper->escapeHtmlAttr($key) ?>" <?= $key === 'weight' ? 'required' : 'data-package-dimension' ?>>
+                        </label>
+                    <?php endforeach; ?>
+                    <?php if ($create['customs']): ?>
+                        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?> text-sm">
+                            <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Total Customs Value (%1)', $create['currency'])) ?></span>
+                            <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" type="number" inputmode="decimal" step="any" min="0" data-package-param="customs_value">
+                        </label>
+                    <?php else: ?>
+                        <input type="hidden" data-package-param="customs_value">
+                    <?php endif; ?>
+                </div>
+                <div class="divide-y divide-line border-t border-line">
+                    <?php foreach ($create['items'] as $id => $item): ?>
+                        <div class="grid items-center gap-2 py-2 <?= $create['customs'] ? 'sm:grid-cols-[minmax(0,1fr)_repeat(2,minmax(7rem,auto))]' : 'sm:grid-cols-[minmax(0,1fr)_minmax(7rem,auto)]' ?>" data-package-item="<?= (int) $id ?>">
+                            <div class="min-w-0 text-sm">
+                                <div class="font-medium wrap-anywhere"><?= $escaper->escapeHtml($item['name']) ?></div>
+                                <p class="text-xs text-muted" data-package-target-qty><?= $escaper->escapeHtml(__('Shipped: %1', $item['qty'])) ?></p>
+                            </div>
+                            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?> text-xs">
+                                <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Quantity to pack')) ?></span>
+                                <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> sm:w-28" type="number" min="0" max="<?= $escaper->escapeHtmlAttr($item['qty']) ?>" value="0"
+                                       step="<?= $item['decimal'] ? 'any' : '1' ?>" inputmode="<?= $item['decimal'] ? 'decimal' : 'numeric' ?>" data-package-qty>
+                            </label>
+                            <?php $price = $escaper->escapeHtmlAttr(sprintf('%.2F', (float) $item['price'])); ?>
+                            <?php if ($create['customs']): ?>
+                                <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?> text-xs">
+                                    <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Unit Customs Value')) ?></span>
+                                    <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> sm:w-28" type="number" min="0" step="any" inputmode="decimal" value="<?= $price ?>"
+                                           data-package-customs>
+                                </label>
+                            <?php else: ?>
+                                <input type="hidden" value="<?= $price ?>" data-package-customs>
+                            <?php endif; ?>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            </fieldset>
+        </template>
+    </form>
+</dialog>

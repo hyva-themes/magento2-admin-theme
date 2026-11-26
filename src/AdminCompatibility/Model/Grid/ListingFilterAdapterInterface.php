@@ -1,0 +1,15 @@
+<?php
+declare(strict_types=1);
+
+namespace Hyva\AdminCompatibility\Model\Grid;
+
+use Magento\Framework\View\Element\UiComponentInterface;
+
+interface ListingFilterAdapterInterface
+{
+    public function isAllowed(): bool;
+
+    public function normalise(mixed $value): ?string;
+
+    public function getFilter(UiComponentInterface $component, string $value): ?array;
+}

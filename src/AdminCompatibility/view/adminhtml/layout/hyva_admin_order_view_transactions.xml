@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_transaction_grid"/>
+    <body>
+        <move element="hyva.admin.grid" destination="hyva.admin.order.view" as="transactions"/>
+        <referenceBlock name="hyva.admin.grid">
+            <arguments>
+                <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\OrderPage</argument>
+                <argument name="page_route" xsi:type="string">sales/order/view</argument>
+                <argument name="page_header" xsi:type="boolean">false</argument>
+            </arguments>
+        </referenceBlock>
+    </body>
+</page>

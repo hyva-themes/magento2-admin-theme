@@ -1,0 +1,274 @@
+<?php
+declare(strict_types=1);
+
+namespace Hyva\AdminCompatibility\Model\Routing;
+
+use Hyva\AdminCompatibility\Model\Product\Form;
+use Hyva\AdminCompatibility\Model\Product\RejectedSave;
+use Hyva\AdminCompatibility\Model\Product\ScopedComposite;
+use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
+use Hyva\AdminFoundation\Model\Routing\RouteCapabilityInterface;
+use Magento\Bundle\Model\Product\Type as Bundle;
+use Magento\Catalog\Api\Data\ProductAttributeInterface;
+use Magento\Catalog\Api\ProductRepositoryInterface;
+use Magento\Catalog\Controller\Adminhtml\Product\Builder;
+use Magento\Catalog\Model\Product;
+use Magento\Catalog\Model\Product\Type;
+use Magento\ConfigurableProduct\Model\Product\Type\Configurable;
+use Magento\Downloadable\Model\Product\Type as DownloadableType;
+use Magento\Eav\Api\AttributeSetRepositoryInterface;
+use Magento\Eav\Model\Config as EavConfig;
+use Magento\Framework\App\RequestInterface;
+use Magento\Framework\App\Request\DataPersistorInterface;
+use Magento\Framework\AuthorizationInterface;
+use Magento\Framework\Exception\NoSuchEntityException;
+use Magento\Framework\Registry;
+use Magento\GroupedProduct\Model\Product\Type\Grouped;
+use Magento\InventoryCatalogApi\Model\IsSingleSourceModeInterface;
+use Magento\InventoryConfigurationApi\Model\IsSourceItemManagementAllowedForProductTypeInterface;
+use Magento\Store\Model\Store;
+use Magento\Store\Model\StoreManagerInterface;
+use Psr\Log\LoggerInterface;
+
+class ProductFormPage implements RouteCapabilityInterface
+{
+    public const EDIT_ACTION = 'catalog_product_edit';
+    public const CREATE_ACTION = 'catalog_product_new';
+    public const ATTRIBUTE_SET_PREVIEW = 'hyva_admin_product_set_preview';
+    private const SOURCE_TYPES = [Type::TYPE_SIMPLE, Type::TYPE_VIRTUAL, DownloadableType::TYPE_DOWNLOADABLE];
+    private const NATIVE_TYPES = [...self::SOURCE_TYPES, ...ScopedComposite::TYPES];
+
+    private ?array $prepared = null;
+
+    public function __construct(
+        private readonly ProductRepositoryInterface $products,
+        private readonly Builder $builder,
+        private readonly StoreManagerInterface $stores,
+        private readonly Form $form,
+        private readonly AuthorizationInterface $authorization,
+        private readonly IsSingleSourceModeInterface $inventoryMode,
+        private readonly DataPersistorInterface $draft,
+        private readonly LoggerInterface $logger,
+        private readonly AttributeSetRepositoryInterface $attributeSets,
+        private readonly EavConfig $eav,
+        private readonly Registry $registry,
+        private readonly RejectedSave $rejectedSave,
+        private readonly IsSourceItemManagementAllowedForProductTypeInterface $sourceManagement,
+        private readonly FallbackDiagnostics $diagnostics
+    ) {
+    }
+
+    public function prepare(RequestInterface $request): bool
+    {
+        $id = $request->getParam('id');
+        $store = $request->getParam('store', 0);
+        $set = $request->getParam('set');
+        $type = $request->getParam('type');
+        if (ProductFrame::isRequested($request)
+            || !$this->authorization->isAllowed('Magento_Catalog::products')
+            || (!is_int($store) && !is_string($store)) || !ctype_digit((string) $store)
+            || ($set !== null && ((!is_int($set) && !is_string($set)) || !ctype_digit((string) $set)))
+            || ($type !== null && !is_string($type))
+        ) {
+            return false;
+        }
+        if ($request->getActionName() === 'new') {
+            return $this->prepareCreate($request, $id, (int) $store, (int) $set, $type ?? Type::DEFAULT_TYPE);
+        }
+        if ((!is_int($id) && !is_string($id)) || !ctype_digit((string) $id) || (int) $id <= 0) {
+            return false;
+        }
+        if ($this->prepared !== null) {
+            return $this->prepared['id'] === (int) $id;
+        }
+
+        $previousStore = $this->stores->getStore()->getId();
+        try {
+            $this->stores->setCurrentStore($this->stores->getStore((int) $store));
+            $product = $this->products->getById((int) $id, true, (int) $store);
+            if (!$product instanceof Product) {
+                return false;
+            }
+
+            $setPreview = $request->getParam(self::ATTRIBUTE_SET_PREVIEW) === '1';
+            if ($setPreview && ((int) $store !== Store::DEFAULT_STORE_ID || $set === null || !$this->isProductSet((int) $set)
+                || $this->draft->get('catalog_product')
+            )) {
+                $this->diagnostics->record('product-editor-unsupported-attribute-set-preview');
+                return false;
+            }
+
+            $productType = $product->getTypeId();
+            $this->prepared = [
+                'id' => (int) $id,
+                'name' => (string) $product->getName(),
+                'store' => (int) $store,
+                'set' => (int) ($set ?? $product->getAttributeSetId()),
+                'type' => $type ?: $productType,
+                'native' => false,
+            ];
+            $fallback = match (true) {
+                !in_array($productType, self::NATIVE_TYPES, true) => 'product-editor-unsupported-type',
+                (int) $store !== Store::DEFAULT_STORE_ID
+                    && !in_array((int) $store, $product->getStoreIds(), false) => 'product-editor-unassigned-store',
+                ($type && $type !== $productType)
+                    || (!$setPreview && $set !== null && (int) $set !== (int) $product->getAttributeSetId())
+                    || ($setPreview && $product->isLockedAttribute('attribute_set_id')) => 'product-editor-attribute-set-or-type-mismatch',
+                (bool) $product->isReadonly() => 'product-editor-read-only',
+                !$this->supportsInventory($productType, (int) $store) => 'product-editor-unsupported-inventory',
+                $request->getParam(ProductFrame::WORKSPACE_PARAM) === 'magento' => 'product-editor-original-workspace-requested',
+                default => null,
+            };
+            if ($fallback !== null) {
+                $this->diagnostics->record($fallback, ['productType' => $productType]);
+                return true;
+            }
+            $draft = $this->draft->get('catalog_product');
+            if ($draft && !$this->rejectedSave->appliesTo($product)) {
+                $this->diagnostics->record('product-editor-original-draft');
+                return true;
+            }
+
+            $product = $this->builder->build($request);
+            $prepared = $product instanceof Product ? $this->form->prepare($product) : null;
+            if ($setPreview && empty($prepared['attributeSets'])) {
+                $this->diagnostics->record('product-editor-unsupported-attribute-set-preview');
+                return false;
+            }
+            if ($prepared !== null && $this->hasInventoryControls($prepared, $productType, true)) {
+                if ($draft) {
+                    $prepared = $this->rejectedSave->restore($product, $prepared, $draft);
+                    if ($prepared === null) {
+                        $this->diagnostics->record('product-editor-unsupported-draft');
+                        return true;
+                    }
+                }
+                $prepared = $this->rejectedSave->addProof($product, $prepared);
+                $this->prepared = ['native' => true] + $this->prepared + $prepared;
+            } elseif ($prepared !== null) {
+                $this->diagnostics->record('product-editor-missing-inventory-controls', ['productType' => $productType]);
+            } else {
+                $this->diagnostics->record('product-editor-form-unavailable', ['component' => 'product_form']);
+            }
+        } catch (\Throwable $error) {
+            $this->diagnostics->record('form-preparation-failed', ['component' => 'product_form']);
+            $this->logger->warning('Hyvä Admin could not prepare the product form.', ['exception' => $error]);
+        } finally {
+            $this->stores->setCurrentStore($previousStore);
+        }
+
+        return $this->prepared !== null;
+    }
+
+    public function getPrepared(): ?array
+    {
+        return $this->prepared;
+    }
+
+    private function prepareCreate(RequestInterface $request, mixed $id, int $store, int $set, string $type): bool
+    {
+        $draft = $this->draft->get('catalog_product');
+        $fallback = match (true) {
+            $id !== null || $store !== Store::DEFAULT_STORE_ID || $set <= 0
+                || $request->getParam('popup') => 'product-editor-unsupported-creation-context',
+            !in_array($type, self::NATIVE_TYPES, true) => 'product-editor-unsupported-type',
+            !$this->supportsInventory($type, $store) => 'product-editor-unsupported-inventory',
+            $draft && !$this->rejectedSave->isMarked($draft) => 'product-editor-original-draft',
+            $request->getParam(ProductFrame::WORKSPACE_PARAM) === 'magento' => 'product-editor-original-workspace-requested',
+            default => null,
+        };
+        if ($fallback !== null) {
+            $this->diagnostics->record($fallback);
+            return false;
+        }
+        if ($this->prepared !== null) {
+            return $this->prepared['id'] === 0 && $this->prepared['set'] === $set && $this->prepared['type'] === $type;
+        }
+
+        try {
+            if (!$this->isProductSet($set)) {
+                return false;
+            }
+            $previousStore = $this->stores->getStore()->getId();
+            $this->stores->setCurrentStore($store);
+            try {
+                $product = $this->registry->registry('current_product') ?? $this->builder->build($request);
+                if (!$product instanceof Product || $product->getId() || $product->isReadonly()
+                    || $product->getTypeId() !== $type || (int) $product->getAttributeSetId() !== $set
+                    || ($draft && !$this->rejectedSave->appliesTo($product))
+                ) {
+                    return false;
+                }
+                $prepared = $this->prepareNewForm($product, $draft);
+            } finally {
+                $this->stores->setCurrentStore($previousStore);
+            }
+            if ($prepared !== null && $this->hasInventoryControls($prepared, $type)) {
+                $this->prepared = [
+                    'id' => 0,
+                    'name' => (string) __('New Product'),
+                    'store' => $store,
+                    'set' => $set,
+                    'type' => $type,
+                    'native' => true,
+                ] + $this->rejectedSave->addProof($product, $prepared);
+            } elseif ($prepared !== null) {
+                $this->diagnostics->record('product-editor-missing-inventory-controls');
+            } else {
+                $this->diagnostics->record('product-editor-form-unavailable', ['component' => 'product_form']);
+            }
+        } catch (NoSuchEntityException) {
+            return false;
+        } catch (\Throwable $error) {
+            $this->diagnostics->record('form-preparation-failed', ['component' => 'product_form']);
+            $this->logger->warning('Hyvä Admin could not prepare the new product form.', ['exception' => $error]);
+        }
+        return $this->prepared !== null;
+    }
+
+    private function prepareNewForm(Product $product, mixed $draft): ?array
+    {
+        if (!$draft) {
+            return $this->form->prepare($product);
+        }
+
+        // Start from Magento's prepared defaults without letting its EAV modifier consume the pending draft.
+        $this->draft->clear('catalog_product');
+        try {
+            $prepared = $this->form->prepare($product);
+        } finally {
+            $this->draft->set('catalog_product', $draft);
+        }
+        return $prepared !== null && $this->rejectedSave->matches($product, $draft)
+            ? $this->rejectedSave->restore($product, $prepared, $draft)
+            : $prepared;
+    }
+
+    private function isProductSet(int $set): bool
+    {
+        $entityType = $this->eav->getEntityType(ProductAttributeInterface::ENTITY_TYPE_CODE);
+        return (int) $this->attributeSets->get($set)->getEntityTypeId() === (int) $entityType->getId();
+    }
+
+    private function supportsInventory(string $type, int $store): bool
+    {
+        return $store !== Store::DEFAULT_STORE_ID || $this->inventoryMode->execute()
+            || in_array($type, self::SOURCE_TYPES, true) || $this->usesChildInventory($type);
+    }
+
+    private function hasInventoryControls(array $prepared, string $type, bool $existing = false): bool
+    {
+        $groups = array_column($prepared['groups'], null, 'id');
+        return $prepared['scoped'] || $this->inventoryMode->execute() || isset($groups['sources'])
+            || ($this->usesChildInventory($type)
+                && ($type !== Configurable::TYPE_CODE || !empty($groups['configurable']['data'][
+                    $existing ? 'sourceMatrix' : 'generationSourcePicker'
+                ])));
+    }
+
+    private function usesChildInventory(string $type): bool
+    {
+        return in_array($type, [Grouped::TYPE_CODE, Bundle::TYPE_CODE, Configurable::TYPE_CODE], true)
+            && !$this->sourceManagement->execute($type);
+    }
+}

@@ -1,0 +1,69 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$bulk = $block->getData('bulk');
+$button = $escaper->escapeHtmlAttr(ControlClasses::BUTTON);
+$total = (int) $block->getData('total');
+$excludedSelection = !empty($bulk['excludedSelection']);
+?>
+<div class="flex flex-wrap items-center gap-2 border-y border-line py-2 lg:border-b-0 lg:bg-subtle lg:px-4.5"
+     data-grid-massaction="<?= $escaper->escapeHtmlAttr($bulk['field']) ?>"
+     <?= ($bulk['selectionFormat'] ?? '') === 'array' ? 'data-grid-selection-array' : '' ?>
+     <?php if ($excludedSelection): ?>
+         data-grid-selection-excluded data-selection-total="<?= $total ?>"
+         data-selection-scope="<?= $escaper->escapeHtmlAttr($bulk['selectionScope']) ?>"
+     <?php endif; ?>
+     data-selection-label="<?= $escaper->escapeHtmlAttr(__('%1 selected')) ?>"
+     data-all-ids="<?= $escaper->escapeHtmlAttr($bulk['allIds'] ?? '') ?>" hidden>
+    <label class="inline-flex min-h-(--size-control) cursor-pointer items-center gap-2 pe-1">
+        <input type="checkbox" class="size-4 accent-action" data-grid-select-page>
+        <span><?= $escaper->escapeHtml(__('Select this page')) ?></span>
+    </label>
+    <p class="text-sm text-muted" role="status" data-grid-selection-count><?= $escaper->escapeHtml(__('0 selected')) ?></p>
+    <?php if (!empty($bulk['allIds']) || $excludedSelection): ?>
+        <button type="button" class="<?= /* @noEscape */ $button ?>" data-grid-select-all>
+            <?= $escaper->escapeHtml(__('Select all %1 results', $total)) ?>
+        </button>
+        <button type="button" class="<?= /* @noEscape */ $button ?>" data-grid-clear-selection hidden>
+            <?= $escaper->escapeHtml(__('Clear selection')) ?>
+        </button>
+    <?php endif; ?>
+    <?php if ($bulk['actions'] || isset($bulk['inlineEdit'])): ?>
+        <details class="relative ms-auto" data-grid-mass-options>
+            <summary class="<?= /* @noEscape */ $button ?> list-none [&::-webkit-details-marker]:hidden">
+                <?= $escaper->escapeHtml(__('Actions')) ?>
+                <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="m6 9 6 6 6-6"/>
+                </svg>
+            </summary>
+            <div class="absolute end-0 z-40 mt-2 grid w-max max-w-[calc(100vw-2rem)] gap-1 rounded-control border border-line bg-surface p-1.5 shadow-overlay">
+                <?php foreach ($bulk['actions'] as $action): ?>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> justify-start"
+                            data-grid-action-post="<?= $escaper->escapeUrl($action['url']) ?>" data-grid-action-mass
+                            <?= !empty($action['direct']) ? 'data-grid-action-direct' : '' ?>
+                            <?= !empty($action['download']) ? 'data-grid-action-download' : '' ?>
+                            data-grid-action-title="<?= $escaper->escapeHtmlAttr($action['label']) ?>"
+                            data-grid-action-message="<?= $escaper->escapeHtmlAttr($action['message'] ?? __('Apply this action to the selected records?')) ?>"
+                            <?php if (!empty($action['fields'])): ?>
+                                data-grid-action-data="<?= $escaper->escapeHtmlAttr(json_encode($action['fields'], JSON_THROW_ON_ERROR)) ?>"
+                            <?php endif; ?>
+                            <?php if ($action['option']): ?>
+                                data-grid-action-option="<?= $escaper->escapeHtmlAttr(json_encode($action['option'], JSON_THROW_ON_ERROR)) ?>"
+                            <?php endif; ?>
+                            disabled><?= $escaper->escapeHtml($action['label']) ?></button>
+                <?php endforeach; ?>
+                <?php if (isset($bulk['inlineEdit'])): ?>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> justify-start"
+                            data-grid-inline-batch aria-haspopup="dialog" disabled>
+                        <?= $escaper->escapeHtml($bulk['inlineEdit']) ?>
+                    </button>
+                <?php endif; ?>
+            </div>
+        </details>
+    <?php endif; ?>
+</div>

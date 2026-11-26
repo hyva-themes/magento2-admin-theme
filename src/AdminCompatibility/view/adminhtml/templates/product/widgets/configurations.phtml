@@ -1,0 +1,371 @@
+<?php
+
+use Hyva\AdminCompatibility\Model\Product\ConfigurableLinks;
+use Hyva\AdminCompatibility\Model\Product\ConfigurableSourceQuantities;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$section = (array) $block->getData('section');
+$data = (array) ($section['data'] ?? []);
+if (empty($data['url'])) {
+    return;
+}
+$addedRows = $data['addedRows'] ?? [];
+$rows = $data['draftRows'] ?? array_merge($data['rows'] ?? [], $addedRows);
+$removedIds = $data['removedIds'] ?? [];
+$rowActions = !empty($data['rowActions']);
+$valueEditors = $rowActions ? ($data['valueEditors'] ?? []) : [];
+$editQuantity = array_key_exists('qty', $data['valueLabels'] ?? []);
+$editValueLabel = $editQuantity ? __('Edit price and quantity for %1') : __('Edit price for %1');
+$sourceMatrix = !empty($data['sourceMatrix']);
+$sourceLabel = $data['sourceLabel'] ?? '';
+$sourceEditors = $rowActions ? ($data['sourceEditors'] ?? []) : [];
+$sourcePicker = $sourceEditors && !empty($data['sourcePicker']) ? $block->getChildBlock('sourcePicker') : null;
+$manual = $data['manualPicker'] ?? null;
+$generator = $block->getChildBlock('variationGenerator');
+$generation = !empty($data['generationSet']) && $generator && !isset($data['draftRows'])
+    ? $generator->getData('view_model')->getConfig(
+        $data['generationSet'], $data['conversionId'] ?? 0, $data['generationUploadUrl'] ?? null,
+        $data['generationSourcePicker'] ?? $data['sourcePicker'] ?? null, !empty($data['expandVariations'])
+    )
+    : [];
+if (!empty($data['conversionId']) && empty($generation['conversionProof'])) {
+    $generation = [];
+}
+$renderRow = static function (array $row) use (
+    $escaper, $rowActions, $removedIds, $manual, $valueEditors, $editValueLabel, $sourceMatrix, $sourceLabel, $sourceEditors
+): void {
+    $status = (int) ($row['status'] ?? 0);
+    $productId = (int) ($row['id'] ?? 0);
+    $attributes = $row['configurable_attribute'] ?? null;
+    ?>
+    <li class="grid min-w-0 grid-cols-[3rem_minmax(0,1fr)] gap-3 rounded-control border border-line bg-surface px-3 py-2.5"
+        data-variation-id="<?= $productId ?>" data-variation-status="<?= $status ?>"
+        data-variation-attributes="<?= $escaper->escapeHtmlAttr(is_string($attributes) ? $attributes : '{}') ?>"
+        <?= in_array($productId, $removedIds, true) ? 'hidden' : '' ?>>
+        <div class="aspect-square overflow-hidden rounded-control border border-line bg-control-hover">
+            <img class="size-full object-cover" alt="" width="48" height="48" loading="lazy"
+                 data-variation-image
+                <?php if (!empty($row['thumbnail_image'])): ?>
+                    src="<?= $escaper->escapeUrl($row['thumbnail_image']) ?>"
+                <?php else: ?> hidden<?php endif; ?>>
+        </div>
+        <div class="min-w-0">
+            <a class="block truncate text-sm font-medium text-ink hover:underline" data-variation-link data-product-leave
+                <?php if (!empty($row['url'])): ?>
+                    href="<?= $escaper->escapeUrl($row['url']) ?>"
+                <?php else: ?> hidden<?php endif; ?>
+               title="<?= $escaper->escapeHtmlAttr($row['name'] ?? '') ?>"><?= $escaper->escapeHtml($row['name'] ?? '') ?></a>
+            <p class="truncate text-sm font-medium text-ink" data-variation-name<?= !empty($row['url']) ? ' hidden' : '' ?>>
+                <?= $escaper->escapeHtml($row['name'] ?? '') ?>
+            </p>
+            <p class="truncate text-xs text-muted" data-variation-sku title="<?= $escaper->escapeHtmlAttr($row['sku'] ?? '') ?>">
+                <?= $escaper->escapeHtml($row['sku'] ?? '') ?>
+            </p>
+            <p class="mt-1 truncate text-xs text-muted" data-variation-attributes title="<?= $escaper->escapeHtmlAttr($row['attributes'] ?? '') ?>">
+                <?= $escaper->escapeHtml($row['attributes'] ?? '') ?>
+            </p>
+            <div class="mt-1 flex flex-wrap items-center gap-x-3 text-xs tabular-nums text-ink">
+                <span data-variation-price><?= $escaper->escapeHtml($row['price_string'] ?? $row['price'] ?? '') ?></span>
+                <span data-variation-qty<?= $sourceMatrix ? ' hidden' : '' ?>>
+                    <?= $escaper->escapeHtml(__('Qty %1', $row['qty'] ?? '—')) ?>
+                </span>
+            </div>
+            <?php if ($sourceLabel !== ''): ?>
+                <details class="mt-1 min-w-0 text-xs" data-variation-sources hidden
+                         <?php if (is_array($row['quantity_per_source'] ?? null)): ?>
+                             data-variation-source-values="<?= $escaper->escapeHtmlAttr(json_encode(
+                                 $row['quantity_per_source'], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE
+                             )) ?>"
+                         <?php endif; ?>>
+                    <summary class="cursor-pointer text-muted"><?= $escaper->escapeHtml($sourceLabel) ?></summary>
+                    <dl class="mt-1 grid gap-1" data-variation-source-list></dl>
+                    <p class="mt-1 text-muted" data-variation-source-empty hidden>
+                        <?= $escaper->escapeHtml(__('No sources are assigned.')) ?>
+                    </p>
+                    <?php if ($sourceEditors): ?>
+                        <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?> mt-1"
+                                type="button" data-variation-source-edit aria-haspopup="dialog"
+                                <?= isset($sourceEditors[$productId]) ? '' : 'hidden' ?>>
+                            <?= $escaper->escapeHtml(__('Edit source quantities')) ?>
+                        </button>
+                    <?php endif; ?>
+                </details>
+            <?php endif; ?>
+        </div>
+        <?php if ($rowActions): ?>
+            <div class="col-span-2 flex items-center justify-between gap-2 border-t border-line pt-2"
+                 data-variation-actions<?= $productId && in_array($status, [1, 2], true) ? '' : ' hidden' ?>>
+                <label class="ha-picker-switch relative w-fit">
+                    <input type="checkbox" role="switch" data-variation-toggle<?= $status === 1 ? ' checked' : '' ?>
+                           aria-label="<?= $escaper->escapeHtmlAttr(__('Enable %1', $row['name'] ?? '')) ?>"
+                           class="peer absolute inset-0 z-1 m-0 size-full cursor-pointer opacity-0">
+                    <span class="ha-picker-track peer-checked:bg-action peer-checked:ha-accent-fill peer-checked:after:start-[calc(100%_-_1.025rem)] peer-checked:after:bg-accent-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus"
+                          aria-hidden="true"></span>
+                    <span class="text-xs"><?= $escaper->escapeHtml(__('Enabled')) ?></span>
+                </label>
+                <?php if ($valueEditors): ?>
+                    <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
+                            type="button" data-variation-values-open data-admin-tooltip aria-haspopup="dialog"
+                            aria-label="<?= $escaper->escapeHtmlAttr(str_replace('%1', $row['name'] ?? '', (string) $editValueLabel)) ?>"
+                            <?= isset($valueEditors[$productId]) ? '' : 'hidden' ?>>
+                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                            <path d="m14 5 5 5m-1-7 3 3-12 12-5 1 1-5L18 3Z" stroke-linejoin="round"/>
+                        </svg>
+                    </button>
+                <?php endif; ?>
+                <?php if (!empty($manual['replace'])): ?>
+                    <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
+                            type="button" data-variation-replace data-admin-tooltip
+                            aria-label="<?= $escaper->escapeHtmlAttr(__('Replace %1', $row['name'] ?? '')) ?>">
+                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                            <path d="M4 8h16m-4-4 4 4-4 4M20 16H4m4-4-4 4 4 4"/>
+                        </svg>
+                    </button>
+                <?php endif; ?>
+                <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?> hover:text-danger"
+                        type="button" data-variation-remove data-admin-tooltip
+                        aria-label="<?= $escaper->escapeHtmlAttr(__('Remove %1 from configurations', $row['name'] ?? '')) ?>">
+                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                        <path d="m6 6 12 12M18 6 6 18"/>
+                    </svg>
+                </button>
+            </div>
+        <?php endif; ?>
+    </li>
+    <?php
+};
+?>
+<div class="grid min-w-0 justify-items-start gap-2 col-span-full" data-product-configurations
+     <?= isset($generation['conversionProof']) ? 'data-configurable-conversion' : '' ?>
+     <?php if ($sourceEditors): ?>
+         data-variant-source-field="<?= $escaper->escapeHtmlAttr(ConfigurableSourceQuantities::FIELD) ?>"
+         data-variant-source-editors="<?= $escaper->escapeHtmlAttr(json_encode(
+             $sourceEditors, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE
+         )) ?>"
+         data-variant-source-draft="<?= $escaper->escapeHtmlAttr(json_encode($data['sourceDraft'] ?? null, JSON_THROW_ON_ERROR)) ?>"
+         data-variant-source-additions="<?= $escaper->escapeHtmlAttr(json_encode($data['sourceDraftAdditions'] ?? [], JSON_THROW_ON_ERROR)) ?>"
+         <?php if ($sourcePicker): ?>
+             data-variant-source-picker="<?= $escaper->escapeHtmlAttr(json_encode($data['sourcePicker'], JSON_THROW_ON_ERROR)) ?>"
+             data-variant-source-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode([
+                 'enabled' => (string) __('Enabled'), 'disabled' => (string) __('Disabled'),
+                 'loading' => (string) __('Loading sources…'),
+                 'failed' => (string) __('Could not load sources. Try again.'),
+                 'noResults' => (string) __('No matching sources.'),
+             ], JSON_THROW_ON_ERROR)) ?>"
+         <?php endif; ?>
+     <?php endif; ?>
+     <?php if ($valueEditors): ?>
+         data-variant-value-editors="<?= $escaper->escapeHtmlAttr(json_encode($valueEditors, JSON_THROW_ON_ERROR)) ?>"
+         data-variant-value-label="<?= $escaper->escapeHtmlAttr($editValueLabel) ?>"
+     <?php endif; ?>
+     <?php if ($addedRows): ?>
+         data-added-variations="<?= $escaper->escapeHtmlAttr(json_encode($addedRows, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE)) ?>"
+     <?php endif; ?>
+     data-configurable-product="<?= !empty($data['configurable']) ? '1' : '0' ?>"
+     data-input-limit="<?= (int) $data['inputLimit'] ?>"
+     data-limit-message="<?= $escaper->escapeHtmlAttr(__('This variation matrix exceeds the product form’s input limit.')) ?>"
+     data-qty-label="<?= $escaper->escapeHtmlAttr(__('Qty %1')) ?>"
+     data-variant-toggle-label="<?= $escaper->escapeHtmlAttr(__('Enable %1')) ?>"
+     data-variant-remove-label="<?= $escaper->escapeHtmlAttr(__('Remove %1 from configurations')) ?>"
+     data-variant-replace-label="<?= $escaper->escapeHtmlAttr(__('Replace %1')) ?>"
+     data-variant-removed-label="<?= $escaper->escapeHtmlAttr(__('Pending removals (%1)')) ?>"
+     data-variant-simple-label="<?= $escaper->escapeHtmlAttr(__('Saving will change this product to a Simple Product.')) ?>"
+     data-variant-virtual-label="<?= $escaper->escapeHtmlAttr(__('Saving will change this product to a Virtual Product.')) ?>"
+     data-variant-price-label="<?= $escaper->escapeHtmlAttr(__('Prices are set on the variations.')) ?>"
+     data-selected-message="<?= $escaper->escapeHtmlAttr(__('%1 variations ready to save')) ?>">
+    <div class="flex flex-wrap items-center gap-2">
+        <?php if ($generation): ?>
+            <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" type="button" data-generation-open
+                    data-edit-label="<?= $escaper->escapeHtmlAttr(!empty($generation['expansion'])
+                        ? __('Edit added variations') : __('Edit generated configurations')) ?>"
+                    aria-haspopup="dialog">
+                <?= $escaper->escapeHtml(!empty($generation['expansion']) ? __('Add variations') : __('Create configurations')) ?>
+            </button>
+        <?php endif; ?>
+        <button class="<?= $escaper->escapeHtmlAttr($generation ? ControlClasses::QUIET_BUTTON : ControlClasses::BUTTON) ?>" type="button"
+                data-configurations-open data-url="<?= $escaper->escapeUrl($data['url']) ?>">
+            <?= $escaper->escapeHtml(match (true) {
+                (bool) $generation => __('Open Magento variation wizard'),
+                !empty($data['new']) => __('Create configurations'),
+                default => __('Edit configurations'),
+            }) ?>
+        </button>
+        <?php if ($manual && ($picker = $block->getChildBlock('variationPicker'))): ?>
+            <?= $picker->setData('picker', $manual)->toHtml() ?>
+        <?php endif; ?>
+    </div>
+    <?php if ($generation): ?><?= $generator->setData('generation', $generation)->toHtml() ?><?php endif; ?>
+    <?php if (isset($generation['conversionProof'])): ?>
+        <p class="text-sm text-muted" data-configurations-conversion-notice hidden>
+            <?= $escaper->escapeHtml(__('Saving will make this a Configurable Product. Its variations will control price and quantity.')) ?>
+        </p>
+    <?php endif; ?>
+    <p role="status" class="text-sm text-muted" data-configurations-summary hidden></p>
+    <ul class="grid w-full min-w-0 gap-2 sm:grid-cols-2 xl:grid-cols-3" data-configurations-rows
+        aria-label="<?= $escaper->escapeHtmlAttr(__('Current variations')) ?>"<?= count($rows) <= count($removedIds) ? ' hidden' : '' ?>>
+        <?php foreach ($rows as $row): ?>
+            <?php $renderRow($row); ?>
+        <?php endforeach; ?>
+    </ul>
+    <?php if ($sourceEditors): ?>
+        <p class="text-xs text-muted" role="status" data-variation-source-pending hidden>
+            <?= $escaper->escapeHtml(__('Save the product or reset the pending source changes before changing associations.')) ?>
+        </p>
+        <dialog class="m-auto max-h-[calc(100dvh-2rem)] w-[min(34rem,calc(100%-2rem))] overflow-auto rounded-panel border border-line bg-surface text-ink shadow-overlay backdrop:bg-overlay"
+                aria-labelledby="hyva-variant-source-title" data-variation-source-dialog>
+            <header class="grid gap-1 border-b border-line px-4 py-3">
+                <h3 class="text-base font-semibold" id="hyva-variant-source-title"><?= $escaper->escapeHtml(__('Source quantities')) ?></h3>
+                <p class="wrap-anywhere text-sm text-muted" data-variation-source-name></p>
+            </header>
+            <div class="grid gap-3 px-4 py-3" data-variation-source-controls></div>
+            <?php if ($sourcePicker): ?>
+                <div class="grid gap-2 px-4 pb-3">
+                    <p class="text-xs text-muted" role="status" data-variation-source-minimum hidden>
+                        <?= $escaper->escapeHtml(__('Keep at least one source assigned.')) ?>
+                    </p>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small')) ?> justify-self-start"
+                            data-variation-source-picker-open aria-haspopup="dialog">
+                        <?= $escaper->escapeHtml($data['sourcePicker']['label']) ?>
+                    </button>
+                </div>
+            <?php endif; ?>
+            <footer class="flex flex-wrap items-center justify-end gap-2 border-t border-line px-4 py-3">
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> me-auto" data-variation-source-reset>
+                    <?= $escaper->escapeHtml(__('Reset values')) ?>
+                </button>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-variation-source-cancel>
+                    <?= $escaper->escapeHtml(__('Cancel')) ?>
+                </button>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-variation-source-apply>
+                    <?= $escaper->escapeHtml($sourcePicker ? __('Apply changes') : __('Apply quantities')) ?>
+                </button>
+            </footer>
+        </dialog>
+        <?php if ($sourcePicker): ?>
+            <?= $sourcePicker->addData([
+                'picker' => $data['sourcePicker'], 'title_id' => 'variation-source-picker-title',
+            ])->toHtml() ?>
+        <?php endif; ?>
+        <template data-variation-source-input>
+            <div class="flex items-end gap-2">
+                <div class="min-w-0 flex-1">
+                    <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+                        <span class="text-sm font-semibold wrap-anywhere" data-variation-source-label></span>
+                        <input type="number" inputmode="numeric" required min="0" step="1"
+                               max="<?= ConfigurableSourceQuantities::MAX_QUANTITY ?>"
+                               class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>">
+                    </label>
+                    <p class="text-xs text-muted" data-variation-source-removal-note hidden>
+                        <?= $escaper->escapeHtml(__('Removed on Save')) ?>
+                    </p>
+                </div>
+                <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
+                        type="button" data-variation-dismiss-source data-admin-tooltip hidden
+                        data-label="<?= $escaper->escapeHtmlAttr(__('Remove pending source %1')) ?>"
+                        data-saved-label="<?= $escaper->escapeHtmlAttr(__('Unassign %1')) ?>">
+                    <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                        <path d="m6 6 12 12M18 6 6 18" stroke-linecap="round"/>
+                    </svg>
+                </button>
+                <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?>"
+                        type="button" data-variation-undo-source hidden
+                        data-label="<?= $escaper->escapeHtmlAttr(__('Undo unassign %1')) ?>">
+                    <?= $escaper->escapeHtml(__('Undo')) ?>
+                </button>
+            </div>
+        </template>
+    <?php endif; ?>
+    <?php if ($valueEditors): ?>
+        <dialog class="m-auto max-h-[calc(100dvh-2rem)] w-[min(34rem,calc(100%-2rem))] overflow-auto rounded-panel border border-line bg-surface text-ink shadow-overlay backdrop:bg-overlay"
+                aria-labelledby="hyva-variant-values-title" data-variation-values-dialog>
+            <header class="grid gap-1 border-b border-line px-4 py-3">
+                <h3 class="text-base font-semibold" id="hyva-variant-values-title">
+                    <?= $escaper->escapeHtml($editQuantity ? __('Price and quantity') : __('Price')) ?>
+                </h3>
+                <p class="wrap-anywhere text-sm text-muted" data-variation-values-name></p>
+            </header>
+            <div class="grid gap-3 px-4 py-3<?= $editQuantity ? ' sm:grid-cols-2' : '' ?>">
+                <?php foreach (array_intersect_key(['price' => __('Price'), 'qty' => __('Quantity')], $data['valueLabels']) as $field => $fallback): ?>
+                    <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+                        <span class="text-sm font-semibold"><?= $escaper->escapeHtml($data['valueLabels'][$field] ?? $fallback) ?></span>
+                        <input type="number" inputmode="decimal" min="0" step="any" required disabled
+                               class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+                               data-variation-value="<?= $escaper->escapeHtmlAttr($field) ?>">
+                    </label>
+                <?php endforeach; ?>
+            </div>
+            <footer class="flex flex-wrap items-center justify-end gap-2 border-t border-line px-4 py-3">
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> me-auto" data-variation-values-reset>
+                    <?= $escaper->escapeHtml(__('Reset values')) ?>
+                </button>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-variation-values-close>
+                    <?= $escaper->escapeHtml(__('Cancel')) ?>
+                </button>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-variation-values-apply>
+                    <?= $escaper->escapeHtml(__('Apply changes')) ?>
+                </button>
+            </footer>
+        </dialog>
+    <?php endif; ?>
+    <?php if ($rowActions): ?>
+        <div class="flex items-center gap-3" data-variation-removals hidden>
+            <p class="text-sm text-muted" data-variation-removed role="status"></p>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" data-variation-undo>
+                <?= $escaper->escapeHtml(__('Undo removals')) ?>
+            </button>
+        </div>
+    <?php endif; ?>
+    <template data-configurations-row><?php $renderRow([]); ?></template>
+    <?php if ($sourceLabel !== ''): ?>
+        <template data-variation-source-template>
+            <div class="flex flex-wrap gap-x-2" data-variation-source-item>
+                <dt class="wrap-anywhere text-muted"></dt>
+                <dd class="tabular-nums"></dd>
+            </div>
+        </template>
+    <?php endif; ?>
+    <?php $inputs = $data['inputs'] ?? []; ?>
+    <?php if (isset($inputs[ConfigurableLinks::PROOF])): ?>
+        <input type="hidden" name="<?= $escaper->escapeHtmlAttr(ConfigurableLinks::PROOF) ?>"
+               value="<?= $escaper->escapeHtmlAttr($inputs[ConfigurableLinks::PROOF]) ?>">
+        <?php unset($inputs[ConfigurableLinks::PROOF]); ?>
+    <?php endif; ?>
+    <div data-configurations-inputs hidden>
+        <?php foreach ($inputs as $name => $value): ?>
+            <input type="hidden" name="<?= $escaper->escapeHtmlAttr($name) ?>" value="<?= $escaper->escapeHtmlAttr($value) ?>">
+        <?php endforeach; ?>
+    </div>
+    <dialog data-configurations-dialog
+            class="m-auto w-[min(97vw,82rem)] max-w-none overflow-hidden rounded-panel border border-line bg-surface text-ink backdrop:bg-overlay"
+            aria-label="<?= $escaper->escapeHtmlAttr(__('Product configurations')) ?>">
+        <header class="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
+            <h3 class="text-base font-semibold"><?= $escaper->escapeHtml(__('Product configurations')) ?></h3>
+            <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
+                    type="button" data-configurations-close data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
+                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                    <path d="m6 6 12 12M18 6 6 18"/>
+                </svg>
+            </button>
+        </header>
+        <p class="px-4 py-3 text-sm text-muted" role="status" data-configurations-status
+           data-loading="<?= $escaper->escapeHtmlAttr(__('Loading configurations…')) ?>"
+           data-error="<?= $escaper->escapeHtmlAttr(__('The configuration editor could not load.')) ?>"
+           data-active="<?= $escaper->escapeHtmlAttr(__('Finish or close the variation wizard first.')) ?>"
+           data-attribute-set="<?= $escaper->escapeHtmlAttr(__('Choose an attribute set in the editor to apply these configurations.')) ?>"
+           hidden></p>
+        <iframe class="block h-[min(70svh,48rem)] w-full border-0" data-configurations-frame
+                title="<?= $escaper->escapeHtmlAttr(__('Magento variation wizard')) ?>" hidden></iframe>
+        <footer class="flex justify-end gap-2 border-t border-line px-4 py-3">
+            <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" type="button" data-configurations-close>
+                <?= $escaper->escapeHtml(__('Cancel')) ?>
+            </button>
+            <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" type="button" data-configurations-apply disabled>
+                <?= $escaper->escapeHtml(__('Apply configurations')) ?>
+            </button>
+        </footer>
+    </dialog>
+</div>

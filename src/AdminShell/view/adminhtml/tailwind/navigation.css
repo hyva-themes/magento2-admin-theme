@@ -1,0 +1,337 @@
+@layer components {
+    .ha-navigation-scrim {
+        display: none;
+    }
+
+    .ha-sidebar :focus-visible {
+        outline-color: var(--color-focus);
+    }
+
+    .ha-drawer-close-icon {
+        @apply relative inline-block size-3.5 flex-none;
+    }
+
+    .ha-drawer-close-icon::before,
+    .ha-drawer-close-icon::after {
+        position: absolute;
+        inset-block-start: 50%;
+        inset-inline: 0;
+        border-block-start: 1.5px solid currentColor;
+        content: "";
+    }
+
+    .ha-drawer-close-icon::before {
+        rotate: 45deg;
+    }
+
+    .ha-drawer-close-icon::after {
+        rotate: -45deg;
+    }
+
+    .ha-bell-icon {
+        position: relative;
+        inline-size: 0.75rem;
+        block-size: 0.6875rem;
+        margin-block-end: 0.1875rem;
+        border: 1.5px solid currentColor;
+        border-end-start-radius: 0.125rem;
+        border-end-end-radius: 0.125rem;
+        border-start-start-radius: 0.375rem;
+        border-start-end-radius: 0.375rem;
+    }
+
+    .ha-bell-icon::after {
+        position: absolute;
+        inset-block-start: calc(100% + 0.125rem);
+        inset-inline: 30%;
+        block-size: 0.125rem;
+        border-radius: 0 0 100% 100%;
+        background: currentColor;
+        content: '';
+    }
+
+    /* Direction B navigation: an icon rail with the open menu's panel beside it.
+       The nav spans the sidebar grid so the rail sits under the brand and the panel uses the full height. */
+    .ha-navigation {
+        display: grid;
+        grid-column: 1 / -1;
+        grid-row: 1 / -1;
+        grid-template-columns: subgrid;
+        grid-template-rows: subgrid;
+        min-block-size: 0;
+        pointer-events: none;
+    }
+
+    .ha-navigation > * {
+        pointer-events: auto;
+    }
+
+    .ha-rail {
+        grid-column: 1;
+        grid-row: 2;
+        min-block-size: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding: 0.25rem 0.5rem 0.75rem;
+        scrollbar-width: none;
+    }
+
+    .ha-rail-list {
+        display: grid;
+        gap: 0.125rem;
+    }
+
+    .ha-rail-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.1875rem;
+        inline-size: 100%;
+        block-size: 3.375rem;
+        padding: 0 0.125rem;
+        border: 0;
+        border-radius: var(--radius-control);
+        background: none;
+        color: var(--color-navigation-text);
+        font: 500 0.65625rem/0.8125rem var(--font-sans);
+        text-align: center;
+        text-decoration: none;
+        cursor: pointer;
+    }
+
+    .ha-rail-item .ha-menu-label {
+        display: block;
+        max-inline-size: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .ha-rail-icon {
+        inline-size: 1.25rem;
+        block-size: 1.25rem;
+        flex: none;
+        color: var(--color-navigation-muted);
+    }
+
+    .ha-rail-item:hover,
+    .ha-rail-item[aria-expanded='true'] {
+        background: var(--color-navigation-hover);
+        color: var(--color-navigation-accent);
+    }
+
+    /* The menu that holds the current page stays raised, whether or not its panel is open. */
+    .ha-rail-item:is([data-current-ancestor], [aria-current='page']) {
+        background: var(--color-navigation-selected);
+        color: var(--color-navigation-accent);
+        box-shadow: var(--shadow-navigation-selected);
+    }
+
+    .ha-rail-item:is([data-current-ancestor], [aria-current='page']) .ha-rail-icon {
+        color: var(--color-navigation-icon);
+    }
+
+    .ha-nav-panels {
+        grid-column: 2;
+        grid-row: 1 / -1;
+        position: relative;
+        min-block-size: 0;
+        min-inline-size: 0;
+        border-inline-start: 1px solid var(--color-navigation-line);
+    }
+
+    .ha-nav-panel {
+        position: absolute;
+        inset: 0;
+        display: none;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding: 1rem 0.625rem 1rem;
+        scrollbar-width: thin;
+    }
+
+    .ha-nav-panel.is-shown {
+        display: block;
+    }
+
+    /* Without scripting every panel stays reachable, stacked in one scrolling column. */
+    .ha-navigation:not([data-navigation-ready]) .ha-nav-panels {
+        overflow-y: auto;
+    }
+
+    .ha-navigation:not([data-navigation-ready]) .ha-nav-panel {
+        position: static;
+        display: block;
+    }
+
+    .ha-nav-panel-title {
+        display: flex;
+        align-items: center;
+        gap: 0.625rem;
+        margin: 0;
+        padding: 0.375rem 0.5rem 0.75rem;
+        color: var(--color-navigation-accent);
+        font: 600 0.9375rem/1.25rem var(--font-sans);
+    }
+
+    .ha-nav-panel-icon {
+        display: grid;
+        place-items: center;
+        inline-size: 1.75rem;
+        block-size: 1.75rem;
+        flex: none;
+        border-radius: var(--radius-control);
+        background: var(--color-accent-subtle);
+        color: var(--color-accent);
+    }
+
+    .ha-nav-panel-link,
+    .ha-nav-heading-link {
+        min-inline-size: 0;
+        border-radius: var(--radius-control);
+        color: inherit;
+        text-decoration: none;
+    }
+
+    :is(.ha-nav-panel-link, .ha-nav-heading-link):hover {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+
+    .ha-nav-groups {
+        display: grid;
+        gap: 0.75rem;
+    }
+
+    .ha-nav-group + .ha-nav-group {
+        padding-block-start: 0.75rem;
+        border-block-start: 1px solid var(--color-navigation-line);
+    }
+
+    .ha-nav-group-title {
+        margin: 0;
+        padding: 0 0.625rem 0.25rem;
+        color: var(--color-navigation-muted);
+        font: 600 0.75rem/1rem var(--font-sans);
+    }
+
+    .ha-nav-list {
+        display: grid;
+        gap: 0.0625rem;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .ha-nav-item {
+        display: flex;
+        align-items: center;
+        min-block-size: 2rem;
+        padding: 0.375rem 0.625rem;
+        border-radius: var(--radius-control);
+        color: var(--color-navigation-text);
+        font: 400 0.84375rem/1.125rem var(--font-sans);
+        text-decoration: none;
+        overflow-wrap: anywhere;
+    }
+
+    .ha-nav-item:hover {
+        background: var(--color-navigation-hover);
+        color: var(--color-navigation-accent);
+    }
+
+    /* The current page: stronger text with a small accent dot after the label. */
+    :is(.ha-nav-item, .ha-nav-panel-link, .ha-nav-heading-link)[aria-current='page'] {
+        color: var(--color-navigation-accent);
+        font-weight: 600;
+    }
+
+    :is(.ha-nav-item, .ha-nav-panel-link, .ha-nav-heading-link)[aria-current='page']::after {
+        display: inline-block;
+        flex: none;
+        inline-size: 0.375rem;
+        block-size: 0.375rem;
+        margin-inline-start: 0.5rem;
+        border-radius: 50%;
+        background: var(--color-action);
+        vertical-align: 0.125rem;
+        content: '';
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .ha-rail-item,
+        .ha-nav-item {
+            transition: color 140ms, background-color 140ms, box-shadow 140ms;
+        }
+    }
+
+    @media (width < 48rem) {
+        .ha-navigation-scrim[data-navigation-open] {
+            @apply invisible fixed inset-0 z-5 block bg-overlay opacity-0;
+        }
+
+        .ha-navigation-scrim[data-navigation-open="true"] {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .ha-sidebar[data-navigation-open] {
+            --drawer-offscreen: calc(-100% - 3rem);
+            visibility: hidden;
+            translate: var(--drawer-offscreen) 0;
+        }
+
+        :root[dir="rtl"] .ha-sidebar[data-navigation-open] {
+            --drawer-offscreen: calc(100% + 3rem);
+        }
+
+        .ha-sidebar[data-navigation-open="true"] {
+            translate: 0;
+            visibility: visible;
+        }
+
+        .ha-sidebar[data-navigation-open] .ha-nav-panel {
+            padding-block-start: 3rem;
+        }
+    }
+
+    @media (width < 48rem) and (prefers-reduced-motion: no-preference) {
+        .ha-sidebar[data-navigation-open] {
+            transition: translate 260ms var(--ease-admin), visibility 260ms step-end;
+        }
+
+        .ha-navigation-scrim[data-navigation-open] {
+            transition: opacity 220ms var(--ease-admin), visibility 220ms step-end;
+        }
+
+        .ha-sidebar[data-navigation-open="true"] {
+            transition: translate 260ms var(--ease-admin);
+        }
+
+        .ha-navigation-scrim[data-navigation-open="true"] {
+            transition: opacity 220ms var(--ease-admin);
+        }
+    }
+
+    /* A closed panel is clipped by the narrowing column, so drop its divider once the rail stands alone. */
+    @media (min-width: 48rem) {
+        .ha-shell[data-sidebar-collapsed='true'] .ha-nav-panels {
+            border-inline-start-color: transparent;
+        }
+    }
+}
+
+@media (width < 48rem) and (scripting: enabled) {
+    .ha-shell:not([data-navigation-viewport]) {
+        @apply grid-rows-[auto_minmax(0,1fr)];
+    }
+
+    .ha-shell:not([data-navigation-viewport]) > .ha-sidebar {
+        @apply invisible fixed;
+    }
+
+    .ha-shell:not([data-navigation-viewport]) > :is(.ha-workspace, .ha-main) {
+        @apply row-start-2;
+    }
+}

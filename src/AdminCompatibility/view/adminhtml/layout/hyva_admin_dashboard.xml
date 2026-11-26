@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_original_page"/>
+    <head>
+        <script src="Hyva_AdminCompatibility::js/picker.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/dashboard.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/dashboard-chart.js" defer="defer"/>
+    </head>
+    <body>
+        <referenceBlock name="dashboard" remove="true"/>
+        <referenceBlock name="store_switcher" remove="true"/>
+        <referenceBlock name="refresh_statistics" remove="true"/>
+        <referenceBlock name="admin_usage_notification" remove="true"/>
+        <referenceBlock name="tracking_notification" remove="true"/>
+        <referenceBlock name="release_notification" remove="true"/>
+        <referenceContainer name="content">
+            <block class="Magento\Backend\Block\Template" name="hyva.admin.dashboard"
+                   template="Hyva_AdminCompatibility::dashboard/index.phtml">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Report\DashboardPage</argument>
+                    <argument name="operations" xsi:type="object">Hyva\AdminCompatibility\Model\Report\DashboardOperations</argument>
+                </arguments>
+                <block name="hyva.admin.dashboard.table" as="table" template="Hyva_AdminCompatibility::dashboard/table.phtml"/>
+                <block name="hyva.admin.dashboard.summary" as="summary" template="Hyva_AdminCompatibility::dashboard/summary.phtml">
+                    <arguments>
+                        <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Report\DashboardPage</argument>
+                    </arguments>
+                    <block name="hyva.admin.dashboard.chart" as="chart" template="Hyva_AdminCompatibility::dashboard/chart.phtml"/>
+                </block>
+                <block name="hyva.admin.dashboard.usage" as="usage" template="Hyva_AdminCompatibility::dashboard/usage.phtml"/>
+                <block name="hyva.admin.dashboard.release" as="release" template="Hyva_AdminCompatibility::dashboard/release.phtml"/>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

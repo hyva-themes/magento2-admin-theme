@@ -1,0 +1,51 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$option = $block->getData('option');
+$id = (int) $block->getData('option_id');
+$date = $option['date'];
+$input = $escaper->escapeHtmlAttr(ControlClasses::INPUT);
+?>
+<fieldset class="m-0 grid min-w-0 gap-2 border-0 p-0">
+    <legend class="mb-2 wrap-anywhere text-sm font-medium">
+        <?= $escaper->escapeHtml($option['label']) ?>
+        <span class="font-normal text-muted"><?= $escaper->escapeHtml($option['fee']) ?></span>
+    </legend>
+    <div class="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fit,minmax(5rem,1fr))]">
+        <?php foreach ($date['parts'] as $name => $part): ?>
+            <?php
+            $field = 'options[' . $id . '][' . $name . ']';
+            $value = (string) ($date['selected'][$name] ?? '');
+            $type = $name === 'date' ? 'date' : ($name === 'year' && $part['max'] - $part['min'] > 120 ? 'number' : '');
+            ?>
+            <label class="grid min-w-0 gap-1.5 text-sm<?= $type === 'date' ? ' col-span-full sm:col-span-1' : '' ?>">
+                <span><?= $escaper->escapeHtml($part['label']) ?></span>
+                <?php if ($type): ?>
+                    <input class="<?= /* @noEscape */ $input ?>" type="<?= /* @noEscape */ $type ?>"
+                           name="<?= $escaper->escapeHtmlAttr($field) ?>" value="<?= $escaper->escapeHtmlAttr($value) ?>"
+                           min="<?= $escaper->escapeHtmlAttr($part['min']) ?>" max="<?= $escaper->escapeHtmlAttr($part['max']) ?>"
+                           <?= $option['required'] ? 'required' : '' ?>>
+                <?php else: ?>
+                    <?php
+                    $values = isset($part['choices']) ? null : range($part['min'], $part['max']);
+                    $choices = $part['choices'] ?? array_combine($values, $values);
+                    ?>
+                    <select class="<?= /* @noEscape */ $input ?>" name="<?= $escaper->escapeHtmlAttr($field) ?>"
+                            data-config-picker <?= $option['required'] ? 'required' : '' ?>>
+                        <option value="">—</option>
+                        <?php foreach ($choices as $key => $label): ?>
+                            <option value="<?= $escaper->escapeHtmlAttr($key) ?>" <?= $value === (string) $key ? 'selected' : '' ?>>
+                                <?= $escaper->escapeHtml($name === 'minute' ? str_pad((string) $label, 2, '0', STR_PAD_LEFT) : $label) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                <?php endif; ?>
+            </label>
+        <?php endforeach; ?>
+    </div>
+</fieldset>

@@ -1,0 +1,88 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+
+$types = $block->getData('types') ?? $block->getData('view_model')->getTypes();
+if (!$types) {
+    return;
+}
+?>
+<dialog class="m-auto max-h-[calc(100dvh-2rem)] w-[min(43rem,calc(100%-2rem))] overflow-auto rounded-panel border border-line
+               bg-surface p-4 text-ink shadow-overlay backdrop:bg-black/45 sm:p-6"
+        id="hyva-admin-inline-widget" aria-labelledby="ha-inline-widget-title" data-inline-widget
+        data-options-url="<?= $escaper->escapeUrl($block->getData('options_url') ?? $block->getUrl('hyva_admin_config/widget/options')) ?>"
+        data-insert-label="<?= $escaper->escapeHtmlAttr(__('Insert Widget')) ?>"
+        data-edit-label="<?= $escaper->escapeHtmlAttr(__('Edit Widget')) ?>"
+        data-apply-label="<?= $escaper->escapeHtmlAttr(__('Apply Widget Changes')) ?>"
+        data-loading="<?= $escaper->escapeHtmlAttr(__('Loading widget options…')) ?>"
+        data-unsupported="<?= $escaper->escapeHtmlAttr(__('This widget needs the Magento editor.')) ?>"
+        data-edit-unsupported="<?= $escaper->escapeHtmlAttr(__('Open HTML source to edit this widget.')) ?>"
+        data-options-error="<?= $escaper->escapeHtmlAttr(__('The widget options could not be loaded.')) ?>"
+        data-insert-error="<?= $escaper->escapeHtmlAttr(__('The widget could not be inserted.')) ?>">
+    <div class="grid min-w-0 gap-4">
+        <div class="flex items-center justify-between gap-3">
+            <h2 class="text-base font-semibold" id="ha-inline-widget-title" data-inline-widget-title>
+                <?= $escaper->escapeHtml(__('Insert Widget')) ?>
+            </h2>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
+                    aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-inline-widget-close>
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="size-4">
+                    <path d="m6 6 12 12M18 6 6 18"/>
+                </svg>
+            </button>
+        </div>
+        <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>" for="ha-inline-widget-type">
+                <?= $escaper->escapeHtml(__('Widget Type')) ?>
+            </label>
+            <select id="ha-inline-widget-type" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" data-config-picker
+                    aria-describedby="ha-inline-widget-description" data-inline-widget-type>
+                <option value="" selected disabled><?= $escaper->escapeHtml(__('Choose a widget')) ?></option>
+                <?php foreach ($types as $type): ?>
+                    <option value="<?= $escaper->escapeHtmlAttr($type['type']) ?>"
+                            data-description="<?= $escaper->escapeHtmlAttr($type['description']) ?>">
+                        <?= $escaper->escapeHtml($type['name']) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+            <p class="text-sm text-muted" id="ha-inline-widget-description" data-inline-widget-description hidden></p>
+        </div>
+        <p class="text-sm text-muted data-[error]:text-danger" role="status" data-inline-widget-status hidden></p>
+        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> justify-self-start" data-inline-widget-magento hidden>
+            <?= $escaper->escapeHtml(__('Open Magento widget editor')) ?>
+        </button>
+        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> justify-self-start" data-inline-widget-source hidden>
+            <?= $escaper->escapeHtml(__('Open HTML source')) ?>
+        </button>
+        <div class="min-w-0" data-inline-widget-options></div>
+        <template data-inline-widget-form>
+            <form class="grid min-w-0 gap-4" method="post" action="<?= $escaper->escapeUrl($block->getUrl('adminhtml/widget/buildWidget')) ?>">
+                <input type="hidden" name="form_key">
+                <input type="hidden" name="widget_type">
+                <input type="hidden" name="as_is" value="1">
+                <fieldset class="m-0 grid min-w-0 gap-4 border-0 p-0" data-inline-widget-fields></fieldset>
+                <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?> justify-self-end" type="submit">
+                    <?= $escaper->escapeHtml(__('Insert Widget')) ?>
+                </button>
+            </form>
+        </template>
+    </div>
+</dialog>
+<?php if ($legacyUrl = $block->getData('legacy_url')): ?>
+    <dialog class="m-auto w-[min(96vw,64rem)] max-w-none overflow-hidden rounded-panel border border-line bg-surface text-ink backdrop:bg-black/40"
+            aria-labelledby="ha-inline-widget-legacy-title" data-inline-widget-legacy
+            data-url="<?= $escaper->escapeUrl($legacyUrl) ?>">
+        <header class="flex items-center justify-between gap-3 border-b border-line px-4 py-2">
+            <h2 id="ha-inline-widget-legacy-title" class="text-base font-semibold"><?= $escaper->escapeHtml(__('Insert Magento widget')) ?></h2>
+            <form method="dialog">
+                <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
+                        aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip>
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="size-4">
+                        <path d="m6 6 12 12M18 6 6 18"/>
+                    </svg>
+                </button>
+            </form>
+        </header>
+        <iframe class="block h-[min(74svh,44rem)] w-full border-0" title="<?= $escaper->escapeHtmlAttr(__('Magento widget options')) ?>"></iframe>
+    </dialog>
+<?php endif; ?>

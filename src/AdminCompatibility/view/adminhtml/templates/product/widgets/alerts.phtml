@@ -1,0 +1,23 @@
+<?php
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+if ($listing = $block->getChildBlock('listing')):
+    ?>
+    <div class="col-span-full grid min-w-0 gap-5">
+        <?php foreach ($block->getData('section')['data']['listings'] as $data): ?>
+            <div class="grid min-w-0 gap-2">
+                <h3 class="text-sm font-semibold"><?= $escaper->escapeHtml($data['title']) ?></h3>
+                <?= $listing->setData('listing', $data + [
+                    'filter' => __('Filter subscriptions'),
+                    'loading' => __('Loading subscriptions…'),
+                    'error' => __('Subscriptions could not load.'),
+                    'empty' => __('There are no customers for this alert.'),
+                ])->toHtml() ?>
+            </div>
+        <?php endforeach; ?>
+    </div>
+<?php endif; ?>

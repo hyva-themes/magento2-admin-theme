@@ -1,0 +1,23 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$data = $block->getParentBlock()->getData('view_model')->getPrepared();
+$submit = (bool) $block->getData('save');
+?>
+<?php foreach ($data['navigation'] ?? [] as $action): ?>
+    <?php if ($submit): ?>
+        <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"
+                name="next_item" value="<?= (int) $action['id'] ?>">
+            <?= $escaper->escapeHtml($action['saveLabel']) ?>
+        </button>
+    <?php else: ?>
+        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" href="<?= $escaper->escapeUrl($action['url']) ?>">
+            <?= $escaper->escapeHtml($action['label']) ?>
+        </a>
+    <?php endif; ?>
+<?php endforeach; ?>

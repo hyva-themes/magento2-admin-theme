@@ -1,0 +1,133 @@
+<?php
+
+use Hyva\AdminShell\Block\Menu;
+use Magento\Framework\Escaper;
+
+/** @var Menu $block */
+/** @var Escaper $escaper */
+// Direction B navigation: an icon rail of top-level menus, with the open menu's groups in a panel beside it.
+$icons = [
+    'Magento_Backend::dashboard' => '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/>'
+        . '<rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+    'Magento_Sales::sales' => '<path d="M5 3h14v18l-2.5-1.5L14 21l-2-1.5-2 1.5-2.5-1.5L5 21z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+    'Magento_Catalog::catalog' => '<path d="m21 8-9-5-9 5 9 5 9-5Z"/><path d="M3 8v8l9 5 9-5V8M12 13v8"/>',
+    'Magento_Customer::customer' => '<circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0"/>'
+        . '<path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.5a6 6 0 0 1 3 5.5"/>',
+    'Magento_Backend::marketing' => '<path d="M3 10v4h4l7 4V6l-7 4z"/><path d="M18 9a4 4 0 0 1 0 6M7 14l1 6h2l-1-6"/>',
+    'Magento_Backend::content' => '<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',
+    'Magento_Reports::report' => '<path d="M4 20h16"/><path d="M7 16v-5M12 16V6M17 16v-8"/>',
+    'Magento_Backend::stores' => '<path d="M4 9 5.5 4h13L20 9z"/><path d="M4 9v1.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0V9"/>'
+        . '<path d="M5 13v7h14v-7M10 20v-4h4v4"/>',
+    'Magento_Backend::system' => '<circle cx="12" cy="12" r="3"/>'
+        . '<path d="M12 3v2.5M12 18.5V21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M3 12h2.5M18.5 12H21M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/>',
+];
+$fallbackIcon = '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/>'
+    . '<rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>';
+$icon = static fn (string $id, string $class): string => '<svg class="' . $class . '" viewBox="0 0 24 24" fill="none" stroke="currentColor"'
+    . ' stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'
+    . ($icons[$id] ?? $fallbackIcon) . '</svg>';
+$label = static fn (array $entry): string => (string) __($entry['item']->getTitle());
+$link = static function (array $entry, string $class) use ($escaper, $label): string {
+    $item = $entry['item'];
+    $tooltip = $item->hasTooltip() ? (string) __($item->getTooltip()) : '';
+
+    return '<a class="' . $escaper->escapeHtmlAttr($class) . '" href="' . $escaper->escapeUrl($entry['url']) . '"'
+        . ($item->getTarget() ? ' target="' . $escaper->escapeHtmlAttr($item->getTarget()) . '" rel="noopener"' : '')
+        . ($tooltip !== '' ? ' title="' . $escaper->escapeHtmlAttr($tooltip) . '"' : '')
+        . ($entry['current'] ? ' aria-current="page"' : '') . '>'
+        . '<span class="ha-menu-label">' . $escaper->escapeHtml($label($entry)) . '</span></a>';
+};
+// Flatten a menu's children into titled groups; deeper sections become groups of their own.
+$collect = static function (array $entries, ?array $heading, array &$groups) use (&$collect): void {
+    $index = count($groups);
+    $groups[$index] = ['heading' => $heading, 'items' => []];
+    foreach ($entries as $entry) {
+        if ($entry['children']) {
+            $collect($entry['children'], $entry, $groups);
+        } else {
+            $groups[$index]['items'][] = $entry;
+        }
+    }
+    if (!$groups[$index]['items'] && $heading === null) {
+        unset($groups[$index]);
+    }
+};
+$root = 'hyva-admin-nav-root';
+$navigation = $block->getNavigation();
+?>
+<nav class="ha-navigation" x-ref="menu" aria-label="<?= $escaper->escapeHtmlAttr(__('Admin navigation')) ?>">
+    <div class="ha-rail" id="<?= $escaper->escapeHtmlAttr($root) ?>" data-nav-pane="<?= $escaper->escapeHtmlAttr($root) ?>">
+        <ul class="ha-rail-list">
+            <?php foreach ($navigation as $entry): ?>
+                <?php
+                $id = (string) $entry['item']->getId();
+                $target = 'hyva-admin-nav-' . substr(hash('sha256', $id), 0, 16);
+                $text = $label($entry);
+                ?>
+                <li class="min-w-0">
+                    <?php if ($entry['children']): ?>
+                        <button type="button" class="ha-rail-item" data-nav-forward="<?= $escaper->escapeHtmlAttr($target) ?>"
+                                aria-controls="<?= $escaper->escapeHtmlAttr($target) ?>" aria-expanded="false"
+                                data-admin-tooltip="<?= $escaper->escapeHtmlAttr($text) ?>"
+                                <?= $entry['active'] ? 'data-current-ancestor' : '' ?>>
+                            <?= /* @noEscape */ $icon($id, 'ha-rail-icon') ?>
+                            <span class="ha-menu-label"><?= $escaper->escapeHtml($text) ?></span>
+                        </button>
+                    <?php else: ?>
+                        <a class="ha-rail-item" href="<?= $escaper->escapeUrl($entry['url']) ?>"
+                           data-admin-tooltip="<?= $escaper->escapeHtmlAttr($text) ?>"
+                           <?= $entry['item']->getTarget() ? 'target="' . $escaper->escapeHtmlAttr($entry['item']->getTarget()) . '" rel="noopener"' : '' ?>
+                           <?= $entry['current'] ? 'aria-current="page"' : '' ?>>
+                            <?= /* @noEscape */ $icon($id, 'ha-rail-icon') ?>
+                            <span class="ha-menu-label"><?= $escaper->escapeHtml($text) ?></span>
+                        </a>
+                    <?php endif; ?>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    </div>
+    <div class="ha-nav-panels">
+        <?php foreach ($navigation as $entry): ?>
+            <?php if (!$entry['children']) { continue; } ?>
+            <?php
+            $id = (string) $entry['item']->getId();
+            $target = 'hyva-admin-nav-' . substr(hash('sha256', $id), 0, 16);
+            $groups = [];
+            $collect($entry['children'], null, $groups);
+            ?>
+            <section class="ha-nav-panel" id="<?= $escaper->escapeHtmlAttr($target) ?>" data-nav-pane="<?= $escaper->escapeHtmlAttr($target) ?>"
+                     aria-label="<?= $escaper->escapeHtmlAttr($label($entry)) ?>">
+                <h2 class="ha-nav-panel-title">
+                    <span class="ha-nav-panel-icon"><?= /* @noEscape */ $icon($id, 'size-4') ?></span>
+                    <?php if ($entry['url'] !== '#'): ?>
+                        <?= /* @noEscape */ $link($entry, 'ha-nav-panel-link') ?>
+                    <?php else: ?>
+                        <span class="min-w-0 truncate"><?= $escaper->escapeHtml($label($entry)) ?></span>
+                    <?php endif; ?>
+                </h2>
+                <div class="ha-nav-groups">
+                    <?php foreach ($groups as $group): ?>
+                        <div class="ha-nav-group">
+                            <?php if ($group['heading'] !== null): ?>
+                                <h3 class="ha-nav-group-title" data-nav-heading>
+                                    <?php if ($group['heading']['url'] !== '#'): ?>
+                                        <?= /* @noEscape */ $link($group['heading'], 'ha-nav-heading-link') ?>
+                                    <?php else: ?>
+                                        <?= $escaper->escapeHtml($label($group['heading'])) ?>
+                                    <?php endif; ?>
+                                </h3>
+                            <?php endif; ?>
+                            <?php if ($group['items']): ?>
+                                <ul class="ha-nav-list">
+                                    <?php foreach ($group['items'] as $item): ?>
+                                        <li><?= /* @noEscape */ $link($item, 'ha-nav-item') ?></li>
+                                    <?php endforeach; ?>
+                                </ul>
+                            <?php endif; ?>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            </section>
+        <?php endforeach; ?>
+    </div>
+</nav>

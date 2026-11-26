@@ -1,0 +1,37 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$field = $block->getData('field');
+if ($field['type'] !== 'queue_datetime') {
+    $editor = $field['name'] === 'text' ? $block->getParentBlock()->getData('view_model')->getPrepared() : [];
+    echo $block->getChildBlock('standard')->addData(['field' => $field, 'editor' => $editor])->toHtml();
+    return;
+}
+$id = $field['id'];
+$invalid = $field['invalidDate'] ?? false;
+?>
+<div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>"
+    <?php if (!$invalid): ?> data-queue-datetime
+     data-date-locale="<?= $escaper->escapeHtmlAttr($field['dateLocale']) ?>"
+     data-date-samples="<?= $escaper->escapeHtmlAttr(json_encode($field['dateSamples'], JSON_THROW_ON_ERROR)) ?>"
+    <?php endif; ?>>
+    <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"
+           for="<?= $escaper->escapeHtmlAttr($id) ?>"><?= $escaper->escapeHtml($field['label']) ?></label>
+    <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" type="text"
+           id="<?= $escaper->escapeHtmlAttr($id) ?>" name="<?= $escaper->escapeHtmlAttr($field['name']) ?>"
+           value="<?= $escaper->escapeHtmlAttr($field['value']) ?>" aria-describedby="<?= $escaper->escapeHtmlAttr($id . '-help') ?>"
+           placeholder="<?= $escaper->escapeHtmlAttr(reset($field['dateSamples'])) ?>"
+           <?= $invalid ? 'aria-invalid="true"' : '' ?>
+           data-queue-date-value <?= $field['disabled'] ? 'disabled' : '' ?> <?= $field['required'] ? 'required' : '' ?>>
+    <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" type="datetime-local" step="1"
+           id="<?= $escaper->escapeHtmlAttr($id . '-local') ?>" value="<?= $escaper->escapeHtmlAttr($field['localValue']) ?>"
+           aria-describedby="<?= $escaper->escapeHtmlAttr($id . '-help') ?>" data-queue-date-control hidden disabled>
+    <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-help') ?>">
+        <?= $escaper->escapeHtml($field['notice']) ?>
+    </p>
+</div>

@@ -1,0 +1,14 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$data = $block->getData('view_model')->getPrepared();
+?>
+<button type="submit" formaction="<?= $escaper->escapeUrl($data['continueUrl']) ?>"
+        class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>">
+    <?= $escaper->escapeHtml(__('Save and Continue')) ?>
+</button>

@@ -1,0 +1,54 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$data = $block->getParentBlock()->getData('view_model')->getPrepared();
+?>
+<input type="hidden" name="hyva_admin_email_template" value="1">
+<?php if ($data['draftFlow']): ?>
+    <input type="hidden" name="hyva_admin_email_flow" value="<?= $escaper->escapeHtmlAttr($data['draftFlow']) ?>">
+<?php endif; ?>
+<?php if ($data['loadUrl'] && $data['templateOptions']): ?>
+    <fieldset class="<?= $escaper->escapeHtmlAttr(ControlClasses::PANEL) ?> grid gap-3"
+              data-email-template-load="<?= $escaper->escapeUrl($data['loadUrl']) ?>"
+              data-error="<?= $escaper->escapeHtmlAttr(__('The default template could not be loaded. Try again.')) ?>"
+              data-loaded="<?= $escaper->escapeHtmlAttr(__('Default template loaded. Review the fields before saving.')) ?>"
+              data-missing="<?= $escaper->escapeHtmlAttr(__('Choose a default template to load.')) ?>">
+        <legend class="px-2 font-semibold"><?= $escaper->escapeHtml(__('Load Default Template')) ?></legend>
+        <div class="flex flex-wrap items-end gap-2">
+            <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?> grow">
+                <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>" for="hyva-email-default-template">
+                    <?= $escaper->escapeHtml(__('Default Template')) ?>
+                </label>
+                <select id="hyva-email-default-template" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" data-config-picker>
+                    <option value=""><?= $escaper->escapeHtml(__('Select a template')) ?></option>
+                    <?php foreach ($data['templateOptions'] as $group => $options): ?>
+                        <?php if ($group !== ''): ?><optgroup label="<?= $escaper->escapeHtmlAttr($group) ?>"><?php endif; ?>
+                            <?php foreach ($options as $option): ?>
+                                <?php if ($option['value'] === '') { continue; } ?>
+                                <option value="<?= $escaper->escapeHtmlAttr($option['value']) ?>">
+                                    <?= $escaper->escapeHtml($option['label']) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        <?php if ($group !== ''): ?></optgroup><?php endif; ?>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" type="button" data-email-load-button hidden>
+                <?= $escaper->escapeHtml(__('Load Template')) ?>
+            </button>
+        </div>
+        <p class="text-sm text-muted" role="status" data-email-load-status hidden></p>
+    </fieldset>
+<?php endif; ?>
+<section aria-label="<?= $escaper->escapeHtmlAttr(__('Currently Used For')) ?>"
+         class="rounded-panel border border-line bg-surface p-4"
+         data-email-template-usage="<?= $escaper->escapeHtmlAttr(json_encode($data['usage'], JSON_THROW_ON_ERROR)) ?>"
+         hidden>
+    <h2 class="font-semibold"><?= $escaper->escapeHtml(__('Currently Used For')) ?></h2>
+    <ul class="mt-2 grid gap-2 text-sm text-muted" data-email-usage-paths></ul>
+</section>

@@ -1,0 +1,53 @@
+<?php
+
+use Magento\Backend\Block\Cache\Additional;
+use Magento\Backend\Block\Cache\Permissions;
+use Magento\Framework\Escaper;
+
+/** @var Additional $block */
+/** @var Escaper $escaper */
+$permissions = $block->getData('permissions');
+if (!$permissions instanceof Permissions) {
+    return;
+}
+$actions = [];
+if ($permissions->hasAccessToFlushCatalogImages()) {
+    $actions[] = [
+        'label' => __('Flush Catalog Images Cache'),
+        'url' => $block->getCleanImagesUrl(),
+        'description' => __('Pregenerated product image files.'),
+        'message' => __('Flush the pregenerated product image files?'),
+    ];
+}
+if ($permissions->hasAccessToFlushJsCss()) {
+    $actions[] = [
+        'label' => __('Flush JavaScript/CSS Cache'),
+        'url' => $block->getCleanMediaUrl(),
+        'description' => __('Combined JavaScript and CSS files for themes.'),
+        'message' => __('Flush the combined JavaScript and CSS files?'),
+    ];
+}
+if (!$block->isInProductionMode() && $permissions->hasAccessToFlushStaticFiles()) {
+    $actions[] = [
+        'label' => __('Flush Static Files Cache'),
+        'url' => $block->getCleanStaticFilesUrl(),
+        'description' => __('Preprocessed view files and static assets.'),
+        'message' => __('Flush the preprocessed view files and static assets?'),
+    ];
+}
+?>
+<?php if ($actions): ?>
+    <section class="grid min-w-0 gap-3 border-t border-line pt-4" aria-labelledby="hyva-cache-additional">
+        <h2 id="hyva-cache-additional" class="text-base font-semibold text-ink">
+            <?= $escaper->escapeHtml(__('Additional Cache Management')) ?>
+        </h2>
+        <ul class="divide-y divide-line">
+            <?php foreach ($actions as $action): ?>
+                <li class="flex flex-wrap items-center justify-between gap-3 py-3">
+                    <p class="text-sm text-muted"><?= $escaper->escapeHtml($action['description']) ?></p>
+                    <?= $block->getChildBlock('confirm_action')->addData($action)->toHtml() ?>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    </section>
+<?php endif; ?>

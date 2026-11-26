@@ -1,0 +1,192 @@
+<?php
+
+use Hyva\AdminCompatibility\Model\Sales\DocumentFormDraft;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$draft = $block->getData('view_model')->getPrepared();
+if ($draft === null) {
+    return;
+}
+
+$type = $draft['type'];
+$invoice = $type === 'invoice';
+$shipment = $type === 'shipment';
+$packaging = $shipment ? $draft['packaging'] : [];
+[$comments, $notification] = match ($type) {
+    'invoice' => [__('Invoice comments'), __('Email copy of invoice')],
+    'shipment' => [__('Shipment comments'), __('Email copy of shipment')],
+    default => [__('Credit memo comments'), __('Email copy of credit memo')],
+};
+$panel = 'min-w-0 rounded-panel border border-line bg-surface p-4 sm:p-5';
+$prefix = $escaper->escapeHtmlAttr($type);
+$requirePreview = !empty($draft['requirePreview']);
+?>
+<form class="grid min-w-0 gap-4" method="post" action="<?= $escaper->escapeUrl($draft['saveUrl']) ?>"
+      data-sales-draft="<?= /* @noEscape */ $prefix ?>" data-preview-url="<?= $escaper->escapeUrl($draft['updateUrl'] ?? '') ?>"
+      <?= $requirePreview ? 'data-draft-needs-preview' : '' ?>
+      data-preview-required="<?= $escaper->escapeHtmlAttr(__('Update the totals before submitting.')) ?>"
+      data-preview-success="<?= $escaper->escapeHtmlAttr(__('Totals updated.')) ?>"
+      data-preview-error="<?= $escaper->escapeHtmlAttr(__('Could not update the totals. Try again.')) ?>">
+    <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+    <input type="hidden" name="<?= $escaper->escapeHtmlAttr(DocumentFormDraft::formField($type)) ?>" value="1">
+    <?php if (!empty($draft['sourceCode'])): ?>
+        <input type="hidden" name="sourceCode" value="<?= $escaper->escapeHtmlAttr($draft['sourceCode']) ?>">
+    <?php endif; ?>
+    <header class="flex min-w-0 flex-wrap items-end justify-between gap-3 border-b border-line pb-4">
+        <div class="min-w-0">
+            <h1 class="text-2xl font-semibold text-ink"><?= $escaper->escapeHtml($draft['title']) ?></h1>
+            <?php if (!empty($draft['backLabel'])): ?>
+                <p class="text-sm text-muted"><?= $escaper->escapeHtml($draft['orderLabel']) ?></p>
+                <a class="text-sm text-accent underline-offset-4 hover:underline"
+                   href="<?= $escaper->escapeUrl($draft['backUrl']) ?>"><?= $escaper->escapeHtml($draft['backLabel']) ?></a>
+            <?php elseif ($draft['backUrl']): ?>
+                <a class="text-sm text-accent underline-offset-4 hover:underline"
+                   href="<?= $escaper->escapeUrl($draft['backUrl']) ?>"><?= $escaper->escapeHtml($draft['orderLabel']) ?></a>
+            <?php else: ?>
+                <p class="text-sm text-muted"><?= $escaper->escapeHtml($draft['orderLabel']) ?></p>
+            <?php endif; ?>
+        </div>
+    </header>
+
+    <?= $block->getChildBlock('context')->setData('order', $draft)->toHtml() ?>
+    <?php if (!empty($draft['sourceName'])): ?>
+        <p class="text-sm text-muted"><?= $escaper->escapeHtml(__('Source: %1', $draft['sourceName'])) ?></p>
+    <?php endif; ?>
+    <?= $block->getChildBlock('items')->setData('draft', $draft)->toHtml() ?>
+
+    <div class="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(18rem,31rem)]">
+        <section class="<?= $escaper->escapeHtmlAttr($panel) ?> grid gap-4" aria-label="<?= $escaper->escapeHtmlAttr($comments) ?>">
+            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+                <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml($comments) ?></span>
+                <textarea class="<?= $escaper->escapeHtmlAttr(ControlClasses::TEXTAREA) ?>"
+                          name="<?= /* @noEscape */ $prefix ?>[comment_text]" rows="4"><?= $escaper->escapeHtml($draft['comment']) ?></textarea>
+            </label>
+            <div class="grid gap-1">
+                <?php if ($draft['canEmail']): ?>
+                    <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?>">
+                        <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" type="checkbox" value="1"
+                               name="<?= /* @noEscape */ $prefix ?>[send_email]" data-draft-email <?= !empty($draft['sendEmail']) ? 'checked' : '' ?>>
+                        <?= $escaper->escapeHtml($notification) ?>
+                    </label>
+                <?php endif; ?>
+                <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?>">
+                    <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" type="checkbox" value="1"
+                           name="<?= /* @noEscape */ $prefix ?>[comment_customer_notify]" data-draft-notify <?= !empty($draft['notify']) ? 'checked' : '' ?>>
+                    <?= $escaper->escapeHtml(__('Append comments')) ?>
+                </label>
+            </div>
+
+            <?php if ($shipment): ?>
+                <?= $block->getChildBlock('tracking')->setData('draft', $draft)->toHtml() ?>
+            <?php elseif ($invoice && $draft['ship']): ?>
+                <div class="grid gap-3 border-t border-line pt-4">
+                    <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?>">
+                        <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" type="checkbox" value="1"
+                               name="invoice[do_shipment]" data-draft-ship
+                            <?= $draft['forcedShipment'] || $draft['shipmentMismatch'] ? 'disabled' : '' ?>
+                            <?= $draft['forcedShipment'] || !empty($draft['createShipment']) ? 'checked' : '' ?>>
+                        <?= $escaper->escapeHtml(__('Create shipment')) ?>
+                    </label>
+                    <?php if ($draft['shipmentMismatch']): ?>
+                        <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>">
+                            <?= $escaper->escapeHtml(__('Invoice and shipment types differ for some items. Create the shipment after invoicing.')) ?>
+                        </p>
+                    <?php endif; ?>
+                    <?= $block->getChildBlock('tracking')->setData('draft', $draft)->toHtml() ?>
+                </div>
+            <?php endif; ?>
+        </section>
+
+        <div class="grid min-w-0 gap-4 <?= $shipment ? '' : 'max-xl:row-start-1' ?>">
+            <?php if (!empty($draft['adjustments'])): ?>
+                <fieldset class="<?= $escaper->escapeHtmlAttr($panel) ?> grid gap-3" aria-labelledby="hyva-draft-adjustments">
+                    <h2 id="hyva-draft-adjustments" class="font-semibold text-ink"><?= $escaper->escapeHtml(__('Refund adjustments')) ?></h2>
+                    <?php foreach ($draft['adjustments'] as $key => $field): ?>
+                        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+                            <span class="text-sm font-medium text-ink"><?= $escaper->escapeHtml($field['label']) ?></span>
+                            <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" type="text" inputmode="decimal"
+                                   name="creditmemo[<?= $escaper->escapeHtmlAttr($key) ?>]"
+                                   value="<?= $escaper->escapeHtmlAttr($field['value']) ?>"
+                                   pattern="\s*\d+([,.]\d+)*\s*%?\s*" data-draft-amount>
+                        </label>
+                    <?php endforeach; ?>
+                </fieldset>
+            <?php endif; ?>
+
+            <?php if (!$shipment): ?>
+                <?= $block->getChildBlock('totals')->setData('order', $draft + [
+                    'totalsLabel' => $invoice ? __('Invoice totals') : __('Refund totals'),
+                    'preview' => true,
+                ])->toHtml() ?>
+            <?php endif; ?>
+
+            <div class="grid gap-3">
+                <?php if ($invoice && $draft['capture'] === 'choice'): ?>
+                    <?php $capture = $draft['captureCase'] ?? 'online'; ?>
+                    <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+                        <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Capture payment')) ?></span>
+                        <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" name="invoice[capture_case]" required>
+                            <option value="" disabled <?= $capture === '' ? 'selected' : '' ?>>
+                                <?= $escaper->escapeHtml(__('Choose a capture option')) ?>
+                            </option>
+                            <option value="online" <?= $capture === 'online' ? 'selected' : '' ?>><?= $escaper->escapeHtml(__('Capture online')) ?></option>
+                            <option value="offline" <?= $capture === 'offline' ? 'selected' : '' ?>><?= $escaper->escapeHtml(__('Capture offline')) ?></option>
+                            <option value="not_capture" <?= $capture === 'not_capture' ? 'selected' : '' ?>><?= $escaper->escapeHtml(__('Do not capture')) ?></option>
+                        </select>
+                        <?php if ($capture === ''): ?>
+                            <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>">
+                                <?= $escaper->escapeHtml(__('Review the order’s payment status before choosing how to capture.')) ?>
+                            </span>
+                        <?php endif; ?>
+                    </label>
+                <?php elseif ($invoice && $draft['capture'] === 'offline'): ?>
+                    <input type="hidden" name="invoice[capture_case]" value="offline">
+                    <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>">
+                        <?= $escaper->escapeHtml(__('The invoice will be created offline.')) ?>
+                    </p>
+                <?php endif; ?>
+                <?php if ($packaging): ?>
+                    <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?>" data-draft-package-option hidden>
+                        <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" type="checkbox" value="1"
+                               name="shipment[create_shipping_label]" data-draft-package-label disabled>
+                        <?= $escaper->escapeHtml(__('Create shipping label')) ?>
+                    </label>
+                <?php endif; ?>
+                <p class="text-sm text-muted" role="status" data-draft-status hidden></p>
+                <p class="text-sm text-danger" role="alert" tabindex="-1" data-draft-error hidden></p>
+                <div class="flex flex-wrap justify-end gap-2">
+                    <?php if (!$shipment): ?>
+                        <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" type="button" data-draft-update disabled>
+                            <?= $escaper->escapeHtml(__('Update totals')) ?>
+                        </button>
+                    <?php endif; ?>
+                    <?php if ($invoice || $shipment): ?>
+                        <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" type="submit"
+                                data-draft-submit <?= !$draft['canSubmit'] || $requirePreview ? 'disabled' : '' ?>>
+                            <?= $escaper->escapeHtml($shipment ? __('Submit shipment')
+                                : ($draft['forcedShipment'] ? __('Submit invoice and shipment') : __('Submit invoice'))) ?>
+                        </button>
+                    <?php else: ?>
+                        <button class="<?= $escaper->escapeHtmlAttr($draft['onlineRefund'] ? ControlClasses::BUTTON : ControlClasses::PRIMARY_BUTTON) ?>"
+                                type="submit" name="creditmemo[do_offline]" value="1" data-draft-submit <?= $requirePreview ? 'disabled' : '' ?>>
+                            <?= $escaper->escapeHtml(__('Refund offline')) ?>
+                        </button>
+                        <?php if ($draft['onlineRefund']): ?>
+                            <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" type="submit"
+                                    name="creditmemo[do_offline]" value="0" data-draft-submit <?= $requirePreview ? 'disabled' : '' ?>>
+                                <?= $escaper->escapeHtml(__('Refund')) ?>
+                            </button>
+                        <?php endif; ?>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+<?php if ($packaging): ?>
+    <?= $block->getChildBlock('packaging')->setData('packaging', $packaging)->toHtml() ?>
+<?php endif; ?>

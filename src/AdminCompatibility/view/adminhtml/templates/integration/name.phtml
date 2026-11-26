@@ -1,0 +1,15 @@
+<?php
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$name = $block->getData('row')[$block->getData('column')['key']];
+?>
+<div class="flex min-w-0 flex-wrap items-center gap-2">
+    <span class="min-w-0 wrap-anywhere"><?= $escaper->escapeHtml($name['label']) ?></span>
+    <?php if ($name['insecure']): ?>
+        <span class="rounded-full bg-warning/12 px-2 py-0.5 text-xs text-warning"><?= $escaper->escapeHtml(__('Unsecured URL')) ?></span>
+    <?php endif; ?>
+</div>

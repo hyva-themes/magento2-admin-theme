@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "source": "view/adminhtml/tailwind/config.css",
+  "asset": "css/config.css",
+  "scan": [
+    "view/adminhtml/templates", "view/adminhtml/layout",
+    "view/adminhtml/web/js/config-address.js", "view/adminhtml/web/js/product-reviews.js"
+  ],
+  "inputs": [
+    "view/adminhtml/tailwind/picker.css",
+    "view/adminhtml/tailwind/search.css",
+    "view/adminhtml/tailwind/rich-text.css",
+    "view/adminhtml/tailwind/grid.css"
+  ]
+}

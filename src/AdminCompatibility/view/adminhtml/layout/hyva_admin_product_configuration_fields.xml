@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <block name="hyva.admin.product.configuration.fields" template="Hyva_AdminCompatibility::order/configuration-fields.phtml">
+            <block name="hyva.admin.product.configuration.bundle" as="bundle"
+                   template="Hyva_AdminCompatibility::order/configuration-bundle.phtml"/>
+            <block name="hyva.admin.product.configuration.grouped" as="grouped"
+                   template="Hyva_AdminCompatibility::order/configuration/grouped.phtml"/>
+            <block name="hyva.admin.product.configuration.downloadable" as="downloadable"
+                   template="Hyva_AdminCompatibility::order/configuration/downloadable.phtml"/>
+            <block name="hyva.admin.product.configuration.date" as="date"
+                   template="Hyva_AdminCompatibility::order/configuration-date.phtml"/>
+            <block name="hyva.admin.product.configuration.file" as="file"
+                   template="Hyva_AdminCompatibility::order/configuration-file.phtml"/>
+        </block>
+    </body>
+</page>

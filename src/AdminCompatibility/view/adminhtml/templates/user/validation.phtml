@@ -1,0 +1,13 @@
+<?php
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$data = $block->getParentBlock()->getData('view_model')->getPrepared();
+?>
+<p role="alert" tabindex="-1" hidden class="rounded-control border border-danger bg-danger-subtle p-3 text-sm text-danger"
+   data-admin-user-validate="<?= $escaper->escapeUrl($data['validationUrl']) ?>"
+   data-validation-error="<?= $escaper->escapeHtmlAttr(__('Magento could not validate the user. Try saving again.')) ?>"
+   data-validation-changed="<?= $escaper->escapeHtmlAttr(__('The user details changed during validation. Try saving again.')) ?>"></p>

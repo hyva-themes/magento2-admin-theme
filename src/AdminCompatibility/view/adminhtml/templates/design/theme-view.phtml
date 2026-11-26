@@ -1,0 +1,53 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$details = $block->getData('view_model')->getDetails();
+if (!$details) {
+    return;
+}
+if (isset($details['editor'])) {
+    echo $block->getChildBlock('editor')->setData('details', $details)->toHtml();
+    return;
+}
+?>
+<section class="mx-auto grid min-w-0 max-w-3xl gap-5" aria-label="<?= $escaper->escapeHtmlAttr($details['title']) ?>"
+         data-theme-details>
+    <div>
+        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>"
+           href="<?= $escaper->escapeUrl($details['back']) ?>">
+            <svg class="size-4 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m6-6-6 6 6 6"/></svg>
+            <?= $escaper->escapeHtml(__('Back to Themes')) ?>
+        </a>
+    </div>
+    <?php foreach ($details['groups'] as $group): ?>
+        <div class="min-w-0 rounded-panel border border-line bg-surface p-4 sm:p-6">
+            <h2 class="text-base font-semibold text-ink"><?= $escaper->escapeHtml($group['label']) ?></h2>
+            <dl class="mt-3 divide-y divide-line text-sm">
+                <?php foreach ($group['fields'] as $field): ?>
+                    <div class="grid min-w-0 gap-1 py-3 sm:grid-cols-2 sm:gap-4">
+                        <dt class="font-medium text-muted"><?= $escaper->escapeHtml($field['label']) ?></dt>
+                        <dd class="m-0 min-w-0 wrap-anywhere text-ink">
+                            <?php if (isset($field['image'])): ?>
+                                <a href="<?= $escaper->escapeUrl($field['image']) ?>" target="_blank" rel="noopener noreferrer"
+                                   class="inline-flex rounded-control"
+                                   aria-label="<?= $escaper->escapeHtmlAttr(__('Open theme preview')) ?>">
+                                    <img src="<?= $escaper->escapeUrl($field['image']) ?>"
+                                         alt="<?= $escaper->escapeHtmlAttr($field['label']) ?>"
+                                         class="max-w-full rounded-control border border-line object-contain">
+                                </a>
+                            <?php else: ?>
+                                <?= $escaper->escapeHtml($field['value'] === '' ? '—' : $field['value']) ?>
+                            <?php endif; ?>
+                        </dd>
+                    </div>
+                <?php endforeach; ?>
+            </dl>
+        </div>
+    <?php endforeach; ?>
+</section>

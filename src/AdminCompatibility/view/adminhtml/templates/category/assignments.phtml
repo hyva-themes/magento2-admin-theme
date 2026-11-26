@@ -1,0 +1,136 @@
+<?php
+
+use Hyva\AdminCompatibility\Block\Adminhtml\Category\Editor;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+
+/** @var Escaper $escaper */
+/** @var Editor $editor */
+$editor = $block->getParentBlock();
+$form = $editor->getFormData();
+if ($form['assignments'] === null) {
+    return;
+}
+$draft = $form['assignmentsDraft'] ?? [];
+$assignedOnly = $form['id'] || $draft;
+$scope = $form['id'] ? ['id' => $form['id'], 'store' => $form['store']] : ['parent' => $form['parent']['id']];
+$message = $form['assignmentsReadonly'] ? __('Product assignments are read-only for this category.') : null;
+?>
+<details class="min-w-0 rounded-panel border border-line bg-surface" data-category-assignments <?= $draft ? 'open' : '' ?>
+    <?php if ($message === null): ?>
+         data-assignments-url="<?= $escaper->escapeUrl($block->getUrl('hyva_admin_config/category/products', $scope)) ?>"
+         data-assignments-error="<?= $escaper->escapeHtmlAttr(__('Products could not be loaded. Try again or use the original Magento page.')) ?>"
+         data-assignments-limit="<?= $escaper->escapeHtmlAttr(__('Use the original Magento page to manage more assignments.')) ?>"
+         data-assignments-empty="<?= $escaper->escapeHtmlAttr(__('No products match the filters.')) ?>"
+         data-assignments-count="<?= $escaper->escapeHtmlAttr(__('%1 products · Page %2 of %3')) ?>"
+         data-assignments-check="<?= $escaper->escapeHtmlAttr(__('Include %1 in category')) ?>"
+         data-assignments-position="<?= $escaper->escapeHtmlAttr(__('Position for %1')) ?>"
+    <?php endif; ?> >
+    <summary class="cursor-pointer px-4 py-3 text-base font-semibold sm:px-6">
+        <?= $escaper->escapeHtml($form['assignments']) ?>
+    </summary>
+    <div class="grid min-w-0 gap-4 border-t border-line px-4 py-4 sm:px-6" data-assignment-content>
+        <?php if ($message !== null): ?>
+            <p class="text-sm text-muted"><?= $escaper->escapeHtml($message) ?></p>
+        <?php else: ?>
+            <input type="hidden" name="category_products" data-category-assignment-payload
+                <?php if ($draft): ?>
+                   value="<?= $escaper->escapeHtmlAttr(json_encode($draft['value'], JSON_THROW_ON_ERROR)) ?>"
+                   data-assignment-original="<?= $escaper->escapeHtmlAttr(json_encode($draft['original'], JSON_THROW_ON_ERROR)) ?>"
+                <?php else: ?>
+                   disabled
+                <?php endif; ?>>
+            <div class="grid grid-cols-2 items-end gap-2 sm:grid-cols-[minmax(10rem,1.5fr)_minmax(6rem,.7fr)_minmax(9rem,1fr)_auto]">
+                <label class="col-span-2 grid gap-1 text-sm sm:col-span-1">
+                    <span><?= $escaper->escapeHtml(__('Find products')) ?></span>
+                    <input type="search" maxlength="120" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+                           data-assignment-search>
+                </label>
+                <label class="grid gap-1 text-sm">
+                    <span><?= $escaper->escapeHtml(__('Search by')) ?></span>
+                    <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" data-assignment-field data-config-picker>
+                        <option value="name"><?= $escaper->escapeHtml(__('Name')) ?></option>
+                        <option value="sku"><?= $escaper->escapeHtml(__('SKU')) ?></option>
+                    </select>
+                </label>
+                <label class="grid gap-1 text-sm">
+                    <span><?= $escaper->escapeHtml(__('Membership')) ?></span>
+                    <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" data-assignment-membership data-config-picker>
+                        <option value="1"<?= $assignedOnly ? ' selected' : '' ?>><?= $escaper->escapeHtml(__('In category')) ?></option>
+                        <option value="0"><?= $escaper->escapeHtml(__('Outside category')) ?></option>
+                        <option value=""<?= !$assignedOnly ? ' selected' : '' ?>><?= $escaper->escapeHtml(__('All products')) ?></option>
+                    </select>
+                </label>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-assignment-apply>
+                    <?= $escaper->escapeHtml(__('Search')) ?>
+                </button>
+            </div>
+            <p class="text-sm text-muted" role="status" data-assignment-status></p>
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="<?= $escaper->escapeHtmlAttr($form['assignments']) ?>">
+                <table class="w-full min-w-144 text-start text-sm" data-assignment-table>
+                    <thead class="border-b border-line text-muted">
+                        <tr>
+                            <th scope="col" class="p-2 text-start"><?= $escaper->escapeHtml(__('Assigned')) ?></th>
+                            <th scope="col" class="p-2 text-start">
+                                <button type="button" class="cursor-pointer hover:text-accent" data-assignment-sort="name">
+                                    <?= $escaper->escapeHtml(__('Name')) ?>
+                                </button>
+                            </th>
+                            <th scope="col" class="p-2 text-start">
+                                <button type="button" class="cursor-pointer hover:text-accent" data-assignment-sort="sku">
+                                    <?= $escaper->escapeHtml(__('SKU')) ?>
+                                </button>
+                            </th>
+                            <th scope="col" class="p-2 text-start"><?= $escaper->escapeHtml(__('Status')) ?></th>
+                            <th scope="col" class="p-2 text-start"><?= $escaper->escapeHtml(__('Visibility')) ?></th>
+                            <th scope="col" class="p-2 text-start"><?= $escaper->escapeHtml(__('Price')) ?></th>
+                            <th scope="col" class="p-2 text-start" aria-sort="ascending">
+                                <button type="button" class="cursor-pointer hover:text-accent" data-assignment-sort="position">
+                                    <?= $escaper->escapeHtml(__('Position')) ?>
+                                </button>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody data-assignment-rows></tbody>
+                </table>
+            </div>
+            <div class="flex items-center justify-end gap-1" data-assignment-pagination hidden>
+                <?php foreach (['previous' => __('Previous page'), 'next' => __('Next page')] as $direction => $label): ?>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
+                            data-assignment-page="<?= $escaper->escapeHtmlAttr($direction) ?>"
+                            aria-label="<?= $escaper->escapeHtmlAttr($label) ?>" data-admin-tooltip>
+                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="<?= $direction === 'previous' ? 'm15 6-6 6 6 6' : 'm9 6 6 6-6 6' ?>"/>
+                        </svg>
+                    </button>
+                <?php endforeach; ?>
+            </div>
+            <template data-assignment-row>
+                <tr class="border-b border-line even:bg-control-hover hover:bg-accent-subtle">
+                    <td class="p-2">
+                        <label class="inline-flex min-h-8 min-w-8 cursor-pointer items-center justify-center pointer-coarse:min-h-11 pointer-coarse:min-w-11">
+                            <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" data-assignment-check>
+                        </label>
+                    </td>
+                    <th scope="row" class="max-w-48 min-w-28 p-2 text-start font-semibold" data-admin-tooltip-overflow>
+                        <span class="block truncate" data-admin-tooltip-text data-assignment-value="name"></span>
+                    </th>
+                    <td class="max-w-40 p-2" data-admin-tooltip-overflow>
+                        <span class="block truncate" data-admin-tooltip-text data-assignment-value="sku"></span>
+                    </td>
+                    <td class="p-2">
+                        <span class="inline-flex rounded-full bg-danger-subtle px-2 py-0.5 text-xs text-danger
+                                     data-[enabled]:bg-accent-subtle data-[enabled]:text-accent" data-assignment-value="status"></span>
+                    </td>
+                    <td class="p-2" data-assignment-value="visibility"></td>
+                    <td class="p-2 whitespace-nowrap" data-assignment-value="price"></td>
+                    <td class="p-2">
+                        <input type="number" min="-2147483648" max="2147483647" step="1" required
+                               class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> w-22!" data-assignment-position>
+                    </td>
+                </tr>
+            </template>
+        <?php endif; ?>
+    </div>
+</details>

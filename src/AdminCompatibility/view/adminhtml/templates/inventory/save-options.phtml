@@ -1,0 +1,16 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$options = $block->getParentBlock()->getData('view_model')->getPrepared()['saveOptions'];
+?>
+<?php foreach ($options as $option): ?>
+    <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"
+            formaction="<?= $escaper->escapeUrl($option['url']) ?>">
+        <?= $escaper->escapeHtml($option['label']) ?>
+    </button>
+<?php endforeach; ?>

@@ -1,0 +1,36 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$data = $block->getParentBlock()->getData('view_model')->getPrepared();
+$quiet = ControlClasses::QUIET_BUTTON;
+?>
+<input type="hidden" name="_change_type_flag" value="<?= $escaper->escapeHtmlAttr($data['changeTypeFlag'] ?? '') ?>">
+<?php if (!empty($data['newsletterTemplate'])): ?>
+    <input type="hidden" name="hyva_admin_newsletter_template" value="1">
+<?php endif; ?>
+<?php if (isset($data['saveAsFlag'])): ?>
+    <input type="hidden" name="_save_as_flag" value="<?= $escaper->escapeHtmlAttr($data['saveAsFlag']) ?>">
+<?php endif; ?>
+<button type="button" class="<?= $escaper->escapeHtmlAttr($quiet) ?>" data-newsletter-preview hidden>
+    <?= $escaper->escapeHtml(__('Preview Template')) ?>
+</button>
+<?php if ($data['canConvert']): ?>
+    <button type="button" class="<?= $escaper->escapeHtmlAttr($quiet) ?>" data-newsletter-convert
+            aria-haspopup="dialog" aria-controls="hyva-newsletter-convert" hidden>
+        <?= $escaper->escapeHtml(__('Convert to Plain Text')) ?>
+    </button>
+    <button type="button" class="<?= $escaper->escapeHtmlAttr($quiet) ?>" data-newsletter-restore hidden>
+        <?= $escaper->escapeHtml(__('Return HTML Version')) ?>
+    </button>
+<?php endif; ?>
+<?php if ($data['templateId'] && ($data['canCopy'] ?? true)): ?>
+    <button type="button" class="<?= $escaper->escapeHtmlAttr($quiet) ?>" data-newsletter-copy
+            aria-haspopup="dialog" aria-controls="hyva-newsletter-copy" hidden>
+        <?= $escaper->escapeHtml(__('Save As')) ?>
+    </button>
+<?php endif; ?>

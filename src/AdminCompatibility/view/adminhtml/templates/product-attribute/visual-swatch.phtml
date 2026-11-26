@@ -1,0 +1,52 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$field = $block->getData('field');
+$value = $block->getData('row')['visual'] ?? '';
+$editable = !$field['readOnly'] && !$field['defaultOnly'];
+$image = str_starts_with($value, '/') ? $field['mediaUrl'] . $value : '';
+$color = preg_match('/^#(?:[\da-fA-F]{3}|[\da-fA-F]{6})$/D', $value) ? $value : '';
+?>
+<div class="grid min-w-0 gap-1 text-xs font-medium text-muted" data-visual-swatch
+     data-media-url="<?= $escaper->escapeUrl($field['mediaUrl']) ?>"
+     data-upload-url="<?= $escaper->escapeUrl($field['uploadUrl']) ?>"
+     data-uploading-label="<?= $escaper->escapeHtmlAttr(__('Uploading swatch…')) ?>"
+     data-upload-error="<?= $escaper->escapeHtmlAttr(__('The swatch image could not be uploaded. Try again.')) ?>">
+    <input type="hidden" value="<?= $escaper->escapeHtmlAttr($value) ?>" data-swatch-value>
+    <span><?= $escaper->escapeHtml(__('Swatch appearance')) ?></span>
+    <div class="flex min-w-0 flex-wrap items-center gap-2">
+        <span class="grid size-10 shrink-0 place-items-center overflow-hidden rounded-control border border-line bg-canvas"
+              data-swatch-preview aria-hidden="true">
+            <img class="size-full object-cover" alt="" data-swatch-image
+                <?= $image !== '' ? 'src="' . $escaper->escapeUrl($image) . '"' : 'hidden' ?>>
+        </span>
+        <?php if ($editable): ?>
+            <input type="color" aria-label="<?= $escaper->escapeHtmlAttr(__('Choose swatch color')) ?>"
+                   class="size-10 cursor-pointer rounded-control border border-line bg-surface p-1"
+                   data-swatch-color data-option-control>
+            <input type="text" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> max-w-28"
+                   aria-label="<?= $escaper->escapeHtmlAttr(__('Swatch color hex code')) ?>"
+                   value="<?= $escaper->escapeHtmlAttr($color) ?>" placeholder="#000000"
+                   pattern="#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?" maxlength="7" spellcheck="false"
+                   data-swatch-hex data-option-control>
+            <?php if ($field['uploadUrl']): ?>
+                <input type="file" data-swatch-file accept=".jpg,.jpeg,.gif,.png,.webp,.avif" hidden>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" data-swatch-upload>
+                    <?= $escaper->escapeHtml(__('Upload image')) ?>
+                </button>
+            <?php endif; ?>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
+                    aria-label="<?= $escaper->escapeHtmlAttr(__('Clear swatch')) ?>" data-admin-tooltip data-swatch-clear
+                    <?= $value === '' ? 'disabled' : '' ?>>
+                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+                     stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+            </button>
+        <?php endif; ?>
+    </div>
+    <p class="text-xs text-muted data-[error]:text-danger" role="status" data-swatch-status hidden></p>
+</div>

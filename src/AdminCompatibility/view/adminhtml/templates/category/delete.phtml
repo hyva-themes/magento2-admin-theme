@@ -1,0 +1,42 @@
+<?php
+
+use Hyva\AdminCompatibility\Block\Adminhtml\Category\Editor;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+
+/** @var Escaper $escaper */
+/** @var Editor $editor */
+$editor = $block->getParentBlock();
+$form = $editor->getFormData();
+if (!$form['deleteUrl']) {
+    return;
+}
+?>
+<button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
+        aria-label="<?= $escaper->escapeHtmlAttr(__('Delete category')) ?>"
+        aria-haspopup="dialog" aria-controls="hyva-admin-category-delete" data-category-delete data-admin-tooltip>
+    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 7h16m-14 0 1 13h10l1-13M9 7V4h6v3m-5 4v5m4-5v5"/>
+    </svg>
+</button>
+<dialog id="hyva-admin-category-delete" class="m-auto w-[min(26rem,calc(100%-2rem))] backdrop:bg-black/45"
+        aria-labelledby="hyva-admin-category-delete-title" aria-describedby="hyva-admin-category-delete-note">
+    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::PANEL) ?>">
+        <h2 id="hyva-admin-category-delete-title" class="font-semibold">
+            <?= $escaper->escapeHtml(__('Delete %1?', $form['name'])) ?>
+        </h2>
+        <p id="hyva-admin-category-delete-note" class="mt-2 text-sm text-muted">
+            <?= $escaper->escapeHtml(__('This also deletes any subcategories.')) ?>
+        </p>
+        <form action="<?= $escaper->escapeUrl($form['deleteUrl']) ?>" method="post" class="mt-5 flex justify-end gap-2">
+            <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+            <button type="button" autofocus class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-category-delete-cancel>
+                <?= $escaper->escapeHtml(__('Cancel')) ?>
+            </button>
+            <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> text-danger!">
+                <?= $escaper->escapeHtml(__('Delete category')) ?>
+            </button>
+        </form>
+    </div>
+</dialog>

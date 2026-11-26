@@ -1,0 +1,40 @@
+<?php
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$key = $block->getData('column')['key'];
+$row = $block->getData('row');
+$alt = $row[$key . '_alt'] ?? '';
+if ($key === 'preview') {
+    $prefix = 'data:image/jpg;base64,';
+    $preview = $row[$key . '_src'] ?? '';
+    if (!is_string($preview) || !str_starts_with($preview, $prefix) || strlen($preview) > 512000) {
+        return;
+    }
+    $image = base64_decode(substr($preview, strlen($prefix)), true);
+    if ($image === false || !str_starts_with($image, "\xFF\xD8\xFF")) {
+        return;
+    }
+    ?>
+    <button type="button" class="inline-flex rounded-control" data-pagebuilder-remote-preview
+            aria-label="<?= $escaper->escapeHtmlAttr(__('Preview %1', $alt)) ?>" aria-haspopup="dialog"
+            aria-controls="ha-pagebuilder-remote-preview">
+        <img class="size-10 max-w-none rounded-control border border-line object-cover" loading="lazy" width="40" height="40"
+             src="<?= $escaper->escapeHtmlAttr('data:image/jpeg;base64,' . base64_encode($image)) ?>"
+             alt="<?= $escaper->escapeHtmlAttr($alt) ?>">
+    </button>
+    <?php
+    return;
+}
+if (empty($row[$key]) || empty($row[$key . '_orig_src']) || empty($row[$key . '_src'])) {
+    return;
+}
+?>
+<a class="inline-flex rounded-control" href="<?= $escaper->escapeUrl($row[$key . '_orig_src']) ?>"
+   target="_blank" rel="noopener noreferrer" aria-label="<?= $escaper->escapeHtmlAttr(__('Preview %1', $alt)) ?>">
+    <img class="size-10 max-w-none rounded-control border border-line object-cover" loading="lazy" width="40" height="40"
+         src="<?= $escaper->escapeUrl($row[$key . '_src']) ?>" alt="<?= $escaper->escapeHtmlAttr($alt) ?>">
+</a>

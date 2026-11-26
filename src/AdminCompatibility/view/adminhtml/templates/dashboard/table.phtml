@@ -1,0 +1,60 @@
+<?php
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$table = $block->getData('report');
+$link = $block->getData('link');
+$embedded = (bool) $block->getData('embedded');
+$id = 'hyva-dashboard-report-' . substr(hash('sha256', (string) $table['label']), 0, 10);
+?>
+<?php if (!$embedded): ?>
+<section class="ha-card overflow-hidden" aria-labelledby="<?= $escaper->escapeHtmlAttr($id) ?>">
+    <div class="ha-card-head pb-3">
+        <h2 class="ha-card-title" id="<?= $escaper->escapeHtmlAttr($id) ?>"><?= $escaper->escapeHtml($table['label']) ?></h2>
+        <?php if ($link): ?>
+            <a class="ha-card-link" href="<?= $escaper->escapeUrl($link['url']) ?>"><?= $escaper->escapeHtml($link['label']) ?></a>
+        <?php endif; ?>
+    </div>
+<?php endif; ?>
+    <div class="min-w-0 overflow-x-auto focus-visible:-outline-offset-2" tabindex="0"
+         role="region" aria-label="<?= $escaper->escapeHtmlAttr($table['label']) ?>">
+        <table class="w-full border-collapse text-start text-[.84375rem] tabular-nums">
+            <caption class="sr-only"><?= $escaper->escapeHtml($table['label']) ?></caption>
+            <thead class="border-y border-line bg-subtle text-muted">
+                <tr>
+                    <?php foreach ($table['headings'] as $heading): ?>
+                        <th scope="col" class="h-9 px-4.5 text-start text-[.78125rem] font-medium whitespace-nowrap"><?= $escaper->escapeHtml($heading) ?></th>
+                    <?php endforeach; ?>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-line">
+                <?php foreach ($table['rows'] as $row): ?>
+                    <tr class="hover:bg-subtle">
+                        <?php foreach ($row['cells'] as $index => $value): ?>
+                            <td class="h-11 px-4.5 <?= $index === 0 ? 'text-ink' : 'text-secondary' ?>">
+                                <?php if ($index === 0 && $row['url'] !== '' && $value !== ''): ?>
+                                    <a class="font-medium text-ink hover:text-accent hover:underline hover:underline-offset-3 focus-visible:outline-2 focus-visible:outline-focus"
+                                       href="<?= $escaper->escapeUrl($row['url']) ?>"><?= $escaper->escapeHtml($value) ?></a>
+                                <?php else: ?>
+                                    <?= $escaper->escapeHtml($value) ?>
+                                <?php endif; ?>
+                            </td>
+                        <?php endforeach; ?>
+                    </tr>
+                <?php endforeach; ?>
+                <?php if (!$table['rows']): ?>
+                    <tr>
+                        <td class="px-4.5 py-4 text-muted" colspan="<?= count($table['headings']) ?>">
+                            <?= $escaper->escapeHtml(__('No records found.')) ?>
+                        </td>
+                    </tr>
+                <?php endif; ?>
+            </tbody>
+        </table>
+    </div>
+<?php if (!$embedded): ?>
+</section>
+<?php endif; ?>

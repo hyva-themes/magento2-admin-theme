@@ -1,0 +1,73 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\ViewModel\SystemMessages;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+use Magento\Framework\Notification\MessageInterface;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var SystemMessages $viewModel */
+$viewModel = $block->getData('system_messages');
+$messages = $viewModel->getMessages();
+$globalNotices = trim($block->getChildHtml('persistent_notices'));
+$label = __('Messages and warnings');
+?>
+<details class="md:relative" data-admin-notices data-session="<?= $escaper->escapeHtmlAttr(hash('sha256', $block->getFormKey())) ?>"
+         data-count-label="<?= $escaper->escapeHtmlAttr(__('Messages and warnings (%1)', '%count%')) ?>"
+         <?= $messages || $globalNotices !== '' ? '' : 'hidden' ?>>
+    <summary class="relative list-none <?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
+             aria-label="<?= $escaper->escapeHtmlAttr($label) ?>" aria-controls="hyva-admin-notices-panel" data-admin-tooltip>
+        <svg class="size-4 text-warning" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10.4 4.9 2.9 18a1.8 1.8 0 0 0 1.6 2.7h15a1.8 1.8 0 0 0 1.6-2.7L13.6 4.9a1.8 1.8 0 0 0-3.2 0Z"/>
+            <path d="M12 9v4m0 3.5v.1"/>
+        </svg>
+        <span class="absolute end-0 top-0 min-w-3.75 rounded-full bg-warning-subtle px-0.75 py-0.25 text-center text-[.5625rem]/[.8125rem] font-bold text-warning"
+              data-admin-notices-count aria-hidden="true" hidden></span>
+    </summary>
+    <section id="hyva-admin-notices-panel" aria-labelledby="hyva-admin-notices-title"
+             class="absolute inset-x-2.5 top-full z-4 max-h-[min(65dvh,32rem)] overflow-auto overscroll-contain rounded-panel border border-line bg-surface text-ink shadow-overlay md:start-auto md:end-0 md:top-[calc(100%+.5rem)] md:w-96">
+        <div class="sticky top-0 z-1 border-b border-line bg-surface px-4 py-3">
+            <h2 class="font-semibold" id="hyva-admin-notices-title"><?= $escaper->escapeHtml($label) ?></h2>
+        </div>
+        <?php if ($messages): ?>
+            <ul class="divide-y divide-line text-sm">
+                <?php foreach ($messages as $message): ?>
+                    <?php [$severity, $tone] = match ($message['severity']) {
+                        MessageInterface::SEVERITY_CRITICAL => [__('Critical'), 'text-danger'],
+                        MessageInterface::SEVERITY_MAJOR => [__('Warning'), 'text-warning'],
+                        default => [__('Notice'), 'text-muted'],
+                    }; ?>
+                    <li class="grid gap-1 px-4 py-3">
+                        <p class="text-xs font-semibold <?= $escaper->escapeHtmlAttr($tone) ?>"><?= $escaper->escapeHtml($severity) ?></p>
+                        <div class="wrap-anywhere [&_a]:text-accent [&_a]:underline [&_a]:underline-offset-3"
+                             data-admin-notice-preview="<?= $escaper->escapeHtmlAttr($message['text']) ?>">
+                            <?= /* @noEscape */ $message['html'] ?>
+                        </div>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        <?php endif; ?>
+        <?php if ($globalNotices !== ''): ?>
+            <div class="ha-notices px-4 py-3 text-sm [&_.message]:mb-0" data-admin-global-notices>
+                <?= /* @noEscape */ $globalNotices ?>
+            </div>
+        <?php endif; ?>
+        <div data-admin-notice-history hidden>
+            <h3 class="border-y border-line px-4 py-2 text-xs font-semibold text-muted"><?= $escaper->escapeHtml(__('Recent messages')) ?></h3>
+            <ul class="divide-y divide-line text-sm"></ul>
+            <template>
+                <li class="grid gap-1 px-4 py-3">
+                    <span class="text-xs font-semibold text-muted data-[type=error]:text-danger data-[type=warning]:text-warning"
+                          data-error="<?= $escaper->escapeHtmlAttr(__('Error')) ?>"
+                          data-warning="<?= $escaper->escapeHtmlAttr(__('Warning')) ?>"
+                          data-notice="<?= $escaper->escapeHtmlAttr(__('Notice')) ?>"
+                          data-success="<?= $escaper->escapeHtmlAttr(__('Success')) ?>"></span>
+                    <p class="wrap-anywhere"></p>
+                </li>
+            </template>
+        </div>
+    </section>
+</details>

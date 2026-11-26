@@ -1,0 +1,96 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+
+$data = $block->getParentBlock()->getData('view_model')->getPrepared();
+$placement = $data['placements'];
+$entity = $block->getChildBlock('entity');
+?>
+<fieldset class="m-0 grid min-w-0 gap-4 rounded-panel border border-line bg-surface px-4 pt-2 pb-5 sm:px-6"
+          data-widget-placements="<?= $escaper->escapeHtmlAttr(json_encode($placement, JSON_THROW_ON_ERROR)) ?>"
+          data-widget-validate="<?= $escaper->escapeUrl($data['validationUrl']) ?>"
+          data-widget-options-error="<?= $escaper->escapeHtmlAttr(__('Could not load choices. Try again.')) ?>"
+          data-widget-pending="<?= $escaper->escapeHtmlAttr(__('Loading choices…')) ?>"
+          data-widget-invalid="<?= $escaper->escapeHtmlAttr(__('Complete the layout updates before saving.')) ?>"
+          data-widget-target-required="<?= $escaper->escapeHtmlAttr(__('Choose at least one target before saving.')) ?>"
+          data-widget-validation-error="<?= $escaper->escapeHtmlAttr(__('Could not validate this widget. Refresh and try again.')) ?>"
+          data-widget-changed="<?= $escaper->escapeHtmlAttr(__('The widget changed during validation. Save again.')) ?>">
+    <legend class="px-2 text-base font-semibold text-ink"><?= $escaper->escapeHtml(__('Layout Updates')) ?></legend>
+    <div class="grid gap-4" data-widget-layout-rows></div>
+    <p class="m-0 text-sm text-muted" data-widget-empty><?= $escaper->escapeHtml(__('No layout updates yet.')) ?></p>
+    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> justify-self-start" data-widget-add>
+        <?= $escaper->escapeHtml(__('Add Layout Update')) ?>
+    </button>
+    <p class="m-0 text-sm text-danger" role="alert" tabindex="-1" data-widget-error hidden></p>
+    <?php foreach ($placement['targetUrls'] as $source => $url): ?>
+        <template data-widget-target-source="<?= $escaper->escapeHtmlAttr($source) ?>">
+            <?= $entity->setData('field', [
+                'id' => 'widget-target', 'url' => $url, 'method' => 'post', 'selection' => [], 'multiple' => true,
+                'label' => $source === 'products' ? __('Products') : __('Categories'),
+                'openLabel' => $source === 'products' ? __('Select Products') : __('Select Categories'),
+                'titleLabel' => $source === 'products' ? __('Product Name') : __('Category Name'),
+                'identifierLabel' => $source === 'products' ? __('SKU') : null,
+                'statusFilter' => false, 'notice' => '', 'required' => false, 'disabled' => false,
+            ])->toHtml() ?>
+        </template>
+    <?php endforeach; ?>
+    <template data-widget-row>
+        <fieldset class="m-0 grid min-w-0 gap-3 rounded-control border border-line p-3 sm:grid-cols-2" data-widget-row-fieldset>
+            <legend class="px-1 text-sm font-semibold" data-widget-row-label><?= $escaper->escapeHtml(__('Layout Update')) ?></legend>
+            <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+                <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>" data-widget-for="kind">
+                    <?= $escaper->escapeHtml(__('Display On')) ?>
+                </label>
+                <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" data-widget-kind data-config-picker required>
+                    <option value=""><?= $escaper->escapeHtml(__('-- Please Select --')) ?></option>
+                    <?php foreach ($placement['kinds'] as $kind => $info): ?>
+                        <option value="<?= $escaper->escapeHtmlAttr($kind) ?>"><?= $escaper->escapeHtml($info['label']) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>" data-widget-handle-wrap hidden>
+                <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>" data-widget-for="handle">
+                    <?= $escaper->escapeHtml(__('Page or Layout')) ?>
+                </label>
+                <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" data-widget-handle data-config-picker required disabled></select>
+            </div>
+            <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>" data-widget-target-wrap hidden>
+                <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>" data-widget-for="target-mode">
+                    <?= $escaper->escapeHtml(__('Targets')) ?>
+                </label>
+                <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" data-widget-target-mode data-config-picker
+                        data-config-choices disabled>
+                    <option value="all"><?= $escaper->escapeHtml(__('All')) ?></option>
+                    <option value="specific"><?= $escaper->escapeHtml(__('Specific')) ?></option>
+                </select>
+            </div>
+            <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>" data-widget-block-wrap hidden>
+                <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>" data-widget-for="block">
+                    <?= $escaper->escapeHtml(__('Container')) ?>
+                </label>
+                <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" data-widget-block data-config-picker required disabled></select>
+            </div>
+            <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>" data-widget-template-wrap hidden>
+                <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>" data-widget-for="template">
+                    <?= $escaper->escapeHtml(__('Template')) ?>
+                </label>
+                <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" data-widget-template data-config-picker required disabled></select>
+            </div>
+            <input type="hidden" data-widget-fixed-handle disabled>
+            <input type="hidden" data-widget-page-id>
+            <input type="hidden" value="all" data-widget-for-all>
+            <input type="hidden" data-widget-product-type disabled>
+            <input type="hidden" data-widget-anchor-only disabled>
+            <div class="sm:col-span-2" data-widget-target-mount hidden></div>
+            <div class="flex flex-wrap items-center gap-3 sm:col-span-2">
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> text-danger" data-widget-remove>
+                    <?= $escaper->escapeHtml(__('Remove Layout Update')) ?>
+                </button>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" data-widget-retry hidden>
+                    <?= $escaper->escapeHtml(__('Retry')) ?>
+                </button>
+                <p class="m-0 text-sm text-muted" role="status" data-widget-layout-status></p>
+            </div>
+        </fieldset>
+    </template>
+</fieldset>

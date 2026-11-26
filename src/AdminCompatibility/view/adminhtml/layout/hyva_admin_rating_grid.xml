@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_grid"/>
+    <body>
+        <referenceBlock name="adminhtml.rating.container" remove="true"/>
+        <referenceBlock name="hyva.admin.grid">
+            <arguments>
+                <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\Ratings</argument>
+                <argument name="page_route" xsi:type="string">review/rating/index</argument>
+                <argument name="listing_label" xsi:type="string">Ratings</argument>
+                <argument name="primary_column" xsi:type="string">rating_code</argument>
+                <argument name="compact_columns" xsi:type="array">
+                    <item name="rating_id" xsi:type="string">rating_id</item>
+                    <item name="position" xsi:type="string">position</item>
+                    <item name="is_active" xsi:type="string">is_active</item>
+                </argument>
+            </arguments>
+        </referenceBlock>
+        <referenceContainer name="hyva.admin.grid.actions">
+            <block name="hyva.admin.rating.add" template="Hyva_AdminCompatibility::grid/action.phtml"
+                   aclResource="Magento_Review::ratings">
+                <arguments>
+                    <argument name="route" xsi:type="string">review/rating/new</argument>
+                    <argument name="label" xsi:type="string">Add New Rating</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

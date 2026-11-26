@@ -15,12 +15,14 @@
     "license": "see LICENSE.md",
     "autoload": {
       "files": [
-        "src/theme-admin-next/registration.php",
-        "src/theme-admin-next-reset/registration.php",
-        "src/admin-theme-next-module/registration.php"
+        "src/AdminFoundation/registration.php",
+        "src/AdminShell/registration.php",
+        "src/AdminCompatibility/registration.php"
       ],
       "psr-4": {
-        "Hyva\\AdminTheme\\": "src/admin-theme-module/"
+        "Hyva\\AdminFoundation\\": "src/AdminFoundation/",
+        "Hyva\\AdminShell\\": "src/AdminShell/",
+        "Hyva\\AdminCompatibility\\": "src/AdminCompatibility/"
       }
     }
   }

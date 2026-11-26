@@ -1,0 +1,390 @@
+<?php
+declare(strict_types=1);
+
+namespace Hyva\AdminCompatibility\Model\Category;
+
+use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
+use Magento\Catalog\Model\Category;
+use Magento\Framework\View\Element\UiComponentInterface;
+use Magento\Ui\Component\Container;
+use Magento\Ui\Component\DataSource;
+use Magento\Ui\Component\Form\Field;
+use Magento\Ui\Component\Form\Fieldset;
+use Magento\Ui\Component\Modal;
+
+class FormFields
+{
+    private const COMPONENTS = [
+        'input' => 'Magento_Ui/js/form/element/abstract',
+        'textarea' => 'Magento_Ui/js/form/element/textarea',
+        'select' => 'Magento_Ui/js/form/element/select',
+        'multiselect' => 'Magento_Ui/js/form/element/multiselect',
+        'checkbox' => 'Magento_Ui/js/form/element/single-checkbox',
+        'hidden' => 'Magento_Ui/js/form/element/abstract',
+        'date' => 'Magento_Ui/js/form/element/date',
+    ];
+
+    private const CONFIG_FIELDS = ['available_sort_by', 'default_sort_by', 'filter_price_range'];
+    private const IDENTITY_FIELDS = ['id', 'parent', 'path', 'level', 'store_id'];
+    private const LEGACY_CONTENT = [
+        'image' => 'Magento_Ui/js/form/element/image-uploader',
+    ];
+
+    public function __construct(
+        private readonly DesignFields $designFields,
+        private readonly Description $description,
+        private readonly FallbackDiagnostics $diagnostics,
+        private readonly array $legacyGroups = [],
+        private readonly array $legacyContent = []
+    ) {
+    }
+
+    public function prepare(UiComponentInterface $form, array $record, Category $category): ?array
+    {
+        $groups = [];
+        $legacy = [];
+        $assignments = null;
+        $names = array_fill_keys(['entity_id', 'store_id', 'form_key', 'parent', 'category_products'], true);
+        $inputCount = 0;
+        foreach ($this->ordered($form) as $name => $group) {
+            $config = (array) $group->getData('config');
+            if ($group instanceof DataSource || !$this->isVisible($config)) {
+                continue;
+            }
+            if ($this->isIndependentModal($group, $config)) {
+                continue;
+            }
+            if (!$group instanceof Fieldset || !in_array($group->getData('config/dataScope'), ['', null], true)) {
+                $this->diagnostics->record('form-group-unsupported', [
+                    'component' => 'category_form', 'group' => $name, 'class' => $group::class,
+                    'control' => $config['component'] ?? '',
+                ]);
+                return null;
+            }
+            $label = (string) $group->getData('config/label');
+            if (in_array($name, $this->legacyGroups, true)) {
+                $legacy[] = ['id' => $name, 'label' => $label];
+                continue;
+            }
+            if ($this->hasBehavior($config)) {
+                $this->diagnostics->record('form-group-unsupported', [
+                    'component' => 'category_form', 'group' => $name, 'control' => $config['component'] ?? '',
+                ]);
+                return null;
+            }
+            if ($this->designFields->isGroup($name) && !$this->designFields->canEdit()) {
+                continue;
+            }
+            if ($name === 'assign_products') {
+                $assignments = $label ?: (string) __('Products in Category');
+                continue;
+            }
+
+            $fields = $this->fields($group, $name, $record, $category);
+            if ($fields === null) {
+                return null;
+            }
+            if ($name === 'content') {
+                foreach (array_keys($this->legacyContent) as $control) {
+                    $preview = $group->getComponent($control);
+                    if ($preview && $this->isVisible((array) $preview->getData('config'))) {
+                        $legacy[] = ['id' => $name, 'label' => (string) ($preview->getData('config/label') ?: __('Content'))];
+                    }
+                }
+            }
+            foreach ($fields as $field) {
+                $fieldNames = [$field['name']];
+                if (isset($field['inherit'])) {
+                    $fieldNames[] = $field['inherit']['name'];
+                    $inputCount++;
+                }
+                foreach ($fieldNames as $fieldName) {
+                    if (isset($names[$fieldName])) {
+                        return null;
+                    }
+                    $names[$fieldName] = true;
+                }
+                $inputCount += match ($field['type']) {
+                    'checkbox' => 2,
+                    'multiselect' => count($field['options'], COUNT_RECURSIVE) + 1,
+                    default => 1,
+                };
+            }
+            if ($fields) {
+                $groups[] = ['id' => $name, 'label' => $label ?: (string) __('General'), 'fields' => $fields];
+            }
+        }
+
+        return $groups ? [
+            'groups' => $groups, 'legacySections' => $legacy, 'names' => $names,
+            'inputCount' => $inputCount, 'assignments' => $assignments,
+        ] : null;
+    }
+
+    private function fields(UiComponentInterface $group, string $section, array $record, Category $category): ?array
+    {
+        $fields = [];
+        $legacyContent = self::LEGACY_CONTENT + $this->legacyContent;
+        foreach ($this->ordered($group) as $name => $child) {
+            $config = (array) $child->getData('config');
+            if (!empty($config['componentDisabled'])
+                || (!($config['visible'] ?? true) && ($config['formElement'] ?? '') !== 'hidden')
+            ) {
+                continue;
+            }
+            if ($section === 'general' && ($config['formElement'] ?? '') === 'hidden'
+                && in_array($name, self::IDENTITY_FIELDS, true)
+            ) {
+                continue;
+            }
+            if ($section === 'content' && $name === 'description' && $child instanceof Field && !$child->getChildComponents()) {
+                $description = $this->description->prepare($config, $record, $category);
+                if ($description === null) {
+                    return null;
+                }
+                $fields[] = $description;
+                continue;
+            }
+            if ($section === 'content' && isset($legacyContent[$name])
+                && in_array($config['component'] ?? '', (array) $legacyContent[$name], true)
+            ) {
+                continue;
+            }
+            if ($child instanceof Container && ($config['component'] ?? '') === 'Magento_Ui/js/form/components/group'
+                && empty($config['dataScope']) && !$this->hasBehavior($config)
+            ) {
+                $nested = $this->fields($child, $section, $record, $category);
+                if ($nested === null) {
+                    return null;
+                }
+                $fields = [...$fields, ...$nested];
+                continue;
+            }
+            if (!$child instanceof Field || $child->getChildComponents()) {
+                $this->diagnostics->record('form-field-unsupported', [
+                    'component' => 'category_form', 'group' => $section, 'field' => $name, 'class' => $child::class,
+                    'control' => $config['component'] ?? '',
+                ]);
+                return null;
+            }
+            $scope = (string) ($config['dataScope'] ?? '');
+            $designGroup = $this->designFields->isGroup($section);
+            $parentControlled = $designGroup && $this->designFields->usesParent($scope);
+            if ($parentControlled) {
+                $config = $this->designFields->normalizeParentField($scope, $config);
+                if ($config === null) {
+                    return null;
+                }
+            }
+            if ($section === 'display_settings' && str_starts_with($name, 'use_config.')
+                && in_array(substr($name, 11), self::CONFIG_FIELDS, true) && $scope === $name
+                && ($config['component'] ?? '') === self::COMPONENTS['checkbox']
+            ) {
+                continue;
+            }
+            $redirect = $section === 'search_engine_optimization' && $name === 'url_key_create_redirect'
+                && ($config['component'] ?? '') === 'Magento_Catalog/js/components/url-key-handle-changes';
+            if ($redirect) {
+                $originalKey = (string) $category->getOrigData('url_key');
+                if (!$category->getId() || (int) $category->getLevel() === 1 || $originalKey === '') {
+                    continue;
+                }
+                $config['component'] = self::COMPONENTS['checkbox'];
+                $config['label'] = (string) ($config['description'] ?? __('Create Permanent Redirect for old URL'));
+                $config['disabled'] = false;
+                $config['valueMap']['true'] = $originalKey;
+                $config['value'] = !empty($config['value']) ? $originalKey : '';
+            }
+
+            $field = $this->field($config, $scope, $record, $category);
+            if ($field === null) {
+                $this->diagnostics->record('form-field-unsupported', [
+                    'component' => 'category_form', 'group' => $section, 'field' => $name,
+                    'control' => $config['component'] ?? '', 'fieldType' => $config['formElement'] ?? '',
+                ]);
+                return null;
+            }
+            if ($field['type'] === 'date') {
+                $field = $designGroup ? $this->designFields->prepareDate($field, (array) ($config['options'] ?? [])) : null;
+                if ($field === null) {
+                    return null;
+                }
+            }
+            if ($parentControlled && isset($field['inherit'])) {
+                $field['inherit']['parentControlled'] = true;
+                $field['inherit']['parentDisabled'] = $this->designFields->parentSettingsEnabled($group, $record);
+            }
+            if ($redirect) {
+                $field['redirectWhenChanged'] = true;
+            }
+            if ($section === 'display_settings' && in_array($scope, self::CONFIG_FIELDS, true) && !$field['disabled']) {
+                $checkbox = $group->getChildComponents()['use_config.' . $scope] ?? null;
+                $configCheckbox = (array) $checkbox?->getData('config');
+                if (($configCheckbox['component'] ?? '') !== self::COMPONENTS['checkbox']
+                    || ($configCheckbox['exports']['checked'] ?? '') !== 'ns = ${ $.ns }, index = ' . $scope . ' :disabled'
+                ) {
+                    return null;
+                }
+                $field['inherit'] = [
+                    'name' => 'use_config[' . $scope . ']',
+                    'checked' => !empty($record['use_config'][$scope]),
+                    'label' => (string) ($configCheckbox['description'] ?? __('Use Config Settings')),
+                    'value' => '1',
+                ];
+            }
+            $fields[] = $field;
+        }
+
+        return $fields;
+    }
+
+    private function field(array $config, string $scope, array $record, Category $category): ?array
+    {
+        $type = (string) ($config['formElement'] ?? '');
+        $template = $type === 'hidden' ? 'ui/form/element/hidden' : 'ui/form/field';
+        $validation = array_filter((array) ($config['validation'] ?? []));
+        $allowedRules = ['required-entry', 'max_text_length', 'validate-zero-or-greater',
+            'validate-number', 'validate-digits', 'validate-integer', 'less-than-equals-to', 'validate-trailing-hyphen',
+            'no-marginal-whitespace'];
+        if ($type === 'date') {
+            $allowedRules[] = 'validate-date';
+        }
+        if (!preg_match('/\A[a-zA-Z0-9_]+(?:\.[a-zA-Z0-9_]+)*\z/', $scope)
+            || !isset(self::COMPONENTS[$type]) || ($config['component'] ?? '') !== self::COMPONENTS[$type]
+            || !in_array($config['source'] ?? '', ['', 'category'], true)
+            || ($config['template'] ?? $template) !== $template
+            || (!empty($config['elementTmpl']) && !($type === 'date' && $config['elementTmpl'] === 'ui/form/element/date'))
+            || $this->hasBehavior($config)
+            || array_diff(array_keys($validation), $allowedRules)
+        ) {
+            return null;
+        }
+
+        $value = $record;
+        $parts = explode('.', $scope);
+        foreach ($parts as $part) {
+            $value = is_array($value) ? ($value[$part] ?? null) : null;
+        }
+        $value ??= $config['value'] ?? $config['default'] ?? '';
+        if (!is_scalar($value) && !($type === 'multiselect' && is_array($value))) {
+            return null;
+        }
+        $valueMap = (array) ($config['valueMap'] ?? []);
+        if ($type === 'checkbox' && (!is_scalar($valueMap['true'] ?? null) || !is_scalar($valueMap['false'] ?? null))) {
+            return null;
+        }
+
+        $options = (array) ($config['options'] ?? []);
+        if ($type === 'select' || $type === 'multiselect') {
+            $optionValues = $this->optionValues($options);
+            $selected = $type === 'multiselect' && !is_array($value) ? explode(',', (string) $value) : (array) $value;
+            if ($optionValues === null || array_filter($selected, static fn ($choice): bool => !is_scalar($choice))
+                || array_diff(array_filter(array_map('strval', $selected), 'strlen'), $optionValues)
+            ) {
+                return null;
+            }
+            if ($type === 'select' && (string) $value === '' && !in_array('', $optionValues, true)) {
+                array_unshift($options, ['value' => '', 'label' => (string) ($config['caption'] ?? __('Please select'))]);
+            }
+        }
+
+        $name = array_shift($parts) . ($parts ? '[' . implode('][', $parts) . ']' : '');
+        $lock = $category->isLockedAttribute($scope);
+        $service = $config['service']['template'] ?? null;
+        $inherit = (int) $category->getStoreId() && $service === 'ui/form/element/helper/service'
+            && empty($config['serviceDisabled']) && !$lock;
+        if ($service !== null && $service !== 'ui/form/element/helper/service') {
+            return null;
+        }
+
+        $field = [
+            'id' => 'category_' . str_replace('.', '_', $scope),
+            'name' => $name,
+            'scope' => $scope,
+            'scopeLabel' => (string) ($config['scopeLabel'] ?? ''),
+            'label' => (string) ($config['label'] ?? $config['description'] ?? ''),
+            'notice' => (string) ($config['notice'] ?? ''),
+            'type' => $type,
+            'value' => is_bool($value) ? (string) (int) $value : $value,
+            'valueMap' => array_map(static fn ($entry) => is_bool($entry) ? (string) (int) $entry : $entry, $valueMap),
+            'options' => $options,
+            'disabled' => $lock || (!$inherit && !empty($config['disabled'])),
+            'required' => (bool) ($config['validation']['required-entry'] ?? $config['required'] ?? false),
+            'validation' => $validation,
+            'omitUntouched' => false,
+            'addBefore' => (string) ($config['addbefore'] ?? ''),
+        ];
+        if ($inherit) {
+            $field['inherit'] = [
+                'name' => 'use_default[' . $scope . ']',
+                'checked' => !empty($config['disabled']),
+                'label' => (string) __('Use Default Value'),
+                'value' => '1',
+            ];
+        }
+
+        return $field;
+    }
+
+    private function hasBehavior(array $config): bool
+    {
+        return (bool) array_filter(array_intersect_key($config, array_flip([
+            'imports', 'exports', 'links', 'listens', 'switcherConfig',
+        ])));
+    }
+
+    private function isIndependentModal(UiComponentInterface $group, array $config): bool
+    {
+        $modal = $group instanceof Modal || ($group instanceof Container && ($config['componentType'] ?? '') === Modal::NAME);
+        if (!$modal || ($config['component'] ?? '') !== 'Magento_Ui/js/modal/modal-component'
+            || !empty($config['dataScope']) || !empty($config['options']['autoOpen']) || $this->hasBehavior($config)
+        ) {
+            return false;
+        }
+        foreach ($group->getChildComponents() as $child) {
+            $settings = (array) $child->getData('config');
+            if (!$child instanceof Container || $child->getChildComponents()
+                || !empty($settings['dataScope']) || $this->hasBehavior($settings)
+            ) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private function isVisible(array $config): bool
+    {
+        return ($config['visible'] ?? true) && empty($config['componentDisabled']);
+    }
+
+    private function optionValues(array $options, bool $mayGroup = true): ?array
+    {
+        $values = [];
+        foreach ($options as $option) {
+            if (!is_array($option) || !isset($option['label'], $option['value'])) {
+                return null;
+            }
+            if (is_scalar($option['value'])) {
+                $values[] = (string) $option['value'];
+                continue;
+            }
+            $nested = $mayGroup && is_array($option['value']) ? $this->optionValues($option['value'], false) : null;
+            if ($nested === null) {
+                return null;
+            }
+            $values = [...$values, ...$nested];
+        }
+
+        return $values;
+    }
+
+    private function ordered(UiComponentInterface $element): array
+    {
+        $parts = $element->getChildComponents();
+        uasort($parts, static fn (UiComponentInterface $a, UiComponentInterface $b): int =>
+            (int) $a->getData('config/sortOrder') <=> (int) $b->getData('config/sortOrder'));
+
+        return $parts;
+    }
+}

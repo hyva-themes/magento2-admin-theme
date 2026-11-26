@@ -1,0 +1,124 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$draft = $block->getData('draft');
+$shipment = $draft['type'] === 'shipment';
+$creditmemo = $draft['type'] === 'creditmemo';
+[$title, $qtyLabel] = match ($draft['type']) {
+    'invoice' => [__('Items to invoice'), __('Qty to invoice')],
+    'shipment' => [__('Items to ship'), __('Qty to ship')],
+    default => [__('Items to refund'), __('Qty to refund')],
+};
+$fields = $shipment ? [] : [
+    'price' => __('Price'), 'subtotal' => __('Subtotal'), 'tax' => __('Tax'),
+    'discount' => __('Discount'), 'total' => __('Row total'),
+];
+?>
+<section class="min-w-0 rounded-panel border border-line bg-surface p-4 sm:p-5" aria-labelledby="hyva-draft-items">
+    <h2 id="hyva-draft-items" class="font-semibold text-ink">
+        <?= $escaper->escapeHtml($title) ?>
+    </h2>
+    <?php if (!$draft['items']): ?>
+        <p class="mt-3 text-sm text-muted"><?= $escaper->escapeHtml(__('There are no items.')) ?></p>
+    <?php else: ?>
+        <ul class="mt-3 divide-y divide-line" role="list">
+            <?php foreach ($draft['items'] as $item): ?>
+                <?php
+                $key = $draft['type'] . '[items][' . $item['orderItemId'] . ']';
+                $showQty = $item['showQty'] ?? true;
+                $editQty = $item['editQty'] ?? $draft['editable'];
+                $itemFields = array_intersect_key($fields, $item);
+                ?>
+                <li class="grid min-w-0 items-start gap-3 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(6rem,8rem)]
+                           <?= $shipment ? '' : 'xl:grid-cols-[minmax(0,1fr)_minmax(6rem,8rem)_minmax(0,1.65fr)]' ?>
+                           <?= isset($item['bundleOption']) ? 'ps-4' : '' ?>"
+                    data-draft-item="<?= (int) $item['orderItemId'] ?>">
+                    <div class="min-w-0">
+                        <?php if (!empty($item['showBundleOption'])): ?>
+                            <p class="mb-1 wrap-anywhere text-xs font-medium text-muted"><?= $escaper->escapeHtml($item['bundleOption']) ?></p>
+                        <?php endif; ?>
+                        <p class="wrap-anywhere text-sm font-medium text-ink"><?= $escaper->escapeHtml($item['name']) ?></p>
+                        <?php if ($item['sku'] !== ''): ?>
+                            <p class="wrap-anywhere text-xs text-muted"><?= $escaper->escapeHtml($item['sku']) ?></p>
+                        <?php endif; ?>
+                        <?php if ($item['options']): ?>
+                            <?= $block->getChildBlock('item_options')->setData('options', $item['options'])->toHtml() ?>
+                        <?php endif; ?>
+                        <?php if (!empty($item['downloads'])): ?>
+                            <dl class="mt-2 grid gap-1 text-xs" data-draft-downloads>
+                                <dt class="text-muted"><?= $escaper->escapeHtml($item['downloads']['label']) ?></dt>
+                                <?php foreach ($item['downloads']['items'] as $download): ?>
+                                    <dd class="wrap-anywhere">
+                                        <?= $escaper->escapeHtml(isset($download['usage'])
+                                            ? __('%1 (%2)', $download['title'], $download['usage']) : $download['title']) ?>
+                                    </dd>
+                                <?php endforeach; ?>
+                            </dl>
+                        <?php endif; ?>
+                        <?php if (($item['description'] ?? '') !== ''): ?>
+                            <p class="mt-1 wrap-anywhere text-xs text-muted"><?= $escaper->escapeHtml($item['description']) ?></p>
+                        <?php endif; ?>
+                        <?php if (isset($item['ordered'])): ?>
+                            <p class="mt-1 text-xs tabular-nums text-muted"><?= $escaper->escapeHtml(__('Ordered %1', $item['ordered'])) ?></p>
+                        <?php endif; ?>
+                        <?php foreach ($item['quantityHistory'] ?? [] as $quantity): ?>
+                            <p class="text-xs tabular-nums text-muted"><?= $escaper->escapeHtml($quantity) ?></p>
+                        <?php endforeach; ?>
+                    </div>
+                    <div class="grid gap-2">
+                        <?php if ($showQty && $editQty): ?>
+                            <label class="grid gap-1">
+                                <span class="text-xs font-medium text-ink"><?= $escaper->escapeHtml($qtyLabel) ?></span>
+                                <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" type="number" min="0"
+                                       step="<?= $item['decimal'] ? 'any' : '1' ?>" required
+                                       <?php if (isset($item['maxQty'])): ?>max="<?= $escaper->escapeHtmlAttr($item['maxQty']) ?>"<?php endif; ?>
+                                       name="<?= $escaper->escapeHtmlAttr($key . ($creditmemo ? '[qty]' : '')) ?>"
+                                       aria-label="<?= $escaper->escapeHtmlAttr(__('%1 for %2', $qtyLabel, $item['name'])) ?>"
+                                       value="<?= $escaper->escapeHtmlAttr($item['qty']) ?>" data-draft-qty data-draft-amount>
+                            </label>
+                        <?php elseif ($showQty && $shipment): ?>
+                            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?>">
+                                <input type="hidden" name="<?= $escaper->escapeHtmlAttr($key) ?>" value="0">
+                                <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" type="checkbox"
+                                       name="<?= $escaper->escapeHtmlAttr($key) ?>" value="<?= $escaper->escapeHtmlAttr($item['qty']) ?>"
+                                       aria-label="<?= $escaper->escapeHtmlAttr(__('Ship %1', $item['name'])) ?>" data-draft-qty
+                                       <?= ($item['selected'] ?? true) ? 'checked' : '' ?>>
+                                <?= $escaper->escapeHtml(__('Ship %1', $item['qty'])) ?>
+                            </label>
+                        <?php elseif ($showQty): ?>
+                            <p class="text-sm tabular-nums">
+                                <?= $escaper->escapeHtml(__('%1:', $qtyLabel)) ?>
+                                <span data-draft-qty-display><?= $escaper->escapeHtml($item['qty']) ?></span>
+                            </p>
+                        <?php endif; ?>
+                        <?php if ($creditmemo && $item['canReturn']): ?>
+                            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?> text-xs">
+                                <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" type="checkbox"
+                                       name="<?= $escaper->escapeHtmlAttr($key . '[back_to_stock]') ?>" value="1"
+                                       aria-label="<?= $escaper->escapeHtmlAttr(__('Return %1 to stock', $item['name'])) ?>"
+                                    <?= $item['returnToStock'] ? ' checked' : '' ?>>
+                                <?= $escaper->escapeHtml(__('Return to stock')) ?>
+                            </label>
+                        <?php endif; ?>
+                    </div>
+                    <?php if ($itemFields): ?>
+                        <dl class="grid min-w-0 grid-cols-2 gap-2 text-xs text-muted sm:col-span-2 lg:grid-cols-5 xl:col-span-1">
+                            <?php foreach ($itemFields as $field => $label): ?>
+                                <div class="min-w-0">
+                                    <dt><?= $escaper->escapeHtml($label) ?></dt>
+                                    <dd class="mt-0.5 wrap-anywhere font-medium whitespace-pre-line text-ink tabular-nums"
+                                        data-draft-cell="<?= $escaper->escapeHtmlAttr($field) ?>"><?= $escaper->escapeHtml($item[$field]) ?></dd>
+                                </div>
+                            <?php endforeach; ?>
+                        </dl>
+                    <?php endif; ?>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    <?php endif; ?>
+</section>

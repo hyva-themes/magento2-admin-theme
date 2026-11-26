@@ -1,0 +1,226 @@
+@layer magento-legacy {
+    /* Roll back legacy rules on Hyvä's chrome while keeping them on the original controls. */
+    .ha-compatibility-shell :is(.ha-sidebar, .ha-topbar, .ha-footer, .ha-skip-link, .ha-navigation-scrim,
+        .ha-appearance-dialog, .ha-menu-dialog, .ha-tooltip,
+        [data-admin-critical-notification], [data-admin-session-warning]) {
+        all: revert-layer;
+    }
+
+    .ha-compatibility-shell :is(.ha-sidebar, .ha-topbar, .ha-footer, .ha-appearance-dialog, .ha-menu-dialog,
+        [data-admin-critical-notification], [data-admin-session-warning]) :where(*) {
+        all: revert-layer;
+    }
+}
+
+@layer components {
+    .ha-compatibility-shell {
+        background-color: var(--color-frame);
+        min-width: 0;
+    }
+
+    :root:has(.ha-compatibility-shell) {
+        scrollbar-gutter: auto;
+    }
+
+    .ha-compatibility-shell .ha-shell {
+        background-color: var(--color-frame);
+        z-index: 1;
+        font: var(--text-sm) / 1.5 var(--font-sans);
+    }
+
+    .ha-compatibility-shell .ha-main {
+        color: var(--color-canvas-ink);
+    }
+
+    .ha-compatibility-shell :is(.ha-page-title, .ha-nav-panel-title, .ha-nav-group-title) {
+        margin: 0;
+    }
+
+    .ha-compatibility-shell :is(.ha-topbar, .ha-sidebar) .ha-button {
+        box-sizing: border-box;
+    }
+
+    .ha-compatibility-shell .ha-sidebar a {
+        text-decoration: none;
+    }
+
+    .hyva-admin-original-content {
+        overflow-x: auto;
+        padding: 1.5rem;
+    }
+
+    .ha-compatibility-shell .ha-main-content > .page-header:has(> script):not(:has(> :not(script, style, template, link))) {
+        display: none;
+    }
+
+    :root[data-compatibility-styles-disabled] .ha-compatibility-shell :is(
+        .hyva-admin-original-content, .ha-main .page-header, .modals-wrapper, .ui-dialog, .ui-datepicker
+    ) {
+        color-scheme: light;
+        color: #303030;
+    }
+
+    :root[data-compatibility-styles-disabled] .ha-compatibility-shell :is(
+        .hyva-admin-original-content, .ha-main .page-header
+    ) {
+        background-color: #fff;
+    }
+
+    :where(:root:not([data-compatibility-styles-disabled])) {
+        .hyva-admin-original-content {
+            background: var(--color-surface);
+            color: var(--color-ink);
+        }
+
+        .hyva-admin-original-content:has(.entry-edit.form-inline) {
+            background: none;
+            margin-inline: auto;
+            max-inline-size: 112rem;
+            overflow: visible;
+            padding: 0;
+        }
+
+        .hyva-admin-original-content .entry-edit.form-inline {
+            background: var(--color-surface);
+            border: 1px solid var(--color-line);
+            border-radius: var(--radius-panel);
+            color: var(--color-ink);
+            padding: clamp(1.4rem, 2.5vw, 2.4rem);
+
+            .admin__fieldset-wrapper-content > .admin__fieldset {
+                padding-block: 1.4rem;
+            }
+
+            .admin__page-section {
+                border-block-start: 1px solid var(--color-line);
+                border-radius: 0;
+                margin-block: 1.6rem;
+                padding: 1.6rem 0 0;
+            }
+        }
+
+        .hyva-admin-original-content:has(.entry-edit.form-inline) > .page-main-actions {
+            --ha-legacy-toolbar-surface: transparent;
+            background: none;
+            border: 0;
+            margin-block-end: 1.2rem;
+            padding-block: 0;
+        }
+
+        .ha-compatibility-shell :is(.hyva-admin-original-content, .modals-wrapper) .page-actions {
+            .page-actions-buttons {
+                gap: .8rem;
+            }
+
+            :is(.page-actions-buttons > :is(button, a), .back, .action-back):not(.primary, .action-primary, .action-toggle) {
+                background: transparent;
+                border-color: var(--color-line);
+                border-radius: var(--radius-control);
+                color: var(--color-ink);
+                margin-inline: 0;
+
+                &:hover:not(:disabled, [aria-disabled="true"]) {
+                    background-color: var(--color-control-hover);
+                }
+
+                &::before {
+                    color: currentColor;
+                }
+            }
+
+            :is(button, a).delete:not(.primary, .action-primary) {
+                color: var(--color-danger);
+            }
+
+            :is(button, a):is(.primary, .action-primary) {
+                background: var(--color-action);
+                border-color: transparent;
+                border-radius: var(--radius-control);
+                color: var(--color-accent-ink);
+                margin-inline: 0;
+
+                &:hover:not(:disabled, [aria-disabled="true"]) {
+                    background: var(--color-action-highlight);
+                }
+            }
+        }
+
+        .ha-compatibility-shell .modals-wrapper .modal-slide[data-role="modal"] {
+            > .modal-inner-wrap {
+                border-start-start-radius: var(--radius-panel);
+                border-end-start-radius: var(--radius-panel);
+                scrollbar-color: var(--color-line) transparent;
+            }
+
+            .modal-header {
+                position: sticky;
+                inset-block-start: 0;
+                z-index: 2;
+                background-color: var(--color-surface);
+                border-block-end: 1px solid var(--color-line);
+
+                > .page-main-actions {
+                    --ha-legacy-toolbar-surface: transparent;
+                    margin: 0;
+                    padding: 0;
+                }
+            }
+
+            .admin__data-grid-wrap {
+                scrollbar-color: var(--color-line) transparent;
+            }
+
+            @media (width >= 48rem) {
+                .modal-header:has(> .modal-title):has(> .page-main-actions) {
+                    display: grid;
+                    grid-template-columns: minmax(0, 1fr) auto;
+                    align-items: center;
+                    gap: 1.2rem;
+                    padding-inline-end: 6.5rem;
+
+                    > .modal-title {
+                        margin: 0;
+                    }
+                }
+            }
+        }
+
+        @media (width < 48rem) {
+            .hyva-admin-original-content .entry-edit.form-inline .admin__fieldset > .admin__field {
+                display: grid;
+                gap: .6rem;
+                margin-inline: 0;
+
+                > :is(.admin__field-label, .admin__field-control) {
+                    float: none;
+                    margin-inline: 0;
+                    text-align: start;
+                    width: auto;
+                    min-width: 0;
+                }
+            }
+
+            .ha-compatibility-shell .modals-wrapper .modal-slide[data-role="modal"] {
+                inset-inline-start: 0;
+
+                > .modal-inner-wrap {
+                    border-radius: 0;
+                }
+
+                :is(.modal-header, .modal-content) {
+                    padding-inline: 1.4rem;
+                }
+
+                .modal-header > .page-main-actions {
+                    margin-block-start: 1.2rem;
+                }
+            }
+        }
+    }
+}
+
+@layer utilities {
+    .ha-compatibility-shell .ha-main-content {
+        max-inline-size: none;
+    }
+}

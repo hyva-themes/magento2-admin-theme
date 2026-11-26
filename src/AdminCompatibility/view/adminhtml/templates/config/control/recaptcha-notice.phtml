@@ -1,0 +1,12 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses as Classes;
+use Magento\Framework\Escaper;
+
+/** @var Escaper $escaper */
+?>
+<p class="<?= $escaper->escapeHtmlAttr(Classes::HELP) ?>">
+    <strong><?= $escaper->escapeHtml(__('Important:')) ?></strong>
+    <?= $escaper->escapeHtml(__('Please note, for reCAPTCHA to be enabled,
+        the valid "Google API Website Key" and "Google API Secret Key" fields are required.')) ?>
+</p>

@@ -1,0 +1,39 @@
+<?php
+
+use Magento\Framework\Escaper;
+use Magento\TwoFactorAuth\Block\Configure;
+
+/** @var Configure $block */
+/** @var Escaper $escaper */
+$providers = $block->getProvidersList();
+?>
+<section class="ha-authenticator ha-authenticator-providers" aria-labelledby="ha-authenticator-configuration-title">
+    <h2 id="ha-authenticator-configuration-title">
+        <?= $escaper->escapeHtml(__('Configure two-factor authentication')) ?>
+    </h2>
+    <?php if (!$providers): ?>
+        <p role="alert">
+            <?= $escaper->escapeHtml(__('No providers are available to select, please configure required 2FA provider settings on the server via CLI')) ?>
+        </p>
+    <?php else: ?>
+        <p><?= $escaper->escapeHtml(__('Choose one or more providers to require for administrator sign-in.')) ?></p>
+        <form class="ha-authenticator-providers" method="post" action="<?= $escaper->escapeUrl($block->getActionUrl()) ?>"
+              aria-labelledby="ha-authenticator-configuration-title" data-admin-authenticator-configuration>
+            <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+            <ul>
+                <?php foreach ($providers as $provider): ?>
+                    <li>
+                        <label>
+                            <input type="checkbox" name="tfa_selected[<?= $escaper->escapeHtmlAttr($provider['code']) ?>]">
+                            <img src="<?= $escaper->escapeUrl($provider['icon']) ?>" width="24" height="24" alt="">
+                            <span><?= $escaper->escapeHtml($provider['name']) ?></span>
+                        </label>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+            <div class="ha-authenticator-actions">
+                <button type="submit"><?= $escaper->escapeHtml(__('Apply')) ?></button>
+            </div>
+        </form>
+    <?php endif; ?>
+</section>

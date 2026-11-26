@@ -1,0 +1,101 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$data = $block->getParentBlock()->getData('view_model')->getPrepared();
+$product = $data['product'];
+$author = $data['author'];
+$choice = 'flex min-h-9 cursor-pointer items-center gap-1.5 rounded-control border border-line px-2.5'
+    . ' hover:bg-control-hover has-checked:border-accent has-checked:bg-accent/10 pointer-coarse:min-h-11';
+$radio = 'size-4 shrink-0 accent-accent focus-visible:outline-accent';
+?>
+<dl class="grid gap-3 rounded-panel border border-line bg-surface p-4 sm:grid-cols-3">
+    <div class="min-w-0">
+        <dt class="text-xs font-medium text-muted"><?= $escaper->escapeHtml(__('Product')) ?></dt>
+        <dd class="wrap-anywhere font-medium">
+            <?php if ($product['url']): ?>
+                <a class="text-accent underline underline-offset-2" href="<?= $escaper->escapeUrl($product['url']) ?>">
+                    <?= $escaper->escapeHtml($product['name']) ?>
+                </a>
+            <?php else: ?>
+                <?= $escaper->escapeHtml($product['name']) ?>
+            <?php endif; ?>
+            <span class="block text-xs text-muted"><?= $escaper->escapeHtml($product['sku']) ?></span>
+        </dd>
+    </div>
+    <?php if ($author): ?>
+        <div class="min-w-0">
+            <dt class="text-xs font-medium text-muted"><?= $escaper->escapeHtml(__('Author')) ?></dt>
+            <dd class="wrap-anywhere font-medium">
+                <?php if (!empty($author['url'])): ?>
+                    <a class="text-accent underline underline-offset-2" href="<?= $escaper->escapeUrl($author['url']) ?>">
+                        <?= $escaper->escapeHtml($author['name']) ?>
+                    </a>
+                <?php else: ?>
+                    <?= $escaper->escapeHtml($author['name']) ?>
+                <?php endif; ?>
+                <?php if (!empty($author['email'])): ?>
+                    <span class="block text-xs text-muted"><?= $escaper->escapeHtml($author['email']) ?></span>
+                <?php endif; ?>
+            </dd>
+        </div>
+        <div>
+            <dt class="text-xs font-medium text-muted"><?= $escaper->escapeHtml(__('Summary Rating')) ?></dt>
+            <dd class="font-medium">
+                <?= $escaper->escapeHtml($data['summary'] === null ? __('Rating isn’t available') : __('%1%', $data['summary'])) ?>
+            </dd>
+        </div>
+    <?php endif; ?>
+</dl>
+<?php foreach ($data['hiddenStores'] as $store): ?>
+    <input type="hidden" name="stores[]" value="<?= (int) $store ?>">
+<?php endforeach; ?>
+<?php if (!empty($data['returnToPending'])): ?>
+    <input type="hidden" name="ret" value="pending">
+<?php endif; ?>
+<fieldset class="m-0 min-w-0 rounded-panel border border-line bg-surface px-4 pt-2 pb-5 sm:px-6"
+          data-review-ratings="<?= $escaper->escapeHtmlAttr($data['ratingsUrl'] ?? '') ?>"
+          data-loading="<?= $escaper->escapeHtmlAttr(__('Updating ratings…')) ?>"
+          data-error="<?= $escaper->escapeHtmlAttr(__('Could not update ratings for the selected stores.')) ?>">
+    <legend class="px-2 text-base font-semibold text-ink"><?= $escaper->escapeHtml(__('Product Rating')) ?></legend>
+    <div class="grid min-w-0 gap-3 pt-2" data-rating-groups>
+        <?php foreach ($data['ratings'] as $rating): ?>
+            <fieldset class="min-w-0">
+                <legend class="mb-1.5 text-sm font-medium text-ink"><?= $escaper->escapeHtml($rating['label']) ?></legend>
+                <div class="flex flex-wrap gap-1.5" data-rating-options>
+                    <?php foreach ($rating['options'] as $option): ?>
+                        <label class="<?= $escaper->escapeHtmlAttr($choice) ?>">
+                            <input class="<?= $escaper->escapeHtmlAttr($radio) ?>" type="radio"
+                                   name="ratings[<?= (int) $rating['id'] ?>]" value="<?= (int) $option['value'] ?>"
+                                   <?= $rating['selected'] === $option['value'] ? 'checked' : '' ?> required>
+                            <span><?= $escaper->escapeHtml($option['label']) ?></span>
+                        </label>
+                    <?php endforeach; ?>
+                </div>
+            </fieldset>
+        <?php endforeach; ?>
+    </div>
+    <p class="text-sm text-muted" data-rating-empty <?= $data['ratings'] ? 'hidden' : '' ?>>
+        <?= $escaper->escapeHtml(__('Rating isn’t available')) ?>
+    </p>
+    <p class="text-sm text-muted" role="status" data-rating-message></p>
+    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?>"
+            data-rating-retry hidden><?= $escaper->escapeHtml(__('Try Again')) ?></button>
+    <input type="hidden" name="validate_rating" value="" data-rating-validation <?= $data['ratings'] ? '' : 'disabled' ?>>
+    <template data-rating-group-template>
+        <fieldset class="min-w-0">
+            <legend class="mb-1.5 text-sm font-medium text-ink"></legend>
+            <div class="flex flex-wrap gap-1.5" data-rating-options></div>
+        </fieldset>
+    </template>
+    <template data-rating-option-template>
+        <label class="<?= $escaper->escapeHtmlAttr($choice) ?>">
+            <input class="<?= $escaper->escapeHtmlAttr($radio) ?>" type="radio" required>
+            <span></span>
+        </label>
+    </template>
+</fieldset>

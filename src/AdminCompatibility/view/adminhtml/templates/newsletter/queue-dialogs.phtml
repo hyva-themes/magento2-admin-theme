@@ -1,0 +1,41 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$data = $block->getParentBlock()->getData('view_model')->getPrepared();
+?>
+<?php if ($source = $block->getChildBlock('source')): ?>
+    <?= $source->setData('editor', $data)->toHtml() ?>
+<?php endif; ?>
+<?php if (!$data['readOnly']): ?>
+    <form method="post" action="<?= $escaper->escapeUrl($data['preview']) ?>" target="_blank" rel="noopener" hidden
+          data-newsletter-queue-preview-form>
+        <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+        <input type="hidden" name="id" value="">
+        <input type="hidden" name="type" value="<?= (int) $data['previewType'] ?>">
+        <input type="hidden" name="text" value="">
+        <input type="hidden" name="styles" value="">
+    </form>
+<?php endif; ?>
+<?php if ($data['canResume']): ?>
+    <dialog id="hyva-newsletter-queue-resume" aria-labelledby="hyva-newsletter-queue-resume-title"
+            class="m-auto w-[min(26rem,calc(100%-2rem))] rounded-panel border border-line bg-surface p-5 text-ink shadow-overlay backdrop:bg-black/45">
+        <h2 id="hyva-newsletter-queue-resume-title" class="font-semibold"><?= $escaper->escapeHtml(__('Resume this queue?')) ?></h2>
+        <p class="mt-2 text-sm text-muted"><?= $escaper->escapeHtml(__('Saving and resuming lets Magento continue sending this newsletter.')) ?></p>
+        <div class="mt-5 flex justify-end gap-2">
+            <form method="dialog">
+                <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" autofocus>
+                    <?= $escaper->escapeHtml(__('Cancel')) ?>
+                </button>
+            </form>
+            <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"
+                    form="hyva-admin-newsletter-queue" name="_resume" value="1" data-newsletter-queue-resume-submit>
+                <?= $escaper->escapeHtml(__('Save and Resume')) ?>
+            </button>
+        </div>
+    </dialog>
+<?php endif; ?>

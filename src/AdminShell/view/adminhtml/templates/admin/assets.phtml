@@ -1,0 +1,37 @@
+<?php
+
+use Hyva\AdminFoundation\ViewModel\Styles;
+use Magento\Backend\Block\Page\Header;
+use Magento\Framework\Escaper;
+
+/** @var Header $block */
+/** @var Escaper $escaper */
+/** @var Styles $styles */
+$styles = $block->getViewModel();
+$user = $block->getUser();
+$compatibility = (bool) $block->getData('compatibility');
+$workspace = $block->getData('appearance_workspace');
+?>
+<?php if ($user): ?>
+    <meta name="hyva-admin-appearance-scope"
+          content="<?= $escaper->escapeHtmlAttr($block->getHomeLink() . ':' . $user->getId()) ?>">
+<?php endif; ?>
+<?php if ($workspace): ?>
+    <meta name="hyva-admin-appearance-workspace" content="<?= $escaper->escapeHtmlAttr($workspace) ?>">
+<?php endif; ?>
+<script src="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminShell::js/appearance.js')) ?>"></script>
+<link rel="preload" as="font" type="font/woff2" crossorigin
+      href="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminShell::fonts/inter-hum-latin.woff2')) ?>">
+<link rel="stylesheet" href="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminShell::css/fonts.css')) ?>">
+<?php foreach ($styles->getUrls($compatibility ? 'Hyva_AdminShell::css/admin-compatibility.css' : null) as $url): ?>
+    <link rel="stylesheet" href="<?= $escaper->escapeUrl($url) ?>">
+<?php endforeach; ?>
+<?php if ($compatibility): ?>
+    <link rel="stylesheet" href="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminShell::css/compatibility-shell.css')) ?>">
+    <link rel="stylesheet" href="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminShell::css/compatibility-dark.css')) ?>">
+<?php endif; ?>
+<script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminShell::js/shell.js')) ?>"></script>
+<script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminShell::js/alpine-csp.min.js')) ?>"></script>
+<script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminShell::js/menu-search.js')) ?>"></script>
+<script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminShell::js/tooltips.js')) ?>"></script>
+<script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminShell::js/notices.js')) ?>"></script>

@@ -1,0 +1,31 @@
+<?php
+declare(strict_types=1);
+
+namespace Hyva\AdminCompatibility\Model\Grid\Column;
+
+use Magento\Backend\Block\Widget\Grid\Column;
+use Magento\Framework\DataObject;
+use Magento\Sales\Block\Status\Grid\Column\State;
+
+class OrderStatusState implements LegacyFrameRendererInterface
+{
+    public function supports(Column $column): bool
+    {
+        return in_array($column::class, [State::class, State::class . '\\Interceptor'], true)
+            && $column->getIndex() === 'state'
+            && $column->getFrameCallback() === [$column, 'decorateState'];
+    }
+
+    public function getCell(): string
+    {
+        return 'text';
+    }
+
+    public function value(Column $column, DataObject $item): ?string
+    {
+        $state = $item->getData('state') ?? '';
+
+        return $column instanceof State && is_string($state)
+            ? (string) $column->decorateState($state, $item, $column, false) : null;
+    }
+}

@@ -1,0 +1,46 @@
+<?php
+
+use Hyva\AdminCompatibility\Model\Sales\OrderFileOptions;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$option = $block->getData('option');
+$id = (int) $block->getData('option_id');
+$file = $option['file'];
+$saved = $file['name'] !== '';
+$input = OrderFileOptions::inputName($id, $block->getData('item_id'));
+?>
+<fieldset class="m-0 grid min-w-0 gap-2 border-0 p-0" data-order-file>
+    <legend class="wrap-anywhere text-sm font-medium">
+        <?= $escaper->escapeHtml($option['label']) ?>
+        <span class="font-normal text-muted"><?= $escaper->escapeHtml($option['fee']) ?></span>
+    </legend>
+    <?php if ($saved): ?>
+        <p class="m-0 wrap-anywhere text-sm text-muted"><?= $escaper->escapeHtml(__('Current file: %1', $file['name'])) ?></p>
+    <?php endif; ?>
+    <label class="grid min-w-0 gap-1.5 text-sm">
+        <?= $escaper->escapeHtml($saved ? __('Replace file') : __('Choose file')) ?>
+        <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" type="file"
+               name="<?= $escaper->escapeHtmlAttr($input) ?>" <?= $option['required'] && !$saved ? 'required' : '' ?>
+               <?php if ($file['extensions']): ?> accept="<?= $escaper->escapeHtmlAttr('.' . implode(',.', $file['extensions'])) ?>"<?php endif; ?>>
+    </label>
+    <?php if ($file['extensions']): ?>
+        <p class="m-0 text-xs text-muted"><?= $escaper->escapeHtml(__('Accepted extensions: %1', implode(', ', $file['extensions']))) ?></p>
+    <?php endif; ?>
+    <?php if ($file['width']): ?>
+        <p class="m-0 text-xs text-muted"><?= $escaper->escapeHtml(__('Maximum width %1 px', $file['width'])) ?></p>
+    <?php endif; ?>
+    <?php if ($file['height']): ?>
+        <p class="m-0 text-xs text-muted"><?= $escaper->escapeHtml(__('Maximum height %1 px', $file['height'])) ?></p>
+    <?php endif; ?>
+    <?php if ($saved && !$option['required']): ?>
+        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?>">
+            <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" type="checkbox"
+                   name="remove_files[<?= (int) $id ?>]" value="1" data-order-file-remove>
+            <?= $escaper->escapeHtml(__('Remove current file')) ?>
+        </label>
+    <?php endif; ?>
+</fieldset>

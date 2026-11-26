@@ -1,0 +1,88 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\AdminNotification\Block\ToolbarEntry;
+use Magento\Framework\Escaper;
+
+/** @var ToolbarEntry $block */
+/** @var Escaper $escaper */
+if (!$block->getAuthorization()->isAllowed('Magento_AdminNotification::show_list')) {
+    return;
+}
+
+$count = (int) $block->getUnreadNotificationCount();
+$max = (int) $block->getNotificationCounterMax();
+$canMark = $block->getAuthorization()->isAllowed('Magento_AdminNotification::mark_as_read');
+$inbox = $escaper->escapeUrl($block->getUrl('adminhtml/notification/index'));
+$action = $canMark ? $escaper->escapeUrl($block->getUrl('adminhtml/notification/ajaxMarkAsRead')) : '';
+$formKey = $canMark ? $escaper->escapeHtmlAttr($block->getFormKey()) : '';
+$label = $count > 0 ? __('Notifications (%1 unread)', $count) : __('Notifications');
+?>
+<details class="md:relative" data-admin-notifications data-unread="<?= $count ?>" data-count-max="<?= $max ?>"
+         data-label="<?= $escaper->escapeHtmlAttr(__('Notifications')) ?>"
+         data-unread-label="<?= $escaper->escapeHtmlAttr(__('Notifications (%1 unread)', '%count%')) ?>"
+         data-count-label="<?= $escaper->escapeHtmlAttr(__('%1 unread', '%count%')) ?>"
+         data-success="<?= $escaper->escapeHtmlAttr(__('Notification marked as read.')) ?>"
+         data-error="<?= $escaper->escapeHtmlAttr(__('Could not mark this notification as read. Try again.')) ?>">
+    <summary class="ha-notifications-button relative list-none <?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
+             aria-label="<?= $escaper->escapeHtmlAttr($label) ?>" data-admin-tooltip>
+        <span class="ha-bell-icon" aria-hidden="true"></span>
+        <span class="ha-notifications-count absolute end-0 top-0 min-w-3.75 rounded-full bg-action px-0.75 py-0.25 text-center text-[.5625rem]/[.8125rem] font-bold text-accent-ink"
+              data-notification-badge aria-hidden="true" <?= $count ? '' : 'hidden' ?>>
+            <?= $escaper->escapeHtml($count > $max ? $max . '+' : $count) ?>
+        </span>
+    </summary>
+    <section class="absolute inset-x-2.5 top-full z-4 max-h-[min(65dvh,32rem)] overflow-auto overscroll-contain rounded-panel border border-line bg-surface text-ink shadow-overlay md:start-auto md:end-0 md:top-[calc(100%+.5rem)] md:w-96"
+             aria-labelledby="hyva-notifications-title">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
+            <h2 class="font-semibold" id="hyva-notifications-title"><?= $escaper->escapeHtml(__('Notifications')) ?></h2>
+            <span class="text-xs text-muted" data-notification-count><?= $escaper->escapeHtml(__('%1 unread', $count)) ?></span>
+        </div>
+        <ul class="divide-y divide-line">
+            <?php if ($count): ?>
+                <?php foreach ($block->getLatestUnreadNotifications() as $notification): ?>
+                    <?php $id = (int) $notification->getId(); ?>
+                    <li class="flex min-w-0 items-start gap-2 px-4 py-3" data-notification-row>
+                        <div class="grid min-w-0 flex-1 gap-1 text-sm wrap-anywhere">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <p class="font-semibold" id="hyva-notification-<?= $id ?>">
+                                    <?= $escaper->escapeHtml($notification->getTitle()) ?>
+                                </p>
+                                <?php if ((int) $notification->getSeverity() === 1): ?>
+                                    <span class="rounded-full border border-danger px-2 py-0.5 text-xs font-semibold text-danger">
+                                        <?= $escaper->escapeHtml(__('Critical')) ?>
+                                    </span>
+                                <?php endif; ?>
+                            </div>
+                            <p class="text-muted"><?= $escaper->escapeHtml($notification->getDescription() ?? '') ?></p>
+                            <time class="text-xs text-muted">
+                                <?= $escaper->escapeHtml($block->formatNotificationDate($notification->getDateAdded())) ?>
+                            </time>
+                        </div>
+                        <?php if ($canMark): ?>
+                            <form method="post" action="<?= $action ?>" data-notification-mark>
+                                <input type="hidden" name="form_key" value="<?= $formKey ?>">
+                                <input type="hidden" name="id" value="<?= $id ?>">
+                                <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
+                                        type="submit" aria-label="<?= $escaper->escapeHtmlAttr(__('Mark as read')) ?>"
+                                        aria-describedby="hyva-notification-<?= $id ?>" data-admin-tooltip>
+                                    <span class="ha-drawer-close-icon" aria-hidden="true"></span>
+                                </button>
+                            </form>
+                        <?php endif; ?>
+                    </li>
+                <?php endforeach; ?>
+            <?php endif; ?>
+        </ul>
+        <p class="px-4 py-3 text-sm text-muted" data-notification-empty
+           data-remaining="<?= $escaper->escapeHtmlAttr(__('Open the inbox for more unread notifications.')) ?>" <?= $count ? 'hidden' : '' ?>>
+            <?= $escaper->escapeHtml(__('You’re all caught up.')) ?>
+        </p>
+        <p class="sr-only" role="status" data-notification-status></p>
+        <div class="border-t border-line px-4 py-3">
+            <a class="text-sm font-semibold underline underline-offset-3" data-notification-inbox href="<?= $inbox ?>">
+                <?= $escaper->escapeHtml(__('View all notifications')) ?>
+            </a>
+        </div>
+    </section>
+</details>

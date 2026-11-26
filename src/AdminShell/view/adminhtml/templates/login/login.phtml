@@ -1,0 +1,32 @@
+<?php
+
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+?>
+<form method="post" action="" id="login-form" class="ha-sign-in" data-mage-init='{"form": {}, "validation": {}}' autocomplete="off">
+    <fieldset class="admin__fieldset">
+        <legend class="admin__legend"><?= $escaper->escapeHtml(__('Welcome, please sign in')) ?></legend>
+        <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+        <div class="admin__field _required field-username ha-sign-in-field">
+            <label for="username" class="admin__field-label"><?= $escaper->escapeHtml(__('Username')) ?></label>
+            <div class="admin__field-control">
+                <input id="username" class="admin__control-text" type="text" name="login[username]"
+                       data-validate="{required:true}" autocomplete="off" autofocus>
+            </div>
+        </div>
+        <div class="admin__field _required field-password ha-sign-in-field">
+            <label for="login" class="admin__field-label"><?= $escaper->escapeHtml(__('Password')) ?></label>
+            <div class="admin__field-control">
+                <input id="login" class="admin__control-text" type="password" name="login[password]"
+                       data-validate="{required:true}" autocomplete="off">
+            </div>
+        </div>
+        <?= $block->getChildHtml('form.additional.info') ?>
+        <div class="form-actions ha-sign-in-actions">
+            <?= $block->getChildHtml('form.buttons') ?>
+        </div>
+    </fieldset>
+</form>

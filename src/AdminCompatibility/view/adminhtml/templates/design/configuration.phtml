@@ -1,0 +1,101 @@
+<?php
+
+use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$data = $block->getData('view_model')->getPrepared();
+if ($data === null) {
+    return;
+}
+$fieldRenderer = $block->getChildBlock('field');
+$canBrowse = false;
+?>
+<form action="<?= $escaper->escapeUrl($data['action']) ?>" method="post" enctype="multipart/form-data"
+      class="mx-auto grid min-w-0 max-w-5xl gap-4" data-design-configuration
+      data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
+      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>"
+      data-no-html="<?= $escaper->escapeHtmlAttr(__('HTML tags are not allowed.')) ?>"
+      data-image-size="<?= $escaper->escapeHtmlAttr(__('Enter the width and height using the format 200x300.')) ?>">
+    <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+    <input type="hidden" name="scope" value="<?= $escaper->escapeHtmlAttr($data['scope']) ?>">
+    <input type="hidden" name="scope_id" value="<?= $escaper->escapeHtmlAttr($data['scopeId']) ?>">
+    <div class="sticky top-0 z-4 flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-line
+                bg-surface/95 px-2 py-2 backdrop-blur-sm sm:px-3">
+        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" href="<?= $escaper->escapeUrl($data['backUrl']) ?>">
+            <svg class="size-4 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m6-6-6 6 6 6"/></svg>
+            <?= $escaper->escapeHtml(__('Design Configuration')) ?>
+        </a>
+        <div class="flex flex-wrap items-center gap-2">
+            <span class="px-1 text-xs font-medium text-muted"><?= $escaper->escapeHtml($data['scopeTitle']) ?></span>
+            <?php if (!empty($data['discard'])): ?>
+                <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>"
+                   href="<?= $escaper->escapeUrl($data['discard']) ?>"><?= $escaper->escapeHtml(__('Discard draft')) ?></a>
+            <?php endif; ?>
+            <button type="submit" name="back" value="1" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>">
+                <?= $escaper->escapeHtml(__('Save and Continue')) ?>
+            </button>
+            <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>">
+                <?= $escaper->escapeHtml(__('Save Configuration')) ?>
+            </button>
+        </div>
+    </div>
+    <?php if (!empty($data['missingImages'])): ?>
+        <p class="text-sm text-danger" role="status">
+            <?= $escaper->escapeHtml(__('Choose these draft images again before saving: %1.', implode(', ', $data['missingImages']))) ?>
+        </p>
+    <?php endif; ?>
+    <?php foreach ($data['groups'] as $group): ?>
+        <details class="group rounded-panel border border-line bg-surface" open>
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-3 border-line px-4 py-3
+                            text-sm font-semibold text-ink group-open:border-b sm:px-6 [&::-webkit-details-marker]:hidden">
+                <?= $escaper->escapeHtml($group['label']) ?>
+                <svg class="size-4 shrink-0 group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_GROUP) ?> p-4 sm:p-6">
+                <?php foreach ($group['fields'] as $field): ?>
+                    <?php if ($field['type'] === 'image'): ?>
+                        <?php $canBrowse = $canBrowse || (!$field['disabled'] && $field['listingUrl'] !== ''); ?>
+                        <?= $block->getChildBlock('image')->setData('field', $field)->toHtml() ?>
+                    <?php elseif ($field['type'] === 'user_agent_rules'): ?>
+                        <?= $block->getChildBlock('rules')->setData('field', $field)->toHtml() ?>
+                    <?php elseif ($field['type'] === 'robots_reset'): ?>
+                        <?= $block->getChildBlock('reset')->setData('field', $field)->toHtml() ?>
+                    <?php elseif ($field['type'] === 'hidden'): ?>
+                        <?= $fieldRenderer->setData('field', $field)->toHtml() ?>
+                    <?php else: ?>
+                        <?php $rules = $field['validation']; ?>
+                        <div class="grid min-w-0 content-start gap-2"
+                             <?php if (!empty($rules['validate-no-html-tags']) || !empty($rules['validate-image-size-range'])): ?>
+                                 data-design-validation="<?= !empty($rules['validate-no-html-tags']) ? 'no-html' : 'image-size' ?>"
+                             <?php endif; ?>>
+                            <?= $fieldRenderer->setData('field', $field)->toHtml() ?>
+                            <?php if ($field['disabled']): ?>
+                                <input type="hidden" name="<?= $escaper->escapeHtmlAttr($field['name']) ?>"
+                                       value="<?= $escaper->escapeHtmlAttr($field['value']) ?>">
+                            <?php endif; ?>
+                            <?php if ($field['default'] !== null): ?>
+                                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?> justify-self-start"
+                                        data-design-reset-value="<?= $escaper->escapeHtmlAttr($field['default']) ?>"
+                                        data-design-reset-target="<?= $escaper->escapeHtmlAttr($field['id']) ?>"
+                                        aria-describedby="<?= $escaper->escapeHtmlAttr($field['id'] . '-label') ?>"
+                                        <?= $field['value'] === $field['default'] ? 'hidden' : '' ?>>
+                                    <?= $escaper->escapeHtml(__('Use Default Value')) ?>
+                                </button>
+                            <?php endif; ?>
+                        </div>
+                    <?php endif; ?>
+                <?php endforeach; ?>
+            </div>
+        </details>
+    <?php endforeach; ?>
+    <p class="text-sm text-danger" data-design-pending role="alert" tabindex="-1" hidden>
+        <?= $escaper->escapeHtml(__('Wait for image uploads to finish before saving.')) ?>
+    </p>
+</form>
+<?= $canBrowse ? $block->getChildHtml('gallery') : '' ?>

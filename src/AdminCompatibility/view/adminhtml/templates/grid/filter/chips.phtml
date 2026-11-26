@@ -1,0 +1,57 @@
+<?php
+
+use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$query = $block->getData('query');
+$definitions = $block->getData('filters');
+$changeFilters = $block->getData('change_filters');
+$applied = [];
+if ($query['search'] !== '') {
+    $applied[] = [__('Search'), $query['search'], $changeFilters('', $query['filters'])];
+}
+foreach ($query['filters'] as $key => $value) {
+    $filter = $definitions[$key];
+    $caption = $value;
+    if ($filter['type'] === 'remoteSelect') {
+        $caption = implode(', ', array_column($filter['options'], 'label'));
+    } elseif (is_array($value)) {
+        $bounds = [];
+        if (isset($value['from'])) {
+            $bounds[] = __('From %1', $value['from']);
+        }
+        if (isset($value['to'])) {
+            $bounds[] = __('To %1', $value['to']);
+        }
+        $caption = implode(' · ', $bounds);
+    } elseif ($filter['type'] === 'select') {
+        foreach (PickerConfig::optionGroups($filter['options']) as $options) {
+            foreach ($options as $option) {
+                if ((string) ($option['value'] ?? '') === (string) $value) {
+                    $caption = $option['label'] ?? $value;
+                    break 2;
+                }
+            }
+        }
+    }
+    $without = $query['filters'];
+    unset($without[$key]);
+    $applied[] = [$filter['label'], $caption, $changeFilters($query['search'], $without)];
+}
+?>
+<?php foreach ($applied as [$label, $value, $url]): ?>
+    <a class="inline-flex min-h-8 max-w-full items-center gap-2 rounded-control border border-line bg-surface
+              px-2.5 py-1.5 text-xs text-ink hover:border-accent hover:bg-accent-subtle"
+       href="<?= $escaper->escapeUrl($url) ?>" data-grid-request
+       aria-label="<?= $escaper->escapeHtmlAttr(__('Remove filter %1: %2', $label, $value)) ?>">
+        <span class="min-w-0 wrap-anywhere"><span class="font-semibold"><?= $escaper->escapeHtml($label) ?></span>
+            <span class="text-muted"><?= $escaper->escapeHtml($value) ?></span></span>
+        <svg class="size-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" aria-hidden="true">
+            <path d="m6 6 12 12M18 6 6 18"/>
+        </svg>
+    </a>
+<?php endforeach; ?>

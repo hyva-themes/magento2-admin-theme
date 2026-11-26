@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_report_assets"/>
+    <body>
+        <move element="adminhtml.report.grid.store_switcher" destination="adminhtml.report.grid.container" as="scope"/>
+        <referenceBlock name="adminhtml.report.grid.container" template="Hyva_AdminCompatibility::report/sales.phtml">
+            <arguments>
+                <argument name="report" xsi:type="object">Hyva\AdminCompatibility\Model\Report\SalesReport</argument>
+                <argument name="refresh_statistics" xsi:type="boolean">false</argument>
+            </arguments>
+            <block name="hyva.admin.period.report.filter" as="report_filter" template="Hyva_AdminCompatibility::report/filter.phtml"/>
+            <block name="hyva.admin.period.report.table" as="report_table" template="Hyva_AdminCompatibility::report/table.phtml"/>
+        </referenceBlock>
+    </body>
+</page>

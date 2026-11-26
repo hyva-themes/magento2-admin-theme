@@ -1,0 +1,789 @@
+<?php
+declare(strict_types=1);
+
+namespace Hyva\AdminCompatibility\Model\Product;
+
+use Hyva\AdminCompatibility\Model\Product\Translator\FixedProductTax;
+use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
+use Magento\Bundle\Model\Product\Type as BundleType;
+use Magento\Catalog\Model\Product;
+use Magento\GiftMessage\Helper\Message as GiftMessage;
+use Magento\Cms\Model\Wysiwyg\Config as WysiwygConfig;
+use Magento\Framework\App\Config\ScopeConfigInterface;
+use Magento\Framework\Module\Manager;
+use Magento\Framework\View\Element\UiComponentInterface;
+use Magento\Ui\Component\DataSource;
+use Magento\Ui\Component\Form\Field;
+use Magento\Ui\Component\Form\Fieldset;
+use Magento\Ui\Component\HtmlContent;
+
+class FormFields
+{
+    private const AUXILIARY_COMPONENTS = [
+        'assign_sources_configurable_modal',
+        'import_options_modal', 'configurable_associated_product_modal',
+        'configurable_attribute_set_handler_modal', 'select_store_modal',
+        'create_category_modal', 'add_attribute_modal',
+    ];
+
+    private const LEGACY_FIELDS = [
+        'product-details/container_price/advanced_pricing_button',
+        'advanced_pricing_modal/advanced-pricing/tier_price',
+        'product-details/container_category_ids/create_category_button',
+        'product-details/attribute_set_id',
+        'product-details/quantity_and_stock_status_qty/advanced_inventory_button',
+    ];
+
+    private const STOCK_FIELDS = [
+        'product-details/container_quantity_and_stock_status/quantity_and_stock_status' => 'is_in_stock',
+        'product-details/quantity_and_stock_status_qty/qty' => 'qty',
+    ];
+
+    private const RESERVED_ROOT_NAMES = [
+        'id', 'store', 'set', 'type', 'key', 'form_key', 'back', 'product', 'links', 'use_default',
+        'downloadable', 'is_downloadable', 'bundle_options', 'bundle_selections', 'copy_to_stores', 'options_use_default',
+    ];
+
+    private const STANDARD_COMPONENTS = [
+        'input' => ['', 'Magento_Ui/js/form/element/abstract'],
+        'textarea' => ['', 'Magento_Ui/js/form/element/textarea'],
+        'select' => ['', 'Magento_Ui/js/form/element/select'],
+        'multiselect' => ['', 'Magento_Ui/js/form/element/multiselect'],
+        'checkbox' => ['Magento_Ui/js/form/element/single-checkbox'],
+        'hidden' => ['', 'Magento_Ui/js/form/element/abstract'],
+        'date' => ['Magento_Ui/js/form/element/date'],
+        'wysiwyg' => ['Magento_Ui/js/form/element/wysiwyg', 'Magento_PageBuilder/js/form/element/wysiwyg'],
+    ];
+
+    private const EXISTING_PRODUCT_FIELDS = [
+        'sku' => 'Magento_Catalog/js/components/import-handler',
+        'price' => 'Magento_ConfigurableProduct/js/components/price-configurable',
+        'meta_title' => 'Magento_Catalog/js/components/import-handler',
+        'meta_keyword' => 'Magento_Catalog/js/components/import-handler',
+        'meta_description' => 'Magento_Catalog/js/components/import-handler',
+    ];
+
+    private const BUNDLE_BINDINGS = [
+        'price' => 'price_type',
+        'tax_class_id' => 'price_type',
+        'weight' => 'weight_type',
+        'msrp' => 'price_type',
+        'msrp_display_actual_price_type' => 'price_type',
+    ];
+
+    public function __construct(
+        private readonly ScopeConfigInterface $config,
+        private readonly Manager $modules,
+        private readonly WysiwygConfig $wysiwyg,
+        private readonly FixedProductTax $fixedTax,
+        private readonly FallbackDiagnostics $diagnostics,
+        private readonly array $sectionTranslators = [],
+        private readonly array $legacyFields = []
+    ) {
+    }
+
+    public function groups(UiComponentInterface $form, array $source, Product $product, array $declarations = []): ?array
+    {
+        $source['product']['product_has_weight'] ??= (int) $product->getTypeInstance()->hasWeight();
+        $bundle = $product->getTypeId() === BundleType::TYPE_CODE;
+        $groups = [];
+        $sections = $this->ordered($form);
+        foreach (array_diff_key($declarations, $sections) as $name => $declaration) {
+            $wrapper = $declaration['arguments']['data']['wrapper'] ?? [];
+            if (($declaration['attributes']['class'] ?? '') === HtmlContent::class
+                && ($wrapper['componentType'] ?? '') === 'fieldset' && !empty($wrapper['label'])
+            ) {
+                $sections[$name] = null;
+            }
+        }
+
+        foreach ($sections as $name => $group) {
+            if ($group instanceof DataSource) {
+                continue;
+            }
+            $declared = $declarations[$name]['arguments']['data'] ?? [];
+            $wrapper = $declared['wrapper'] ?? [];
+            $config = (array) ($group?->getData('config') ?? $declared['config'] ?? []);
+            if (!($config['visible'] ?? true) || !($wrapper['visible'] ?? true) || !($wrapper['canShow'] ?? true)
+                || ($group === null && !empty($declared['disabled']))
+            ) {
+                continue;
+            }
+            $label = (string) ($config['label'] ?? $wrapper['label'] ?? '');
+            $section = [
+                'id' => $name,
+                'label' => $label === '' && $name === 'product-details' ? (string) __('Product Details') : $label,
+                'sortOrder' => (int) ($config['sortOrder'] ?? 0),
+                'fields' => [],
+            ];
+            $translator = $this->sectionTranslators[$name] ?? null;
+            if ($translator instanceof SectionTranslatorInterface) {
+                $translated = $translator->translate($group, $source, $product);
+                if ($translated !== null) {
+                    if ($translator instanceof Configurations && $group && !empty($translated['data']['rowActions'])) {
+                        $translated['data']['manualPicker'] = $translator->manualPicker(
+                            $group, $sections['configurable_associated_product_modal'] ?? null, $source, $product
+                        );
+                        if (!empty($translated['data']['sourceEditors'])) {
+                            $translated['data']['sourcePicker'] = $translator->sourcePicker(
+                                $group, $sections['assign_sources_configurable_modal'] ?? null
+                            );
+                            if ($translated['data']['sourcePicker'] === null) {
+                                $translated['data']['sourceEditors'] = array_filter(
+                                    $translated['data']['sourceEditors'], static fn (array $editor): bool => (bool) $editor['rows']
+                                );
+                                $translated['inputCount'] -= (int) !$translated['data']['sourceEditors'];
+                            }
+                        }
+                        $translated['inputCount'] += (int) (bool) $translated['data']['manualPicker'];
+                    }
+                    if ($translator instanceof Configurations && $group && !empty($translated['data']['new'])
+                        && !empty($translated['data']['generationSet']) && !empty($translated['data']['sourceMatrix'])
+                    ) {
+                        $translated['data']['generationSourcePicker'] = $translator->sourcePicker(
+                            $group, $sections['assign_sources_configurable_modal'] ?? null
+                        );
+                        $translated['inputCount'] += (int) (bool) $translated['data']['generationSourcePicker'];
+                    }
+                    if ($name === 'advanced_pricing_modal') {
+                        $pricing = $group?->getComponent('advanced-pricing');
+                        if (!$pricing instanceof Fieldset
+                            || ($pricing->getData('config')['dataScope'] ?? '') !== 'data.product'
+                        ) {
+                            return null;
+                        }
+                        $fields = $this->fields($pricing, $name . '/advanced-pricing', $source['product'],
+                            false, $product, '', $bundle);
+                        if ($fields === null) {
+                            return null;
+                        }
+                        $translated['fields'] = $this->withCreationDefaults($fields, $product);
+                        $details = $sections['product-details'] ?? null;
+                        $section['sortOrder'] = (int) ($details?->getData('config')['sortOrder'] ?? 10) + 1;
+                    }
+                    if ($name === 'advanced_inventory_modal') {
+                        $details = $sections['product-details'] ?? null;
+                        $section['sortOrder'] = (int) ($details?->getData('config')['sortOrder'] ?? 10) + 2;
+                    }
+                    if (!empty($translated['fields']) || !empty($translated['template'])) {
+                        $groups[] = $translated + $section;
+                    }
+                    continue;
+                }
+            }
+            if (in_array($name, self::AUXILIARY_COMPONENTS, true)) {
+                continue;
+            }
+            if ($group === null) {
+                $this->diagnostics->record('form-group-unsupported', [
+                    'component' => 'product_form', 'group' => $name, 'class' => HtmlContent::class,
+                ]);
+                return null;
+            }
+            if ($name === 'salable_quantity') {
+                $stocks = $this->salableQuantities($source['salable_quantity'] ?? null);
+                if ($stocks !== null && $label !== '') {
+                    $groups[] = ['salableQuantities' => $stocks] + $section;
+                }
+                continue;
+            }
+            $scope = (string) ($config['dataScope'] ?? '');
+            $root = $scope === 'data';
+            if (!($group instanceof Fieldset)
+                || (!$root && $scope !== 'data.product' && !str_starts_with($scope, 'data.product.'))
+            ) {
+                $this->diagnostics->record('form-group-unsupported', [
+                    'component' => 'product_form', 'group' => $name, 'class' => $group::class,
+                    'control' => $config['component'] ?? '',
+                ]);
+                return null;
+            }
+            $prefix = str_starts_with($scope, 'data.product.') ? substr($scope, strlen('data.product.')) : '';
+            $fields = $root
+                ? $this->translateRootFields($group, $source, $product)
+                : $this->fields($group, $name, $source['product'], false, $product, $prefix, $bundle);
+            if ($fields === null) {
+                return null;
+            }
+            if ($fields) {
+                $groups[] = ['fields' => $this->withCreationDefaults($fields, $product)] + $section;
+            }
+        }
+
+        usort($groups, static fn (array $first, array $second): int => $first['sortOrder'] <=> $second['sortOrder']);
+
+        return $groups ?: null;
+    }
+
+    public function fixedTaxField(UiComponentInterface $node, array $record, Product $product, bool $scoped = false): ?array
+    {
+        return $this->fixedTax->translate($node, $record, $product, $scoped);
+    }
+
+    public function alerts(UiComponentInterface $section, Product $product): ?array
+    {
+        $translator = $this->sectionTranslators['alerts'] ?? null;
+        return $translator instanceof SectionTranslatorInterface ? $translator->translate($section, [], $product) : null;
+    }
+
+    private function withCreationDefaults(array $fields, Product $product): array
+    {
+        if (!$product->getId()) {
+            foreach ($fields as &$field) {
+                if ($field['type'] === 'checkbox' || $field['value'] !== '' || $field['required'] || !empty($field['mask'])) {
+                    $field['omitUntouched'] = false;
+                }
+            }
+            unset($field);
+        }
+        return $fields;
+    }
+
+    private function salableQuantities(mixed $data): ?array
+    {
+        if (!is_array($data) || !$data) {
+            return null;
+        }
+        $rows = [];
+        foreach ($data as $row) {
+            if (!is_array($row) || !isset($row['stock_name']) || !is_string($row['stock_name'])
+                || !array_key_exists('qty', $row)
+                || (!is_numeric($row['qty']) && !($row['qty'] === null && ($row['manage_stock'] ?? null) === false))
+            ) {
+                return null;
+            }
+            $sources = [];
+            foreach ((array) ($row['sources'] ?? []) as $source) {
+                if (!is_array($source) || !is_string($source['source_name'] ?? null)
+                    || !is_numeric($source['physical'] ?? null) || !is_numeric($source['reserved'] ?? null)
+                    || !is_numeric($source['salable'] ?? null)
+                ) {
+                    return null;
+                }
+                $sources[] = $source;
+            }
+            $rows[] = ['label' => $row['stock_name'], 'quantity' => $row['qty'], 'sources' => $sources];
+        }
+
+        return $rows;
+    }
+
+    private function fields(
+        UiComponentInterface $group,
+        string $path,
+        array $record,
+        bool $root,
+        Product $product,
+        string $prefix = '',
+        bool $bundle = false
+    ): ?array {
+        $fields = [];
+        $creating = !$product->getId();
+        foreach ($this->ordered($group) as $child) {
+            $childPath = $path . '/' . $child->getName();
+            if (in_array($childPath, [...self::LEGACY_FIELDS, ...$this->legacyFields], true)) {
+                continue;
+            }
+            $config = (array) $child->getData('config');
+            if ($childPath === 'product-details/container_quantity_and_stock_status'
+                && ($config['formElement'] ?? '') === 'container' && !$child->getChildComponents()
+            ) {
+                continue;
+            }
+            if ((isset($config['visible']) && !$config['visible'] && ($config['formElement'] ?? '') !== 'hidden')
+                || $childPath === 'gift-options/container_gift_message_available/use_config_gift_message_available'
+            ) {
+                continue;
+            }
+            if (($config['dataType'] ?? null) === FixedProductTax::TYPE) {
+                $field = $root || $prefix !== '' ? null : $this->fixedTaxField($child, $record, $product);
+                if ($field === null) {
+                    return null;
+                }
+                $fields[] = $field;
+                continue;
+            }
+            if ($path === 'websites' && preg_match('/\Acopy_to_stores\.(\d+)\z/', (string) $child->getName(), $match)) {
+                $copies = $this->websiteCopyFields($child, $record, $match[1]);
+                if ($copies === null) {
+                    return null;
+                }
+                $fields = [...$fields, ...$copies];
+                continue;
+            }
+            if ($child->getChildComponents()) {
+                if (!in_array($config['component'] ?? '', ['', 'uiComponent', 'Magento_Ui/js/form/components/group'], true)
+                    || array_filter(array_intersect_key($config, array_flip(['imports', 'exports', 'links', 'listens'])))
+                ) {
+                    $this->diagnostics->record('form-group-unsupported', [
+                        'component' => 'product_form', 'group' => $path, 'field' => $child->getName(),
+                        'control' => $config['component'] ?? '',
+                    ]);
+                    return null;
+                }
+                $scope = $this->nestedScope($prefix, (string) ($config['dataScope'] ?? ''));
+                $nested = $this->fields($child, $childPath, $record, $root, $product, $scope, $bundle);
+                if ($nested === null) {
+                    return null;
+                }
+                $fields = [...$fields, ...$nested];
+                continue;
+            }
+            $stock = self::STOCK_FIELDS[$childPath] ?? null;
+            if ($stock !== null) {
+                if (!empty($config['disabled'])) {
+                    continue;
+                }
+                $config = $this->stockControl($stock, $config, !empty($record['stock_data']['is_qty_decimal']));
+                if ($config === null) {
+                    return null;
+                }
+                $config['dataScope'] = 'quantity_and_stock_status.' . $stock;
+            }
+            if ($childPath === 'search-engine-optimization/container_url_key/url_key_create_redirect') {
+                $field = $this->urlRedirect($child);
+                if ($field === null) {
+                    return null;
+                }
+                $fields[] = $field;
+                continue;
+            }
+
+            $category = $childPath === 'product-details/container_category_ids/category_ids';
+            if ($category) {
+                if (($config['component'] ?? '') !== 'Magento_Catalog/js/components/new-category') {
+                    return null;
+                }
+                $config['component'] = 'Magento_Ui/js/form/element/multiselect';
+                $config['formElement'] = 'multiselect';
+                $config['options'] = $this->treeOptions($config['options'] ?? []);
+                unset($config['listens']);
+            }
+            $gift = $childPath === 'gift-options/container_gift_message_available/gift_message_available';
+            if ($gift) {
+                if (($config['component'] ?? '') !== 'Magento_Ui/js/form/element/single-checkbox-use-config') {
+                    return null;
+                }
+                $config['component'] = 'Magento_Ui/js/form/element/select';
+            }
+            $website = $path === 'websites' && str_starts_with((string) ($config['dataScope'] ?? ''), 'website_ids.');
+            if ($website) {
+                $config['label'] = $config['description'] ?? $config['label'] ?? '';
+            }
+            $weightSwitch = ($config['dataScope'] ?? '') === 'product_has_weight' && $path === 'product-details/container_weight';
+            if ($weightSwitch) {
+                $config['label'] = __('Physical Product');
+                $config['value'] = $record['product_has_weight'] ?? '1';
+            }
+            $fieldScope = (string) ($config['dataScope'] ?? '');
+            $binding = $bundle && (str_starts_with($path, 'product-details/')
+                || str_starts_with($path, 'advanced_pricing_modal/advanced-pricing/'))
+                ? (self::BUNDLE_BINDINGS[$fieldScope] ?? null)
+                : null;
+            if ($binding !== null && !$this->removeBundleImport($config, $binding)) {
+                return null;
+            }
+            if ($bundle && $prefix === '' && in_array($fieldScope, ['price_type', 'weight_type', 'sku_type'], true)) {
+                $config['required'] = false;
+            }
+            $field = $this->field($child, $config, $record, $root, $prefix, $website, $creating);
+            if ($field === null) {
+                return null;
+            }
+            if ($stock !== null) {
+                $field['hidden'] = empty($record['stock_data']['manage_stock']);
+            }
+            if ($binding !== null) {
+                $field['disabledBy'] = 'product_' . $binding;
+                $field['initiallyDisabledBy'] = (string) ($record[$binding] ?? '0') === '0';
+                $field['omitUntouched'] = false;
+            }
+            if ($stock !== null || $weightSwitch || ($website && !$field['disabled']) || $field['type'] === 'date') {
+                $field['replacesPreserved'] = $field['name'];
+            }
+            if ($weightSwitch) {
+                $field['omitUntouched'] = false;
+            }
+            if ($category && !$field['disabled']) {
+                $field['replacesPreserved'] = $field['name'];
+                $field['omitEmptySentinel'] = true;
+                $field['omitUntouched'] = false;
+            }
+            if ($gift) {
+                $field['value'] = !empty($record['use_config_gift_message_available']) ? '2' : $field['value'];
+                $field['useConfig'] = [
+                    'name' => 'product[use_config_gift_message_available]',
+                    'value' => (string) (int) $this->config->isSetFlag(GiftMessage::XPATH_CONFIG_GIFT_MESSAGE_ALLOW_ITEMS, 'store'),
+                ];
+                $field['omitUntouched'] = false;
+            }
+            $fields[] = $field;
+        }
+
+        return $fields;
+    }
+
+    private function nestedScope(string $prefix, string $scope): string
+    {
+        if ($scope === '' || $scope === $prefix) {
+            return $prefix;
+        }
+
+        return $prefix === '' || str_starts_with($scope, $prefix . '.') ? $scope : $prefix . '.' . $scope;
+    }
+
+    private function treeOptions(array $options, string $parent = ''): array
+    {
+        $result = [];
+        foreach ($options as $option) {
+            $label = $parent . (string) ($option['label'] ?? '');
+            if (isset($option['value']) && ctype_digit((string) $option['value'])) {
+                $result[] = ['value' => $option['value'], 'label' => $label];
+            }
+            $result = [...$result, ...$this->treeOptions($option['optgroup'] ?? [], $label . ' / ')];
+        }
+
+        return $result;
+    }
+
+    private function websiteCopyFields(UiComponentInterface $rows, array $record, string $website): ?array
+    {
+        $template = $rows->getChildComponents()['record'] ?? null;
+        $controls = $template?->getChildComponents() ?? [];
+        $choices = $controls['copy_from'] ?? null;
+        $data = $record['copy_to_stores'][$website] ?? [];
+        if (!$choices || !isset($controls['storeView'], $controls['copy_to']) || !is_array($data)
+            || $rows->getData('config/imports/visible') !== '${$.namespace}.${$.namespace}.websites.' . $website . ':checked'
+        ) {
+            return null;
+        }
+        $options = $this->treeOptions($choices->getData('config/options') ?? []);
+        $fields = [];
+        foreach ($data as $index => $row) {
+            if (!is_int($index) || !is_array($row) || !isset($row['storeView'], $row['copy_to'], $row['copy_from'])
+                || !is_string($row['storeView'])
+            ) {
+                return null;
+            }
+            $prefix = 'copy_to_stores.' . $website . '.' . $index;
+            $field = $this->field($choices, [
+                'formElement' => 'select',
+                'component' => 'Magento_Ui/js/form/element/select',
+                'dataScope' => 'copy_from',
+                'label' => __('Copy data to %1 from', $row['storeView']),
+                'value' => $row['copy_from'],
+                'options' => $options,
+                'disabled' => true,
+            ], [], false, $prefix, false);
+            if ($field === null) {
+                return null;
+            }
+            $field['condition'] = 'product_website_ids_' . $website;
+            $field['omitUntouched'] = false;
+            $fields[] = $field;
+            foreach (['storeView', 'copy_to'] as $key) {
+                if (!is_scalar($row[$key])) {
+                    return null;
+                }
+                $field = $this->field($controls[$key], [
+                    'formElement' => 'hidden',
+                    'dataScope' => $key,
+                    'value' => $row[$key],
+                    'disabled' => true,
+                ], [], false, $prefix, false);
+                if ($field === null) {
+                    return null;
+                }
+                $field['condition'] = 'product_website_ids_' . $website;
+                $field['omitUntouched'] = false;
+                $fields[] = $field;
+            }
+        }
+
+        return $fields;
+    }
+
+    private function stockControl(string $stock, array $config, bool $decimal): ?array
+    {
+        $component = $config['component'] ?? '';
+        if ($stock === 'qty') {
+            if (!in_array($component, ['Magento_InventoryCatalogAdminUi/js/product/form/qty',
+                'Magento_CatalogInventory/js/components/qty-validator-changer',
+                'Magento_ConfigurableProduct/js/components/qty-configurable'], true)
+                || ($config['dataScope'] ?? '') !== 'qty'
+                || ($config['imports']['handleChanges'] ?? '') !== '${$.provider}:data.product.stock_data.is_qty_decimal'
+            ) {
+                return null;
+            }
+            $config['validation']['less-than-equals-to'] = $decimal ? 99999999.9999 : 99999999;
+            if (!$decimal) {
+                $config['validation']['validate-integer'] = true;
+            }
+        } elseif (!in_array($component, ['Magento_InventoryCatalogAdminUi/js/product/form/stock-status',
+            'Magento_Ui/js/form/element/select', ''], true)
+            || ($config['dataScope'] ?? '') !== 'quantity_and_stock_status.is_in_stock'
+            || ($config['imports']['visible'] ?? '') !== '${$.provider}:data.product.stock_data.manage_stock'
+        ) {
+            return null;
+        }
+        $config['component'] = '';
+        $config['dataScope'] = $stock;
+        unset($config['imports']);
+
+        return $config;
+    }
+
+    public function scopedField(UiComponentInterface $field, array $record, bool $bundle = false): ?array
+    {
+        $config = (array) $field->getData('config');
+        $config['disabled'] = false;
+        $binding = $bundle ? self::BUNDLE_BINDINGS[$field->getName()] ?? null : null;
+        if ($binding !== null && !empty($config['imports'])
+            && ((string) ($record[$binding] ?? '') !== '1' || !$this->removeBundleImport($config, $binding))
+        ) {
+            return null;
+        }
+        $translated = $this->field($field, $config, $record, false, '', false);
+        if ($translated !== null) {
+            $translated['omitUntouched'] = false;
+        }
+
+        return $translated;
+    }
+
+    public function rootFields(UiComponentInterface $group, array $source, Product $product): ?array
+    {
+        $name = $group->getName();
+        return isset($this->sectionTranslators[$name])
+            ? [] : $this->translateRootFields($group, $source, $product);
+    }
+
+    private function translateRootFields(UiComponentInterface $group, array $source, Product $product): ?array
+    {
+        $config = (array) $group->getData('config');
+        $component = $config['component'] ?? $group->getData('js_config/component') ?? '';
+        if (!in_array($component, ['', 'Magento_Ui/js/form/components/fieldset'], true)
+            || !empty($config['template']) || !empty($config['switcherConfig'])
+            || array_filter(array_intersect_key($config, array_fill_keys(['imports', 'exports', 'links', 'listens'], true)))
+        ) {
+            $this->diagnostics->record('form-group-unsupported', [
+                'component' => 'product_form', 'group' => $group->getName(), 'control' => $component,
+            ]);
+            return null;
+        }
+        return $this->fields($group, $group->getName(), $source, true, $product);
+    }
+
+    private function isRootField(UiComponentInterface $field, array $config, string $scope, string $element): bool
+    {
+        $scope = strtolower($scope);
+        $templates = ['', 'ui/form/field', 'ui/form/element/' . $element];
+        $elements = ['', 'ui/form/element/' . $element];
+        if ($element === 'checkbox') {
+            $templates[] = 'ui/form/components/single/field';
+            $elements[] = 'ui/form/components/single/checkbox';
+            $elements[] = 'ui/form/components/single/switcher';
+        }
+        return $field instanceof Field && !str_contains($scope, '.') && $element !== 'wysiwyg'
+            && !str_starts_with($scope, 'hyva_admin_') && !in_array($scope, self::RESERVED_ROOT_NAMES, true)
+            && in_array($config['template'] ?? '', $templates, true) && in_array($config['elementTmpl'] ?? '', $elements, true)
+            && empty($config['filterBy']) && empty($config['customEntry'])
+            && ($element !== 'checkbox' || empty($config['multiple']));
+    }
+
+    public function urlRedirect(UiComponentInterface $field): ?array
+    {
+        $config = (array) $field->getData('config');
+        $imports = $config['imports'] ?? [];
+        if (($config['component'] ?? '') !== 'Magento_Catalog/js/components/url-key-handle-changes'
+            || ($config['dataScope'] ?? '') !== 'url_key_create_redirect'
+            || ($config['formElement'] ?? '') !== 'checkbox'
+            || ($imports['urlKey'] ?? '') !== '${ $.provider }:data.product.url_key'
+            || ($imports['handleChanges'] ?? '') !== $imports['urlKey']
+            || ($imports['handleUseDefault'] ?? '') !== '${ $.parentName }.url_key:isUseDefault'
+            || array_diff(array_keys($imports), ['urlKey', 'handleChanges', 'handleUseDefault', '__disableTmpl'])
+        ) {
+            return null;
+        }
+
+        $config['component'] = 'Magento_Ui/js/form/element/single-checkbox';
+        $config['label'] = $config['description'] ?? __('Create Permanent Redirect for old URL');
+        $config['disabled'] = true;
+        unset($config['imports']);
+        $translated = $this->field($field, $config, [], false, '', true);
+        if ($translated !== null) {
+            $translated['redirectWhenChanged'] = true;
+            $translated['omitUnchecked'] = true;
+            $translated['omitUntouched'] = false;
+        }
+
+        return $translated;
+    }
+
+    private function removeBundleImport(array &$config, string $binding): bool
+    {
+        $imports = $config['imports'] ?? [];
+        if (array_diff(array_keys($imports), ['disabled', '__disableTmpl'])
+            || ($imports['disabled'] ?? '') !== 'ns = ${ $.ns }, index = ' . $binding . ':checked'
+        ) {
+            return false;
+        }
+        unset($config['imports']);
+        return true;
+    }
+
+    private function field(
+        UiComponentInterface $field,
+        array $config,
+        array $record,
+        bool $root,
+        string $prefix,
+        bool $configuredValue,
+        bool $creating = false
+    ): ?array {
+        $scope = $this->nestedScope($prefix, (string) ($config['dataScope'] ?? $field->getName()));
+        $element = (string) ($config['formElement'] ?? '');
+        $component = (string) ($config['component'] ?? ($root ? $field->getData('js_config/component') : ''));
+        $validation = array_filter((array) ($config['validation'] ?? []));
+        $supportedRules = ['required-entry', 'max_text_length', 'validate-zero-or-greater',
+            'validate-number', 'validate-digits', 'validate-integer', 'less-than-equals-to',
+            'validate-trailing-hyphen', 'no-marginal-whitespace'];
+        if ($element === 'wysiwyg') {
+            $supportedRules[] = 'validate-wysiwyg-content-characters';
+        }
+        if ($element === 'date') {
+            $supportedRules[] = 'validate-date';
+        }
+        $editable = $element === 'hidden' || !empty($config['visible']) || !isset($config['visible']);
+        $fixedComponent = $root ? null : (self::EXISTING_PRODUCT_FIELDS[$scope] ?? null);
+        $unsupportedRules = array_diff(array_keys($validation), $supportedRules);
+        if (!preg_match('/\A[a-zA-Z0-9_]+(?:\.[a-zA-Z0-9_]+)*\z/', $scope)
+            || ($root && !$this->isRootField($field, $config, $scope, $element))
+            || (!in_array($component, self::STANDARD_COMPONENTS[$element] ?? [], true) && $component !== $fixedComponent)
+            || $unsupportedRules
+            || !empty($config['switcherConfig'])
+            || !empty($config['exports'])
+            || !empty($config['links'])
+            || !empty($config['listens'])
+            || (!empty($config['imports']) && ($root || $scope !== 'weight'))
+            || ($element === 'wysiwyg' && isset($validation['max_text_length']))
+            || ($element === 'date' && (!empty($config['options']['showsTime']) || !empty($config['options']['timeOnly'])))
+        ) {
+            $this->diagnostics->record('form-field-unsupported', [
+                'component' => 'product_form', 'field' => $field->getName(),
+                'control' => $component, 'fieldType' => $element, 'validator' => reset($unsupportedRules) ?: '',
+            ]);
+            return null;
+        }
+        $parts = explode('.', $scope);
+        $current = $record;
+        foreach ($parts as $part) {
+            $current = is_array($current) ? ($current[$part] ?? null) : null;
+        }
+        if ($configuredValue) {
+            $current = $config['value'] ?? null;
+        }
+        $value = $current ?? $config['value'] ?? $config['default'] ?? '';
+        if ($element === 'date' && (string) $value !== '') {
+            if (!preg_match('/\A(\d{4}-\d{2}-\d{2})(?:[ T].*)?\z/', (string) $value, $date)) {
+                return null;
+            }
+            $value = $date[1];
+        }
+        if ((!is_scalar($value) && $element !== 'multiselect') || !$editable) {
+            return null;
+        }
+        if ($element === 'checkbox' && !isset($config['valueMap']['true'], $config['valueMap']['false'])) {
+            return null;
+        }
+        $options = (array) ($config['options'] ?? []);
+        if (in_array($element, ['select', 'multiselect'], true)) {
+            $optionValues = $this->optionValues($options);
+            $selected = $element === 'multiselect' && !is_array($value)
+                ? explode(',', (string) $value)
+                : (array) $value;
+            if ($optionValues === null || array_diff(array_filter(array_map('strval', $selected), 'strlen'), $optionValues)) {
+                return null;
+            }
+            if ($creating && $element === 'select' && $current === null && $value === ''
+                && empty($config['caption']) && !in_array('', $optionValues, true)
+            ) {
+                $value = $optionValues[0] ?? '';
+            }
+            if ($element === 'select' && (string) $value === '' && !in_array('', $optionValues, true)) {
+                array_unshift($options, ['value' => '', 'label' => (string) ($config['caption'] ?? __('Please select'))]);
+            }
+        }
+
+        return [
+            'id' => $root ? 'product-root-' . $scope : 'product_' . implode('_', $parts),
+            'scope' => $scope,
+            'scopeLabel' => (string) ($config['scopeLabel'] ?? ''),
+            'name' => $root ? $scope : 'product[' . implode('][', $parts) . ']',
+            'rootField' => $root,
+            'label' => (string) ($config['label'] ?? ''),
+            'notice' => (string) ($config['notice'] ?? ''),
+            'type' => $element,
+            'value' => $value,
+            'omitUntouched' => $element === 'date'
+                || ($current === null && (!$root || !isset($config['value']) && !isset($config['default']))),
+            'options' => $options,
+            'valueMap' => (array) ($config['valueMap'] ?? []),
+            'mask' => $component === 'Magento_Catalog/js/components/import-handler' && !empty($config['allowImport'])
+                ? (string) ($config['mask'] ?? '')
+                : '',
+            'autoImportIfEmpty' => !empty($config['autoImportIfEmpty']),
+            'disabled' => !empty($config['disabled']),
+            'required' => !empty($validation['required-entry']) || !empty($config['required']),
+            'validation' => $validation,
+            'allowImages' => (bool) ($config['wysiwygConfigData']['add_images'] ?? true),
+            'pageBuilder' => $element === 'wysiwyg' && $this->usesPageBuilder($config),
+            'visualMode' => $element === 'wysiwyg' && $this->wysiwyg->isEnabled() && !$this->usesPageBuilder($config)
+                ? ($this->wysiwyg->isHidden() ? 'optional' : 'default')
+                : '',
+            'allowUtf8mb4' => ($config['validationParams']['allowUtf8mb4'] ?? false) === true,
+        ];
+    }
+
+    private function usesPageBuilder(array $config): bool
+    {
+        return $this->pageBuilderEnabled()
+            && ($config['wysiwygConfigData']['is_pagebuilder_enabled'] ?? true);
+    }
+
+    private function pageBuilderEnabled(): bool
+    {
+        return $this->modules->isEnabled('Magento_PageBuilder')
+            && $this->config->isSetFlag('cms/pagebuilder/enabled');
+    }
+
+    private function optionValues(array $options, bool $mayGroup = true): ?array
+    {
+        $values = [];
+        foreach ($options as $option) {
+            if (!is_array($option) || !isset($option['label'], $option['value'])) {
+                return null;
+            }
+            if (is_scalar($option['value'])) {
+                $values[] = (string) $option['value'];
+                continue;
+            }
+            $nested = $mayGroup && is_array($option['value']) ? $this->optionValues($option['value'], false) : null;
+            if ($nested === null) {
+                return null;
+            }
+            $values = [...$values, ...$nested];
+        }
+
+        return $values;
+    }
+
+    private function ordered(UiComponentInterface $element): array
+    {
+        $components = $element->getChildComponents();
+        uasort($components, static fn (UiComponentInterface $a, UiComponentInterface $b): int =>
+            (int) $a->getData('config/sortOrder') <=> (int) $b->getData('config/sortOrder'));
+
+        return $components;
+    }
+}

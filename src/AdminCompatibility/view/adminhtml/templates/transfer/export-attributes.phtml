@@ -1,0 +1,82 @@
+<?php
+
+use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$input = $escaper->escapeHtmlAttr(ControlClasses::INPUT);
+?>
+<fieldset class="m-0 min-w-0 rounded-panel border border-line bg-surface px-4 pt-2 pb-5 sm:px-6" data-export-attribute-list>
+    <legend class="px-2 text-base font-semibold"><?= $escaper->escapeHtml(__('Entity Attributes')) ?></legend>
+    <label class="mb-3 block text-sm">
+        <span class="sr-only"><?= $escaper->escapeHtml(__('Find an attribute')) ?></span>
+        <input type="search" class="<?= /* @noEscape */ $input ?> max-w-sm" data-export-attribute-search
+               placeholder="<?= $escaper->escapeHtmlAttr(__('Find an attribute')) ?>" autocomplete="off">
+    </label>
+    <div class="divide-y divide-line">
+        <?php foreach ($block->getData('attributes') as $attribute): ?>
+            <?php
+            $code = $attribute['code'];
+            $labelId = 'export-attribute-' . $code;
+            $name = $escaper->escapeHtmlAttr($attribute['name']);
+            $type = $attribute['type'];
+            $options = $attribute['options'];
+            ?>
+            <div class="grid min-w-0 gap-2 py-2.5 sm:grid-cols-[minmax(9rem,1fr)_minmax(0,2fr)] sm:items-center"
+                 data-export-attribute="<?= $escaper->escapeHtmlAttr($attribute['label'] . ' ' . $code) ?>">
+                <div class="flex min-w-0 items-start gap-2">
+                    <?php if ($attribute['exclude']): ?>
+                        <input type="checkbox" value="<?= $escaper->escapeHtmlAttr((string) $attribute['exclude']) ?>" name="skip_attr[]"
+                               aria-label="<?= $escaper->escapeHtmlAttr(__('Exclude %1', $attribute['label'])) ?>"
+                               title="<?= $escaper->escapeHtmlAttr(__('Exclude')) ?>">
+                    <?php endif; ?>
+                    <div class="grid min-w-0 gap-0.5">
+                        <label id="<?= $escaper->escapeHtmlAttr($labelId) ?>" class="wrap-anywhere text-sm font-medium"
+                               for="<?= $escaper->escapeHtmlAttr($labelId . '-input') ?>"><?= $escaper->escapeHtml($attribute['label']) ?></label>
+                        <span class="wrap-anywhere text-xs text-muted"><?= $escaper->escapeHtml($code) ?></span>
+                    </div>
+                </div>
+                <?php if ($type === 'input'): ?>
+                    <input type="text" class="<?= /* @noEscape */ $input ?>" name="<?= /* @noEscape */ $name ?>"
+                           id="<?= $escaper->escapeHtmlAttr($labelId . '-input') ?>">
+                <?php elseif ($type === 'date' || $type === 'number'): ?>
+                    <div class="grid min-w-0 grid-cols-2 gap-2" role="group" aria-labelledby="<?= $escaper->escapeHtmlAttr($labelId) ?>"
+                         <?php if (!empty($attribute['dateFormat'])): ?>
+                             data-export-date-format="<?= $escaper->escapeHtmlAttr($attribute['dateFormat']) ?>"
+                         <?php endif; ?>>
+                        <?php foreach ([$attribute['from'], __('To')] as $index => $boundary): ?>
+                            <label class="grid min-w-0 gap-0.5 text-xs text-muted">
+                                <?= $escaper->escapeHtml($boundary) ?>
+                                <input type="<?= $type === 'date' ? 'date' : 'text' ?>" class="<?= /* @noEscape */ $input ?>"
+                                       name="<?= /* @noEscape */ $name ?>[]" <?php if ($index === 0): ?>id="<?= $escaper->escapeHtmlAttr($labelId . '-input') ?>"<?php endif; ?>
+                                    <?= $type === 'number' ? 'inputmode="decimal"' : '' ?>>
+                            </label>
+                        <?php endforeach; ?>
+                    </div>
+                <?php elseif ($options): ?>
+                    <select class="<?= /* @noEscape */ $input ?>" id="<?= $escaper->escapeHtmlAttr($labelId . '-input') ?>"
+                            name="<?= /* @noEscape */ $name . ($type === 'multiselect' ? '[]' : '') ?>"
+                            data-config-picker <?= $type === 'multiselect' ? 'multiple' : '' ?>>
+                        <?php if ($type === 'select'): ?>
+                            <option value=""><?= $escaper->escapeHtml(__('Any')) ?></option>
+                        <?php endif; ?>
+                        <?php foreach (PickerConfig::optionGroups($options) as $group => $choices): ?>
+                            <?php if ($group !== ''): ?><optgroup label="<?= $escaper->escapeHtmlAttr($group) ?>"><?php endif; ?>
+                            <?php foreach ($choices as $option): ?>
+                                <option value="<?= $escaper->escapeHtmlAttr($option['value']) ?>" <?= $option['disabled'] ? 'disabled' : '' ?>>
+                                    <?= $escaper->escapeHtml($option['label']) ?>
+                                </option>
+                            <?php endforeach; ?>
+                            <?php if ($group !== ''): ?></optgroup><?php endif; ?>
+                        <?php endforeach; ?>
+                    </select>
+                <?php else: ?>
+                    <span class="text-sm text-muted"><?= $escaper->escapeHtml(__('No filter options')) ?></span>
+                <?php endif; ?>
+            </div>
+        <?php endforeach; ?>
+    </div>
+</fieldset>

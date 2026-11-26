@@ -1,0 +1,71 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$field = $block->getData('field');
+$name = $field['name'];
+if ($field['type'] !== 'textarea' || !in_array($name, ['text', 'styles', 'template_text', 'template_styles'], true)) {
+    echo $block->getChildBlock('standard')->setData('field', $field)->toHtml();
+    return;
+}
+$parent = $block->getParentBlock();
+$editor = $name === 'text' && $parent
+    ? ($block->getData('editor') ?? $parent->getData('view_model')?->getPrepared()) : [];
+?>
+<div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>" data-newsletter-source="<?= $escaper->escapeHtmlAttr($name) ?>">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>" for="<?= $escaper->escapeHtmlAttr($field['id']) ?>">
+            <?= $escaper->escapeHtml($field['label']) ?>
+        </label>
+        <?php if ($name === 'template_text'): ?>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-email-insert-variable
+                    aria-haspopup="dialog" aria-controls="hyva-email-template-variables" hidden>
+                <?= $escaper->escapeHtml(__('Insert Variable')) ?>
+            </button>
+        <?php endif; ?>
+        <?php if (!$field['disabled'] && (!empty($editor['widgets']) || !empty($editor['media']) || !empty($editor['variableUrl']))): ?>
+            <div class="flex flex-wrap items-center gap-2">
+                <?php if (!empty($editor['variableUrl'])): ?>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-newsletter-variable
+                            aria-haspopup="dialog" aria-controls="ha-newsletter-variables" hidden>
+                        <?= $escaper->escapeHtml(__('Insert Variable')) ?>
+                    </button>
+                <?php endif; ?>
+                <?php if (!empty($editor['media'])): ?>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-newsletter-media
+                            aria-haspopup="dialog" aria-controls="ha-newsletter-media" hidden>
+                        <?= $escaper->escapeHtml(__('Insert Image')) ?>
+                    </button>
+                <?php endif; ?>
+                <?php if (!empty($editor['widgets'])): ?>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-newsletter-widget
+                            aria-haspopup="dialog" aria-controls="hyva-admin-inline-widget" hidden>
+                        <?= $escaper->escapeHtml(__('Insert Widget')) ?>
+                    </button>
+                <?php endif; ?>
+            </div>
+        <?php endif; ?>
+    </div>
+    <?php if (!empty($editor['media'])): ?>
+        <p class="text-sm text-danger" role="alert" data-newsletter-media-error hidden>
+            <?= $escaper->escapeHtml(__('The Media Gallery could not be loaded.')) ?>
+        </p>
+    <?php endif; ?>
+    <textarea class="<?= $escaper->escapeHtmlAttr(ControlClasses::TEXTAREA) ?> font-mono"
+              id="<?= $escaper->escapeHtmlAttr($field['id']) ?>" name="<?= $escaper->escapeHtmlAttr($name) ?>"
+              rows="<?= in_array($name, ['text', 'template_text'], true) ? 13 : 6 ?>" spellcheck="false"
+              <?= $field['required'] ? 'required' : '' ?> <?= $field['disabled'] ? 'disabled' : '' ?>
+              <?= isset($field['validation']['max_text_length']) ? 'maxlength="' . (int) $field['validation']['max_text_length'] . '"' : '' ?>
+              <?= $field['notice'] !== '' ? 'aria-describedby="' . $escaper->escapeHtmlAttr($field['id'] . '-help') . '"' : '' ?>
+    >
+<?= /* @noEscape */ htmlspecialchars((string) $field['value'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></textarea>
+    <?php if ($field['notice'] !== ''): ?>
+        <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>" id="<?= $escaper->escapeHtmlAttr($field['id'] . '-help') ?>">
+            <?= $escaper->escapeHtml($field['notice']) ?>
+        </p>
+    <?php endif; ?>
+</div>

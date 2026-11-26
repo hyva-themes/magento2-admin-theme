@@ -1,0 +1,42 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+
+/** @var Escaper $escaper */
+?>
+<p class="px-2 text-sm text-muted empty:hidden" role="status" data-category-move-status></p>
+<dialog class="m-auto w-[min(28rem,calc(100%-2rem))] overflow-visible backdrop:bg-black/45"
+        aria-labelledby="hyva-category-move-title" data-category-move-dialog>
+    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::PANEL) ?> grid gap-4">
+        <div>
+            <h2 id="hyva-category-move-title" class="font-semibold"><?= $escaper->escapeHtml(__('Move Category')) ?></h2>
+            <p class="mt-1 text-sm text-muted" data-category-move-name></p>
+        </div>
+        <label class="grid gap-1 text-sm" for="hyva-category-move-position">
+            <?= $escaper->escapeHtml(__('Position')) ?>
+            <select id="hyva-category-move-position" data-category-move-position data-config-picker
+                    class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>">
+                <option value="before"><?= $escaper->escapeHtml(__('Before target')) ?></option>
+                <option value="after"><?= $escaper->escapeHtml(__('After target')) ?></option>
+                <option value="inside"><?= $escaper->escapeHtml(__('As first subcategory of target')) ?></option>
+            </select>
+        </label>
+        <label class="grid gap-1 text-sm" for="hyva-category-move-target">
+            <?= $escaper->escapeHtml(__('Target category')) ?>
+            <select id="hyva-category-move-target" data-category-move-target data-config-picker
+                    class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>">
+                <option value=""><?= $escaper->escapeHtml(__('Select a category')) ?></option>
+            </select>
+        </label>
+        <p class="text-sm text-muted empty:hidden" role="status" data-category-move-position-status></p>
+        <div class="flex justify-end gap-2">
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" autofocus data-category-move-cancel>
+                <?= $escaper->escapeHtml(__('Cancel')) ?>
+            </button>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-category-move-confirm disabled>
+                <?= $escaper->escapeHtml(__('Move category')) ?>
+            </button>
+        </div>
+    </div>
+</dialog>

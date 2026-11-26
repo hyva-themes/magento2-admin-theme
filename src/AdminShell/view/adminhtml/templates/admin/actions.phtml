@@ -1,0 +1,10 @@
+<?php
+
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+$actions = $block->getChildHtml();
+?>
+<?php if ($actions !== ''): ?>
+    <div class="ha-action-items flex flex-wrap items-center gap-2"><?= /* @noEscape */ $actions ?></div>
+<?php endif; ?>

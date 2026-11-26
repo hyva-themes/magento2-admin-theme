@@ -1,0 +1,590 @@
+<?php
+declare(strict_types=1);
+
+namespace Hyva\AdminCompatibility\Model\Sales;
+
+use Hyva\AdminCompatibility\Model\Customer\AssistanceFactory;
+use Magento\Backend\Block\Widget\Button\Item as ButtonItem;
+use Magento\Bundle\Block\Adminhtml\Sales\Order\View\Items\Renderer as BundleRenderer;
+use Magento\Downloadable\Block\Adminhtml\Sales\Items\Column\Downloadable\Name as DownloadableName;
+use Magento\Framework\AuthorizationInterface;
+use Magento\Framework\DataObject;
+use Magento\Framework\View\LayoutInterface;
+use Magento\InventoryShippingAdminUi\Block\Adminhtml\Order\View\ShipButton;
+use Magento\LoginAsCustomerAdminUi\Controller\Adminhtml\Login\Login;
+use Magento\Sales\Block\Adminhtml\Items\AbstractItems;
+use Magento\Sales\Block\Adminhtml\Items\Column\Name;
+use Magento\Sales\Block\Adminhtml\Order\AbstractOrder;
+use Magento\Sales\Block\Adminhtml\Order\Totals;
+use Magento\Sales\Block\Adminhtml\Order\Totals\Tax;
+use Magento\Sales\Block\Adminhtml\Order\View;
+use Magento\Sales\Block\Adminhtml\Order\View\History;
+use Magento\Sales\Block\Adminhtml\Order\View\Info;
+use Magento\Sales\Block\Adminhtml\Order\View\Items;
+use Magento\Sales\Block\Adminhtml\Order\View\Items\Renderer\DefaultRenderer;
+use Magento\Sales\Block\Adminhtml\Totals as SalesTotals;
+use Magento\Sales\Controller\Adminhtml\Order\AddComment;
+use Magento\Sales\Controller\Adminhtml\Order\Address as AddressAction;
+use Magento\Sales\Model\Order;
+use Magento\Shipping\Helper\Data as ShippingHelper;
+use Magento\Weee\Block\Adminhtml\Items\Price\Renderer as FixedTaxRenderer;
+
+class OrderDetails
+{
+    private const METHODS = ['checkmo', 'banktransfer', 'cashondelivery', 'free', 'purchaseorder'];
+    private const ITEM_TYPES = ['simple', 'configurable', 'virtual'];
+    private const VIEW_ITEM_TYPES = [...self::ITEM_TYPES, 'grouped', 'downloadable', 'bundle'];
+    private const ITEM_COLUMNS = [
+        'product', 'status', 'price-original', 'price', 'ordered-qty', 'subtotal',
+        'tax-amount', 'tax-percent', 'discont', 'total',
+    ];
+    private const LEGACY_ACTIONS = [
+        'back', 'void_payment', 'accept_payment', 'deny_payment', 'get_review_payment_update',
+    ];
+
+    public function __construct(
+        private readonly AuthorizationInterface $authorization,
+        private readonly OrderPaymentDetails $payments,
+        private readonly OrderGiftMessages $gifts,
+        private readonly OrderPaymentActions $paymentActions,
+        private readonly OrderStateActions $stateActions,
+        private readonly OrderPickupFactory $pickup,
+        private readonly AssistanceFactory $assistance,
+        private readonly OrderFileOptions $fileOptions
+    ) {
+    }
+
+    public function supports(Order $order, array $additionalItemTypes = [], bool $includePickup = false): bool
+    {
+        return $this->supportsPayment($order)
+            && $this->supportsContents($order, additionalItemTypes: $additionalItemTypes, includePickup: $includePickup);
+    }
+
+    public function supportsOrder(Order $order): bool
+    {
+        return $this->supportsPayment($order) && $this->supportsItemTypes($order, self::VIEW_ITEM_TYPES, true);
+    }
+
+    private function supportsPayment(Order $order): bool
+    {
+        return in_array($order->getPayment()?->getMethod(), self::METHODS, true)
+            || $this->payments->supportsPaypal($order);
+    }
+
+    public function supportsContents(Order $order, array $additionalItemTypes = [], bool $includePickup = false): bool
+    {
+        return $this->supportsItemTypes($order, [...self::ITEM_TYPES, ...$additionalItemTypes], $includePickup);
+    }
+
+    private function supportsItemTypes(Order $order, array $types, bool $includePickup): bool
+    {
+        if (!$includePickup && OrderPickup::matches($order)) {
+            return false;
+        }
+        foreach ($order->getAllItems() as $item) {
+            if (!in_array($item->getProductType(), $types, true)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    public function prepare(Order $order, LayoutInterface $layout, bool $includeOverview = true): ?array
+    {
+        $info = $layout->getBlock('order_info');
+        $view = $layout->getBlock('sales_order_edit');
+        if (!$info instanceof Info || !$view instanceof View || ($actions = $this->actions($view, $layout)) === null) {
+            return null;
+        }
+        $heading = [
+            'id' => (int) $order->getId(),
+            'number' => (string) $order->getIncrementId(),
+            'status' => (string) $order->getStatusLabel(),
+            'state' => (string) $order->getState(),
+            'date' => $info->formatDate($order->getCreatedAt(), \IntlDateFormatter::MEDIUM, true),
+            'actions' => $actions,
+        ];
+        if (!$includeOverview) {
+            return $heading;
+        }
+
+        $items = $layout->getBlock('order_items');
+        $totals = $layout->getBlock('order_totals');
+        $history = $layout->getBlock('order_history');
+        if (!$items instanceof Items || !$totals instanceof Totals || !$history instanceof History) {
+            return null;
+        }
+        $header = $items->getColumns();
+        if (!is_array($header) || array_keys($header) !== self::ITEM_COLUMNS) {
+            return null;
+        }
+        $itemRows = $this->items($items, $order);
+        $summary = $this->totals($totals, $order);
+        $paymentDetails = $this->payments->prepare($order, $layout);
+        $gifts = $this->gifts->prepare($order, $layout);
+        if ($itemRows === null || $summary === null || $paymentDetails === null || $gifts === null) {
+            return null;
+        }
+
+        $editAddresses = [];
+        if ($this->authorization->isAllowed(AddressAction::ADMIN_RESOURCE)) {
+            foreach (['billing' => $order->getBillingAddress(), 'shipping' => $order->getShippingAddress()] as $kind => $address) {
+                if ($address?->getId() && $info->getAddressEditLink($address) !== '') {
+                    $editAddresses[$kind] = $info->getUrl('sales/order/address', ['address_id' => $address->getId()]);
+                }
+            }
+        }
+
+        return $this->context($order, $info) + $heading + [
+            'items' => $itemRows,
+            'columns' => $header,
+            'totals' => $summary,
+            'paymentDetails' => $paymentDetails,
+            'gifts' => $gifts,
+            'editAddresses' => $editAddresses,
+            'orderTrackingUrl' => $this->trackingUrl($order, $layout),
+            'comment' => $this->comment($order, $history, $view),
+            'history' => $this->history($order, $history),
+            'documents' => $this->documents($order, $info),
+        ];
+    }
+
+    private function trackingUrl(Order $order, LayoutInterface $layout): string
+    {
+        $shipping = $layout->getBlock('order_shipping_view');
+        if ($order->getIsVirtual() || !$shipping instanceof AbstractOrder
+            || $shipping->getTemplate() !== 'Magento_Shipping::order/view/info.phtml'
+            || $shipping->getOrder() !== $order
+            || !($helper = $shipping->getData('shippingHelper')) instanceof ShippingHelper
+            || !$order->getTracksCollection()->count()
+        ) {
+            return '';
+        }
+
+        return (string) $helper->getTrackingPopupUrlBySalesModel($order);
+    }
+
+    public function context(Order $order, Info $info): array
+    {
+        $info->setOrder($order);
+        $payment = $order->getPayment();
+        $billing = $order->getBillingAddress();
+        $shipping = $order->getShippingAddress();
+        $customer = trim((string) $order->getCustomerName());
+        $guest = (bool) $order->getCustomerIsGuest();
+        $customerUrl = !$guest && $this->authorization->isAllowed('Magento_Customer::manage')
+            ? $info->getCustomerViewUrl() : '';
+
+        return [
+            'store' => $this->text((string) $info->getOrderStoreName()),
+            'currency' => (string) $order->getOrderCurrencyCode(),
+            'customer' => $customer ?: (string) ($billing?->getName() ?? ''),
+            'email' => (string) $order->getCustomerEmail(),
+            'customerUrl' => $customerUrl,
+            'customerGroup' => $guest ? (string) __('Guest') : $info->getCustomerGroupName(),
+            'customerAttributes' => array_map(fn (array $attribute): array => [
+                'label' => (string) $attribute['label'],
+                'value' => $this->text((string) $attribute['value']),
+            ], $info->getCustomerAccountData()),
+            'billing' => $billing ? $this->text((string) $info->getFormattedAddress($billing)) : '',
+            'shipping' => $shipping ? $this->text((string) $info->getFormattedAddress($shipping)) : '',
+            'virtual' => (bool) $order->getIsVirtual(),
+            'payment' => (string) $payment->getMethodInstance()->getConfigData('title', $order->getStoreId()),
+            'purchaseOrder' => (string) $payment->getPoNumber(),
+            'checkPayable' => $payment->getMethod() === 'checkmo' ? (string) $payment->getAdditionalInformation('payable_to') : '',
+            'checkAddress' => $payment->getMethod() === 'checkmo' ? (string) $payment->getAdditionalInformation('mailing_address') : '',
+            'shippingMethod' => (string) $order->getShippingDescription(),
+            'pickupLocation' => OrderPickup::matches($order) ? $this->pickup->create()->location($order) : '',
+            'remoteIp' => $info->shouldDisplayCustomerIp() ? (string) $order->getRemoteIp() : '',
+        ];
+    }
+
+    private function items(Items $block, Order $order): ?array
+    {
+        $rows = [];
+        foreach ($block->getItemsCollection() as $item) {
+            if ($item->getParentItemId()) {
+                continue;
+            }
+            $renderer = $block->getItemRenderer($item->getProductType());
+            if ($item->getProductType() === 'bundle') {
+                if (!$renderer instanceof BundleRenderer
+                    || !StockSalesItem::matches($renderer, BundleRenderer::class, 'Magento_Bundle::sales/order/view/items/renderer.phtml')
+                    || ($bundle = $this->bundleItems($renderer, $item, $order)) === null
+                ) {
+                    return null;
+                }
+                array_push($rows, ...$bundle);
+                continue;
+            }
+            if (!$renderer instanceof DefaultRenderer
+                || !StockSalesItem::matches($renderer, DefaultRenderer::class, 'Magento_Sales::order/view/items/renderer/default.phtml')
+            ) {
+                return null;
+            }
+            $renderer->setItem($item);
+            $name = StockSalesItem::name($renderer, $item);
+            $options = $name ? $this->options($name, $item) : null;
+            if ($options === null) {
+                return null;
+            }
+            $rows[] = [
+                'name' => (string) $item->getName(),
+                'sku' => (string) $name->getSku(),
+                'options' => $options,
+                'downloads' => $name instanceof DownloadableName ? StockSalesItem::downloads($name) : [],
+                'description' => (string) $item->getDescription(),
+                'ordered-qty' => $this->quantity($item),
+            ] + $this->itemPrices($renderer, $item, $order);
+        }
+
+        return $rows;
+    }
+
+    private function bundleItems(BundleRenderer $renderer, Order\Item $parent, Order $order): ?array
+    {
+        $renderer->setItem($parent);
+        $parentOptions = $this->readOptions($renderer->getOrderOptions());
+        if ($parentOptions === null) {
+            return null;
+        }
+
+        $rows = [];
+        $previousOption = null;
+        foreach ([$parent, ...$parent->getChildrenItems()] as $item) {
+            $details = [
+                'name' => (string) $parent->getName(), 'sku' => (string) $parent->getSku(),
+                'options' => $parentOptions, 'description' => (string) $parent->getDescription(),
+            ];
+            if ($item !== $parent) {
+                $attributes = $renderer->getSelectionAttributes($item);
+                if ($item->getParentItem() !== $parent || !in_array($item->getProductType(), self::ITEM_TYPES, true)
+                    || !is_array($attributes) || !is_numeric($attributes['option_id'] ?? null)
+                    || !is_string($attributes['option_label'] ?? null) || !is_numeric($attributes['qty'] ?? null)
+                    || !is_numeric($attributes['price'] ?? null)
+                ) {
+                    return null;
+                }
+                $option = (int) $attributes['option_id'];
+                $details = [
+                    'name' => $this->text($renderer->getValueHtml($item)), 'sku' => '', 'options' => [],
+                    'bundleOption' => $attributes['option_label'], 'showBundleOption' => $option !== $previousOption,
+                ];
+                $previousOption = $option;
+            }
+
+            $showPrice = $renderer->canShowPriceInfo($item);
+            $showShipment = $renderer->isShipmentSeparately($item);
+            $quantities = $showPrice ? ['qty_invoiced', 'qty_refunded', 'qty_canceled'] : [];
+            if ($showShipment) {
+                $quantities[] = 'qty_shipped';
+            }
+            $values = $showPrice ? $this->itemPrices($renderer, $item, $order) : [];
+            $rows[] = $details + [
+                'ordered-qty' => $showPrice || $showShipment ? $this->quantity($item, $quantities) : '',
+            ] + $values + array_fill_keys(self::ITEM_COLUMNS, '');
+        }
+        return $rows;
+    }
+
+    private function itemPrices(DefaultRenderer $renderer, Order\Item $item, Order $order): array
+    {
+        $renderer->setPriceDataObject($item);
+        $values = ['status' => (string) $item->getStatus()];
+        foreach (['price', 'subtotal', 'total'] as $field) {
+            $values[$field] = $this->itemPrice($renderer, $item, $field);
+        }
+        foreach (['price-original' => 'original_price', 'tax-amount' => 'tax_amount', 'discont' => 'discount_amount'] as $field => $code) {
+            $values[$field] = $renderer instanceof BundleRenderer
+                ? $this->text($renderer->displayPriceAttribute($code))
+                : $this->price($order, $item->getData($code), $item->getData('base_' . $code));
+        }
+        $values['tax-percent'] = $renderer instanceof BundleRenderer
+            ? $renderer->displayTaxPercent($item) : $this->text($renderer->getColumnHtml($item, 'tax-percent'));
+
+        return $values;
+    }
+
+    public function itemPrice(AbstractItems $renderer, DataObject $item, string $column): string
+    {
+        $html = $renderer->getColumnHtml($item, $column);
+        if (!(float) $item->getWeeeTaxAppliedAmount()) {
+            return $this->text($html);
+        }
+        $type = $item->getOrderItem()?->getProductType() ?? $item->getProductType();
+        if (!$renderer->getColumnRenderer($column, $type) instanceof FixedTaxRenderer) {
+            return $this->text($html);
+        }
+
+        return StockSalesItem::priceText($html);
+    }
+
+    public function options(Name $name, Order\Item $item): ?array
+    {
+        $name->setItem($item);
+        return $this->readOptions($name->getOrderOptions());
+    }
+
+    public function readOptions(array $source): ?array
+    {
+        $options = [];
+        foreach ($source as $option) {
+            $value = $option['print_value'] ?? $option['value'] ?? '';
+            if (!is_scalar($value) || !is_scalar($option['label'] ?? null)) {
+                return null;
+            }
+            $options[] = ['label' => (string) $option['label']]
+                + ($this->fileOptions->download($option) ?? ['value' => $this->text((string) $value)]);
+        }
+
+        return $options;
+    }
+
+    private function quantity(Order\Item $item, ?array $fields = null): string
+    {
+        $quantities = [(string) __('Ordered %1', (float) $item->getQtyOrdered())];
+        foreach ([
+            'qty_backordered' => __('Backordered'), 'qty_invoiced' => __('Invoiced'), 'qty_shipped' => __('Shipped'),
+            'qty_refunded' => __('Refunded'), 'qty_canceled' => __('Canceled'),
+        ] as $key => $label) {
+            if (($fields === null || in_array($key, $fields, true)) && ($value = (float) $item->getData($key))) {
+                $quantities[] = (string) __('%1 %2', $label, $value);
+            }
+        }
+
+        return implode("\n", $quantities);
+    }
+
+    public function totals(SalesTotals $block, Order $order, array $skipBlocks = []): ?array
+    {
+        $block->setTemplate('')->toHtml();
+        $rows = [];
+        foreach (array_merge($block->getTotals(''), $block->getTotals('footer')) as $total) {
+            if ($total instanceof DataObject && in_array($total->getBlockName(), $skipBlocks, true)) {
+                continue;
+            }
+            if (!$total instanceof DataObject || $total->getIsFormated()
+                || ($total->getBlockName() && $total->getBlockName() !== 'tax')
+                || ($total->getValue() !== null && !is_numeric($total->getValue()))
+            ) {
+                return null;
+            }
+            if ($total->getBlockName() === 'tax') {
+                $tax = $block->getChildBlock('tax');
+                $source = $block->getSource();
+                if (!$tax instanceof Tax) {
+                    return null;
+                }
+                $rows[] = [
+                    'label' => $tax->displayFullSummary() ? __('Total Tax') : __('Tax'),
+                    'value' => $this->price($order, $source->getTaxAmount(), $source->getBaseTaxAmount()),
+                    'strong' => false,
+                    'details' => $tax->displayFullSummary() ? $this->taxDetails($tax, $order) : [],
+                ];
+                continue;
+            }
+            $rows[] = [
+                'label' => (string) $total->getLabel(),
+                'value' => $this->price($order, $total->getValue(), $total->getBaseValue()),
+                'strong' => (bool) $total->getStrong(),
+            ];
+        }
+
+        return $rows;
+    }
+
+    private function taxDetails(Tax $tax, Order $order): array
+    {
+        $rows = [];
+        foreach ($tax->getFullTaxInfo() as $info) {
+            if (!empty($info['hidden'])) {
+                continue;
+            }
+            $rate = $info['rates'] ?? [$info];
+            $label = implode(', ', array_map(static fn (array $entry): string =>
+                $entry['title'] . (isset($entry['percent']) ? ' (' . (float) $entry['percent'] . '%)' : ''), $rate));
+            $rows[] = [
+                'label' => $label,
+                'value' => $this->price($order, $info['amount'] ?? $info['tax_amount'], $info['base_amount'] ?? $info['base_tax_amount']),
+            ];
+        }
+
+        return $rows;
+    }
+
+    private function actions(View $view, LayoutInterface $layout): ?array
+    {
+        $order = $view->getOrder();
+        $pickupOrder = OrderPickup::matches($order);
+        $pickup = $pickupOrder || $layout->getBlock(OrderPickup::STOCK_BUTTON)
+            ? $this->pickup->create()->action($view, $layout) : [];
+        if ($pickup === null) {
+            return null;
+        }
+        $ship = $layout->getBlock('sales_order_view_ship_button');
+        $emailUrl = $view->getEmailUrl();
+        $emailMessage = __('Are you sure you want to send an order email to customer?');
+        $escapedEmailMessage = $view->escapeJs($view->escapeHtml($emailMessage));
+        $editUrl = $view->getEditUrl();
+        $editPrefix = "jQuery('#order_edit').orderEditDialog({message: '";
+        $editSuffix = "', url: '$editUrl'}).orderEditDialog('showDialog');";
+        $creditmemoUrl = $view->getCreditmemoUrl();
+        $paypal = $this->payments->supportsPaypal($order);
+        [$paymentLinks, $confirmation, $targets] = $this->payments->supportsPaymentActions($order)
+            ? $this->paymentActions->actions($view) : [[], [], []];
+        $targets += $this->stateActions->targets($view);
+        if ($paypal && $order->getPayment()->getMethodInstance()->isGateway()) {
+            $message = __(
+                'This will create an offline refund. ' .
+                'To create an online refund, open an invoice and create credit memo for it. ' .
+                'Do you want to continue?'
+            );
+            $escaped = $view->escapeJs($view->escapeHtml($message));
+            $confirmation['order_creditmemo'] = [
+                'url' => $creditmemoUrl,
+                'handler' => "confirmSetLocation('$escaped', '$creditmemoUrl')",
+                'message' => (string) $message,
+                'post' => false,
+            ];
+        }
+
+        $legacy = $paypal ? ['back'] : self::LEGACY_ACTIONS;
+        if ($pickupOrder) {
+            $legacy[] = 'ready_for_pickup';
+        }
+        $actions = StockSalesLayout::navigationActions($view, $layout, $legacy, $paymentLinks + [
+            'order_invoice' => [$view->getInvoiceUrl()],
+            'order_creditmemo' => [$creditmemoUrl],
+            'order_reorder' => [$view->getReorderUrl()],
+            'order_ship' => $ship instanceof ShipButton ? [$view->getShipUrl(), $ship->getSourceSelectionUrl()] : [$view->getShipUrl()],
+        ], $confirmation + [
+            'send_notification' => [
+                'url' => $emailUrl,
+                'handler' => "confirmSetLocation('$escapedEmailMessage', '$emailUrl')",
+                'message' => (string) $emailMessage,
+                'neutral' => true,
+            ],
+            'order_edit' => [
+                'url' => $editUrl,
+                'messagePattern' => '~\A' . preg_quote($editPrefix, '~') . '(?<message>.+?)'
+                    . preg_quote($editSuffix, '~') . '\z~s',
+                'handlerData' => ['mage-init' => '{"orderEditDialog":{}}'],
+                'post' => false,
+            ],
+            'order-view-hold-button' => ['url' => $view->getHoldUrl()],
+            'order-view-unhold-button' => ['url' => $view->getUnholdUrl()],
+            'order-view-cancel-button' => [
+                'url' => $view->getCancelUrl(),
+                'label' => (string) __('Cancel order'),
+                'message' => (string) __('Are you sure you want to cancel this order?'),
+            ],
+        ], $this->assistanceControls($order));
+        if ($actions !== null && $targets) {
+            foreach ($actions as &$action) {
+                if (isset($action['url'], $targets[$action['url']])) {
+                    $action['url'] = $targets[$action['url']];
+                }
+            }
+            unset($action);
+        }
+        if ($actions !== null && $pickup) {
+            $actions[] = $pickup;
+        }
+
+        return $actions;
+    }
+
+    public function assistanceControls(Order $order): array
+    {
+        return ['guest_to_customer' => function (ButtonItem $button) use ($order): ?array {
+            if (!$this->authorization->isAllowed(Login::ADMIN_RESOURCE)) {
+                return [];
+            }
+            $customer = (int) $order->getCustomerId();
+            if (!$customer || $button->getOnclick() || $button->getDataAttribute() || $button->getData('url')
+                || $button->getClassName() || $button->getDisabled() || $button->getBeforeHtml() || $button->getAfterHtml()
+            ) {
+                return null;
+            }
+            $assistance = $this->assistance->create()->prepare($customer, $button->getData());
+            return $assistance === null ? null : ['assistance' => $assistance];
+        }];
+    }
+
+    private function comment(Order $order, History $block, View $view): ?array
+    {
+        if (!$block->canAddComment()) {
+            return null;
+        }
+        $status = (string) $order->getStatus();
+        $statuses = $block->getStatuses();
+        if (!array_key_exists($status, $statuses)) {
+            return null;
+        }
+
+        return [
+            'url' => $block->getSubmitUrl(),
+            'returnUrl' => $view->getUrl('sales/order/view'),
+            'status' => $status,
+            'statuses' => $statuses,
+            'canNotify' => $block->canSendCommentEmail()
+                && $this->authorization->isAllowed(AddComment::ADMIN_SALES_EMAIL_RESOURCE),
+        ];
+    }
+
+    private function history(Order $order, History $block): array
+    {
+        $history = [];
+        foreach ($order->getStatusHistoryCollection(true) as $entry) {
+            $history[] = [
+                'status' => (string) $entry->getStatusLabel(),
+                'note' => $this->text((string) $entry->getComment()),
+                'date' => $block->formatDate($entry->getCreatedAt(), \IntlDateFormatter::MEDIUM, true),
+                'notified' => $block->isCustomerNotificationNotApplicable($entry) ? null : (bool) $entry->getIsCustomerNotified(),
+                'visible' => (bool) $entry->getIsVisibleOnFront(),
+            ];
+        }
+
+        return $history;
+    }
+
+    private function documents(Order $order, Info $info): array
+    {
+        $documents = [];
+        $sources = [
+            ['Magento_Sales::sales_invoice', 'getInvoiceCollection', 'sales/order_invoice/view', 'invoice_id', __('Invoice')],
+            ['Magento_Sales::shipment', 'getShipmentsCollection', 'adminhtml/order_shipment/view', 'shipment_id', __('Shipment')],
+            ['Magento_Sales::sales_creditmemo', 'getCreditmemosCollection', 'sales/order_creditmemo/view', 'creditmemo_id', __('Credit Memo')],
+        ];
+        foreach ($sources as [$resource, $collection, $route, $idParam, $label]) {
+            if (!$this->authorization->isAllowed($resource)) {
+                continue;
+            }
+            foreach ($order->{$collection}() as $entity) {
+                $documents[] = [
+                    'label' => (string) __('%1 #%2', $label, $entity->getIncrementId()),
+                    'date' => $info->formatDate($entity->getCreatedAt(), \IntlDateFormatter::MEDIUM, true),
+                    'url' => $info->getUrl($route, [$idParam => $entity->getId()]),
+                ];
+            }
+        }
+
+        return $documents;
+    }
+
+    private function price(Order $order, mixed $value, mixed $base): string
+    {
+        $price = $order->formatPriceTxt((float) $value);
+
+        return $order->isCurrencyDifferent() && is_numeric($base)
+            ? $price . "\n" . $order->getBaseCurrency()->formatTxt((float) $base) : $price;
+    }
+
+    public function text(string $html): string
+    {
+        $lineBreaks = preg_replace('~<br\s*/?>|</(?:p|li|tr)>~i', "\n", $html);
+
+        return trim(html_entity_decode(strip_tags($lineBreaks), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+    }
+}

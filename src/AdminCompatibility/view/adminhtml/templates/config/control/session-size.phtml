@@ -1,0 +1,31 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses as Classes;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$field = $block->getData('field');
+$id = $field['id'] . '-warning';
+?>
+<input class="<?= $escaper->escapeHtmlAttr(Classes::INPUT) ?>" <?= /* @noEscape */ $block->getData('control_attributes') ?>
+       type="text" inputmode="numeric" value="<?= $escaper->escapeHtmlAttr($field['value']) ?>">
+<dialog class="m-auto max-h-[calc(100dvh-2rem)] w-[min(29rem,calc(100%-2rem))] overflow-auto rounded-panel border border-line
+               bg-surface p-5 text-ink shadow-overlay backdrop:bg-overlay" data-session-size-warning
+        aria-labelledby="<?= $escaper->escapeHtmlAttr($id) ?>" aria-describedby="<?= $escaper->escapeHtmlAttr($id . '-description') ?>">
+    <h2 class="text-lg font-semibold" id="<?= $escaper->escapeHtmlAttr($id) ?>">
+        <?= $escaper->escapeHtml($field['confirmation']['title']) ?>
+    </h2>
+    <p class="mt-2 text-sm text-muted" id="<?= $escaper->escapeHtmlAttr($id . '-description') ?>">
+        <?= $escaper->escapeHtml($field['confirmation']['message']) ?>
+    </p>
+    <div class="mt-5 flex flex-wrap justify-end gap-2">
+        <button type="button" class="<?= $escaper->escapeHtmlAttr(Classes::BUTTON) ?>" data-session-size-cancel autofocus>
+            <?= $escaper->escapeHtml(__('Use recommended size')) ?>
+        </button>
+        <button type="button" class="<?= $escaper->escapeHtmlAttr(Classes::PRIMARY_BUTTON) ?>" data-session-size-accept>
+            <?= $escaper->escapeHtml(__('Keep entered size')) ?>
+        </button>
+    </div>
+</dialog>

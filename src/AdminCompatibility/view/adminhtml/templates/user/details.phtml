@@ -1,0 +1,79 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$data = $block->getParentBlock()->getData('view_model')->getPrepared();
+$roles = $data['roles'];
+$mfa = $data['mfa'];
+?>
+<div hidden data-admin-account data-password-minimum="<?= (int) $data['minimum'] ?>"
+     data-date-locale="<?= $escaper->escapeHtmlAttr($data['dateLocale']) ?>"
+     data-date-samples="<?= $escaper->escapeHtmlAttr(json_encode($data['dateSamples'], JSON_THROW_ON_ERROR)) ?>"
+     data-date-fallback="<?= $escaper->escapeHtmlAttr($data['dateFallback']) ?>"
+     data-password-message="<?= $escaper->escapeHtmlAttr(__('Please enter %1 or more characters, using both numeric and alphabetic.', $data['minimum'])) ?>"
+     data-confirmation-message="<?= $escaper->escapeHtmlAttr(__('Please make sure your passwords match.')) ?>"
+     data-replace-role="<?= $escaper->escapeHtmlAttr(__('Remove the existing role and assign this role instead?')) ?>"></div>
+<fieldset class="m-0 min-w-0 rounded-panel border border-line bg-surface px-4 pt-2 pb-5 sm:px-6">
+    <legend class="px-2 text-base font-semibold text-ink"><?= $escaper->escapeHtml(__('User Role')) ?></legend>
+    <?php if ($roles['multiple']): ?>
+        <input type="hidden" name="hyva_roles_submitted" value="1">
+    <?php endif; ?>
+    <ul class="grid divide-y divide-line">
+        <?php foreach ($roles['rows'] as $id => $role): ?>
+            <li class="grid min-w-0 items-center gap-2 py-2.5 sm:grid-cols-2" data-admin-user-role>
+                <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?> min-h-9">
+                    <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>"
+                           type="<?= $roles['multiple'] ? 'checkbox' : 'radio' ?>" name="roles[]" value="<?= (int) $id ?>"
+                           <?= $role['checked'] ? 'checked' : '' ?>>
+                    <?= $escaper->escapeHtml($role['label']) ?>
+                </label>
+                <?php if ($roles['multiple']): ?>
+                    <label class="grid min-w-0 gap-1 text-xs text-muted">
+                        <span aria-hidden="true"><?= $escaper->escapeHtml(__('Expires (admin timezone)')) ?></span>
+                        <span class="sr-only"><?= $escaper->escapeHtml(__('Expires (admin timezone) for %1', $role['label'])) ?></span>
+                        <input type="datetime-local" step="1" name="role_expiry[<?= (int) $id ?>]"
+                               value="<?= $escaper->escapeHtmlAttr(str_replace(' ', 'T', $role['expiry'])) ?>"
+                               class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" data-admin-user-expiry
+                               <?= $role['checked'] ? '' : 'disabled' ?>>
+                    </label>
+                <?php endif; ?>
+            </li>
+        <?php endforeach; ?>
+    </ul>
+</fieldset>
+<?= $block->getChildBlock('scope')->setData('scope', $data['scope'])->toHtml() ?>
+<?php if ($mfa): ?>
+    <fieldset class="m-0 min-w-0 rounded-panel border border-line bg-surface px-4 pt-2 pb-5 sm:px-6">
+        <legend class="px-2 text-base font-semibold text-ink"><?= $escaper->escapeHtml(__('Two-Factor Authentication')) ?></legend>
+        <?php if ($mfa['forced']): ?>
+            <p class="text-sm text-muted"><?= $escaper->escapeHtml(__('Providers required for all administrators')) ?></p>
+            <ul class="ms-4 mt-2 list-disc space-y-1">
+                <?php foreach ($mfa['forced'] as $label): ?><li><?= $escaper->escapeHtml($label) ?></li><?php endforeach; ?>
+            </ul>
+        <?php else: ?>
+            <input type="hidden" name="tfa_providers[]" value="">
+            <?php foreach ($mfa['providers'] as $code => $provider): ?>
+                <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?> min-h-9">
+                    <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" type="checkbox" name="tfa_providers[]"
+                           value="<?= $escaper->escapeHtmlAttr($code) ?>" <?= $provider['checked'] ? 'checked' : '' ?>>
+                    <?= $escaper->escapeHtml($provider['label']) ?>
+                </label>
+            <?php endforeach; ?>
+        <?php endif; ?>
+        <?php if ($mfa['reset']): ?>
+            <div class="mt-3 flex flex-wrap gap-2">
+                <?php foreach ($mfa['reset'] as $index => $reset): ?>
+                    <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" type="button"
+                            aria-haspopup="dialog" aria-controls="hyva-user-mfa-<?= (int) $index ?>" data-admin-user-open>
+                        <?= $escaper->escapeHtml($reset['label']) ?>
+                    </button>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+    </fieldset>
+<?php endif; ?>
+<?= $block->getChildBlock('effective')->setData('permissions', $roles['effective'])->toHtml() ?>

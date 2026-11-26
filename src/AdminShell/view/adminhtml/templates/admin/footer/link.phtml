@@ -1,0 +1,17 @@
+<?php
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$url = $block->getData($block->getData('url_argument'));
+if (!$url) {
+    return;
+}
+?>
+<a class="hover:text-ink hover:underline underline-offset-3"
+   id="<?= $escaper->escapeHtmlAttr($block->getData('link_id')) ?>"
+   href="<?= $escaper->escapeUrl($url) ?>" target="_blank" rel="noopener noreferrer">
+    <?= $escaper->escapeHtml($block->getData('label')) ?>
+</a>

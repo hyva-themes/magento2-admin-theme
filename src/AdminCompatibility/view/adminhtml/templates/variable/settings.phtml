@@ -1,0 +1,49 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$data = $block->getParentBlock()->getData('view_model')->getPrepared();
+$scope = $data['scope'];
+?>
+<div data-variable-validate="<?= $escaper->escapeUrl($data['validationUrl']) ?>"
+     data-variable-validation-error="<?= $escaper->escapeHtmlAttr(__('Magento could not validate the variable. Try again.')) ?>"
+     data-variable-changed="<?= $escaper->escapeHtmlAttr(__('The form changed during validation. Save again to apply your changes.')) ?>">
+    <p role="alert" tabindex="-1" class="mb-3 rounded-control border border-danger bg-danger-subtle p-3 text-sm text-danger"
+       data-variable-error hidden></p>
+    <?php if ($scope['groups']): ?>
+        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>" for="hyva-variable-store">
+            <?= $escaper->escapeHtml(__('Scope')) ?>
+        </label>
+        <select id="hyva-variable-store" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> mt-1 max-w-xs"
+                data-variable-scope data-config-picker>
+            <?php foreach ($scope['groups'] as $group => $options): ?>
+                <?php if ($group !== ''): ?><optgroup label="<?= $escaper->escapeHtmlAttr($group) ?>"><?php endif; ?>
+                <?php foreach ($options as $option): ?>
+                    <option value="<?= $escaper->escapeUrl($option['url']) ?>"<?= $option['id'] === $scope['store'] ? ' selected' : '' ?>>
+                        <?= $escaper->escapeHtml($option['label']) ?>
+                    </option>
+                <?php endforeach; ?>
+                <?php if ($group !== ''): ?></optgroup><?php endif; ?>
+            <?php endforeach; ?>
+        </select>
+        <?php if ($scope['confirm']): ?>
+            <dialog class="m-auto w-[min(26rem,calc(100%-2rem))] rounded-panel border border-line bg-surface p-5 text-ink shadow-overlay backdrop:bg-black/45"
+                    aria-labelledby="hyva-variable-scope-title" data-variable-scope-dialog>
+                <h2 class="font-semibold" id="hyva-variable-scope-title"><?= $escaper->escapeHtml(__('Change scope?')) ?></h2>
+                <p class="mt-2 text-sm text-muted"><?= $escaper->escapeHtml(__('Unsaved changes will be lost.')) ?></p>
+                <div class="mt-5 flex justify-end gap-2">
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-variable-scope-cancel autofocus>
+                        <?= $escaper->escapeHtml(__('Cancel')) ?>
+                    </button>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-variable-scope-accept>
+                        <?= $escaper->escapeHtml(__('Continue')) ?>
+                    </button>
+                </div>
+            </dialog>
+        <?php endif; ?>
+    <?php endif; ?>
+</div>

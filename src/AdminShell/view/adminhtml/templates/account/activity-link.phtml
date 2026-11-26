@@ -1,0 +1,11 @@
+<?php
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+?>
+<li><a href="<?= $escaper->escapeUrl($block->getUrl('security/session/activity')) ?>" data-admin-account-activity-link>
+    <?= $escaper->escapeHtml(__('Account Activity')) ?>
+</a></li>

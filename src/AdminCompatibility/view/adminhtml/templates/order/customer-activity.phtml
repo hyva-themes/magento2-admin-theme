@@ -1,0 +1,95 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$page = $block->getParentBlock()->getData('view_model')->getPrepared();
+if (!$page['activity']) {
+    return;
+}
+$groups = array_filter($page['activity'], static fn (array $group): bool => (bool) $group['rows']);
+?>
+<details class="min-w-0 rounded-panel border border-line bg-surface" data-order-customer-activity>
+    <summary class="cursor-pointer px-4 py-3 text-base font-semibold text-ink">
+        <?= $escaper->escapeHtml(__('Customer Activity')) ?>
+    </summary>
+    <?php if (!$groups): ?>
+        <p class="m-0 border-t border-line px-4 py-3 text-sm text-muted">
+            <?= $escaper->escapeHtml(__('No customer activity is available for this draft.')) ?>
+        </p>
+    <?php endif; ?>
+    <?php foreach ($groups as $key => $group): ?>
+        <details class="border-t border-line" data-order-activity-group="<?= $escaper->escapeHtmlAttr($key) ?>">
+            <summary class="cursor-pointer px-4 py-3 text-sm font-semibold text-ink">
+                <?= $escaper->escapeHtml($group['label']) ?>
+            </summary>
+            <ul class="m-0 list-none divide-y divide-line px-4">
+                <?php foreach ($group['rows'] as $row): ?>
+                    <li class="flex items-center justify-between gap-x-4 gap-y-2 py-3 max-sm:flex-wrap"
+                        data-order-activity-item="<?= (int) $row['id'] ?>">
+                        <div class="min-w-0 grow">
+                            <p class="m-0 text-sm font-medium wrap-anywhere text-ink"><?= $escaper->escapeHtml($row['name']) ?></p>
+                            <p class="m-0 text-xs wrap-anywhere text-muted">
+                                <?= $escaper->escapeHtml(implode(' · ', array_filter([
+                                    $row['sku'], $row['price'],
+                                    $row['qty'] !== null ? __('Qty %1', $row['qty']) : null,
+                                ]))) ?>
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <?php if (!empty($row['configureUrl'])): ?>
+                                <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"
+                                   href="<?= $escaper->escapeUrl($row['configureUrl']) ?>"
+                                   aria-label="<?= $escaper->escapeHtmlAttr(__('Configure and Add %1', $row['name'])) ?>">
+                                    <?= $escaper->escapeHtml(__('Configure and Add')) ?>
+                                </a>
+                            <?php endif; ?>
+                            <?php if ($row['canAdd']): ?>
+                                <form class="flex flex-wrap items-center gap-2" method="post" data-order-product-operation
+                                      action="<?= $escaper->escapeUrl($page['action']) ?>">
+                                    <input type="hidden" name="operation" value="customer_activity_add">
+                                    <input type="hidden" name="activity_group" value="<?= $escaper->escapeHtmlAttr($key) ?>">
+                                    <input type="hidden" name="item_id" value="<?= (int) $row['id'] ?>">
+                                    <?php if ($key === 'cart'): ?>
+                                        <input type="hidden" name="qty" value="<?= $escaper->escapeHtmlAttr($row['qty']) ?>">
+                                    <?php endif; ?>
+                                    <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" type="submit" disabled
+                                            aria-label="<?= $escaper->escapeHtmlAttr(__('Add %1 to Order', $row['name'])) ?>">
+                                        <?= $escaper->escapeHtml(__('Add to Order')) ?>
+                                    </button>
+                                </form>
+                            <?php endif; ?>
+                            <?php if ($row['removeId'] !== null): ?>
+                                <form method="post" data-order-product-operation action="<?= $escaper->escapeUrl($page['action']) ?>"
+                                      data-order-activity-confirm="<?= $escaper->escapeHtmlAttr(__('Remove %1 from %2?', $row['name'], $group['label'])) ?>">
+                                    <input type="hidden" name="operation" value="customer_activity_remove">
+                                    <input type="hidden" name="activity_group" value="<?= $escaper->escapeHtmlAttr($key) ?>">
+                                    <input type="hidden" name="item_id" value="<?= (int) $row['removeId'] ?>">
+                                    <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>" type="submit"
+                                            disabled data-admin-tooltip
+                                            aria-label="<?= $escaper->escapeHtmlAttr(__('Remove %1 from %2', $row['name'], $group['label'])) ?>">
+                                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                             stroke-width="1.75" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+                                    </button>
+                                </form>
+                            <?php endif; ?>
+                        </div>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+            <?php if ($group['canClear']): ?>
+                <form class="px-4 pb-3" method="post" data-order-product-operation action="<?= $escaper->escapeUrl($page['action']) ?>"
+                      data-order-activity-confirm="<?= $escaper->escapeHtmlAttr(__('Remove every item from the customer’s cart?')) ?>">
+                    <input type="hidden" name="operation" value="customer_activity_clear">
+                    <input type="hidden" name="activity_group" value="cart">
+                    <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" type="submit" disabled>
+                        <?= $escaper->escapeHtml(__('Empty Cart')) ?>
+                    </button>
+                </form>
+            <?php endif; ?>
+        </details>
+    <?php endforeach; ?>
+</details>

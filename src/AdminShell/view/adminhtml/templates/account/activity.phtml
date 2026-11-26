@@ -1,0 +1,67 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Security\Block\Adminhtml\Session\Activity;
+
+/** @var Activity $block */
+/** @var Escaper $escaper */
+$sessions = $block->getSessionInfoCollection();
+$canLogout = $block->areMultipleSessionsActive();
+$action = __('Log out all other sessions');
+?>
+<section class="grid min-w-0 max-w-3xl gap-5" aria-labelledby="ha-account-activity-heading" data-admin-account-activity>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <h1 id="ha-account-activity-heading" class="text-2xl font-semibold tracking-tight text-ink">
+            <?= $escaper->escapeHtml(__('Account Activity')) ?>
+        </h1>
+        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-account-logout
+                <?= $canLogout ? 'hidden aria-haspopup="dialog" aria-controls="ha-account-session-logout"' : 'disabled' ?>>
+            <?= $escaper->escapeHtml($action) ?>
+        </button>
+    </div>
+    <?php if ($canLogout): ?>
+        <p class="text-sm text-muted">
+            <?= $escaper->escapeHtml(__('This administrator account is open in more than one location. '
+                . 'Note that other locations might be different browsers or sessions on the same computer.')) ?>
+        </p>
+    <?php endif; ?>
+    <div class="overflow-hidden rounded-panel border border-line bg-surface">
+        <table class="w-full table-fixed text-start text-sm" data-account-session-list>
+            <thead class="bg-control-hover text-ink">
+                <tr>
+                    <th scope="col" class="px-4 py-3 text-start font-semibold"><?= $escaper->escapeHtml(__('IP Address')) ?></th>
+                    <th scope="col" class="px-4 py-3 text-start font-semibold"><?= $escaper->escapeHtml(__('Time of session start')) ?></th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-line">
+                <?php foreach ($sessions as $session): ?>
+                    <tr>
+                        <td class="px-4 py-3 font-mono wrap-anywhere"><?= $escaper->escapeHtml($session->getFormattedIp()) ?></td>
+                        <td class="px-4 py-3 wrap-anywhere"><?= $escaper->escapeHtml($block->formatDateTime($session->getCreatedAt())) ?></td>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+    <p class="text-sm text-muted">
+        <?= $escaper->escapeHtml(__('This computer is using IP address %1.', $block->getRemoteIp())) ?>
+    </p>
+    <?php if ($canLogout): ?>
+        <dialog id="ha-account-session-logout" aria-labelledby="ha-account-session-logout-title" data-account-logout-dialog
+                class="m-auto max-h-[calc(100dvh-2rem)] w-[min(28rem,calc(100%-2rem))] overflow-auto rounded-panel border border-line bg-surface p-5 text-ink shadow-overlay backdrop:bg-overlay">
+            <h2 id="ha-account-session-logout-title" class="text-lg font-semibold"><?= $escaper->escapeHtml($action) ?></h2>
+            <p class="mt-2 text-sm text-muted"><?= $escaper->escapeHtml(__('Are you sure that you want to log out all other sessions?')) ?></p>
+            <form method="post" action="<?= $escaper->escapeUrl($block->getUrl('security/session/logoutAll')) ?>"
+                  class="mt-5 flex flex-wrap justify-end gap-2">
+                <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-account-logout-cancel autofocus>
+                    <?= $escaper->escapeHtml(__('Cancel')) ?>
+                </button>
+                <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>">
+                    <?= $escaper->escapeHtml($action) ?>
+                </button>
+            </form>
+        </dialog>
+    <?php endif; ?>
+</section>

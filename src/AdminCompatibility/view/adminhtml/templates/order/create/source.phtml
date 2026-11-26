@@ -1,0 +1,124 @@
+<?php
+
+use Hyva\AdminCompatibility\Model\Sales\DocumentFormDraft;
+use Hyva\AdminCompatibility\Plugin\BundleShipmentSelection;
+use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$page = $block->getData('view_model')->getPrepared();
+if ($page === null) {
+    return;
+}
+$data = $page['data'];
+$sources = $data['sourceCodes'] ?? [];
+$select = ControlClasses::INPUT . ' w-full';
+?>
+<form class="grid min-w-0 gap-5" method="post" action="<?= $escaper->escapeUrl($page['action']) ?>"
+      data-shipment-source="<?= $escaper->escapeHtmlAttr(json_encode($data, JSON_INVALID_UTF8_SUBSTITUTE)) ?>"
+      data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
+      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>"
+      data-validate-url="<?= $escaper->escapeUrl($page['validate']) ?>"
+      data-recommend-url="<?= $escaper->escapeUrl($page['recommend']) ?>"
+      data-input-limit="<?= (int) ini_get('max_input_vars') ?>"
+      data-input-limit-error="<?= $escaper->escapeHtmlAttr(__('There are too many source quantities to submit. Use the original Magento page.')) ?>"
+      data-error="<?= $escaper->escapeHtmlAttr(__('Could not check source quantities. Try again.')) ?>"
+      data-recommend-error="<?= $escaper->escapeHtmlAttr(__('Could not run the source selection algorithm.')) ?>"
+      data-recommend-success="<?= $escaper->escapeHtmlAttr(__('Source quantities updated.')) ?>">
+    <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+    <input type="hidden" name="order_id" value="<?= (int) $data['order_id'] ?>">
+    <input type="hidden" name="websiteId" value="<?= (int) $data['websiteId'] ?>">
+    <?php if ($page['retry']): ?>
+        <input type="hidden" name="<?= $escaper->escapeHtmlAttr(DocumentFormDraft::retryParam('shipment')) ?>"
+               value="<?= $escaper->escapeHtmlAttr($page['retry']) ?>">
+    <?php endif; ?>
+    <?php if ($page['bundleAware']): ?>
+        <input type="hidden" name="<?= $escaper->escapeHtmlAttr(BundleShipmentSelection::MARKER) ?>" value="1" data-source-bundle-aware>
+    <?php endif; ?>
+    <header class="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-4">
+        <div>
+            <h1 class="text-2xl font-semibold text-ink"><?= $escaper->escapeHtml(__('Source Selection')) ?></h1>
+            <?php $order = __('Order #%1', $page['order']); ?>
+            <?php if ($page['back']): ?>
+                <a class="text-sm text-accent underline-offset-4 hover:underline"
+                   href="<?= $escaper->escapeUrl($page['back']) ?>"><?= $escaper->escapeHtml($order) ?></a>
+            <?php else: ?>
+                <p class="text-sm text-muted"><?= $escaper->escapeHtml($order) ?></p>
+            <?php endif; ?>
+        </div>
+        <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" type="submit"
+                data-source-proceed disabled><?= $escaper->escapeHtml(__('Proceed to Shipment')) ?></button>
+    </header>
+    <?php if ($page['retry']): ?>
+        <p class="text-sm text-muted"><?= $escaper->escapeHtml(__('Choose a source and quantities to continue the shipment draft.')) ?></p>
+    <?php endif; ?>
+    <div class="flex flex-wrap items-end gap-4">
+        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?> min-w-42 flex-1 sm:flex-none" for="ha-shipping-source">
+            <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Ship from')) ?></span>
+            <select id="ha-shipping-source" name="sourceCode" class="<?= $escaper->escapeHtmlAttr($select) ?>"
+                    required data-config-picker data-source-select>
+                <option value=""><?= $escaper->escapeHtml(__('Select a source')) ?></option>
+                <?php foreach ($sources as $source): ?>
+                    <option value="<?= $escaper->escapeHtmlAttr($source['value']) ?>" <?= count($sources) === 1 ? ' selected' : '' ?>>
+                        <?= $escaper->escapeHtml($source['label']) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        </label>
+        <?php if ($page['recommend']): ?>
+            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?> min-w-42 flex-1 sm:flex-none" for="ha-shipping-algorithm">
+                <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Algorithm')) ?></span>
+                <select id="ha-shipping-algorithm" class="<?= $escaper->escapeHtmlAttr($select) ?>" data-config-picker data-source-algorithm>
+                    <?php foreach ($page['algorithms'] as $code => $algorithm): ?>
+                        <option value="<?= $escaper->escapeHtmlAttr($code) ?>" title="<?= $escaper->escapeHtmlAttr($algorithm['description']) ?>"
+                            <?= $code === $page['defaultAlgorithm'] ? ' selected' : '' ?>>
+                            <?= $escaper->escapeHtml($algorithm['label']) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" type="button" data-source-recommend>
+                <?= $escaper->escapeHtml(__('Run Algorithm')) ?>
+            </button>
+        <?php endif; ?>
+    </div>
+    <p class="text-sm text-danger" role="alert" data-source-error hidden></p>
+    <p class="text-sm text-muted" role="status" data-source-status hidden></p>
+    <?php if (!$sources): ?>
+        <p class="text-sm text-muted"><?= $escaper->escapeHtml(__('No sources are available for these items.')) ?></p>
+    <?php endif; ?>
+    <section class="rounded-panel border border-line bg-surface" aria-labelledby="ha-shipping-items">
+        <h2 id="ha-shipping-items" class="px-4 pt-4 font-semibold text-ink"><?= $escaper->escapeHtml(__('Items to Ship')) ?></h2>
+        <ul class="divide-y divide-line px-4" role="list">
+            <?php foreach ($data['items'] as $item): ?>
+                <?php $key = 'ha-shipping-qty-' . (int) $item['orderItemId']; ?>
+                <li class="grid min-w-0 gap-3 py-4 sm:grid-cols-[minmax(0,1fr)_12rem]" data-source-item="<?= (int) $item['orderItemId'] ?>">
+                    <div class="min-w-0">
+                        <p class="wrap-anywhere font-medium text-ink"><?= $escaper->escapeHtml($item['product']) ?></p>
+                        <p class="mt-1 wrap-anywhere text-sm text-muted">
+                            <?= $escaper->escapeHtml(__('%1 · Remaining %2', $item['sku'], $item['qtyToShip'])) ?>
+                        </p>
+                        <details class="mt-2 text-sm">
+                            <summary class="w-fit cursor-pointer text-muted hover:text-ink">
+                                <?= $escaper->escapeHtml(__('Availability by source')) ?>
+                            </summary>
+                            <ul class="mt-1 grid gap-1 pl-2 text-muted" data-source-availability></ul>
+                        </details>
+                    </div>
+                    <div class="grid content-start justify-items-start gap-1">
+                        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>" for="<?= $escaper->escapeHtmlAttr($key) ?>">
+                            <?= $escaper->escapeHtml(__('Quantity to ship')) ?>
+                        </label>
+                        <input id="<?= $escaper->escapeHtmlAttr($key) ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> w-full"
+                               aria-label="<?= $escaper->escapeHtmlAttr(__('Quantity to ship for %1', $item['sku'])) ?>" type="number"
+                               inputmode="<?= $item['decimal'] ? 'decimal' : 'numeric' ?>" step="<?= $item['decimal'] ? 'any' : '1' ?>"
+                               min="0" data-source-quantity disabled>
+                    </div>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    </section>
+</form>

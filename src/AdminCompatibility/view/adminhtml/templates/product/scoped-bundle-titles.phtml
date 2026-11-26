@@ -1,0 +1,36 @@
+<?php
+
+use Hyva\AdminCompatibility\Model\Product\ScopedBundleTitles;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$section = $block->getData('section');
+?>
+<?php if (!empty($section['titlesChanged'])): ?>
+    <p class="text-sm col-span-full" role="status">
+        <?= $escaper->escapeHtml(__('The bundle option titles changed. Review the current titles before saving again.')) ?>
+    </p>
+<?php endif; ?>
+<?php foreach ($section['rows'] as $optionId => $row): ?>
+    <div class="grid min-w-0 gap-4 border-b border-line pb-5 last:border-0 last:pb-0 col-span-full sm:grid-cols-2">
+        <?php foreach ($section['labels'] as $scope => $label): ?>
+            <?php $id = 'hyva-product-bundle-option-' . $optionId . '-' . $scope; ?>
+            <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>" data-product-field
+                 data-product-field-code="<?= $escaper->escapeHtmlAttr($scope) ?>">
+                <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>" for="<?= $escaper->escapeHtmlAttr($id) ?>">
+                    <?= $escaper->escapeHtml($label) ?>
+                </label>
+                <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" type="text"
+                       id="<?= $escaper->escapeHtmlAttr($id) ?>" data-product-unset required
+                       <?php if (isset($section['initialRows'][$optionId][$scope])): ?>
+                           data-product-unset-initial="<?= $escaper->escapeHtmlAttr($section['initialRows'][$optionId][$scope]) ?>"
+                       <?php endif; ?>
+                       name="<?= $escaper->escapeHtmlAttr(ScopedBundleTitles::FIELD . '[' . $optionId . '][' . $scope . ']') ?>"
+                       value="<?= $escaper->escapeHtmlAttr($row[$scope]) ?>" maxlength="<?= (int) $section['maxLength'] ?>">
+            </div>
+        <?php endforeach; ?>
+    </div>
+<?php endforeach; ?>

@@ -1,0 +1,34 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_original_page"/>
+    <head>
+        <script src="Hyva_AdminCompatibility::js/inventory-source.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/picker.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/legacy-form.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/rich-text.js" defer="defer"/>
+    </head>
+    <body>
+        <referenceBlock name="inventory_source_form" remove="true"/>
+        <referenceBlock name="wysiwyg.setup" remove="true"/>
+        <referenceContainer name="content">
+            <block class="Magento\Backend\Block\Template" name="hyva.admin.inventory.source.form"
+                   template="Hyva_AdminCompatibility::form/legacy.phtml">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Inventory\SourceForm</argument>
+                    <argument name="form_id" xsi:type="string">hyva-admin-inventory-source</argument>
+                    <argument name="back_label" xsi:type="string">Sources</argument>
+                    <argument name="save_label" xsi:type="string">Save &amp; Continue</argument>
+                </arguments>
+                <block name="hyva.admin.inventory.source.field" as="field"
+                       template="Hyva_AdminCompatibility::inventory/source-field.phtml">
+                    <block name="hyva.admin.inventory.source.control" as="control" template="Hyva_AdminCompatibility::product/field.phtml">
+                        <block name="hyva.admin.inventory.source.richtext" as="richText" template="Hyva_AdminCompatibility::product/rich-text.phtml"/>
+                    </block>
+                </block>
+                <block name="hyva.admin.inventory.source.save.options" as="additional_save"
+                       template="Hyva_AdminCompatibility::inventory/save-options.phtml"/>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

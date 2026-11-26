@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_order_entry"/>
+    <head>
+        <script src="Hyva_AdminCompatibility::js/order-address.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/order-draft-addresses.js" defer="defer"/>
+    </head>
+    <body>
+        <referenceBlock name="hyva.admin.grid" remove="true"/>
+        <referenceBlock name="hyva.admin.sales.order.entry" template="Hyva_AdminCompatibility::order/draft-addresses.phtml">
+            <block name="hyva.admin.sales.order.draft.address" as="address"
+                   template="Hyva_AdminCompatibility::order/draft-address.phtml">
+                <block name="hyva.admin.sales.order.draft.address.field" as="field"
+                       template="Hyva_AdminCompatibility::order/address-field.phtml">
+                    <block name="hyva.admin.sales.order.draft.address.control" as="standard"
+                           template="Hyva_AdminCompatibility::product/field.phtml"/>
+                </block>
+            </block>
+        </referenceBlock>
+    </body>
+</page>

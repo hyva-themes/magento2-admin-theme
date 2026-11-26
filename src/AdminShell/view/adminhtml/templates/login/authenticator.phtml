@@ -1,0 +1,48 @@
+<?php
+
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$auth = $block->getData('hyva_authenticator');
+$enrollment = isset($auth['qrCodeUrl']);
+$title = match (true) {
+    $enrollment => __('Set up Google Authenticator'),
+    $auth['verifyIdentity'] => __('Verify your identity'),
+    default => __('Google Authenticator'),
+};
+?>
+<form method="post" action="<?= $escaper->escapeUrl($auth['postUrl']) ?>" class="ha-authenticator"
+      data-admin-authenticator data-success-url="<?= $escaper->escapeUrl($auth['successUrl']) ?>"
+      data-waiting="<?= $escaper->escapeHtmlAttr(__('Verifying…')) ?>"
+      data-verification-error="<?= $escaper->escapeHtmlAttr(__('There was an internal error trying to verify your code')) ?>">
+    <fieldset>
+        <legend><?= $escaper->escapeHtml($title) ?></legend>
+        <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+        <?php if ($enrollment): ?>
+            <div class="ha-authenticator-enrollment">
+                <p><?= $escaper->escapeHtml(__('Scan the QR code with your authenticator app or enter the setup key manually.')) ?></p>
+                <img src="<?= $escaper->escapeUrl($auth['qrCodeUrl']) ?>" width="300" height="300"
+                     alt="<?= $escaper->escapeHtmlAttr(__('Authenticator setup QR code')) ?>">
+                <div class="ha-authenticator-setup-key">
+                    <span id="hyva-authenticator-setup-label"><?= $escaper->escapeHtml(__('Setup key')) ?></span>
+                    <code aria-labelledby="hyva-authenticator-setup-label"><?= $escaper->escapeHtml($auth['secretCode']) ?></code>
+                </div>
+            </div>
+        <?php endif; ?>
+        <p><?= $escaper->escapeHtml(__('Enter the code from your authenticator app.')) ?></p>
+        <div class="ha-authenticator-field">
+            <label for="tfa_code"><?= $escaper->escapeHtml(__('Authenticator code')) ?></label>
+            <input type="text" id="tfa_code" name="tfa_code" class="admin__control-text" inputmode="numeric"
+                   autocomplete="one-time-code" aria-describedby="hyva-authenticator-error" required<?= $enrollment ? '' : ' autofocus' ?>>
+            <p id="hyva-authenticator-error" role="alert" hidden></p>
+        </div>
+        <div class="ha-authenticator-actions">
+            <button type="submit"><?= $escaper->escapeHtml(__('Confirm')) ?></button>
+        </div>
+    </fieldset>
+</form>
+<?php if (!$enrollment): ?>
+    <?= $block->getChildHtml('change-provider') ?>
+<?php endif; ?>

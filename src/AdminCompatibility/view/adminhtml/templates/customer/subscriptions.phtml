@@ -1,0 +1,59 @@
+<?php
+
+use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$subscriptions = $block->getData('subscriptions');
+?>
+<section class="grid min-w-0 gap-3" aria-labelledby="hyva-customer-newsletter">
+    <h2 id="hyva-customer-newsletter" class="border-b border-line pb-3 text-base font-semibold">
+        <?= $escaper->escapeHtml(__('Newsletter subscriptions')) ?>
+    </h2>
+    <?php if (!$subscriptions): ?>
+        <p class="text-sm text-muted"><?= $escaper->escapeHtml(__('No subscription settings are available for this customer.')) ?></p>
+    <?php endif; ?>
+    <?php foreach ($subscriptions as $row): ?>
+        <?php $id = (int) $row['id']; ?>
+        <fieldset class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_GROUP) ?> border-b border-line pb-3" data-newsletter-subscription
+                  <?= $row['disabled'] ? 'disabled' : '' ?>>
+            <?php if ($row['label'] !== ''): ?>
+                <legend class="pb-1 text-sm font-medium"><?= $escaper->escapeHtml($row['label']) ?></legend>
+            <?php endif; ?>
+            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?> min-h-(--size-control) text-sm">
+                <input type="hidden" name="subscription_status[<?= $id ?>]" value="0">
+                <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" type="checkbox" value="1"
+                       name="subscription_status[<?= $id ?>]" data-newsletter-status <?= $row['subscribed'] ? 'checked' : '' ?>>
+                <?= $escaper->escapeHtml(__('Subscribed to Newsletter')) ?>
+            </label>
+            <?php if ($row['options']): ?>
+                <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+                    <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>">
+                        <?= $escaper->escapeHtml(__('Store View')) ?>
+                    </span>
+                    <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" id="hyva-subscription-store-<?= $id ?>"
+                            name="subscription_store[<?= $id ?>]" data-newsletter-store data-config-picker>
+                        <?php foreach (PickerConfig::optionGroups($row['options']) as $heading => $options): ?>
+                            <?php if ($heading !== ''): ?><optgroup label="<?= $escaper->escapeHtmlAttr($heading) ?>"><?php endif; ?>
+                            <?php foreach ($options as $option): ?>
+                                <option value="<?= $escaper->escapeHtmlAttr($option['value']) ?>"
+                                    <?= (string) $option['value'] === $row['store'] ? 'selected' : '' ?><?= !empty($option['disabled']) ? ' disabled' : '' ?>>
+                                    <?= $escaper->escapeHtml($option['label']) ?>
+                                </option>
+                            <?php endforeach; ?>
+                            <?php if ($heading !== ''): ?></optgroup><?php endif; ?>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
+            <?php endif; ?>
+            <?php if ($row['updated'] !== ''): ?>
+                <p class="text-xs text-muted">
+                    <?= $escaper->escapeHtml(__('Last updated %1', $row['updated'])) ?>
+                </p>
+            <?php endif; ?>
+        </fieldset>
+    <?php endforeach; ?>
+</section>

@@ -1,0 +1,81 @@
+<?php
+
+use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Backend\Block\Page;
+use Magento\Backend\Block\Store\Switcher;
+use Magento\Framework\Escaper;
+
+/** @var Page $block */
+/** @var Escaper $escaper */
+/** @var Switcher $switcher */
+$switcher = $block->getChildBlock('store_switcher');
+$websites = $switcher->isShow() ? $switcher->getWebsites() : [];
+$title = __('Newsletter Preview');
+$scopeUrl = static fn (?int $id): string => $switcher->getUrl('*/*/*', [
+    '_current' => true,
+    $switcher->getStoreVarName() => $id,
+    $switcher->getStoreGroupVarName() => null,
+    $switcher->getWebsiteVarName() => null,
+]);
+?>
+<main class="flex h-dvh min-w-0 flex-col bg-canvas text-ink" data-newsletter-preview
+      data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
+      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
+    <header class="flex flex-wrap items-end justify-between gap-3 border-b border-line px-4 py-3">
+        <h1 class="text-xl font-semibold tracking-tight"><?= $escaper->escapeHtml($title) ?></h1>
+        <?php if ($websites): ?>
+            <div class="grid min-w-0 gap-1.5">
+                <div class="flex items-center justify-between gap-2">
+                    <label for="newsletter-preview-scope" class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>">
+                        <?= $escaper->escapeHtml(__('Scope')) ?>
+                    </label>
+                    <?php if ($hintUrl = $switcher->getHintUrl()): ?>
+                        <a class="text-xs underline" target="_blank" rel="noopener"
+                           href="<?= $escaper->escapeUrl($hintUrl) ?>"><?= $escaper->escapeHtml(__('What is this?')) ?></a>
+                    <?php endif; ?>
+                </div>
+                <select id="newsletter-preview-scope" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+                        data-newsletter-preview-scope data-config-picker>
+                    <?php if ($switcher->hasDefaultOption()): ?>
+                        <option value="<?= $escaper->escapeUrl($scopeUrl(null)) ?>"<?= $switcher->getStoreId() ? '' : ' selected' ?>>
+                            <?= $escaper->escapeHtml($switcher->getDefaultSelectionName()) ?>
+                        </option>
+                    <?php endif; ?>
+                    <?php foreach ($websites as $website): ?>
+                        <?php foreach ($website->getGroups() as $group): ?>
+                            <?php $stores = $switcher->getStores($group); ?>
+                            <?php if (!$stores) { continue; } ?>
+                            <optgroup label="<?= $escaper->escapeHtmlAttr($website->getName() . ' / ' . $group->getName()) ?>">
+                                <?php foreach ($stores as $store): ?>
+                                    <option value="<?= $escaper->escapeUrl($scopeUrl((int) $store->getId())) ?>"<?= $switcher->isStoreSelected($store) ? ' selected' : '' ?>>
+                                        <?= $escaper->escapeHtml($store->getName()) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </optgroup>
+                        <?php endforeach; ?>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+        <?php endif; ?>
+    </header>
+    <?= $block->getChildHtml('preview_frame') ?>
+    <div hidden><?= $block->getChildHtml('preview_form') ?></div>
+    <?php if ($websites && $switcher->getUseConfirm()): ?>
+        <dialog class="m-auto w-[min(26rem,calc(100%-2rem))] rounded-panel border border-line bg-surface p-5 text-ink shadow-overlay backdrop:bg-black/45"
+                aria-labelledby="newsletter-preview-scope-title" data-newsletter-preview-confirm>
+            <form method="dialog">
+                <h2 class="font-semibold" id="newsletter-preview-scope-title"><?= $escaper->escapeHtml(__('Change scope?')) ?></h2>
+                <p class="mt-2 text-sm text-muted"><?= $escaper->escapeHtml(__('Unsaved changes will be lost.')) ?></p>
+                <div class="mt-5 flex justify-end gap-2">
+                    <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" value="cancel" autofocus>
+                        <?= $escaper->escapeHtml(__('Cancel')) ?>
+                    </button>
+                    <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" value="continue">
+                        <?= $escaper->escapeHtml(__('Continue')) ?>
+                    </button>
+                </div>
+            </form>
+        </dialog>
+    <?php endif; ?>
+</main>

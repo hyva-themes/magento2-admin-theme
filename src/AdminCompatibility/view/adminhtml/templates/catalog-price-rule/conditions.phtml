@@ -1,0 +1,129 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$data = $block->getData('editor');
+$types = $data['conditions'];
+$prefix = $data['treePrefix'] ?? 'conditions';
+$componentId = $data['treeId'] ?? 'ha-catalog-rule';
+$dialogId = $componentId . '-sku-dialog';
+$input = $escaper->escapeHtmlAttr(ControlClasses::INPUT);
+$multiSelect = $escaper->escapeHtmlAttr(ControlClasses::MULTISELECT);
+$iconButton = $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true));
+$button = $escaper->escapeHtmlAttr(ControlClasses::BUTTON);
+$small = $escaper->escapeHtmlAttr(ControlClasses::button('small'));
+?>
+<div class="grid min-w-0 gap-3" data-catalog-rule-conditions
+     data-rule-tree-prefix="<?= $escaper->escapeHtmlAttr($prefix) ?>"
+     data-rule-tree-namespace="<?= $escaper->escapeHtmlAttr($data['treeNamespace'] ?? 'rule') ?>"
+     data-rule-control-prefix="<?= $escaper->escapeHtmlAttr(substr($componentId, 3)) ?>"
+    <?php if ($data['treeLimitPercent'] ?? true): ?>data-rule-limit-percent<?php endif; ?>
+     data-condition-tree="<?= $escaper->escapeHtmlAttr(json_encode($types, JSON_THROW_ON_ERROR)) ?>"
+     data-date-locale="<?= $escaper->escapeHtmlAttr($data['locale']) ?>"
+     data-condition-depth="<?= (int) $types['maxDepth'] ?>"
+     data-size-error="<?= $escaper->escapeHtmlAttr(__('Remove some conditions before saving. This rule is too large to submit.')) ?>"
+     data-date-error="<?= $escaper->escapeHtmlAttr(__('The end date must be on or after the start date.')) ?>">
+    <?php if (isset($data['treeLabel'])): ?>
+        <h3 class="text-sm font-semibold text-ink"><?= $escaper->escapeHtml($data['treeLabel']) ?></h3>
+    <?php endif; ?>
+    <p class="text-sm text-muted"><?= $escaper->escapeHtml($data['treeHelp'] ?? __('Leave conditions empty to match all products.')) ?></p>
+    <div class="grid min-w-0" data-condition-root></div>
+    <p class="text-sm text-danger" tabindex="-1" role="alert" data-condition-error hidden></p>
+    <template data-condition-group-template>
+        <section class="grid min-w-0 gap-3" data-condition-group>
+            <h3 class="text-sm font-semibold text-ink" data-condition-group-label hidden></h3>
+            <div class="flex min-w-0 flex-wrap items-end gap-2">
+                <label class="grid min-w-0 grow basis-20 gap-1 text-xs font-semibold text-ink">
+                    <?= $escaper->escapeHtml(__('Match these conditions')) ?>
+                    <select data-condition-aggregator data-config-picker class="<?= /* @noEscape */ $input ?>"></select>
+                </label>
+                <label class="grid min-w-0 grow basis-20 gap-1 text-xs font-semibold text-ink">
+                    <?= $escaper->escapeHtml(__('Result')) ?>
+                    <select data-condition-result data-config-picker class="<?= /* @noEscape */ $input ?>"></select>
+                </label>
+                <button class="<?= /* @noEscape */ $iconButton ?>" type="button" data-condition-remove data-admin-tooltip
+                        aria-label="<?= $escaper->escapeHtmlAttr(__('Remove condition group')) ?>">
+                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                         stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+                </button>
+            </div>
+            <div class="grid min-w-0 gap-3 empty:hidden" data-condition-children></div>
+            <div class="flex min-w-0 flex-wrap items-end gap-2" data-condition-add>
+                <label class="grid min-w-0 grow basis-28 gap-1 text-xs font-semibold text-ink">
+                    <?= $escaper->escapeHtml(__('New condition')) ?>
+                    <select data-condition-type data-config-picker class="<?= /* @noEscape */ $input ?>">
+                        <option value=""><?= $escaper->escapeHtml(__('Choose a condition')) ?></option>
+                    </select>
+                </label>
+                <button class="<?= /* @noEscape */ $button ?>" type="button" data-condition-insert>
+                    <?= $escaper->escapeHtml(__('Add')) ?>
+                </button>
+            </div>
+        </section>
+    </template>
+    <template data-condition-field-template>
+        <section class="grid min-w-0 gap-2" data-condition-field>
+            <div class="flex min-w-0 items-center justify-between gap-3">
+                <h3 class="min-w-0 text-sm font-semibold wrap-anywhere text-ink" data-condition-label></h3>
+                <button class="<?= /* @noEscape */ $iconButton ?>" type="button" data-condition-remove data-admin-tooltip
+                        aria-label="<?= $escaper->escapeHtmlAttr(__('Remove condition')) ?>">
+                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                         stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+                </button>
+            </div>
+            <div class="grid min-w-0 items-start gap-2 sm:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+                <label class="grid min-w-0 gap-1 text-xs font-semibold text-ink">
+                    <?= $escaper->escapeHtml(__('Operator')) ?>
+                    <select data-condition-operator data-config-picker class="<?= /* @noEscape */ $input ?>"></select>
+                </label>
+                <div class="grid min-w-0 gap-1.5">
+                    <label class="grid min-w-0 gap-1 text-xs font-semibold text-ink" data-condition-value>
+                        <?= $escaper->escapeHtml(__('Value')) ?>
+                    </label>
+                    <label class="grid min-w-0 gap-1 text-xs font-semibold text-ink" data-condition-category hidden>
+                        <?= $escaper->escapeHtml(__('Choose categories')) ?>
+                        <select multiple data-config-picker class="<?= /* @noEscape */ $multiSelect ?>"></select>
+                    </label>
+                    <?php if ($data['skuSearch']): ?>
+                        <button class="<?= /* @noEscape */ $small ?> w-fit" type="button" data-catalog-rule-find-skus hidden
+                                aria-haspopup="dialog" aria-controls="<?= $escaper->escapeHtmlAttr($dialogId) ?>">
+                            <?= $escaper->escapeHtml(__('Find SKUs')) ?>
+                        </button>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </section>
+    </template>
+    <template data-condition-comparison-template>
+        <div class="grid min-w-0 gap-2 sm:grid-cols-3">
+            <label class="grid min-w-0 gap-1 text-xs font-semibold text-ink">
+                <?= $escaper->escapeHtml(__('Subselection attribute')) ?>
+                <select data-condition-comparison-attribute data-config-picker class="<?= /* @noEscape */ $input ?>"></select>
+            </label>
+            <label class="grid min-w-0 gap-1 text-xs font-semibold text-ink">
+                <?= $escaper->escapeHtml(__('Operator')) ?>
+                <select data-condition-comparison-operator data-config-picker class="<?= /* @noEscape */ $input ?>"></select>
+            </label>
+            <label class="grid min-w-0 gap-1 text-xs font-semibold text-ink">
+                <?= $escaper->escapeHtml(__('Value')) ?>
+                <input type="text" class="<?= /* @noEscape */ $input ?>">
+            </label>
+        </div>
+    </template>
+    <template data-condition-input-template>
+        <input type="text" class="<?= /* @noEscape */ $input ?>">
+    </template>
+    <template data-condition-select-template>
+        <select data-config-picker class="<?= /* @noEscape */ $input ?>"></select>
+    </template>
+    <?php if ($data['skuSearch']): ?>
+        <?= $block->getLayout()->createBlock(Template::class)
+            ->setTemplate('Hyva_AdminCompatibility::catalog-price-rule/sku-dialog.phtml')
+            ->addData(['sku_dialog_id' => $dialogId, 'sku_url' => $data['skuSearch']])
+            ->toHtml() ?>
+    <?php endif; ?>
+</div>

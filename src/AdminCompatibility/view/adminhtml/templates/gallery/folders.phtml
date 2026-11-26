@@ -1,0 +1,86 @@
+<?php
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$folders = $block->getData('folders');
+$current = $block->getData('folder');
+$url = $block->getData('folder_url');
+$canDrop = $block->getData('can_drop');
+$canMoveFolder = $block->getData('can_move_folder');
+$roots = $block->getData('roots');
+$settings = $folders ? $block->getData('media_library')?->getFolderSettingsConfig() ?? [] : [];
+$linkClass = 'flex min-h-9 min-w-0 items-center gap-2 rounded-control px-2 py-1 text-sm text-muted'
+    . ' hover:bg-control-hover hover:text-ink aria-[current=location]:bg-accent-subtle aria-[current=location]:font-semibold'
+    . ' aria-[current=location]:text-accent data-[gallery-drop-active]:bg-accent-subtle'
+    . ' data-[gallery-drop-active]:outline-2 data-[gallery-drop-active]:outline-accent';
+$render = static function (array $nodes) use (&$render, $url, $escaper, $current, $linkClass, $canDrop, $canMoveFolder, $roots): void {
+    foreach ($nodes as $node) {
+        $path = $node['path'];
+        ?>
+        <li class="min-w-0">
+            <a class="<?= $escaper->escapeHtmlAttr($linkClass) ?>" href="<?= $escaper->escapeUrl($url($path)) ?>"
+               id="ha-gallery-folder-<?= $escaper->escapeHtmlAttr(substr(hash('sha256', $path), 0, 16)) ?>"
+               data-grid-focus-key="<?= $escaper->escapeHtmlAttr('media-folder:' . $path) ?>"
+               data-grid-request data-gallery-folder-link="<?= $escaper->escapeHtmlAttr($path) ?>"
+               <?php if ($canDrop): ?>data-gallery-drop-folder<?php endif; ?>
+               <?php if ($canMoveFolder && !in_array($path, $roots, true)): ?>
+                   draggable="true" data-gallery-drag-folder
+               <?php else: ?>draggable="false"<?php endif; ?>
+               <?= $path === $current ? 'aria-current="location"' : '' ?>>
+                <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/>
+                </svg>
+                <span class="min-w-0 wrap-anywhere"><?= $escaper->escapeHtml($node['text']) ?></span>
+            </a>
+            <?php if (!empty($node['children'])): ?>
+                <ul class="ms-4 grid min-w-0 gap-0.5 border-s border-line ps-2">
+                    <?php $render($node['children']); ?>
+                </ul>
+            <?php endif; ?>
+        </li>
+        <?php
+    }
+};
+?>
+<details class="min-w-0 border-b border-line pb-2 lg:sticky lg:top-3 lg:max-h-[calc(100dvh-8rem)] lg:overflow-auto
+                lg:border-e lg:border-b-0 lg:pe-4 lg:pb-3"
+         data-gallery-folders open>
+    <summary class="flex cursor-pointer list-none items-center justify-between gap-2 py-1.5 text-sm font-semibold
+                    text-ink [&::-webkit-details-marker]:hidden lg:hidden">
+        <span class="min-w-0 truncate"><?= $escaper->escapeHtml($current === '' ? __('Folders') : basename($current)) ?></span>
+        <svg class="size-4 shrink-0 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </summary>
+    <nav class="grid min-w-0 gap-1" aria-label="<?= $escaper->escapeHtmlAttr(__('Media folders')) ?>">
+        <a class="<?= $escaper->escapeHtmlAttr($linkClass) ?>" href="<?= $escaper->escapeUrl($url('')) ?>" id="ha-gallery-all-folders"
+           data-grid-request data-gallery-folder-link="" <?= $current === '' ? 'aria-current="location"' : '' ?>>
+            <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+                 stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m3 17 5-5 4 4 4-4 5 5"/>
+            </svg>
+            <?= $escaper->escapeHtml(__('All assets')) ?>
+        </a>
+        <?php if ($settings): ?>
+            <div class="grid min-w-0 gap-0.5" role="group" aria-label="<?= $escaper->escapeHtmlAttr(__('Recent folders')) ?>"
+                 data-gallery-recent-folders="<?= $escaper->escapeHtmlAttr(json_encode($settings, JSON_THROW_ON_ERROR)) ?>"
+                 data-gallery-recent-url="<?= $escaper->escapeUrl($url('')) ?>" hidden>
+                <p class="px-2 pt-2 text-xs font-semibold text-muted"><?= $escaper->escapeHtml(__('Recent folders')) ?></p>
+                <ul class="grid min-w-0 gap-0.5"></ul>
+                <template>
+                    <li class="min-w-0">
+                        <a class="<?= $escaper->escapeHtmlAttr($linkClass) ?> wrap-anywhere" data-grid-request></a>
+                    </li>
+                </template>
+            </div>
+        <?php endif; ?>
+        <?php if ($folders): ?>
+            <ul class="grid min-w-0 gap-0.5" data-gallery-folder-tree>
+                <?php $render($folders); ?>
+            </ul>
+        <?php endif; ?>
+    </nav>
+</details>

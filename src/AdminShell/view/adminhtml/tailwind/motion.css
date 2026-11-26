@@ -1,0 +1,10 @@
+@media (prefers-reduced-motion: no-preference) {
+    .ha-main {
+        animation: hyva-admin-reveal 150ms ease-out;
+    }
+}
+
+@keyframes hyva-admin-reveal {
+    from { opacity: 0.94; }
+    to { opacity: 1; }
+}

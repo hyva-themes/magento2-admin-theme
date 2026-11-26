@@ -1,0 +1,25 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+
+/** @var Escaper $escaper */
+?>
+<dialog data-activity-dialog aria-labelledby="hyva-admin-activity-title"
+        class="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[min(48rem,calc(100vw-2rem))] overflow-auto
+               rounded-panel border border-line bg-surface text-ink shadow-overlay backdrop:bg-overlay"
+        data-loading="<?= $escaper->escapeHtmlAttr(__('Loading activity…')) ?>"
+        data-error="<?= $escaper->escapeHtmlAttr(__('This activity could not be loaded.')) ?>">
+    <header class="sticky top-0 z-1 flex items-center justify-between gap-2 border-b border-line bg-surface px-4 py-2.5 sm:px-5">
+        <h2 class="text-base font-semibold" id="hyva-admin-activity-title"><?= $escaper->escapeHtml(__('Activity Details')) ?></h2>
+        <form method="dialog">
+            <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
+                    aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" autofocus>
+                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                    <path d="m6 6 12 12M18 6 6 18" stroke-linecap="round"/>
+                </svg>
+            </button>
+        </form>
+    </header>
+    <div class="p-4 sm:p-5" data-activity-content aria-live="polite"></div>
+</dialog>

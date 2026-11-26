@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_grid"/>
+    <head>
+        <script src="Hyva_AdminCompatibility::js/grid-inline-edit.js" defer="defer"/>
+    </head>
+    <body>
+        <referenceBlock name="hyva.admin.grid">
+            <block class="Magento\Backend\Block\Template" name="hyva.admin.grid.inline.edit.dialog"
+                   as="inline_edit_dialog" template="Hyva_AdminCompatibility::grid/inline-edit/dialog.phtml"/>
+        </referenceBlock>
+        <referenceBlock name="hyva.admin.grid.cell.actions">
+            <block name="hyva.admin.grid.inline.edit.button" as="inline_edit_button"
+                   template="Hyva_AdminCompatibility::grid/inline-edit/button.phtml"/>
+        </referenceBlock>
+    </body>
+</page>

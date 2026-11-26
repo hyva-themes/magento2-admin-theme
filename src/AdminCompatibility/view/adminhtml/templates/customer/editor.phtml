@@ -1,0 +1,174 @@
+<?php
+
+use Hyva\AdminCompatibility\Block\Adminhtml\Customer\Editor;
+use Hyva\AdminCompatibility\Model\Customer\Activity;
+use Hyva\AdminCompatibility\Model\Customer\AttachmentField;
+use Hyva\AdminCompatibility\Model\Customer\Form;
+use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+
+/** @var Editor $block */
+/** @var Escaper $escaper */
+$form = $block->getFormData();
+if ($form === null) {
+    return;
+}
+$fieldBlock = $block->getChildBlock('field');
+$attachmentBlock = $block->getChildBlock('attachment');
+$creating = $form['id'] === 0;
+$newsletter = $form['view'] === 'newsletter';
+$editable = $form['view'] === 'account' || $newsletter;
+$continue = isset($form['actions']['save_and_continue']);
+$saveHere = $newsletter || (!$creating && $continue);
+$itemConfiguration = $form['itemConfiguration'] ?? null;
+$activityTitle = match ($form['view']) {
+    'addresses' => empty($form['addressForm']) ? __('Addresses') : null,
+    'orders' => __('Orders'),
+    Activity::AGREEMENTS => __('Billing Agreements'),
+    'newsletter' => __('Newsletter History'),
+    'cart' => __('Shopping Cart'),
+    'wishlist' => __('Wish List'),
+    Activity::REVIEWS => __('Product Reviews'),
+    default => null,
+};
+?>
+<div class="mx-auto grid w-full max-w-[80rem] min-w-0 gap-5" data-customer-editor
+     data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
+     data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
+    <div class="sticky top-0 z-4 flex min-h-16 min-w-0 flex-wrap items-center justify-between gap-2 border-b border-line bg-canvas py-2">
+        <div class="min-w-0">
+            <h1 class="truncate text-base font-semibold text-ink"><?= $escaper->escapeHtml($form['title']) ?></h1>
+            <?php if (!$creating): ?>
+                <p class="text-xs text-muted"><?= $escaper->escapeHtml($form['website']) ?></p>
+            <?php endif; ?>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>"
+               href="<?= $escaper->escapeUrl($form['backUrl']) ?>"><?= $escaper->escapeHtml(__('Back')) ?></a>
+            <?php if ($creating): ?>
+                <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>"
+                   href="<?= $escaper->escapeUrl($form['resetUrl']) ?>"><?= $escaper->escapeHtml(__('Reset')) ?></a>
+            <?php endif; ?>
+            <?php if ($form['createOrderUrl']): ?>
+                <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"
+                   href="<?= $escaper->escapeUrl($form['createOrderUrl']) ?>"><?= $escaper->escapeHtml(__('Create Order')) ?></a>
+            <?php endif; ?>
+            <?php if (!empty($form['addAddressUrl'])): ?>
+                <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"
+                   href="<?= $escaper->escapeUrl($form['addAddressUrl']) ?>"><?= $escaper->escapeHtml(__('Add Address')) ?></a>
+            <?php endif; ?>
+            <?php if ($form['actions']['record']): ?>
+                <?= $block->getChildBlock('record_actions')->setData('actions', $form['actions']['record'])->toHtml() ?>
+            <?php endif; ?>
+            <?php if ($editable): ?>
+                <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"
+                        type="submit" form="hyva-admin-customer-form" data-customer-save <?= $saveHere ? 'data-customer-continue' : '' ?> disabled>
+                    <?= $escaper->escapeHtml($creating ? $form['actions']['save'] : __('Save')) ?>
+                </button>
+                <?php if ($continue && !$newsletter): ?>
+                    <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"
+                            type="submit" form="hyva-admin-customer-form" data-customer-save-option
+                        <?= $creating ? 'data-customer-continue' : '' ?> disabled>
+                        <?= $escaper->escapeHtml($creating ? $form['actions']['save_and_continue'] : __('Save and Close')) ?>
+                    </button>
+                <?php endif; ?>
+            <?php endif; ?>
+        </div>
+    </div>
+
+    <?php if ($form['tabs']): ?>
+        <nav class="flex flex-wrap gap-1 border-b border-line pb-2" aria-label="<?= $escaper->escapeHtmlAttr(__('Customer sections')) ?>">
+            <?php foreach ($form['tabs'] as $section => $tab): ?>
+                <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> aria-[current=page]:bg-accent-subtle aria-[current=page]:text-accent"
+                   href="<?= $escaper->escapeUrl($tab['url']) ?>" data-customer-tab
+                    <?= $section === $form['view'] ? 'aria-current="page"' : '' ?>><?= $escaper->escapeHtml($tab['label']) ?></a>
+            <?php endforeach; ?>
+        </nav>
+    <?php endif; ?>
+    <?php if ($editable): ?>
+    <div class="grid min-w-0 items-start gap-x-10 gap-y-5<?= $creating
+        ? ' w-full max-w-4xl' : ($newsletter ? '' : ' lg:grid-cols-[minmax(0,1fr)_minmax(15rem,20rem)]') ?>">
+        <form id="hyva-admin-customer-form" class="grid min-w-0 gap-4" action="<?= $escaper->escapeUrl($form['saveUrl']) ?>"
+              method="post" data-customer-form data-validate-url="<?= $escaper->escapeUrl($form['validateUrl']) ?>"
+              data-date-locale="<?= $escaper->escapeHtmlAttr($form['locale']) ?>"
+              data-dates="<?= $escaper->escapeHtmlAttr(json_encode($form['dates'], JSON_THROW_ON_ERROR)) ?>"
+              data-omit-untouched="<?= $escaper->escapeHtmlAttr(json_encode($form['omitUntouched'], JSON_THROW_ON_ERROR)) ?>"
+            <?php if ($form['scope']): ?>
+                data-customer-websites="<?= $escaper->escapeHtmlAttr(json_encode($form['scope'], JSON_THROW_ON_ERROR)) ?>"
+                data-customer-required-websites="<?= $escaper->escapeHtmlAttr(json_encode($form['requiredWebsites'], JSON_THROW_ON_ERROR)) ?>"
+            <?php endif; ?>
+              data-invalid-whitespace="<?= $escaper->escapeHtmlAttr(__('Remove spaces from the beginning and end of the value.')) ?>"
+              data-attachment-wait="<?= $escaper->escapeHtmlAttr(__('Wait until attachment uploads finish before saving.')) ?>"
+              data-leave-message="<?= $escaper->escapeHtmlAttr(__('Discard your unsaved customer changes?')) ?>"
+              data-validation-error="<?= $escaper->escapeHtmlAttr(__('Magento could not validate the customer. Try saving again.')) ?>"
+              data-changes-error="<?= $escaper->escapeHtmlAttr(__('The form changed during validation. Review your changes and save again.')) ?>">
+            <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+            <?php foreach ($form['hidden'] as $name => $value): ?>
+                <input type="hidden" name="<?= $escaper->escapeHtmlAttr($name) ?>" value="<?= $escaper->escapeHtmlAttr($value) ?>">
+            <?php endforeach; ?>
+            <input type="hidden" name="back" value="1" data-customer-continue-value disabled>
+            <div class="scroll-mt-24 rounded-control border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger"
+                 role="alert" tabindex="-1" data-customer-errors hidden></div>
+            <?php if ($newsletter): ?>
+                <?= $block->getChildBlock('subscriptions')->setData('subscriptions', $form['subscriptions'])->toHtml() ?>
+            <?php else: ?>
+                <div class="grid min-w-0 gap-4">
+                    <h2 class="border-b border-line pb-3 text-base font-semibold"><?= $escaper->escapeHtml(__('Account Information')) ?></h2>
+                    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_GROUP) ?>">
+                        <?php foreach ($form['fields'] as $field): ?>
+                            <?= ($field['type'] === AttachmentField::TYPE ? $attachmentBlock : $fieldBlock)->setData('field', $field)->toHtml() ?>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+            <?php endif; ?>
+        </form>
+        <?php if (!$creating && !$newsletter): ?>
+        <aside class="grid min-w-0 gap-4" aria-labelledby="hyva-admin-customer-addresses">
+            <h2 id="hyva-admin-customer-addresses" class="border-b border-line pb-3 text-base font-semibold">
+                <?= $escaper->escapeHtml(__('Default Addresses')) ?>
+            </h2>
+            <?php foreach (['billing' => __('Billing'), 'shipping' => __('Shipping')] as $type => $label): ?>
+                <section class="grid min-w-0 gap-1.5 border-b border-line pb-4">
+                    <h3 class="text-sm font-semibold"><?= $escaper->escapeHtml($label) ?></h3>
+                    <?php if ($form['addresses'][$type]): ?>
+                        <address class="wrap-anywhere text-sm not-italic text-muted">
+                            <?php foreach ($form['addresses'][$type] as $line): ?>
+                                <p><?= $escaper->escapeHtml($line) ?></p>
+                            <?php endforeach; ?>
+                        </address>
+                    <?php else: ?>
+                        <p class="text-sm text-muted"><?= $escaper->escapeHtml(__('No default address.')) ?></p>
+                    <?php endif; ?>
+                </section>
+            <?php endforeach; ?>
+            <?php if (isset($form['tabs']['addresses'])): ?>
+                <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> justify-self-start"
+                   href="<?= $escaper->escapeUrl($form['tabs']['addresses']['url']) ?>" data-customer-tab>
+                    <?= $escaper->escapeHtml(__('Manage Addresses')) ?>
+                </a>
+            <?php endif; ?>
+        </aside>
+        <?php endif; ?>
+    </div>
+    <?php endif; ?>
+    <?php if ($form['view'] === Form::OVERVIEW): ?>
+        <?= $block->getChildBlock('overview')->setData('customer_id', $form['id'])->toHtml() ?>
+    <?php elseif ($itemConfiguration): ?>
+        <?= $block->getChildBlock('item_configuration')->setData('configuration', $itemConfiguration)->toHtml() ?>
+    <?php elseif ($activityTitle): ?>
+        <section class="grid min-w-0 gap-3" aria-labelledby="hyva-customer-activity">
+            <h2 id="hyva-customer-activity" class="text-base font-semibold">
+                <?= $escaper->escapeHtml($activityTitle) ?>
+            </h2>
+            <?php $block->getChildBlock('grid')->addData([
+                'primary_column' => $form['grid']['primaryColumn'],
+                'compact_columns' => $form['grid']['compactColumns'] ?? [],
+            ]); ?>
+            <?= $block->getChildHtml('grid') ?>
+        </section>
+    <?php endif; ?>
+    <?php if (!empty($form['addressForm'])): ?>
+        <?= $block->getChildBlock('address_form')->setData('address', $form['addressForm'])->toHtml() ?>
+    <?php endif; ?>
+</div>

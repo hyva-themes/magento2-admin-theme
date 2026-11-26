@@ -1,0 +1,32 @@
+<?php
+
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+use Magento\TwoFactorAuth\ViewModel\ProviderSelection;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var ProviderSelection $viewModel */
+$viewModel = $block->getViewModel();
+$providers = $viewModel->getProvidersList();
+?>
+<section class="ha-authenticator ha-authenticator-providers" aria-labelledby="ha-authenticator-provider-title">
+    <h2 id="ha-authenticator-provider-title"><?= $escaper->escapeHtml(__('How do you want to verify your identity?')) ?></h2>
+    <?php if ($providers): ?>
+        <ul aria-label="<?= $escaper->escapeHtmlAttr(__('Configured two-factor methods')) ?>">
+            <?php foreach ($providers as $provider): ?>
+                <li>
+                    <a href="<?= $escaper->escapeUrl($provider['url']) ?>">
+                        <img src="<?= $escaper->escapeUrl($provider['icon']) ?>" width="24" height="24" alt="">
+                        <span><?= $escaper->escapeHtml($provider['name']) ?></span>
+                    </a>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    <?php endif; ?>
+    <div class="ha-authenticator-actions">
+        <a href="<?= $escaper->escapeUrl($viewModel->getActionUrl()) ?>">
+            <?= $escaper->escapeHtml(__('Send me a link via email')) ?>
+        </a>
+    </div>
+</section>

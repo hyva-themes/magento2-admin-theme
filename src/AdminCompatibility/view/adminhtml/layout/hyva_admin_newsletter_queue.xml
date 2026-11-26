@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_grid"/>
+    <body>
+        <referenceBlock name="adminhtml.newsletter.queue.grid.container" remove="true"/>
+        <referenceBlock name="hyva.admin.grid">
+            <arguments>
+                <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\NewsletterQueue</argument>
+                <argument name="page_route" xsi:type="string">newsletter/queue/index</argument>
+                <argument name="listing_label" xsi:type="string">Newsletter Queue</argument>
+                <argument name="primary_column" xsi:type="string">newsletter_subject</argument>
+                <argument name="identifier_columns" xsi:type="array">
+                    <item name="queue_id" xsi:type="string">queue_id</item>
+                </argument>
+                <argument name="filter_priority" xsi:type="array">
+                    <item name="newsletter_subject" xsi:type="string">newsletter_subject</item>
+                    <item name="status" xsi:type="string">status</item>
+                    <item name="start_at" xsi:type="string">start_at</item>
+                </argument>
+            </arguments>
+        </referenceBlock>
+    </body>
+</page>

@@ -1,0 +1,41 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_original_page"/>
+    <head>
+        <remove src="Magento_TwoFactorAuth::css/tfa.css"/>
+        <script src="Hyva_AdminCompatibility::js/picker.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/account-form.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/admin-user-form.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/permission-scope.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/legacy-form.js" defer="defer"/>
+    </head>
+    <body>
+        <referenceBlock name="adminhtml.user.edit" remove="true"/>
+        <referenceBlock name="adminhtml.user.edit.tabs" remove="true"/>
+        <referenceBlock name="adminhtml.user.roles.grid.js" remove="true"/>
+        <referenceBlock name="tfa_edit_user_form" remove="true"/>
+        <referenceContainer name="content">
+            <block class="Magento\Backend\Block\Template" name="hyva.admin.user.form"
+                   template="Hyva_AdminCompatibility::form/legacy.phtml">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\AdminUserPage</argument>
+                    <argument name="form_id" xsi:type="string">hyva-admin-user-form</argument>
+                    <argument name="back_route" xsi:type="string">adminhtml/user/index</argument>
+                    <argument name="back_label" xsi:type="string">All Users</argument>
+                    <argument name="save_label" xsi:type="string">Save User</argument>
+                </arguments>
+                <block name="hyva.admin.user.field" as="field" template="Hyva_AdminCompatibility::product/field.phtml"/>
+                <block name="hyva.admin.user.actions" as="actions" template="Hyva_AdminCompatibility::user/actions.phtml"/>
+                <block name="hyva.admin.user.validation" as="before_fields"
+                       template="Hyva_AdminCompatibility::user/validation.phtml"/>
+                <block name="hyva.admin.user.details" as="after_fields" template="Hyva_AdminCompatibility::user/details.phtml">
+                    <block name="hyva.admin.user.scope" as="scope" template="Hyva_AdminCompatibility::form/permission-scope.phtml"/>
+                    <block name="hyva.admin.user.effective" as="effective" template="Hyva_AdminCompatibility::user/effective.phtml"/>
+                </block>
+                <block class="Magento\Backend\Block\Template" name="hyva.admin.user.dialogs" as="after_form"
+                       template="Hyva_AdminCompatibility::user/dialogs.phtml"/>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

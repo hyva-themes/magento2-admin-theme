@@ -1,0 +1,8 @@
+<?php
+
+$data = $block->getData('fields');
+$fieldBlock = $block->getChildBlock('field');
+?>
+<?php foreach ([...$data['hidden'], ...$data['fields']] as $field): ?>
+    <?= $fieldBlock->setData('field', $field)->toHtml() ?>
+<?php endforeach; ?>

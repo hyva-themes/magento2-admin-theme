@@ -1,0 +1,45 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$id = $block->getData('dialog_id');
+?>
+<dialog id="<?= $escaper->escapeHtmlAttr($id) ?>" aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-title') ?>"
+        class="m-auto max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100%-2rem))] rounded-panel border border-line bg-surface p-4
+               text-ink shadow-overlay backdrop:bg-black/45 sm:p-5"
+        data-variable-picker data-url="<?= $escaper->escapeUrl($block->getData('variable_url')) ?>"
+        data-insert-title="<?= $escaper->escapeHtmlAttr(__('Insert Variable')) ?>"
+        data-edit-title="<?= $escaper->escapeHtmlAttr(__('Edit Variable')) ?>"
+        data-loading="<?= $escaper->escapeHtmlAttr(__('Loading variables…')) ?>"
+        data-empty="<?= $escaper->escapeHtmlAttr(__('No matching variables.')) ?>"
+        data-load-error="<?= $escaper->escapeHtmlAttr(__('Variables could not be loaded. Try again.')) ?>"
+        data-insert-error="<?= $escaper->escapeHtmlAttr(__('The variable could not be inserted. Close the dialog and check your selection.')) ?>">
+    <div class="grid min-w-0 gap-3">
+        <header class="flex items-center justify-between gap-2">
+            <h2 id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>" class="text-base font-semibold" data-variable-title>
+                <?= $escaper->escapeHtml(__('Insert Variable')) ?>
+            </h2>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
+                    data-variable-close data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
+                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+                     stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+            </button>
+        </header>
+        <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" type="search" autocomplete="off" autofocus data-variable-search
+               aria-label="<?= $escaper->escapeHtmlAttr(__('Search variables')) ?>" placeholder="<?= $escaper->escapeHtmlAttr(__('Search variables')) ?>">
+        <p class="text-sm text-muted data-[error]:text-danger" role="status" data-variable-status hidden></p>
+        <ul class="m-0 max-h-[min(44dvh,23rem)] min-w-0 divide-y divide-line overflow-y-auto p-0" data-variable-results></ul>
+    </div>
+    <template data-variable-option>
+        <li>
+            <button type="button" class="grid w-full min-w-0 gap-1 px-2 py-2.5 text-start hover:bg-control-hover aria-[current=true]:bg-control-hover">
+                <span class="wrap-anywhere text-sm font-medium"></span>
+                <code class="wrap-anywhere text-xs text-muted"></code>
+            </button>
+        </li>
+    </template>
+</dialog>

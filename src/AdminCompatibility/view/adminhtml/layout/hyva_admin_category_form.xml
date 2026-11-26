@@ -1,0 +1,91 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_original_page"/>
+    <update handle="hyva_admin_inline_widget"/>
+    <update handle="hyva_admin_category_tree"/>
+    <update handle="tailwind_jit"/>
+    <head>
+        <remove src="jquery/uppy/dist/uppy.fileupload-ui.css"/>
+        <remove src="Magento_Catalog::js/edit-tree.js"/>
+        <remove src="Magento_Backend::js/bootstrap/editor.js"/>
+        <remove src="prototype/windows/themes/default.css"/>
+        <script src="Hyva_AdminCompatibility::js/category.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/category-assignments.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/category-tree-move.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/localized-date.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/category-design.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/category-image.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/rich-text.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/product-page-builder.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/picker.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/scope-hint.js" defer="defer"/>
+    </head>
+    <body>
+        <referenceBlock name="category_form" remove="true"/>
+        <referenceBlock name="category.edit" remove="true"/>
+        <referenceBlock name="category.tree" remove="true"/>
+        <referenceBlock name="google.maps.api" remove="true"/>
+        <referenceBlock name="wysiwyg.setup" remove="true"/>
+        <referenceBlock name="pagebuilder.babel.polyfill" remove="true"/>
+        <referenceBlock name="catalog_category_page_head_components" remove="true"/>
+        <referenceBlock name="hyva.category.attribute.liveview" remove="true"/>
+        <referenceBlock name="hyva.category.merchandiser.js" remove="true"/>
+        <referenceBlock name="script-alpine-js" remove="true"/>
+        <referenceContainer name="content">
+            <block class="Hyva\AdminCompatibility\Block\Adminhtml\Category\Editor" name="hyva.admin.category.editor"
+                   template="Hyva_AdminCompatibility::category/editor.phtml">
+                <block class="Hyva\AdminCompatibility\Block\Adminhtml\Category\Tree" name="hyva.admin.category.tree"
+                       as="tree" template="Hyva_AdminCompatibility::category/tree.phtml">
+                    <block name="hyva.admin.category.tree.move" as="move" template="Hyva_AdminCompatibility::category/tree-move.phtml"/>
+                </block>
+                <block name="hyva.admin.category.field" as="field" template="Hyva_AdminCompatibility::product/field.phtml">
+                    <block name="hyva.admin.category.scope-hint" as="scopeHint" template="Hyva_AdminCompatibility::scope/hint.phtml"/>
+                    <block name="hyva.admin.category.rich-text" as="richText" template="Hyva_AdminCompatibility::product/rich-text.phtml">
+                        <arguments>
+                            <argument name="widgetBrowser" xsi:type="object">Hyva\AdminCompatibility\ViewModel\WidgetBrowser</argument>
+                            <argument name="mediaPicker" xsi:type="object">Hyva\AdminCompatibility\ViewModel\MediaPicker</argument>
+                            <argument name="scoped_media" xsi:type="boolean">true</argument>
+                        </arguments>
+                        <block name="hyva.admin.category.media-picker" as="mediaPicker" template="Hyva_AdminCompatibility::gallery/image-picker.phtml">
+                            <arguments>
+                                <argument name="upload" xsi:type="object">Hyva\AdminCompatibility\ViewModel\MediaPickerUpload</argument>
+                            </arguments>
+                            <block name="hyva.admin.category.media-picker.upload" as="upload" template="Hyva_AdminCompatibility::gallery/picker-upload.phtml"/>
+                            <block class="Magento\Backend\Block\Template" name="hyva.admin.category.media-picker.details" as="details"
+                                   template="Hyva_AdminCompatibility::gallery/details.phtml">
+                            </block>
+                        </block>
+                    </block>
+                    <block name="hyva.admin.category.page-builder" as="pageBuilder" template="Hyva_AdminCompatibility::product/widgets/page-builder.phtml">
+                        <arguments>
+                            <argument name="pageBuilderFrame" xsi:type="object">Hyva\AdminCompatibility\ViewModel\PageBuilderField</argument>
+                        </arguments>
+                    </block>
+                </block>
+                <block name="hyva.admin.category.image" as="image" template="Hyva_AdminCompatibility::category/image.phtml">
+                    <arguments>
+                        <argument name="media_picker" xsi:type="object">Hyva\AdminCompatibility\ViewModel\MediaPicker</argument>
+                    </arguments>
+                    <block name="hyva.admin.category.image-scope-hint" as="scopeHint" template="Hyva_AdminCompatibility::scope/hint.phtml"/>
+                    <block name="hyva.admin.category.image.media-picker" as="mediaPicker"
+                           template="Hyva_AdminCompatibility::gallery/image-picker.phtml">
+                        <arguments>
+                            <argument name="upload" xsi:type="object">Hyva\AdminCompatibility\ViewModel\MediaPickerUpload</argument>
+                        </arguments>
+                        <block name="hyva.admin.category.image.media-picker.upload" as="upload"
+                               template="Hyva_AdminCompatibility::gallery/picker-upload.phtml"/>
+                        <block class="Magento\Backend\Block\Template" name="hyva.admin.category.image.media-picker.details" as="details"
+                               template="Hyva_AdminCompatibility::gallery/details.phtml">
+                        </block>
+                    </block>
+                </block>
+                <block name="hyva.admin.category.schedule-date" as="scheduleDate" template="Hyva_AdminCompatibility::form/localized-date.phtml"/>
+                <block name="hyva.admin.category.delete" as="delete" template="Hyva_AdminCompatibility::category/delete.phtml"/>
+                <block name="hyva.admin.category.assignments" as="assignments" template="Hyva_AdminCompatibility::category/assignments.phtml"/>
+            </block>
+        </referenceContainer>
+        <move element="category.store.switcher" destination="hyva.admin.category.editor" as="store_switcher"/>
+        <move element="hyva.admin.inline.widget.picker" destination="hyva.admin.category.editor" as="widgetPicker"/>
+    </body>
+</page>

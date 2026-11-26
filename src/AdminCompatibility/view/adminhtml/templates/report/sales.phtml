@@ -1,0 +1,83 @@
+<?php
+
+use Hyva\AdminCompatibility\Model\Report\SalesReport;
+use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Backend\Block\Widget\Grid\Container;
+use Magento\Framework\Escaper;
+
+/** @var Container $block */
+/** @var Escaper $escaper */
+/** @var SalesReport $report */
+$report = $block->getData('report');
+$fields = $block->getData('native_report_fields');
+$result = $block->getData('native_report_result');
+if ($fields === null || $result === null): ?>
+    <p role="status" class="py-6 text-sm text-muted">
+        <?= $escaper->escapeHtml(__('Open the original Magento page to use this report.')) ?>
+    </p>
+    <?php return; ?>
+<?php endif; ?>
+<?php
+$form = $block->getChildBlock('report_filter');
+$form->setData('fields', $fields)
+    ->setData('scope', $report->scope($block->getChildBlock('scope')))
+    ->setData('action', $block->getUrl('*/*/*'));
+$block->getChildBlock('report_table')->setData('result', $result);
+$downloadClass = ControlClasses::BUTTON;
+$statistics = $result['statistics'] ?? null;
+?>
+<section class="grid min-w-0 gap-6" data-admin-sales-report
+         data-report-action="<?= $escaper->escapeHtmlAttr($block->getData('native_report_action')) ?>"
+         data-report-original="<?= $escaper->escapeUrl($block->getData('native_report_original')) ?>"
+         data-report-loading="<?= $escaper->escapeHtmlAttr(__('Loading report.')) ?>"
+         data-report-updated="<?= $escaper->escapeHtmlAttr(__('Report updated.')) ?>"
+         data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
+         data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
+    <?= $block->getChildHtml('report_filter') ?>
+    <div data-report-errors <?= empty($result['errors']) ? 'hidden' : '' ?>>
+        <?php foreach ($result['errors'] ?? [] as $error): ?>
+            <p class="text-sm font-medium text-danger" role="alert"><?= $escaper->escapeHtml($error) ?></p>
+        <?php endforeach; ?>
+    </div>
+    <div class="grid min-w-0 gap-3 border-t border-line pt-4 transition-opacity aria-busy:opacity-60 motion-reduce:transition-none"
+         data-report-results>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <h2 class="text-base font-semibold text-ink"><?= $escaper->escapeHtml(__('Report results')) ?></h2>
+                <?php if ($statistics): ?>
+                    <p class="text-sm text-muted" data-report-statistics-updated>
+                        <?= $escaper->escapeHtml(__('Last updated: %1', $statistics['updated'])) ?>
+                    </p>
+                <?php endif; ?>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <?php if ($block->getData('refresh_statistics') !== false && $report->canRefresh()): ?>
+                    <?php if ($statistics): ?>
+                        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>"
+                           href="<?= $escaper->escapeUrl($statistics['url']) ?>" data-report-statistics-link>
+                            <?= $escaper->escapeHtml(__('Manage report statistics')) ?>
+                        </a>
+                    <?php endif; ?>
+                    <form action="<?= $escaper->escapeUrl($block->getUrl('reports/report_statistics/refreshRecent')) ?>"
+                          method="post" data-report-refresh>
+                        <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+                        <input type="hidden" name="code" value="<?= $escaper->escapeHtmlAttr($block->getRequest()->getActionName()) ?>">
+                        <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>">
+                            <?= $escaper->escapeHtml(__('Refresh recent statistics')) ?>
+                        </button>
+                    </form>
+                <?php endif; ?>
+                <?php if ($result['filtered']): ?>
+                    <?php foreach ($result['exports'] as $export): ?>
+                        <a class="<?= $escaper->escapeHtmlAttr($downloadClass) ?>" href="<?= $escaper->escapeUrl($export->getUrl()) ?>">
+                            <?= $escaper->escapeHtml(__('Export %1', $export->getLabel())) ?>
+                        </a>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+            </div>
+        </div>
+        <?= $block->getChildHtml('report_table') ?>
+    </div>
+    <p class="sr-only" role="status" data-report-status></p>
+</section>

@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <remove src="Mollie_Payment::css/styles.css"/>
+        <remove src="Element119_CustomAdminLogo::css/module.css"/>
+        <remove src="Magewirephp_Magewire::css/magewire.css"/>
+    </head>
+    <body>
+        <referenceBlock name="session.expiry.modal" remove="true"/>
+        <referenceBlock name="magewire" remove="true"/>
+        <referenceBlock name="magewire.priority" remove="true"/>
+        <referenceBlock name="theme-optimization.view-transitions" remove="true"/>
+    </body>
+</page>

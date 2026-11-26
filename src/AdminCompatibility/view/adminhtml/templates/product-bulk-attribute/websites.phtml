@@ -1,0 +1,32 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+?>
+<p class="px-2 text-sm text-muted">
+    <?= $escaper->escapeHtml(__('To hide an item from the catalog or search results, set its status to Disabled.')) ?>
+</p>
+<?php foreach ($block->getData('websites') as $website): ?>
+    <?php
+    $id = 'bulk-website-' . $website['id'];
+    $operation = $website['operation'] ?? '';
+    ?>
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-2 py-3" data-bulk-website>
+        <div>
+            <label for="<?= $escaper->escapeHtmlAttr($id) ?>" class="font-medium"><?= $escaper->escapeHtml($website['label']) ?></label>
+            <p class="text-sm text-muted"><?= $escaper->escapeHtml(implode(', ', $website['stores'])) ?></p>
+        </div>
+        <select id="<?= $escaper->escapeHtmlAttr($id) ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+                data-config-picker data-config-choices data-bulk-website-operation<?= $website['disabled'] ? ' disabled' : '' ?>>
+            <option value=""><?= $escaper->escapeHtml(__('Keep')) ?></option>
+            <option value="add"<?= $operation === 'add' ? ' selected' : '' ?>><?= $escaper->escapeHtml(__('Assign')) ?></option>
+            <option value="remove"<?= $operation === 'remove' ? ' selected' : '' ?>><?= $escaper->escapeHtml(__('Remove')) ?></option>
+        </select>
+        <input type="hidden" name="add_website_ids[]" value="<?= (int) $website['id'] ?>" data-bulk-website-value="add" disabled>
+        <input type="hidden" name="remove_website_ids[]" value="<?= (int) $website['id'] ?>" data-bulk-website-value="remove" disabled>
+    </div>
+<?php endforeach; ?>

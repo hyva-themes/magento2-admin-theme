@@ -1,0 +1,39 @@
+@layer components {
+    .ha-setting-search-results h2 {
+        @apply mx-2.5 mt-2.5 mb-1 text-xs font-semibold text-muted;
+    }
+
+    .ha-setting-search-results ul {
+        @apply grid gap-0.5;
+    }
+
+    .ha-setting-search-results a {
+        @apply grid gap-0.5 rounded-[var(--radius-control)] px-2.5 py-1.75 text-ink no-underline [overflow-wrap:anywhere];
+    }
+
+    .ha-setting-search-results a:is(:hover, :focus-visible) {
+        @apply bg-control-hover;
+    }
+
+    .ha-setting-search-results a strong {
+        @apply text-[.8125rem] font-semibold;
+    }
+
+    .ha-setting-search-results a span,
+    .ha-setting-search-status {
+        @apply text-xs text-muted;
+    }
+
+    .ha-setting-search-status:not(.sr-only) {
+        @apply px-2.5 py-1.75;
+    }
+
+    [data-setting-match]:focus-within .ha-label,
+    [data-setting-match]:focus .ha-label {
+        @apply text-action;
+    }
+
+    [data-setting-jump]::details-content {
+        @apply transition-none;
+    }
+}

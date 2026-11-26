@@ -1,0 +1,105 @@
+@import url("../../Hyva_AdminShell/css/fonts.css");
+
+html:has(body.ha-config-frame-document),
+body.ha-config-frame-document {
+    min-width: 0;
+}
+
+.ha-config-frame-document :is(.menu-wrapper, .page-header, .side-col, .page-footer, .store-switcher),
+.ha-config-frame-document .message-demo-mode,
+.ha-config-frame-document[data-config-save-proxied] .page-main-actions #save {
+    display: none !important;
+}
+
+.ha-config-frame-document .page-wrapper {
+    margin: 0 !important;
+    min-height: 0;
+    width: 100% !important;
+}
+
+.ha-config-frame-document .page-content {
+    min-width: 0;
+    padding: 1rem !important;
+}
+
+.ha-config-frame-document .page-columns .main-col {
+    width: 100% !important;
+    max-width: none;
+    min-width: 0;
+    margin: 0;
+}
+
+.ha-config-frame-document .page-columns {
+    display: block;
+}
+
+.ha-config-frame-document .page-main-actions {
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+}
+
+.ha-config-frame-document .page-main-actions .page-actions._fixed {
+    position: static;
+    width: auto;
+    padding: 0;
+    box-shadow: none;
+}
+
+.ha-config-frame-document[data-config-frame-palette] {
+    background: var(--ha-frame-canvas);
+    color: var(--ha-frame-ink);
+    font-family: Roboto, system-ui, sans-serif;
+}
+
+html:has(body[data-config-frame-palette]) {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--ha-frame-accent) 56%, var(--ha-frame-canvas)) transparent;
+}
+
+.ha-config-frame-document[data-config-frame-palette] :is(.page-wrapper, .page-content, .page-columns, .main-col, .accordion, .section-config) {
+    background-color: transparent;
+}
+
+.ha-config-frame-document[data-config-frame-palette] #config-edit-form :is(.accordion, .entry-edit.form-inline) {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.ha-config-frame-document[data-config-frame-palette] #config-edit-form .entry-edit-head > a {
+    color: var(--ha-frame-ink);
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.023em;
+}
+
+.ha-config-frame-document[data-config-frame-palette] #config-edit-form :is(.section-config, .entry-edit-head, td) {
+    border-color: var(--ha-frame-line);
+    color: var(--ha-frame-ink);
+}
+
+.ha-config-frame-document[data-config-frame-palette] #config-edit-form :is(
+    .admin__control-text, .admin__control-select, .admin__control-textarea, .input-text, .select
+) {
+    border-color: var(--ha-frame-line);
+    background-color: var(--ha-frame-surface);
+    color: var(--ha-frame-control);
+}
+
+.ha-config-frame-document[data-config-frame-palette] #config-edit-form :is(input, select, textarea):disabled {
+    background-color: var(--ha-frame-surface) !important;
+    color: var(--ha-frame-control) !important;
+}
+
+.ha-config-frame-document[data-config-frame-palette] #config-edit-form select[multiple] option:checked {
+    background: color-mix(in srgb, var(--ha-frame-accent) 22%, var(--ha-frame-surface));
+    color: var(--ha-frame-control);
+}
+
+.ha-config-frame-document[data-config-frame-palette] #config-edit-form :focus-visible {
+    outline: 2px solid var(--ha-frame-accent);
+    outline-offset: 2px;
+}

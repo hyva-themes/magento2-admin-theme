@@ -1,0 +1,20 @@
+<?php
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$data = $block->getData('view_model')->getPrepared();
+?>
+<div data-attribute-status data-url="<?= $escaper->escapeUrl($data['validate']) ?>"
+     data-type-hidden="<?= $escaper->escapeHtmlAttr(json_encode($data['typeHidden'], JSON_THROW_ON_ERROR)) ?>"
+     data-error="<?= $escaper->escapeHtmlAttr(__('Magento could not validate this attribute. Try again.')) ?>"
+     data-save-error="<?= $escaper->escapeHtmlAttr(__('Magento could not save this attribute.')) ?>"
+     data-saving="<?= $escaper->escapeHtmlAttr(__('Validating attribute…')) ?>"
+     data-label-error="<?= $escaper->escapeHtmlAttr(__('Enter text without HTML tags.')) ?>"
+     data-options-required="<?= $escaper->escapeHtmlAttr(__('Add at least one option for a required dropdown.')) ?>"
+     data-swatches-unique="<?= $escaper->escapeHtmlAttr(__('Admin swatches must be unique. (%1)')) ?>"
+     data-wait-for-swatch="<?= $escaper->escapeHtmlAttr(__('Wait for the swatch image to finish uploading before saving.')) ?>"
+     class="rounded-control border border-line bg-surface px-3 py-2 text-sm text-muted data-[error]:text-danger"
+     role="status" tabindex="-1" hidden></div>

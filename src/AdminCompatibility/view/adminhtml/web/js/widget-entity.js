@@ -1,0 +1,170 @@
+(() => {
+    function initialize(picker) {
+        const trigger = picker.querySelector('[data-widget-entity-open]');
+        const input = picker.querySelector('[data-widget-entity-value]');
+        const summary = picker.querySelector('[data-widget-entity-summary]');
+        const missing = picker.querySelector('[data-widget-entity-missing]');
+        const filter = input.hasAttribute('data-widget-entity-filter');
+        const multiple = picker.dataset.widgetEntityMultiple;
+        const clear = filter ? picker.querySelector('[data-widget-entity-clear]') : null;
+        const dialog = picker.querySelector('dialog');
+        const owned = selector => [...dialog.querySelectorAll(selector)].filter(element => element.closest('dialog') === dialog);
+        const [list] = owned('[data-widget-entity-list]');
+        const [template] = owned('[data-widget-entity-choice]');
+        const filters = owned('[data-widget-entity-filter]');
+        const category = filters.find(control => control.dataset.widgetEntityFilter === 'category');
+        const [status] = owned('[data-widget-entity-status]');
+        const [pagination] = owned('[data-widget-entity-pagination]');
+        const [count] = owned('[data-widget-entity-count]');
+        const index = pagination.querySelector('[data-widget-entity-index]');
+        const previous = pagination.querySelector('[data-widget-entity-prev]');
+        const next = pagination.querySelector('[data-widget-entity-next]');
+        const url = new URL(picker.dataset.widgetEntityUrl, location.href);
+        const post = picker.dataset.widgetEntityMethod === 'post';
+        let current = 1;
+        let pending = null;
+        let applied = [];
+        let draft;
+
+        const selected = () => new Set(input.value.split(',').filter(Boolean));
+        const countLabel = size => multiple.replace('%1', size);
+
+        function updateDraft() {
+            count.textContent = countLabel(draft.size);
+            for (const choice of list.children) {
+                choice.setAttribute('aria-pressed', String(draft.has(choice.dataset.widgetEntityId)));
+            }
+        }
+
+        function label(item) {
+            return [item.context, item.title, item.identifier, '#' + item.id].filter(Boolean).join(' · ');
+        }
+
+        function select(item) {
+            input.value = item ? (filter ? item.id : (item.value ?? item.id)) : '';
+            summary.textContent = item ? label(item) : picker.dataset.widgetEntityNone;
+            missing.hidden = true;
+            if (clear) clear.hidden = !item;
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+
+        function row(item) {
+            const button = template.content.firstElementChild.cloneNode(true);
+            button.querySelector('[data-widget-entity-title]').textContent = item.title;
+            button.querySelector('[data-widget-entity-meta]').textContent = [
+                item.identifier, '#' + item.id, item.enabled === undefined ? ''
+                    : item.enabled ? picker.dataset.widgetEntityEnabled : picker.dataset.widgetEntityDisabled,
+            ].filter(Boolean).join(' · ');
+            if (multiple) {
+                button.dataset.widgetEntityId = item.id;
+                button.setAttribute('aria-pressed', String(draft.has(item.id)));
+            }
+            button.addEventListener('click', () => {
+                if (multiple) {
+                    if (!draft.delete(item.id)) draft.add(item.id);
+                    updateDraft();
+                } else {
+                    dialog.close();
+                    select(item);
+                }
+            });
+            return button;
+        }
+
+        async function load(page) {
+            pending?.abort();
+            const request = new AbortController();
+            pending = request;
+            for (const [key, value] of applied) url.searchParams.set(key, value);
+            url.searchParams.set('choice_page', page);
+            list.replaceChildren();
+            status.textContent = picker.dataset.widgetEntityLoading;
+            pagination.hidden = true;
+            try {
+                const response = await fetch(url, {
+                    method: post ? 'POST' : 'GET',
+                    body: post ? new URLSearchParams({ form_key: input.form.elements.namedItem('form_key').value }) : undefined,
+                    mode: 'same-origin', redirect: 'error', cache: 'no-store', signal: request.signal,
+                    headers: { Accept: 'application/json' },
+                });
+                if (!response.ok) throw new Error('Widget choices unavailable');
+                const result = await response.json();
+                if (request.signal.aborted) return;
+                current = Math.min(page, result.pages);
+                if (current < page) {
+                    await load(current);
+                    return;
+                }
+                list.replaceChildren(...result.items.map(row));
+                status.textContent = result.items.length ? '' : picker.dataset.widgetEntityEmpty;
+                pagination.hidden = result.pages < 2;
+                index.textContent = picker.dataset.widgetEntityPageLabel.replace('%1', current).replace('%2', result.pages);
+                previous.disabled = current <= 1;
+                next.disabled = current >= result.pages;
+            } catch {
+                if (!request.signal.aborted) status.textContent = picker.dataset.widgetEntityError;
+            }
+        }
+
+        function search() {
+            applied = filters.map(control => [control.dataset.widgetEntityFilter, control.value.trim()]);
+            load(1);
+        }
+
+        trigger.addEventListener('click', () => {
+            if (multiple) {
+                draft = selected();
+                updateDraft();
+            }
+            dialog.showModal();
+            search();
+        });
+        owned('[data-widget-entity-close]')[0].addEventListener('click', () => dialog.close());
+        dialog.addEventListener('close', () => {
+            pending?.abort();
+            trigger.focus();
+        });
+        owned('[data-widget-entity-search]')[0].addEventListener('click', search);
+        dialog.addEventListener('keydown', event => {
+            if (event.key === 'Enter' && filters.includes(event.target)) {
+                event.preventDefault();
+                search();
+            }
+        });
+        previous.addEventListener('click', () => load(current - 1));
+        next.addEventListener('click', () => load(current + 1));
+        category?.addEventListener('change', search);
+        if (clear) {
+            clear.addEventListener('click', () => {
+                select(null);
+                trigger.focus();
+            });
+        }
+        if (multiple) {
+            const updateSummary = () => { summary.textContent = countLabel(selected().size); };
+            updateSummary();
+            owned('[data-widget-entity-reset]')[0].addEventListener('click', () => {
+                draft.clear();
+                updateDraft();
+            });
+            owned('[data-widget-entity-apply]')[0].addEventListener('click', () => {
+                input.value = [...draft].join(',');
+                updateSummary();
+                input.dispatchEvent(new Event('change', { bubbles: true }));
+                dialog.close();
+            });
+        }
+
+        if (!input.hasAttribute('data-widget-value-required')) return;
+        input.form.addEventListener('submit', event => {
+            if (event.defaultPrevented || input.disabled || input.value) return;
+            event.preventDefault();
+            missing.textContent = picker.dataset.widgetEntityRequired;
+            missing.hidden = false;
+            trigger.focus();
+        });
+    }
+
+    document.querySelectorAll('[data-widget-entity]').forEach(initialize);
+    document.addEventListener('hyva-admin-widget-entity-added', event => initialize(event.target));
+})();

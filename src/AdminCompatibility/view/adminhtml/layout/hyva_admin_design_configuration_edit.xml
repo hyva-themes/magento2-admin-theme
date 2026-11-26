@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_original_page"/>
+    <head>
+        <script src="Hyva_AdminCompatibility::js/picker.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/design-configuration.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/design-configuration-images.js" defer="defer"/>
+    </head>
+    <body>
+        <referenceBlock name="design_config_form" remove="true"/>
+        <referenceBlock name="design.config.edit.scope" remove="true"/>
+        <referenceContainer name="content">
+            <block class="Magento\Backend\Block\Template" name="hyva.admin.design.configuration.form"
+                   template="Hyva_AdminCompatibility::design/configuration.phtml">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\DesignConfigurationPage</argument>
+                </arguments>
+                <block name="hyva.admin.design.configuration.field" as="field" template="Hyva_AdminCompatibility::product/field.phtml"/>
+                <block name="hyva.admin.design.configuration.image" as="image" template="Hyva_AdminCompatibility::design/image.phtml"/>
+                <block name="hyva.admin.design.configuration.rules" as="rules" template="Hyva_AdminCompatibility::design/rules.phtml"/>
+                <block name="hyva.admin.design.configuration.reset" as="reset" template="Hyva_AdminCompatibility::design/reset.phtml"/>
+                <block name="hyva.admin.design.configuration.gallery" as="gallery" template="Hyva_AdminCompatibility::design/gallery.phtml"/>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

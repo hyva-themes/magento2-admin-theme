@@ -1,0 +1,38 @@
+<?php
+
+use Hyva\AdminCompatibility\Block\Adminhtml\Cms\Editor;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+
+/** @var Editor $editor */
+/** @var Escaper $escaper */
+$editor = $block->getParentBlock();
+$form = $editor->getFormData();
+$action = $form['deleteAction'];
+if (!$action) {
+    return;
+}
+?>
+<button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> text-danger"
+        aria-haspopup="dialog" aria-controls="hyva-admin-cms-delete" data-cms-delete>
+    <?= $escaper->escapeHtml($action['label']) ?>
+</button>
+<dialog id="hyva-admin-cms-delete" class="m-auto max-h-[calc(100dvh-2rem)] w-[min(26rem,calc(100%-2rem))]
+        overflow-auto rounded-panel border border-line bg-surface p-5 text-ink shadow-overlay backdrop:bg-overlay"
+        role="alertdialog" aria-labelledby="hyva-admin-cms-delete-title" aria-describedby="hyva-admin-cms-delete-message">
+    <h2 id="hyva-admin-cms-delete-title" class="text-lg font-semibold wrap-anywhere">
+        <?= $escaper->escapeHtml(__('Delete %1?', $form['title'])) ?>
+    </h2>
+    <p id="hyva-admin-cms-delete-message" class="mt-2 text-sm text-muted">
+        <?= $escaper->escapeHtml($action['message']) ?>
+    </p>
+    <form action="<?= $escaper->escapeUrl($action['url']) ?>" method="post" class="mt-5 flex flex-wrap justify-end gap-2">
+        <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-cms-delete-cancel autofocus>
+            <?= $escaper->escapeHtml(__('Cancel')) ?>
+        </button>
+        <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> border-danger text-danger hover:bg-danger-subtle">
+            <?= $escaper->escapeHtml($action['label']) ?>
+        </button>
+    </form>
+</dialog>

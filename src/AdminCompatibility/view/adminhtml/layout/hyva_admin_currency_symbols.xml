@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_original_page"/>
+    <head>
+        <script src="Hyva_AdminCompatibility::js/legacy-form.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/currency-symbols.js" defer="defer"/>
+    </head>
+    <body>
+        <referenceContainer name="content">
+            <block class="Magento\Backend\Block\Template" name="hyva.admin.currency.symbols" template="Hyva_AdminCompatibility::currency/symbols.phtml">
+                <block name="hyva.admin.currency.symbol.field" as="symbol" template="Hyva_AdminCompatibility::currency/symbol.phtml"/>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

@@ -1,0 +1,16 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses as Classes;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$field = $block->getData('field');
+?>
+<button type="button" class="<?= $escaper->escapeHtmlAttr(Classes::BUTTON) ?>"
+        id="<?= $escaper->escapeHtmlAttr($field['id']) ?>" data-config-test-connection
+        <?= !$field['allowed'] ? ' disabled' : '' ?>>
+    <?= $escaper->escapeHtml($field['label']) ?>
+</button>
+<p class="<?= $escaper->escapeHtmlAttr(Classes::HELP . ' basis-full empty:hidden') ?>" data-config-test-result role="status"></p>

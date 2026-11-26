@@ -1,0 +1,40 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$retry = $block->getData('retry');
+?>
+<form class="grid gap-3" action="<?= $escaper->escapeUrl($retry['url']) ?>" method="post" data-bulk-retry
+    <?= $retry['codes'] ? 'data-legacy-form' : '' ?>>
+    <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+    <input type="hidden" name="uuid" value="<?= $escaper->escapeHtmlAttr($retry['uuid']) ?>">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+        <p class="text-sm text-muted"><?= $escaper->escapeHtml(__('Select error groups to retry.')) ?></p>
+        <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" type="submit" data-legacy-save
+            <?= $retry['codes'] ? '' : 'disabled' ?>><?= $escaper->escapeHtml($retry['label']) ?></button>
+    </div>
+    <fieldset class="divide-y divide-line border-y border-line">
+        <legend class="sr-only"><?= $escaper->escapeHtml(__('Items to Retry')) ?></legend>
+        <?php foreach ($retry['rows'] as $index => $row): ?>
+            <?php $retryable = isset($row['error_code']) && in_array((int) $row['error_code'], $retry['codes'], true); ?>
+            <label class="flex min-h-(--size-control) min-w-0 items-start gap-3 px-2 py-3 text-sm hover:bg-control-hover">
+                <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" type="checkbox" data-bulk-error-group
+                       name="operations_to_retry[<?= (int) $index ?>][error_code]"
+                       value="<?= $escaper->escapeHtmlAttr($row['error_code'] ?? '') ?>"<?= $retryable ? '' : ' disabled' ?>>
+                <span class="min-w-0 grow wrap-anywhere">
+                    <span class="block font-medium"><?= $escaper->escapeHtml($row['result_message']) ?></span>
+                    <?php if (!$retryable): ?>
+                        <span class="text-xs text-muted"><?= $escaper->escapeHtml(__('Unavailable to retry')) ?></span>
+                    <?php endif; ?>
+                </span>
+                <span class="shrink-0 tabular-nums text-muted">
+                    <?= $escaper->escapeHtml(__('%1 records', (int) $row['records_qty'])) ?>
+                </span>
+            </label>
+        <?php endforeach; ?>
+    </fieldset>
+</form>

@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_grid"/>
+    <body>
+        <referenceBlock name="adminhtml.report.grid.container" remove="true"/>
+        <referenceBlock name="hyva.admin.grid">
+            <arguments>
+                <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\CustomerReviewReport</argument>
+                <argument name="page_route" xsi:type="string">reports/report_review/customer</argument>
+                <argument name="listing_label" xsi:type="string">Customer Reviews Report</argument>
+                <argument name="primary_column" xsi:type="string">customer_name</argument>
+            </arguments>
+        </referenceBlock>
+    </body>
+</page>

@@ -1,0 +1,118 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_original_page"/>
+    <update handle="hyva_admin_inline_widget"/>
+    <update handle="hyva_admin_product_widgets"/>
+    <update handle="hyva_admin_product_configurations"/>
+    <head>
+        <remove src="jquery/uppy/dist/uppy.fileupload-ui.css"/>
+        <remove src="prototype/windows/themes/default.css"/>
+        <remove src="Magento_Backend::js/bootstrap/editor.js"/>
+        <remove src="Magento_ConfigurableProduct::product/product.css"/>
+        <remove src="Magento_ProductVideo::css/gallery-delete-tooltip.css"/>
+        <remove src="Magento_Swatches::css/swatches.css"/>
+        <remove src="Magento_Weee::styles.css"/>
+        <remove src="jquery/colorpicker/css/colorpicker.css"/>
+        <script src="Hyva_AdminCompatibility::js/picker.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/product-form.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/product-inheritance.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/product-stock-inventory.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/product-source-assignments.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/product-navigation.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/product-attribute-form.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/product-attribute-swatches.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/product-attributes.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/product-category.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/product-frame.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/product-fixed-tax.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/product-collections.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/rich-text.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/scope-hint.js" defer="defer"/>
+    </head>
+    <body>
+        <referenceBlock name="product_form" remove="true"/>
+        <referenceBlock name="google.maps.api" remove="true"/>
+        <referenceBlock name="wysiwyg.setup" remove="true"/>
+        <referenceBlock name="pagebuilder.babel.polyfill" remove="true"/>
+        <referenceBlock name="pagebuilder_modal_form" remove="true"/>
+        <referenceBlock name="pagebuilder_stage_template" remove="true"/>
+        <referenceBlock name="affected-attribute-set-selector" remove="true"/>
+        <referenceBlock name="js.configurable_product_affected_attribute_set_selector" remove="true"/>
+        <referenceBlock name="js.configurable_product_stock_disabler" remove="true"/>
+        <referenceBlock name="js.grouped_product_stock_disabler" remove="true"/>
+        <referenceBlock name="js.bundle_stock_disabler" remove="true"/>
+        <referenceBlock name="product-content-observer" remove="true"/>
+        <referenceBlock name="tailwindcss-jit-iframe" remove="true"/>
+        <referenceBlock name="page.title" template="Hyva_AdminCompatibility::product/title.phtml"/>
+        <referenceContainer name="content">
+            <container name="hyva.admin.product.form" htmlTag="div">
+                <block class="Hyva\AdminCompatibility\Block\Adminhtml\Product\Editor" name="hyva.admin.product.editor"
+                       template="Hyva_AdminCompatibility::product/editor.phtml">
+                    <arguments>
+                        <argument name="classes" xsi:type="array">
+                            <item name="wrapper" xsi:type="string">group/editor grid min-w-0 gap-4 sm:gap-5</item>
+                            <item name="toolbar" xsi:type="string">ha-product-toolbar sticky top-0 z-4 -mx-(--page-gutter) grid min-h-15 min-w-0 items-center gap-x-2 gap-y-1 px-(--page-gutter) py-1 @min-[43rem]:gap-x-4 @min-[43rem]:py-2</item>
+                            <item name="workspace" xsi:type="string">grid min-w-0 items-start gap-x-5 gap-y-5 lg:grid-cols-[minmax(10.5rem,13rem)_minmax(0,1fr)]</item>
+                            <item name="sidebar" xsi:type="string">ha-product-sidebar grid min-w-0 gap-2.5 lg:sticky lg:top-[calc(var(--ha-product-toolbar-height,3.5rem)+.75rem)] lg:grid-rows-[auto_minmax(0,1fr)]</item>
+                            <item name="navigation" xsi:type="string">grid min-w-0 gap-0.5</item>
+                            <item name="form" xsi:type="string">grid min-w-0 gap-5</item>
+                            <item name="section" xsi:type="string">min-w-0 rounded-panel border border-line bg-surface shadow-panel</item>
+                            <item name="heading" xsi:type="string">px-4.5 pt-3.5 pb-1 text-sm font-semibold</item>
+                            <item name="fields" xsi:type="string">px-4.5 pt-3 pb-4.5</item>
+                        </argument>
+                    </arguments>
+                    <block name="hyva.admin.product.salable-quantity" as="salableQuantity"
+                           template="Hyva_AdminCompatibility::product/salable-quantity.phtml"/>
+                    <block name="hyva.admin.product.attributes" as="attributeAssignment"
+                           template="Hyva_AdminCompatibility::product/attributes.phtml"/>
+                    <block name="hyva.admin.product.category" as="categoryCreation"
+                           template="Hyva_AdminCompatibility::product/category.phtml"/>
+                    <block name="hyva.admin.product.save-actions" as="saveActions"
+                           template="Hyva_AdminCompatibility::product/save-actions.phtml"/>
+                    <block class="Magento\Backend\Block\Template" name="hyva.admin.product.section" as="section">
+                        <block name="hyva.admin.product.website-tier-prices" as="websiteTierEditor"
+                               template="Hyva_AdminCompatibility::product/collection.phtml"/>
+                        <block name="hyva.admin.product.gallery-picker" as="galleryPicker"
+                               template="Hyva_AdminCompatibility::gallery/image-picker.phtml">
+                            <arguments>
+                                <argument name="media_picker" xsi:type="object">Hyva\AdminCompatibility\ViewModel\MediaPicker</argument>
+                                <argument name="upload_limits" xsi:type="object">Hyva\AdminCompatibility\ViewModel\MediaPickerUpload</argument>
+                            </arguments>
+                            <block name="hyva.admin.product.gallery-picker.details" as="details"
+                                   template="Hyva_AdminCompatibility::gallery/details.phtml">
+                            </block>
+                        </block>
+                    </block>
+                    <block name="hyva.admin.product.field" as="field" template="Hyva_AdminCompatibility::product/field.phtml">
+                        <block name="hyva.admin.product.scope-hint" as="scopeHint" template="Hyva_AdminCompatibility::scope/hint.phtml"/>
+                        <block name="hyva.admin.product.fixed-tax" as="fixedTax"
+                               template="Hyva_AdminCompatibility::product/fixed-tax.phtml">
+                            <block name="hyva.admin.product.fixed-tax.scope-hint" as="scopeHint"
+                                   template="Hyva_AdminCompatibility::scope/hint.phtml"/>
+                        </block>
+                        <block name="hyva.admin.product.rich-text" as="richText"
+                               template="Hyva_AdminCompatibility::product/rich-text.phtml">
+                            <arguments>
+                                <argument name="widgetBrowser" xsi:type="object">Hyva\AdminCompatibility\ViewModel\WidgetBrowser</argument>
+                                <argument name="mediaPicker" xsi:type="object">Hyva\AdminCompatibility\ViewModel\MediaPicker</argument>
+                                <argument name="scoped_media" xsi:type="boolean">true</argument>
+                            </arguments>
+                            <block name="hyva.admin.product.media-picker" as="mediaPicker" template="Hyva_AdminCompatibility::gallery/image-picker.phtml">
+                                <arguments>
+                                    <argument name="upload" xsi:type="object">Hyva\AdminCompatibility\ViewModel\MediaPickerUpload</argument>
+                                </arguments>
+                                <block name="hyva.admin.product.media-picker.upload" as="upload" template="Hyva_AdminCompatibility::gallery/picker-upload.phtml"/>
+                                <block class="Magento\Backend\Block\Template" name="hyva.admin.product.media-picker.details" as="details"
+                                       template="Hyva_AdminCompatibility::gallery/details.phtml">
+                                </block>
+                            </block>
+                        </block>
+                    </block>
+                </block>
+            </container>
+        </referenceContainer>
+        <move element="store_switcher" destination="hyva.admin.product.editor" as="store_switcher"/>
+        <move element="hyva.admin.inline.widget.picker" destination="hyva.admin.product.editor" as="widgetPicker"/>
+    </body>
+</page>

@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_original_page"/>
+    <head>
+        <script src="Hyva_AdminCompatibility::js/attribute-set.js" defer="defer"/>
+    </head>
+    <body>
+        <referenceBlock name="adminhtml.catalog.product.set.edit.configurable" remove="true"/>
+        <referenceBlock name="adminhtml.catalog.product.set.edit" template="Hyva_AdminCompatibility::attribute-set/edit.phtml">
+            <arguments>
+                <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\AttributeSetPage</argument>
+            </arguments>
+            <block name="hyva.admin.attribute.set.edit.field" as="field"
+                   template="Hyva_AdminCompatibility::attribute-set/form-field.phtml"/>
+            <block name="hyva.admin.attribute.set.edit.tree" as="tree"
+                   template="Hyva_AdminCompatibility::attribute-set/tree.phtml"/>
+            <block name="hyva.admin.attribute.set.edit.dialogs" as="dialogs"
+                   template="Hyva_AdminCompatibility::attribute-set/dialogs.phtml"/>
+        </referenceBlock>
+        <move element="page.actions.toolbar" destination="adminhtml.catalog.product.set.edit" as="legacy_toolbar"/>
+    </body>
+</page>

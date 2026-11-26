@@ -1,0 +1,312 @@
+@import "tailwindcss" source(none);
+@import "./theme.css";
+@import "./navigation.css";
+@import "./motion.css";
+
+@layer base {
+    :root:has(.ha-shell) {
+        @apply overflow-hidden;
+    }
+
+    body {
+        @apply m-0 bg-frame font-sans text-sm leading-normal text-frame-ink;
+        font-feature-settings: "cv11";
+        -webkit-font-smoothing: antialiased;
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--color-focus);
+        outline-offset: 2px;
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+}
+
+@layer components {
+    /* Direction B building blocks shared by Home, lists and record pages. */
+    .ha-page-header {
+        @apply flex min-w-0 flex-wrap items-end justify-between gap-x-4 gap-y-3;
+    }
+
+    .ha-heading {
+        @apply m-0 text-2xl/[1.2] font-semibold tracking-[-.015em] wrap-anywhere text-ink;
+    }
+
+    .ha-page-subtitle {
+        @apply mt-1 text-[.8125rem] text-muted;
+    }
+
+    .ha-back-link {
+        @apply inline-flex w-max items-center gap-1.5 rounded-control text-[.8125rem] font-medium text-muted hover:text-ink;
+    }
+
+    .ha-card {
+        @apply min-w-0 rounded-panel border border-line bg-surface text-ink shadow-panel;
+    }
+
+    .ha-card-head {
+        @apply flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4.5 pt-3.5 pb-1;
+    }
+
+    .ha-card-title {
+        @apply m-0 text-sm/5 font-semibold text-ink;
+    }
+
+    .ha-card-body {
+        @apply grid min-w-0 gap-4 px-4.5 pt-3 pb-4.5;
+    }
+
+    .ha-card-link {
+        @apply rounded-control text-[.8125rem] font-medium text-accent hover:underline hover:underline-offset-3;
+    }
+
+    .ha-segmented {
+        @apply inline-flex max-w-full gap-0.5 overflow-x-auto rounded-control bg-control-hover p-0.5;
+    }
+
+    .ha-segmented > :is(a, button) {
+        @apply inline-flex h-8 shrink-0 items-center rounded-[calc(var(--radius-control)-2px)] px-3 text-[.8125rem] font-medium
+            whitespace-nowrap text-secondary hover:text-ink;
+    }
+
+    .ha-segmented > :is([aria-current="page"], [aria-pressed="true"]) {
+        @apply bg-surface text-ink shadow-navigation-selected;
+    }
+
+    .ha-tabs {
+        @apply flex min-w-0 gap-5 overflow-x-auto border-b border-line px-4.5 [scrollbar-width:none];
+    }
+
+    .ha-tab {
+        @apply relative inline-flex h-10.5 shrink-0 items-center gap-1.5 text-[.8125rem] font-medium whitespace-nowrap text-muted
+            hover:text-ink;
+    }
+
+    .ha-tab[aria-current="page"] {
+        @apply text-ink;
+    }
+
+    .ha-tab[aria-current="page"]::after {
+        @apply absolute inset-x-0 -bottom-px h-0.5 rounded-t-xs bg-action;
+        content: "";
+    }
+
+    .ha-tab-count {
+        @apply inline-grid h-4.5 min-w-4.5 place-items-center rounded-pill bg-control-hover px-1.5 text-[.6875rem] font-medium
+            text-secondary tabular-nums;
+    }
+
+    .ha-tab[aria-current="page"] .ha-tab-count {
+        @apply bg-accent-subtle text-accent-strong;
+    }
+
+    .ha-kpi {
+        @apply grid min-w-0 content-start gap-0.5 rounded-panel border border-line bg-surface px-4 py-3.5 text-ink shadow-panel;
+    }
+
+    a.ha-kpi:hover {
+        @apply border-line-hover;
+    }
+
+    .ha-kpi-label {
+        @apply text-[.8125rem] font-medium text-secondary;
+    }
+
+    .ha-kpi-value {
+        @apply text-[1.625rem]/8 font-semibold tracking-[-.01em] tabular-nums;
+    }
+
+    .ha-kpi-note {
+        @apply text-xs text-muted;
+    }
+
+    .ha-kv {
+        @apply m-0 grid grid-cols-[minmax(6.5rem,40%)_minmax(0,1fr)] gap-x-4 gap-y-2 text-[.84375rem];
+    }
+
+    .ha-kv > dt {
+        @apply text-muted;
+    }
+
+    .ha-kv > dd {
+        @apply m-0 min-w-0 wrap-anywhere text-ink;
+    }
+
+    .ha-footer-attribution a {
+        @apply text-accent underline underline-offset-3 hover:text-ink;
+    }
+
+    .ha-footer-attribution .hyva-copy-brand img[alt=''] {
+        @apply hidden;
+    }
+
+    .ha-panel :focus-visible {
+        outline-color: var(--color-focus);
+    }
+
+    .ha-menu-find-icon {
+        position: relative;
+        inline-size: 0.75rem;
+        block-size: 0.75rem;
+        border: 1.5px solid currentColor;
+        border-radius: 50%;
+    }
+
+    .ha-menu-find-icon::after {
+        position: absolute;
+        inset-inline-end: -0.25rem;
+        inset-block-end: -0.125rem;
+        inline-size: 0.3125rem;
+        border-block-start: 1.5px solid currentColor;
+        rotate: 45deg;
+        content: "";
+    }
+
+    .ha-account > summary::-webkit-details-marker {
+        display: none;
+    }
+
+    .ha-account > summary::after {
+        content: "";
+        flex: none;
+        margin-inline-start: auto;
+        inline-size: 0.4375rem;
+        block-size: 0.4375rem;
+        border-inline-end: 1.5px solid currentColor;
+        border-block-end: 1.5px solid currentColor;
+        rotate: 45deg;
+        translate: 0 -0.125rem;
+    }
+
+    .ha-account[open] > summary::after {
+        rotate: 225deg;
+        translate: 0 0.125rem;
+    }
+
+    .ha-line-icon {
+        position: relative;
+        display: inline-block;
+        flex: 0 0 1em;
+        inline-size: 1em;
+        block-size: 1em;
+        border: 1.5px solid currentColor;
+        border-radius: 0.1875rem;
+        font-size: 0.9375rem;
+    }
+
+    .ha-line-icon::before,
+    .ha-line-icon::after {
+        position: absolute;
+        content: '';
+    }
+
+    .ha-line-icon[data-icon='layout']::before,
+    .ha-line-icon[data-icon='catalog']::before,
+    .ha-line-icon[data-icon='stores']::before {
+        inset: 34% 0 auto;
+        border-block-start: 1px solid currentColor;
+    }
+
+    .ha-line-icon[data-icon='layout']::after,
+    .ha-line-icon[data-icon='stores']::after {
+        inset: 34% auto 0 40%;
+        border-inline-start: 1px solid currentColor;
+    }
+
+    .ha-line-icon[data-icon='sales'] {
+        block-size: 0.76em;
+        margin-block-start: 0.24em;
+    }
+
+    .ha-line-icon[data-icon='sales']::before,
+    .ha-line-icon[data-icon='customer']::before {
+        inset: auto 24% 85%;
+        block-size: 0.43em;
+        border: 1.5px solid currentColor;
+        border-radius: 1em 1em 0 0;
+    }
+
+    .ha-line-icon[data-icon='customer'] {
+        block-size: 0.49em;
+        margin-block-start: 0.51em;
+        border-start-start-radius: 0.45em;
+        border-start-end-radius: 0.45em;
+    }
+
+    .ha-line-icon[data-icon='customer']::before {
+        inset-block-end: calc(100% + 0.13em);
+        border-radius: 50%;
+    }
+
+    .ha-line-icon[data-icon='content']::before {
+        inset: 30% 20% 28%;
+        border-block: 1px solid currentColor;
+    }
+
+    .ha-line-icon[data-icon='reports']::before {
+        inset: 50% auto 17% 25%;
+        border-inline-start: 1.5px solid currentColor;
+    }
+
+    .ha-line-icon[data-icon='reports']::after {
+        inset: 24% auto 17% 60%;
+        border-inline-start: 1.5px solid currentColor;
+    }
+
+    .ha-line-icon[data-icon='marketing'],
+    .ha-line-icon[data-icon='system'],
+    .ha-line-icon[data-icon='appearance'] {
+        border-radius: 50%;
+    }
+
+    .ha-line-icon[data-icon='appearance']::before {
+        inset: 0;
+        border-radius: inherit;
+        background: linear-gradient(90deg, currentColor 50%, transparent 50%);
+    }
+
+    .ha-line-icon[data-icon='marketing']::before,
+    .ha-line-icon[data-icon='system']::before {
+        inset: 25%;
+        border: 1px solid currentColor;
+        border-radius: 50%;
+    }
+
+    .ha-line-icon[data-icon='system']::after {
+        inset: -0.1875rem 40%;
+        border-block: 1.5px solid currentColor;
+    }
+
+    .ha-actions:not(:empty),
+    .ha-notices .message {
+        @apply mb-4;
+    }
+
+    .ha-notices .message {
+        @apply rounded-panel border border-line bg-subtle px-3.5 py-3 text-[.84375rem]/5 text-ink;
+    }
+
+    .ha-notices .message-error {
+        @apply border-danger-line bg-danger-subtle text-danger;
+    }
+
+    .ha-notices .message-warning {
+        @apply border-warning-line bg-warning-subtle text-warning;
+    }
+
+    .ha-notices .message-success {
+        @apply border-success-line bg-success-subtle text-success;
+    }
+
+    .ha-notices :is(.message-notice, .message-info) {
+        @apply border-info-line bg-info-subtle text-info;
+    }
+
+    @media (width < 29rem) {
+        .ha-account > summary::after {
+            display: none;
+        }
+    }
+}

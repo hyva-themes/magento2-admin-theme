@@ -1,0 +1,37 @@
+<?php
+
+use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$page = $block->getParentBlock()->getData('view_model')->getPrepared();
+$currency = $page['currency'];
+if (!$currency['options']) {
+    return;
+}
+?>
+<form class="flex min-w-0 flex-wrap items-end gap-2" method="post" action="<?= $escaper->escapeUrl($page['action']) ?>"
+      data-order-currency="<?= $escaper->escapeHtmlAttr($currency['current']) ?>" data-order-product-operation
+      data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
+      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
+    <input type="hidden" name="operation" value="set_currency">
+    <div class="grid min-w-0 gap-1">
+        <label class="text-xs font-medium text-muted" for="hyva-order-currency">
+            <?= $escaper->escapeHtml(__('Order Currency')) ?>
+        </label>
+        <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INLINE_INPUT) ?>" id="hyva-order-currency"
+                name="currency_id" data-config-picker required aria-describedby="hyva-order-products-status">
+            <?php foreach ($currency['options'] as $code => $label): ?>
+                <option value="<?= $escaper->escapeHtmlAttr($code) ?>" <?= $code === $currency['current'] ? 'selected' : '' ?>>
+                    <?= $escaper->escapeHtml(__('%1 · %2', $code, $label)) ?>
+                </option>
+            <?php endforeach; ?>
+        </select>
+    </div>
+    <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" type="submit" disabled>
+        <?= $escaper->escapeHtml(__('Apply Currency')) ?>
+    </button>
+</form>

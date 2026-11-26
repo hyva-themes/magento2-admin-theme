@@ -1,0 +1,56 @@
+<?php
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$data = $block->getData('permissions');
+if ($data === null) {
+    return;
+}
+$roles = $data['roles'];
+?>
+<details class="min-w-0 rounded-panel border border-line bg-surface px-4 py-3 sm:px-6">
+    <summary class="cursor-pointer py-1 text-base font-semibold"><?= $escaper->escapeHtml(__('Effective Permissions')) ?></summary>
+    <?php if (!$roles): ?>
+        <p class="mt-2 text-sm text-muted"><?= $escaper->escapeHtml(__('This user has no saved roles.')) ?></p>
+    <?php else: ?>
+        <p class="mt-2 text-sm text-muted"><?= $escaper->escapeHtml(__('Access reflects currently saved roles and their expiry dates.')) ?></p>
+        <ul class="mt-2 flex flex-wrap gap-2">
+            <?php foreach ($roles as $id => $label): ?>
+                <?php
+                $label = in_array($id, $data['inactive_roles'], true) ? __('%1 (inactive)', $label)
+                    : (in_array($id, $data['negative_roles'], true) ? __('%1 (negative)', $label) : $label);
+                ?>
+                <li class="rounded-control bg-control-hover px-2 py-1 text-xs"><?= $escaper->escapeHtml($label) ?></li>
+            <?php endforeach; ?>
+        </ul>
+        <div class="mt-4 max-h-96 overflow-auto rounded-control border border-line" tabindex="0"
+             role="region" aria-label="<?= $escaper->escapeHtmlAttr(__('Effective permissions by resource')) ?>">
+            <table class="w-full text-start text-sm">
+                <thead class="sticky top-0 bg-control-hover">
+                    <tr>
+                        <th scope="col" class="px-3 py-2 text-start"><?= $escaper->escapeHtml(__('Resource')) ?></th>
+                        <th scope="col" class="px-3 py-2 text-start"><?= $escaper->escapeHtml(__('Access')) ?></th>
+                        <th scope="col" class="px-3 py-2 text-start"><?= $escaper->escapeHtml(__('Roles')) ?></th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-line">
+                    <?php foreach ($data['resources'] as $resource): ?>
+                        <?php $source = $resource['denied_by'] ?: $resource['granted_by']; ?>
+                        <tr>
+                            <th scope="row" class="px-3 py-2 text-start font-normal"><?= $escaper->escapeHtml($resource['title']) ?></th>
+                            <td class="px-3 py-2 <?= $resource['allowed'] ? 'text-ink' : 'text-danger' ?>">
+                                <?= $escaper->escapeHtml($resource['allowed'] ? __('Allowed') : __('Denied')) ?>
+                            </td>
+                            <td class="px-3 py-2 text-muted">
+                                <?= $escaper->escapeHtml(implode(', ', array_map(static fn ($id) => $roles[$id] ?? $id, $source))) ?>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    <?php endif; ?>
+</details>

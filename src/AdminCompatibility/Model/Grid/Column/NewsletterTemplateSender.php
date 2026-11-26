@@ -1,0 +1,26 @@
+<?php
+declare(strict_types=1);
+
+namespace Hyva\AdminCompatibility\Model\Grid\Column;
+
+use Magento\Backend\Block\Widget\Grid\Column;
+use Magento\Framework\DataObject;
+use Magento\Newsletter\Block\Adminhtml\Template\Grid\Renderer\Sender;
+
+class NewsletterTemplateSender implements LegacyRendererInterface
+{
+    public function supports(Column $column): bool
+    {
+        return in_array($column->getRenderer()::class, [Sender::class, Sender::class . '\\Interceptor'], true);
+    }
+
+    public function getCell(): string
+    {
+        return 'text';
+    }
+
+    public function value(Column $column, DataObject $item): string
+    {
+        return html_entity_decode((string) $column->getRenderer()->render($item), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    }
+}

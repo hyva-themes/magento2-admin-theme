@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_product_report_grid"/>
+    <body>
+        <referenceBlock name="adminhtml.report.shopcart.abandoned.store_switcher" remove="true"/>
+        <referenceBlock name="hyva.admin.grid">
+            <arguments>
+                <argument name="page_route" xsi:type="string">reports/report_shopcart/abandoned</argument>
+                <argument name="listing_label" xsi:type="string">Abandoned Carts</argument>
+                <argument name="primary_column" xsi:type="string">customer_name</argument>
+                <argument name="filter_priority" xsi:type="array">
+                    <item name="email" xsi:type="string">email</item>
+                    <item name="customer_name" xsi:type="string">customer_name</item>
+                    <item name="updated_at" xsi:type="string">updated_at</item>
+                    <item name="subtotal" xsi:type="string">subtotal</item>
+                </argument>
+                <argument name="compact_columns" xsi:type="array">
+                    <item name="items_count" xsi:type="string">items_count</item>
+                    <item name="items_qty" xsi:type="string">items_qty</item>
+                </argument>
+            </arguments>
+        </referenceBlock>
+    </body>
+</page>

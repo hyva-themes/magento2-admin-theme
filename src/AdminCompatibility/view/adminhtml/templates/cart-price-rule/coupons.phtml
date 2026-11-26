@@ -1,0 +1,182 @@
+<?php
+
+use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$editor = $block->getParentBlock()->getData('view_model')->getPrepared();
+$data = $block->getData('coupons')->prepare($editor['rule']);
+$input = $escaper->escapeHtmlAttr(ControlClasses::INPUT);
+$button = $escaper->escapeHtmlAttr(ControlClasses::BUTTON);
+$primary = $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON);
+$fieldClass = $escaper->escapeHtmlAttr(ControlClasses::FIELD);
+$labelClass = $escaper->escapeHtmlAttr(ControlClasses::LABEL);
+$filterBlock = $block->getChildBlock('filter');
+$filters = [
+    ['key' => 'created_at', 'type' => 'dateRange', 'label' => __('Created')],
+    ['key' => 'times_used', 'type' => 'textRange', 'label' => __('Times Used')],
+    ['key' => 'used', 'type' => 'select', 'label' => __('Used'), 'caption' => __('All'), 'options' => [
+        ['value' => '0', 'label' => __('No')], ['value' => '1', 'label' => __('Yes')],
+    ]],
+];
+?>
+<?php if ($data): ?>
+    <?php $pageUrl = $data['pageUrl']; ?>
+    <section class="mx-auto grid min-w-0 max-w-3xl gap-4 rounded-panel border border-line bg-surface p-4 sm:p-6"
+             aria-labelledby="ha-cart-coupons-title" data-cart-coupons
+             data-error="<?= $escaper->escapeHtmlAttr(__('The request could not be completed. Refresh the list to verify the coupon codes.')) ?>">
+        <h2 id="ha-cart-coupons-title" class="text-base font-semibold text-ink"><?= $escaper->escapeHtml($editor['couponPanel']) ?></h2>
+        <form method="post" action="<?= $escaper->escapeUrl($data['generate']) ?>" data-cart-coupon-generate
+              class="grid min-w-0 gap-4 sm:grid-cols-2">
+            <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+            <input type="hidden" name="rule_id" value="<?= (int) $data['id'] ?>">
+            <?php foreach (['qty' => __('Coupon Quantity'), 'length' => __('Code Length'), 'format' => __('Code Format'),
+                'prefix' => __('Code Prefix'), 'suffix' => __('Code Suffix'), 'dash' => __('Dash Every X Characters')] as $name => $label): ?>
+                <label class="<?= /* @noEscape */ $fieldClass ?>">
+                    <span class="<?= /* @noEscape */ $labelClass ?>"><?= $escaper->escapeHtml($label) ?></span>
+                    <?php if ($name === 'format'): ?>
+                        <select class="<?= /* @noEscape */ $input ?>" name="format" required>
+                            <?php foreach ($data['formats'] as $value => $description): ?>
+                                <option value="<?= $escaper->escapeHtmlAttr($value) ?>"
+                                        <?= (string) $value === (string) $data['defaults']['format'] ? 'selected' : '' ?>>
+                                    <?= $escaper->escapeHtml($description) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    <?php elseif (in_array($name, ['qty', 'length', 'dash'], true)): ?>
+                        <input type="number" name="<?= $escaper->escapeHtmlAttr($name) ?>" class="<?= /* @noEscape */ $input ?>"
+                               min="<?= $name === 'dash' ? 0 : 1 ?>" step="1" inputmode="numeric"
+                               value="<?= $escaper->escapeHtmlAttr($data['defaults'][$name] ?? '') ?>" <?= $name === 'dash' ? '' : 'required' ?>>
+                    <?php else: ?>
+                        <input type="text" name="<?= $escaper->escapeHtmlAttr($name) ?>" class="<?= /* @noEscape */ $input ?>"
+                               value="<?= $escaper->escapeHtmlAttr($data['defaults'][$name]) ?>">
+                    <?php endif; ?>
+                </label>
+            <?php endforeach; ?>
+            <div class="flex justify-end sm:col-span-2">
+                <button type="submit" class="<?= /* @noEscape */ $primary ?>"><?= $escaper->escapeHtml(__('Generate Coupons')) ?></button>
+            </div>
+        </form>
+        <p role="status" class="text-sm text-muted" data-cart-coupon-status hidden></p>
+        <div class="grid min-w-0 gap-3 border-t border-line pt-4" data-cart-coupon-grid data-url="<?= $escaper->escapeUrl($pageUrl()) ?>"
+             data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
+             data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
+            <form action="<?= $escaper->escapeUrl($pageUrl()) ?>" method="get" data-cart-coupon-search
+                  class="grid min-w-0 gap-3">
+                <div class="flex min-w-0 flex-wrap items-end gap-2">
+                    <label class="grid min-w-0 grow basis-46 gap-1">
+                        <span class="<?= /* @noEscape */ $labelClass ?>"><?= $escaper->escapeHtml(__('Coupon Code')) ?></span>
+                        <input type="search" class="<?= /* @noEscape */ $input ?>" name="coupon_code" maxlength="200"
+                               value="<?= $escaper->escapeHtmlAttr($data['search']) ?>">
+                    </label>
+                    <input type="hidden" name="coupon_sort" value="<?= $escaper->escapeHtmlAttr($data['sort']) ?>">
+                    <input type="hidden" name="coupon_direction" value="<?= $escaper->escapeHtmlAttr($data['direction']) ?>">
+                    <button class="<?= /* @noEscape */ $button ?>" type="submit"><?= $escaper->escapeHtml(__('Filter')) ?></button>
+                    <a class="<?= /* @noEscape */ $button ?>" href="<?= $escaper->escapeUrl($pageUrl()) ?>" data-cart-coupon-nav>
+                        <?= $escaper->escapeHtml(__('Refresh')) ?>
+                    </a>
+                </div>
+                <details <?= $data['filters'] ? 'open' : '' ?>>
+                    <summary class="cursor-pointer text-sm font-medium hover:text-accent"><?= $escaper->escapeHtml(__('More filters')) ?></summary>
+                    <div class="grid min-w-0 gap-3 pt-3 sm:grid-cols-2">
+                        <?php foreach ($filters as $filter): ?>
+                            <?= $filterBlock->setData('filter', $filter)->setData('value', $data['filters'][$filter['key']] ?? null)->toHtml() ?>
+                        <?php endforeach; ?>
+                    </div>
+                </details>
+                <?php if ($data['search'] !== '' || $data['filters']): ?>
+                    <a class="text-sm text-accent hover:underline" data-cart-coupon-nav
+                       href="<?= $escaper->escapeUrl($pageUrl(['coupon_code' => '', 'coupon_page' => 1, 'filters' => []])) ?>">
+                        <?= $escaper->escapeHtml(__('Reset filters')) ?>
+                    </a>
+                <?php endif; ?>
+            </form>
+            <form method="post" action="<?= $escaper->escapeUrl($data['delete']) ?>" data-cart-coupon-delete
+                  class="grid min-w-0 gap-3">
+                <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+                <input type="hidden" name="rule_id" value="<?= (int) $data['id'] ?>">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-sm text-muted"><?= $escaper->escapeHtml(__('%1 coupon codes', $data['total'])) ?></span>
+                    <div class="flex flex-wrap gap-2">
+                        <a class="<?= /* @noEscape */ $button ?>" href="<?= $escaper->escapeUrl($data['csv']) ?>" data-cart-coupon-export>
+                            <?= $escaper->escapeHtml(__('Export CSV')) ?>
+                        </a>
+                        <a class="<?= /* @noEscape */ $button ?>" href="<?= $escaper->escapeUrl($data['xml']) ?>" data-cart-coupon-export>
+                            <?= $escaper->escapeHtml(__('Export Excel XML')) ?>
+                        </a>
+                        <button class="<?= /* @noEscape */ $button ?> text-danger" type="submit" disabled data-cart-coupon-remove>
+                            <?= $escaper->escapeHtml(__('Delete Selected')) ?>
+                        </button>
+                    </div>
+                </div>
+                <div class="max-w-full overflow-x-auto" role="region" aria-label="<?= $escaper->escapeHtmlAttr(__('Generated coupon codes')) ?>" tabindex="0">
+                    <table class="w-full min-w-96 text-start text-sm">
+                        <thead>
+                            <tr class="border-y border-line">
+                                <th scope="col" class="p-2 text-start">
+                                    <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" type="checkbox" data-cart-coupon-select-all
+                                           aria-label="<?= $escaper->escapeHtmlAttr(__('Select all coupons on this page')) ?>" <?= !$data['items'] ? 'disabled' : '' ?>>
+                                </th>
+                                <?php foreach (['code' => __('Coupon Code'), 'created_at' => __('Created'), 'used' => __('Used'),
+                                    'times_used' => __('Times Used')] as $key => $label): ?>
+                                    <?php $selected = $data['sort'] === $key; ?>
+                                    <th scope="col" class="p-2 text-start whitespace-nowrap"
+                                        <?php if ($selected): ?>aria-sort="<?= $data['direction'] === 'asc' ? 'ascending' : 'descending' ?>"<?php endif; ?>>
+                                        <a href="<?= $escaper->escapeUrl($pageUrl([
+                                            'coupon_sort' => $key, 'coupon_page' => 1,
+                                            'coupon_direction' => $selected && $data['direction'] === 'asc' ? 'desc' : 'asc',
+                                        ])) ?>" data-cart-coupon-nav class="hover:underline">
+                                            <?= $escaper->escapeHtml($label) ?>
+                                        </a>
+                                    </th>
+                                <?php endforeach; ?>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($data['items'] as $coupon): ?>
+                                <tr class="border-b border-line even:bg-canvas">
+                                    <td class="p-2"><input type="checkbox" name="ids[]" value="<?= (int) $coupon->getId() ?>"
+                                            class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>"
+                                            aria-label="<?= $escaper->escapeHtmlAttr(__('Select %1', $coupon->getCode())) ?>"></td>
+                                    <td class="p-2 font-mono"><?= $escaper->escapeHtml($coupon->getCode()) ?></td>
+                                    <td class="p-2 whitespace-nowrap"><?= $escaper->escapeHtml($block->formatDate($coupon->getCreatedAt(), \IntlDateFormatter::MEDIUM, true)) ?></td>
+                                    <td class="p-2"><?= $escaper->escapeHtml($coupon->getTimesUsed() ? __('Yes') : __('No')) ?></td>
+                                    <td class="p-2"><?= (int) $coupon->getTimesUsed() ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                            <?php if (!$data['items']): ?>
+                                <tr><td colspan="5" class="p-4 text-center text-muted"><?= $escaper->escapeHtml(__('No coupon codes found.')) ?></td></tr>
+                            <?php endif; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </form>
+            <?php if ($data['pages'] > 1): ?>
+                <nav class="flex flex-wrap items-center justify-between gap-2" aria-label="<?= $escaper->escapeHtmlAttr(__('Coupon pages')) ?>">
+                    <span class="text-sm text-muted"><?= $escaper->escapeHtml(__('Page %1 of %2', $data['page'], $data['pages'])) ?></span>
+                    <div class="flex gap-2">
+                        <?php if ($data['page'] > 1): ?>
+                            <a class="<?= /* @noEscape */ $button ?>" data-cart-coupon-nav
+                               href="<?= $escaper->escapeUrl($pageUrl(['coupon_page' => $data['page'] - 1])) ?>"><?= $escaper->escapeHtml(__('Previous')) ?></a>
+                        <?php endif; ?>
+                        <?php if ($data['page'] < $data['pages']): ?>
+                            <a class="<?= /* @noEscape */ $button ?>" data-cart-coupon-nav
+                               href="<?= $escaper->escapeUrl($pageUrl(['coupon_page' => $data['page'] + 1])) ?>"><?= $escaper->escapeHtml(__('Next')) ?></a>
+                        <?php endif; ?>
+                    </div>
+                </nav>
+            <?php endif; ?>
+        </div>
+        <dialog class="m-auto w-[min(26rem,calc(100%-2rem))] rounded-panel border border-line bg-surface p-5 text-ink shadow-overlay backdrop:bg-overlay"
+                aria-labelledby="ha-cart-coupon-confirm-title" data-cart-coupon-confirm>
+            <h3 id="ha-cart-coupon-confirm-title" class="font-semibold"><?= $escaper->escapeHtml(__('Delete the selected coupons?')) ?></h3>
+            <form method="dialog" class="mt-5 flex justify-end gap-2">
+                <button type="submit" value="cancel" class="<?= /* @noEscape */ $button ?>" autofocus><?= $escaper->escapeHtml(__('Cancel')) ?></button>
+                <button type="submit" value="delete" class="<?= /* @noEscape */ $button ?> text-danger"><?= $escaper->escapeHtml(__('Delete')) ?></button>
+            </form>
+        </dialog>
+    </section>
+<?php endif; ?>

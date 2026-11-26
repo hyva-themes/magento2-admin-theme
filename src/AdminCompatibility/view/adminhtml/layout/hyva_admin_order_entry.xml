@@ -1,0 +1,43 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_grid"/>
+    <head>
+        <remove src="Magento_Sales::js/bootstrap/order-create-index.js"/>
+        <remove src="Magento_Csp::js/sri.js"/>
+    </head>
+    <body>
+        <referenceBlock name="order_content" remove="true"/>
+        <referenceBlock name="create" remove="true"/>
+        <referenceBlock name="optional_zip_countries" remove="true"/>
+        <referenceBlock name="after.body.start.product_composite_configure" remove="true"/>
+        <referenceBlock name="admin.sri.hashes" remove="true"/>
+        <referenceBlock name="order.create.storepickup-script-load" remove="true"/>
+        <referenceContainer name="content">
+            <block name="hyva.admin.sales.order.entry" before="hyva.admin.grid"
+                   template="Hyva_AdminCompatibility::order/entry.phtml">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\OrderEntryPage</argument>
+                </arguments>
+                <block name="hyva.admin.sales.order.draft.source" as="source"
+                       template="Hyva_AdminCompatibility::order/draft-source.phtml">
+                    <arguments>
+                        <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\OrderEntryPage</argument>
+                    </arguments>
+                </block>
+            </block>
+        </referenceContainer>
+        <referenceBlock name="hyva.admin.grid">
+            <arguments>
+                <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\OrderEntryPage</argument>
+                <argument name="page_route" xsi:type="string">sales/order_create/index</argument>
+                <argument name="listing_label" xsi:type="string">Customers</argument>
+                <argument name="primary_column" xsi:type="string">name</argument>
+                <argument name="filter_priority" xsi:type="array">
+                    <item name="name" xsi:type="string">name</item>
+                    <item name="email" xsi:type="string">email</item>
+                </argument>
+            </arguments>
+        </referenceBlock>
+    </body>
+</page>

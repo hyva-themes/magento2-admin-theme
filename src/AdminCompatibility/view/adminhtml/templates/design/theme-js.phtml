@@ -1,0 +1,43 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$fields = $block->getData('fields');
+$row = $block->getChildBlock('row');
+?>
+<fieldset class="grid min-w-0 gap-4 rounded-panel border border-line bg-surface p-4 sm:p-6" data-theme-js
+          data-upload-url="<?= $escaper->escapeUrl($fields['upload']) ?>"
+          data-uploading="<?= $escaper->escapeHtmlAttr(__('Uploading JavaScript files.')) ?>"
+          data-loaded="<?= $escaper->escapeHtmlAttr(__('JavaScript files uploaded.')) ?>"
+          data-upload-error="<?= $escaper->escapeHtmlAttr(__('The JavaScript upload could not be confirmed. Reset to check the saved files before retrying.')) ?>"
+          data-order-changed="<?= $escaper->escapeHtmlAttr(__('File order changed. Save to apply it.')) ?>">
+    <legend class="px-2 text-base font-semibold text-ink"><?= $escaper->escapeHtml($fields['heading']) ?></legend>
+    <div class="grid gap-1.5">
+        <label for="hyva-theme-js-file" class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml($fields['uploadLabel']) ?></label>
+        <div class="flex flex-wrap items-center gap-2">
+            <input type="file" id="hyva-theme-js-file" data-theme-js-file accept=".js" multiple
+                   aria-describedby="hyva-theme-js-hint" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>">
+            <button type="button" data-theme-js-upload disabled class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>">
+                <?= $escaper->escapeHtml(__('Upload JS Files')) ?>
+            </button>
+        </div>
+        <p id="hyva-theme-js-hint" class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>">
+            <?= $escaper->escapeHtml($fields['uploadHint']) ?>
+            <?= $escaper->escapeHtml(__('Uploads are saved immediately. Save the theme to apply changes to file order and removals.')) ?>
+        </p>
+    </div>
+    <p data-theme-js-status role="status" class="text-sm text-muted" hidden></p>
+    <p data-theme-js-empty class="text-sm text-muted"<?= $fields['files'] ? ' hidden' : '' ?>>
+        <?= $escaper->escapeHtml(__('No JavaScript files have been uploaded.')) ?>
+    </p>
+    <ol class="grid min-w-0 divide-y divide-line" data-theme-js-list>
+        <?php foreach ($fields['files'] as $file): ?>
+            <?= $row->setData('file', $file)->toHtml() ?>
+        <?php endforeach; ?>
+    </ol>
+    <template data-theme-js-template><?= $row->setData('file', [])->toHtml() ?></template>
+</fieldset>

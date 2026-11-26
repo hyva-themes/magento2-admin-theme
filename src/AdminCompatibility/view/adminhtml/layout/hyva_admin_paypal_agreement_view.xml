@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_grid"/>
+    <body>
+        <referenceBlock name="paypal.billing.agreement.view" remove="true"/>
+        <referenceBlock name="paypal.billing.agreement.tabs" remove="true"/>
+        <referenceContainer name="content">
+            <block class="Magento\Backend\Block\Template" name="hyva.admin.paypal.detail" template="Hyva_AdminCompatibility::paypal/details.phtml">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\PaypalDetailPage</argument>
+                </arguments>
+                <block class="Magento\Backend\Block\Template" name="hyva.admin.paypal.detail.confirm.action" as="confirm_action"
+                       template="Hyva_AdminCompatibility::paypal/confirm-action.phtml"/>
+                <block class="Magento\Backend\Block\Template" name="hyva.admin.paypal.detail.confirm.dialog" as="confirm_dialog"
+                       template="Hyva_AdminCompatibility::grid/action-confirm.phtml"/>
+            </block>
+        </referenceContainer>
+        <move element="hyva.admin.grid" destination="hyva.admin.paypal.detail" as="orders"/>
+        <referenceBlock name="hyva.admin.grid">
+            <arguments>
+                <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\PaypalDetailPage</argument>
+                <argument name="page_route" xsi:type="string">paypal/billing_agreement/view</argument>
+                <argument name="listing_label" xsi:type="string" translate="true">Related Orders</argument>
+                <argument name="primary_column" xsi:type="string">increment_id</argument>
+                <argument name="identifier_columns" xsi:type="array">
+                    <item name="increment_id" xsi:type="string">increment_id</item>
+                </argument>
+            </arguments>
+        </referenceBlock>
+    </body>
+</page>

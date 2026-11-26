@@ -1,0 +1,213 @@
+@layer components {
+    [data-grid-actions-menu]:popover-open:not([data-positioned]) {
+        visibility: hidden;
+    }
+
+    @supports not selector(:popover-open) {
+        [data-grid-actions-menu],
+        [data-grid-actions-trigger] {
+            display: none;
+        }
+    }
+
+    [data-grid-row] {
+        --ha-grid-row-color: var(--color-surface);
+        background-color: var(--ha-grid-row-color);
+    }
+
+    @media (hover: hover) {
+        [data-grid-row]:hover {
+            --ha-grid-row-color: var(--color-subtle);
+        }
+    }
+
+    [data-grid-row]:has([data-grid-select-row]:checked) {
+        --ha-grid-row-color: var(--color-accent-subtle);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        [data-grid-row],
+        [data-grid-cell][data-grid-pin] {
+            transition: background-color 140ms ease-out;
+        }
+    }
+
+    /* Status badge: a soft pill with a leading dot, toned by status. */
+    .ha-grid-pill {
+        --ha-grid-pill-color: var(--color-secondary);
+        --ha-grid-pill-bg: color-mix(in srgb, var(--ha-grid-pill-color) 9%, var(--color-surface));
+        --ha-grid-pill-line: color-mix(in srgb, var(--ha-grid-pill-color) 16%, var(--color-surface));
+        display: inline-flex;
+        align-items: center;
+        gap: .375rem;
+        max-inline-size: 100%;
+        min-block-size: 1.375rem;
+        padding: .125rem .5rem;
+        border-radius: var(--radius-pill);
+        font-size: .75rem;
+        font-weight: 500;
+        line-height: 1rem;
+        color: var(--ha-grid-pill-color);
+        background-color: var(--ha-grid-pill-bg);
+        box-shadow: inset 0 0 0 1px var(--ha-grid-pill-line);
+    }
+
+    .ha-grid-pill::before {
+        flex: none;
+        inline-size: .375rem;
+        block-size: .375rem;
+        border-radius: 50%;
+        background-color: currentColor;
+        content: "";
+    }
+
+    [data-grid-tone="danger"] {
+        --ha-grid-pill-color: var(--color-danger);
+        --ha-grid-pill-bg: var(--color-danger-subtle);
+        --ha-grid-pill-line: var(--color-danger-line);
+    }
+
+    [data-grid-tone="warning"] {
+        --ha-grid-pill-color: var(--color-warning);
+        --ha-grid-pill-bg: var(--color-warning-subtle);
+        --ha-grid-pill-line: var(--color-warning-line);
+    }
+
+    [data-grid-tone="success"] {
+        --ha-grid-pill-color: var(--color-success);
+        --ha-grid-pill-bg: var(--color-success-subtle);
+        --ha-grid-pill-line: var(--color-success-line);
+    }
+
+    [data-grid-tone="info"] {
+        --ha-grid-pill-color: var(--color-info);
+        --ha-grid-pill-bg: var(--color-info-subtle);
+        --ha-grid-pill-line: var(--color-info-line);
+    }
+
+    [data-grid-stock-level="low"] {
+        --ha-grid-pill-color: var(--color-stock-low, var(--color-danger));
+    }
+
+    [data-grid-stock-level="between"] {
+        --ha-grid-pill-color: var(--color-stock-between, var(--color-warning));
+    }
+
+    [data-grid-stock-level="high"] {
+        --ha-grid-pill-color: var(--color-stock-high, var(--color-success));
+    }
+
+    .ha-grid-column-grip,
+    .ha-grid-column-resizer {
+        display: none;
+    }
+
+    @media (width >= 64rem) {
+        [data-grid-table] {
+            table-layout: fixed;
+        }
+
+        [data-grid-col] {
+            width: var(--ha-grid-column-width, 12rem);
+        }
+
+        [data-grid-size="primary"] {
+            width: var(--ha-grid-column-width, 15.5rem);
+        }
+
+        [data-grid-size="actions"],
+        [data-grid-size="image"] {
+            width: var(--ha-grid-column-width, 7rem);
+        }
+
+        [data-grid-size="actions-wide"] {
+            width: var(--ha-grid-column-width, 8rem);
+        }
+
+        @media (pointer: coarse) {
+            [data-grid-size="actions-wide"] {
+                width: var(--ha-grid-column-width, 11rem);
+            }
+        }
+
+        [data-grid-size="compact"] {
+            width: var(--ha-grid-column-width, 8.75rem);
+        }
+
+        [data-grid-size="identifier"] {
+            width: var(--ha-grid-column-width, 6.25rem);
+        }
+
+        [data-grid-pin="start"] {
+            inset-inline-start: 0;
+            border-inline-end-width: 1px;
+        }
+
+        [data-grid-pin="end"] {
+            inset-inline-end: var(--ha-grid-sticky-end, 0px);
+            border-inline-start-width: 1px;
+        }
+
+        [data-grid-header][data-grid-pin] {
+            z-index: 30;
+        }
+
+        [data-grid-cell][data-grid-pin] {
+            position: sticky;
+            z-index: 10;
+            background-color: var(--ha-grid-row-color);
+        }
+
+        [data-grid-clip] {
+            display: block;
+            min-inline-size: 0;
+            overflow: hidden;
+            max-inline-size: 100%;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        [data-grid-columns-ready] :is(.ha-grid-column-grip, .ha-grid-column-resizer) {
+            display: block;
+            opacity: .42;
+        }
+
+        [data-grid-header]:is(:hover, :focus-within) :is(.ha-grid-column-grip, .ha-grid-column-resizer) {
+            opacity: 1;
+        }
+
+        .ha-grid-column-resizer {
+            touch-action: none;
+        }
+
+        [data-grid-pin="end"] .ha-grid-column-resizer {
+            inset-inline: 0 auto;
+        }
+
+        [data-grid-column-drop] {
+            box-shadow: inset 2px 0 var(--color-accent);
+        }
+    }
+}
+
+/* Unlayered so separately built module stylesheets (and third-party utility builds such as a global
+   `.hidden`) cannot reorder these desktop/mobile swaps. */
+[data-grid-sort-link],
+[data-grid-footer-summary] {
+    display: none;
+}
+
+@media (width >= 64rem) {
+    [data-grid-sort-link] {
+        display: inline-flex;
+    }
+
+    [data-grid-footer-summary] {
+        display: block;
+    }
+
+    [data-grid-sort-label],
+    [data-grid-summary-row] {
+        display: none;
+    }
+}

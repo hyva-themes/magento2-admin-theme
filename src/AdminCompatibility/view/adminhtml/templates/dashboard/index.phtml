@@ -1,0 +1,175 @@
+<?php
+
+use Hyva\AdminCompatibility\Model\Report\DashboardOperations;
+use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$dashboard = $block->getData('view_model')->getPrepared();
+if (!$dashboard) {
+    return;
+}
+$groups = [];
+foreach ($dashboard['scopes'] as $key => $scope) {
+    $groups[$scope['group']][$key] = $scope;
+}
+$scopeLabel = $dashboard['scopes'][$dashboard['scope']]['label'] ?? '';
+$operations = $block->getData('operations');
+$home = $operations instanceof DashboardOperations ? $operations->prepare((string) $dashboard['scope']) : null;
+$table = $block->getChildBlock('table');
+$icons = [
+    'alert' => '<circle cx="12" cy="12" r="9"/><path d="M12 8v4m0 4h.01"/>',
+    'pause' => '<circle cx="12" cy="12" r="9"/><path d="M10 9v6m4-6v6"/>',
+    'clock' => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    'box' => '<path d="m21 8-9-5-9 5 9 5 9-5Zm-18 0v8l9 5 9-5V8M12 13v8"/>',
+];
+$selectClass = ControlClasses::INPUT . ' h-(--size-control) w-auto max-w-full py-0';
+$toneClasses = [
+    'danger' => 'bg-danger-subtle text-danger',
+    'warning' => 'bg-warning-subtle text-warning',
+    'info' => 'bg-info-subtle text-info',
+];
+?>
+<div class="mx-auto grid w-full max-w-[96rem] min-w-0 gap-5 pb-6" data-admin-dashboard
+     data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
+     data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
+    <header class="ha-page-header">
+        <div class="min-w-0">
+            <h1 class="ha-heading" tabindex="-1" data-dashboard-title>
+                <?= $escaper->escapeHtml($home['greeting'] ?? __('Dashboard')) ?>
+            </h1>
+            <p class="ha-page-subtitle">
+                <?= $escaper->escapeHtml(implode(' · ', array_filter([$home['today'] ?? '', $scopeLabel]))) ?>
+            </p>
+        </div>
+        <div class="flex min-w-0 flex-wrap items-center gap-2">
+            <label class="min-w-0">
+                <span class="sr-only"><?= $escaper->escapeHtml(__('Store scope')) ?></span>
+                <select id="hyva-dashboard-scope" class="<?= $escaper->escapeHtmlAttr($selectClass) ?>"
+                        data-config-picker data-dashboard-nav data-dashboard-scope>
+                    <?php foreach ($groups as $label => $scopes): ?>
+                        <?php if ($label !== ''): ?><optgroup label="<?= $escaper->escapeHtmlAttr($label) ?>"><?php endif; ?>
+                        <?php foreach ($scopes as $key => $scope): ?>
+                            <option value="<?= $escaper->escapeHtmlAttr($scope['url']) ?>"<?= $key === $dashboard['scope'] ? ' selected' : '' ?>>
+                                <?= $escaper->escapeHtml($scope['label']) ?>
+                            </option>
+                        <?php endforeach; ?>
+                        <?php if ($label !== ''): ?></optgroup><?php endif; ?>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <?php if ($dashboard['charts']): ?>
+                <label class="min-w-0">
+                    <span class="sr-only"><?= $escaper->escapeHtml(__('Period')) ?></span>
+                    <select id="hyva-dashboard-period" class="<?= $escaper->escapeHtmlAttr($selectClass) ?>"
+                            data-config-picker data-dashboard-nav data-dashboard-period>
+                        <?php foreach ($dashboard['periods'] as $period): ?>
+                            <option value="<?= $escaper->escapeHtmlAttr($period['url']) ?>"<?= $period['active'] ? ' selected' : '' ?>>
+                                <?= $escaper->escapeHtml($period['label']) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
+            <?php endif; ?>
+            <?php if ($dashboard['refresh']): ?>
+                <form method="post" action="<?= $escaper->escapeUrl($dashboard['refresh']) ?>">
+                    <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+                    <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" type="submit">
+                        <?= $escaper->escapeHtml(__('Reload Data')) ?>
+                    </button>
+                </form>
+            <?php endif; ?>
+        </div>
+    </header>
+
+    <?php if (!empty($home['cards'])): ?>
+        <ul class="m-0 grid min-w-0 list-none grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-3 p-0"
+            aria-label="<?= $escaper->escapeHtmlAttr(__('Today’s work')) ?>" data-dashboard-cards>
+            <?php foreach ($home['cards'] as $card): ?>
+                <li class="min-w-0">
+                    <a class="ha-kpi h-full" href="<?= $escaper->escapeUrl($card['url']) ?>">
+                        <span class="ha-kpi-label"><?= $escaper->escapeHtml($card['label']) ?></span>
+                        <span class="ha-kpi-value<?= ($card['tone'] ?? null) === 'danger' ? ' text-danger' : '' ?>">
+                            <?= (int) $card['value'] ?>
+                        </span>
+                        <span class="ha-kpi-note"><?= $escaper->escapeHtml($card['note']) ?></span>
+                    </a>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    <?php endif; ?>
+
+    <p class="sr-only" data-dashboard-update role="status"
+       data-loading="<?= $escaper->escapeHtmlAttr(__('Updating sales activity…')) ?>"
+       data-updated="<?= $escaper->escapeHtmlAttr(__('Sales activity updated.')) ?>"></p>
+
+    <div class="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <div class="grid min-w-0 gap-5">
+            <?= $block->getChildHtml('summary') ?>
+            <?php $ordersUrl = $block->getAuthorization()->isAllowed('Magento_Sales::sales_order')
+                ? $block->getUrl('sales/order/index') : ''; ?>
+            <?= $table->setData('report', $dashboard['reports']['orders'])
+                ->setData('link', $ordersUrl ? ['url' => $ordersUrl, 'label' => __('View all')] : null)->toHtml() ?>
+            <section class="ha-card overflow-hidden" aria-labelledby="hyva-dashboard-activity">
+                <div class="ha-card-head pb-3">
+                    <h2 class="ha-card-title" id="hyva-dashboard-activity"><?= $escaper->escapeHtml(__('Store Activity')) ?></h2>
+                    <nav class="ha-segmented" aria-label="<?= $escaper->escapeHtmlAttr(__('Activity reports')) ?>">
+                        <?php foreach ($dashboard['views'] as $view): ?>
+                            <a data-dashboard-view href="<?= $escaper->escapeUrl($view['url']) ?>"<?= $view['active'] ? ' aria-current="page"' : '' ?>>
+                                <?= $escaper->escapeHtml($view['label']) ?>
+                            </a>
+                        <?php endforeach; ?>
+                    </nav>
+                </div>
+                <?= $table->setData('report', $dashboard['reports']['activity'])->setData('link', null)
+                    ->setData('embedded', true)->toHtml() ?>
+                <?php $table->setData('embedded', false); ?>
+            </section>
+        </div>
+        <aside class="grid min-w-0 gap-5" aria-label="<?= $escaper->escapeHtmlAttr(__('Store overview')) ?>">
+            <?php if ($home !== null): ?>
+                <section class="ha-card" aria-labelledby="hyva-dashboard-attention" data-dashboard-attention>
+                    <div class="ha-card-head">
+                        <h2 class="ha-card-title" id="hyva-dashboard-attention"><?= $escaper->escapeHtml(__('Needs attention')) ?></h2>
+                        <?php if ($home['attention']): ?>
+                            <span class="ha-tab-count bg-action! text-accent-ink!"><?= count($home['attention']) ?></span>
+                        <?php endif; ?>
+                    </div>
+                    <?php if ($home['attention']): ?>
+                        <ul class="m-0 grid list-none gap-1 px-2.5 pt-2 pb-3">
+                            <?php foreach ($home['attention'] as $item): ?>
+                                <li>
+                                    <a class="grid grid-cols-[1.75rem_minmax(0,1fr)] items-start gap-2.5 rounded-control px-2 py-1.5 hover:bg-control-hover"
+                                       href="<?= $escaper->escapeUrl($item['url']) ?>">
+                                        <span class="grid size-7 place-items-center rounded-control <?= $escaper->escapeHtmlAttr($toneClasses[$item['tone']]) ?>">
+                                            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+                                                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><?= /* @noEscape */ $icons[$item['icon']] ?></svg>
+                                        </span>
+                                        <span class="grid min-w-0 text-[.84375rem]">
+                                            <span class="font-medium text-ink"><?= $escaper->escapeHtml($item['title']) ?></span>
+                                            <span class="text-xs text-muted"><?= $escaper->escapeHtml($item['note']) ?></span>
+                                        </span>
+                                    </a>
+                                </li>
+                            <?php endforeach; ?>
+                        </ul>
+                    <?php else: ?>
+                        <p class="px-4.5 pt-1 pb-4 text-[.84375rem] text-muted"><?= $escaper->escapeHtml(__('Nothing needs your attention right now.')) ?></p>
+                    <?php endif; ?>
+                </section>
+            <?php endif; ?>
+            <?php foreach (array_intersect_key($dashboard['reports'], ['lastSearches' => true, 'topSearches' => true]) as $report): ?>
+                <?= $table->setData('report', $report)->setData('link', null)->toHtml() ?>
+            <?php endforeach; ?>
+        </aside>
+    </div>
+    <?php if ($dashboard['usage']): ?>
+        <?= $block->getChildBlock('usage')->setData('notice', $dashboard['usage'])->toHtml() ?>
+    <?php endif; ?>
+    <?php if (!empty($dashboard['release']['pages'])): ?>
+        <?= $block->getChildBlock('release')->setData('notice', $dashboard['release'])->toHtml() ?>
+    <?php endif; ?>
+</div>

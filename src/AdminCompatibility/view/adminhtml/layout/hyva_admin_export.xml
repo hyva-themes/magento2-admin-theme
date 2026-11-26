@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_grid"/>
+    <head>
+        <script src="Hyva_AdminCompatibility::js/export-form.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/legacy-form.js" defer="defer"/>
+    </head>
+    <body>
+        <referenceBlock name="export.form.before" remove="true"/>
+        <referenceBlock name="export.form.container" remove="true"/>
+        <referenceBlock name="export.form.after" remove="true"/>
+        <referenceBlock name="export_grid" remove="true"/>
+        <referenceContainer name="content">
+            <block class="Magento\Backend\Block\Template" name="hyva.admin.export.form" before="hyva.admin.grid"
+                   template="Hyva_AdminCompatibility::transfer/export.phtml">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\ExportPage</argument>
+                </arguments>
+                <block name="hyva.admin.export.field" as="field" template="Hyva_AdminCompatibility::product/field.phtml"/>
+            </block>
+        </referenceContainer>
+        <referenceBlock name="hyva.admin.grid">
+            <arguments>
+                <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\ExportPage</argument>
+                <argument name="page_route" xsi:type="string">adminhtml/export/index</argument>
+                <argument name="listing_label" xsi:type="string">Export Files</argument>
+                <argument name="primary_column" xsi:type="string">file_display_name</argument>
+            </arguments>
+        </referenceBlock>
+    </body>
+</page>

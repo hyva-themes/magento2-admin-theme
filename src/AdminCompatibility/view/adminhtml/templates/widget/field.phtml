@@ -1,0 +1,19 @@
+<?php
+
+$field = $block->getData('field');
+if ($field['type'] === 'widget_conditions'): ?>
+    <div class="col-span-full min-w-0">
+        <?= $block->getChildBlock('conditions')->setData('editor', $field['editor'])->toHtml() ?>
+    </div>
+    <?php return;
+endif;
+$child = $field['type'] === 'widget_entity' ? 'entity' : 'shared';
+$output = $block->getChildBlock($child)->setData('field', $field)->toHtml();
+if (empty($field['widgetDepends'])) {
+    echo $output;
+    return;
+}
+?>
+<div data-widget-dependency="<?= $escaper->escapeHtmlAttr(json_encode($field['widgetDepends'], JSON_THROW_ON_ERROR)) ?>">
+    <?= $output ?>
+</div>

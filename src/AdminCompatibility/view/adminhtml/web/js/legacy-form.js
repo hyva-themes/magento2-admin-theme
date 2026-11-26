@@ -1,0 +1,80 @@
+(() => {
+    for (const form of document.querySelectorAll('form[data-legacy-form]')) {
+        for (const select of form.querySelectorAll('select[data-ui-multiselect-order]')) {
+            const initial = JSON.parse(select.dataset.uiMultiselectOrder);
+            let changed = false;
+            select.addEventListener('change', () => { changed = true; });
+            form.addEventListener('reset', event => queueMicrotask(() => {
+                if (!event.defaultPrevented) changed = false;
+            }));
+            form.addEventListener('formdata', ({ formData }) => {
+                if (changed) return;
+                const submitted = formData.getAll(select.name);
+                if (submitted.length !== initial.length || !initial.every(value => submitted.includes(value))) return;
+
+                formData.delete(select.name);
+                for (const value of initial) formData.append(select.name, value);
+            });
+        }
+
+        const save = form.querySelector('[data-legacy-save]');
+        if (!save) continue;
+        const deleteTrigger = form.querySelector('[data-legacy-open-delete]');
+        const deleteDialog = deleteTrigger && document.getElementById(deleteTrigger.getAttribute('aria-controls'));
+        const dialog = form.querySelector('[data-legacy-confirm-dialog]');
+        const confirmation = dialog ? JSON.parse(form.dataset.legacyConfirmation) : null;
+        let approved = false;
+        let submitting = false;
+
+        const blankMessage = form.dataset.legacyRejectBlankText;
+        if (blankMessage) {
+            for (const control of form.querySelectorAll('input[type=text][required], textarea[required]')) {
+                const validate = () => control.setCustomValidity(control.value && !control.value.trim() ? blankMessage : '');
+                control.addEventListener('input', validate);
+                validate();
+            }
+        }
+
+        if (deleteDialog) {
+            deleteTrigger.addEventListener('click', () => deleteDialog.showModal());
+            deleteDialog.querySelector('[data-legacy-cancel-delete]').addEventListener('click', () => deleteDialog.close());
+            const deleteButton = deleteDialog.querySelector('button[type=submit]');
+            deleteDialog.querySelector('form').addEventListener('submit', event => {
+                if (deleteButton.disabled) event.preventDefault();
+                deleteButton.disabled = true;
+            });
+            window.addEventListener('pageshow', () => { deleteButton.disabled = false; });
+        }
+        if (dialog) {
+            dialog.querySelector('[data-legacy-confirm-cancel]').addEventListener('click', () => dialog.close());
+            dialog.querySelector('[data-legacy-confirm-accept]').addEventListener('click', () => {
+                dialog.close();
+                approved = true;
+                form.requestSubmit(save);
+                approved = false;
+            });
+        }
+        form.addEventListener('submit', event => {
+            if (event.defaultPrevented) return;
+            if (submitting) {
+                event.preventDefault();
+                return;
+            }
+            if (confirmation && !approved) {
+                const values = new FormData(form);
+                const changed = Object.entries(confirmation.values).some(([name, value]) => values.has(name) && values.get(name) !== value);
+                if (confirmation.always || changed) {
+                    event.preventDefault();
+                    if (!dialog.open) dialog.showModal();
+                    return;
+                }
+            }
+            submitting = true;
+            save.disabled = true;
+        });
+        window.addEventListener('pageshow', () => {
+            submitting = false;
+            save.disabled = false;
+        });
+    }
+})();

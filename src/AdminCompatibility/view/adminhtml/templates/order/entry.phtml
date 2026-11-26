@@ -1,0 +1,60 @@
+<?php
+
+use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$page = $block->getData('view_model')->getPrepared();
+if (!$page) {
+    return;
+}
+$selectCustomer = $page['stage'] === 'customer';
+?>
+<section class="grid min-w-0 gap-5 pb-5" aria-labelledby="hyva-order-entry-title"
+         data-order-entry="<?= $escaper->escapeHtmlAttr($page['stage']) ?>">
+    <div class="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-4">
+        <div class="min-w-0">
+            <a class="inline-flex min-h-8 items-center gap-1.5 rounded-control text-sm font-medium text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-focus"
+               href="<?= $escaper->escapeUrl($page['back']) ?>">
+                <svg class="size-4 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m6-6-6 6 6 6"/></svg>
+                <?= $escaper->escapeHtml($selectCustomer ? __('Orders') : __('Change customer')) ?>
+            </a>
+            <h1 id="hyva-order-entry-title" class="mt-1 text-3xl font-semibold tracking-tight text-ink">
+                <?= $escaper->escapeHtml(__('Create New Order')) ?>
+            </h1>
+            <p class="mt-2 text-sm text-muted"><?= $escaper->escapeHtml($page['heading']) ?></p>
+        </div>
+        <?php if (!empty($page['newCustomer'])): ?>
+            <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" href="<?= $escaper->escapeUrl($page['newCustomer']) ?>">
+                <?= $escaper->escapeHtml(__('Create New Customer')) ?>
+            </a>
+        <?php endif; ?>
+    </div>
+    <?php if (!$selectCustomer): ?>
+        <form class="flex max-w-2xl flex-wrap items-end gap-3" method="get" action="<?= $escaper->escapeUrl($page['continue']) ?>"
+              data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
+              data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
+            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?> flex-1 basis-60" for="hyva-order-entry-store">
+                <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Store View')) ?></span>
+                <select id="hyva-order-entry-store" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+                        name="store_id" required data-config-picker>
+                    <option value=""><?= $escaper->escapeHtml(__('Choose a store view')) ?></option>
+                    <?php foreach ($page['groups'] as $group): ?>
+                        <optgroup label="<?= $escaper->escapeHtmlAttr($group['label']) ?>">
+                            <?php foreach ($group['options'] as $id => $name): ?>
+                                <option value="<?= (int) $id ?>"><?= $escaper->escapeHtml($name) ?></option>
+                            <?php endforeach; ?>
+                        </optgroup>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" type="submit">
+                <?= $escaper->escapeHtml(__('Continue to Order')) ?>
+            </button>
+        </form>
+    <?php endif; ?>
+</section>

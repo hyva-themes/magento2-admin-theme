@@ -1,0 +1,27 @@
+<?php
+
+use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Hyva\AdminShell\Ui\ControlClasses;
+
+$data = $block->getData('widget');
+$field = $block->getChildBlock('field');
+?>
+<form method="get" action="<?= $escaper->escapeUrl($data['setupUrl']) ?>" data-widget-setup
+      class="mx-auto grid min-w-0 max-w-3xl gap-5"
+      data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
+      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
+    <div class="flex flex-wrap justify-between gap-2">
+        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" href="<?= $escaper->escapeUrl($data['backUrl']) ?>">
+            <?= $escaper->escapeHtml(__('Back to Widgets')) ?>
+        </a>
+        <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" type="submit">
+            <?= $escaper->escapeHtml(__('Continue')) ?>
+        </button>
+    </div>
+    <fieldset class="m-0 grid min-w-0 gap-5 rounded-panel border border-line bg-surface px-4 pt-2 pb-5 sm:px-6">
+        <legend class="px-2 text-base font-semibold text-ink"><?= $escaper->escapeHtml(__('Widget Settings')) ?></legend>
+        <?php foreach ($data['setup'] as $setting): ?>
+            <?= $field->setData('field', $setting)->toHtml() ?>
+        <?php endforeach; ?>
+    </fieldset>
+</form>

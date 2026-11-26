@@ -1,0 +1,35 @@
+<?php
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$field = $block->getData('field');
+$data = $block->getParentBlock()->getData('view_model')->getPrepared();
+if ($field['type'] === 'cart_rule_tree') {
+    $prefix = $field['prefix'];
+    $tree = $data['conditionTrees'][$prefix] + [
+        'budget' => $data['conditionBudget'],
+        'fields' => $data['conditionFields'],
+        'groups' => $data['conditionGroups'],
+    ];
+    $editor = [
+        'conditions' => $tree,
+        'treePrefix' => $prefix,
+        'treeId' => 'ha-cart-rule-' . $prefix,
+        'treeLimitPercent' => false,
+        'treeHelp' => $prefix === 'conditions'
+            ? __('Leave conditions empty to match all carts.') : __('Leave conditions empty to discount all items.'),
+    ] + $data;
+    echo $block->getChildBlock('conditions')->setData('editor', $editor)->toHtml();
+    return;
+}
+?>
+<?php if ($field['name'] === 'apply_to_shipping'): ?>
+    <div data-cart-shipping-notices="<?= $escaper->escapeHtmlAttr(json_encode($data['shippingNotices'], JSON_THROW_ON_ERROR)) ?>">
+        <?= $block->getChildBlock('control')->setData('field', $field)->toHtml() ?>
+    </div>
+<?php else: ?>
+    <?= $block->getChildBlock('control')->setData('field', $field)->toHtml() ?>
+<?php endif; ?>

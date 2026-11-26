@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_grid"/>
+    <body>
+        <referenceBlock name="hyva.admin.grid">
+            <arguments>
+                <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Report\GridPage</argument>
+                <argument name="primary_column" xsi:type="string">name</argument>
+            </arguments>
+            <block name="hyva.admin.product.report.scope" as="scope" template="Hyva_AdminCompatibility::report/scope.phtml">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Report\GridPage</argument>
+                </arguments>
+            </block>
+        </referenceBlock>
+    </body>
+</page>

@@ -1,0 +1,77 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$data = $block->getParentBlock()->getData('view_model')->getPrepared();
+$readOnly = $data['readOnly'];
+$mode = $data['mode'];
+?>
+<fieldset id="integration-api-resources" class="m-0 grid min-w-0 gap-4 rounded-panel border border-line bg-surface px-4 pt-3 pb-5 sm:px-6">
+    <legend class="px-2 text-base font-semibold text-ink"><?= $escaper->escapeHtml(__('API Resources')) ?></legend>
+    <?php if ($readOnly): ?>
+        <p class="text-sm text-muted">
+            <?= $escaper->escapeHtml($data['all'] ? __('This integration may access all API resources.') : __('Saved API permissions for this integration.')) ?>
+        </p>
+        <?php if ($mode === 'roles'): ?>
+            <ul class="flex flex-wrap gap-2 text-sm">
+                <?php foreach ($data['roles'] as $role): ?>
+                    <?php if (in_array((int) $role['value'], $data['selectedRoles'], true)): ?>
+                        <li class="rounded-control bg-control-hover px-2 py-1"><?= $escaper->escapeHtml($role['label']) ?></li>
+                    <?php endif; ?>
+                <?php endforeach; ?>
+            </ul>
+        <?php endif; ?>
+    <?php else: ?>
+        <div class="grid max-w-xs gap-1.5">
+            <label class="font-semibold" for="hyva-integration-resource-access"><?= $escaper->escapeHtml(__('Resource Access')) ?></label>
+            <select id="hyva-integration-resource-access" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+                    <?php if ($data['modeName']): ?>name="<?= $escaper->escapeHtmlAttr($data['modeName']) ?>"<?php endif; ?>
+                    data-role-access-mode data-config-picker data-config-choices>
+                <?php foreach ($data['options'] as $option): ?>
+                    <option value="<?= $escaper->escapeHtmlAttr($option['value']) ?>" <?= $mode === $option['value'] ? 'selected' : '' ?>>
+                        <?= $escaper->escapeHtml($option['label']) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+            <input type="hidden" name="all_resources" value="<?= $mode === 'all' ? '1' : '0' ?>">
+        </div>
+        <?php if ($data['roleName']): ?>
+            <div class="grid min-w-0 gap-1.5" data-integration-roles="<?= $escaper->escapeHtmlAttr($data['roleName']) ?>" <?= $mode !== 'roles' ? 'hidden' : '' ?>>
+                <label class="font-semibold" for="hyva-integration-roles"><?= $escaper->escapeHtml(__('Roles')) ?></label>
+                <select id="hyva-integration-roles" name="<?= $escaper->escapeHtmlAttr($data['roleName']) ?>[]" multiple data-config-picker
+                        class="<?= $escaper->escapeHtmlAttr(ControlClasses::MULTISELECT) ?>">
+                    <?php foreach ($data['roles'] as $role): ?>
+                        <option value="<?= $escaper->escapeHtmlAttr($role['value']) ?>"
+                                <?= in_array((int) $role['value'], $data['selectedRoles'], true) ? 'selected' : '' ?>>
+                            <?= $escaper->escapeHtml($role['label']) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+                <p class="text-sm text-muted"><?= $escaper->escapeHtml(__('The integration can access resources granted by these roles.')) ?></p>
+            </div>
+        <?php endif; ?>
+    <?php endif; ?>
+    <?php if (!$readOnly || ($data['resources'] && $mode === 'custom')): ?>
+        <div class="grid min-w-0 gap-3" data-role-tree <?= $mode !== 'custom' && !$readOnly ? 'hidden' : '' ?>>
+            <div class="flex flex-wrap gap-1.5">
+                <?php foreach (['expand' => __('Expand all'), 'collapse' => __('Collapse all'), 'selected' => __('Expand selected')] as $key => $label): ?>
+                    <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small')) ?>"
+                            type="button" data-role-tree-action="<?= $escaper->escapeHtmlAttr($key) ?>">
+                        <?= $escaper->escapeHtml($label) ?>
+                    </button>
+                <?php endforeach; ?>
+            </div>
+            <?= $block->getChildBlock('resource_tree')->addData(['resources' => $data['resources'], 'read_only' => $readOnly])->toHtml() ?>
+        </div>
+    <?php endif; ?>
+</fieldset>
+<?php if (!$readOnly): ?>
+    <?= $block->getChildBlock('scope')->setData('scope', $data['scope'])->toHtml() ?>
+<?php elseif (!empty($data['scope']['summary'])): ?>
+    <p class="text-sm text-muted"><?= $escaper->escapeHtml($data['scope']['summary']) ?></p>
+<?php endif; ?>
+<?= $block->getChildBlock('effective')->setData('effective', $data['effective'])->toHtml() ?>

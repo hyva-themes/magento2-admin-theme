@@ -1,0 +1,35 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_grid_inline_edit"/>
+    <body>
+        <referenceBlock name="inventory_source_listing" remove="true"/>
+        <referenceBlock name="hyva.admin.grid">
+            <arguments>
+                <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\InventorySources</argument>
+                <argument name="page_route" xsi:type="string">inventory/source/index</argument>
+                <argument name="listing_label" xsi:type="string" translate="true">Sources</argument>
+                <argument name="primary_column" xsi:type="string">name</argument>
+                <argument name="status_tones" xsi:type="array">
+                    <item name="enabled" xsi:type="array">
+                        <item name="1" xsi:type="string">success</item>
+                        <item name="0" xsi:type="string">neutral</item>
+                    </item>
+                    <item name="is_pickup_location_active" xsi:type="array">
+                        <item name="1" xsi:type="string">success</item>
+                        <item name="0" xsi:type="string">neutral</item>
+                    </item>
+                </argument>
+            </arguments>
+        </referenceBlock>
+        <referenceContainer name="hyva.admin.grid.actions">
+            <block name="hyva.admin.inventory.sources.add" template="Hyva_AdminCompatibility::grid/action.phtml"
+                   aclResource="Magento_InventoryApi::source_edit">
+                <arguments>
+                    <argument name="route" xsi:type="string">inventory/source/new</argument>
+                    <argument name="label" xsi:type="string" translate="true">Add New Source</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

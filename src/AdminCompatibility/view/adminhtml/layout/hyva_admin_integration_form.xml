@@ -1,0 +1,44 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_original_page"/>
+    <head>
+        <remove src="Magento_Backend::js/bootstrap/editor.js"/>
+        <remove src="prototype/windows/themes/default.css"/>
+        <script src="Hyva_AdminCompatibility::js/picker.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/user-role-form.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/permission-scope.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/legacy-form.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/integration-form.js" defer="defer"/>
+    </head>
+    <body>
+        <referenceBlock name="google.maps.api" remove="true"/>
+        <referenceBlock name="wysiwyg.setup" remove="true"/>
+        <referenceBlock name="pagebuilder.babel.polyfill" remove="true"/>
+        <referenceBlock name="pagebuilder_modal_form" remove="true"/>
+        <referenceBlock name="pagebuilder_stage_template" remove="true"/>
+        <referenceBlock name="integration_edit_tabs" remove="true"/>
+        <referenceBlock name="integration_edit_content" remove="true"/>
+        <referenceBlock name="integration.popup.container" remove="true"/>
+        <referenceBlock name="adminhtml.integration.webapi.tree.js" remove="true"/>
+        <referenceContainer name="content">
+            <block class="Magento\Backend\Block\Template" name="hyva.admin.integration.editor" template="Hyva_AdminCompatibility::form/legacy.phtml">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\IntegrationPage</argument>
+                    <argument name="form_id" xsi:type="string">hyva-admin-integration</argument>
+                    <argument name="back_route" xsi:type="string">adminhtml/integration/index</argument>
+                    <argument name="back_label" xsi:type="string">Integrations</argument>
+                </arguments>
+                <block name="hyva.admin.integration.field" as="field" template="Hyva_AdminCompatibility::product/field.phtml"/>
+                <block name="hyva.admin.integration.additional.save" as="additional_save" template="Hyva_AdminCompatibility::integration/save-activate.phtml"/>
+                <block name="hyva.admin.integration.authorization" as="before_fields" template="Hyva_AdminCompatibility::integration/authorization.phtml"/>
+                <block name="hyva.admin.integration.permissions" as="after_fields" template="Hyva_AdminCompatibility::integration/resources.phtml">
+                    <block name="hyva.admin.integration.tree" as="resource_tree" template="Hyva_AdminCompatibility::role/resource-tree.phtml"/>
+                    <block name="hyva.admin.integration.scope" as="scope" template="Hyva_AdminCompatibility::form/permission-scope.phtml"/>
+                    <block name="hyva.admin.integration.effective" as="effective" template="Hyva_AdminCompatibility::integration/effective.phtml"/>
+                </block>
+                <block name="hyva.admin.integration.credentials" as="after_form" template="Hyva_AdminCompatibility::integration/credentials.phtml"/>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

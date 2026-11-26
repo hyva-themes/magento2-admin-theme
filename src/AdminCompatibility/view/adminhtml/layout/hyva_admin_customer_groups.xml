@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_grid"/>
+    <body>
+        <referenceBlock name="customer_group_listing" remove="true"/>
+        <referenceBlock name="hyva.admin.grid">
+            <arguments>
+                <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\CustomerGroups</argument>
+                <argument name="page_route" xsi:type="string">customer/group/index</argument>
+                <argument name="listing_label" xsi:type="string">Customer Groups</argument>
+                <argument name="primary_column" xsi:type="string">customer_group_code</argument>
+                <argument name="identifier_columns" xsi:type="array">
+                    <item name="id" xsi:type="string">customer_group_id</item>
+                </argument>
+                <argument name="compact_columns" xsi:type="array">
+                    <item name="id" xsi:type="string">customer_group_id</item>
+                    <item name="tax_class" xsi:type="string">tax_class_id</item>
+                </argument>
+            </arguments>
+        </referenceBlock>
+        <referenceContainer name="hyva.admin.grid.actions">
+            <block name="hyva.admin.customer.groups.grid.add" template="Hyva_AdminCompatibility::grid/action.phtml"
+                   aclResource="Magento_Customer::group">
+                <arguments>
+                    <argument name="route" xsi:type="string">customer/group/new</argument>
+                    <argument name="label" xsi:type="string">Add New Customer Group</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

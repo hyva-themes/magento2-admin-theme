@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_sales_document_view"/>
+    <update handle="hyva_admin_order_tracking_dialog"/>
+    <head>
+        <script src="Hyva_AdminCompatibility::js/picker.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/shipment-tracking.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/shipment-packaging.js" defer="defer"/>
+    </head>
+    <body>
+        <referenceBlock name="hyva.admin.sales.document.view">
+            <block class="Magento\Backend\Block\Template" name="hyva.admin.document.packaging" as="packaging"
+                   template="Hyva_AdminCompatibility::order/packaging.phtml">
+                <block name="hyva.admin.document.packaging.form" as="form" template="Hyva_AdminCompatibility::order/package-form.phtml"/>
+            </block>
+        </referenceBlock>
+    </body>
+</page>

@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="Magento\Theme\Model\View\Design">
+        <plugin name="hyva_admin_theme" type="Hyva\AdminFoundation\Plugin\SelectTheme" sortOrder="100"/>
+    </type>
+    <type name="Hyva\AdminFoundation\Plugin\SelectTheme">
+        <arguments>
+            <argument name="session" xsi:type="object">Magento\Backend\Model\Auth\Session\Proxy</argument>
+            <argument name="authorization" xsi:type="object">Magento\Framework\Authorization\Proxy</argument>
+            <argument name="initialConfig" xsi:type="object">Magento\Framework\App\Config\Initial\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Magento\Config\Model\Config\Structure\Element\Field">
+        <plugin name="hyva_admin_theme_options" type="Hyva\AdminFoundation\Plugin\FilterAdminThemes"/>
+    </type>
+    <type name="Magento\Framework\View\Model\Layout\Merge">
+        <plugin name="hyva_admin_layout_handles" type="Hyva\AdminFoundation\Plugin\AddHyvaHandles"/>
+        <arguments>
+            <argument name="fileSource" xsi:type="object">HyvaAdminLayoutCollector</argument>
+            <argument name="pageLayoutFileSource" xsi:type="object">HyvaAdminPageLayoutCollector</argument>
+        </arguments>
+    </type>
+    <type name="Magento\Framework\View\Page\Layout\Reader">
+        <arguments>
+            <argument name="pageLayoutFileSource" xsi:type="object">HyvaAdminPageLayoutCollector</argument>
+        </arguments>
+    </type>
+    <type name="Magento\Framework\View\Result\Page">
+        <plugin name="hyva_admin_fallback_diagnostics" type="Hyva\AdminFoundation\Plugin\PublishFallbackDiagnostics" sortOrder="-100"/>
+    </type>
+</config>

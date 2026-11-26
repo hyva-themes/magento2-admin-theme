@@ -1,0 +1,48 @@
+<?php
+declare(strict_types=1);
+
+namespace Hyva\AdminCompatibility\Plugin;
+
+use Hyva\AdminCompatibility\Model\Routing\LegacyFrame;
+use Magento\Backend\Model\UrlInterface;
+use Magento\Config\Block\System\Config\Edit;
+use Magento\Config\Controller\Adminhtml\System\Config\Save;
+use Magento\Framework\Controller\Result\Redirect;
+
+class KeepConfigurationFrame
+{
+    public function __construct(private readonly UrlInterface $backendUrl)
+    {
+    }
+
+    public function afterGetSaveUrl(Edit $subject, string $url): string
+    {
+        return LegacyFrame::isRequested($subject->getRequest()) ? LegacyFrame::addMarker($url) : $url;
+    }
+
+    public function afterExecute(Save $subject, mixed $result): mixed
+    {
+        if (!$result instanceof Redirect || !LegacyFrame::isRequested($subject->getRequest())) {
+            return $result;
+        }
+
+        $target = parse_url($result->getUrl());
+        $edit = parse_url($this->backendUrl->getUrl(LegacyFrame::EDIT));
+        if (!$target || !$edit) {
+            return $result;
+        }
+
+        $route = explode('/key/', $edit['path'] ?? '', 2)[0];
+        $route = rtrim($route, '/');
+        if ($route !== ''
+            && ($target['scheme'] ?? null) === ($edit['scheme'] ?? null)
+            && ($target['host'] ?? null) === ($edit['host'] ?? null)
+            && ($target['port'] ?? null) === ($edit['port'] ?? null)
+            && str_starts_with(rtrim($target['path'] ?? '', '/') . '/', $route . '/')
+        ) {
+            $result->setUrl(LegacyFrame::addMarker($result->getUrl()));
+        }
+
+        return $result;
+    }
+}

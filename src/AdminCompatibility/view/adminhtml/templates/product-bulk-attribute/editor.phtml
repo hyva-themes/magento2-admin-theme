@@ -1,0 +1,93 @@
+<?php
+
+use Hyva\AdminCompatibility\Model\ProductBulkAttribute\Draft;
+use Hyva\AdminCompatibility\Model\ProductBulkAttribute\Selection;
+use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$data = $block->getData('view_model')->getPrepared();
+if ($data === null) {
+    return;
+}
+$scopes = [];
+foreach ($data['scopes'] as $scope) {
+    $scopes[$scope['group']][] = $scope;
+}
+$row = $block->getChildBlock('row');
+$sections = array_filter([
+    'attributes' => __('Attributes'),
+    'inventory' => __('Advanced Inventory'),
+    'websites' => __('Websites'),
+], static fn ($label, string $key): bool => $data[$key] !== [], ARRAY_FILTER_USE_BOTH);
+?>
+<form method="post" action="<?= $escaper->escapeUrl($data['save']) ?>" class="grid min-w-0 gap-5" data-bulk-attribute-form
+      data-validate-url="<?= $escaper->escapeUrl($data['validate']) ?>"
+      data-validation-error="<?= $escaper->escapeHtmlAttr(__('The update could not be validated. Please try again.')) ?>"
+      data-changes-error="<?= $escaper->escapeHtmlAttr(__('Settings changed during validation. Review your changes and save again.')) ?>"
+      data-discard="<?= $escaper->escapeHtmlAttr(__('Discard your changes?')) ?>"
+      data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
+      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
+    <input name="form_key" type="hidden" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+    <input name="<?= $escaper->escapeHtmlAttr(Selection::PARAM) ?>" type="hidden" value="<?= $escaper->escapeHtmlAttr($data['fingerprint']) ?>">
+    <?php if ($data['draftToken'] !== null): ?>
+        <input name="<?= $escaper->escapeHtmlAttr(Draft::TOKEN) ?>" type="hidden" value="<?= $escaper->escapeHtmlAttr($data['draftToken']) ?>">
+    <?php endif; ?>
+    <div class="sticky top-0 z-4 flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface/95 px-2 py-2 backdrop-blur-sm sm:px-3">
+        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" href="<?= $escaper->escapeUrl($data['back']) ?>" data-bulk-discard>
+            <svg class="size-4 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m6-6-6 6 6 6"/></svg>
+            <?= $escaper->escapeHtml(__('Products')) ?>
+        </a>
+        <div class="flex flex-wrap items-center gap-2">
+            <?php if (count($data['scopes']) > 1): ?>
+                <label class="text-sm font-medium" for="bulk-attribute-scope"><?= $escaper->escapeHtml(__('Store View')) ?></label>
+                <select id="bulk-attribute-scope" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" data-config-picker data-bulk-scope>
+                    <?php foreach ($scopes as $label => $options): ?>
+                        <?php if ($label !== ''): ?><optgroup label="<?= $escaper->escapeHtmlAttr($label) ?>"><?php endif; ?>
+                        <?php foreach ($options as $option): ?>
+                            <option value="<?= $escaper->escapeHtmlAttr($option['url']) ?>"<?= $option['id'] === $data['store'] ? ' selected' : '' ?>>
+                                <?= $escaper->escapeHtml($option['label']) ?>
+                            </option>
+                        <?php endforeach; ?>
+                        <?php if ($label !== ''): ?></optgroup><?php endif; ?>
+                    <?php endforeach; ?>
+                </select>
+            <?php endif; ?>
+            <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" href="<?= $escaper->escapeUrl($data['reset']) ?>" data-bulk-discard>
+                <?= $escaper->escapeHtml(__('Reset')) ?>
+            </a>
+            <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-bulk-save disabled>
+                <?= $escaper->escapeHtml(__('Save Changes')) ?>
+            </button>
+        </div>
+    </div>
+    <p class="text-sm text-muted"><?= $escaper->escapeHtml(__('Editing %1 selected products. Enable Change for each setting to update.', $data['selected'])) ?></p>
+    <p class="rounded-control border border-danger bg-danger-subtle p-3 text-danger" tabindex="-1" role="alert" data-bulk-error hidden></p>
+    <div class="grid min-w-0 items-start gap-5 md:grid-cols-[12rem_minmax(0,1fr)]">
+        <nav aria-label="<?= $escaper->escapeHtmlAttr(__('Update Attributes sections')) ?>" class="flex flex-wrap gap-1 md:sticky md:top-20 md:grid">
+            <?php foreach ($sections as $key => $label): ?>
+                <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> justify-start" href="#bulk-attribute-<?= $escaper->escapeHtmlAttr($key) ?>">
+                    <?= $escaper->escapeHtml($label) ?>
+                </a>
+            <?php endforeach; ?>
+        </nav>
+        <div class="grid min-w-0 gap-6">
+            <?php foreach ($sections as $key => $label): ?>
+                <section class="grid min-w-0 scroll-mt-28 gap-3" id="bulk-attribute-<?= $escaper->escapeHtmlAttr($key) ?>" aria-label="<?= $escaper->escapeHtmlAttr($label) ?>">
+                    <h2 class="border-b border-line px-2 pb-3 text-lg font-semibold"><?= $escaper->escapeHtml($label) ?></h2>
+                    <?php if ($key === 'websites'): ?>
+                        <?= $block->getChildBlock('websites')->setData('websites', $data[$key])->toHtml() ?>
+                    <?php else: ?>
+                        <?php foreach ($data[$key] as $field): ?>
+                            <?= $row->setData('field', $field)->setData('attribute', $key === 'attributes')->toHtml() ?>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </section>
+            <?php endforeach; ?>
+        </div>
+    </div>
+</form>

@@ -1,0 +1,58 @@
+<?php
+declare(strict_types=1);
+
+namespace Hyva\AdminCompatibility\Observer;
+
+use Hyva\AdminCompatibility\Model\Routing\CategoryFormPage;
+use Hyva\AdminCompatibility\Model\Routing\CategoryFrame;
+use Hyva\AdminCompatibility\Model\Routing\CmsFrame;
+use Hyva\AdminCompatibility\Model\Routing\ProductFormPage;
+use Hyva\AdminCompatibility\Model\Routing\ProductFrame;
+use Hyva\AdminFoundation\Model\Layout\ResetTheme;
+use Hyva\AdminFoundation\Plugin\SelectTheme;
+use Magento\Framework\App\RequestInterface;
+use Magento\Framework\Event\Observer;
+use Magento\Framework\Event\ObserverInterface;
+use Magento\Framework\View\DesignInterface;
+
+class AddTranslatedLayout implements ObserverInterface
+{
+    public function __construct(
+        private readonly DesignInterface $design,
+        private readonly ResetTheme $resetTheme,
+        private readonly RequestInterface $request,
+        private readonly array $handles = []
+    ) {
+    }
+
+    public function execute(Observer $observer): void
+    {
+        $action = strtolower((string) $observer->getData('full_action_name'));
+        if (in_array($action, [ProductFormPage::EDIT_ACTION, ProductFormPage::CREATE_ACTION], true)
+            && ProductFrame::isRequested($this->request)
+        ) {
+            $observer->getData('layout')->getUpdate()->addHandle('hyva_admin_product_frame');
+            return;
+        }
+        if (in_array($action, [CategoryFormPage::EDIT_ACTION, CategoryFormPage::ADD_ACTION], true)
+            && in_array($this->request->getParam(CategoryFrame::PARAM), ['1', 1], true)
+            && in_array($this->request->getParam(SelectTheme::LEGACY_PARAM), ['1', 1], true)
+            && $this->request->getParam('hyva_admin_page_builder') === 'description'
+        ) {
+            $observer->getData('layout')->getUpdate()->addHandle('hyva_admin_page_builder_frame');
+            return;
+        }
+        if (CmsFrame::kind($this->request) !== null && CmsFrame::isRequested($this->request)
+            && in_array($this->request->getParam(SelectTheme::LEGACY_PARAM), ['1', 1], true)
+            && $this->request->getParam('hyva_admin_page_builder') === 'content'
+        ) {
+            $observer->getData('layout')->getUpdate()->addHandle('hyva_admin_page_builder_frame');
+            return;
+        }
+
+        $handle = $this->handles[$action] ?? null;
+        if ($handle && $this->resetTheme->matches($this->design->getDesignTheme(), SelectTheme::SHELL_THEME)) {
+            $observer->getData('layout')->getUpdate()->addHandle($handle);
+        }
+    }
+}

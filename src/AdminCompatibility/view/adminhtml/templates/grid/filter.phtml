@@ -1,0 +1,59 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$filter = $block->getData('filter');
+$value = $block->getData('value');
+$name = 'filters[' . $filter['key'] . ']';
+$id = 'hyva-grid-filter-' . $filter['key'];
+$label = $filter['label'];
+$type = $filter['type'];
+$multiple = !empty($filter['multiple']);
+$controlClass = $escaper->escapeHtmlAttr(ControlClasses::INPUT);
+?>
+<?php if ($type === 'remoteSelect'): ?>
+    <?php if ($lookup = $block->getChildBlock('lookup')): ?>
+        <?= $lookup->addData(['filter' => $filter, 'value' => $filter['selected'], 'encoded_value' => $value])->toHtml() ?>
+    <?php endif; ?>
+<?php elseif ($type === 'textRange' || $type === 'dateRange'): ?>
+    <fieldset class="min-w-0">
+        <legend class="mb-1 text-xs font-medium text-muted"><?= $escaper->escapeHtml($label) ?></legend>
+        <div class="grid grid-cols-2 gap-2">
+            <?php foreach (['from' => __('From'), 'to' => __('To')] as $limit => $limitLabel): ?>
+                <label class="grid min-w-0 gap-1 text-xs text-muted">
+                    <span><?= $escaper->escapeHtml($limitLabel) ?></span>
+                    <input class="<?= /* @noEscape */ $controlClass ?>" type="<?= $type === 'dateRange' ? 'date' : 'number' ?>"
+                           <?= $type === 'textRange' ? 'step="any"' : '' ?>
+                           name="<?= $escaper->escapeHtmlAttr($name . '[' . $limit . ']') ?>"
+                           value="<?= $escaper->escapeHtmlAttr(is_array($value) ? ($value[$limit] ?? '') : '') ?>">
+                </label>
+            <?php endforeach; ?>
+        </div>
+    </fieldset>
+<?php else: ?>
+    <div class="grid min-w-0 content-start gap-1">
+        <label for="<?= $escaper->escapeHtmlAttr($id) ?>" class="text-xs font-medium text-muted">
+            <?= $escaper->escapeHtml($label) ?>
+        </label>
+        <?php if ($type === 'select'): ?>
+            <select class="<?= /* @noEscape */ $controlClass ?>"
+                    name="<?= $escaper->escapeHtmlAttr($name . ($multiple ? '[]' : '')) ?>"
+                    id="<?= $escaper->escapeHtmlAttr($id) ?>" data-config-picker <?= $multiple ? 'multiple' : '' ?>>
+                <?php if (!$multiple): ?>
+                    <option value=""><?= $escaper->escapeHtml($filter['caption']) ?></option>
+                <?php endif; ?>
+                <?php $optionBlock = $block->getChildBlock('options'); ?>
+                <?php $optionBlock->setData('options', $filter['options'])->setData('selected', $value); ?>
+                <?= $block->getChildHtml('options', false) ?>
+            </select>
+        <?php else: ?>
+            <input class="<?= /* @noEscape */ $controlClass ?>" type="text" name="<?= $escaper->escapeHtmlAttr($name) ?>"
+                   id="<?= $escaper->escapeHtmlAttr($id) ?>"
+                   maxlength="200" value="<?= $escaper->escapeHtmlAttr(is_string($value) ? $value : '') ?>">
+        <?php endif; ?>
+    </div>
+<?php endif; ?>

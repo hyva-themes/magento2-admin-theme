@@ -1,0 +1,74 @@
+<?php
+declare(strict_types=1);
+
+namespace Hyva\AdminCompatibility\Model\Sales;
+
+use Magento\Downloadable\Block\Adminhtml\Sales\Items\Column\Downloadable\Name as DownloadableName;
+use Magento\Framework\View\Element\Template;
+use Magento\GroupedProduct\Block\Adminhtml\Items\Column\Name\Grouped as GroupedName;
+use Magento\Sales\Block\Adminhtml\Items\AbstractItems;
+use Magento\Sales\Block\Adminhtml\Items\Column\Name;
+use Magento\Sales\Model\Order\Item;
+
+final class StockSalesItem
+{
+    public const GROUPED_AND_DOWNLOADABLE = ['grouped', 'downloadable'];
+
+    public static function priceText(string $html): string
+    {
+        $html = preg_replace('/\\s+/', ' ', $html);
+        $html = preg_replace('~<br\\s*/?>|<span class="nobr">|</(?:div|small|p|li|tr)>~i', "\n", $html);
+        $text = html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+        return implode("\n", array_filter(array_map('trim', explode("\n", $text)), 'strlen'));
+    }
+
+    public static function name(AbstractItems $renderer, Item $item, string $context = 'order'): ?Name
+    {
+        $name = $renderer->getColumnRenderer('name', $item->getProductType());
+        $template = 'Magento_Sales::items/column/name.phtml';
+        if ($name instanceof GroupedName && self::matches($name, GroupedName::class, $template)) {
+            $type = $item->getRealProductType();
+            if (!$type) {
+                return $name;
+            }
+            $name = $renderer->getColumnRenderer('name', $type);
+        }
+        if ($name instanceof DownloadableName) {
+            $directory = match ($context) {
+                'order' => '',
+                'invoice', 'creditmemo' => $context . '/',
+                default => null,
+            };
+
+            return $directory !== null
+                && self::matches($name, DownloadableName::class, 'Magento_Downloadable::sales/items/column/downloadable/' . $directory . 'name.phtml')
+                ? $name : null;
+        }
+
+        return $name instanceof Name && self::matches($name, Name::class, $template) ? $name : null;
+    }
+
+    public static function downloads(DownloadableName $column, string $context = 'order'): array
+    {
+        $links = $column->getLinks();
+        $items = [];
+        foreach ($links->getPurchasedItems() as $link) {
+            $item = ['title' => (string) $link->getLinkTitle()];
+            $limit = $link->getNumberOfDownloadsBought();
+            if ($context === 'order') {
+                $item['usage'] = $link->getNumberOfDownloadsUsed() . ' / ' . ($limit ?: __('U'));
+            } elseif ($context === 'invoice') {
+                $item['usage'] = (string) ($limit ?: __('Unlimited'));
+            }
+            $items[] = $item;
+        }
+
+        return $items ? ['label' => $links->getLinkSectionTitle() ?: $column->getLinksTitle(), 'items' => $items] : [];
+    }
+
+    public static function matches(Template $block, string $class, string $template): bool
+    {
+        return in_array($block::class, [$class, $class . '\\Interceptor'], true) && $block->getTemplate() === $template;
+    }
+}

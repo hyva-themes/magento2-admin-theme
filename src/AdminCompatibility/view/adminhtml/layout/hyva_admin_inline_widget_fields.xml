@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<layout xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/layout_generic.xsd">
+    <container name="hyva.admin.inline.widget.fragment">
+        <block name="hyva.admin.inline.widget.fields" template="Hyva_AdminCompatibility::widget/inline-fields.phtml">
+            <block name="hyva.admin.inline.widget.inline.field" as="field" template="Hyva_AdminCompatibility::widget/field.phtml">
+                <block name="hyva.admin.inline.widget.inline.shared" as="shared" template="Hyva_AdminCompatibility::product/field.phtml"/>
+                <block name="hyva.admin.inline.widget.conditions" as="conditions"
+                       template="Hyva_AdminCompatibility::catalog-price-rule/conditions.phtml"/>
+                <block name="hyva.admin.inline.widget.inline.entity" as="entity" template="Hyva_AdminCompatibility::widget/entity.phtml">
+                    <block name="hyva.admin.inline.widget.inline.category.filter" as="categoryFilter" template="Hyva_AdminCompatibility::widget/entity.phtml"/>
+                </block>
+            </block>
+        </block>
+    </container>
+</layout>

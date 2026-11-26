@@ -1,0 +1,55 @@
+<?php
+
+use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$data = $block->getData('deletion');
+if (!$data) {
+    return;
+}
+$group = $data['group'];
+$fieldBlock = $block->getChildBlock('field');
+?>
+<form class="mx-auto grid min-w-0 max-w-2xl gap-5" method="post" action="<?= $escaper->escapeUrl($data['action']) ?>"
+      aria-labelledby="hyva-store-delete-title" data-legacy-form data-store-delete
+      <?php if ($data['confirmation']): ?>data-legacy-confirmation='{"always":true,"values":{}}'<?php endif; ?>
+      data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
+      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
+    <h2 id="hyva-store-delete-title" class="m-0 text-xl font-semibold wrap-anywhere">
+        <?= $escaper->escapeHtml($data['title']) ?>
+    </h2>
+    <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+    <fieldset class="m-0 grid min-w-0 gap-3 rounded-panel border border-line bg-surface px-4 py-3 sm:px-6">
+        <legend class="px-2 font-semibold"><?= $escaper->escapeHtml($group['label']) ?></legend>
+        <?php foreach ($group['fields'] as $field): ?>
+            <?= $fieldBlock->setData('field', $field)->toHtml() ?>
+        <?php endforeach; ?>
+    </fieldset>
+    <div class="flex flex-wrap justify-end gap-2">
+        <a href="<?= $escaper->escapeUrl($data['back']) ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>">
+            <?= $escaper->escapeHtml($data['cancel']) ?>
+        </a>
+        <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> text-danger" type="submit" data-legacy-save>
+            <?= $escaper->escapeHtml($data['submit']) ?>
+        </button>
+    </div>
+    <?php if ($data['confirmation']): ?>
+        <dialog class="m-auto w-[min(26rem,calc(100%-2rem))] rounded-panel border border-line bg-surface p-5 text-ink shadow-overlay backdrop:bg-black/45"
+                aria-labelledby="hyva-store-delete-confirm-title" data-legacy-confirm-dialog>
+            <h2 class="font-semibold" id="hyva-store-delete-confirm-title"><?= $escaper->escapeHtml(__('Warning message')) ?></h2>
+            <p class="mt-2 text-sm text-muted"><?= $escaper->escapeHtml(__('This operation can take a long time')) ?></p>
+            <div class="mt-5 flex flex-wrap justify-end gap-2">
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-legacy-confirm-cancel autofocus>
+                    <?= $escaper->escapeHtml(__('Cancel')) ?>
+                </button>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> text-danger" data-legacy-confirm-accept>
+                    <?= $escaper->escapeHtml($data['submit']) ?>
+                </button>
+            </div>
+        </dialog>
+    <?php endif; ?>
+</form>

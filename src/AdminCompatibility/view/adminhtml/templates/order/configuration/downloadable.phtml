@@ -1,0 +1,44 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$configuration = $block->getData('configuration');
+?>
+<fieldset class="m-0 grid min-w-0 gap-2 border-0 p-0" data-order-downloadable-configuration>
+    <legend class="mb-2 font-semibold text-ink"><?= $escaper->escapeHtml($configuration['title']) ?></legend>
+    <p class="m-0 text-sm text-muted">
+        <?= $escaper->escapeHtml($configuration['separate'] ? __('Choose at least one download.') : __('All downloads are included.')) ?>
+    </p>
+    <ul class="m-0 list-none divide-y divide-line p-0">
+        <?php foreach ($configuration['links'] as $id => $link): ?>
+            <li class="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 py-3 text-sm">
+                <?php if ($configuration['separate']): ?>
+                    <label class="inline-flex min-w-0 items-center gap-2 font-medium text-ink">
+                        <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>"
+                               name="links[]" value="<?= (int) $id ?>" <?= $link['selected'] ? 'checked' : '' ?>>
+                        <span class="wrap-anywhere"><?= $escaper->escapeHtml($link['title']) ?></span>
+                    </label>
+                <?php else: ?>
+                    <span class="min-w-0 wrap-anywhere font-medium text-ink"><?= $escaper->escapeHtml($link['title']) ?></span>
+                <?php endif; ?>
+                <div class="flex flex-wrap items-center gap-3 text-muted">
+                    <?php if ($link['price'] !== ''): ?>
+                        <span><?= $escaper->escapeHtml($link['price']) ?></span>
+                    <?php endif; ?>
+                    <?php if ($link['sample']): ?>
+                        <a class="text-accent underline-offset-4 hover:underline"
+                           href="<?= $escaper->escapeUrl($link['sample']) ?>"
+                           aria-label="<?= $escaper->escapeHtmlAttr(__('Sample for %1', $link['title'])) ?>"
+                           <?= $configuration['openSampleInNewWindow'] ? 'target="_blank" rel="noopener noreferrer"' : '' ?>>
+                            <?= $escaper->escapeHtml(__('Sample')) ?>
+                        </a>
+                    <?php endif; ?>
+                </div>
+            </li>
+        <?php endforeach; ?>
+    </ul>
+</fieldset>

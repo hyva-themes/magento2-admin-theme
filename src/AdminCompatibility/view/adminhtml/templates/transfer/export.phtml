@@ -1,0 +1,43 @@
+<?php
+
+use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$data = $block->getData('view_model')->getPrepared();
+if ($data === null) {
+    return;
+}
+$field = $block->getChildBlock('field');
+?>
+<form method="post" action="<?= $escaper->escapeUrl($data['action']) ?>"
+      class="mx-auto mb-7 grid w-full min-w-0 max-w-6xl gap-4" data-legacy-form data-export-form
+      data-export-attributes-url="<?= $escaper->escapeUrl($data['filterAction']) ?>"
+      data-export-loading="<?= $escaper->escapeHtmlAttr(__('Loading entity attributes…')) ?>"
+      data-export-error="<?= $escaper->escapeHtmlAttr(__('The controls for this entity could not be loaded. Open the original Magento page to export it.')) ?>"
+      data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
+      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
+    <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+    <?php foreach ($data['hidden'] as $setting): ?>
+        <?= $field->setData('field', $setting)->toHtml() ?>
+    <?php endforeach; ?>
+    <?php foreach ($data['groups'] as $group): ?>
+        <fieldset class="m-0 min-w-0 rounded-panel border border-line bg-surface px-4 pt-2 pb-5 sm:px-6">
+            <legend class="px-2 text-base font-semibold"><?= $escaper->escapeHtml($group['label']) ?></legend>
+            <div class="grid min-w-0 gap-4 pt-2 sm:grid-cols-2 lg:grid-cols-3">
+                <?php foreach ($group['fields'] as $setting): ?>
+                    <?= $field->setData('field', $setting)->toHtml() ?>
+                <?php endforeach; ?>
+            </div>
+        </fieldset>
+    <?php endforeach; ?>
+    <p class="text-sm text-muted" role="status" data-export-status hidden></p>
+    <div data-export-attributes></div>
+    <button type="submit" data-legacy-save class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?> justify-self-end"
+            data-export-submit hidden>
+        <?= $escaper->escapeHtml(__('Continue')) ?>
+    </button>
+</form>

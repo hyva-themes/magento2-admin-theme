@@ -1,0 +1,42 @@
+<?php
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$page = $block->getData('view_model')->getPrepared();
+$source = $page['source'] ?? null;
+if (!$source) {
+    return;
+}
+$replace = $page['mode'] === 'replace';
+$order = $source['view'];
+$cancel = $page['cancel'];
+$label = $replace ? __('Replacing order #%1', $source['number']) : __('Reorder from #%1', $source['number']);
+$link = 'text-accent underline underline-offset-2 hover:text-ink';
+?>
+<div class="mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm text-muted">
+    <?php if ($order && $order !== $cancel): ?>
+        <a class="<?= $escaper->escapeHtmlAttr($link) ?>" href="<?= $escaper->escapeUrl($order) ?>">
+            <?= $escaper->escapeHtml($label) ?>
+        </a>
+    <?php else: ?>
+        <span><?= $escaper->escapeHtml($label) ?></span>
+    <?php endif; ?>
+    <?php if ($cancel && $cancel === $order): ?>
+        <a class="<?= $escaper->escapeHtmlAttr($link) ?>" href="<?= $escaper->escapeUrl($cancel) ?>">
+            <?= $escaper->escapeHtml(__('Back to Order')) ?>
+        </a>
+    <?php elseif ($cancel): ?>
+        <details class="max-w-full">
+            <summary class="cursor-pointer"><?= $escaper->escapeHtml(__('Cancel Draft')) ?></summary>
+            <p class="mb-0 mt-1">
+                <?= $escaper->escapeHtml(__('Discard this draft?')) ?>
+                <a class="<?= $escaper->escapeHtmlAttr($link) ?>" href="<?= $escaper->escapeUrl($cancel) ?>">
+                    <?= $escaper->escapeHtml(__('Discard Draft')) ?>
+                </a>
+            </p>
+        </details>
+    <?php endif; ?>
+</div>

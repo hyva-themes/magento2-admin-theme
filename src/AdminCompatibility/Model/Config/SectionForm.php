@@ -1,0 +1,207 @@
+<?php
+declare(strict_types=1);
+
+namespace Hyva\AdminCompatibility\Model\Config;
+
+use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
+use Magento\Config\Model\Config\Structure;
+use Magento\Config\Model\Config\Structure\Element\Section;
+use Magento\Framework\Data\Form\AbstractForm;
+use Magento\Framework\Data\Form\Element\AbstractElement;
+use Magento\Framework\Data\Form\Element\Fieldset;
+
+class SectionForm
+{
+    public function __construct(
+        private readonly Structure $structure,
+        private readonly RendererRegistry $renderers,
+        private readonly PreparedFormFactory $formFactory,
+        private readonly PaymentSection $payment,
+        private readonly FallbackDiagnostics $diagnostics
+    ) {
+    }
+
+    public function get(string $section): ?array
+    {
+        if (!preg_match('/\A[a-zA-Z0-9_]+\z/', $section)) {
+            return null;
+        }
+        $element = $this->structure->getElement($section);
+        if (!$element instanceof Section || !$element->isVisible()) {
+            return null;
+        }
+        if ($section !== 'payment' && !$this->renderers->supportsChildren($element)) {
+            return null;
+        }
+
+        $form = $this->formFactory->create(['data' => ['section' => $section]]);
+        $payment = $section === 'payment' ? $this->payment->getGroups($element, $form) : null;
+        if ($payment !== null && !$payment['paths']) {
+            $this->diagnostics->record('config-no-compatible-payment-groups', ['section' => $element->getId()]);
+            return null;
+        }
+
+        $form->setData('included_group_paths', $payment['paths'] ?? null);
+        $form->setData('paypal_activation', $payment['activation'] ?? null);
+        $form->initForm();
+        $groups = $this->getChildren($form->getForm(), $form);
+        if ($groups === null) {
+            return null;
+        }
+        if ($payment !== null) {
+            if (!$groups) {
+                $this->diagnostics->record('config-no-compatible-payment-groups', ['section' => $element->getId()]);
+                return null;
+            }
+            if (!$this->hasCompleteDependencies($groups, $form) || !$this->hasRequestedField($form, $element->getId())) {
+                return null;
+            }
+        }
+
+        return [
+            'id' => $section,
+            'preparedId' => $element->getId(),
+            'label' => (string) $element->getLabel(),
+            'scope' => (string) $form->getScope(),
+            'scopeCode' => (string) $form->getScopeCode(),
+            'scopeId' => (int) $form->getScopeId(),
+            'groups' => $groups,
+            'partial' => $payment['partial'] ?? false,
+            'paypalActivation' => $payment['activation'] ?? null,
+            'paypalActivationLinks' => $payment['activationLinks'] ?? [],
+        ];
+    }
+
+    private function hasRequestedField(PreparedForm $form, string $sectionId): bool
+    {
+        $request = $form->getRequest();
+        $group = $request->getParam('group');
+        $field = $request->getParam('field');
+        $supported = !is_string($group) || !is_string($field) || $group === '' || $field === ''
+            || (bool) $form->getForm()->getElement(implode('_', [$sectionId, $group, $field]));
+        if (!$supported) {
+            $this->diagnostics->record('config-requested-field-unavailable', ['section' => $sectionId]);
+        }
+        return $supported;
+    }
+
+    private function hasCompleteDependencies(array $items, PreparedForm $form): bool
+    {
+        foreach ($items as $item) {
+            foreach ($item['depends'] as $dependency) {
+                if (!$form->getForm()->getElement($dependency['id'])) {
+                    $this->diagnostics->record('config-missing-dependency', [
+                        'element' => $item['id'], 'dependency' => $dependency['id'],
+                    ]);
+                    return false;
+                }
+            }
+            if ($item['kind'] === 'group' && !$this->hasCompleteDependencies($item['items'], $form)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private function getChildren(AbstractForm $parent, PreparedForm $form): ?array
+    {
+        $items = [];
+        foreach ($parent->getElements() as $element) {
+            if ($element instanceof Fieldset) {
+                $id = (string) $element->getId();
+                $children = $this->getChildren($element, $form);
+                if ($children === null) {
+                    return null;
+                }
+                $items[] = [
+                    'kind' => 'group',
+                    'id' => $id,
+                    'label' => (string) $element->getLegend(),
+                    'comment' => (string) $element->getComment(),
+                    'expanded' => (bool) $element->getExpanded(),
+                    'depends' => $form->getDependencies($id),
+                    'items' => $children,
+                ];
+            } else {
+                $field = $this->getField($element, $form);
+                if ($field === null) {
+                    return null;
+                }
+                if ($field['visible'] ?? true) {
+                    $items[] = $field;
+                }
+            }
+        }
+
+        return $items;
+    }
+
+    private function getField(AbstractElement $field, PreparedForm $form): ?array
+    {
+        $config = (array) $field->getFieldConfig();
+        $renderer = $this->renderers->resolve($config);
+        if ($renderer === null) {
+            return null;
+        }
+
+        $id = (string) $field->getId();
+        $name = (string) $field->getName();
+        $inheritName = preg_replace('/\[value\](\[\])?$/', '[inherit]', $name);
+        $validation = $this->renderers->getValidationRules($config);
+        $canInherit = $field->getCanUseWebsiteValue()
+            || $field->getCanUseDefaultValue()
+            || $field->getCanRestoreToDefault();
+        $activation = $form->getData('paypal_activation');
+        $isActivation = $id === ($activation['control'] ?? null);
+
+        $path = $form->getFieldPath($id);
+        $translated = $renderer->translate($field, $form, [
+            'kind' => 'field',
+            'id' => $id,
+            'label' => (string) $field->getLabel(),
+            'type' => $config['type'] ?? $field->getType(),
+            'comment' => (string) $field->getComment(),
+            'pathHint' => (string) ($config['path_hint'] ?? ''),
+            'configPath' => $path,
+            'backendModel' => ltrim($config['backend_model'] ?? '', '\\'),
+            'hint' => (string) $field->getHint(),
+            'tooltip' => (string) $field->getTooltip(),
+            'scopeLabel' => (string) $field->getScopeLabel(),
+            'name' => $name,
+            'valueName' => str_ends_with($name, '[]') ? substr($name, 0, -2) : $name,
+            'value' => $field->getValue(),
+            'options' => (array) $field->getValues(),
+            'inheritName' => $inheritName,
+            'inherit' => $canInherit && (bool) $field->getInherit(),
+            'canInherit' => $canInherit,
+            'inheritLabel' => $this->getInheritLabel($field),
+            'inheritDisabled' => (bool) $field->getIsDisableInheritance(),
+            'disabled' => (bool) $field->getDisabled(),
+            'readonly' => (bool) ($field->getReadonly() || $field->getIsDisableInheritance()),
+            'canBeEmpty' => (bool) $field->getCanBeEmpty(),
+            'required' => in_array('required-entry', $validation, true) || in_array('required-number', $validation, true),
+            'optionalForActivation' => ($config['frontend_class'] ?? '') === 'not-required',
+            'paypalActivation' => $isActivation,
+            'paypalSwitchLabel' => $isActivation ? ($activation['switch']['label'] ?? '') : '',
+            'paypalDisablesStandalone' => $isActivation && !empty($activation['standalone']['enabled']),
+            'validation' => $validation,
+            'depends' => $this->payment->normaliseExpressDependencies($config['path'] ?? '', $form->getDependencies($id)),
+        ]);
+        if ($translated === null) {
+            $this->diagnostics->record('config-renderer-declined', [
+                'path' => $path, 'renderer' => $renderer::class, 'element' => $field::class,
+            ]);
+        }
+        return $translated;
+    }
+
+    private function getInheritLabel(AbstractElement $field): string
+    {
+        if ($field->getCanUseWebsiteValue()) {
+            return (string) __('Use Website');
+        }
+
+        return $field->getCanUseDefaultValue() ? (string) __('Use Default') : (string) __('Use system value');
+    }
+}

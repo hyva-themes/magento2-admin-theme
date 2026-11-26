@@ -1,0 +1,25 @@
+<?php
+declare(strict_types=1);
+
+namespace Hyva\AdminShell\ViewModel;
+
+use Magento\Framework\App\DistributionMetadataInterface;
+use Magento\Framework\App\ProductMetadataInterface;
+use Magento\Framework\Phrase;
+use Magento\Framework\View\Element\Block\ArgumentInterface;
+
+final class Footer implements ArgumentInterface
+{
+    public function __construct(private readonly ProductMetadataInterface $product)
+    {
+    }
+
+    public function getPlatform(): Phrase
+    {
+        if ($this->product instanceof DistributionMetadataInterface) {
+            return __('%1 %2', $this->product->getDistributionName(), $this->product->getDistributionVersion());
+        }
+
+        return __('%1 %2', $this->product->getName(), $this->product->getVersion());
+    }
+}

@@ -1,0 +1,432 @@
+(() => {
+    const editor = document.querySelector('[data-product-editor]');
+    if (!editor) return;
+
+    const sections = editor.querySelector('[data-product-section-nav]');
+    const wide = window.matchMedia('(min-width: 64rem)');
+    sections.open = wide.matches;
+    wide.addEventListener('change', () => { sections.open = wide.matches; });
+
+    const confirmLeave = () => !editor.hasAttribute('data-product-dirty') || window.confirm(editor.dataset.confirmLeave);
+    for (const select of editor.querySelectorAll('[data-product-context]')) {
+        const initial = select.value;
+        select.addEventListener('change', () => {
+            if (!select.value || select.value === initial) return;
+            if (confirmLeave()) {
+                window.location.assign(select.value);
+            } else {
+                select.value = initial;
+            }
+        });
+    }
+    editor.addEventListener('click', event => {
+        if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey
+            && event.target.closest('[data-product-leave]') && !confirmLeave()) {
+            event.preventDefault();
+        }
+    });
+
+    const form = editor.querySelector('[data-product-form]');
+    if (!form) return;
+
+    const attributeSet = editor.querySelector('[data-product-attribute-set]');
+    const attributeSetInput = form.elements.namedItem('product[attribute_set_id]');
+    const originalAttributeSet = attributeSetInput?.value;
+    const attributeActions = editor.querySelectorAll('[data-product-attributes-open]');
+    const saveButtons = editor.querySelectorAll('[data-product-save], [data-product-save-option]');
+    const saveMenu = editor.querySelector('[data-product-save-options]');
+    const saveToggle = saveMenu?.querySelector('summary');
+    const error = editor.querySelector('[data-product-submit-error]');
+    const status = editor.querySelector('[data-product-status][data-unsaved]');
+    const inputLimit = Number(form.dataset.productInputLimit);
+    let submitting = false;
+    let prepared = false;
+    let loadingSet = false;
+    if (saveMenu) {
+        document.addEventListener('click', ({ target }) => {
+            if (saveMenu.open && !saveMenu.contains(target)) saveMenu.open = false;
+        });
+        saveToggle.addEventListener('click', event => {
+            if (submitting) event.preventDefault();
+        });
+        saveMenu.addEventListener('keydown', event => {
+            if (event.key !== 'Escape' || !saveMenu.open) return;
+            saveMenu.open = false;
+            saveToggle.focus({ preventScroll: true });
+            event.stopPropagation();
+        });
+        form.addEventListener('invalid', () => { saveMenu.open = false; }, true);
+    }
+    const urlKey = form.elements.namedItem('product[url_key]');
+    const redirect = form.querySelector('[data-product-url-redirect] input[type="checkbox"]');
+    if (urlKey && redirect) {
+        const initialUrlKey = urlKey.value;
+        const inheritUrlKey = form.elements.namedItem('use_default[url_key]');
+        const syncRedirect = () => {
+            redirect.disabled = urlKey.value === initialUrlKey || Boolean(inheritUrlKey?.checked);
+        };
+        urlKey.addEventListener('input', syncRedirect);
+        inheritUrlKey?.addEventListener('change', syncRedirect);
+    }
+    const hasWeight = form.elements.namedItem('product[product_has_weight]');
+    const weight = form.elements.namedItem('product[weight]');
+    if (hasWeight && weight && hasWeight.tagName === 'SELECT' && !weight.disabled) {
+        const syncWeight = () => { weight.disabled = hasWeight.value === '0'; };
+        hasWeight.addEventListener('change', syncWeight);
+        syncWeight();
+    }
+    const dependencies = [...form.querySelectorAll('[data-product-disabled-by]')].map(control => ({
+        control,
+        trigger: document.getElementById(control.dataset.productDisabledBy),
+    }));
+    for (const { control, trigger } of dependencies) {
+        if (!trigger || control.hasAttribute('data-product-always-disabled')) continue;
+        const sync = () => { control.disabled = trigger.checked; };
+        trigger.addEventListener('change', sync);
+        sync();
+    }
+    for (const field of form.querySelectorAll('[data-product-condition]')) {
+        const trigger = document.getElementById(field.dataset.productCondition);
+        if (!trigger) continue;
+        const controls = field.matches('input') ? [field] : [...field.querySelectorAll('input, select, textarea')];
+        const syncCondition = () => {
+            const enabled = trigger.checked && !trigger.disabled;
+            field.dataset.productConditionMet = String(enabled);
+            field.hidden = !enabled;
+            controls.forEach(control => { control.disabled = !enabled; });
+        };
+        trigger.addEventListener('change', syncCondition);
+        syncCondition();
+    }
+
+    function valueOf(control) {
+        if (control.type === 'checkbox') {
+            return control.checked;
+        }
+        if (control.multiple) {
+            return JSON.stringify(Array.from(control.selectedOptions, option => option.value));
+        }
+
+        return control.value;
+    }
+
+    const unsetBaseline = control => [control, control.dataset.productUnsetInitial ?? valueOf(control)];
+    const unset = Array.from(form.querySelectorAll('[data-product-unset]'), unsetBaseline);
+    form.addEventListener('hyva:admin-product:fields-inserted', ({ detail: { fields } }) => {
+        for (const field of fields) {
+            field.querySelectorAll('[data-product-unset]').forEach(control => unset.push(unsetBaseline(control)));
+        }
+    });
+    form.addEventListener('formdata', ({ formData }) => {
+        if (urlKey && redirect) {
+            formData.set(redirect.name, redirect.checked ? redirect.value : '');
+        }
+        for (const { control, trigger } of dependencies) {
+            if (trigger?.checked && !control.hasAttribute('data-product-always-disabled')) {
+                formData.set(control.name, control.value);
+            }
+        }
+        for (const [control, initial] of unset) {
+            if (control.form === form && valueOf(control) === initial) {
+                formData.delete(control.name);
+                if (control.multiple) {
+                    formData.delete(control.name.slice(0, -2));
+                }
+            }
+        }
+        for (const control of form.querySelectorAll('[data-product-use-config]:not(:disabled)')) {
+            const useConfig = control.value === '2';
+            formData.set(control.dataset.productUseConfig, useConfig ? '1' : '0');
+            if (useConfig) formData.set(control.name, control.dataset.productConfigValue);
+        }
+    });
+
+    function validate(input) {
+        if (input.matches('[data-product-no-marginal-whitespace]')) {
+            input.setCustomValidity(input.value === input.value.trim() ? '' : form.dataset.invalidWhitespace);
+        }
+    }
+
+    for (const field of form.querySelectorAll('[data-product-mask]')) {
+        const mask = field.dataset.productMask;
+        const keys = [...new Set(Array.from(mask.matchAll(/{{([a-z0-9_]+)}}/gi), match => match[1]))];
+        const sources = new Map(keys.map(key => [key, form.elements.namedItem(`product[${key}]`)]));
+        let automatic = !field.value;
+        const update = () => {
+            if (!automatic || field.disabled) return;
+            const empty = ![...sources.values()].some(source => source?.value);
+            field.value = empty ? '' : mask.replace(/{{([a-z0-9_]+)}}/gi, (_, key) => sources.get(key)?.value || '')
+                .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '')
+                .replace(/{{widget\b[\s\S]*?}}/gi, '')
+                .replace(/<[^>]+>/g, '');
+            validate(field);
+        };
+        field.addEventListener('input', () => {
+            automatic = !field.value;
+            if (automatic && field.hasAttribute('data-product-mask-refill')) update();
+        });
+        for (const source of sources.values()) {
+            if (!source || source === field) continue;
+            source.addEventListener('input', update);
+            source.addEventListener('change', update);
+        }
+    }
+
+    function markDirty() {
+        if (editor.hasAttribute('data-product-dirty')) return;
+        editor.dataset.productDirty = '';
+        if (status) status.textContent = status.dataset.unsaved;
+    }
+
+    function setSaving(saving, submitter = null) {
+        submitting = saving;
+        saveButtons.forEach(button => { button.disabled = saving && button !== submitter; });
+        if (attributeSet) attributeSet.disabled = saving || form.hasAttribute('data-product-conversion-pending');
+        if (saveMenu) {
+            if (saving) saveMenu.open = false;
+            if (saving) saveToggle.setAttribute('aria-disabled', 'true');
+            else saveToggle.removeAttribute('aria-disabled');
+        }
+        editor.toggleAttribute('data-product-saving', saving);
+        if (status) {
+            status.textContent = saving
+                ? status.dataset.saving
+                : (editor.hasAttribute('data-product-dirty') ? status.dataset.unsaved : '');
+        }
+    }
+
+    function showError(message) {
+        error.textContent = message;
+        error.hidden = false;
+        error.focus({ preventScroll: true });
+    }
+
+    const setSections = root => [...root.querySelectorAll(
+        ':scope > [data-product-section], :scope > [data-product-aside] > [data-product-section]'
+    )];
+    const asideFor = (source, freshForm) => {
+        if (!source.parentElement?.matches('[data-product-aside]')) return null;
+        let aside = form.querySelector(':scope > [data-product-aside]');
+        if (!aside) {
+            aside = freshForm.querySelector(':scope > [data-product-aside]').cloneNode(false);
+            form.insertBefore(aside, form.querySelector(':scope > [data-product-section]'));
+        }
+        return aside;
+    };
+    const sectionFields = section => section.querySelector('[data-product-section-fields]');
+    const setFields = section => [...sectionFields(section).querySelectorAll(':scope > [data-product-field-code]')];
+    const retainedFields = new Map();
+
+    function refreshSetFields(freshEditor, freshForm) {
+        const current = new Map(setSections(form).map(section => [section.id, section]));
+        const next = new Map(setSections(freshForm).map(section => [section.id, section]));
+        const currentFields = [...current.values()].flatMap(setFields);
+        const nextFields = [...next.values()].flatMap(setFields);
+        const duplicateCodes = new Set();
+        for (const fields of [currentFields, nextFields]) {
+            const seen = new Set();
+            for (const { dataset: { productFieldCode: code } } of fields) {
+                if (seen.has(code)) duplicateCodes.add(code);
+                seen.add(code);
+            }
+        }
+        const fieldKey = field => {
+            const code = field.dataset.productFieldCode;
+            return duplicateCodes.has(code) ? `${field.closest('[data-product-section]').id}/${code}` : code;
+        };
+        const codes = new Set(nextFields.map(fieldKey));
+        const live = new Map(currentFields.map(field => [fieldKey(field), field]));
+        const fieldsOnly = section => sectionFields(section).children.length === setFields(section).length;
+        if (!codes.size || codes.size !== nextFields.length || live.size !== currentFields.length
+            || [...current].some(([id, section]) => !next.has(id) && !fieldsOnly(section))
+            || [...next].some(([id, section]) => !current.has(id) && !fieldsOnly(section))
+        ) {
+            return false;
+        }
+        const fieldSignature = field => [...field.querySelectorAll('input[name], select[name], textarea[name]')]
+            .map(control => `${control.tagName}:${control.type}:${control.name}`).join('\n');
+        if (nextFields.some(field => {
+            const key = fieldKey(field);
+            const existing = live.get(key) ?? retainedFields.get(key);
+            return existing ? fieldSignature(field) !== fieldSignature(existing)
+                : field.matches('[data-product-condition], [data-product-url-redirect]')
+                    || field.querySelector('[data-product-mask], [data-product-disabled-by]');
+        })) {
+            return false;
+        }
+
+        for (const [code, field] of live) {
+            if (codes.has(code)) continue;
+            retainedFields.set(code, field);
+            field.remove();
+        }
+        const inserted = [];
+        let following = form.querySelector('[data-product-no-results]');
+        for (const [id, source] of [...next].reverse()) {
+            let section = current.get(id);
+            if (!section) {
+                section = source.cloneNode(true);
+                sectionFields(section).replaceChildren();
+                const host = asideFor(source, freshForm) ?? form;
+                host.insertBefore(section, following?.parentElement === host ? following : null);
+            }
+            following = section;
+            const parent = sectionFields(section);
+            let before = null;
+            for (const field of setFields(source).reverse()) {
+                const key = fieldKey(field);
+                const existing = live.get(key) ?? retainedFields.get(key);
+                const node = existing ?? field;
+                if (node.parentElement !== parent || node.nextElementSibling !== before) parent.insertBefore(node, before);
+                if (!existing) inserted.push(node);
+                before = node;
+            }
+        }
+        for (const [id, section] of current) {
+            if (!next.has(id)) section.remove();
+        }
+        const aside = form.querySelector(':scope > [data-product-aside]');
+        if (aside && !aside.querySelector('[data-product-section]')) aside.remove();
+        for (const selector of ['[data-product-section-link]', '[data-product-toolbar-link]']) {
+            const links = new Map([...editor.querySelectorAll(selector)].map(link => [link.hash, link]));
+            const host = links.values().next().value?.parentElement;
+            if (!host) continue;
+            const nextLinks = [...freshEditor.querySelectorAll(selector)].map(link => links.get(link.hash) ?? link);
+            const hashes = new Set(nextLinks.map(link => link.hash));
+            for (const [hash, link] of links) {
+                if (!hashes.has(hash)) link.remove();
+            }
+            let before = null;
+            for (const link of nextLinks.reverse()) {
+                if (link.parentElement !== host || link.nextElementSibling !== before) host.insertBefore(link, before);
+                before = link;
+            }
+        }
+        form.dispatchEvent(new CustomEvent('hyva:admin-product:fields-inserted', { bubbles: true, detail: { fields: inserted } }));
+        return true;
+    }
+
+    async function validateProduct(url) {
+        const fallback = form.dataset.productValidationFailed;
+        let result;
+        try {
+            const response = await fetch(url, {
+                method: 'POST',
+                body: new FormData(form),
+                headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
+                mode: 'same-origin',
+                redirect: 'error',
+                signal: AbortSignal.timeout(15000),
+            });
+            if (response.ok) result = await response.json();
+        } catch {
+            throw new Error(fallback);
+        }
+        if (result?.error === false) return;
+        const message = [result?.message, ...(Array.isArray(result?.messages) ? result.messages : [])]
+            .filter(text => typeof text === 'string' && text.trim()).join('\n');
+        const markup = document.createElement('template');
+        if (typeof result?.html_message === 'string') markup.innerHTML = result.html_message;
+        throw new Error(message || markup.content.textContent.trim() || fallback);
+    }
+
+    form.querySelectorAll('[data-product-no-marginal-whitespace]').forEach(validate);
+    form.addEventListener('input', event => {
+        markDirty();
+        validate(event.target);
+    });
+    form.addEventListener('change', markDirty);
+    attributeSet?.addEventListener('change', async () => {
+        const set = attributeSet.value;
+        if (loadingSet || submitting || set === attributeSetInput.value) return;
+        const withSet = url => {
+            const target = new URL(url);
+            target.pathname = target.pathname.replace(/\/set\/\d+\//, `/set/${set}/`);
+            return target.href;
+        };
+        const url = withSet(form.dataset.productSetPreview);
+        loadingSet = true;
+        attributeSet.disabled = true;
+        attributeActions.forEach(button => { button.disabled = true; });
+        saveButtons.forEach(button => { button.disabled = true; });
+        form.setAttribute('aria-busy', 'true');
+        error.hidden = true;
+        try {
+            const response = await fetch(url, { mode: 'same-origin', redirect: 'error', signal: AbortSignal.timeout(15000) });
+            const fresh = response.ok ? new DOMParser().parseFromString(await response.text(), 'text/html') : null;
+            const freshEditor = fresh?.querySelector('[data-product-editor]');
+            const freshForm = freshEditor?.querySelector('[data-product-form]');
+            const dialog = editor.querySelector('[data-product-attributes]');
+            const freshDialog = freshEditor?.querySelector('[data-product-attributes]');
+            if (freshForm?.elements.namedItem('product[attribute_set_id]')?.value !== set
+                || Boolean(dialog) !== Boolean(freshDialog)
+                || !refreshSetFields(freshEditor, freshForm)) {
+                throw new Error();
+            }
+            if (dialog && freshDialog) Object.assign(dialog.dataset, freshDialog.dataset);
+            editor.dataset.productFieldsUrl = url;
+            attributeSetInput.value = set;
+            form.dispatchEvent(new Event('product:attribute-set-updated'));
+            form.action = withSet(form.action);
+            form.dataset.productValidateUrl = withSet(form.dataset.productValidateUrl);
+            for (const button of saveButtons) {
+                if (button.hasAttribute('formaction')) button.formAction = withSet(button.formAction);
+            }
+            markDirty();
+        } catch {
+            attributeSet.value = attributeSetInput.value;
+            attributeSet.dispatchEvent(new Event('change'));
+            showError(form.dataset.productSetUnavailable);
+        } finally {
+            loadingSet = false;
+            attributeSet.disabled = false;
+            attributeActions.forEach(button => { button.disabled = false; });
+            saveButtons.forEach(button => { button.disabled = false; });
+            form.removeAttribute('aria-busy');
+        }
+    });
+    form.addEventListener('submit', event => {
+        if (submitting || loadingSet) {
+            event.preventDefault();
+            return;
+        }
+        if (inputLimit > 0 && [...new FormData(form).keys()].length > inputLimit) {
+            event.preventDefault();
+            showError(form.dataset.limitMessage);
+            return;
+        }
+        error.hidden = true;
+        if (!prepared) {
+            const work = [];
+            form.dispatchEvent(new CustomEvent('hyva:admin-product:prepare-save', {
+                detail: { waitUntil: promise => work.push(promise) },
+            }));
+            const validationUrl = !attributeSet || attributeSetInput.value !== originalAttributeSet
+                || form.hasAttribute('data-product-conversion-pending')
+                ? form.dataset.productValidateUrl : null;
+            if (work.length || validationUrl) {
+                event.preventDefault();
+                setSaving(true);
+                form.inert = true;
+                Promise.all(work).then(() => validationUrl ? validateProduct(validationUrl) : undefined).then(() => {
+                    form.inert = false;
+                    setSaving(false);
+                    prepared = true;
+                    try {
+                        form.requestSubmit(event.submitter);
+                    } finally {
+                        prepared = false;
+                    }
+                }, failure => {
+                    form.inert = false;
+                    setSaving(false);
+                    showError(failure.message);
+                });
+                return;
+            }
+        }
+        setSaving(true, event.submitter);
+    });
+    window.addEventListener('pageshow', () => setSaving(false));
+
+})();

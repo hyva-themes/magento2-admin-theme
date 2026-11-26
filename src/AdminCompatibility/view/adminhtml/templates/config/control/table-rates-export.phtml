@@ -1,0 +1,14 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses as Classes;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$field = $block->getData('field');
+?>
+<a class="<?= $escaper->escapeHtmlAttr(Classes::BUTTON) ?>"
+   href="<?= $escaper->escapeUrl($field['url']) ?>" data-config-table-rates-export>
+    <?= $escaper->escapeHtml(__('Export CSV')) ?>
+</a>

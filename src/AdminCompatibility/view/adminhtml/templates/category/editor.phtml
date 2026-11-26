@@ -1,0 +1,180 @@
+<?php
+
+use Hyva\AdminCompatibility\Block\Adminhtml\Category\Editor;
+use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Backend\Block\Store\Switcher;
+use Magento\Catalog\Model\Category;
+use Magento\Framework\Escaper;
+
+/** @var Editor $block */
+/** @var Escaper $escaper */
+$form = $block->getFormData();
+if ($form === null) {
+    return;
+}
+$switcher = $block->getChildBlock('store_switcher');
+$stores = $switcher instanceof Switcher ? $block->getStoreOptions($switcher, $form) : [];
+$fieldBlock = $block->getChildBlock('field');
+$hasWidgetField = false;
+$parent = $form['parent'];
+$isSubcategory = $parent && $parent['id'] !== Category::TREE_ROOT_ID;
+$name = !$parent ? $form['name'] : ($isSubcategory ? __('New Subcategory') : __('New Root Category'));
+?>
+<div class="grid min-w-0 gap-5" data-category-editor
+     data-confirm-leave="<?= $escaper->escapeHtmlAttr(__('Switch store views and discard unsaved changes?')) ?>"
+     data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
+     data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
+    <div class="sticky top-0 z-4 flex min-h-14 min-w-0 items-center justify-between gap-2 border-b border-line bg-surface px-2 py-2 sm:gap-3 sm:px-3">
+        <div class="min-w-0">
+            <p class="truncate text-sm font-semibold text-ink"><?= $escaper->escapeHtml($name) ?></p>
+            <?php if ($isSubcategory): ?>
+                <p class="truncate text-xs text-muted"><?= $escaper->escapeHtml(__('Under %1', $parent['name'])) ?></p>
+            <?php endif; ?>
+            <div class="flex flex-wrap items-center gap-x-2 text-xs">
+                <span class="text-muted" data-category-dirty<?= $form['draft'] ? '' : ' hidden' ?>>
+                    <?= $escaper->escapeHtml(__('Unsaved changes')) ?>
+                </span>
+                <?php if ($form['recoveryToken']): ?>
+                    <a class="text-accent underline underline-offset-2"
+                       href="<?= $escaper->escapeUrl($block->getResetUrl($form)) ?>">
+                        <?= $escaper->escapeHtml(__('Discard draft')) ?>
+                    </a>
+                <?php endif; ?>
+            </div>
+        </div>
+        <div class="flex min-w-0 shrink-0 items-center gap-2 sm:gap-3">
+            <?php if ($stores): ?>
+                <div class="w-[min(40vw,10rem)] min-w-0 sm:w-44">
+                    <label class="sr-only" for="hyva-admin-category-store">
+                        <?= $escaper->escapeHtml(__('Store View')) ?>
+                    </label>
+                    <select id="hyva-admin-category-store" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+                            data-category-store data-config-picker>
+                        <?php foreach ($stores as $label => $options): ?>
+                            <?php if ($label !== ''): ?><optgroup label="<?= $escaper->escapeHtmlAttr($label) ?>"><?php endif; ?>
+                            <?php foreach ($options as $store): ?>
+                                <option value="<?= $escaper->escapeUrl($store['url']) ?>"<?= (int) $store['id'] === $form['store'] ? ' selected' : '' ?>>
+                                    <?= $escaper->escapeHtml($store['label']) ?>
+                                </option>
+                            <?php endforeach; ?>
+                            <?php if ($label !== ''): ?></optgroup><?php endif; ?>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+            <?php endif; ?>
+            <?php if ($parent): ?>
+                <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>"
+                   href="<?= $escaper->escapeUrl($block->getCancelUrl($form)) ?>">
+                    <?= $escaper->escapeHtml(__('Cancel')) ?>
+                </a>
+            <?php endif; ?>
+            <?= $block->getChildHtml('delete') ?>
+            <?php if ($form['groups']): ?>
+                <button type="submit" form="hyva-admin-category-edit"
+                        class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-category-save>
+                    <?= $escaper->escapeHtml(__('Save')) ?>
+                </button>
+            <?php endif; ?>
+        </div>
+    </div>
+    <div class="grid min-w-0 items-start gap-x-8 gap-y-5 lg:grid-cols-[minmax(15rem,18rem)_minmax(0,1fr)]">
+        <?= $block->getChildHtml('tree') ?>
+        <form id="hyva-admin-category-edit" action="<?= $escaper->escapeUrl($block->getSaveUrl($form)) ?>"
+                  method="post" class="grid min-w-0 gap-5" data-category-form
+                  <?php if ($form['draft']): ?>
+                      data-category-draft data-original-url-key="<?= $escaper->escapeHtmlAttr($form['originalUrlKey']) ?>"
+                      <?= $form['contentDraft'] ? 'data-content-draft="1"' : '' ?>
+                      <?= $form['stylesCleared'] ? 'data-category-styles-cleared' : '' ?>
+                  <?php endif; ?>
+                  data-input-limit="<?= (int) ini_get('max_input_vars') ?>"
+                  data-input-limit-error="<?= $escaper->escapeHtmlAttr(__('This category has too many fields to save. Ask an administrator to increase the PHP max_input_vars limit.')) ?>"
+              data-invalid-whitespace="<?= $escaper->escapeHtmlAttr(__('Remove spaces from the beginning and end of the value.')) ?>">
+            <div role="alert" class="rounded-control border border-danger bg-danger-subtle px-3 py-2 text-sm text-danger"
+                 data-category-save-error tabindex="-1" hidden></div>
+            <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+            <?php foreach ($form['hidden'] as $name => $value): ?>
+                <input type="hidden" name="<?= $escaper->escapeHtmlAttr($name) ?>" value="<?= $escaper->escapeHtmlAttr($value) ?>">
+            <?php endforeach; ?>
+            <?php foreach ($form['groups'] as $group): ?>
+                <?php $sectionId = 'category-section-' . $group['id']; ?>
+                <section id="<?= $escaper->escapeHtmlAttr($sectionId) ?>"
+                         aria-labelledby="<?= $escaper->escapeHtmlAttr($sectionId . '-title') ?>"
+                         class="min-w-0 scroll-mt-18 rounded-panel border border-line bg-surface">
+                    <h2 id="<?= $escaper->escapeHtmlAttr($sectionId . '-title') ?>"
+                        class="border-b border-line px-4 py-3 text-base font-semibold sm:px-6">
+                        <?= $escaper->escapeHtml($group['label']) ?>
+                    </h2>
+                    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_GROUP) ?> px-4 py-5 sm:px-6">
+                        <?php if ($group['id'] === 'content' && $form['imageField']): ?>
+                            <?= $block->getChildBlock('image')->setData('field', $form['imageField'])->toHtml() ?>
+                        <?php endif; ?>
+                        <?php foreach ($group['fields'] as $field): ?>
+                            <?php $hasWidgetField = $hasWidgetField || !empty($field['pageBuilder'])
+                                || (!empty($field['visualMode']) && !empty($field['allowWidgets'])); ?>
+                            <?php
+                            $inherit = $field['inherit'] ?? null;
+                            unset($field['inherit']);
+                            $renderer = isset($field['localizedDate']) ? $block->getChildBlock('scheduleDate') : $fieldBlock;
+                            $redirect = !empty($field['redirectWhenChanged']);
+                            $fieldsetId = $field['id'] . '-controls';
+                            if (!empty($field['addBefore'])) {
+                                $field['label'] = __('%1 (%2)', $field['label'], $field['addBefore']);
+                            }
+                            ?>
+                            <?php if ($field['type'] === 'hidden' || (!$inherit && !$redirect)): ?>
+                                <?= $renderer->setData('field', $field)->toHtml() ?>
+                                <?php continue; ?>
+                            <?php endif; ?>
+                            <div class="grid min-w-0 content-start gap-1.5">
+                                <fieldset id="<?= $escaper->escapeHtmlAttr($fieldsetId) ?>" class="m-0 min-w-0 border-0 p-0"
+                                          <?= !empty($inherit['checked']) || $redirect ? ' disabled' : '' ?>
+                                          <?= $redirect ? ' data-category-redirect' : '' ?>>
+                                    <?= $renderer->setData('field', $field)->toHtml() ?>
+                                </fieldset>
+                                <?php if ($inherit): ?>
+                                    <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?> text-[.8125rem] text-muted">
+                                        <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>"
+                                               name="<?= $escaper->escapeHtmlAttr($inherit['name']) ?>"
+                                               value="<?= $escaper->escapeHtmlAttr($inherit['value'] ?? '1') ?>"
+                                               aria-describedby="<?= $escaper->escapeHtmlAttr($field['id'] . '-label') ?>"
+                                               aria-controls="<?= $escaper->escapeHtmlAttr($fieldsetId) ?>" data-category-inherit
+                                               <?= !empty($inherit['checked']) ? ' checked' : '' ?>
+                                               <?= !empty($inherit['disabled']) || !empty($inherit['parentDisabled']) ? ' disabled' : '' ?>
+                                               <?= !empty($inherit['parentControlled']) ? ' data-category-parent-inherit' : '' ?>>
+                                        <?php if (!empty($inherit['parentControlled'])): ?>
+                                            <input type="hidden" name="<?= $escaper->escapeHtmlAttr($inherit['name']) ?>"
+                                                   value="<?= $escaper->escapeHtmlAttr($inherit['value'] ?? '1') ?>"
+                                                   <?= empty($inherit['parentDisabled']) || empty($inherit['checked']) ? ' disabled' : '' ?>>
+                                        <?php endif; ?>
+                                        <span><?= $escaper->escapeHtml($inherit['label']) ?></span>
+                                    </label>
+                                <?php endif; ?>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                </section>
+            <?php endforeach; ?>
+            <?= $block->getChildHtml('assignments') ?>
+            <?= $block->getChildHtml('styles') ?>
+            <?php if (!empty($form['legacySections'])): ?>
+                <section aria-labelledby="hyva-admin-category-more" class="min-w-0 rounded-panel border border-line bg-surface p-4 sm:px-6 sm:py-5">
+                    <h2 id="hyva-admin-category-more" class="text-base font-semibold">
+                        <?= $escaper->escapeHtml(__('More category tools')) ?>
+                    </h2>
+                    <p class="mt-1 text-sm text-muted">
+                        <?= $escaper->escapeHtml(__('Use the Original Magento page link below for these tools.')) ?>
+                    </p>
+                    <ul class="mt-3 grid gap-x-6 gap-y-1 sm:grid-cols-2">
+                        <?php foreach ($form['legacySections'] as $section): ?>
+                            <li class="text-sm text-muted"><?= $escaper->escapeHtml($section['label']) ?></li>
+                        <?php endforeach; ?>
+                    </ul>
+                </section>
+            <?php endif; ?>
+        </form>
+    </div>
+    <?php if ($hasWidgetField): ?>
+        <?= $block->getChildHtml('widgetPicker') ?>
+    <?php endif; ?>
+</div>

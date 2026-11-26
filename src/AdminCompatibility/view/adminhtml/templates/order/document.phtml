@@ -1,0 +1,111 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$document = $block->getData('view_model')->getPrepared();
+if (!$document) {
+    return;
+}
+$tone = match ($document['state']) {
+    2 => 'success',
+    3 => 'danger',
+    default => 'neutral',
+};
+?>
+<article class="mx-auto grid min-w-0 max-w-[96rem] gap-5 sm:gap-6" aria-labelledby="hyva-sales-document-title"
+         data-sales-document="<?= $escaper->escapeHtmlAttr($document['type']) ?>" data-sales-document-id="<?= (int) $document['documentId'] ?>">
+    <header class="flex min-w-0 flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
+        <div class="min-w-0">
+            <a class="inline-flex min-h-8 items-center gap-1.5 rounded-control text-sm font-medium text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-focus"
+               href="<?= $escaper->escapeUrl($document['back']['url']) ?>">
+                <svg class="size-4 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m6-6-6 6 6 6"/></svg>
+                <?= $escaper->escapeHtml($document['back']['label']) ?>
+            </a>
+            <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
+                <h1 id="hyva-sales-document-title" class="wrap-anywhere text-3xl font-semibold tracking-tight text-ink">
+                    <?= $escaper->escapeHtml($document['title']) ?>
+                </h1>
+                <?php if ($document['status']): ?>
+                    <span class="ha-grid-pill" data-grid-tone="<?= $escaper->escapeHtmlAttr($tone) ?>" data-document-status>
+                        <?= $escaper->escapeHtml($document['status']) ?>
+                    </span>
+                <?php endif; ?>
+            </div>
+            <p class="mt-2 text-sm text-muted"><?= $escaper->escapeHtml($document['date']) ?></p>
+        </div>
+        <?php if ($document['actions']): ?>
+            <nav class="flex flex-wrap gap-2" aria-label="<?= $escaper->escapeHtmlAttr(__('Document actions')) ?>" data-admin-grid>
+                <?php foreach ($document['actions'] as $action): ?>
+                    <?php if (isset($action['assistance'])): ?>
+                        <?= $block->getChildBlock('assistance')->setData('assistance', $action['assistance'])->toHtml() ?>
+                    <?php elseif (isset($action['message'])): ?>
+                        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"
+                                <?= $action['post'] ? 'data-grid-action-post' : 'data-grid-action-get' ?>="<?= $escaper->escapeUrl($action['url']) ?>"
+                                data-grid-action-title="<?= $escaper->escapeHtmlAttr($action['label']) ?>"
+                                data-grid-action-message="<?= $escaper->escapeHtmlAttr($action['message']) ?>">
+                            <?= $escaper->escapeHtml($action['label']) ?>
+                        </button>
+                    <?php else: ?>
+                        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" href="<?= $escaper->escapeUrl($action['url']) ?>">
+                            <?= $escaper->escapeHtml($action['label']) ?>
+                        </a>
+                    <?php endif; ?>
+                <?php endforeach; ?>
+                <?php if (array_filter($document['actions'], static fn (array $action): bool => isset($action['message']))): ?>
+                    <?= $block->getChildHtml('confirm') ?>
+                <?php endif; ?>
+            </nav>
+        <?php endif; ?>
+    </header>
+
+    <dl class="flex min-w-0 flex-wrap gap-x-7 gap-y-2 text-sm" data-document-summary>
+        <div>
+            <dt class="text-xs font-medium text-muted"><?= $escaper->escapeHtml(__('Order')) ?></dt>
+            <dd class="mt-0.5">
+                <?php if ($document['orderUrl']): ?>
+                    <a class="font-semibold text-accent underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-focus"
+                       href="<?= $escaper->escapeUrl($document['orderUrl']) ?>"><?= $escaper->escapeHtml($document['orderLabel']) ?></a>
+                <?php else: ?>
+                    <?= $escaper->escapeHtml($document['orderLabel']) ?>
+                <?php endif; ?>
+            </dd>
+        </div>
+        <div>
+            <dt class="text-xs font-medium text-muted"><?= $escaper->escapeHtml(__('Confirmation email')) ?></dt>
+            <dd class="mt-0.5"><?= $escaper->escapeHtml($document['emailSent'] ? __('Sent') : __('Not sent')) ?></dd>
+        </div>
+        <?php foreach (['source' => __('Inventory source'), 'transaction' => __('Transaction ID')] as $key => $label): ?>
+            <?php if ($document[$key] === ''): continue; endif; ?>
+            <div class="min-w-0">
+                <dt class="text-xs font-medium text-muted"><?= $escaper->escapeHtml($label) ?></dt>
+                <dd class="mt-0.5 wrap-anywhere"><?= $escaper->escapeHtml($document[$key]) ?></dd>
+            </div>
+        <?php endforeach; ?>
+    </dl>
+
+    <?= $block->getChildBlock('context')->setData('order', $document)->toHtml() ?>
+
+    <?php if ($document['trackingShipmentId']): ?>
+        <?= $block->getChildBlock('tracking')->setData('document', $document)->toHtml() ?>
+    <?php endif; ?>
+
+    <?php if ($document['packaging']): ?>
+        <?= $block->getChildBlock('packaging')->setData('packaging', $document['packaging'])->toHtml() ?>
+    <?php endif; ?>
+
+    <?= $block->getChildBlock('items')->setData('order', $document)->toHtml() ?>
+
+    <div class="grid min-w-0 gap-4 <?= $document['totals'] ? 'xl:grid-cols-[minmax(0,1fr)_minmax(18rem,28rem)]' : '' ?>">
+        <?= $block->getChildBlock('history')->setData('order', $document + [
+            'historyLabel' => __('Comments'), 'historyEmpty' => __('No comments.'),
+        ])->toHtml() ?>
+        <?php if ($document['totals']): ?>
+            <?= $block->getChildBlock('totals')->setData('order', $document + ['totalsLabel' => __('Totals')])->toHtml() ?>
+        <?php endif; ?>
+    </div>
+</article>

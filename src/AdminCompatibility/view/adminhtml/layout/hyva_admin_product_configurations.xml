@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <script src="Hyva_AdminCompatibility::js/product-configurations.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/product-configurable-generation.js" defer="defer"/>
+    </head>
+    <body>
+        <referenceBlock name="hyva.admin.product.section">
+            <block name="hyva.admin.product.variation-picker" as="variationPicker"
+                   template="Hyva_AdminCompatibility::product/widgets/variation-picker.phtml"/>
+            <block name="hyva.admin.product.variation-generator" as="variationGenerator"
+                   template="Hyva_AdminCompatibility::product/widgets/variation-generator.phtml">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\ViewModel\ConfigurableGeneration</argument>
+                </arguments>
+                <block name="hyva.admin.product.variation-generator.source-picker" as="sourcePicker"
+                       template="Hyva_AdminCompatibility::inventory/source-picker.phtml"/>
+            </block>
+        </referenceBlock>
+    </body>
+</page>

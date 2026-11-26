@@ -1,0 +1,27 @@
+<?php
+
+use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$selected = array_map('strval', (array) $block->getData('selected'));
+$renderOption = static function (array $item) use ($selected, $escaper): void {
+    $value = $item['value'] ?? '';
+    if ($value === '' || !is_scalar($value)) {
+        return;
+    }
+    ?>
+    <option value="<?= $escaper->escapeHtmlAttr((string) $value) ?>"<?= in_array((string) $value, $selected, true) ? ' selected' : '' ?>
+            <?= !empty($item['disabled']) ? ' disabled' : '' ?>><?= $escaper->escapeHtml($item['label'] ?? '') ?></option>
+    <?php
+};
+?>
+<?php foreach (PickerConfig::optionGroups((array) $block->getData('options')) as $group => $options): ?>
+    <?php if ($group !== ''): ?><optgroup label="<?= $escaper->escapeHtmlAttr($group) ?>"><?php endif; ?>
+    <?php foreach ($options as $option): ?>
+        <?php $renderOption($option); ?>
+    <?php endforeach; ?>
+    <?php if ($group !== ''): ?></optgroup><?php endif; ?>
+<?php endforeach; ?>

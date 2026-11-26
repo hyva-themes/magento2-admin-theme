@@ -1,0 +1,12 @@
+<?php
+declare(strict_types=1);
+
+namespace Hyva\AdminCompatibility\Model\Config\Renderer;
+
+use Hyva\AdminCompatibility\Model\Config\PreparedForm;
+use Magento\Framework\Data\Form\Element\AbstractElement;
+
+interface FieldRendererInterface
+{
+    public function translate(AbstractElement $element, PreparedForm $form, array $field): ?array;
+}

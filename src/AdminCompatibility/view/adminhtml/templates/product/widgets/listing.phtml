@@ -1,0 +1,58 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$data = $block->getData('listing');
+$reviews = !empty($data['reviews']);
+$prefix = $reviews ? 'reviews' : 'listing';
+$button = $escaper->escapeHtmlAttr(ControlClasses::button('small'));
+?>
+<div class="col-span-full grid min-w-0 gap-3" <?= $reviews ? 'data-product-reviews' : 'data-product-alert-grid' ?> data-product-field
+     data-url="<?= $escaper->escapeUrl($data['url']) ?>"
+     data-input-class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+     data-loading="<?= $escaper->escapeHtmlAttr($data['loading']) ?>"
+     data-error="<?= $escaper->escapeHtmlAttr($data['error']) ?>"
+     data-empty="<?= $escaper->escapeHtmlAttr($data['empty']) ?>"
+     data-any="<?= $escaper->escapeHtmlAttr(__('Any')) ?>"
+     data-from="<?= $escaper->escapeHtmlAttr(__('From')) ?>"
+     data-to="<?= $escaper->escapeHtmlAttr(__('To')) ?>"
+     data-page="<?= $escaper->escapeHtmlAttr(__('Page %1 of %2')) ?>">
+    <details data-<?= /* @noEscape */ $prefix ?>-controls hidden class="rounded-control border border-line">
+        <summary class="cursor-pointer px-3 py-2 text-sm hover:bg-control-hover">
+            <?= $escaper->escapeHtml($data['filter']) ?>
+        </summary>
+        <div class="grid gap-2 border-t border-line px-3 py-3 sm:grid-cols-2" data-<?= /* @noEscape */ $prefix ?>-filters></div>
+        <div class="flex flex-wrap justify-end gap-2 px-3 pb-3">
+            <button type="button" class="<?= /* @noEscape */ $button ?>" data-<?= /* @noEscape */ $prefix ?>-reset>
+                <?= $escaper->escapeHtml(__('Reset')) ?>
+            </button>
+            <button type="button" class="<?= /* @noEscape */ $button ?>" data-<?= /* @noEscape */ $prefix ?>-filter>
+                <?= $escaper->escapeHtml(__('Apply filters')) ?>
+            </button>
+        </div>
+    </details>
+    <p class="text-sm text-muted" data-<?= /* @noEscape */ $prefix ?>-status role="status"></p>
+    <div class="overflow-auto rounded-control border border-line" data-<?= /* @noEscape */ $prefix ?>-viewport hidden tabindex="0">
+        <table class="w-full min-w-max text-start text-sm">
+            <caption class="sr-only"><?= $escaper->escapeHtml($data['title']) ?></caption>
+            <thead class="bg-control-hover"><tr data-<?= /* @noEscape */ $prefix ?>-columns></tr></thead>
+            <tbody data-<?= /* @noEscape */ $prefix ?>-rows></tbody>
+        </table>
+    </div>
+    <div class="flex flex-wrap items-center justify-end gap-2 text-sm" data-<?= /* @noEscape */ $prefix ?>-pages hidden>
+        <span data-<?= /* @noEscape */ $prefix ?>-page></span>
+        <button type="button" class="<?= /* @noEscape */ $button ?>" data-<?= /* @noEscape */ $prefix ?>-prev>
+            <?= $escaper->escapeHtml(__('Previous')) ?>
+        </button>
+        <button type="button" class="<?= /* @noEscape */ $button ?>" data-<?= /* @noEscape */ $prefix ?>-next>
+            <?= $escaper->escapeHtml(__('Next')) ?>
+        </button>
+    </div>
+    <button type="button" class="<?= /* @noEscape */ $button ?> justify-self-start" data-<?= /* @noEscape */ $prefix ?>-retry hidden>
+        <?= $escaper->escapeHtml(__('Retry')) ?>
+    </button>
+</div>

@@ -1,0 +1,26 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_original_page"/>
+    <head>
+        <script src="Hyva_AdminCompatibility::js/ui-switchers.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/ui-dynamic-rows.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/picker.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/legacy-form.js" defer="defer"/>
+    </head>
+    <body>
+        <referenceContainer name="content">
+            <block class="Magento\Backend\Block\Template" name="hyva.admin.discovered.form"
+                   template="Hyva_AdminCompatibility::form/legacy.phtml">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Form\DiscoveredForm</argument>
+                </arguments>
+                <block name="hyva.admin.discovered.form.field" as="field" template="Hyva_AdminCompatibility::product/field.phtml"/>
+                <block name="hyva.admin.discovered.form.dynamic.rows" as="dynamic_rows"
+                       template="Hyva_AdminCompatibility::form/dynamic-rows.phtml"/>
+                <block name="hyva.admin.discovered.form.continue" as="additional_save"
+                       template="Hyva_AdminCompatibility::form/tax-rule-continue.phtml"/>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

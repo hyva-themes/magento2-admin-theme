@@ -1,0 +1,82 @@
+<?php
+declare(strict_types=1);
+
+namespace Hyva\AdminCompatibility\Plugin;
+
+use Hyva\AdminCompatibility\Model\Category\DraftContext;
+use Hyva\AdminCompatibility\Model\Category\ImageDraft;
+use Magento\Backend\Model\Session;
+use Magento\Catalog\Controller\Adminhtml\Category\Save;
+use Magento\Catalog\Model\Category;
+use Magento\Framework\App\Request\Http;
+use Magento\Framework\Controller\Result\Redirect;
+use Magento\Framework\Controller\ResultInterface;
+use Magento\Framework\Registry;
+
+class CategoryDraftRecovery
+{
+    private mixed $previous = null;
+
+    public function __construct(
+        private readonly Http $request,
+        private readonly Session $session,
+        private readonly Registry $registry,
+        private readonly ImageDraft $images
+    ) {
+    }
+
+    public function beforeExecute(Save $action): void
+    {
+        if ($this->request->isPost()) {
+            $this->previous = $this->session->getCategoryData();
+        }
+    }
+
+    public function afterExecute(Save $action, ResultInterface $result): ResultInterface
+    {
+        if (!$this->request->isPost() || !$result instanceof Redirect) {
+            return $result;
+        }
+        $post = $this->request->getPostValue();
+        $target = DraftContext::fromPost($post);
+        if ($target === null || !is_string($post['form_key'] ?? null)) {
+            return $result;
+        }
+        $path = (string) parse_url($result->getUrl(), PHP_URL_PATH);
+        $route = DraftContext::route($target);
+        $key = DraftContext::key($target);
+        $draft = $this->session->getCategoryData();
+        if ($draft === $this->previous) {
+            if (preg_match('~/catalog/category/edit(?:/|$)~i', $path)) {
+                $this->session->unsetData($key);
+            }
+            return $result;
+        }
+        if (!$this->isNativeSave() || !is_array($draft) || DraftContext::fromPost($draft) !== $target
+            || ($draft['form_key'] ?? null) !== $post['form_key']
+            || !preg_match('~/' . $route . '(?:/|$)~i', $path)
+        ) {
+            return $result;
+        }
+
+        $category = $this->registry->registry('current_category');
+        if ($category instanceof Category && is_array($post['image'] ?? null) && ($draft['image'] ?? null) === $post['image']) {
+            $relocated = $this->images->relocated($category, $post['image']);
+            if ($relocated !== null) {
+                $draft['image'] = $relocated;
+            }
+        }
+
+        $token = bin2hex(random_bytes(16));
+        $this->session->setData($key, ['token' => $token, 'data' => $draft]);
+        $this->session->setCategoryData($this->previous);
+        $result->setPath($route, $target + ['_query' => [DraftContext::RETRY => $token]]);
+
+        return $result;
+    }
+
+    private function isNativeSave(): bool
+    {
+        return $this->request->getQuery(DraftContext::SUBMIT) === '1' || $this->request->getQuery(ImageDraft::FLAG) === '1';
+    }
+}

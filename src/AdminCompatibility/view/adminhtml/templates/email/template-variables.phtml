@@ -1,0 +1,28 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+?>
+<dialog id="hyva-email-template-variables"
+        class="m-auto w-[min(32rem,calc(100%-2rem))] rounded-panel border border-line bg-surface p-5 text-ink shadow-overlay backdrop:bg-black/45"
+        aria-labelledby="hyva-email-template-variables-title">
+    <h2 id="hyva-email-template-variables-title" class="font-semibold"><?= $escaper->escapeHtml(__('Insert Variable')) ?></h2>
+    <form method="dialog" class="mt-4 grid gap-3">
+        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+            <?= $escaper->escapeHtml(__('Variable')) ?>
+            <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" data-email-variable-options required></select>
+        </label>
+        <div class="flex justify-end gap-2">
+            <button type="submit" value="cancel" formnovalidate class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>">
+                <?= $escaper->escapeHtml(__('Cancel')) ?>
+            </button>
+            <button type="submit" value="insert" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>">
+                <?= $escaper->escapeHtml(__('Insert')) ?>
+            </button>
+        </div>
+    </form>
+</dialog>

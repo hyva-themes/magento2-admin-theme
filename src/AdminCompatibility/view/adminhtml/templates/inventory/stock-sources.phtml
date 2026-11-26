@@ -1,0 +1,150 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$sources = $block->getParentBlock()->getData('view_model')->getPrepared()['sources'];
+$labels = ['up' => __('Move %1 up'), 'down' => __('Move %1 down'), 'remove' => __('Unassign %1')];
+$icons = ['up' => 'm6 15 6-6 6 6', 'down' => 'm6 9 6 6 6-6', 'remove' => 'm6 6 12 12m0-12L6 18'];
+$row = static function (array $source, int $index) use ($sources, $labels, $icons, $escaper): void {
+    ?>
+    <li class="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-line py-2.5 last:border-0
+               data-[drop-target]:bg-control-hover" data-stock-source>
+        <div class="grid min-w-0">
+            <strong class="wrap-anywhere text-sm text-ink" data-stock-source-name><?= $escaper->escapeHtml($source['name']) ?></strong>
+            <code class="wrap-anywhere text-xs text-muted" data-stock-source-code><?= $escaper->escapeHtml($source['code']) ?></code>
+        </div>
+        <?php foreach (['source_code' => $source['code'], 'priority' => $source['priority'], 'position' => $source['priority']] as $field => $value): ?>
+            <input type="hidden" data-stock-source-field="<?= $escaper->escapeHtmlAttr($field) ?>"
+                   name="<?= $escaper->escapeHtmlAttr("sources[assigned_sources][$index][$field]") ?>"
+                   value="<?= $escaper->escapeHtmlAttr($value) ?>">
+        <?php endforeach; ?>
+        <?php if ($sources['editable']): ?>
+            <div class="flex shrink-0 gap-0.5" data-stock-source-actions hidden>
+                <?php foreach ($icons as $action => $path): ?>
+                    <button type="button" data-stock-source-action="<?= $escaper->escapeHtmlAttr($action) ?>"
+                            class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>" data-admin-tooltip
+                            data-stock-source-label="<?= $escaper->escapeHtmlAttr($labels[$action]) ?>"
+                            aria-label="<?= $escaper->escapeHtmlAttr(str_replace('%1', $source['name'], (string) $labels[$action])) ?>">
+                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+                             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="<?= $escaper->escapeHtmlAttr($path) ?>"/>
+                        </svg>
+                    </button>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+    </li>
+    <?php
+};
+?>
+<fieldset class="m-0 min-w-0 rounded-panel border border-line bg-surface px-4 pt-2 pb-5 sm:px-6"
+          data-stock-sources
+          data-input-limit="<?= (int) ini_get('max_input_vars') ?>"
+          data-added-label="<?= $escaper->escapeHtmlAttr(__('%1 sources assigned')) ?>"
+          data-removed-label="<?= $escaper->escapeHtmlAttr(__('%1 unassigned')) ?>"
+          data-position-label="<?= $escaper->escapeHtmlAttr(__('%1 moved to position %2')) ?>">
+    <legend class="px-2 text-base font-semibold text-ink"><?= $escaper->escapeHtml($sources['label']) ?></legend>
+    <?php if ($sources['notice'] !== ''): ?>
+        <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>"><?= $escaper->escapeHtml($sources['notice']) ?></p>
+    <?php endif; ?>
+    <?php if ($picker = $sources['picker']): ?>
+        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"
+                aria-haspopup="dialog" aria-controls="hyva-stock-source-picker" data-stock-source-open hidden>
+            <?= $escaper->escapeHtml($sources['addLabel']) ?>
+        </button>
+        <dialog class="m-auto max-h-[min(88dvh,42rem)] w-[min(94vw,36rem)] overflow-auto rounded-panel border border-line
+                       bg-surface p-4 text-ink backdrop:bg-black/40"
+                id="hyva-stock-source-picker" aria-labelledby="hyva-stock-source-picker-title" data-stock-source-picker
+                data-url="<?= $escaper->escapeUrl($picker['url']) ?>"
+                data-namespace="<?= $escaper->escapeHtmlAttr($picker['namespace']) ?>"
+                data-identity="<?= $escaper->escapeHtmlAttr($picker['identity']) ?>"
+                data-request-bindings="<?= $escaper->escapeHtmlAttr(json_encode($picker['requestBindings'] ?? [], JSON_THROW_ON_ERROR)) ?>"
+                data-default="<?= $escaper->escapeHtmlAttr($picker['defaultSource']) ?>"
+                data-loading="<?= $escaper->escapeHtmlAttr(__('Loading sources…')) ?>"
+                data-no-results="<?= $escaper->escapeHtmlAttr(__('No available sources on this page.')) ?>"
+                data-failed="<?= $escaper->escapeHtmlAttr(__('Sources could not be loaded.')) ?>"
+                data-enabled="<?= $escaper->escapeHtmlAttr(__('Enabled')) ?>"
+                data-disabled="<?= $escaper->escapeHtmlAttr(__('Disabled')) ?>"
+                data-selected="<?= $escaper->escapeHtmlAttr(__('%1 selected')) ?>"
+                data-page="<?= $escaper->escapeHtmlAttr(__('Page %1 of %2')) ?>">
+            <div class="grid min-w-0 gap-3">
+                <div class="flex items-center justify-between gap-2">
+                    <h3 id="hyva-stock-source-picker-title" class="text-base font-semibold">
+                        <?= $escaper->escapeHtml($picker['title']) ?>
+                    </h3>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
+                            aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-insert-listing-close data-admin-tooltip>
+                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                            <path stroke-linecap="round" d="m6 6 12 12M18 6 6 18"/>
+                        </svg>
+                    </button>
+                </div>
+                <div class="grid min-w-0 gap-2 sm:grid-cols-3">
+                    <?php foreach (['name' => __('Name'), 'source_code' => __('Code')] as $key => $label): ?>
+                        <label class="grid min-w-0 gap-1.5 text-sm font-medium">
+                            <?= $escaper->escapeHtml($label) ?>
+                            <input type="search" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+                                   maxlength="100" data-insert-listing-filter="<?= $escaper->escapeHtmlAttr($key) ?>">
+                        </label>
+                    <?php endforeach; ?>
+                    <label for="hyva-stock-source-enabled" class="grid min-w-0 gap-1.5 text-sm font-medium">
+                        <?= $escaper->escapeHtml(__('Status')) ?>
+                        <select id="hyva-stock-source-enabled" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+                                data-insert-listing-filter="enabled" data-config-picker>
+                            <option value=""><?= $escaper->escapeHtml(__('All statuses')) ?></option>
+                            <option value="1"><?= $escaper->escapeHtml(__('Enabled')) ?></option>
+                            <option value="0"><?= $escaper->escapeHtml(__('Disabled')) ?></option>
+                        </select>
+                    </label>
+                </div>
+                <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>" role="status" data-insert-listing-status></p>
+                <div class="grid gap-2" data-insert-listing-results></div>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-1">
+                        <?php foreach (['previous' => [__('Previous page'), 'm14 6-6 6 6 6'], 'next' => [__('Next page'), 'm10 6 6 6-6 6']] as $direction => [$label, $path]): ?>
+                            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
+                                    aria-label="<?= $escaper->escapeHtmlAttr($label) ?>" data-insert-listing-page="<?= $escaper->escapeHtmlAttr($direction) ?>" disabled>
+                                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="<?= $escaper->escapeHtmlAttr($path) ?>"/>
+                                </svg>
+                            </button>
+                        <?php endforeach; ?>
+                    </div>
+                    <p class="text-xs text-muted" role="status" data-insert-listing-selection></p>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"
+                            data-insert-listing-confirm disabled><?= $escaper->escapeHtml(__('Assign selected sources')) ?></button>
+                </div>
+            </div>
+        </dialog>
+        <template data-stock-source-option>
+            <button type="button" aria-pressed="false"
+                    class="flex min-w-0 items-start justify-between gap-3 rounded-control border border-line px-3 py-2 text-left
+                           hover:bg-canvas aria-pressed:border-accent aria-pressed:bg-accent-subtle">
+                <span class="grid min-w-0 gap-0.5">
+                    <span class="wrap-anywhere text-sm font-medium" data-stock-source-option-name></span>
+                    <span class="wrap-anywhere text-xs text-muted" data-stock-source-option-code></span>
+                </span>
+                <span class="text-xs text-muted" data-stock-source-option-status></span>
+            </button>
+        </template>
+    <?php endif; ?>
+    <p class="mt-3 text-sm text-muted" data-stock-source-empty<?= $sources['assignments'] ? ' hidden' : '' ?>>
+        <?= $escaper->escapeHtml(__('No assigned sources.')) ?>
+    </p>
+    <ol class="mt-2 list-none p-0" data-stock-source-list>
+        <?php foreach ($sources['assignments'] as $index => $source): ?>
+            <?php $row($source, $index); ?>
+        <?php endforeach; ?>
+    </ol>
+    <?php if ($sources['editable']): ?>
+        <template data-stock-source-template><?php $row(['code' => '', 'name' => '', 'priority' => 0], 0); ?></template>
+        <p role="status" class="sr-only" data-stock-source-status></p>
+        <p role="alert" tabindex="-1" class="text-sm text-danger" data-stock-source-error hidden>
+            <?= $escaper->escapeHtml(__('This stock has too many fields to save. Ask an administrator to increase the PHP max_input_vars limit.')) ?>
+        </p>
+    <?php endif; ?>
+</fieldset>

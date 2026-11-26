@@ -1,0 +1,78 @@
+<?php
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$result = $block->getData('result');
+$labels = $result['labels'];
+$first = array_key_first($labels);
+?>
+<?php if (!$result['rows']): ?>
+    <p class="border-t border-line py-5 text-sm text-muted" role="status">
+        <?= $escaper->escapeHtml($result['filtered']
+            ? __('We can’t find records for this period.')
+            : __('Choose a date range to run this report.')) ?>
+    </p>
+<?php else: ?>
+    <div class="min-w-0 overflow-auto rounded-panel border border-line focus-visible:outline-2 focus-visible:outline-focus"
+         role="region" aria-label="<?= $escaper->escapeHtmlAttr(__('Report results')) ?>" tabindex="0">
+        <table class="w-full border-separate border-spacing-0 text-sm text-ink" data-report-table>
+            <caption class="sr-only"><?= $escaper->escapeHtml(__('Report results')) ?></caption>
+            <thead class="bg-control-hover">
+                <tr>
+                    <?php foreach ($labels as $key => $label): ?>
+                        <th scope="col" class="border-b border-line px-4 py-2.5 text-start font-semibold whitespace-nowrap
+                                               <?= $key === $first ? 'sticky start-0 bg-control-hover' : 'text-end' ?>">
+                            <?= $escaper->escapeHtml($label) ?>
+                        </th>
+                    <?php endforeach; ?>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach ($result['rows'] as $row): ?>
+                    <tr <?php if ($row['subtotal']): ?>
+                            class="bg-control-hover font-semibold" data-report-subtotal
+                        <?php else: ?>
+                            class="bg-surface even:bg-control-hover hover:bg-accent-subtle" data-report-row
+                        <?php endif; ?>>
+                        <?php foreach ($row['cells'] as $key => $value): ?>
+                            <?php if ($key === $first): ?>
+                                <th scope="row" class="sticky start-0 border-b border-line bg-inherit px-4 py-2.5 text-start font-medium whitespace-nowrap">
+                                    <?= $escaper->escapeHtml($value) ?>
+                                </th>
+                            <?php else: ?>
+                                <td class="border-b border-line px-4 py-2.5 text-end whitespace-nowrap tabular-nums">
+                                    <?= $escaper->escapeHtml($value) ?>
+                                </td>
+                            <?php endif; ?>
+                        <?php endforeach; ?>
+                        <?php if (isset($row['emptyLabel'])): ?>
+                            <td colspan="<?= count($labels) - 1 ?>" class="border-b border-line px-4 py-2.5 text-muted">
+                                <?= $escaper->escapeHtml($row['emptyLabel']) ?>
+                            </td>
+                        <?php endif; ?>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+            <?php if ($result['totals']): ?>
+                <tfoot>
+                    <tr class="bg-control-hover font-semibold" data-report-total>
+                        <?php foreach ($result['totals'] as $key => $value): ?>
+                            <?php if ($key === $first): ?>
+                                <th scope="row" class="sticky start-0 bg-inherit px-4 py-2.5 text-start whitespace-nowrap">
+                                    <?= $escaper->escapeHtml($value) ?>
+                                </th>
+                            <?php else: ?>
+                                <td class="px-4 py-2.5 text-end whitespace-nowrap tabular-nums">
+                                    <?= $escaper->escapeHtml($value) ?>
+                                </td>
+                            <?php endif; ?>
+                        <?php endforeach; ?>
+                    </tr>
+                </tfoot>
+            <?php endif; ?>
+        </table>
+    </div>
+<?php endif; ?>

@@ -1,0 +1,39 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_grid"/>
+    <body>
+        <referenceBlock name="hyva.admin.grid">
+            <arguments>
+                <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\ReviewListings</argument>
+                <argument name="page_route" xsi:type="string">review/product/*</argument>
+                <argument name="listing_label" xsi:type="string">Reviews</argument>
+                <argument name="primary_column" xsi:type="string">title</argument>
+                <argument name="compact_columns" xsi:type="array">
+                    <item name="id" xsi:type="string">review_id</item>
+                    <item name="status" xsi:type="string">status</item>
+                    <item name="type" xsi:type="string">type</item>
+                </argument>
+                <argument name="status_tones" xsi:type="array">
+                    <item name="status" xsi:type="array">
+                        <item name="1" xsi:type="string">success</item>
+                        <item name="2" xsi:type="string">warning</item>
+                        <item name="3" xsi:type="string">danger</item>
+                    </item>
+                </argument>
+                <argument name="filter_priority" xsi:type="array">
+                    <item name="title" xsi:type="string">title</item>
+                    <item name="sku" xsi:type="string">sku</item>
+                    <item name="status" xsi:type="string">status</item>
+                </argument>
+            </arguments>
+        </referenceBlock>
+        <referenceContainer name="hyva.admin.grid.actions">
+            <block name="hyva.admin.review.actions" template="Hyva_AdminCompatibility::review/grid-actions.phtml">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\ReviewListings</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

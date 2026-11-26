@@ -1,0 +1,124 @@
+<?php
+
+use Hyva\AdminCompatibility\Model\Routing\UrlRewritePage;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var UrlRewritePage $view */
+$view = $block->getData('view_model');
+$selection = $view->getSelection();
+if (!$selection || (!$selection['selector'] && !$selection['links'] && !$selection['tree'])) {
+    return;
+}
+$tree = $selection['tree'];
+$renderNodes = static function (array $nodes) use (&$renderNodes, $tree, $block, $escaper): void {
+    ?>
+    <ul class="m-0 grid list-none gap-1 ps-3">
+    <?php foreach ($nodes as $node): ?>
+        <?php
+        $name = html_entity_decode((string) ($node['name'] ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $id = (int) ($node['id'] ?? 0);
+        $children = array_values((array) ($node['children'] ?? []));
+        $canBrowse = !$children && !empty($node['children_count']);
+        $choose = $block->getUrl($tree['route'], ['category' => $id] + $tree['params']);
+        ?>
+        <li class="min-w-0 border-s border-line ps-2">
+            <?php if ($children): ?>
+                <details class="min-w-0">
+                    <summary class="min-h-8 cursor-pointer px-1 py-1.5 text-sm font-medium wrap-anywhere">
+                        <?= $escaper->escapeHtml($name) ?>
+                    </summary>
+                    <?php if (empty($node['disabled'])): ?>
+                        <a class="ms-1 inline-block px-1 py-1.5 text-sm text-action underline" href="<?= $escaper->escapeUrl($choose) ?>">
+                            <?= $escaper->escapeHtml(__('Select %1', $name)) ?>
+                        </a>
+                    <?php endif; ?>
+                    <?php $renderNodes($children); ?>
+                </details>
+            <?php else: ?>
+                <div class="flex min-h-8 flex-wrap items-center gap-2 px-1 py-1 text-sm">
+                    <?php if (empty($node['disabled'])): ?>
+                        <a class="wrap-anywhere text-action underline" href="<?= $escaper->escapeUrl($choose) ?>">
+                            <?= $escaper->escapeHtml($name) ?>
+                        </a>
+                    <?php else: ?>
+                        <span class="wrap-anywhere text-muted"><?= $escaper->escapeHtml($name) ?></span>
+                    <?php endif; ?>
+                    <?php if ($canBrowse): ?>
+                        <a class="text-sm text-muted underline"
+                           href="<?= $escaper->escapeUrl($block->getUrl($tree['route'], ['rewrite_parent' => $id] + $tree['params'])) ?>">
+                            <?= $escaper->escapeHtml(__('Browse children of %1', $name)) ?>
+                        </a>
+                    <?php endif; ?>
+                </div>
+            <?php endif; ?>
+        </li>
+    <?php endforeach; ?>
+    </ul>
+    <?php
+};
+?>
+<section class="mx-auto mb-5 grid min-w-0 max-w-3xl gap-3" data-url-rewrite-selection>
+    <?php if (!$selection['form']): ?>
+        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> w-fit"
+           href="<?= $escaper->escapeUrl($tree['products'] ?? $block->getUrl('adminhtml/url_rewrite/index')) ?>">
+            <svg class="size-4 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m6-6-6 6 6 6"/></svg>
+            <?= $escaper->escapeHtml(!empty($tree['products']) ? __('Choose Product') : __('URL Rewrites')) ?>
+        </a>
+    <?php endif; ?>
+    <?php if ($selection['selector']): ?>
+        <nav class="grid gap-2" aria-label="<?= $escaper->escapeHtmlAttr(__('Create URL Rewrite')) ?>">
+            <h2 class="text-sm font-semibold text-ink"><?= $escaper->escapeHtml(__('Rewrite Type')) ?></h2>
+            <div class="flex flex-wrap gap-2">
+                <?php foreach ($selection['selector'] as $option): ?>
+                    <a class="<?= $escaper->escapeHtmlAttr($option['current'] ? ControlClasses::PRIMARY_BUTTON : ControlClasses::BUTTON) ?>"
+                       href="<?= $escaper->escapeUrl($option['url']) ?>"<?= $option['current'] ? ' aria-current="page"' : '' ?>>
+                        <?= $escaper->escapeHtml($option['label']) ?>
+                    </a>
+                <?php endforeach; ?>
+            </div>
+        </nav>
+    <?php endif; ?>
+    <?php if ($selection['links']): ?>
+        <dl class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+            <?php foreach ($selection['links'] as $item): ?>
+                <div class="flex min-w-0 gap-1.5">
+                    <dt class="text-muted"><?= $escaper->escapeHtml($item['label']) ?></dt>
+                    <dd class="m-0 wrap-anywhere">
+                        <?php if ($item['url']): ?>
+                            <a class="text-action underline" href="<?= $escaper->escapeUrl($item['url']) ?>">
+                                <?= $escaper->escapeHtml($item['name']) ?>
+                            </a>
+                        <?php else: ?>
+                            <?= $escaper->escapeHtml($item['name']) ?>
+                        <?php endif; ?>
+                    </dd>
+                </div>
+            <?php endforeach; ?>
+        </dl>
+    <?php endif; ?>
+    <?php if ($tree): ?>
+        <div class="grid gap-3 rounded-panel border border-line bg-surface p-4" data-rewrite-category-picker>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-base font-semibold"><?= $escaper->escapeHtml(__('Select a Category')) ?></h2>
+                <?php if ($tree['skip']): ?>
+                    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"
+                       href="<?= $escaper->escapeUrl($tree['skip']) ?>"><?= $escaper->escapeHtml(__('Skip Category Selection')) ?></a>
+                <?php endif; ?>
+            </div>
+            <?php if ($tree['back']): ?>
+                <a class="w-fit text-sm text-action underline"
+                   href="<?= $escaper->escapeUrl($tree['back']) ?>"><?= $escaper->escapeHtml(__('All Categories')) ?></a>
+            <?php endif; ?>
+            <?php if ($tree['nodes']): ?>
+                <?php $renderNodes($tree['nodes']); ?>
+            <?php else: ?>
+                <p class="text-sm text-muted"><?= $escaper->escapeHtml(__('No categories are available.')) ?></p>
+            <?php endif; ?>
+        </div>
+    <?php endif; ?>
+</section>

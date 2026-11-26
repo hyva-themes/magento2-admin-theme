@@ -1,0 +1,21 @@
+<?php
+
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$data = $block->getData('view_model')->getPrepared();
+if ($data === null) {
+    return;
+}
+?>
+<form method="post" action="<?= $escaper->escapeUrl($data['original']) ?>">
+    <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+    <?php foreach ($data['originalFields'] as [$name, $value]): ?>
+        <input type="hidden" name="<?= $escaper->escapeHtmlAttr($name) ?>" value="<?= $escaper->escapeHtmlAttr($value) ?>">
+    <?php endforeach; ?>
+    <button type="submit" class="inline-flex min-h-7 items-center text-sm text-muted underline underline-offset-4 hover:text-ink" data-admin-original-page>
+        <?= $escaper->escapeHtml(__('Original Magento page')) ?>
+    </button>
+</form>

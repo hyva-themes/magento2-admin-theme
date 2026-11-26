@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Event/etc/events.xsd">
+    <event name="controller_action_predispatch">
+        <observer name="hyva_admin_record_grid_controller" instance="Hyva\AdminCompatibility\Observer\RecordGridController"/>
+    </event>
+    <event name="layout_generate_blocks_before">
+        <observer name="hyva_admin_replace_discovered_components" instance="Hyva\AdminCompatibility\Observer\ReplaceDiscoveredComponents"/>
+    </event>
+    <event name="layout_load_before">
+        <observer name="hyva_admin_configuration_layout" instance="Hyva\AdminCompatibility\Observer\AddConfigurationLayout"/>
+        <observer name="hyva_admin_translated_layout" instance="Hyva\AdminCompatibility\Observer\AddTranslatedLayout"/>
+    </event>
+    <event name="controller_action_inventory_populate_stock_with_data">
+        <observer name="hyva_admin_stock_draft_identity" instance="Hyva\AdminCompatibility\Plugin\StockSaveDraft"/>
+    </event>
+    <event name="catalog_category_prepare_save">
+        <observer name="hyva_admin_scoped_category_assignments"
+                  instance="Hyva\AdminCompatibility\Observer\ValidateScopedCategoryAssignments"/>
+    </event>
+    <event name="catalog_product_gallery_upload_image_after">
+        <observer name="hyva_admin_variation_media_upload"
+                  instance="Hyva\AdminCompatibility\Observer\RecordVariationMediaUpload"/>
+    </event>
+</config>

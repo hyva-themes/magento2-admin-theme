@@ -1,0 +1,46 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$page = $block->getParentBlock()->getData('view_model')->getPrepared();
+$coupon = $page['coupon'];
+$code = $coupon['code'];
+?>
+<section class="rounded-panel border border-line bg-surface px-4 py-3"
+         aria-labelledby="hyva-order-coupon-title" data-order-coupon<?= !$page['items'] || !$coupon['visible'] ? ' hidden' : '' ?>>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="min-w-0">
+            <h2 class="text-base font-semibold text-ink" id="hyva-order-coupon-title" tabindex="-1">
+                <?= $escaper->escapeHtml(__('Coupon Code')) ?>
+            </h2>
+            <?php if (!empty($page['discount'])): ?>
+                <p class="m-0 text-sm text-muted"><?= $escaper->escapeHtml(__('Discounts %1', $page['discount'])) ?></p>
+            <?php endif; ?>
+        </div>
+        <form class="flex min-w-0 flex-wrap items-center gap-2" method="post" data-order-product-operation
+              action="<?= $escaper->escapeUrl($page['action']) ?>">
+            <input type="hidden" name="operation" value="<?= $code !== '' ? 'remove_coupon' : 'apply_coupon' ?>">
+            <?php if ($code !== ''): ?>
+                <input type="hidden" name="coupon_code" value="<?= $escaper->escapeHtmlAttr($code) ?>">
+                <span class="rounded-control bg-control-hover px-2 py-1 text-sm font-medium wrap-anywhere text-ink">
+                    <?= $escaper->escapeHtml($code) ?>
+                </span>
+                <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" type="submit" disabled>
+                    <?= $escaper->escapeHtml(__('Remove Coupon')) ?>
+                </button>
+            <?php else: ?>
+                <label class="sr-only" for="hyva-order-coupon-code"><?= $escaper->escapeHtml(__('Coupon Code')) ?></label>
+                <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INLINE_INPUT) ?> flex-1"
+                       type="text" name="coupon_code" id="hyva-order-coupon-code" autocomplete="off" spellcheck="false"
+                       aria-describedby="hyva-order-products-status" maxlength="<?= (int) $coupon['maxLength'] ?>" required>
+                <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" type="submit" disabled>
+                    <?= $escaper->escapeHtml(__('Apply Coupon')) ?>
+                </button>
+            <?php endif; ?>
+        </form>
+    </div>
+</section>

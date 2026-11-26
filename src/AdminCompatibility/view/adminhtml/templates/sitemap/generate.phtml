@@ -1,0 +1,14 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$generateUrl = $block->getParentBlock()->getData('view_model')->getPrepared()['generate'];
+?>
+<button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"
+        formaction="<?= $escaper->escapeUrl($generateUrl) ?>">
+    <?= $escaper->escapeHtml(__('Save & Generate')) ?>
+</button>

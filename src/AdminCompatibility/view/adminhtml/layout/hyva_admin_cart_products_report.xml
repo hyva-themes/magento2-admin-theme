@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_product_report_grid"/>
+    <body>
+        <referenceBlock name="hyva.admin.grid">
+            <arguments>
+                <argument name="page_route" xsi:type="string">reports/report_shopcart/product</argument>
+                <argument name="listing_label" xsi:type="string">Products in Cart</argument>
+                <argument name="identifier_columns" xsi:type="array">
+                    <item name="product_id" xsi:type="string">product_id</item>
+                </argument>
+                <argument name="compact_columns" xsi:type="array">
+                    <item name="carts" xsi:type="string">carts</item>
+                    <item name="orders" xsi:type="string">orders</item>
+                </argument>
+            </arguments>
+        </referenceBlock>
+        <referenceContainer name="hyva.admin.grid.actions">
+            <block name="hyva.admin.customer.carts.link" template="Hyva_AdminCompatibility::grid/action.phtml"
+                   aclResource="Magento_Reports::shopcart">
+                <arguments>
+                    <argument name="route" xsi:type="string">reports/report_shopcart/customer</argument>
+                    <argument name="label" xsi:type="string">Customer Shopping Carts</argument>
+                    <argument name="variant" xsi:type="string">secondary</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

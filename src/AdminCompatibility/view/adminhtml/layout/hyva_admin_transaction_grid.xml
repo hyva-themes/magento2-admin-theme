@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_grid"/>
+    <body>
+        <referenceBlock name="hyva.admin.grid">
+            <arguments>
+                <argument name="listing_label" xsi:type="string">Transactions</argument>
+                <argument name="primary_column" xsi:type="string">txn_id</argument>
+                <argument name="compact_columns" xsi:type="array">
+                    <item name="transaction_id" xsi:type="string">transaction_id</item>
+                    <item name="is_closed" xsi:type="string">is_closed</item>
+                </argument>
+                <argument name="identifier_columns" xsi:type="array">
+                    <item name="transaction_id" xsi:type="string">transaction_id</item>
+                    <item name="increment_id" xsi:type="string">increment_id</item>
+                </argument>
+                <argument name="status_tones" xsi:type="array">
+                    <item name="is_closed" xsi:type="array">
+                        <item name="1" xsi:type="string">neutral</item>
+                        <item name="0" xsi:type="string">success</item>
+                    </item>
+                </argument>
+                <argument name="filter_priority" xsi:type="array">
+                    <item name="txn_id" xsi:type="string">txn_id</item>
+                    <item name="method" xsi:type="string">method</item>
+                    <item name="type" xsi:type="string">txn_type</item>
+                    <item name="date" xsi:type="string">created_at</item>
+                </argument>
+            </arguments>
+        </referenceBlock>
+    </body>
+</page>

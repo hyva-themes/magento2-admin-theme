@@ -1,0 +1,108 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$field = $block->getData('field');
+$accept = implode(',', array_map(static fn (string $extension): string => '.' . $extension, $field['extensions']));
+$preview = $field['preview'];
+$config = array_intersect_key($field, array_flip([
+    'defaultPreview', 'preview', 'draftFields', 'uploadUrl', 'mediaUrl', 'extensions', 'maxSize', 'store',
+]));
+$picker = $block->getChildBlock('mediaPicker');
+$mediaView = $block->getData('media_picker');
+$media = !$field['readOnly'] && $picker ? $mediaView?->getConfig($field['store']) : null;
+if (!empty($media['filesystem'])) {
+    $media = $mediaView->getConfig();
+    $config['filesystem'] = true;
+    $folder = $field['initialFolder'] ?? '';
+    if ($folder !== '') {
+        $config['mediaInitial'] = ['id' => strtr(base64_encode($folder), '+/=', ':_-'), 'label' => basename($folder)];
+    }
+}
+?>
+<div class="relative grid min-w-0 gap-2 col-span-full" data-category-image
+     data-image-config="<?= $escaper->escapeHtmlAttr(json_encode($config, JSON_THROW_ON_ERROR)) ?>"
+     data-uploading="<?= $escaper->escapeHtmlAttr(__('Uploading category image…')) ?>"
+     data-upload-error="<?= $escaper->escapeHtmlAttr(__('The image could not be uploaded.')) ?>"
+     data-browse-error="<?= $escaper->escapeHtmlAttr(__('The Media Gallery could not be loaded.')) ?>"
+     data-file-type-error="<?= $escaper->escapeHtmlAttr(__('Choose a supported image file.')) ?>"
+     data-file-size-error="<?= $escaper->escapeHtmlAttr(__('The image is larger than the upload limit.')) ?>"
+     data-file-count-error="<?= $escaper->escapeHtmlAttr(__('Drop one image at a time.')) ?>"
+     data-library-deleted="<?= $escaper->escapeHtmlAttr(__('The category image was deleted from the library. Save to update this category.')) ?>"
+     data-default-deleted="<?= $escaper->escapeHtmlAttr(__('The default category image was deleted from the library.')) ?>"
+     data-pending-error="<?= $escaper->escapeHtmlAttr(__('Wait for the image to finish before saving.')) ?>">
+    <input type="hidden" name="<?= $escaper->escapeHtmlAttr($field['name']) ?>"
+           value="<?= $escaper->escapeHtmlAttr($field['value']) ?>" data-category-image-value>
+    <div class="flex items-center gap-1.5">
+        <h3 id="category-image-label" class="text-sm font-medium text-ink"><?= $escaper->escapeHtml($field['label']) ?></h3>
+        <?php if ($field['scopeLabel'] && ($hint = $block->getChildBlock('scopeHint'))): ?>
+            <?= $hint->addData(['scope_label' => $field['scopeLabel'], 'path' => $field['name'], 'id' => 'category-image-scope'])->toHtml() ?>
+        <?php endif; ?>
+    </div>
+    <div class="flex min-w-0 flex-wrap items-center gap-3" data-category-image-preview <?= $preview ? '' : 'hidden' ?>>
+        <div class="grid size-26 shrink-0 place-items-center overflow-hidden rounded-control border border-line bg-control-hover">
+            <img class="size-full object-contain" alt="" data-category-image-thumbnail
+                <?php if ($preview): ?>src="<?= $escaper->escapeUrl($preview['url']) ?>"<?php endif; ?>>
+        </div>
+        <p class="min-w-0 wrap-anywhere text-sm text-muted" data-category-image-filename>
+            <?= $escaper->escapeHtml($preview['name'] ?? '') ?>
+        </p>
+    </div>
+    <p class="text-sm text-muted" data-category-image-empty <?= $preview ? 'hidden' : '' ?>>
+        <?= $escaper->escapeHtml(__('No image preview available.')) ?>
+    </p>
+    <fieldset id="category-image-controls" aria-labelledby="category-image-label"
+              class="m-0 flex min-w-0 flex-wrap items-center gap-2 border-0 p-0"
+              <?= $field['inherited'] || $field['readOnly'] ? 'disabled' : '' ?>>
+        <input type="file" accept="<?= $escaper->escapeHtmlAttr($accept) ?>" data-category-image-file hidden>
+        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-category-image-upload>
+            <?= $escaper->escapeHtml(__('Upload image')) ?>
+        </button>
+        <?php if ($media): ?>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-category-image-browse
+                    aria-haspopup="dialog" aria-controls="category-image-library">
+                <?= $escaper->escapeHtml(__('Choose from Media Gallery')) ?>
+            </button>
+        <?php endif; ?>
+        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'quiet', true)) ?>"
+                data-category-image-remove data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Remove category image')) ?>"
+                <?= $field['value'] === '' && empty($field['draftFields']) ? 'hidden' : '' ?>>
+            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+                 stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+    </fieldset>
+    <?php if (!$field['readOnly']): ?>
+        <p class="text-sm text-muted" data-category-image-drop-hint hidden>
+            <?= $escaper->escapeHtml(__('Or drop an image here.')) ?>
+        </p>
+        <div class="pointer-events-none absolute inset-0 z-1 grid place-items-center rounded-panel border-2 border-dashed
+                    border-accent bg-accent-subtle text-center text-sm font-semibold text-ink"
+             aria-hidden="true" data-media-drop-indicator hidden>
+            <?= $escaper->escapeHtml(__('Drop to upload the category image.')) ?>
+        </div>
+    <?php endif; ?>
+    <?php if ($field['scoped']): ?>
+        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?> text-[.8125rem] text-muted">
+            <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>"
+                   name="use_default[<?= $escaper->escapeHtmlAttr($field['name']) ?>]" value="1"
+                   aria-describedby="category-image-label" aria-controls="category-image-controls"
+                   data-category-inherit data-category-image-inherit
+                   <?= $field['inherited'] ? 'checked' : '' ?> <?= $field['inheritDisabled'] ? 'disabled' : '' ?>>
+            <span><?= $escaper->escapeHtml(__('Use Default Value')) ?></span>
+        </label>
+        <?php if ($field['inherited'] && $field['inheritDisabled']): ?>
+            <input type="hidden" name="use_default[<?= $escaper->escapeHtmlAttr($field['name']) ?>]" value="1">
+        <?php endif; ?>
+    <?php endif; ?>
+    <p class="text-sm text-muted data-[error]:text-danger" role="status" data-category-image-message hidden></p>
+    <?php if ($media): ?>
+        <?= $picker->addData([
+            'dialog_id' => 'category-image-library',
+            'media_config' => $media,
+        ])->toHtml() ?>
+    <?php endif; ?>
+</div>

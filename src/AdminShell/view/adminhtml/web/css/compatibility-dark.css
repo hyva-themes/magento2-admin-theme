@@ -1,0 +1,236 @@
+@layer components {
+    :root[data-appearance="dark"]:where(:not([data-compatibility-styles-disabled])) .ha-compatibility-shell :is(
+        .hyva-admin-original-content, .ha-main .page-header, .modals-wrapper, .ui-dialog, .ui-datepicker
+    ) {
+        color-scheme: dark;
+        color: var(--color-ink);
+
+        :is(.page-actions._fixed, .admin__fieldset-wrapper, .admin__page-section,
+            .admin__data-grid-header, .admin__data-grid-header-row, .admin__data-grid-wrap,
+            .admin__data-grid-filters-wrap, .admin__data-grid-sticky-header, .modal-inner-wrap,
+            .modal-header, .modal-content, .modal-footer, .ui-dialog-titlebar, .ui-dialog-content,
+            .ui-dialog-buttonpane, .action-menu, .action-submenu, .action-dropdown-menu, .admin__action-dropdown-menu,
+            .selectmenu-items) {
+            background-color: var(--color-surface);
+            border-color: var(--color-line);
+            color: var(--color-ink);
+        }
+
+        .page-main-actions {
+            background-color: var(--ha-legacy-toolbar-surface, var(--color-surface));
+            border-color: var(--color-line);
+            color: var(--color-ink);
+        }
+
+        :is(.fieldset-wrapper-title, .admin__fieldset-wrapper-title, .admin__field-complex-title, .admin__page-section-title,
+            .admin__collapsible-block-wrapper, .admin__legend, .admin__field-label, .admin__control-table-caption, .fieldset-legend,
+            .modal-title, .admin__page-section-item-title, .data-grid-filters-actions-wrap) {
+            border-color: var(--color-line);
+            color: var(--color-ink);
+        }
+
+        :is(.fieldset-wrapper-title, .admin__fieldset-wrapper-title, .admin__page-section-title,
+            .admin__page-section-item-title) :is(.title, .admin__collapsible-title) {
+            color: var(--color-ink);
+        }
+
+        :is(.admin__field-note, .admin__field-tooltip .admin__field-tooltip-action,
+            .admin__control-support-text, .admin__action-multiselect-item-path, .modal-subtitle) {
+            color: var(--color-muted);
+        }
+
+        :is(.admin__data-grid-wrap, .admin__fieldset > div:not(.message, [role="alert"])) > p:not(.message, [role="alert"]) {
+            color: var(--color-muted);
+        }
+
+        :is(.admin__field-tooltip-content, .admin__action-multiselect-crumb, .selectmenu-value,
+            .selectmenu-toggle, .action-menu-item,
+            :is(.action-dropdown-menu, .admin__action-dropdown-menu) > li > a) {
+            border-color: var(--color-line);
+            color: var(--color-ink);
+        }
+
+        :is(.admin__field-tooltip-content, .admin__action-multiselect-crumb) {
+            background-color: var(--color-control-hover);
+        }
+
+        a:any-link:not(.action-primary, .action-secondary, .action-default, .action-menu-item, .ui-state-default) {
+            color: var(--color-accent);
+        }
+
+        :is(.action-menu, .action-submenu, .action-dropdown-menu, .admin__action-dropdown-menu, .selectmenu-items)
+            :is(a, button):hover,
+        :is(.action-menu-item, .selectmenu-item):is(:hover, ._hover) {
+            background-color: var(--color-control-hover);
+            color: var(--color-ink);
+        }
+
+        :is(.action-menu-item, .selectmenu-item)._selected {
+            background-color: var(--color-accent-subtle);
+            color: var(--color-ink);
+        }
+
+        :is(input:not([type]), input[type="text"], input[type="search"], input[type="email"],
+            input[type="number"], input[type="password"], input[type="url"], input[type="tel"],
+            input[type="date"], input[type="time"], input[type="datetime-local"], select, textarea,
+            .admin__action-multiselect, .action-select, .action-dropdown, .admin__action-dropdown, .selectmenu) {
+            background-color: var(--color-canvas);
+            border-color: var(--color-line);
+            color: var(--color-canvas-ink);
+
+            &:is(:focus, :focus-within, ._active) {
+                border-color: var(--color-accent);
+            }
+
+            &:disabled {
+                background-color: var(--color-control-hover);
+                color: var(--color-muted);
+            }
+
+            &::placeholder {
+                color: color-mix(in srgb, var(--color-canvas-ink) 67%, var(--color-canvas));
+            }
+        }
+
+        select :is(option, optgroup) {
+            background-color: var(--color-canvas);
+            color: var(--color-canvas-ink);
+        }
+
+        select[multiple] option:checked {
+            background-color: var(--color-action);
+            color: var(--color-accent-ink);
+            -webkit-text-fill-color: currentColor;
+        }
+
+        select.admin__control-select:not([multiple]) {
+            appearance: auto;
+            background-image: none;
+            padding-inline-end: 1ch;
+        }
+
+        :is(.action-select, .admin__action-multiselect, .action-dropdown, .selectmenu-toggle)::before {
+            background-color: var(--color-control-hover);
+            border-color: var(--color-line);
+        }
+
+        :is(.action-select, .admin__action-multiselect, .action-dropdown, .admin__action-dropdown)::after {
+            border-top-color: var(--color-muted);
+        }
+
+        :is(.admin__control-checkbox, .admin__control-radio) + label::before,
+        .admin__control-checkbox + span::before {
+            background-color: var(--color-canvas);
+            border-color: var(--color-muted);
+        }
+
+        .admin__control-checkbox:is(:checked, :indeterminate, ._indeterminate) + :is(label, span)::before {
+            color: var(--color-accent);
+        }
+
+        .admin__control-radio:checked + label::after {
+            background-color: var(--color-accent);
+        }
+
+        :is(.action-default, .action-secondary, .action-tertiary,
+            .action-previous, .action-next, .ui-datepicker-buttonpane button, button:not([class])):not(.action-primary) {
+            background-color: var(--color-control-hover);
+            border-color: var(--color-line);
+            color: var(--color-ink);
+
+            &:hover:not(:disabled) {
+                background-color: var(--color-accent-subtle);
+            }
+        }
+
+        .action-primary {
+            background-color: var(--color-action);
+            border-color: var(--color-action);
+            color: var(--color-accent-ink);
+
+            &:hover:not(:disabled) {
+                background-color: color-mix(in srgb, var(--color-action) 85%, var(--color-action-highlight));
+            }
+        }
+
+        .action-close,
+        :is(.action-close, .action-collapse, .action-previous, .action-next, .action-filter)::before {
+            color: var(--color-muted);
+        }
+
+        .admin__control-table-wrapper .action-delete {
+            color: var(--color-danger);
+        }
+
+        :is(.data-grid, .admin__control-table, .admin__table-primary, .admin__table-secondary) {
+            & :is(th, td) {
+                background-color: var(--color-surface);
+                border-color: var(--color-line);
+                color: var(--color-ink);
+            }
+
+            & thead :is(th, td),
+            & tbody tr:is(:nth-child(even), ._odd-row) > :is(th, td) {
+                background-color: var(--color-control-hover);
+            }
+
+            & tbody tr:is(.data-row:hover, ._selected, ._dragged) > :is(th, td) {
+                background-color: var(--color-accent-subtle);
+            }
+        }
+
+        :is(.message-error, .message.error, .message-validation, .admin__field-error, .mage-error) {
+            color: var(--color-danger);
+        }
+
+        :is(.message-error, .message.error, .message-validation, .admin__field-error) {
+            background-color: var(--color-danger-subtle);
+            border-color: var(--color-danger);
+        }
+
+        :is(.message-warning, .message.warning, .message-notice, .message.notice) {
+            background-color: var(--color-warning-subtle);
+            border-color: var(--color-warning);
+            color: var(--color-warning);
+        }
+
+        :is(.message-success, .message.success) {
+            background-color: color-mix(in srgb, var(--color-stock-high) 12%, var(--color-surface));
+            border-color: var(--color-stock-high);
+            color: var(--color-stock-high);
+        }
+
+        :is(.loading-mask, .admin__data-grid-loading-mask) {
+            background-color: color-mix(in srgb, var(--color-surface) 85%, transparent);
+        }
+    }
+
+    :root[data-appearance="dark"]:where(:not([data-compatibility-styles-disabled])) .ha-compatibility-shell {
+        :is(.modals-overlay, .ui-widget-overlay, .admin__form-loading-mask) {
+            background-color: var(--color-overlay);
+        }
+
+        .ui-dialog,
+        .ui-datepicker::before {
+            background-color: var(--color-surface);
+            border-color: var(--color-line);
+        }
+
+        .ui-datepicker {
+            :is(.ui-datepicker-prev, .ui-datepicker-next)::before,
+            :is(th, td, .ui-state-default) {
+                color: var(--color-ink);
+            }
+
+            .ui-datepicker-calendar .ui-state-default {
+                background-color: var(--color-canvas);
+                border-color: var(--color-line);
+            }
+
+            :is(.ui-datepicker-today, .ui-datepicker-current-day) .ui-state-default {
+                background-color: var(--color-accent-subtle);
+                color: var(--color-accent);
+            }
+        }
+    }
+}

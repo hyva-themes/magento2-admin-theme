@@ -1,0 +1,18 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$label = __($block->getData('label'));
+$url = $block->getData('url') ?: $block->getUrl($block->getData('route'));
+?>
+<button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', $block->getData('variant') ?: 'secondary')) ?>"
+        data-grid-action-get="<?= $escaper->escapeUrl($url) ?>"
+        <?= $block->getData('neutral') ? 'data-grid-action-neutral' : '' ?>
+        data-grid-action-title="<?= $escaper->escapeHtmlAttr($label) ?>"
+        data-grid-action-message="<?= $escaper->escapeHtmlAttr(__($block->getData('message'))) ?>">
+    <?= $escaper->escapeHtml($label) ?>
+</button>

@@ -1,0 +1,32 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses as Classes;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Escaper $escaper */
+/** @var Template $block */
+$field = $block->getData('field');
+$disabled = $field['disabled'] || $field['readonly'];
+$units = [__('Hour'), __('Minute'), __('Second')];
+?>
+<div class="grid min-w-0 flex-1 grid-cols-3 gap-2">
+    <?php foreach ($units as $index => $label): ?>
+        <?php $id = $index === 0 ? $field['id'] : $field['id'] . '-' . $index; ?>
+        <label class="sr-only" for="<?= $escaper->escapeHtmlAttr($id) ?>">
+            <?= $escaper->escapeHtml(__('%1 (%2)', $field['label'], $label)) ?>
+        </label>
+        <select class="<?= $escaper->escapeHtmlAttr(Classes::INPUT) ?>" id="<?= $escaper->escapeHtmlAttr($id) ?>"
+                name="<?= $escaper->escapeHtmlAttr($field['name']) ?>"
+                data-config-input data-config-picker data-validation=""
+                <?= $disabled ? ' data-config-locked' : '' ?>
+                <?= $disabled || $field['inherit'] ? ' disabled' : '' ?>>
+            <?php foreach (range(0, $index === 0 ? 23 : 59) as $number): ?>
+                <?php $value = sprintf('%02d', $number); ?>
+                <option value="<?= $escaper->escapeHtmlAttr($value) ?>" <?= $field['value'][$index] == $number ? 'selected' : '' ?>>
+                    <?= $escaper->escapeHtml($value) ?>
+                </option>
+            <?php endforeach; ?>
+        </select>
+    <?php endforeach; ?>
+</div>

@@ -1,0 +1,26 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-2columns-left"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_original_page"/>
+    <head>
+        <script src="Hyva_AdminCompatibility::js/picker.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/localized-date.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/legacy-form.js" defer="defer"/>
+    </head>
+    <body>
+        <referenceContainer name="content">
+            <block class="Magento\Backend\Block\Template" name="hyva.admin.design.schedule.form"
+                   template="Hyva_AdminCompatibility::form/legacy.phtml">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\DesignSchedulePage</argument>
+                    <argument name="form_id" xsi:type="string">hyva-admin-design-schedule</argument>
+                    <argument name="back_route" xsi:type="string">adminhtml/system_design/index</argument>
+                    <argument name="back_label" xsi:type="string">Design Schedule</argument>
+                    <argument name="save_label" xsi:type="string">Save Schedule</argument>
+                </arguments>
+                <block name="hyva.admin.design.schedule.field" as="field" template="Hyva_AdminCompatibility::product/field.phtml"/>
+                <block name="hyva.admin.design.schedule.date" as="localized_date" template="Hyva_AdminCompatibility::form/localized-date.phtml"/>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

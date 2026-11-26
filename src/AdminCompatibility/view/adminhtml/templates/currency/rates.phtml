@@ -1,0 +1,69 @@
+<?php
+
+use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$data = $block->getData('currency');
+if (!$data) {
+    return;
+}
+?>
+<div class="mx-auto grid w-full min-w-0 max-w-6xl gap-5">
+    <?php if ($data['services']): ?>
+        <form method="post" class="flex flex-wrap items-end gap-2.5" data-legacy-form
+              action="<?= $escaper->escapeUrl($data['importAction']) ?>"
+              data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
+              data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
+            <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+            <div class="grid w-full gap-1.5 sm:w-72">
+                <label class="text-sm font-medium" id="currency-import-service-label" for="currency-import-service">
+                    <?= $escaper->escapeHtml(__('Import Service')) ?>
+                </label>
+                <select id="currency-import-service" name="rate_services" data-config-picker required
+                        class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>">
+                    <?php foreach ($data['services'] as $service): ?>
+                        <option value="<?= $escaper->escapeHtmlAttr($service['value']) ?>"
+                                <?= $data['selectedService'] === (string) $service['value'] ? 'selected' : '' ?>>
+                            <?= $escaper->escapeHtml($service['label']) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <button type="submit" data-legacy-save class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>">
+                <?= $escaper->escapeHtml(__('Import')) ?>
+            </button>
+        </form>
+    <?php endif; ?>
+    <?php if (!$data['rows']): ?>
+        <div class="grid gap-3 rounded-control border border-line bg-surface p-4" role="status">
+            <p><?= $escaper->escapeHtml(__('You must first configure currency options before being able to see currency rates.')) ?></p>
+            <?php if ($data['options']): ?>
+                <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> justify-self-start"
+                   href="<?= $escaper->escapeUrl($data['options']) ?>"><?= $escaper->escapeHtml(__('Currency Setup')) ?></a>
+            <?php endif; ?>
+        </div>
+    <?php else: ?>
+        <form id="hyva-admin-currency-rates" method="post" action="<?= $escaper->escapeUrl($data['action']) ?>"
+              class="grid min-w-0 gap-5" data-legacy-form>
+            <div class="sticky top-0 z-4 flex flex-wrap justify-end gap-2 border-b border-line bg-surface/95 py-2 backdrop-blur-sm">
+                <?php if ($data['options']): ?>
+                    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> mr-auto"
+                       href="<?= $escaper->escapeUrl($data['options']) ?>"><?= $escaper->escapeHtml(__('Currency Setup')) ?></a>
+                <?php endif; ?>
+                <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>"
+                   href="<?= $escaper->escapeUrl($data['reset']) ?>"><?= $escaper->escapeHtml(__('Reset')) ?></a>
+                <button type="submit" data-legacy-save class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>">
+                    <?= $escaper->escapeHtml(__('Save Currency Rates')) ?>
+                </button>
+            </div>
+            <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+            <?php foreach ($data['rows'] as $from => $rates): ?>
+                <?= $block->getChildBlock('fields')->setData('source', $from)->setData('rates', $rates)->toHtml() ?>
+            <?php endforeach; ?>
+        </form>
+    <?php endif; ?>
+</div>

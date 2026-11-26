@@ -1,0 +1,50 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$draft = $block->getData('draft');
+if (!$draft['carriers'] || !empty($draft['shipmentMismatch'])) {
+    return;
+}
+$hidden = $draft['type'] === 'invoice' && !$draft['forcedShipment'] && empty($draft['createShipment']);
+?>
+<fieldset class="grid min-w-0 gap-2" data-draft-tracking
+          data-initial-tracks="<?= $escaper->escapeHtmlAttr(json_encode($draft['tracks'] ?? [], JSON_INVALID_UTF8_SUBSTITUTE)) ?>"
+    <?= $hidden ? ' hidden disabled' : '' ?>>
+    <legend class="sr-only"><?= $escaper->escapeHtml(__('Shipment tracking')) ?></legend>
+    <div class="grid gap-2" data-draft-tracks></div>
+    <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> w-fit" type="button" data-draft-add-track>
+        <?= $escaper->escapeHtml(__('Add tracking number')) ?>
+    </button>
+    <template data-draft-track-template>
+        <div class="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-end gap-2 rounded-control border border-line p-2
+                    sm:grid-cols-[repeat(3,minmax(0,1fr))_auto]" data-draft-track>
+            <label class="col-span-full grid gap-1 text-xs text-muted sm:col-span-1">
+                <span><?= $escaper->escapeHtml(__('Carrier')) ?></span>
+                <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" data-track-name="carrier_code" required>
+                    <?php foreach ($draft['carriers'] as $code => $label): ?>
+                        <option value="<?= $escaper->escapeHtmlAttr($code) ?>"><?= $escaper->escapeHtml($label) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <label class="col-span-full grid gap-1 text-xs text-muted sm:col-span-1">
+                <span><?= $escaper->escapeHtml(__('Title')) ?></span>
+                <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" type="text" data-track-name="title">
+            </label>
+            <label class="grid gap-1 text-xs text-muted">
+                <span><?= $escaper->escapeHtml(__('Tracking number')) ?></span>
+                <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" type="text" required data-track-name="number">
+            </label>
+            <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>" type="button" data-draft-remove-track
+                    data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Remove tracking number')) ?>">
+                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                    <path d="m6 6 12 12M18 6 6 18" stroke-linecap="round"/>
+                </svg>
+            </button>
+        </div>
+    </template>
+</fieldset>

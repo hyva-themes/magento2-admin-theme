@@ -1,0 +1,94 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$members = $block->getData('members');
+if ($members === null) {
+    return;
+}
+$input = $escaper->escapeHtmlAttr(ControlClasses::INPUT);
+$button = $escaper->escapeHtmlAttr(ControlClasses::BUTTON);
+?>
+<fieldset class="m-0 grid min-w-0 gap-3 rounded-panel border border-line bg-surface px-4 pt-3 pb-5 sm:px-6"
+          data-role-members data-url="<?= $escaper->escapeUrl($members['url']) ?>"
+          data-load-error="<?= $escaper->escapeHtmlAttr(__('Could not load role users. Try applying the filters again.')) ?>">
+    <legend class="px-2 text-base font-semibold text-ink"><?= $escaper->escapeHtml(__('Role Users')) ?></legend>
+    <div class="grid min-w-0 gap-3 sm:grid-cols-3" data-role-member-filters>
+        <label class="grid min-w-0 gap-1.5">
+            <span class="font-semibold"><?= $escaper->escapeHtml(__('User Name')) ?></span>
+            <input type="search" data-role-member-search data-role-filter="role_user_username" class="<?= $input ?>">
+        </label>
+        <label class="grid min-w-0 gap-1.5">
+            <span class="font-semibold"><?= $escaper->escapeHtml(__('Saved membership')) ?></span>
+            <select class="<?= $input ?>" data-role-filter="in_role_users" data-config-picker>
+                <option value=""><?= $escaper->escapeHtml(__('Any')) ?></option>
+                <option value="1"><?= $escaper->escapeHtml(__('Assigned')) ?></option>
+                <option value="0"><?= $escaper->escapeHtml(__('Unassigned')) ?></option>
+            </select>
+        </label>
+        <label class="grid min-w-0 gap-1.5">
+            <span class="font-semibold"><?= $escaper->escapeHtml(__('Status')) ?></span>
+            <select class="<?= $input ?>" data-role-filter="role_user_is_active" data-config-picker>
+                <option value=""><?= $escaper->escapeHtml(__('Any')) ?></option>
+                <option value="1"><?= $escaper->escapeHtml(__('Active')) ?></option>
+                <option value="0"><?= $escaper->escapeHtml(__('Inactive')) ?></option>
+            </select>
+        </label>
+        <details class="sm:col-span-3">
+            <summary class="cursor-pointer text-sm font-semibold"><?= $escaper->escapeHtml(__('More filters')) ?></summary>
+            <div class="grid gap-3 pt-2 sm:grid-cols-2 lg:grid-cols-4">
+                <?php foreach ([
+                    'role_user_id' => __('User ID'),
+                    'role_user_firstname' => __('First Name'),
+                    'role_user_lastname' => __('Last Name'),
+                    'role_user_email' => __('Email'),
+                ] as $filter => $label): ?>
+                    <label class="grid min-w-0 gap-1.5">
+                        <span class="font-semibold"><?= $escaper->escapeHtml($label) ?></span>
+                        <input type="search" class="<?= $input ?>" data-role-filter="<?= $escaper->escapeHtmlAttr($filter) ?>">
+                    </label>
+                <?php endforeach; ?>
+            </div>
+        </details>
+    </div>
+    <div class="flex flex-wrap items-end justify-between gap-2">
+        <div class="flex flex-wrap items-end gap-2">
+            <label class="grid min-w-0 gap-1.5">
+                <span class="text-sm font-semibold"><?= $escaper->escapeHtml(__('Sort users')) ?></span>
+                <select class="<?= $input ?>" data-role-member-sort data-config-picker>
+                    <option value="role_user_id:asc"><?= $escaper->escapeHtml(__('User ID, ascending')) ?></option>
+                    <option value="role_user_id:desc"><?= $escaper->escapeHtml(__('User ID, descending')) ?></option>
+                    <option value="role_user_username:asc"><?= $escaper->escapeHtml(__('User name, A–Z')) ?></option>
+                    <option value="role_user_username:desc"><?= $escaper->escapeHtml(__('User name, Z–A')) ?></option>
+                    <option value="role_user_lastname:asc"><?= $escaper->escapeHtml(__('Last name, A–Z')) ?></option>
+                    <option value="role_user_lastname:desc"><?= $escaper->escapeHtml(__('Last name, Z–A')) ?></option>
+                </select>
+            </label>
+            <button type="button" class="<?= $button ?>" data-role-member-apply>
+                <?= $escaper->escapeHtml(__('Apply filters')) ?>
+            </button>
+        </div>
+        <output class="pb-1 text-sm text-muted" data-role-member-count
+                data-label="<?= $escaper->escapeHtmlAttr(__('%1 selected')) ?>"></output>
+    </div>
+    <p class="text-sm text-danger" data-role-member-error role="status" hidden></p>
+    <?= $block->getChildBlock('rows')->setData('members', $members)->toHtml() ?>
+    <dialog class="m-auto w-[min(25rem,calc(100%-2rem))] rounded-panel border border-line bg-surface p-5 text-ink
+                   shadow-overlay backdrop:bg-black/45"
+            data-role-member-dialog aria-labelledby="hyva-role-member-dialog-title">
+        <h2 id="hyva-role-member-dialog-title" class="font-semibold"><?= $escaper->escapeHtml(__('Remove role access?')) ?></h2>
+        <p class="mt-2 text-sm text-muted"><?= $escaper->escapeHtml(__('Saving will remove this role from the selected users.')) ?></p>
+        <div class="mt-4 flex justify-end gap-2">
+            <button class="<?= $button ?>" type="button" data-role-member-cancel autofocus>
+                <?= $escaper->escapeHtml(__('Cancel')) ?>
+            </button>
+            <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" type="button" data-role-member-remove>
+                <?= $escaper->escapeHtml(__('Remove access')) ?>
+            </button>
+        </div>
+    </dialog>
+</fieldset>

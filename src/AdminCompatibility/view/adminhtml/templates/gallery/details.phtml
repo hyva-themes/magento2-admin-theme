@@ -1,0 +1,191 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+use Magento\MediaGalleryUi\Controller\Adminhtml\Image\Delete;
+use Magento\MediaGalleryUi\Controller\Adminhtml\Image\SaveDetails;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$authorization = $block->getAuthorization();
+$canEdit = $authorization->isAllowed(SaveDetails::ADMIN_RESOURCE);
+$pickerId = $block->getData('picker_dialog_id');
+$canTrash = !$pickerId && $block->getData('can_trash');
+$canDelete = !$pickerId && !$block->getData('recoverable_trash') && $authorization->isAllowed(Delete::ADMIN_RESOURCE);
+$mediaLibrary = $block->getData('media_library');
+$library = $mediaLibrary?->getSettingsConfig() ?? [];
+$replace = $pickerId ? [] : ($mediaLibrary?->getReplaceConfig() ?? []);
+$imageEditor = $block->getChildBlock('imageEditor');
+$canEditImage = $imageEditor && $imageEditor->getData('view_model')?->isAvailable();
+$id = $pickerId ?: 'ha-media-gallery-details';
+$editId = $id . '-edit';
+$tagId = $pickerId ? $id . '-new-tag' : 'ha-media-gallery-new-tag';
+?>
+<dialog id="<?= $escaper->escapeHtmlAttr($id) ?>" aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-title') ?>"
+        data-gallery-details-dialog data-details-url="<?= $escaper->escapeUrl($block->getUrl('media_gallery/image/details')) ?>"
+        data-read-title="<?= $escaper->escapeHtmlAttr(__('Asset details')) ?>"
+        data-edit-title="<?= $escaper->escapeHtmlAttr(__('Edit asset details')) ?>"
+        data-loading="<?= $escaper->escapeHtmlAttr(__('Loading asset details…')) ?>"
+        data-read-error="<?= $escaper->escapeHtmlAttr(__('Could not load asset details.')) ?>"
+        data-saving="<?= $escaper->escapeHtmlAttr(__('Saving asset details…')) ?>"
+        data-saved="<?= $escaper->escapeHtmlAttr(__('Asset details saved.')) ?>"
+        data-save-error="<?= $escaper->escapeHtmlAttr(__('Could not confirm the save. Check the asset before trying again.')) ?>"
+        data-invalid-text="<?= $escaper->escapeHtmlAttr(__('Use letters A–Z, numbers, spaces, dots, commas, underscores, or dashes.')) ?>"
+        data-invalid-tag="<?= $escaper->escapeHtmlAttr(__('Use letters A–Z, numbers, dots, commas, underscores, or dashes.')) ?>"
+        data-remove-tag="<?= $escaper->escapeHtmlAttr(__('Remove tag %1')) ?>"
+        <?php if ($library): ?>
+            data-media-library-settings="<?= $escaper->escapeHtmlAttr(json_encode($library, JSON_THROW_ON_ERROR)) ?>"
+            data-favourite-error="<?= $escaper->escapeHtmlAttr(__('Could not update your favourites. Try again.')) ?>"
+        <?php endif; ?>
+        <?php if ($replace): ?>
+            data-details-replace-config="<?= $escaper->escapeHtmlAttr(json_encode($replace, JSON_THROW_ON_ERROR)) ?>"
+            data-replacing="<?= $escaper->escapeHtmlAttr(__('Replacing image…')) ?>"
+            data-replaced="<?= $escaper->escapeHtmlAttr(__('Image replaced.')) ?>"
+            data-replace-error="<?= $escaper->escapeHtmlAttr(__('Could not confirm the replacement. Check the asset before trying again.')) ?>"
+        <?php endif; ?>
+        class="m-auto max-h-[calc(100dvh-1.5rem)] w-[min(52rem,calc(100%-1.5rem))] overflow-auto
+               overscroll-contain rounded-panel border border-line bg-surface text-ink shadow-overlay backdrop:bg-overlay">
+    <header class="sticky top-0 z-1 flex items-center justify-between gap-3 border-b border-line bg-surface px-4 py-2.5 sm:px-5">
+        <h2 id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>" class="text-lg font-semibold" data-details-heading>
+            <?= $escaper->escapeHtml(__('Asset details')) ?>
+        </h2>
+        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
+                aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-details-close autofocus>
+            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+                 stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+    </header>
+    <p class="px-4 py-3 text-sm text-muted sm:px-5" role="status" data-details-status hidden></p>
+    <p class="mx-4 mt-4 rounded-control bg-danger-subtle p-2.5 text-sm text-danger sm:mx-5"
+       role="alert" tabindex="-1" data-details-error hidden></p>
+    <?php if ($replace): ?>
+        <input type="file" accept="image/*" data-details-replacement hidden>
+    <?php endif; ?>
+    <div class="grid gap-5 p-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:p-5" data-details-content hidden>
+        <figure class="min-w-0">
+            <div class="grid min-h-28 place-items-center overflow-hidden rounded-control border border-line bg-canvas">
+                <img class="max-h-[min(44dvh,23rem)] w-full object-contain" alt="" data-details-image hidden>
+                <span class="p-3 text-sm text-muted" data-details-image-unavailable hidden>
+                    <?= $escaper->escapeHtml(__('Preview unavailable')) ?>
+                </span>
+            </div>
+            <figcaption class="mt-2 grid gap-2 text-sm">
+                <span class="wrap-anywhere text-muted" data-details-path></span>
+                <a class="w-fit text-accent underline underline-offset-3 hover:text-ink" target="_blank"
+                   rel="noopener noreferrer" data-details-original hidden><?= $escaper->escapeHtml(__('Open original image')) ?></a>
+            </figcaption>
+        </figure>
+        <div class="min-w-0">
+            <div class="grid min-w-0 gap-3" data-details-read>
+                <div class="grid gap-1.5">
+                    <p class="flex flex-wrap items-center gap-2">
+                        <span class="min-w-0 wrap-anywhere text-base leading-tight font-semibold" data-details-name></span>
+                        <img class="size-4.5 flex-none object-contain" alt="" data-details-source hidden>
+                        <span class="text-xs text-muted" data-details-type hidden></span>
+                    </p>
+                    <p class="text-sm break-words whitespace-pre-wrap text-muted" data-details-description hidden></p>
+                    <ul class="flex flex-wrap gap-1.5" aria-label="<?= $escaper->escapeHtmlAttr(__('Tags')) ?>"
+                        data-details-tags hidden></ul>
+                </div>
+                <dl class="grid gap-1.5 border-t border-line pt-3 text-sm" data-details-metadata></dl>
+            </div>
+            <?php if ($canEdit): ?>
+                <form id="<?= $escaper->escapeHtmlAttr($editId) ?>" method="post"
+                      action="<?= $escaper->escapeUrl($block->getUrl('media_gallery/image/saveDetails')) ?>"
+                      data-details-form hidden>
+                    <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+                    <input type="hidden" name="id">
+                    <fieldset class="m-0 grid min-w-0 gap-3 border-0 p-0" data-details-fields>
+                        <label class="grid gap-1.5 text-sm font-semibold">
+                            <?= $escaper->escapeHtml(__('Title')) ?>
+                            <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> font-normal"
+                                   name="title" type="text" maxlength="128" required>
+                        </label>
+                        <label class="grid gap-1.5 text-sm font-semibold">
+                            <?= $escaper->escapeHtml(__('Description')) ?>
+                            <textarea class="<?= $escaper->escapeHtmlAttr(ControlClasses::TEXTAREA) ?> font-normal"
+                                      name="description" rows="4" maxlength="500"></textarea>
+                        </label>
+                        <div class="grid gap-1.5 text-sm">
+                            <label for="<?= $escaper->escapeHtmlAttr($tagId) ?>" class="font-semibold"><?= $escaper->escapeHtml(__('Tags')) ?></label>
+                            <ul class="flex flex-wrap gap-1.5" aria-label="<?= $escaper->escapeHtmlAttr(__('Current tags')) ?>"
+                                data-details-edit-tags hidden></ul>
+                            <div class="flex items-start gap-2">
+                                <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" id="<?= $escaper->escapeHtmlAttr($tagId) ?>"
+                                       type="text" maxlength="128" placeholder="<?= $escaper->escapeHtmlAttr(__('New tag')) ?>" data-details-tag-input>
+                                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> whitespace-nowrap"
+                                        data-details-add-tag><?= $escaper->escapeHtml(__('Add tag')) ?></button>
+                            </div>
+                        </div>
+                    </fieldset>
+                </form>
+            <?php endif; ?>
+        </div>
+    </div>
+    <?php if ($canTrash || $canDelete || $canEdit || $canEditImage || $library || $replace): ?>
+        <footer class="sticky bottom-0 z-1 border-t border-line bg-surface px-4 py-3 sm:px-5" data-details-footer hidden>
+            <div class="flex flex-wrap items-center justify-end gap-2" data-details-read-actions>
+                <?php if ($library): ?>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"
+                            data-details-favourite aria-pressed="false" hidden>
+                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+                             aria-hidden="true"><path d="M20.8 8.6c0 4.1-8.8 9.4-8.8 9.4s-8.8-5.3-8.8-9.4a4.6 4.6 0 0 1 8.8-2 4.6 4.6 0 0 1 8.8 2Z"/></svg>
+                        <?= $escaper->escapeHtml(__('Favourite')) ?>
+                    </button>
+                <?php endif; ?>
+                <?php if ($replace): ?>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"
+                            data-details-replace hidden><?= $escaper->escapeHtml(__('Replace image')) ?></button>
+                <?php endif; ?>
+                <?php if ($canEditImage): ?>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"
+                            data-details-image-edit aria-haspopup="dialog" hidden><?= $escaper->escapeHtml(__('Edit image')) ?></button>
+                <?php endif; ?>
+                <?php if ($canTrash): ?>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> text-danger"
+                            data-details-trash><?= $escaper->escapeHtml(__('Move to Trash')) ?></button>
+                <?php elseif ($canDelete): ?>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> text-danger"
+                            data-details-delete><?= $escaper->escapeHtml(__('Delete asset')) ?></button>
+                <?php endif; ?>
+                <?php if ($canEdit): ?>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"
+                            data-details-edit><?= $escaper->escapeHtml(__('Edit details')) ?></button>
+                <?php endif; ?>
+            </div>
+            <?php if ($canEdit): ?>
+                <div class="flex flex-wrap items-center justify-end gap-2" data-details-edit-actions hidden>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"
+                            data-details-cancel><?= $escaper->escapeHtml(__('Cancel')) ?></button>
+                    <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"
+                            form="<?= $escaper->escapeHtmlAttr($editId) ?>" data-details-save><?= $escaper->escapeHtml(__('Save details')) ?></button>
+                </div>
+            <?php endif; ?>
+        </footer>
+    <?php endif; ?>
+    <template data-details-row-template>
+        <div class="grid grid-cols-[minmax(4rem,1fr)_minmax(0,2fr)] gap-3">
+            <dt class="text-muted"></dt>
+            <dd class="grid min-w-0 gap-1 wrap-anywhere"></dd>
+        </div>
+    </template>
+    <template data-details-usage-link-template>
+        <a class="w-fit text-accent underline underline-offset-3 hover:text-ink"></a>
+    </template>
+    <template data-details-tag-template>
+        <li class="flex min-w-0 items-center gap-1 rounded-control border border-line px-2 py-0.5 text-xs wrap-anywhere">
+            <span class="min-w-0"></span>
+        </li>
+    </template>
+    <?php if ($canEdit): ?>
+        <template data-details-remove-tag-template>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
+                    data-details-remove-tag>
+                <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+                     stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+            </button>
+        </template>
+    <?php endif; ?>
+</dialog>
+<?= $canEditImage ? $block->getChildHtml('imageEditor') : '' ?>

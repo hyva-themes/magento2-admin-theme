@@ -1,0 +1,35 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Backend\Block\Page\Header;
+use Magento\Framework\Escaper;
+
+/** @var Header $block */
+/** @var Escaper $escaper */
+$user = $block->getUser();
+?>
+<?php if ($user): ?>
+    <details class="ha-account relative">
+        <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> max-w-[min(42vw,16rem)] list-none ps-1.25 pe-2.5 wrap-anywhere max-[29rem]:w-(--size-control) max-[29rem]:ps-0 max-[29rem]:pe-0" aria-label="<?= $escaper->escapeHtmlAttr($user->getUserName()) ?>"
+                 data-admin-tooltip="<?= $escaper->escapeHtmlAttr(__('Account menu')) ?>">
+            <span class="ha-avatar grid h-7 flex-[0_0_1.75rem] place-items-center rounded-full bg-control-hover text-[.6875rem] font-bold text-ink" aria-hidden="true">
+                <?= $escaper->escapeHtml(mb_strtoupper(mb_substr($user->getUserName(), 0, 1))) ?>
+            </span>
+            <span class="ha-account-name min-w-0 truncate max-[29rem]:hidden"><?= $escaper->escapeHtml($user->getUserName()) ?></span>
+        </summary>
+        <ul class="ha-account-menu absolute end-0 top-[calc(100%+.5rem)] z-3 w-max min-w-40 rounded-panel border border-line bg-surface p-1.25 shadow-overlay [&_a]:block [&_a]:rounded-control [&_a]:px-3 [&_a]:py-2.5 [&_a]:hover:bg-control-hover">
+            <?php if ($block->getAuthorization()->isAllowed('Magento_Backend::myaccount')): ?>
+                <li><a href="<?= $escaper->escapeUrl($block->getUrl('adminhtml/system_account/index')) ?>">
+                    <?= $escaper->escapeHtml(__('Account settings')) ?>
+                </a></li>
+            <?php endif; ?>
+            <?= $block->getChildHtml('account_activity') ?>
+            <li><a href="<?= $escaper->escapeUrl($block->getBaseUrl()) ?>" target="_blank" rel="noopener">
+                <?= $escaper->escapeHtml(__('View storefront')) ?>
+            </a></li>
+            <li><a href="<?= $escaper->escapeUrl($block->getLogoutLink()) ?>">
+                <?= $escaper->escapeHtml(__('Sign out')) ?>
+            </a></li>
+        </ul>
+    </details>
+<?php endif; ?>

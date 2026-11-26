@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_grid"/>
+    <body>
+        <referenceBlock name="adminhtml.system.email.template.container" remove="true"/>
+        <referenceBlock name="hyva.admin.grid">
+            <arguments>
+                <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\EmailTemplateListing</argument>
+                <argument name="page_route" xsi:type="string">adminhtml/email_template/index</argument>
+                <argument name="listing_label" xsi:type="string">Email Templates</argument>
+                <argument name="primary_column" xsi:type="string">code</argument>
+                <argument name="identifier_columns" xsi:type="array">
+                    <item name="template_id" xsi:type="string">template_id</item>
+                </argument>
+                <argument name="filter_priority" xsi:type="array">
+                    <item name="code" xsi:type="string">code</item>
+                    <item name="subject" xsi:type="string">subject</item>
+                    <item name="type" xsi:type="string">type</item>
+                </argument>
+            </arguments>
+        </referenceBlock>
+        <referenceContainer name="hyva.admin.grid.actions">
+            <block name="hyva.admin.email.templates.create" template="Hyva_AdminCompatibility::grid/action.phtml"
+                   aclResource="Magento_Email::template">
+                <arguments>
+                    <argument name="route" xsi:type="string">adminhtml/email_template/edit</argument>
+                    <argument name="label" xsi:type="string">Add New Template</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

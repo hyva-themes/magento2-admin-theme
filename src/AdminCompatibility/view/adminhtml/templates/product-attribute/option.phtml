@@ -1,0 +1,76 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$field = $block->getData('field');
+$row = $block->getData('row');
+$editable = !$field['readOnly'] && !$field['defaultOnly'];
+$text = $field['mode'] === 'swatch_text';
+$buttonClass = $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true));
+?>
+<div class="grid min-w-0 gap-2 py-2.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end"
+     data-option-row data-key="<?= $escaper->escapeHtmlAttr($row['key']) ?>" data-order="<?= (int) $row['order'] ?>">
+    <div class="grid min-w-0 gap-3">
+        <?php if ($field['mode'] === 'swatch_visual'): ?>
+            <?= $block->getChildBlock('visual')->setData('field', $field)->setData('row', $row)->toHtml() ?>
+        <?php endif; ?>
+        <div class="grid min-w-0 gap-2 <?= $text
+            ? 'sm:grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))]'
+            : 'sm:grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))]' ?>">
+            <?php foreach ($field['stores'] as $id => $name): ?>
+                <?php if (!$editable && $id !== 0) continue; ?>
+                <div class="grid min-w-0 gap-2 <?= $text ? 'sm:grid-cols-2' : '' ?>">
+                    <?php if ($text): ?>
+                        <label class="grid min-w-0 gap-1 text-xs font-medium text-muted">
+                            <?= $escaper->escapeHtml($id === 0 ? __('Admin swatch') : __('%1 swatch', $name)) ?>
+                            <input type="text" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+                                   value="<?= $escaper->escapeHtmlAttr($row['swatches'][$id] ?? '') ?>"
+                                   data-swatch-store="<?= (int) $id ?>" <?= $id === 0 ? 'required' : '' ?>
+                                   <?= !$editable ? 'disabled' : '' ?>>
+                        </label>
+                    <?php endif; ?>
+                    <label class="grid min-w-0 gap-1 text-xs font-medium text-muted">
+                        <?= $escaper->escapeHtml($id === 0 ? __('Admin label') : ($text ? __('%1 label', $name) : $name)) ?>
+                        <?php if ($editable): ?>
+                            <input type="text" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+                                   value="<?= $escaper->escapeHtmlAttr($row['values'][$id] ?? '') ?>"
+                                   data-option-store="<?= (int) $id ?>" <?= $id === 0 ? 'required' : '' ?>>
+                        <?php else: ?>
+                            <span class="py-2 text-sm text-ink"><?= $escaper->escapeHtml($row['values'][0] ?? '') ?></span>
+                        <?php endif; ?>
+                    </label>
+                </div>
+            <?php endforeach; ?>
+        </div>
+    </div>
+    <div class="flex min-w-0 flex-wrap items-center gap-1">
+        <label class="inline-flex min-h-8 cursor-pointer items-center gap-1.5 pe-1 text-xs text-ink">
+            <input type="<?= $field['multiple'] ? 'checkbox' : 'radio' ?>"
+                   name="hyva_attribute_default_<?= $escaper->escapeHtmlAttr($field['mode']) ?>"
+                   class="size-4 accent-action" data-option-default
+                   <?= $row['selected'] ? 'checked' : '' ?> <?= $field['readOnly'] ? 'disabled' : '' ?>>
+            <?= $escaper->escapeHtml(__('Default')) ?>
+        </label>
+        <?php if ($editable): ?>
+            <?php foreach ([
+                'up' => [__('Move option up'), 'm6 15 6-6 6 6'],
+                'down' => [__('Move option down'), 'm6 9 6 6 6-6'],
+                'remove' => [__('Remove option'), 'm6 6 12 12M18 6 6 18'],
+            ] as $action => [$label, $path]): ?>
+                <button class="<?= /* @noEscape */ $buttonClass ?>" type="button"
+                        data-option-action="<?= $escaper->escapeHtmlAttr($action) ?>" data-admin-tooltip
+                        <?= $action === 'up' ? 'draggable="true"' : '' ?>
+                        aria-label="<?= $escaper->escapeHtmlAttr($label) ?>">
+                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="<?= $escaper->escapeHtmlAttr($path) ?>"/>
+                    </svg>
+                </button>
+            <?php endforeach; ?>
+        <?php endif; ?>
+    </div>
+</div>

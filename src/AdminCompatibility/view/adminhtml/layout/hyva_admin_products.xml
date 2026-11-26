@@ -1,0 +1,48 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_grid"/>
+    <update handle="hyva_admin_grid_asset_filter"/>
+    <body>
+        <referenceBlock name="product_listing" remove="true"/>
+        <referenceBlock name="products_list" remove="true"/>
+        <referenceBlock name="product_list_url_filter_applier" remove="true"/>
+        <referenceBlock name="hyva.admin.grid">
+            <arguments>
+                <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\Products</argument>
+                <argument name="page_route" xsi:type="string">catalog/product/index</argument>
+                <argument name="listing_label" xsi:type="string">Products</argument>
+                <argument name="primary_column" xsi:type="string">name</argument>
+                <argument name="quantity_columns" xsi:type="array">
+                    <item name="qty" xsi:type="string">qty</item>
+                </argument>
+                <argument name="status_tones" xsi:type="array">
+                    <item name="status" xsi:type="array">
+                        <item name="1" xsi:type="string">success</item>
+                        <item name="2" xsi:type="string">danger</item>
+                    </item>
+                </argument>
+                <argument name="compact_columns" xsi:type="array">
+                    <item name="sku" xsi:type="string">sku</item>
+                    <item name="price" xsi:type="string">price</item>
+                    <item name="status" xsi:type="string">status</item>
+                    <item name="qty" xsi:type="string">qty</item>
+                </argument>
+                <argument name="filter_priority" xsi:type="array">
+                    <item name="store" xsi:type="string">store_id</item>
+                    <item name="status" xsi:type="string">status</item>
+                    <item name="type" xsi:type="string">type_id</item>
+                    <item name="sku" xsi:type="string">sku</item>
+                    <item name="attribute_set" xsi:type="string">attribute_set_id</item>
+                </argument>
+            </arguments>
+        </referenceBlock>
+        <referenceContainer name="hyva.admin.grid.actions">
+            <block name="hyva.admin.products.grid.add" template="Hyva_AdminCompatibility::product/create-actions.phtml">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\ViewModel\ProductCreateActions</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

@@ -1,0 +1,14 @@
+<?php
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+?>
+<p class="px-4 py-3 text-sm text-muted" role="status" data-email-preview-status>
+    <?= $escaper->escapeHtml(__('Loading preview…')) ?>
+</p>
+<iframe class="block min-h-0 w-full flex-1 border-0 bg-[#fff]" name="preview_iframe" id="preview_iframe"
+        title="<?= $escaper->escapeHtmlAttr($block->getData('frame_title')) ?>"
+        sandbox="<?= $escaper->escapeHtmlAttr($block->getData('sandbox')) ?>"></iframe>

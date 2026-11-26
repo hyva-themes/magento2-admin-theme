@@ -1,0 +1,51 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$filter = $block->getData('filter');
+$values = array_filter((array) $block->getData('value'), 'strlen');
+$encoded = $block->hasData('encoded_value');
+$id = ($encoded ? 'hyva-grid-filter-' : 'hyva-gallery-filter-') . $filter['key'];
+$control = $escaper->escapeHtmlAttr(ControlClasses::INPUT);
+$selected = array_column($filter['options'], 'label', 'value');
+?>
+<div class="grid min-w-0 content-start gap-1" data-gallery-lookup
+     data-search-url="<?= $escaper->escapeUrl($filter['searchUrl']) ?>"
+     data-loading="<?= $escaper->escapeHtmlAttr(__('Searching…')) ?>"
+     data-placeholder="<?= $escaper->escapeHtmlAttr(__('Search to find options')) ?>"
+     data-no-results="<?= $escaper->escapeHtmlAttr(__('No options found.')) ?>"
+     data-error="<?= $escaper->escapeHtmlAttr(__('Options could not be loaded.')) ?>">
+    <label class="text-xs font-medium text-muted" for="<?= $escaper->escapeHtmlAttr($id) ?>">
+        <?= $escaper->escapeHtml($filter['label']) ?>
+    </label>
+    <label class="block min-w-0" data-lookup-search hidden>
+        <span class="sr-only"><?= $escaper->escapeHtml(__('Search options for %1', $filter['label'])) ?></span>
+        <input type="search" class="<?= /* @noEscape */ $control ?>" maxlength="200" autocomplete="off"
+               placeholder="<?= $escaper->escapeHtmlAttr($filter['placeholder']) ?>">
+    </label>
+    <?php if ($encoded): ?>
+        <input type="hidden" data-lookup-value name="<?= $escaper->escapeHtmlAttr('filters[' . $filter['key'] . ']') ?>"
+               value="<?= $escaper->escapeHtmlAttr($block->getData('encoded_value')) ?>">
+    <?php endif; ?>
+    <select class="<?= /* @noEscape */ $control ?>" id="<?= $escaper->escapeHtmlAttr($id) ?>"
+            <?php if (!$encoded): ?>name="<?= $escaper->escapeHtmlAttr('filters[' . $filter['key'] . '][]') ?>"<?php endif; ?>
+            data-config-picker multiple>
+        <?php if (!$values): ?>
+            <option value="" disabled><?= $escaper->escapeHtml(__('Search to find options')) ?></option>
+        <?php endif; ?>
+        <?php foreach ($values as $value): ?>
+            <option value="<?= $escaper->escapeHtmlAttr($value) ?>" selected>
+                <?= $escaper->escapeHtml($selected[$value] ?? $value) ?>
+            </option>
+        <?php endforeach; ?>
+    </select>
+    <div class="flex flex-wrap items-center justify-between gap-1">
+        <span class="text-xs text-muted" role="status" data-lookup-status></span>
+        <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small')) ?>"
+                type="button" data-lookup-more hidden><?= $escaper->escapeHtml(__('Load more options')) ?></button>
+    </div>
+</div>

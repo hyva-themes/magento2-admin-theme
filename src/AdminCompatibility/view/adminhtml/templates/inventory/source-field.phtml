@@ -1,0 +1,21 @@
+<?php
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$field = $block->getData('field');
+$region = $field['sourceRegion'] ?? null;
+?>
+<div
+    <?php if ($region): ?>
+        data-source-region="<?= $escaper->escapeHtmlAttr(json_encode($region, JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR)) ?>"
+    <?php endif; ?>
+    <?php if (!empty($field['sourcePickupField'])): ?>data-source-pickup-field<?php endif; ?>
+    <?php if (!empty($field['sourcePickupRequired'])): ?>data-source-pickup-required<?php endif; ?>
+    <?php if (!empty($field['validation']['no-whitespace'])): ?>
+        data-source-no-spaces="<?= $escaper->escapeHtmlAttr(__('The source code cannot contain spaces.')) ?>"
+    <?php endif; ?>>
+    <?= $block->getChildBlock('control')->setData('field', $field)->toHtml() ?>
+</div>

@@ -1,0 +1,71 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$members = $block->getData('members');
+$page = (int) $members['page'];
+$pages = (int) $members['pages'];
+$button = $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true));
+?>
+<div class="grid min-w-0 gap-2" data-role-member-grid data-page="<?= $page ?>">
+    <div class="grid max-h-[30rem] gap-0.5 overflow-y-auto overscroll-contain rounded-control border border-line p-1">
+        <?php if ($members['rows']): ?>
+            <label class="flex min-h-10 items-center gap-2.5 border-b border-line px-2.5 font-medium">
+                <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0" data-role-select-visible>
+                <span><?= $escaper->escapeHtml(__('Select visible users')) ?></span>
+            </label>
+        <?php else: ?>
+            <p class="px-2.5 py-2 text-sm text-muted"><?= $escaper->escapeHtml(__('No users match your filters.')) ?></p>
+        <?php endif; ?>
+        <?php foreach ($members['rows'] as $member): ?>
+            <label class="grid min-h-11 min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2.5 rounded-control
+                          px-2.5 py-2 hover:bg-control-hover" data-role-member>
+                <input type="checkbox" value="<?= (int) $member['id'] ?>"
+                       class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0"
+                       aria-label="<?= $escaper->escapeHtmlAttr(__('Assign %1', $member['username'])) ?>"
+                       <?= $member['selected'] ? 'checked' : '' ?> <?= $member['assigned'] ? 'data-role-assigned' : '' ?>>
+                <span class="grid min-w-0 gap-0.5">
+                    <span class="font-medium wrap-anywhere"><?= $escaper->escapeHtml($member['username']) ?></span>
+                    <span class="text-xs wrap-anywhere text-muted">
+                        <?= $escaper->escapeHtml($member['name']) ?> · <?= $escaper->escapeHtml($member['email']) ?>
+                    </span>
+                </span>
+                <span class="rounded-full px-2 py-1 text-xs font-medium <?= $member['active'] ? 'bg-success-subtle text-success' : 'bg-control-hover text-muted' ?>">
+                    <?= $escaper->escapeHtml($member['active'] ? __('Active') : __('Inactive')) ?>
+                </span>
+            </label>
+        <?php endforeach; ?>
+    </div>
+    <nav class="flex flex-wrap items-center justify-between gap-2" aria-label="<?= $escaper->escapeHtmlAttr(__('Role user pages')) ?>">
+        <p class="text-sm text-muted" role="status" data-role-member-page tabindex="-1">
+            <span class="sr-only"><?= $escaper->escapeHtml(__('Page %1 of %2', $page, $pages)) ?></span>
+            <?= $escaper->escapeHtml(__('%1 users', $members['total'])) ?>
+        </p>
+        <div class="flex items-center gap-1">
+            <button type="button" class="<?= $button ?>" data-role-page="<?= $page - 1 ?>"
+                    aria-label="<?= $escaper->escapeHtmlAttr(__('Previous page')) ?>" data-admin-tooltip <?= $page <= 1 ? 'disabled' : '' ?>>
+                <svg class="size-4 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+            </button>
+            <?php if ($pages > 1): ?>
+                <label class="flex items-center gap-1.5 text-xs whitespace-nowrap text-muted">
+                    <span class="sr-only"><?= $escaper->escapeHtml(__('Page')) ?></span>
+                    <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INLINE_INPUT) ?> w-16 py-0 ps-2 pe-0 text-sm tabular-nums"
+                           type="number" min="1" max="<?= $pages ?>" inputmode="numeric" value="<?= $page ?>" data-role-page-input>
+                    <?= $escaper->escapeHtml(__('of %1', $pages)) ?>
+                </label>
+            <?php else: ?>
+                <span class="px-1 text-xs whitespace-nowrap tabular-nums text-muted"><?= $escaper->escapeHtml(__('Page 1 of 1')) ?></span>
+            <?php endif; ?>
+            <button type="button" class="<?= $button ?>" data-role-page="<?= $page + 1 ?>"
+                    aria-label="<?= $escaper->escapeHtmlAttr(__('Next page')) ?>" data-admin-tooltip <?= $page >= $pages ? 'disabled' : '' ?>>
+                <svg class="size-4 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+        </div>
+    </nav>
+</div>

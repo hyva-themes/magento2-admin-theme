@@ -1,0 +1,28 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$field = $block->getData('field');
+if ($field['name'] !== 'attribute_set_name') {
+    echo $block->getChildBlock('input')->setData('field', $field)->toHtml();
+    return;
+}
+$helpId = $field['id'] . '-help';
+?>
+<label class="grid min-w-0 gap-1.5 text-sm font-semibold text-ink">
+    <?= $escaper->escapeHtml($field['label']) ?>
+    <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> font-normal"
+           id="<?= $escaper->escapeHtmlAttr($field['id']) ?>" type="text" name="attribute_set_name"
+           value="<?= $escaper->escapeHtmlAttr($field['value']) ?>" required
+           maxlength="<?= (int) $field['validation']['max_text_length'] ?>" pattern="(?=.*\S)[^&lt;&gt;]+"
+           title="<?= $escaper->escapeHtmlAttr(__('Enter a name without HTML tags.')) ?>"
+           <?php if ($field['notice'] !== ''): ?>aria-describedby="<?= $escaper->escapeHtmlAttr($helpId) ?>"<?php endif; ?>
+           <?= $field['disabled'] ? 'disabled' : '' ?>>
+</label>
+<?php if ($field['notice'] !== ''): ?>
+    <p class="text-xs text-muted" id="<?= $escaper->escapeHtmlAttr($helpId) ?>"><?= $escaper->escapeHtml($field['notice']) ?></p>
+<?php endif; ?>

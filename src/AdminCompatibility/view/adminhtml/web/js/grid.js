@@ -1,0 +1,246 @@
+(() => {
+    'use strict';
+
+    const requestHeader = 'X-Hyva-Admin-Grid';
+    const viewportSelector = '[data-grid-viewport]';
+
+    function enhance(grid) {
+        const table = grid.querySelector('[data-grid-table]');
+        if (table) {
+            table.dataset.gridReady = '';
+            table.querySelectorAll('[data-grid-row-toggle]').forEach(button => {
+                button.hidden = false;
+            });
+        }
+
+        for (const form of grid.querySelectorAll('form[data-grid-request][data-grid-auto-submit]')) {
+            const submit = form.querySelector('button[type="submit"]');
+            if (submit) submit.hidden = true;
+        }
+
+        const input = grid.querySelector('[data-grid-filter-search-input]');
+        if (!input) return;
+        const fields = [...grid.querySelectorAll('[data-grid-filter-field]')];
+        const empty = grid.querySelector('[data-grid-filter-empty]');
+        input.closest('[data-grid-filter-search]').hidden = false;
+        input.addEventListener('input', () => {
+            const term = input.value.trim().toLocaleLowerCase();
+            let visible = 0;
+            for (const field of fields) {
+                field.hidden = !field.dataset.gridFilterField.toLocaleLowerCase().includes(term);
+                visible += Number(!field.hidden);
+            }
+            empty.hidden = visible > 0;
+        });
+        input.addEventListener('keydown', event => {
+            if (event.key === 'Enter') event.preventDefault();
+        });
+    }
+
+    function getFragment(html, id) {
+        const template = document.createElement('template');
+        template.innerHTML = html.trim();
+        const fragment = template.content.firstElementChild;
+        if (template.content.childNodes.length !== 1
+            || !fragment?.matches('[data-admin-grid]') || fragment.dataset.gridId !== id
+            || fragment.querySelector('script, iframe, object, embed')
+        ) {
+            throw new Error('Unexpected grid response');
+        }
+        return fragment;
+    }
+
+    function restoreFocus(previous, next, focused) {
+        if (!previous.contains(focused)) return;
+        const pagePosition = focused.closest('[data-grid-pagination]')?.dataset.gridPagination;
+        const context = pagePosition ? next.querySelector('[data-grid-pagination="' + pagePosition + '"]') : next;
+        const label = focused.getAttribute('aria-label') || focused.textContent.trim();
+        const focusKey = focused.dataset.gridFocusKey;
+        const controls = [...(context?.querySelectorAll('a, button, input, select, summary') ?? [])]
+            .filter(control => !control.disabled && control.getClientRects().length > 0);
+        const replacement = controls.find(control => focused.id && control.id === focused.id)
+            ?? controls.find(control => focusKey && control.dataset.gridFocusKey === focusKey)
+            ?? controls.find(control => focused.name && control.name === focused.name)
+            ?? controls.find(control => label && (control.getAttribute('aria-label') || control.textContent.trim()) === label);
+        (replacement || context?.querySelector('input[type="number"]') || next).focus({ preventScroll: true });
+    }
+
+    function bind(initialGrid) {
+        let grid = initialGrid;
+        enhance(grid);
+
+        if (!grid.dataset.gridEndpoint || !grid.dataset.gridId) return;
+        let request;
+        let pageJumpTimer;
+        let requestedPageInput;
+        const endpoint = new URL(grid.dataset.gridEndpoint, location.href);
+        const originalPage = grid.closest('.ha-shell')?.querySelector('.ha-footer [data-admin-original-page]');
+        const announcements = document.createElement('div');
+        announcements.className = 'sr-only';
+        announcements.setAttribute('role', 'status');
+        grid.after(announcements);
+        history.replaceState({ ...history.state, hyvaAdminGridState: grid.dataset.gridStateUrl }, '');
+
+        function isGridUrl(url) {
+            return url.origin === location.origin
+                && url.pathname.replace(/\/+$/, '') === endpoint.pathname.replace(/\/+$/, '');
+        }
+
+        async function refresh(url, { followHistory = false, reload = false, replace = false, applyFilters = false, pageInput = null } = {}) {
+            const allowed = grid.dispatchEvent(new CustomEvent('hyva:admin-grid:before-refresh', {
+                bubbles: true,
+                cancelable: true,
+                detail: { href: url.href, followHistory },
+            }));
+            if (!allowed) {
+                if (followHistory) {
+                    const state = grid.dataset.gridStateUrl;
+                    history.pushState({ ...history.state, hyvaAdminGridState: state }, '', state);
+                }
+                return;
+            }
+            clearTimeout(pageJumpTimer);
+            request?.abort();
+            const active = new AbortController();
+            request = active;
+            requestedPageInput = pageInput;
+            grid.setAttribute('aria-busy', 'true');
+            try {
+                const response = await fetch(url, {
+                    headers: { [requestHeader]: 'fragment' },
+                    cache: 'no-store',
+                    mode: 'same-origin',
+                    redirect: 'error',
+                    signal: active.signal,
+                });
+                if (!response.ok || response.headers.get(requestHeader) !== 'fragment') {
+                    throw new Error('Grid fragment unavailable');
+                }
+                const fragment = getFragment(await response.text(), grid.dataset.gridId);
+                if (active.signal.aborted) return;
+
+                const previous = grid;
+                const focused = document.activeElement;
+                const scrolledAcross = previous.querySelector(viewportSelector)?.scrollLeft ?? 0;
+                const panel = fragment.querySelector('[data-grid-filter-panel]');
+                if (panel && !applyFilters) {
+                    panel.open = previous.querySelector('[data-grid-filter-panel]')?.open ?? false;
+                }
+
+                const state = { ...history.state, hyvaAdminGridState: fragment.dataset.gridStateUrl };
+                if (replace) history.replaceState(state, '', url);
+                else if (!followHistory && !reload && url.href !== location.href) history.pushState(state, '', url);
+                else history.replaceState(state, '');
+                grid = fragment;
+                previous.replaceWith(grid);
+                enhance(grid);
+                if (originalPage && grid.dataset.gridOriginalUrl) originalPage.href = grid.dataset.gridOriginalUrl;
+                grid.dispatchEvent(new CustomEvent('hyva:admin-grid:updated', {
+                    bubbles: true,
+                    detail: { href: url.href, previous, replace },
+                }));
+                const viewport = grid.querySelector(viewportSelector);
+                if (viewport) viewport.scrollLeft = scrolledAcross;
+                announcements.textContent = grid.dataset.gridSummary;
+                restoreFocus(previous, grid, focused);
+            } catch (error) {
+                if (!active.signal.aborted && !replace) {
+                    if (followHistory) location.reload();
+                    else location.assign(url);
+                }
+            } finally {
+                if (request === active) {
+                    request = null;
+                    requestedPageInput = null;
+                    grid.removeAttribute('aria-busy');
+                }
+            }
+        }
+
+        document.addEventListener('submit', event => {
+            const form = event.target;
+            if (event.defaultPrevented || !form.matches('form[data-grid-request]') || !grid.contains(form)
+                || form.method !== 'get' || form.target && form.target !== '_self'
+            ) return;
+            const url = new URL(form.action);
+            if (!isGridUrl(url)) return;
+
+            url.search = new URLSearchParams(new FormData(form, event.submitter));
+            event.preventDefault();
+            refresh(url, {
+                applyFilters: event.submitter?.hasAttribute('data-grid-apply'),
+                pageInput: form.querySelector('[data-grid-page-number]')
+            });
+        });
+
+        function jumpToPage(input) {
+            if (grid.contains(input) && input.validity.valid && input.value !== input.defaultValue
+                && (requestedPageInput !== input || request?.signal.aborted)) {
+                input.form.requestSubmit();
+            }
+        }
+
+        document.addEventListener('input', event => {
+            const input = event.target;
+            if (!input.matches('[data-grid-page-number]') || !grid.contains(input)) return;
+            if (requestedPageInput === input) request?.abort();
+            clearTimeout(pageJumpTimer);
+            pageJumpTimer = setTimeout(() => jumpToPage(input), 450);
+        });
+
+        document.addEventListener('change', event => {
+            const input = event.target;
+            if (!grid.contains(input)) return;
+            if (input.matches('select') && input.form?.matches('form[data-grid-request][data-grid-auto-submit]')) {
+                input.form.requestSubmit();
+                return;
+            }
+            if (!input.matches('[data-grid-page-number]')) return;
+            clearTimeout(pageJumpTimer);
+            jumpToPage(input);
+        });
+
+        document.addEventListener('click', event => {
+            if (!grid.contains(event.target)) return;
+            const button = event.target.closest('[data-grid-row-toggle]');
+            if (button) {
+                const row = button.closest('[data-grid-row]');
+                const expanded = row.toggleAttribute('data-grid-expanded');
+                button.setAttribute('aria-expanded', String(expanded));
+                return;
+            }
+
+            const link = event.target.closest('a[data-grid-request]');
+            if (event.defaultPrevented || !link || link.target && link.target !== '_self'
+                || link.hasAttribute('download') || event.button !== 0 || event.ctrlKey || event.metaKey
+                || event.shiftKey || event.altKey
+            ) return;
+            const url = new URL(link.href);
+            if (!isGridUrl(url)) return;
+
+            event.preventDefault();
+            refresh(url);
+        });
+
+        document.addEventListener('keydown', event => {
+            if (event.key !== 'Escape' || event.defaultPrevented || !grid.contains(event.target)) return;
+            const popup = event.target.closest('details[open][data-grid-sort], details[open][data-grid-page-sizes]');
+            if (!popup) return;
+            popup.open = false;
+            popup.querySelector('summary').focus();
+        });
+
+        window.addEventListener('popstate', event => {
+            const url = new URL(event.state?.hyvaAdminGridState || location.href, location.href);
+            if (isGridUrl(url)) refresh(url, { followHistory: true });
+        });
+        document.addEventListener('hyva:admin-grid:refresh', event => {
+            if (event.target !== grid) return;
+            const href = event.detail?.href;
+            const url = new URL(href || grid.dataset.gridStateUrl, location.href);
+            if (isGridUrl(url)) refresh(url, { reload: !href, replace: event.detail?.replace === true });
+        });
+    }
+
+    document.querySelectorAll('[data-admin-grid]').forEach(bind);
+})();

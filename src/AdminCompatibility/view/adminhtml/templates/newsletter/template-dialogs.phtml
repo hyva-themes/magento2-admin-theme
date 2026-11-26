@@ -1,0 +1,63 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\App\TemplateTypesInterface;
+use Magento\Framework\Escaper;
+use Magento\Backend\Block\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$data = $block->getParentBlock()->getData('view_model')->getPrepared();
+$dialog = 'm-auto w-[min(26rem,calc(100%-2rem))] rounded-panel border border-line bg-surface p-5 text-ink shadow-overlay backdrop:bg-black/45';
+$button = ControlClasses::BUTTON;
+?>
+<?php if ($source = $block->getChildBlock('source')): ?>
+    <?= $source->setData('editor', $data)->toHtml() ?>
+<?php endif; ?>
+<form method="post" action="<?= $escaper->escapeUrl($data['preview']) ?>" target="_blank" hidden
+      data-newsletter-preview-form data-text-type="<?= (int) TemplateTypesInterface::TYPE_TEXT ?>"
+      data-template-type="<?= (int) $data['templateType'] ?>">
+    <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+    <?php if ($data['previewUsesId'] ?? true): ?>
+        <input type="hidden" name="id" value="<?= $data['templateId'] ?: '' ?>">
+    <?php endif; ?>
+    <input type="hidden" name="type" value="<?= (int) $data['templateType'] ?>">
+    <input type="hidden" name="text" value="">
+    <input type="hidden" name="styles" value="">
+</form>
+<?php if ($data['canConvert']): ?>
+    <dialog id="hyva-newsletter-convert" class="<?= $escaper->escapeHtmlAttr($dialog) ?>"
+            aria-labelledby="hyva-newsletter-convert-title">
+        <h2 id="hyva-newsletter-convert-title" class="font-semibold"><?= $escaper->escapeHtml(__('Convert to Plain Text')) ?></h2>
+        <p class="mt-2 text-sm text-muted"><?= $escaper->escapeHtml(__('Remove HTML tags from the template content?')) ?></p>
+        <form method="dialog" class="mt-5 flex justify-end gap-2">
+            <button type="submit" value="cancel" class="<?= $escaper->escapeHtmlAttr($button) ?>" autofocus>
+                <?= $escaper->escapeHtml(__('Cancel')) ?>
+            </button>
+            <button type="submit" value="convert" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>">
+                <?= $escaper->escapeHtml(__('Convert')) ?>
+            </button>
+        </form>
+    </dialog>
+<?php endif; ?>
+<?php if ($data['templateId'] && ($data['canCopy'] ?? true)): ?>
+    <dialog id="hyva-newsletter-copy" class="<?= $escaper->escapeHtmlAttr($dialog) ?>"
+            aria-labelledby="hyva-newsletter-copy-title">
+        <h2 id="hyva-newsletter-copy-title" class="font-semibold"><?= $escaper->escapeHtml(__('Save As')) ?></h2>
+        <form method="dialog" class="mt-4 grid gap-4">
+            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+                <?= $escaper->escapeHtml(__('New Template Name')) ?>
+                <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" type="text" name="copy_name"
+                       value="<?= $escaper->escapeHtmlAttr(__('%1 Copy', $data['templateCode'])) ?>" required>
+            </label>
+            <div class="flex justify-end gap-2">
+                <button type="submit" value="cancel" formnovalidate class="<?= $escaper->escapeHtmlAttr($button) ?>">
+                    <?= $escaper->escapeHtml(__('Cancel')) ?>
+                </button>
+                <button type="submit" value="copy" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>">
+                    <?= $escaper->escapeHtml(__('Save Copy')) ?>
+                </button>
+            </div>
+        </form>
+    </dialog>
+<?php endif; ?>

@@ -1,0 +1,63 @@
+<?php
+
+use Hyva\AdminCompatibility\Model\Sales\OrderQuoteProducts;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$page = $block->getData('page');
+$input = $escaper->escapeHtmlAttr(ControlClasses::INPUT);
+$email = $page['account']['email'];
+$group = $page['account']['group_id'] ?? null;
+$extra = array_diff_key($page['account'], ['email' => true, 'group_id' => true]);
+$fieldBlock = $block->getChildBlock('field');
+?>
+<section class="min-w-0 rounded-panel border border-line bg-surface" aria-labelledby="hyva-order-review-account">
+    <h2 id="hyva-order-review-account" class="m-0 px-4 py-3 text-base font-semibold text-ink">
+        <?= $escaper->escapeHtml(__('Account Information')) ?>
+    </h2>
+    <form class="grid min-w-0 gap-3 border-t border-line p-4"
+          method="post" action="<?= $escaper->escapeUrl($page['action']) ?>"
+          data-order-account data-saving="<?= $escaper->escapeHtmlAttr(__('Updating the account…')) ?>"
+          data-refresh-label="<?= $escaper->escapeHtmlAttr(__('Refresh Review')) ?>"
+          data-updated="<?= $escaper->escapeHtmlAttr(__('Account information updated.')) ?>"
+          data-error="<?= $escaper->escapeHtmlAttr(__('Reload the draft and check the account information.')) ?>">
+        <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($page['formKey']) ?>">
+        <input type="hidden" name="<?= $escaper->escapeHtmlAttr(OrderQuoteProducts::TOKEN) ?>"
+               value="<?= $escaper->escapeHtmlAttr($page['token']) ?>">
+        <input type="hidden" name="operation" value="order_account">
+        <div class="grid min-w-0 gap-3 sm:grid-cols-2">
+            <label class="grid min-w-0 gap-1.5 text-sm font-medium">
+                <?= $escaper->escapeHtml($email['label']) ?>
+                <input type="email" name="account[email]" class="<?= /* @noEscape */ $input ?>"
+                       value="<?= $escaper->escapeHtmlAttr($email['value']) ?>"
+                       autocomplete="email" maxlength="255" <?= $email['required'] ? 'required' : '' ?> data-order-account-field>
+            </label>
+            <?php if ($group): ?>
+                <label class="grid min-w-0 gap-1.5 text-sm font-medium">
+                    <?= $escaper->escapeHtml($group['label']) ?>
+                    <select name="account[group_id]" class="<?= /* @noEscape */ $input ?>" data-order-account-field required>
+                        <?php foreach ($group['options'] as $option): ?>
+                            <option value="<?= $escaper->escapeHtmlAttr($option['value']) ?>"
+                                    <?= $option['value'] === (string) $group['value'] ? 'selected' : '' ?>>
+                                <?= $escaper->escapeHtml($option['label']) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
+            <?php endif; ?>
+            <?php if ($extra && $fieldBlock): ?>
+                <div class="contents" data-order-account-extra>
+                    <?php foreach ($extra as $field): ?>
+                        <?= $fieldBlock->setData('field', $field)->toHtml() ?>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+        </div>
+        <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> justify-self-start"
+                type="submit" disabled><?= $escaper->escapeHtml(__('Update Account')) ?></button>
+        <p class="m-0 text-sm text-muted empty:sr-only" role="status" tabindex="-1" data-order-account-status></p>
+    </form>
+</section>

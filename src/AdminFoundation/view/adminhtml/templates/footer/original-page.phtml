@@ -1,0 +1,15 @@
+<?php
+
+use Hyva\AdminFoundation\ViewModel\OriginalPage;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var OriginalPage $page */
+$page = $block->getData('view_model');
+?>
+<a class="inline-flex min-h-7 items-center text-sm text-muted underline underline-offset-4 hover:text-ink"
+   href="<?= $escaper->escapeUrl($page->getUrl()) ?>" data-admin-original-page>
+    <?= $escaper->escapeHtml(__('Original Magento page')) ?>
+</a>

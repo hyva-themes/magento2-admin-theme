@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="sales.transactions.grid.columnSet">
+            <arguments>
+                <argument name="rowUrl" xsi:type="array">
+                    <item name="params" xsi:type="array">
+                        <item name="_current" xsi:type="array">
+                            <item name="order" xsi:type="string">order_id</item>
+                        </item>
+                    </item>
+                </argument>
+            </arguments>
+        </referenceBlock>
+    </body>
+</page>

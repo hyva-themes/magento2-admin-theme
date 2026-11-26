@@ -1,0 +1,7 @@
+<?php
+
+use Magento\Framework\View\Helper\SecureHtmlRenderer;
+
+/** @var SecureHtmlRenderer $secureRenderer */
+?>
+<?= /* @noEscape */ $secureRenderer->renderTag('style', [], '@view-transition { navigation: none; }', false) ?>

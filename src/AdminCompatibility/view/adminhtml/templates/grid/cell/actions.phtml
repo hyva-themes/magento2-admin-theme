@@ -1,0 +1,84 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$key = $block->getData('column')['key'];
+$row = $block->getData('row');
+$actions = array_filter($row[$key] ?? [], static fn (array $action): bool =>
+    !empty($action['href']) && empty($action['hidden']));
+$primary = isset($actions['edit']) ? 'edit' : array_key_first($actions);
+$action = $primary !== null && empty($actions[$primary]['confirm']) ? $actions[$primary] : null;
+if ($action) {
+    unset($actions[$primary]);
+}
+$menu = $block->getData('cell_id') . '-actions';
+$rowLabel = (string) $block->getData('row_label');
+$moreLabel = $rowLabel === '' ? __('More actions') : __('More actions for %1', $rowLabel);
+$button = ControlClasses::button('small', 'quiet', true);
+$menuItem = 'block w-full rounded-control px-2.5 py-2 text-start text-sm wrap-anywhere hover:bg-control-hover';
+$inline = $block->getChildBlock('inline_edit_button');
+?>
+<div class="flex min-w-0 items-center gap-0.5">
+    <?php if ($action): ?>
+        <?php
+        $label = $action['label'] ?? __('Open');
+        $edit = (string) $label === (string) __('Edit');
+        $ariaLabel = $action['ariaLabel'] ?? ($rowLabel === '' ? $label : __('%1 %2', $label, $rowLabel));
+        ?>
+        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', $edit)) ?>"
+           href="<?= $escaper->escapeUrl($action['href']) ?>"
+           aria-label="<?= $escaper->escapeHtmlAttr($ariaLabel) ?>"
+           <?= ($action['target'] ?? '') === '_blank' ? 'target="_blank" rel="noopener noreferrer"' : '' ?>
+           <?= $edit ? 'data-admin-tooltip' : '' ?>>
+            <?php if ($edit): ?>
+                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+                     stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+                    <path d="m14 6 4 4M4 20l4.6-.9L20 7.7a2.8 2.8 0 0 0-3.9-3.9L4.9 15.4 4 20Z"/>
+                </svg>
+            <?php else: ?>
+                <?= $escaper->escapeHtml($label) ?>
+            <?php endif; ?>
+        </a>
+    <?php endif; ?>
+    <?php if ($inline && $block->getData('inline_edit')): ?>
+        <?= $inline->addData([
+            'inline_edit' => $block->getData('inline_edit'), 'row' => $row, 'row_label' => $rowLabel,
+        ])->toHtml() ?>
+    <?php endif; ?>
+    <?php if ($actions): ?>
+        <button type="button" class="<?= $escaper->escapeHtmlAttr($button) ?>"
+                aria-label="<?= $escaper->escapeHtmlAttr($moreLabel) ?>"
+                popovertarget="<?= $escaper->escapeHtmlAttr($menu) ?>" data-grid-actions-trigger data-admin-tooltip>
+            <svg class="size-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <circle cx="5" cy="12" r="1.75"/><circle cx="12" cy="12" r="1.75"/><circle cx="19" cy="12" r="1.75"/>
+            </svg>
+        </button>
+        <div id="<?= $escaper->escapeHtmlAttr($menu) ?>" popover="auto" data-grid-actions-menu
+             class="fixed inset-auto m-0 max-h-[calc(100dvh-1rem)] w-48 max-w-[calc(100vw-1rem)]
+                    overflow-auto rounded-control border border-line bg-surface p-1 text-ink shadow-overlay">
+            <?php foreach ($actions as $choice): ?>
+                <?php $label = $choice['label'] ?? __('Open'); ?>
+                <?php if (!empty($choice['confirm'])): ?>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr($menuItem . ' text-danger') ?>"
+                            <?= !empty($choice['post']) ? 'data-grid-action-post' : 'data-grid-action-get' ?>="<?= $escaper->escapeUrl($choice['href']) ?>"
+                            <?php if (!empty($choice['data'])): ?>
+                                data-grid-action-data="<?= $escaper->escapeHtmlAttr(json_encode($choice['data'], JSON_THROW_ON_ERROR)) ?>"
+                            <?php endif; ?>
+                            data-grid-action-title="<?= $escaper->escapeHtmlAttr(html_entity_decode((string) $choice['confirm']['title'], ENT_QUOTES | ENT_HTML5, 'UTF-8')) ?>"
+                            data-grid-action-message="<?= $escaper->escapeHtmlAttr(html_entity_decode((string) $choice['confirm']['message'], ENT_QUOTES | ENT_HTML5, 'UTF-8')) ?>">
+                        <?= $escaper->escapeHtml($label) ?>
+                    </button>
+                <?php else: ?>
+                    <a class="<?= $escaper->escapeHtmlAttr($menuItem) ?>" href="<?= $escaper->escapeUrl($choice['href']) ?>"
+                        <?= ($choice['target'] ?? '') === '_blank' ? 'target="_blank" rel="noopener noreferrer"' : '' ?>>
+                        <?= $escaper->escapeHtml($label) ?>
+                    </a>
+                <?php endif; ?>
+            <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
+</div>

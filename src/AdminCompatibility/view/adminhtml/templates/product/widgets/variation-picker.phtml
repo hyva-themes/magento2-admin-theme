@@ -1,0 +1,76 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$picker = $block->getData('picker');
+?>
+<button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" type="button"
+        data-variation-picker-open><?= $escaper->escapeHtml($picker['label']) ?></button>
+<dialog class="m-auto w-[min(94vw,42rem)] max-h-[90svh] overflow-auto rounded-panel border border-line bg-surface p-4 text-ink backdrop:bg-overlay"
+        aria-labelledby="hyva-variation-picker-title" data-variation-picker
+        data-config="<?= $escaper->escapeHtmlAttr(json_encode($picker, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE)) ?>"
+        data-loading="<?= $escaper->escapeHtmlAttr(__('Loading products…')) ?>"
+        data-empty="<?= $escaper->escapeHtmlAttr(__('No matching products.')) ?>"
+        data-error="<?= $escaper->escapeHtmlAttr(__('Products could not be loaded. Try again.')) ?>"
+        data-replace-title="<?= $escaper->escapeHtmlAttr(__('Choose a different product')) ?>"
+        data-replace-apply="<?= $escaper->escapeHtmlAttr(__('Replace Product')) ?>"
+        data-duplicate="<?= $escaper->escapeHtmlAttr(__('A variation already uses these values.')) ?>"
+        data-selected="<?= $escaper->escapeHtmlAttr(__('%1 selected')) ?>">
+    <header class="flex items-center justify-between gap-3 pb-3">
+        <h3 id="hyva-variation-picker-title" class="font-semibold"><?= $escaper->escapeHtml($picker['title']) ?></h3>
+        <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
+                type="button" data-variation-picker-close data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
+            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <path d="m6 6 12 12M18 6 6 18"/>
+            </svg>
+        </button>
+    </header>
+    <div class="grid gap-3 sm:grid-cols-[1fr_10rem]">
+        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>">
+            <?= $escaper->escapeHtml(__('Find products')) ?>
+            <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> w-full"
+                   type="search" maxlength="120" data-variation-picker-query autofocus>
+        </label>
+        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>">
+            <?= $escaper->escapeHtml(__('Search by')) ?>
+            <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> w-full" data-config-picker data-variation-picker-field>
+                <option value="name"><?= $escaper->escapeHtml(__('Name')) ?></option>
+                <option value="sku"><?= $escaper->escapeHtml(__('SKU')) ?></option>
+            </select>
+        </label>
+    </div>
+    <p class="pt-2 text-sm text-muted empty:hidden" role="status" data-variation-picker-status></p>
+    <ul class="divide-y divide-line" data-variation-picker-items></ul>
+    <template data-variation-picker-template>
+        <li class="py-2.5">
+            <label class="grid grid-cols-[auto_2.5rem_minmax(0,1fr)] items-center gap-3 text-sm has-enabled:cursor-pointer">
+                <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" type="checkbox">
+                <span class="size-10 overflow-hidden rounded-control border border-line bg-canvas" aria-hidden="true">
+                    <img class="size-full object-cover" alt="" hidden>
+                </span>
+                <span class="min-w-0">
+                    <span class="block truncate font-medium" data-candidate-name></span>
+                    <span class="block wrap-anywhere text-xs text-muted" data-candidate-detail></span>
+                    <span class="block text-xs text-muted" data-candidate-conflict hidden></span>
+                </span>
+            </label>
+        </li>
+    </template>
+    <footer class="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+        <div class="flex gap-1">
+            <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" type="button" data-variation-picker-prev disabled>
+                <?= $escaper->escapeHtml(__('Previous page')) ?>
+            </button>
+            <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" type="button" data-variation-picker-next disabled>
+                <?= $escaper->escapeHtml(__('Next page')) ?>
+            </button>
+        </div>
+        <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" type="button" data-variation-picker-apply disabled>
+            <?= $escaper->escapeHtml(__('Add Selected Products')) ?>
+        </button>
+    </footer>
+</dialog>

@@ -1,0 +1,47 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_grid"/>
+    <head>
+        <script src="Hyva_AdminCompatibility::js/legacy-form.js" defer="defer"/>
+    </head>
+    <body>
+        <referenceContainer name="content">
+            <block name="hyva.admin.url.rewrite.selection" before="-"
+                   template="Hyva_AdminCompatibility::url-rewrite/selection.phtml">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\UrlRewritePage</argument>
+                </arguments>
+            </block>
+            <block class="Magento\Backend\Block\Template" name="hyva.admin.url.rewrite.form"
+                   template="Hyva_AdminCompatibility::form/legacy.phtml">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\UrlRewritePage</argument>
+                    <argument name="back_route" xsi:type="string">adminhtml/url_rewrite/index</argument>
+                    <argument name="back_label" xsi:type="string">URL Rewrites</argument>
+                    <argument name="save_label" xsi:type="string">Save URL Rewrite</argument>
+                    <argument name="form_id" xsi:type="string">hyva-admin-url-rewrite-form</argument>
+                </arguments>
+                <block name="hyva.admin.url.rewrite.field" as="field" template="Hyva_AdminCompatibility::product/field.phtml"/>
+            </block>
+        </referenceContainer>
+        <referenceBlock name="hyva.admin.grid">
+            <arguments>
+                <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\UrlRewritePage</argument>
+                <argument name="page_route" xsi:type="string">adminhtml/url_rewrite/edit</argument>
+                <argument name="listing_label" xsi:type="string">Select a Record</argument>
+                <argument name="primary_column" xsi:type="string">name</argument>
+                <argument name="compact_columns" xsi:type="array">
+                    <item name="status" xsi:type="string">status</item>
+                    <item name="is_active" xsi:type="string">is_active</item>
+                    <item name="sku" xsi:type="string">sku</item>
+                </argument>
+                <argument name="filter_priority" xsi:type="array">
+                    <item name="name" xsi:type="string">name</item>
+                    <item name="sku" xsi:type="string">sku</item>
+                    <item name="title" xsi:type="string">title</item>
+                </argument>
+            </arguments>
+        </referenceBlock>
+    </body>
+</page>

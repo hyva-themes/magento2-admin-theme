@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_original_page"/>
+    <head>
+        <script src="Hyva_AdminCompatibility::js/picker.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/legacy-form.js" defer="defer"/>
+    </head>
+    <body>
+        <referenceBlock name="adminhtml_admin_save_confirm" remove="true"/>
+        <referenceContainer name="content">
+            <block class="Magento\Backend\Block\Template" name="hyva.admin.store.editor"
+                   template="Hyva_AdminCompatibility::form/legacy.phtml">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\StoreFormPage</argument>
+                    <argument name="back_route" xsi:type="string">adminhtml/system_store/index</argument>
+                    <argument name="back_label" xsi:type="string">All Stores</argument>
+                </arguments>
+                <block name="hyva.admin.store.field" as="field" template="Hyva_AdminCompatibility::product/field.phtml"/>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

@@ -1,0 +1,17 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+
+/** @var Escaper $escaper */
+?>
+<button type="button"
+        class="ha-appearance-button <?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
+        aria-label="<?= $escaper->escapeHtmlAttr(__('Appearance')) ?>"
+        data-admin-tooltip
+        aria-haspopup="dialog"
+        aria-controls="hyva-admin-appearance"
+        @click="openAppearance"
+        x-cloak>
+    <span class="ha-line-icon" data-icon="appearance" aria-hidden="true"></span>
+</button>

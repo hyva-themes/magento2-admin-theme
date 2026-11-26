@@ -1,0 +1,45 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_original_page"/>
+    <update handle="hyva_admin_newsletter_source"/>
+    <head>
+        <script src="Hyva_AdminCompatibility::js/picker.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/legacy-form.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/newsletter-queue.js" defer="defer"/>
+        <remove src="jquery/uppy/dist/uppy.fileupload-ui.css"/>
+        <remove src="Magento_Backend::js/bootstrap/editor.js"/>
+        <remove src="prototype/windows/themes/default.css"/>
+    </head>
+    <body>
+        <move element="hyva.admin.newsletter.source.dialogs" destination="hyva.admin.newsletter.queue.editor.dialogs" as="source"/>
+        <referenceBlock name="queue_edit" remove="true"/>
+        <referenceBlock name="google.maps.api" remove="true"/>
+        <referenceBlock name="wysiwyg.setup" remove="true"/>
+        <referenceBlock name="pagebuilder.babel.polyfill" remove="true"/>
+        <referenceBlock name="pagebuilder_modal_form" remove="true"/>
+        <referenceBlock name="pagebuilder_stage_template" remove="true"/>
+        <referenceContainer name="content">
+            <block class="Magento\Backend\Block\Template" name="hyva.admin.newsletter.queue.editor"
+                   template="Hyva_AdminCompatibility::form/legacy.phtml">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\NewsletterQueuePage</argument>
+                    <argument name="form_id" xsi:type="string">hyva-admin-newsletter-queue</argument>
+                </arguments>
+                <block name="hyva.admin.newsletter.queue.editor.field" as="field"
+                       template="Hyva_AdminCompatibility::newsletter/queue-field.phtml">
+                    <block name="hyva.admin.newsletter.queue.editor.field.standard" as="standard"
+                           template="Hyva_AdminCompatibility::newsletter/field.phtml">
+                        <block name="hyva.admin.newsletter.queue.editor.field.control" as="standard"
+                               template="Hyva_AdminCompatibility::product/field.phtml"/>
+                    </block>
+                </block>
+                <block name="hyva.admin.newsletter.queue.editor.actions" as="actions"
+                       template="Hyva_AdminCompatibility::newsletter/queue-actions.phtml"/>
+                <block class="Magento\Backend\Block\Template" name="hyva.admin.newsletter.queue.editor.dialogs" as="after_form"
+                       template="Hyva_AdminCompatibility::newsletter/queue-dialogs.phtml"/>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

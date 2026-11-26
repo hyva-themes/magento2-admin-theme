@@ -1,0 +1,22 @@
+<?php
+declare(strict_types=1);
+
+namespace Hyva\AdminCompatibility\Model\Config\Renderer;
+
+use Hyva\AdminCompatibility\Model\Config\PreparedForm;
+use Magento\Config\Block\System\Config\Form\Field\File;
+use Magento\Framework\Data\Form\Element\AbstractElement;
+
+class PrivateFile implements FieldRendererInterface
+{
+    public function translate(AbstractElement $element, PreparedForm $form, array $field): ?array
+    {
+        if (!$element instanceof File || $field['validation']
+            || ($field['value'] !== null && !is_string($field['value']))
+        ) {
+            return null;
+        }
+
+        return $field + ['controlBlock' => 'privateFile'];
+    }
+}

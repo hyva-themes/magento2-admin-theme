@@ -1,0 +1,54 @@
+<?php
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Backend\Block\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$data = $block->getParentBlock()->getData('view_model')->getPrepared();
+$actions = [];
+if ($data['invalidate']) {
+    $actions['invalidate'] = ['url' => $data['invalidate'], 'label' => __('Force Sign-In'),
+        'prompt' => __('Revoke this user’s active sessions and tokens?')];
+}
+if ($data['delete']) {
+    $actions['delete'] = ['url' => $data['delete'], 'label' => __('Delete User'),
+        'prompt' => __('Delete this user?')];
+}
+foreach ($data['mfa']['reset'] ?? [] as $index => $reset) {
+    $actions['mfa-' . (int) $index] = ['url' => $reset['url'], 'label' => $reset['label'],
+        'prompt' => __('Reset this two-factor authentication provider?')];
+}
+?>
+<?php foreach ($actions as $key => $action): ?>
+    <?php $id = 'hyva-user-' . $key; ?>
+    <dialog id="<?= $escaper->escapeHtmlAttr($id) ?>" aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-title') ?>"
+            class="m-auto w-[min(26rem,calc(100%-2rem))] rounded-panel border border-line bg-surface p-5 text-ink shadow-overlay backdrop:bg-black/45"
+            data-admin-user-dialog>
+        <h2 id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>" class="font-semibold">
+            <?= $escaper->escapeHtml($action['prompt']) ?>
+        </h2>
+        <form action="<?= $escaper->escapeUrl($action['url']) ?>" method="post" class="mt-4 grid gap-4">
+            <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+            <?php if ($key === 'delete' || $key === 'invalidate'): ?>
+                <input type="hidden" name="user_id" value="<?= (int) $data['id'] ?>">
+            <?php endif; ?>
+            <?php if ($key === 'delete'): ?>
+                <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+                    <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Your Password')) ?></span>
+                    <input type="password" name="current_password" autocomplete="current-password" required
+                           class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>">
+                </label>
+            <?php endif; ?>
+            <div class="flex flex-wrap justify-end gap-2">
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-admin-user-cancel autofocus>
+                    <?= $escaper->escapeHtml(__('Cancel')) ?>
+                </button>
+                <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> text-danger">
+                    <?= $escaper->escapeHtml($action['label']) ?>
+                </button>
+            </div>
+        </form>
+    </dialog>
+<?php endforeach; ?>
