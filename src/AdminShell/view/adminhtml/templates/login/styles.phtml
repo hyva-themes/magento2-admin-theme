@@ -1,0 +1,13 @@
+<?php
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+// Linked here rather than added as a page asset, so CSS merging never bundles it with anything else.
+?>
+<meta name="color-scheme" content="light dark">
+<link rel="preload" as="font" type="font/woff2" crossorigin
+      href="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminShell::fonts/inter-hum-latin.woff2')) ?>">
+<link rel="stylesheet" href="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminShell::css/login.css')) ?>">

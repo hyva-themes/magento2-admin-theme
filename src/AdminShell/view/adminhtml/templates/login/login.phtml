@@ -1,32 +1,79 @@
 <?php
 
+use Hyva\AdminShell\Model\LoginPage;
+use Hyva\AdminShell\Ui\LoginMark;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var LoginPage|null $login */
+$login = $block->getData('hyva_login');
+$icon = require $block->getTemplateFile('Hyva_AdminShell::login/icons.phtml');
+$store = $login?->getStoreName() ?? '';
+$forgot = $block->getUrl('adminhtml/auth/forgotpassword', ['_nosecret' => true]);
 ?>
-<form method="post" action="" id="login-form" class="ha-sign-in" data-mage-init='{"form": {}, "validation": {}}' autocomplete="off">
-    <fieldset class="admin__fieldset">
-        <legend class="admin__legend"><?= $escaper->escapeHtml(__('Welcome, please sign in')) ?></legend>
-        <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
-        <div class="admin__field _required field-username ha-sign-in-field">
-            <label for="username" class="admin__field-label"><?= $escaper->escapeHtml(__('Username')) ?></label>
-            <div class="admin__field-control">
-                <input id="username" class="admin__control-text" type="text" name="login[username]"
-                       data-validate="{required:true}" autocomplete="off" autofocus>
+<section class="ha-login-stage" aria-labelledby="ha-login-title" data-login-stage>
+    <?= /* @noEscape */ LoginMark::svg((string) __('Hyvä Admin')) ?>
+
+    <div class="ha-login-view" data-login-view="signin">
+        <h1 class="ha-login-title" id="ha-login-title"><?= $escaper->escapeHtml(__('Welcome back')) ?></h1>
+        <p class="ha-login-sub">
+            <?php if ($store !== ''): ?>
+                <?= /* @noEscape */ __('Sign in to %1', '<b>' . $escaper->escapeHtml($store) . '</b>') ?>
+            <?php else: ?>
+                <?= $escaper->escapeHtml(__('Sign in to continue to the admin.')) ?>
+            <?php endif; ?>
+        </p>
+        <form method="post" action="" id="login-form" class="ha-login-form" data-mage-init='{"form": {}, "validation": {}}'>
+            <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+            <div class="ha-login-field">
+                <label class="ha-login-label" for="username"><?= $escaper->escapeHtml(__('Username')) ?></label>
+                <input id="username" class="ha-login-input admin__control-text" type="text" name="login[username]"
+                       autocomplete="username" autocapitalize="off" spellcheck="false" autofocus
+                       data-validate="{required:true}">
             </div>
-        </div>
-        <div class="admin__field _required field-password ha-sign-in-field">
-            <label for="login" class="admin__field-label"><?= $escaper->escapeHtml(__('Password')) ?></label>
-            <div class="admin__field-control">
-                <input id="login" class="admin__control-text" type="password" name="login[password]"
-                       data-validate="{required:true}" autocomplete="off">
+            <div class="ha-login-field">
+                <div class="ha-login-label-row">
+                    <label class="ha-login-label" for="login"><?= $escaper->escapeHtml(__('Password')) ?></label>
+                    <a href="<?= $escaper->escapeUrl($forgot) ?>"><?= $escaper->escapeHtml(__('Forgot password?')) ?></a>
+                </div>
+                <div class="ha-login-password">
+                    <input id="login" class="ha-login-input admin__control-text" type="password" name="login[password]"
+                           autocomplete="current-password" data-validate="{required:true}">
+                    <button type="button" class="ha-login-reveal" aria-controls="login" aria-pressed="false"
+                            aria-label="<?= $escaper->escapeHtmlAttr(__('Show password')) ?>"
+                            data-hide-label="<?= $escaper->escapeHtmlAttr(__('Hide password')) ?>" data-login-reveal hidden>
+                        <?= /* @noEscape */ $icon('eye', 'ha-login-icon ha-login-eye') ?>
+                        <?= /* @noEscape */ $icon('eye-off', 'ha-login-icon ha-login-eye-off') ?>
+                    </button>
+                </div>
             </div>
+            <?= $block->getChildHtml('form.additional.info') ?>
+            <button type="submit" class="ha-login-button action-login"><?= $escaper->escapeHtml(__('Sign in')) ?></button>
+            <div class="ha-login-or"><?= $escaper->escapeHtml(__('or')) ?></div>
+            <?php // Design only for now: passkey sign-in is not connected yet. ?>
+            <button type="button" class="ha-login-button ha-login-button-tinted" data-login-show="passkey" hidden>
+                <?= /* @noEscape */ $icon('key') ?>
+                <?= $escaper->escapeHtml(__('Sign in with a passkey')) ?>
+            </button>
+        </form>
+    </div>
+
+    <div class="ha-login-view" data-login-view="passkey" hidden>
+        <button type="button" class="ha-login-back" data-login-show="signin">
+            <?= /* @noEscape */ $icon('back') ?><?= $escaper->escapeHtml(__('Back')) ?>
+        </button>
+        <h2 class="ha-login-title"><?= $escaper->escapeHtml(__('Use your passkey')) ?></h2>
+        <p class="ha-login-sub"><?= $escaper->escapeHtml(__('Confirm with Touch ID, Face ID, Windows Hello or your security key.')) ?></p>
+        <div class="ha-login-wait" role="status">
+            <div class="ha-login-orb"><?= /* @noEscape */ $icon('fingerprint') ?></div>
+            <p><?= $escaper->escapeHtml(__('Waiting for your device…')) ?></p>
         </div>
-        <?= $block->getChildHtml('form.additional.info') ?>
-        <div class="form-actions ha-sign-in-actions">
-            <?= $block->getChildHtml('form.buttons') ?>
+        <div class="ha-login-form">
+            <button type="button" class="ha-login-button ha-login-button-tinted" data-login-show="signin">
+                <?= $escaper->escapeHtml(__('Use username and password instead')) ?>
+            </button>
         </div>
-    </fieldset>
-</form>
+    </div>
+</section>

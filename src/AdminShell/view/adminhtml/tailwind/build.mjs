@@ -74,7 +74,8 @@ async function buildShipped(moduleRoot) {
 
     if (isHost) {
         buildCompatibilityStyles(stylesheet, join(moduleRoot, 'view/adminhtml/web/css/admin-compatibility.css'));
-        await compileStyles('@import "./password-recovery.css";', join(moduleRoot, 'view/adminhtml/web/css/password-recovery.css'));
+        // The sign-in screens load nothing else, so their stylesheet is built on its own from plain CSS.
+        await compileStyles('@import "./login.css";', join(moduleRoot, 'view/adminhtml/web/css/login.css'));
         const alpine = join(shell, 'view/adminhtml/web/js/alpine-csp.min.js');
         mkdirSync(dirname(alpine), { recursive: true });
         copyFileSync(join(dependencies, '@alpinejs/csp/dist/cdn.min.js'), alpine);

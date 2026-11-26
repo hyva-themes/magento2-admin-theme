@@ -1,0 +1,38 @@
+<?php
+// The other verification methods, as the design's list. Magento hands them to its Knockout widget through the
+// change-provider block's JS layout; this reads the same list. Returns '' when there is nothing to switch to.
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\AbstractBlock;
+
+return static function (AbstractBlock $block, Escaper $escaper, callable $icon, bool $backupCode = false): string {
+    $providers = [];
+    $change = $block->getChildBlock('change-provider');
+    if ($change && method_exists($change, 'getJsLayout')) {
+        try {
+            $layout = json_decode((string) $change->getJsLayout(), true, 32, JSON_THROW_ON_ERROR);
+            $providers = $layout['components']['tfa-change-provider']['providers'] ?? [];
+        } catch (\JsonException) {
+            $providers = [];
+        }
+    }
+    if (!$providers && !$backupCode) {
+        return '';
+    }
+    $row = static fn (string $start, string $iconHtml, string $title, string $detail, string $end): string =>
+        $start . '<span class="ha-login-alt-icon">' . $iconHtml . '</span><span><b>' . $escaper->escapeHtml($title)
+        . '</b><small>' . $escaper->escapeHtml($detail) . '</small></span>' . $icon('chevron', 'ha-login-alt-end') . $end;
+    $html = '<div class="ha-login-alts"><p class="ha-login-alts-title">' . $escaper->escapeHtml(__('Can’t use your app?')) . '</p><ul>';
+    foreach ($providers as $provider) {
+        $detail = !empty($provider['is_configured']) ? __('Verify another way') : __('Set it up now');
+        $html .= '<li>' . $row('<a class="ha-login-alt" href="' . $escaper->escapeUrl((string) $provider['auth']) . '">',
+            '<img src="' . $escaper->escapeUrl((string) $provider['icon']) . '" alt="">',
+            (string) __('Use %1', $provider['name']), (string) $detail, '</a>') . '</li>';
+    }
+    if ($backupCode) {
+        // Design only for now: backup codes are not connected yet.
+        $html .= '<li>' . $row('<button type="button" class="ha-login-alt" data-login-show="backup">', $icon('list'),
+            (string) __('Use a backup code'), (string) __('One of the codes you saved during setup'), '</button>') . '</li>';
+    }
+
+    return $html . '</ul></div>';
+};

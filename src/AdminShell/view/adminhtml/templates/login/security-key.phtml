@@ -1,5 +1,6 @@
 <?php
 
+use Hyva\AdminShell\Ui\LoginMark;
 use Magento\Framework\Escaper;
 use Magento\TwoFactorAuth\Block\Provider\U2fKey\Auth;
 use Magento\TwoFactorAuth\Block\Provider\U2fKey\Configure;
@@ -8,39 +9,47 @@ use Magento\TwoFactorAuth\Block\Provider\U2fKey\VerifyIdentity;
 /** @var Auth|Configure|VerifyIdentity $block */
 /** @var Escaper $escaper */
 $key = $block->getData('hyva_security_key');
+$icon = require $block->getTemplateFile('Hyva_AdminShell::login/icons.phtml');
+$alternatives = require $block->getTemplateFile('Hyva_AdminShell::login/alternatives.phtml');
 $enrollment = $key['enrollment'];
 $verifyIdentity = $key['verifyIdentity'];
-$title = match (true) {
-    $enrollment => __('Set up a security key'),
-    $verifyIdentity => __('Verify your identity'),
-    default => __('Verify with your security key'),
+[$title, $intro] = match (true) {
+    $enrollment => [__('Set up a security key'), __('Connect your security key, then follow your browser’s instructions to register it.')],
+    $verifyIdentity => [__('Verify your identity'), __('Use your registered security key to approve setting up another verification method.')],
+    default => [__('Use your security key'), __('Confirm with Touch ID, Face ID, Windows Hello or your security key.')],
 };
 ?>
-<form method="post" action="<?= $escaper->escapeUrl($key['postUrl']) ?>" class="ha-authenticator"
-      data-admin-security-key data-success-url="<?= $escaper->escapeUrl($key['successUrl']) ?>"
-      <?= $enrollment ? 'data-security-key-enrollment' : '' ?>
-      data-public-key="<?= $escaper->escapeHtmlAttr(json_encode($key['publicKey'], JSON_THROW_ON_ERROR)) ?>"
-      data-waiting="<?= $escaper->escapeHtmlAttr(__('Follow the instructions from your browser or security key.')) ?>"
-      data-unsupported="<?= $escaper->escapeHtmlAttr(__('Using a security key requires a secure connection and a browser that supports WebAuthn.')) ?>"
-      data-cancelled="<?= $escaper->escapeHtmlAttr(__('Try again when your security key is ready.')) ?>"
-      data-error="<?= $escaper->escapeHtmlAttr($enrollment ? __('Could not register your security key. Try again.') : __('Invalid key or key is not registered.')) ?>">
-    <fieldset>
-        <legend><?= $escaper->escapeHtml($title) ?></legend>
-        <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
-        <div class="ha-authenticator-enrollment">
-            <p><?= $escaper->escapeHtml($verifyIdentity
-                    ? __('Use your registered security key to approve setting up another verification method.')
-                    : __('Connect your security key to continue.')) ?></p>
-            <img src="<?= $escaper->escapeUrl($key['touchImageUrl']) ?>" alt="">
-        </div>
-        <div class="ha-authenticator-actions">
-            <button type="submit" disabled><?= $escaper->escapeHtml($enrollment ? __('Register security key') : __('Verify security key')) ?></button>
-        </div>
-        <p role="status" hidden></p>
-        <p role="alert" hidden></p>
-        <noscript><p><?= $escaper->escapeHtml(__('Enable JavaScript to use your security key.')) ?></p></noscript>
-    </fieldset>
-</form>
-<?php if (!$enrollment && !$verifyIdentity): ?>
-    <?= $block->getChildHtml('change-provider') ?>
-<?php endif; ?>
+<section class="ha-login-stage" aria-labelledby="ha-login-title">
+    <?= /* @noEscape */ LoginMark::svg((string) __('Hyvä Admin')) ?>
+    <div class="ha-login-view">
+        <a class="ha-login-back" href="<?= $escaper->escapeUrl($block->getUrl('adminhtml/auth/logout')) ?>">
+            <?= /* @noEscape */ $icon('back') ?><?= $escaper->escapeHtml(__('Back to sign in')) ?>
+        </a>
+        <h1 class="ha-login-title" id="ha-login-title"><?= $escaper->escapeHtml($title) ?></h1>
+        <p class="ha-login-sub"><?= $escaper->escapeHtml($intro) ?></p>
+        <form method="post" action="<?= $escaper->escapeUrl($key['postUrl']) ?>" data-admin-security-key
+              data-success-url="<?= $escaper->escapeUrl($key['successUrl']) ?>"
+              <?= $enrollment ? 'data-security-key-enrollment' : '' ?>
+              data-public-key="<?= $escaper->escapeHtmlAttr(json_encode($key['publicKey'], JSON_THROW_ON_ERROR)) ?>"
+              data-waiting="<?= $escaper->escapeHtmlAttr(__('Waiting for your device…')) ?>"
+              data-unsupported="<?= $escaper->escapeHtmlAttr(__('Using a security key requires a secure connection and a browser that supports WebAuthn.')) ?>"
+              data-cancelled="<?= $escaper->escapeHtmlAttr(__('Try again when your security key is ready.')) ?>"
+              data-error="<?= $escaper->escapeHtmlAttr($enrollment ? __('Could not register your security key. Try again.') : __('Invalid key or key is not registered.')) ?>">
+            <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+            <div class="ha-login-wait">
+                <div class="ha-login-orb"><?= /* @noEscape */ $icon('fingerprint') ?></div>
+                <p role="status" hidden></p>
+            </div>
+            <div class="ha-login-form">
+                <p class="ha-login-alert" role="alert" hidden></p>
+                <button type="submit" class="ha-login-button" disabled>
+                    <?= $escaper->escapeHtml($enrollment ? __('Register security key') : __('Verify security key')) ?>
+                </button>
+                <noscript><p class="ha-login-alert"><?= $escaper->escapeHtml(__('Enable JavaScript to use your security key.')) ?></p></noscript>
+            </div>
+        </form>
+        <?php if (!$enrollment && !$verifyIdentity): ?>
+            <?= /* @noEscape */ $alternatives($block, $escaper, $icon) ?>
+        <?php endif; ?>
+    </div>
+</section>

@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Hyva\AdminShell\Observer;
 
 use Hyva\AdminFoundation\Plugin\SelectTheme;
+use Hyva\AdminShell\Model\LoginPage;
 use Magento\Backend\Block\Template;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\Request\Http;
@@ -12,7 +13,6 @@ use Magento\Framework\Event\ObserverInterface;
 use Magento\Framework\Interception\InterceptorInterface;
 use Magento\Framework\Module\Dir;
 use Magento\Framework\Module\Dir\Reader;
-use Magento\Framework\View\Page\Config;
 use Magento\User\ViewModel\PasswordConfig;
 
 class PasswordRecovery implements ObserverInterface
@@ -27,7 +27,7 @@ class PasswordRecovery implements ObserverInterface
         private readonly Http $request,
         private readonly ScopeConfigInterface $config,
         private readonly Reader $modules,
-        private readonly Config $pageConfig
+        private readonly LoginPage $loginPage
     ) {
     }
 
@@ -55,9 +55,7 @@ class PasswordRecovery implements ObserverInterface
             return;
         }
 
-        $block->setTemplate('Hyva_AdminShell::login/' . $template);
-        $this->pageConfig->setMetadata('viewport', 'width=device-width, initial-scale=1');
-        $this->pageConfig->addPageAsset('Hyva_AdminShell::css/fonts.css');
-        $this->pageConfig->addPageAsset('Hyva_AdminShell::css/password-recovery.css');
+        $block->setTemplate('Hyva_AdminShell::login/' . $template)->setData('hyva_login', $this->loginPage);
+        $this->loginPage->prepare($observer->getData('layout'));
     }
 }

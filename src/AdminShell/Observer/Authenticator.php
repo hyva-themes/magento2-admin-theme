@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Hyva\AdminShell\Observer;
 
 use Hyva\AdminFoundation\Plugin\SelectTheme;
+use Hyva\AdminShell\Model\LoginPage;
 use Magento\Backend\Block\Template;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\Request\Http;
@@ -39,7 +40,8 @@ class Authenticator implements ObserverInterface
         private readonly Http $request,
         private readonly ScopeConfigInterface $config,
         private readonly Reader $modules,
-        private readonly Config $pageConfig
+        private readonly Config $pageConfig,
+        private readonly LoginPage $loginPage
     ) {
     }
 
@@ -93,9 +95,8 @@ class Authenticator implements ObserverInterface
             $this->pageConfig->addPageAsset('Hyva_AdminShell::js/authenticator.js', ['attributes' => ['defer' => 'defer']]);
         }
 
-        $this->pageConfig->setMetadata('viewport', 'width=device-width, initial-scale=1');
-        $this->pageConfig->addPageAsset('Hyva_AdminShell::css/fonts.css');
-        $this->pageConfig->addPageAsset('Hyva_AdminShell::css/password-recovery.css');
+        $block->setData('hyva_login', $this->loginPage);
+        $this->loginPage->prepare($observer->getData('layout'));
     }
 
     private function prepareSecurityKey(
