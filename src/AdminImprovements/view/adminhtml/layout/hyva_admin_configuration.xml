@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <script src="Hyva_AdminImprovements::js/configuration-search.js" defer="defer"/>
+    </head>
+    <body>
+        <referenceBlock name="hyva.admin.config.editor">
+            <block name="hyva.admin.config.search" as="search" template="Hyva_AdminImprovements::config/search.phtml">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Hyva\AdminImprovements\ViewModel\ConfigurationSearch</argument>
+                </arguments>
+            </block>
+        </referenceBlock>
+    </body>
+</page>

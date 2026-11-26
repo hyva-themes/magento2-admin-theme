@@ -177,11 +177,6 @@ class Editor extends Template
         return isset($this->structure->getSectionList()[$id]);
     }
 
-    public function getSearchUrl(): string
-    {
-        return $this->getUrl('hyva_admin_config/search/index', $this->getScopeParameters() + $this->getCountryParameters());
-    }
-
     public function getPayflowActivationUrl(array $activation): string
     {
         return $this->getUrl(self::EDIT, [

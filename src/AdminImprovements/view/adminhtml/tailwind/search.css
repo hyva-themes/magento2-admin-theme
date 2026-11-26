@@ -1,4 +1,16 @@
 @layer components {
+    .ha-config-search-icon {
+        @apply pointer-events-none absolute start-[.6875rem] top-[calc(50%-.375rem)] size-[.65625rem] rounded-full text-muted;
+        border: 1.5px solid currentColor;
+    }
+
+    .ha-config-search-icon::after {
+        @apply absolute -end-[.1875rem] -bottom-0.5 w-1.25;
+        border-block-start: 1.5px solid currentColor;
+        content: '';
+        rotate: 45deg;
+    }
+
     .ha-setting-search-results h2 {
         @apply mx-2.5 mt-2.5 mb-1 text-xs font-semibold text-muted;
     }

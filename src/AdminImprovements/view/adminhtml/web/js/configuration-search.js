@@ -1,12 +1,13 @@
 (() => {
-    const directory = document.querySelector('[data-setting-search-url]');
-    if (!directory) {
+    const widget = document.querySelector('[data-setting-search-url]');
+    const directory = widget?.closest('.ha-config-directory');
+    if (!directory || !widget) {
         return;
     }
 
-    const search = directory.querySelector('[data-setting-search-input]');
+    const search = widget.querySelector('[data-setting-search-input]');
     const sections = directory.querySelector('[data-setting-search-directory]');
-    const results = directory.querySelector('[data-setting-search-results]');
+    const results = widget.querySelector('[data-setting-search-results]');
     const status = results.querySelector('[role="status"]');
     const groups = Array.from(results.querySelectorAll('[data-setting-search-kind]'), group => ({
         element: group,
@@ -34,7 +35,7 @@
 
     function getLink({ title, context, url }) {
         const href = new URL(url, window.location.href);
-        if (href.origin !== window.location.origin) {
+        if (href.origin !== window.location.origin || href.username || href.password) {
             return null;
         }
 
@@ -52,10 +53,11 @@
 
     async function loadResults(query, currentRequest) {
         try {
-            const url = new URL(directory.dataset.settingSearchUrl, window.location.href);
+            const url = new URL(widget.dataset.settingSearchUrl, window.location.href);
             url.searchParams.set('q', query);
             const response = await fetch(url, {
                 headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                mode: 'same-origin',
                 signal: currentRequest.signal,
                 redirect: 'error',
             });
@@ -75,10 +77,10 @@
                 element.hidden = !items.length;
                 hasResults ||= items.length > 0;
             }
-            setStatus(hasResults ? directory.dataset.searchReady : directory.dataset.searchEmpty, hasResults);
+            setStatus(hasResults ? widget.dataset.searchReady : widget.dataset.searchEmpty, hasResults);
         } catch {
             if (!currentRequest.signal.aborted) {
-                setStatus(directory.dataset.searchError);
+                setStatus(widget.dataset.searchError);
                 sections.hidden = false;
             }
         } finally {
@@ -95,14 +97,14 @@
         results.hidden = !query;
         sections.hidden = isSearchable;
         if (!isSearchable) {
-            setStatus(query ? directory.dataset.searchIdle : '');
+            setStatus(query ? widget.dataset.searchIdle : '');
             return;
         }
 
         const currentRequest = new AbortController();
         request = currentRequest;
         results.setAttribute('aria-busy', 'true');
-        setStatus(directory.dataset.searchLoading);
+        setStatus(widget.dataset.searchLoading);
         timer = setTimeout(() => loadResults(query, currentRequest), 160);
     }
 

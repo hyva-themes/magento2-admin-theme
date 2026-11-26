@@ -100,33 +100,11 @@ $renderGroup = static function (array $group) use (
      data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>"
      data-validation-messages="<?= $escaper->escapeHtmlAttr(json_encode($messages, JSON_THROW_ON_ERROR)) ?>">
-    <details class="ha-config-directory min-w-0" x-ref="directory" open
-             data-setting-search-url="<?= $escaper->escapeUrl($block->getSearchUrl()) ?>"
-             data-search-idle="<?= $escaper->escapeHtmlAttr(__('Enter at least two characters to search.')) ?>"
-             data-search-loading="<?= $escaper->escapeHtmlAttr(__('Searching configuration…')) ?>"
-             data-search-empty="<?= $escaper->escapeHtmlAttr(__('No matching sections or settings.')) ?>"
-             data-search-ready="<?= $escaper->escapeHtmlAttr(__('Search results are available.')) ?>"
-             data-search-error="<?= $escaper->escapeHtmlAttr(__('Configuration search is unavailable.')) ?>">
+    <details class="ha-config-directory min-w-0" x-ref="directory" open>
         <summary><?= $escaper->escapeHtml(__('Configuration sections')) ?></summary>
         <nav class="ha-config-navigation"
              aria-label="<?= $escaper->escapeHtmlAttr(__('Configuration sections')) ?>">
-            <label class="relative mb-1.5 block" x-cloak>
-                <span class="sr-only"><?= $escaper->escapeHtml(__('Search configuration')) ?></span>
-                <span class="ha-config-search-icon" aria-hidden="true"></span>
-                <input class="<?= $escaper->escapeHtmlAttr(Classes::INPUT) ?> ps-8! text-[.8125rem]" type="search" data-setting-search-input autocomplete="off" maxlength="120"
-                       placeholder="<?= $escaper->escapeHtmlAttr(__('Search configuration')) ?>">
-            </label>
-            <div class="ha-setting-search-results" data-setting-search-results hidden>
-                <p class="ha-setting-search-status" role="status"></p>
-                <div data-setting-search-kind="section" hidden>
-                    <h2><?= $escaper->escapeHtml(__('Sections')) ?></h2>
-                    <ul></ul>
-                </div>
-                <div data-setting-search-kind="field" hidden>
-                    <h2><?= $escaper->escapeHtml(__('Settings')) ?></h2>
-                    <ul></ul>
-                </div>
-            </div>
+            <?= $block->getChildHtml('search') ?>
             <div class="grid gap-[.1875rem]" data-setting-search-directory>
                 <?php foreach ($tabs as $tab): ?>
                     <details class="ha-config-tab"<?= $tab['current'] ? ' open' : '' ?>>

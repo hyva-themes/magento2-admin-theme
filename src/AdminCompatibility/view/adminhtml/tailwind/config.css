@@ -1,5 +1,4 @@
 @import "./picker.css";
-@import "./search.css";
 @import "./rich-text.css";
 @import "./grid.css";
 
@@ -78,18 +77,6 @@
 
     .ha-config-navigation {
         @apply grid gap-[.1875rem] p-2;
-    }
-
-    .ha-config-search-icon {
-        @apply pointer-events-none absolute start-[.6875rem] top-[calc(50%-.375rem)] size-[.65625rem] rounded-full text-muted;
-        border: 1.5px solid currentColor;
-    }
-
-    .ha-config-search-icon::after {
-        @apply absolute -end-[.1875rem] -bottom-0.5 w-1.25;
-        border-block-start: 1.5px solid currentColor;
-        content: '';
-        rotate: 45deg;
     }
 
     .ha-config :is(.ha-config-directory, .ha-config-tab, .ha-config-section) > summary {

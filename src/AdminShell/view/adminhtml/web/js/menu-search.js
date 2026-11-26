@@ -10,16 +10,17 @@
     const close = dialog.querySelector('button');
     const results = dialog.querySelector('.ha-menu-dialog-results');
     const destinations = results.querySelector('[data-admin-search-destinations]') ?? results;
-    const records = results.querySelector('[data-admin-search-records]');
-    if (!menu?.querySelector('a[href]') && !records) return;
+    const sources = [...results.querySelectorAll('[data-admin-search-source]')].map(element => ({
+        element,
+        results: element.querySelector('[data-admin-search-results]'),
+        status: element.querySelector('[data-admin-search-status]'),
+        isMagento: element.dataset.format === 'magento',
+    })).filter(source => source.results && source.status);
+    if (!menu?.querySelector('a[href]') && !sources.length) return;
 
-    const recordResults = records?.querySelector('[data-admin-search-results]');
-    const recordStatus = records?.querySelector('[data-admin-search-status]');
     const resultClasses = 'grid min-h-(--size-control) items-center rounded-control px-2.5 py-1.75';
     let entries;
     let opener;
-    let searchTimer;
-    let activeRequest;
 
     function getEntries() {
         if (entries) return entries;
@@ -85,71 +86,71 @@
             visible.push(empty);
         }
         destinations.replaceChildren(...visible);
-        scheduleRecords(query);
+        for (const source of sources) scheduleSearch(source, query);
     }
 
-    function stopSearch() {
-        clearTimeout(searchTimer);
-        activeRequest?.abort();
-        activeRequest = null;
+    function stopSearch(source) {
+        clearTimeout(source.timer);
+        source.request?.abort();
+        source.request = null;
     }
 
-    function showStatus(text) {
-        recordStatus.textContent = text;
-        recordStatus.hidden = !text;
+    function showStatus(source, text) {
+        source.status.textContent = text;
+        source.status.hidden = !text;
     }
 
-    function scheduleRecords(query) {
-        if (!records) return;
+    function scheduleSearch(source, query) {
+        stopSearch(source);
+        source.results.replaceChildren();
+        source.element.hidden = [...query].length < Number(source.element.dataset.minLength || 2);
+        if (source.element.hidden) return;
 
-        stopSearch();
-        recordResults.replaceChildren();
-        records.hidden = query.length < Number(records.dataset.minLength);
-        if (records.hidden) return;
-
-        showStatus(records.dataset.loading);
-        searchTimer = setTimeout(() => searchRecords(query), 220);
+        showStatus(source, source.element.dataset.loading);
+        source.timer = setTimeout(() => search(source, query), 220);
     }
 
-    function recordLink(record) {
-        if (typeof record?.name !== 'string' || typeof record.url !== 'string' || !record.url) return null;
+    function sourceLink(source, record) {
+        const label = source.isMagento ? record?.name : record?.title;
+        if (typeof label !== 'string' || typeof record.url !== 'string' || !record.url) return null;
 
         try {
             const url = new URL(record.url, location.href);
             if (url.origin !== location.origin || url.username || url.password) return null;
 
-            const context = [record.type, record.description].filter(text => typeof text === 'string' && text.trim())
-                .join(' · ');
-            return resultLink(url.href, record.name, context);
+            const parts = source.isMagento ? [record.type, record.description] : record.context;
+            const context = Array.isArray(parts) ? parts.filter(text => typeof text === 'string' && text.trim()) : [];
+            return resultLink(url.href, label, context.join(source.isMagento ? ' · ' : ' / '));
         } catch {
             return null;
         }
     }
 
-    async function searchRecords(query) {
+    async function search(source, query) {
         const controller = new AbortController();
-        activeRequest = controller;
+        source.request = controller;
         try {
-            const url = new URL(records.dataset.url, location.href);
-            url.searchParams.set('isAjax', '1');
-            url.searchParams.set('query', query);
+            const url = new URL(source.element.dataset.url, location.href);
+            if (source.isMagento) url.searchParams.set('isAjax', '1');
+            url.searchParams.set(source.isMagento ? 'query' : 'q', query);
             const response = await fetch(url, {
                 headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
                 mode: 'same-origin', redirect: 'error', signal: controller.signal,
             });
             const data = await response.json();
-            if (!response.ok || !Array.isArray(data) || data.some(item => item?.id === 'error')) {
-                throw new Error('Record search failed');
+            const records = source.isMagento ? data : data?.results;
+            if (!response.ok || !Array.isArray(records) || (source.isMagento && records.some(item => item?.id === 'error'))) {
+                throw new Error('Search failed');
             }
             if (controller.signal.aborted) return;
 
-            const links = data.map(recordLink).filter(Boolean);
-            recordResults.replaceChildren(...links);
-            showStatus(links.length ? '' : records.dataset.empty);
+            const links = records.map(record => sourceLink(source, record)).filter(Boolean);
+            source.results.replaceChildren(...links);
+            showStatus(source, links.length ? '' : source.element.dataset.empty);
         } catch {
-            if (!controller.signal.aborted) showStatus(records.dataset.error);
+            if (!controller.signal.aborted) showStatus(source, source.element.dataset.error);
         } finally {
-            if (activeRequest === controller) activeRequest = null;
+            if (source.request === controller) source.request = null;
         }
     }
 
@@ -164,7 +165,7 @@
     input.addEventListener('input', filter);
     close.addEventListener('click', () => dialog.close());
     dialog.addEventListener('close', () => {
-        stopSearch();
+        sources.forEach(stopSearch);
         (opener?.isConnected ? opener : trigger).focus({ preventScroll: true });
     });
     dialog.addEventListener('keydown', event => {

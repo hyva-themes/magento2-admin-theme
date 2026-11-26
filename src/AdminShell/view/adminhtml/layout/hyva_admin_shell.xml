@@ -33,7 +33,9 @@
                     <container name="hyva.admin.topbar.title" htmlTag="div" htmlClass="ha-topbar-title min-w-0"/>
                     <container name="hyva.admin.topbar.controls" htmlTag="div" htmlClass="ha-topbar-controls ms-auto flex flex-none items-center min-[23rem]:gap-1">
                         <block class="Magento\Backend\Block\GlobalSearch" name="hyva.admin.menu.search"
-                               template="Hyva_AdminShell::admin/menu-search-button.phtml" before="hyva.admin.appearance.button"/>
+                               template="Hyva_AdminShell::admin/menu-search-button.phtml" before="hyva.admin.appearance.button">
+                            <container name="hyva.admin.menu.search.sources" as="sources" label="Quick Search Sources"/>
+                        </block>
                         <block name="hyva.admin.appearance.button" template="Hyva_AdminShell::admin/appearance-button.phtml"/>
                         <block class="Magento\Backend\Block\Template" name="hyva.admin.notices"
                                template="Hyva_AdminShell::admin/notices.phtml" after="hyva.admin.appearance.button">

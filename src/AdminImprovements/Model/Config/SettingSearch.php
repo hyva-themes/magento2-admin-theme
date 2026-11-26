@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace Hyva\AdminCompatibility\Model\Config;
+namespace Hyva\AdminImprovements\Model\Config;
 
 use Generator;
 use Magento\Backend\Model\UrlInterface;
@@ -19,11 +19,6 @@ class SettingSearch
         private readonly Structure $structure,
         private readonly UrlInterface $backendUrl
     ) {
-    }
-
-    public function hasVisibleSections(): bool
-    {
-        return $this->getSections()->valid();
     }
 
     public function find(string $query, array $scope, array $paymentParameters = []): array
@@ -61,7 +56,9 @@ class SettingSearch
         foreach ($this->structure->getTabs() as $tab) {
             $label = (string) $tab->getLabel();
             foreach ($tab->getChildren() as $section) {
-                yield [$label, $section];
+                if ($section instanceof Section && $section->isAllowed()) {
+                    yield [$label, $section];
+                }
             }
         }
     }

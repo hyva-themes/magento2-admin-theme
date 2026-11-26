@@ -1,10 +1,11 @@
 <?php
 declare(strict_types=1);
 
-namespace Hyva\AdminCompatibility\Controller\Adminhtml\Search;
+namespace Hyva\AdminImprovements\Controller\Adminhtml\Search;
 
 use Hyva\AdminCompatibility\Model\Config\PaymentSection;
-use Hyva\AdminCompatibility\Model\Config\SettingSearch;
+use Hyva\AdminImprovements\Model\Config\SearchAccess;
+use Hyva\AdminImprovements\Model\Config\SettingSearch;
 use Magento\Backend\App\Action;
 use Magento\Framework\App\Action\HttpGetActionInterface;
 use Magento\Framework\Controller\Result\Json;
@@ -14,11 +15,12 @@ use Magento\Store\Model\StoreManagerInterface;
 
 class Index extends Action implements HttpGetActionInterface
 {
-    public const ADMIN_RESOURCE = 'Magento_Config::config';
+    public const ADMIN_RESOURCE = SearchAccess::RESOURCE;
 
     public function __construct(
         Action\Context $context,
         private readonly SettingSearch $search,
+        private readonly SearchAccess $access,
         private readonly JsonFactory $jsonFactory,
         private readonly StoreManagerInterface $storeManager
     ) {
@@ -27,7 +29,7 @@ class Index extends Action implements HttpGetActionInterface
 
     protected function _isAllowed(): bool
     {
-        return parent::_isAllowed() || $this->search->hasVisibleSections();
+        return $this->access->isAllowed();
     }
 
     public function execute(): Json
