@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { createHash, randomBytes } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import { launchChrome, waitFor } from './chrome.mjs';
@@ -38,6 +39,29 @@ function checkedUrl(href, action) {
     assert.ok(target.origin === origin && target.pathname.includes(route + action + '/'),
         'The requested route is outside Vendor Items.');
     return target.href;
+}
+
+function deniedRouteKeys(formKey) {
+    const container = config.dockerContainer || 'admin-benchmark-php-fpm-1';
+    assert.match(container, /^admin-benchmark-[\w-]+$/, 'The URL signer only runs in the benchmark project.');
+    const source = String.raw`
+        require 'app/bootstrap.php';
+        $om = Magento\Framework\App\Bootstrap::create(BP, $_SERVER)->getObjectManager();
+        $om->get(Magento\Framework\App\State::class)->setAreaCode('adminhtml');
+        $om->configure($om->get(Magento\Framework\ObjectManager\ConfigLoaderInterface::class)->load('adminhtml'));
+        $formKey = trim(stream_get_contents(STDIN));
+        if (!ctype_alnum($formKey)) exit(1);
+        $om->get(Magento\Framework\Data\Form\FormKey::class)->set($formKey);
+        $url = $om->get(Magento\Backend\Model\UrlInterface::class);
+        echo json_encode([
+            'index' => $url->getSecretKey('hyva_demo_vendor', 'item', 'index'),
+            'edit' => $url->getSecretKey('hyva_demo_vendor', 'item', 'edit'),
+            'save' => $url->getSecretKey('hyva_demo_vendor', 'item', 'save'),
+        ], JSON_THROW_ON_ERROR);
+    `;
+    return JSON.parse(execFileSync('docker', ['exec', '-i', container, 'php', '-r', source], {
+        input: formKey, encoding: 'utf8', timeout: 15000, stdio: ['pipe', 'pipe', 'ignore'],
+    }));
 }
 
 const chromeBinary = chromePath || process.env.CHROME_BIN || (process.platform === 'darwin'
@@ -243,18 +267,29 @@ try {
         const formKey = await evaluate('window.FORM_KEY || document.querySelector("input[name=form_key]")?.value');
         assert.ok(formKey, 'The restricted session did not provide a form key.');
         const admin = loginUrl.pathname.replace(/\/$/, '');
+        const keys = deniedRouteKeys(formKey);
         for (const action of ['index', 'edit']) {
-            // Use a key for this session so the check reaches Magento's authorization policy.
-            const key = createHash('sha256').update('hyva_demo_vendoritem' + action + formKey).digest('hex');
+            const key = keys[action];
             const item = action === 'edit' ? 'item_id/' + parseInt(fixture.id, 10) + '/' : '';
             const start = await documentStart();
             const url = checkedUrl(admin + route + action + '/' + item + 'key/' + key + '/', action);
             await go(url);
             await reloaded(start);
-            await wait('denied sample route', async () => documents.get(new URL(url).pathname) === 403
-                && await evaluate('document.readyState === "complete" && Boolean(document.querySelector(".access-denied-page"))'));
+            await wait('the access decision', () => evaluate('document.readyState === "complete"'));
+            assert.equal(documents.get(new URL(url).pathname), 403, 'Magento did not deny the signed ' + action + ' route.');
+            assert.equal(await evaluate('Boolean(document.querySelector("input[name=supplier_reference], [data-demo-reference-help]"))'),
+                false, 'The denied response rendered protected sample fields.');
         }
-        console.log('Vendor Item menu and signed read routes denied.');
+        const save = checkedUrl(admin + route + 'save/key/' + keys.save + '/', 'save');
+        const payload = { item_id: fixture.id, name: fixture.name, supplier_reference: 'RX-0023', form_key: formKey };
+        const deniedStatus = await evaluate(`(async () => {
+            const response = await fetch(${js(save)}, {
+                method: 'POST', credentials: 'same-origin', body: new URLSearchParams(${js(payload)}),
+            });
+            return response.status;
+        })()`);
+        assert.equal(deniedStatus, 403, 'Magento did not deny a validly signed Save from the restricted role.');
+        console.log('Vendor Item menu and signed read and write routes denied.');
     } else {
         const index = checkedUrl(await wait('Vendor Items menu link', () => evaluate(query(indexSelector) + '?.href')), 'index');
         if (mode === 'stock') {
@@ -298,8 +333,10 @@ try {
                     'The fallback diagnostic did not identify the unsupported field.');
                 console.log('Missing required renderer opened the complete original editor.');
             } else {
+                const before = await value(editSelector);
                 await assertInvalidBlocked();
-                const reference = mode === 'optional-failure' ? 'GH-2468' : 'EF-9012';
+                const preference = mode === 'optional-failure' ? 'GH-2468' : 'EF-9012';
+                const reference = before === preference ? 'UV-3141' : preference;
                 await type(editSelector, reference);
                 const native = posts.length;
                 const beforeNativeSave = await documentStart();
