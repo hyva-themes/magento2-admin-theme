@@ -161,20 +161,16 @@ document.addEventListener('alpine:init', () => {
             copy.href = link.href;
             copy.dataset.navItem = id;
             copy.dataset.navCopy = '';
-            for (const name of ['target', 'rel', 'title', 'aria-current']) {
+            for (const name of ['target', 'rel', 'aria-current']) {
                 if (link.hasAttribute(name)) copy.setAttribute(name, link.getAttribute(name));
             }
             const label = document.createElement('span');
             label.className = 'ha-menu-label';
             label.textContent = link.textContent.trim();
+            // The menu it came from is only a hover hint, which also reveals a label cut short by the ellipsis.
             const context = link.closest('.ha-nav-panel')?.getAttribute('aria-label');
+            copy.title = context ? `${label.textContent} · ${context}` : label.textContent;
             copy.append(label);
-            if (context) {
-                const hint = document.createElement('span');
-                hint.className = 'ha-nav-context';
-                hint.textContent = context;
-                copy.append(hint);
-            }
             item.append(copy);
             const pin = link.parentElement.querySelector(':scope > [data-nav-pin]');
             if (pin) {

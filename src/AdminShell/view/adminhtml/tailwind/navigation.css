@@ -411,20 +411,20 @@
         fill: currentColor;
     }
 
-    .ha-nav-context {
-        order: 2;
-        margin-inline-start: auto;
-        padding-inline-start: 0.5rem;
-        color: var(--color-navigation-muted);
-        font-size: 0.75rem;
-        font-weight: 400;
-        white-space: nowrap;
-    }
-
     .ha-nav-item .ha-menu-label {
         min-inline-size: 0;
         overflow: hidden;
         text-overflow: ellipsis;
+    }
+
+    /* Rows may shrink below their label's width, so long labels can wrap or end in an ellipsis. */
+    .ha-nav-list > li {
+        min-inline-size: 0;
+    }
+
+    /* Pinned and recent shortcuts stay on one line and end in an ellipsis when the label runs out of room. */
+    .ha-nav-item[data-nav-copy] .ha-menu-label {
+        white-space: nowrap;
     }
 
     .ha-nav-item[aria-current='page']::after {
