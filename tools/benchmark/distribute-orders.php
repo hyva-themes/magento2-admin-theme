@@ -29,16 +29,19 @@ if ($maxId === 0) {
     exit(2);
 }
 
+// Spread timestamps across the year without ties within the generated ID range.
+$createdAt = "TIMESTAMPADD(SECOND, MOD(o.entity_id * 15485863, 31536000), '2025-01-01')";
+$statusBucket = "MOD(CRC32(CONCAT(o.entity_id, ':status')), 10)";
 for ($first = 0; $first < $maxId; $first += 10000) {
     $db->query(
         "UPDATE $orders AS o JOIN $grid AS g ON g.entity_id = o.entity_id
-         SET o.created_at = TIMESTAMPADD(DAY, -MOD(o.entity_id * 31, 365), '2025-12-31'),
-             g.created_at = TIMESTAMPADD(DAY, -MOD(o.entity_id * 31, 365), '2025-12-31'),
-             o.state = CASE MOD(o.entity_id DIV 3, 10)
+         SET o.created_at = $createdAt,
+             g.created_at = $createdAt,
+             o.state = CASE $statusBucket
                  WHEN 1 THEN 'canceled' WHEN 2 THEN 'holded' WHEN 3 THEN 'processing' ELSE 'new' END,
-             o.status = CASE MOD(o.entity_id DIV 3, 10)
+             o.status = CASE $statusBucket
                  WHEN 1 THEN 'canceled' WHEN 2 THEN 'holded' WHEN 3 THEN 'processing' ELSE 'pending' END,
-             g.status = CASE MOD(o.entity_id DIV 3, 10)
+             g.status = CASE $statusBucket
                  WHEN 1 THEN 'canceled' WHEN 2 THEN 'holded' WHEN 3 THEN 'processing' ELSE 'pending' END
          WHERE o.entity_id > ? AND o.entity_id <= ?",
         [$first, $first + 10000]

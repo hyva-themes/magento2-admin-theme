@@ -45,7 +45,9 @@ $observed = [
 $inconsistencies = [
     'orders_without_matching_grid' => (int) $db->fetchOne(
         "SELECT COUNT(*) FROM $orders o LEFT JOIN $grid g USING (entity_id)
-         WHERE g.entity_id IS NULL OR NOT (g.store_id <=> o.store_id AND g.status <=> o.status)"
+         WHERE g.entity_id IS NULL OR NOT (
+             g.store_id <=> o.store_id AND g.status <=> o.status AND g.created_at <=> o.created_at
+         )"
     ),
     'orders_without_items' => (int) $db->fetchOne(
         "SELECT COUNT(*) FROM $orders o WHERE NOT EXISTS (SELECT 1 FROM $items i WHERE i.order_id = o.entity_id)"
@@ -58,15 +60,22 @@ $inconsistencies = [
 ];
 $storeDistribution = $db->fetchAll(
     "SELECT s.store_id, s.code, s.website_id, COALESCE(ow.orders, 0) AS orders,
+            COALESCE(ow.statuses, 0) AS order_statuses, COALESCE(ow.dates, 0) AS order_dates,
             COALESCE(pw.products, 0) AS website_products
      FROM $stores s
-     LEFT JOIN (SELECT store_id, COUNT(*) AS orders FROM $orders GROUP BY store_id) ow USING (store_id)
+     LEFT JOIN (SELECT store_id, COUNT(*) AS orders, COUNT(DISTINCT status) AS statuses,
+                       COUNT(DISTINCT DATE(created_at)) AS dates FROM $orders GROUP BY store_id) ow USING (store_id)
      LEFT JOIN (SELECT website_id, COUNT(*) AS products FROM $websites GROUP BY website_id) pw USING (website_id)
      WHERE s.store_id > 0 AND s.is_active = 1 ORDER BY s.store_id"
 );
 $inconsistencies['empty_stores'] = count(array_filter(
     $storeDistribution,
     static fn (array $store): bool => (int) $store['orders'] === 0 || (int) $store['website_products'] === 0
+));
+$inconsistencies['stores_without_order_variation'] = count(array_filter(
+    $storeDistribution,
+    static fn (array $store): bool => (int) $store['orders'] >= 100
+        && ((int) $store['order_statuses'] < 2 || (int) $store['order_dates'] < 2)
 ));
 $categoryDistribution = $db->fetchAll(
     "SELECT g.group_id, g.root_category_id, COUNT(c.entity_id) AS categories,
