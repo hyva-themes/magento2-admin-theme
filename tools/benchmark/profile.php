@@ -31,18 +31,27 @@ $scenarios = [
     'orders-fragment' => ['sales/order/index', [], '', ''],
 ];
 
-[, $root, $baseUrl, $scenario] = array_pad($argv, 4, '');
+[, $root, $baseUrl, $scenario, $operation] = array_pad($argv, 5, '');
 $origin = parse_url($baseUrl);
 $username = getenv('HYVA_BENCH_PROFILE_USER') ?: '';
+$isGrid = str_ends_with($scenario, '-render') || str_ends_with($scenario, '-fragment');
+[$operationName, $operationValue] = array_pad(explode('=', $operation, 2), 2, '');
+$gridQuery = match ($operationName) {
+    'search' => trim($operationValue) !== '' && strlen($operationValue) <= 200 ? ['search' => $operationValue] : [],
+    'page' => ctype_digit($operationValue) && (int) $operationValue >= 1 && (int) $operationValue <= 100000
+        ? ['paging' => ['pageSize' => 20, 'current' => (int) $operationValue]] : [],
+    default => [],
+};
 $isFixture = isset($origin['scheme'], $origin['host'])
     && in_array($origin['scheme'], ['http', 'https'], true)
     && in_array($origin['host'], ['app.admin-benchmark.test', 'admin-benchmark.test'], true)
     && in_array($origin['path'] ?? '', ['', '/'], true)
     && !array_intersect(['user', 'pass', 'query', 'fragment'], array_keys($origin));
 
-if ($argc !== 4 || !isset($scenarios[$scenario]) || !$isFixture || $username === ''
+if (!in_array($argc, [4, 5], true) || ($argc === 5 && (!$isGrid || !$gridQuery))
+    || !isset($scenarios[$scenario]) || !$isFixture || $username === ''
     || $root === '' || !is_file($root . '/app/bootstrap.php')) {
-    fwrite(STDERR, "Use HYVA_BENCH_PROFILE_USER and php profile.php <fixture-root> <fixture-base-url> <scenario>.\n");
+    fwrite(STDERR, "Use HYVA_BENCH_PROFILE_USER and php profile.php <fixture-root> <fixture-base-url> <scenario> [search=term|page=number].\n");
     fwrite(STDERR, 'Scenarios: ' . implode(', ', array_keys($scenarios)) . "\n");
     exit(2);
 }
@@ -100,10 +109,13 @@ try {
     if ($isRender) {
         $_SERVER['HTTP_ACCEPT'] = 'application/json, text/javascript, */*; q=0.01';
         $_SERVER['HTTP_X_REQUESTED_WITH'] = 'XMLHttpRequest';
-        $parameters = ['_query' => $parameters + ['paging' => ['pageSize' => 20, 'current' => 1], 'isAjax' => 1]];
+        $parameters = ['_query' => $parameters + $gridQuery + ['paging' => ['pageSize' => 20, 'current' => 1], 'isAjax' => 1]];
     }
     if ($isFragment) {
         $_SERVER['HTTP_X_HYVA_ADMIN_GRID'] = 'fragment';
+        if ($gridQuery) {
+            $parameters['_query'] = $gridQuery;
+        }
     }
     require $root . '/app/bootstrap.php';
     $bootstrap = Bootstrap::create(BP, $_SERVER);
@@ -170,9 +182,14 @@ try {
     $shapes = sqlShapes($queries);
     $slowest = $shapes;
     usort($slowest, static fn (array $left, array $right): int => $right['max_ms'] <=> $left['max_ms']);
+    preg_match('/data-grid-summary="([^"]+)"/', $body, $summary);
+    preg_match('/([0-9,]+) results$/', html_entity_decode($summary[1] ?? ''), $count);
     echo json_encode([
         'scenario' => $scenario,
+        'operation' => $operationName ?: null,
         'renderer' => $renderer,
+        'grid_total' => isset($gridData['totalRecords']) ? (int) $gridData['totalRecords']
+            : (isset($count[1]) ? (int) str_replace(',', '', $count[1]) : null),
         'php_elapsed_ms' => $elapsed,
         'php_user_cpu_ms' => (cpuSeconds($cpuEnd, 'u') - cpuSeconds($cpuStart, 'u')) * 1000,
         'php_system_cpu_ms' => (cpuSeconds($cpuEnd, 's') - cpuSeconds($cpuStart, 's')) * 1000,
