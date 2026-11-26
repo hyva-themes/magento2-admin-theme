@@ -1,16 +1,19 @@
 (() => {
     const editor = document.querySelector('[data-cms-editor]');
     const form = editor?.querySelector('[data-cms-form]');
-    const navigation = editor?.querySelector('[data-cms-section-nav]');
+    const sidebar = editor?.querySelector('[data-cms-sidebar]');
+    const navigation = sidebar?.querySelector('[data-cms-navigation]');
+    const mobile = editor?.querySelector('[data-cms-section-nav]');
     const pane = editor?.closest('.ha-main');
-    if (!form || !navigation || !pane) return;
+    if (!form || !navigation || !mobile || !pane) return;
 
     const toolbar = editor.querySelector('[data-cms-toolbar]');
+    const mobileNavigation = mobile.querySelector('[data-cms-toolbar-navigation]');
     const search = navigation.querySelector('[data-cms-search]');
     const status = navigation.querySelector('[data-cms-search-status]');
-    const caption = navigation.querySelector('[data-cms-active-section]');
-    const summary = navigation.querySelector('summary');
-    const defaultCaption = caption.textContent.trim();
+    const captions = toolbar.querySelectorAll('[data-cms-active-section]');
+    const summary = mobile.querySelector('summary');
+    const defaultCaption = captions[0].textContent.trim();
     const noResults = form.querySelector('[data-cms-no-results]');
     const fieldSelector = '[data-product-field]';
     const excluded = 'data-cms-search-excluded';
@@ -32,7 +35,7 @@
     let toolbarHeight = 0;
 
     function scrollBoundary() {
-        return pane.getBoundingClientRect().top + toolbarHeight + (wide.matches ? 0 : summary.offsetHeight) + 12;
+        return pane.getBoundingClientRect().top + toolbarHeight + 12;
     }
 
     function setActive(section) {
@@ -40,11 +43,13 @@
         active?.link?.removeAttribute('aria-current');
         active = section;
         active?.link?.setAttribute('aria-current', 'location');
-        caption.textContent = active?.title.textContent.trim() || defaultCaption;
+        const label = active?.title.textContent.trim() || defaultCaption;
+        for (const caption of captions) caption.textContent = label;
     }
 
     function syncActive() {
         scrollFrame = 0;
+        toolbar.toggleAttribute('data-scrolled', pane.scrollTop > 0);
         const visible = sections.filter(({ element }) => !element.hidden && !element.hasAttribute(excluded));
         const cutoff = scrollBoundary() + 2;
         const atEnd = pane.scrollHeight - pane.clientHeight - pane.scrollTop <= 2;
@@ -121,7 +126,7 @@
         followed = section;
         if (window.scrollX || window.scrollY) window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
         if (focus) {
-            if (!wide.matches) navigation.open = false;
+            mobile.open = false;
             section.title.focus({ preventScroll: true });
         }
         align(section.element, focus && !reduceMotion.matches ? 'smooth' : 'instant');
@@ -155,11 +160,11 @@
         goTo(section, true);
     });
     document.addEventListener('click', ({ target }) => {
-        if (!wide.matches && navigation.open && !navigation.contains(target)) navigation.open = false;
+        if (mobile.open && !mobile.contains(target)) mobile.open = false;
     });
-    navigation.addEventListener('keydown', event => {
-        if (event.key !== 'Escape' || wide.matches || !navigation.open) return;
-        navigation.open = false;
+    mobile.addEventListener('keydown', event => {
+        if (event.key !== 'Escape' || !mobile.open) return;
+        mobile.open = false;
         summary.focus({ preventScroll: true });
         event.stopPropagation();
     });
@@ -182,7 +187,7 @@
                 && (control.tabIndex >= 0 || control.isContentEditable)
                 && !control.matches(':disabled, [aria-hidden=true], [readonly], [aria-readonly=true]'));
             if (!target) return;
-            if (!wide.matches) navigation.open = false;
+            mobile.open = false;
             target.focus({ preventScroll: true });
             align(target.closest(fieldSelector));
         }
@@ -221,7 +226,10 @@
     }
 
     const responsive = () => {
-        navigation.open = wide.matches;
+        mobile.open = false;
+        mobile.hidden = wide.matches;
+        sidebar.hidden = !wide.matches;
+        (wide.matches ? sidebar : mobileNavigation).append(navigation);
         resize();
     };
     wide.addEventListener('change', responsive);

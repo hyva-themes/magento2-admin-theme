@@ -4,21 +4,25 @@
 @import "./grid.css";
 
 @layer utilities {
-    .ha-main-content:has([data-product-editor]) {
+    .ha-main-content:has(:is([data-product-editor], [data-editor-toolbar])) {
         @apply pt-0;
     }
 }
 
 @layer components {
-    .ha-main:has([data-product-toolbar]) {
+    .ha-main:has(:is([data-product-toolbar], [data-editor-toolbar])) {
         container-type: inline-size;
+    }
+
+    .ha-main:has([data-category-toolbar]) {
+        container-name: category;
     }
 
     .ha-main[data-product-following-section] {
         overflow-anchor: none;
     }
 
-    .ha-main-content:has([data-product-editor]) .ha-notices:has(.message) {
+    .ha-main-content:has(:is([data-product-editor], [data-editor-toolbar])) .ha-notices:has(.message) {
         @apply pt-4;
     }
 
@@ -26,12 +30,12 @@
         scroll-margin-block-start: calc(var(--ha-product-toolbar-height, var(--ha-product-toolbar-initial, 4rem)) + .75rem);
     }
 
-    .ha-product-toolbar {
+    :is(.ha-product-toolbar, .ha-editor-toolbar) {
         grid-template-columns: minmax(0, 1fr) auto;
         grid-template-areas: "identity save";
     }
 
-    .ha-product-toolbar[data-has-context] {
+    :is(.ha-product-toolbar, .ha-editor-toolbar)[data-has-context] {
         grid-template-columns: minmax(0, 1fr) auto auto;
         grid-template-areas: "identity context save";
     }
@@ -41,19 +45,19 @@
             --ha-product-toolbar-initial: 8rem;
         }
 
-        .ha-product-toolbar[data-has-context] {
+        :is(.ha-product-toolbar, .ha-editor-toolbar)[data-has-context] {
             grid-template-columns: minmax(0, 1fr) auto;
             grid-template-areas: "identity save" "context context";
         }
     }
 
-    .ha-product-toolbar::before {
+    :is(.ha-product-toolbar, .ha-editor-toolbar)::before {
         @apply pointer-events-none absolute inset-y-0 left-1/2 -z-1 w-[100cqw] -translate-x-1/2
             border-b border-line bg-surface motion-safe:transition-shadow motion-safe:duration-180;
         content: '';
     }
 
-    .ha-product-toolbar[data-scrolled]::before {
+    :is(.ha-product-toolbar, .ha-editor-toolbar)[data-scrolled]::before {
         box-shadow: 0 .5rem 1rem -.75rem color-mix(in oklab, var(--color-ink) 30%, transparent);
     }
 
@@ -125,10 +129,6 @@
     .ha-config-tab > summary:hover,
     .ha-config-section > summary:hover {
         @apply bg-control-hover text-ink;
-    }
-
-    .ha-config-tab .ha-nav-item[aria-current='page'] {
-        @apply rounded-none;
     }
 
     .ha-config-editor {

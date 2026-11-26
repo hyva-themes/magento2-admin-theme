@@ -1,6 +1,7 @@
 <?php
 
 use Hyva\AdminCompatibility\Block\Adminhtml\Cms\Editor;
+use Hyva\AdminCompatibility\Ui\EditorToolbar;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
@@ -12,6 +13,7 @@ if ($form === null) {
     return;
 }
 $fieldBlock = $block->getChildBlock('field');
+$navigation = $block->getChildBlock('navigation');
 $selectEditor = $form['selectEditor'];
 $liveview = $form['liveview'];
 $save = $form['saveActions'];
@@ -21,36 +23,129 @@ $preview?->addData([
     'page_id' => $form['id'],
     'editor_url' => $form['liveviewUrl'],
 ]);
+$firstSection = $form['groups'][0]['label'] ?? __('Sections');
+$sectionsLabel = $form['kind'] === 'page' ? __('Page sections') : __('Block sections');
+$backLabel = $form['kind'] === 'page' ? __('Back to Pages') : __('Back to Blocks');
+$toolbarLabel = $form['kind'] === 'page' ? __('Page editor controls') : __('Block editor controls');
+$isEnabled = null;
+foreach ($form['groups'] as $group) {
+    foreach ($group['fields'] as $field) {
+        if ($field['name'] === 'is_active' && $field['type'] === 'checkbox') {
+            $isEnabled = (string) $field['value'] === (string) $field['valueMap']['true'];
+            break 2;
+        }
+    }
+}
 ?>
-<div class="mx-auto grid w-full max-w-[86rem] min-w-0 gap-5 [&_[data-cms-search-excluded]]:hidden"
+<div class="group/editor mx-auto grid w-full max-w-[86rem] min-w-0 gap-5 [&_[data-cms-search-excluded]]:hidden"
      data-cms-editor
+     <?= $form['draft'] ? 'data-cms-edited' : '' ?>
      data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
-    <div class="sticky top-0 z-4 flex min-h-16 flex-wrap items-center justify-between gap-2 border-b border-line bg-canvas py-2" data-cms-toolbar>
-        <div class="min-w-0">
-            <h1 class="truncate text-base font-semibold text-ink"><?= $escaper->escapeHtml($form['title']) ?></h1>
-            <p class="text-xs font-medium text-accent" role="status" data-cms-dirty
-               data-message="<?= $escaper->escapeHtmlAttr(__('Unsaved changes')) ?>">
+    <div class="<?= $escaper->escapeHtmlAttr(EditorToolbar::FRAME) ?>
+                max-[29rem]:[grid-template-columns:minmax(0,1fr)] max-[29rem]:[grid-template-areas:'identity'_'save']"
+         role="region" aria-label="<?= $escaper->escapeHtmlAttr($toolbarLabel) ?>" data-editor-toolbar data-cms-toolbar>
+        <div class="<?= $escaper->escapeHtmlAttr(EditorToolbar::IDENTITY) ?>">
+            <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
+               href="<?= $escaper->escapeUrl($form['backUrl']) ?>" aria-label="<?= $escaper->escapeHtmlAttr($backLabel) ?>" data-admin-tooltip>
+                <svg class="size-4 shrink-0 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M20 12H4m6-6-6 6 6 6"/>
+                </svg>
+            </a>
+            <div class="min-w-0">
+                <div class="grid min-w-0 gap-1 @min-[68rem]:flex @min-[68rem]:items-baseline @min-[68rem]:gap-3
+                            <?= $navigation ? 'max-lg:hidden' : '' ?>">
+                    <h1 class="<?= $escaper->escapeHtmlAttr(EditorToolbar::TITLE) ?>" data-admin-tooltip-overflow>
+                        <?= $escaper->escapeHtml($form['title']) ?>
+                    </h1>
+                    <div class="<?= $escaper->escapeHtmlAttr(EditorToolbar::META) ?>">
+                        <?php if ($navigation): ?>
+                            <span class="hidden text-muted @min-[68rem]:inline" aria-hidden="true">/</span>
+                            <span class="truncate font-medium text-muted" data-cms-active-section data-admin-tooltip-overflow>
+                                <?= $escaper->escapeHtml($firstSection) ?>
+                            </span>
+                        <?php endif; ?>
+                        <span class="hidden shrink-0 items-center gap-1.5 text-accent group-data-[cms-edited]/editor:flex
+                                     group-data-[cms-submitting]/editor:hidden" aria-hidden="true">
+                            <span class="size-1.5 rounded-full bg-accent"></span>
+                            <span class="hidden @min-[60rem]:inline"><?= $escaper->escapeHtml(__('Unsaved changes')) ?></span>
+                        </span>
+                    </div>
+                </div>
+                <?php if ($navigation): ?>
+                    <h1 class="sr-only lg:hidden"><?= $escaper->escapeHtml($form['title']) ?></h1>
+                    <details class="group/sections relative min-w-0 lg:hidden" data-cms-section-nav hidden>
+                        <summary class="flex min-h-(--size-control) cursor-pointer items-center gap-2 rounded-control
+                                        bg-accent-subtle px-2 text-start sm:gap-2.5 [&::-webkit-details-marker]:hidden">
+                            <span class="grid min-w-0 gap-1">
+                                <span class="flex min-w-0 items-center gap-1.5">
+                                    <span class="truncate text-base leading-tight font-semibold tracking-tight text-ink">
+                                        <?= $escaper->escapeHtml($form['title']) ?>
+                                    </span>
+                                    <span class="invisible size-1.5 shrink-0 rounded-full bg-accent group-data-[cms-edited]/editor:visible
+                                                 group-data-[cms-submitting]/editor:invisible" aria-hidden="true"></span>
+                                </span>
+                                <span class="sr-only"><?= $escaper->escapeHtml($sectionsLabel) ?></span>
+                                <span class="truncate text-xs leading-tight font-medium text-accent" data-cms-active-section>
+                                    <?= $escaper->escapeHtml($firstSection) ?>
+                                </span>
+                            </span>
+                            <svg class="size-4 shrink-0 text-accent group-open/sections:rotate-180
+                                        motion-safe:transition-transform motion-safe:duration-150 max-[23rem]:size-3"
+                                 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                        </summary>
+                        <div class="absolute start-0 top-full z-3 mt-1 w-[min(20rem,calc(100vw-5.5rem))]
+                                    max-h-[min(52dvh,24rem)] overflow-y-auto overscroll-contain rounded-control
+                                    border border-line bg-surface p-2 shadow-overlay" data-cms-toolbar-navigation></div>
+                    </details>
+                <?php endif; ?>
+            </div>
+            <?php if ($isEnabled !== null): ?>
+                <span class="ha-grid-pill shrink-0" data-grid-tone="<?= $isEnabled ? 'success' : 'neutral' ?>"
+                      data-cms-state data-enabled="<?= $escaper->escapeHtmlAttr(__('Enabled')) ?>"
+                      data-disabled="<?= $escaper->escapeHtmlAttr(__('Disabled')) ?>">
+                    <?= $escaper->escapeHtml($isEnabled ? __('Enabled') : __('Disabled')) ?>
+                </span>
+            <?php endif; ?>
+            <p class="sr-only" role="status" id="hyva-admin-cms-status" data-cms-dirty
+               data-message="<?= $escaper->escapeHtmlAttr(__('Unsaved changes')) ?>"
+               data-saving="<?= $escaper->escapeHtmlAttr(__('Saving…')) ?>">
                 <?= $form['draft'] ? $escaper->escapeHtml(__('Unsaved changes')) : '' ?>
             </p>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-            <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>"
-               href="<?= $escaper->escapeUrl($form['backUrl']) ?>"><?= $escaper->escapeHtml(__('Back')) ?></a>
+        <div class="<?= $escaper->escapeHtmlAttr(EditorToolbar::ACTIONS) ?>">
             <?php if (!empty($form['resetUrl'])): ?>
-                <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>"
-                   href="<?= $escaper->escapeUrl($form['resetUrl']) ?>" data-cms-reset><?= $escaper->escapeHtml(__('Reset')) ?></a>
+                <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
+                   href="<?= $escaper->escapeUrl($form['resetUrl']) ?>" aria-label="<?= $escaper->escapeHtmlAttr(__('Reset')) ?>"
+                   data-admin-tooltip data-cms-reset>
+                    <svg class="size-4 rtl:-scale-x-100" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M4 11a8 8 0 1 1 2 6m-2-11v5h5"/>
+                    </svg>
+                </a>
             <?php endif; ?>
             <?= $block->getChildHtml('delete') ?>
             <div class="flex items-center">
-                <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?> <?= $save['options'] ? 'rounded-e-none' : '' ?>"
-                        type="submit" name="back" value="continue" form="hyva-admin-cms-form" data-cms-save>
-                    <?= $escaper->escapeHtml($save['label']) ?>
+                <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?> relative shrink-0 focus-visible:z-2
+                               <?= $save['options'] ? 'rounded-e-none' : '' ?>"
+                        type="submit" name="back" value="continue" form="hyva-admin-cms-form"
+                        aria-describedby="hyva-admin-cms-status" aria-label="<?= $escaper->escapeHtmlAttr($save['label']) ?>" data-cms-save>
+                    <span class="grid place-items-center" aria-hidden="true">
+                        <span class="col-start-1 row-start-1 group-data-[cms-submitting]/editor:invisible">
+                            <?= $escaper->escapeHtml($save['label']) ?>
+                        </span>
+                        <span class="invisible col-start-1 row-start-1 group-data-[cms-submitting]/editor:visible">
+                            <?= $escaper->escapeHtml(__('Saving…')) ?>
+                        </span>
+                    </span>
                 </button>
                 <?php if ($save['options']): ?>
                     <details class="group/save relative" data-cms-save-options>
                         <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'primary', true)) ?>
-                                        list-none rounded-s-none border-s-accent-ink/25 group-open/save:brightness-110 [&::-webkit-details-marker]:hidden"
+                                        relative list-none rounded-s-none border-s-accent-ink/25 focus-visible:z-2
+                                        group-open/save:brightness-110 [&::-webkit-details-marker]:hidden"
                                  aria-label="<?= $escaper->escapeHtmlAttr($save['optionsLabel']) ?>"
                                  aria-controls="hyva-admin-cms-save-options" data-admin-tooltip>
                             <svg class="size-4 group-open/save:rotate-180 motion-safe:transition-transform motion-safe:duration-150"
@@ -72,12 +167,15 @@ $preview?->addData([
                 <?php endif; ?>
             </div>
         </div>
+        <p class="col-span-full max-h-[25dvh] overflow-y-auto overscroll-contain rounded-control bg-danger-subtle px-3 py-2 text-sm text-danger"
+           data-cms-error tabindex="-1" role="alert" hidden></p>
     </div>
     <div class="grid min-w-0 items-start gap-x-8 gap-y-4 lg:grid-cols-[minmax(11rem,14rem)_minmax(0,1fr)]">
-        <?php if ($navigation = $block->getChildBlock('navigation')): ?>
-            <?= $navigation->setData('groups', $form['groups'])->toHtml() ?>
+        <?php if ($navigation): ?>
+            <?= $navigation->addData(['groups' => $form['groups'], 'label' => $sectionsLabel])->toHtml() ?>
         <?php endif; ?>
-        <form id="hyva-admin-cms-form" class="grid min-w-0 gap-5" action="<?= $escaper->escapeUrl($form['saveUrl']) ?>"
+        <form id="hyva-admin-cms-form" class="grid min-w-0 gap-5 [&_:focus-visible]:scroll-mt-[calc(var(--ha-cms-toolbar-height,4rem)+.75rem)]"
+              action="<?= $escaper->escapeUrl($form['saveUrl']) ?>"
               method="post" data-cms-form
               <?= $form['kind'] === 'block' ? 'data-cms-block' : '' ?>
               data-creating="<?= $form['id'] ? '0' : '1' ?>"
@@ -118,13 +216,12 @@ $preview?->addData([
                     <?php endif; ?>
                 </section>
             <?php endif; ?>
-            <p class="text-sm font-medium text-danger" data-cms-error tabindex="-1" role="alert" hidden></p>
             <p class="rounded-panel border border-line px-4 py-5 text-sm text-muted" data-cms-no-results hidden>
                 <?= $escaper->escapeHtml(__('No fields match your search.')) ?>
             </p>
             <?php foreach ($form['groups'] as $group): ?>
                 <section id="<?= $escaper->escapeHtmlAttr($group['id']) ?>" aria-labelledby="<?= $escaper->escapeHtmlAttr($group['id'] . '-title') ?>"
-                         class="min-w-0 scroll-mt-24 border-b border-line pb-5" data-cms-section>
+                         class="min-w-0 scroll-mt-[calc(var(--ha-cms-toolbar-height,4rem)+.75rem)] border-b border-line pb-5" data-cms-section>
                     <h2 id="<?= $escaper->escapeHtmlAttr($group['id'] . '-title') ?>" class="pb-4 text-base font-semibold"
                         data-cms-section-title tabindex="-1">
                         <?= $escaper->escapeHtml($group['label']) ?>

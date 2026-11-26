@@ -2,7 +2,8 @@
     const form = document.querySelector('[data-cms-form]');
     if (!form) return;
 
-    const toolbar = document.querySelector('[data-cms-toolbar]');
+    const editor = form.closest('[data-cms-editor]');
+    const toolbar = editor.querySelector('[data-cms-toolbar]');
     const save = toolbar.querySelector('[data-cms-save]');
     const submitButtons = toolbar.querySelectorAll('[data-cms-save], [data-cms-save-option]');
     const options = toolbar.querySelector('[data-cms-save-options]');
@@ -11,7 +12,9 @@
     const deleteDialog = deleteTrigger && document.getElementById(deleteTrigger.getAttribute('aria-controls'));
     const deleteButton = deleteDialog?.querySelector('button[type=submit]');
     const dirty = toolbar.querySelector('[data-cms-dirty]');
-    const error = form.querySelector('[data-cms-error]');
+    const error = toolbar.querySelector('[data-cms-error]');
+    const state = toolbar.querySelector('[data-cms-state]');
+    const enabled = form.querySelector('input[type=checkbox][name=is_active]');
     const content = form.querySelector('[data-rich-source][name=content]');
     const original = content?.value;
     const block = form.hasAttribute('data-cms-block');
@@ -25,8 +28,14 @@
     let prepared = false;
     let edited = Boolean(dirty.textContent.trim());
 
+    function updateStatus() {
+        dirty.textContent = submitting ? dirty.dataset.saving : (edited ? dirty.dataset.message : '');
+    }
+
     function setSubmitting(value, submitter = null) {
         submitting = value;
+        editor.toggleAttribute('data-cms-submitting', value);
+        updateStatus();
         submitButtons.forEach(button => { button.disabled = value && button !== submitter; });
         if (deleteTrigger) deleteTrigger.disabled = value;
         if (deleteButton) deleteButton.disabled = value;
@@ -38,6 +47,13 @@
                 optionsToggle.removeAttribute('aria-disabled');
             }
         }
+    }
+
+    if (state && enabled) {
+        enabled.addEventListener('change', () => {
+            state.dataset.gridTone = enabled.checked ? 'success' : 'neutral';
+            state.textContent = enabled.checked ? state.dataset.enabled : state.dataset.disabled;
+        });
     }
 
     if (deleteDialog) {
@@ -117,7 +133,8 @@
     };
     function setEdited(value) {
         edited = value;
-        dirty.textContent = edited ? dirty.dataset.message : '';
+        editor.toggleAttribute('data-cms-edited', value);
+        updateStatus();
         if (edited) window.addEventListener('beforeunload', warnBeforeLeaving);
         else window.removeEventListener('beforeunload', warnBeforeLeaving);
     }

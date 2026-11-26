@@ -1,6 +1,7 @@
 <?php
 
 use Hyva\AdminCompatibility\Block\Adminhtml\Category\Editor;
+use Hyva\AdminCompatibility\Ui\EditorToolbar;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Backend\Block\Store\Switcher;
@@ -20,36 +21,75 @@ $hasWidgetField = false;
 $parent = $form['parent'];
 $isSubcategory = $parent && $parent['id'] !== Category::TREE_ROOT_ID;
 $name = !$parent ? $form['name'] : ($isSubcategory ? __('New Subcategory') : __('New Root Category'));
+$enabled = null;
+foreach ($form['groups'] as $group) {
+    foreach ($group['fields'] as $field) {
+        if ($field['name'] === 'is_active') {
+            $enabled = (string) $field['value'] === '1';
+            break 2;
+        }
+    }
+}
 ?>
 <div class="grid min-w-0 gap-5" data-category-editor
      data-confirm-leave="<?= $escaper->escapeHtmlAttr(__('Switch store views and discard unsaved changes?')) ?>"
      data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
-    <div class="sticky top-0 z-4 min-w-0 border-b border-line bg-surface" data-category-toolbar>
-        <div class="flex min-h-14 min-w-0 items-center justify-between gap-2 px-2 py-2 sm:gap-3 sm:px-3">
-            <div class="min-w-0">
-                <p class="truncate text-sm font-semibold text-ink"><?= $escaper->escapeHtml($name) ?></p>
-                <?php if ($isSubcategory): ?>
-                    <p class="truncate text-xs text-muted"><?= $escaper->escapeHtml(__('Under %1', $parent['name'])) ?></p>
-                <?php endif; ?>
-                <div class="flex flex-wrap items-center gap-x-2 text-xs">
-                    <span class="text-muted" data-category-dirty<?= $form['draft'] ? '' : ' hidden' ?>>
-                        <?= $escaper->escapeHtml(__('Unsaved changes')) ?>
-                    </span>
-                    <?php if ($form['recoveryToken']): ?>
-                        <a class="text-accent underline underline-offset-2"
-                           href="<?= $escaper->escapeUrl($block->getResetUrl($form)) ?>">
-                            <?= $escaper->escapeHtml(__('Discard draft')) ?>
-                        </a>
+    <div class="<?= $escaper->escapeHtmlAttr(EditorToolbar::FRAME) ?>" role="region"
+         aria-label="<?= $escaper->escapeHtmlAttr(__('Category editor controls')) ?>"
+         data-editor-toolbar data-category-toolbar<?= $stores ? ' data-has-context' : '' ?>>
+        <div class="<?= $escaper->escapeHtmlAttr(EditorToolbar::IDENTITY) ?>">
+            <?php if ($parent): ?>
+                <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
+                   href="<?= $escaper->escapeUrl($block->getCancelUrl($form)) ?>"
+                   aria-label="<?= $escaper->escapeHtmlAttr(__('Cancel')) ?>" data-admin-tooltip>
+                    <svg class="size-4 shrink-0 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M20 12H4m6-6-6 6 6 6"/>
+                    </svg>
+                </a>
+            <?php endif; ?>
+            <div class="grid min-w-0 gap-1 @min-[68rem]:flex @min-[68rem]:items-baseline @min-[68rem]:gap-3">
+                <h1 class="<?= $escaper->escapeHtmlAttr(EditorToolbar::TITLE) ?>" data-admin-tooltip-overflow>
+                    <?= $escaper->escapeHtml($name) ?>
+                </h1>
+                <div class="<?= $escaper->escapeHtmlAttr(EditorToolbar::META) ?>">
+                    <?php if ($enabled !== null): ?>
+                        <span class="ha-grid-pill shrink-0" data-grid-tone="<?= $enabled ? 'success' : 'neutral' ?>"
+                              data-category-enabled
+                              data-enabled-label="<?= $escaper->escapeHtmlAttr(__('Enabled')) ?>"
+                              data-disabled-label="<?= $escaper->escapeHtmlAttr(__('Disabled')) ?>">
+                            <?= $escaper->escapeHtml($enabled ? __('Enabled') : __('Disabled')) ?>
+                        </span>
                     <?php endif; ?>
+                    <?php if ($isSubcategory): ?>
+                        <span class="min-w-0 truncate text-muted" data-admin-tooltip-overflow>
+                            <?= $escaper->escapeHtml(__('Under %1', $parent['name'])) ?>
+                        </span>
+                    <?php else: ?>
+                        <span class="min-w-0 truncate font-medium text-muted" data-category-toolbar-section data-admin-tooltip-overflow>
+                            <?= $escaper->escapeHtml($form['groups'][0]['label'] ?? '') ?>
+                        </span>
+                    <?php endif; ?>
+                    <span role="status">
+                        <span class="inline-flex items-center gap-1.5 text-accent" data-category-dirty
+                              data-unsaved="<?= $escaper->escapeHtmlAttr(__('Unsaved changes')) ?>"
+                              data-saving="<?= $escaper->escapeHtmlAttr(__('Saving category')) ?>"
+                              <?= $form['draft'] ? '' : 'hidden' ?>>
+                            <span class="size-1.5 shrink-0 rounded-full bg-current" aria-hidden="true"></span>
+                            <span data-category-dirty-label><?= $escaper->escapeHtml(__('Unsaved changes')) ?></span>
+                        </span>
+                    </span>
                 </div>
             </div>
-            <div class="flex min-w-0 shrink-0 items-center gap-2 sm:gap-3">
-                <?php if ($stores): ?>
-                    <div class="w-[min(40vw,10rem)] min-w-0 sm:w-44">
-                        <label class="sr-only" for="hyva-admin-category-store">
-                            <?= $escaper->escapeHtml(__('Store View')) ?>
-                        </label>
+        </div>
+        <?php if ($stores): ?>
+            <div class="<?= $escaper->escapeHtmlAttr(EditorToolbar::CONTEXT) ?>">
+                <div class="<?= $escaper->escapeHtmlAttr(EditorToolbar::CONTEXT_FIELD) ?>">
+                    <label class="<?= $escaper->escapeHtmlAttr(EditorToolbar::CONTEXT_LABEL) ?>" for="hyva-admin-category-store">
+                        <?= $escaper->escapeHtml(__('Store View')) ?>
+                    </label>
+                    <div class="<?= $escaper->escapeHtmlAttr(EditorToolbar::CONTEXT_CONTROL) ?>">
                         <select id="hyva-admin-category-store" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
                                 data-category-store data-config-picker>
                             <?php foreach ($stores as $label => $options): ?>
@@ -63,28 +103,38 @@ $name = !$parent ? $form['name'] : ($isSubcategory ? __('New Subcategory') : __(
                             <?php endforeach; ?>
                         </select>
                     </div>
-                <?php endif; ?>
-                <?php if ($parent): ?>
-                    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>"
-                       href="<?= $escaper->escapeUrl($block->getCancelUrl($form)) ?>">
-                        <?= $escaper->escapeHtml(__('Cancel')) ?>
-                    </a>
-                <?php endif; ?>
-                <?= $block->getChildHtml('delete') ?>
-                <?php if ($form['groups']): ?>
-                    <button type="submit" form="hyva-admin-category-edit"
-                            class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-category-save>
-                        <?= $escaper->escapeHtml(__('Save')) ?>
-                    </button>
-                <?php endif; ?>
+                </div>
             </div>
+        <?php endif; ?>
+        <div class="<?= $escaper->escapeHtmlAttr($stores ? EditorToolbar::ACTIONS_WITH_CONTEXT : EditorToolbar::ACTIONS) ?>">
+            <?php if ($form['recoveryToken']): ?>
+                <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
+                   href="<?= $escaper->escapeUrl($block->getResetUrl($form)) ?>"
+                   aria-label="<?= $escaper->escapeHtmlAttr(__('Discard draft')) ?>" data-admin-tooltip>
+                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M4 11a8 8 0 1 1 2 6M4 5v6h6"/>
+                    </svg>
+                </a>
+            <?php endif; ?>
+            <?= $block->getChildHtml('delete') ?>
+            <?php if ($form['groups']): ?>
+                <button type="submit" form="hyva-admin-category-edit"
+                        class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-category-save>
+                    <?= $escaper->escapeHtml(__('Save')) ?>
+                </button>
+            <?php endif; ?>
         </div>
-        <?= $block->getChildHtml('navigation') ?>
     </div>
-    <div class="grid min-w-0 items-start gap-x-8 gap-y-5 lg:grid-cols-[minmax(15rem,18rem)_minmax(0,1fr)]">
+    <div class="grid min-w-0 grid-cols-2 items-start gap-x-2 gap-y-4
+                @min-[56rem]/category:grid-cols-[minmax(9rem,12rem)_minmax(0,1fr)_minmax(13rem,16rem)]
+                @min-[56rem]/category:gap-x-5 @min-[70rem]/category:gap-x-8">
+        <?= $block->getChildHtml('navigation') ?>
         <?= $block->getChildHtml('tree') ?>
         <form id="hyva-admin-category-edit" action="<?= $escaper->escapeUrl($block->getSaveUrl($form)) ?>"
-                  method="post" class="grid min-w-0 gap-5" data-category-form
+                  method="post" class="col-span-full row-start-2 grid min-w-0 gap-5
+                                       @min-[56rem]/category:col-span-1 @min-[56rem]/category:col-start-2
+                                       @min-[56rem]/category:row-start-1" data-category-form
                   <?php if ($form['draft']): ?>
                       data-category-draft data-original-url-key="<?= $escaper->escapeHtmlAttr($form['originalUrlKey']) ?>"
                       <?= $form['contentDraft'] ? 'data-content-draft="1"' : '' ?>

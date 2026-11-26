@@ -3,12 +3,6 @@
     if (!editor) return;
 
     const navigation = editor.querySelector('[data-category-navigation]');
-    const desktop = window.matchMedia('(min-width: 64rem)');
-    if (navigation) {
-        navigation.open = desktop.matches;
-        desktop.addEventListener('change', () => { navigation.open = desktop.matches; });
-    }
-
     const branchStatus = editor.querySelector('[data-category-branch-status]');
     const branchError = navigation?.closest('[data-category-branch-error]')?.dataset.categoryBranchError;
     const tree = navigation?.querySelector('[data-category-tree]');
@@ -127,6 +121,9 @@
     const error = form.querySelector('[data-category-save-error]');
     const inputLimit = Number(form.dataset.inputLimit);
     const dirtyNotice = editor.querySelector('[data-category-dirty]');
+    const dirtyLabel = dirtyNotice.querySelector('[data-category-dirty-label]');
+    const enabledBadge = editor.querySelector('[data-category-enabled]');
+    const enabledField = form.querySelector('[name="is_active"]:not([type="hidden"])');
     const deleteTrigger = editor.querySelector('[data-category-delete]');
     const deleteDialog = deleteTrigger && document.getElementById(deleteTrigger.getAttribute('aria-controls'));
     const deleteButton = deleteDialog?.querySelector('button[type=submit]');
@@ -136,6 +133,12 @@
     let prepared = false;
     let switching = false;
 
+    function syncNotice() {
+        const saving = preparing || submitting;
+        dirtyNotice.hidden = !dirty && !saving;
+        dirtyLabel.textContent = saving ? dirtyNotice.dataset.saving : dirtyNotice.dataset.unsaved;
+    }
+
     function setPreparing(value) {
         preparing = value;
         form.inert = value;
@@ -144,6 +147,7 @@
         if (save) save.disabled = value;
         if (scope) scope.disabled = value;
         if (deleteTrigger) deleteTrigger.disabled = value;
+        syncNotice();
     }
 
     function showError(message) {
@@ -189,8 +193,14 @@
 
     const trackChange = () => {
         dirty = true;
-        dirtyNotice.hidden = false;
+        syncNotice();
     };
+    enabledField?.addEventListener('change', () => {
+        if (!enabledBadge) return;
+        const enabled = enabledField.type === 'checkbox' ? enabledField.checked : enabledField.value === '1';
+        enabledBadge.textContent = enabled ? enabledBadge.dataset.enabledLabel : enabledBadge.dataset.disabledLabel;
+        enabledBadge.dataset.gridTone = enabled ? 'success' : 'neutral';
+    });
     const changesCategory = target => !target.closest('[data-category-assignments]')
         || target.matches('[data-category-assignment-payload]');
     const validate = control => {
@@ -248,6 +258,7 @@
         }
         submitting = true;
         if (save) save.disabled = true;
+        syncNotice();
     });
     window.addEventListener('beforeunload', event => {
         if (!dirty || submitting || switching) return;

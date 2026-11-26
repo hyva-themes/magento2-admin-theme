@@ -3,7 +3,7 @@
   "source": "view/adminhtml/tailwind/config.css",
   "asset": "css/config.css",
   "scan": [
-    "view/adminhtml/templates", "view/adminhtml/layout",
+    "view/adminhtml/templates", "view/adminhtml/layout", "Ui/EditorToolbar.php",
     "view/adminhtml/web/js/config-address.js", "view/adminhtml/web/js/product-reviews.js"
   ],
   "inputs": [

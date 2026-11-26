@@ -4,12 +4,29 @@ use Magento\Framework\Escaper;
 
 /** @var Escaper $escaper */
 ?>
-<nav class="flex min-w-0 gap-1 overflow-x-auto overscroll-x-contain px-2 pt-0.5 pb-2 sm:px-3"
-     aria-label="<?= $escaper->escapeHtmlAttr(__('Category sections')) ?>" data-category-section-nav hidden>
+<details class="group/category-sections sticky top-[calc(var(--ha-category-toolbar-height,4rem)+.5rem)] z-3
+                col-start-1 row-start-1 min-w-0 bg-canvas @min-[56rem]/category:top-[calc(var(--ha-category-toolbar-height,4rem)+.75rem)]"
+         data-category-section-menu open hidden>
+    <summary class="flex min-h-(--size-control) cursor-pointer items-center justify-between gap-2 rounded-control
+                    border border-line bg-accent-subtle px-2.5 text-start text-[.8125rem] font-semibold text-ink
+                    hover:text-accent pointer-coarse:min-h-11 @min-[56rem]/category:hidden [&::-webkit-details-marker]:hidden">
+        <span class="sr-only"><?= $escaper->escapeHtml(__('Category sections')) ?></span>
+        <span class="min-w-0 flex-1 truncate" data-category-active-section></span>
+        <svg class="size-3.5 shrink-0 text-accent group-open/category-sections:rotate-180 motion-safe:transition-transform"
+             viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+             stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </summary>
+    <nav class="absolute start-0 top-full mt-1 grid max-h-[min(52dvh,24rem)] w-[min(18rem,calc(100vw-2rem))] gap-0.5
+                overflow-y-auto overscroll-contain rounded-control border border-line bg-surface p-2 shadow-overlay
+                @min-[56rem]/category:static @min-[56rem]/category:mt-0
+                @min-[56rem]/category:max-h-[calc(100dvh-var(--size-topbar)-var(--ha-category-toolbar-height,4rem)-1.5rem)]
+                @min-[56rem]/category:w-full @min-[56rem]/category:border-0 @min-[56rem]/category:bg-transparent
+                @min-[56rem]/category:p-1 @min-[56rem]/category:shadow-none"
+         aria-label="<?= $escaper->escapeHtmlAttr(__('Category sections')) ?>" data-category-section-nav></nav>
     <template>
-        <a class="inline-flex shrink-0 items-center whitespace-nowrap rounded-control px-2.5 py-1.5 text-[.8125rem] font-medium text-muted
+        <a class="flex items-center rounded-control px-2.5 py-1.5 text-[.8125rem] font-medium wrap-anywhere text-muted
                   hover:bg-control-hover hover:text-ink pointer-coarse:min-h-11
                   aria-[current=location]:bg-accent-subtle aria-[current=location]:font-semibold
                   aria-[current=location]:text-ink aria-[current=location]:shadow-navigation-selected" data-category-section-link></a>
     </template>
-</nav>
+</details>

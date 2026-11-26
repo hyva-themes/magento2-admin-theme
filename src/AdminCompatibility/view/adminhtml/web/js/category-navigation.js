@@ -2,10 +2,13 @@
     const editor = document.querySelector('[data-category-editor]');
     const form = editor?.querySelector('[data-category-form]');
     const toolbar = editor?.querySelector('[data-category-toolbar]');
-    const navigation = toolbar?.querySelector('[data-category-section-nav]');
-    const template = navigation?.querySelector('template')?.content.firstElementChild;
+    const sectionMenu = editor?.querySelector('[data-category-section-menu]');
+    const sectionSummary = sectionMenu?.querySelector('summary');
+    const navigation = sectionMenu?.querySelector('[data-category-section-nav]');
+    const template = sectionMenu?.querySelector('template')?.content.firstElementChild;
+    const treeMenu = editor?.querySelector('[data-category-navigation]');
     const pane = editor?.closest('.ha-main');
-    if (!form || !template || !pane) return;
+    if (!form || !toolbar || !navigation || !sectionSummary || !template || !pane) return;
 
     const sections = new Map();
     for (const element of form.querySelectorAll('[data-category-section][id]')) {
@@ -17,16 +20,33 @@
         sections.set(link.hash, { element, title, link });
         navigation.append(link);
     }
-    if (!sections.size) return;
-
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const scrollKeys = new Set(['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' ']);
+    const menus = [sectionMenu, treeMenu].filter(Boolean);
+    const activeLabels = editor.querySelectorAll('[data-category-active-section], [data-category-toolbar-section]');
     let active;
     let followed;
     let scrollFrame;
     let layoutFrame;
+    let compact;
 
-    const scrollBoundary = () => pane.getBoundingClientRect().top + toolbar.offsetHeight + 12;
+    const scrollBoundary = () => pane.getBoundingClientRect().top + toolbar.offsetHeight + 12
+        + (compact ? sectionSummary.offsetHeight + 8 : 0);
+
+    function syncMenus() {
+        const next = getComputedStyle(sectionSummary).display !== 'none';
+        if (next === compact) return;
+        compact = next;
+        for (const menu of menus) menu.open = !compact;
+    }
+
+    function keepActiveInView() {
+        if (!active || !sectionMenu.open) return;
+        const bounds = navigation.getBoundingClientRect();
+        const target = active.link.getBoundingClientRect();
+        const shift = target.top < bounds.top ? target.top - bounds.top : Math.max(0, target.bottom - bounds.bottom);
+        if (shift) navigation.scrollBy({ top: shift, behavior: 'instant' });
+    }
 
     function setActive(section) {
         if (active === section) return;
@@ -35,19 +55,18 @@
         if (!active) return;
 
         active.link.setAttribute('aria-current', 'location');
-        const bounds = navigation.getBoundingClientRect();
-        const target = active.link.getBoundingClientRect();
-        const shift = target.left < bounds.left ? target.left - bounds.left : Math.max(0, target.right - bounds.right);
-        if (shift) navigation.scrollBy({ left: shift, behavior: 'instant' });
+        for (const label of activeLabels) label.textContent = active.link.textContent;
+        keepActiveInView();
     }
 
     function syncActive() {
         scrollFrame = 0;
+        toolbar.toggleAttribute('data-scrolled', pane.scrollTop > 0);
         const visible = [...sections.values()].filter(({ element, link }) => {
             link.hidden = !element.getClientRects().length;
             return !link.hidden;
         });
-        navigation.hidden = visible.length === 0;
+        sectionMenu.hidden = visible.length === 0;
         if (visible.includes(followed)) {
             setActive(followed);
             return;
@@ -105,6 +124,7 @@
             }
             history.pushState(null, '', link.hash);
         }
+        if (compact) sectionMenu.open = false;
         goTo(section, true);
     });
 
@@ -118,9 +138,23 @@
     }
     pane.addEventListener('pointerdown', ({ target }) => {
         if (!navigation.contains(target)) releaseAnchor();
+        if (compact) {
+            for (const menu of menus) {
+                if (!menu.contains(target)) menu.open = false;
+            }
+        }
     }, { passive: true });
-    pane.addEventListener('keydown', ({ key, target }) => {
+    pane.addEventListener('keydown', event => {
+        const { key, target } = event;
         if (scrollKeys.has(key) && !target.closest('input, textarea, select, [contenteditable]')) releaseAnchor();
+        if (compact && key === 'Escape') {
+            const openMenu = menus.find(menu => menu.open && menu.contains(target));
+            if (openMenu) {
+                openMenu.open = false;
+                openMenu.querySelector('summary').focus({ preventScroll: true });
+                event.preventDefault();
+            }
+        }
     });
     form.addEventListener('focusin', ({ target }) => {
         if (!target.matches('[data-category-section-title]')) releaseAnchor();
@@ -134,12 +168,24 @@
         layoutFrame = requestAnimationFrame(() => {
             layoutFrame = 0;
             editor.style.setProperty('--ha-category-toolbar-height', toolbar.offsetHeight + 'px');
+            syncMenus();
             if (followed && followed.element.getClientRects().length) align(followed.element);
             scheduleActive();
         });
     });
     for (const element of [form, toolbar, pane]) observer.observe(element);
+    for (const menu of menus) {
+        menu.addEventListener('toggle', () => {
+            if (menu.open && compact) {
+                for (const sibling of menus) {
+                    if (sibling !== menu) sibling.open = false;
+                }
+            }
+            if (menu === sectionMenu) keepActiveInView();
+        });
+    }
 
     syncActive();
+    syncMenus();
     restoreAnchor();
 })();

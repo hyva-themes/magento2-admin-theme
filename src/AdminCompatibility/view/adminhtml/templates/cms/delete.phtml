@@ -13,9 +13,13 @@ if (!$action) {
     return;
 }
 ?>
-<button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> text-danger"
-        aria-haspopup="dialog" aria-controls="hyva-admin-cms-delete" data-cms-delete>
-    <?= $escaper->escapeHtml($action['label']) ?>
+<button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?> text-danger hover:bg-danger-subtle hover:text-danger"
+        aria-label="<?= $escaper->escapeHtmlAttr($action['label']) ?>"
+        aria-haspopup="dialog" aria-controls="hyva-admin-cms-delete" data-admin-tooltip data-cms-delete>
+    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/>
+    </svg>
 </button>
 <dialog id="hyva-admin-cms-delete" class="m-auto max-h-[calc(100dvh-2rem)] w-[min(26rem,calc(100%-2rem))]
         overflow-auto rounded-panel border border-line bg-surface p-5 text-ink shadow-overlay backdrop:bg-overlay"
