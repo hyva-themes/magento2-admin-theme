@@ -1,6 +1,6 @@
 (() => {
     function bindAction(row, widget) {
-        const button = row.querySelector('[data-config-form-action]');
+        const button = row.querySelector('[data-config-form-action], [data-config-test-connection]');
         const status = row.querySelector('[data-config-test-result]');
         if (!button || !status) return;
         const form = button.form;
@@ -42,7 +42,7 @@
                     headers,
                 });
                 const result = await response.json();
-                if (response.ok && result.success === true) {
+                if (response.ok && (formAction ? result.success === true : result.success)) {
                     message = widget.success;
                     if (typeof result.message === 'string') status.textContent = result.message;
                 } else if (typeof result.errorMessage === 'string') {
