@@ -8,7 +8,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 export async function waitFor(label, observe, timeout) {
     const deadline = performance.now() + timeout;
     while (performance.now() < deadline) {
-        const result = await observe().catch(() => false);
+        const result = await Promise.resolve().then(observe).catch(() => false);
         if (result) return result;
         await delay(50);
     }

@@ -52,7 +52,11 @@ async function signIn(browser, fixture, account, width, height, timeout) {
     const page = await browser.newPage(width, height);
     try {
         await page.goto(new URL(fixture.adminPath, fixture.origin).href);
-        await waitFor('Magento login form did not load', () => page.evaluate(() => !!document.querySelector('#login-form')), timeout);
+        await waitFor('Magento login form did not load', () => page.evaluate(() => {
+            const form = document.querySelector('#login-form');
+            return document.readyState !== 'loading' && !!form?.querySelector('[name="login[username]"]')
+                && !!form.querySelector('[name="login[password]"]');
+        }), timeout);
         await page.evaluate(({ username, password }) => {
             const form = document.querySelector('#login-form');
             form.querySelector('[name="login[username]"]').value = username;
