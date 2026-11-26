@@ -142,6 +142,10 @@ class FormFields
             if ($section === 'content' && $name === 'description' && $child instanceof Field && !$child->getChildComponents()) {
                 $description = $this->description->prepare($config, $record, $category);
                 if ($description === null) {
+                    $this->diagnostics->record('form-field-unsupported', [
+                        'component' => 'category_form', 'group' => $section, 'field' => $name, 'class' => $child::class,
+                        'control' => $config['component'] ?? '',
+                    ]);
                     return null;
                 }
                 $fields[] = $description;

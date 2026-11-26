@@ -20,6 +20,11 @@ class Description
         $component = $config['component'] ?? '';
         $service = $config['service']['template'] ?? null;
         $rules = array_filter((array) ($config['validation'] ?? []));
+        $noUtf8mb4 = isset($rules['validate-no-utf8mb4-characters']);
+        if ($noUtf8mb4) {
+            unset($rules['validate-no-utf8mb4-characters']);
+            $rules['validate-wysiwyg-content-characters'] = true;
+        }
         $value = $record['description'] ?? $config['default'] ?? '';
         if (!in_array($component, [self::WYSIWYG, self::PAGE_BUILDER], true)
             || ($config['formElement'] ?? null) !== 'wysiwyg'
@@ -58,7 +63,7 @@ class Description
             'allowWidgets' => (bool) ($settings['add_widgets'] ?? false),
             'allowImages' => (bool) ($settings['add_images'] ?? true),
             'allowDirectives' => (bool) ($settings['add_directives'] ?? true),
-            'allowUtf8mb4' => ($config['validationParams']['allowUtf8mb4'] ?? false) === true,
+            'allowUtf8mb4' => !$noUtf8mb4 && ($config['validationParams']['allowUtf8mb4'] ?? false) === true,
         ];
         if ($inherit) {
             $field['inherit'] = [
