@@ -17,7 +17,10 @@ $liveview = $form['liveview'];
 $save = $form['saveActions'];
 $preview = $form['kind'] === 'page' && $form['id'] && ($form['liveviewUrl'] || $selectEditor)
     ? ($block->getChildBlock('externalEditorPreview') ?: null) : null;
-$preview?->setData('page_id', $form['id']);
+$preview?->addData([
+    'page_id' => $form['id'],
+    'editor_url' => $form['liveviewUrl'],
+]);
 ?>
 <div class="mx-auto grid w-full max-w-[86rem] min-w-0 gap-5 [&_[data-cms-search-excluded]]:hidden"
      data-cms-editor
@@ -106,7 +109,7 @@ $preview?->setData('page_id', $form['id']);
                                 : __('Use the original Magento page linked below to edit this content.')) ?>
                         </p>
                     </div>
-                    <?php if ($form['liveviewUrl']): ?>
+                    <?php if ($form['liveviewUrl'] && !$preview): ?>
                         <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>"
                            href="<?= $escaper->escapeUrl($form['liveviewUrl']) ?>"><?= $escaper->escapeHtml(__('Open %1', $form['editorLabel'])) ?></a>
                     <?php endif; ?>
@@ -142,13 +145,13 @@ $preview?->setData('page_id', $form['id']);
                             <?php endif; ?>
                             <?php if ($selectEditor && $field['name'] === $form['editorField']): ?>
                                 <div class="grid min-w-0 justify-items-start gap-4" data-cms-external-editor <?= $liveview ? '' : 'hidden' ?>>
-                                    <?php if ($form['liveviewUrl']): ?>
+                                    <?php if ($form['liveviewUrl'] && !$preview): ?>
                                         <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"
                                            href="<?= $escaper->escapeUrl($form['liveviewUrl']) ?>"
                                            target="_blank" rel="noopener">
                                             <?= $escaper->escapeHtml(__('Open %1', $form['editorLabel'])) ?>
                                         </a>
-                                    <?php else: ?>
+                                    <?php elseif (!$form['liveviewUrl']): ?>
                                         <p class="text-sm text-muted">
                                             <?= $escaper->escapeHtml(__('Save to open this content in %1.', $form['editorLabel'])) ?>
                                         </p>
