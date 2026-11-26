@@ -56,6 +56,10 @@ if (!in_array($argc, [4, 5], true) || ($argc === 5 && (!$isGrid || !$gridQuery))
     exit(2);
 }
 
+$gridSort = $isGrid ? (str_starts_with($scenario, 'orders-')
+    ? ['field' => 'created_at', 'direction' => 'desc']
+    : ['field' => 'entity_id', 'direction' => 'asc']) : null;
+
 function cpuSeconds(array $usage, string $kind): float
 {
     return $usage["ru_{$kind}time.tv_sec"] + $usage["ru_{$kind}time.tv_usec"] / 1000000;
@@ -109,13 +113,13 @@ try {
     if ($isRender) {
         $_SERVER['HTTP_ACCEPT'] = 'application/json, text/javascript, */*; q=0.01';
         $_SERVER['HTTP_X_REQUESTED_WITH'] = 'XMLHttpRequest';
-        $parameters = ['_query' => $parameters + $gridQuery + ['paging' => ['pageSize' => 20, 'current' => 1], 'isAjax' => 1]];
+        $parameters = ['_query' => $parameters + $gridQuery + [
+            'paging' => ['pageSize' => 20, 'current' => 1], 'isAjax' => 1, 'sorting' => $gridSort,
+        ]];
     }
     if ($isFragment) {
         $_SERVER['HTTP_X_HYVA_ADMIN_GRID'] = 'fragment';
-        if ($gridQuery) {
-            $parameters['_query'] = $gridQuery;
-        }
+        $parameters['_query'] = $gridQuery + ['sorting' => $gridSort];
     }
     require $root . '/app/bootstrap.php';
     $bootstrap = Bootstrap::create(BP, $_SERVER);
@@ -188,6 +192,7 @@ try {
         'scenario' => $scenario,
         'operation' => $operationName ?: null,
         'renderer' => $renderer,
+        'grid_sort' => $gridSort,
         'grid_total' => isset($gridData['totalRecords']) ? (int) $gridData['totalRecords']
             : (isset($count[1]) ? (int) str_replace(',', '', $count[1]) : null),
         'php_elapsed_ms' => $elapsed,
