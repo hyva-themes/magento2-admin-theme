@@ -89,7 +89,7 @@ try {
             && (window.FORM_KEY || document.querySelector('[name="form_key"]')?.value)));
     const key = cli(formKey);
     assert.match(key, /^[a-zA-Z0-9]+$/);
-    const editorUrl = new URL(`${login.pathname.replace(/\/$/, '')}/catalog/product/edit/id/1/store/1/key/${key}/`, origin);
+    const editorUrl = new URL(`${login.pathname.replace(/\/$/, '')}/catalog/product/edit/id/1/store/1/set/10/type/simple/key/${key}/`, origin);
     if (stack === 'stock') editorUrl.searchParams.set('hyva_admin_legacy', '1');
 
     const posts = [];
@@ -116,13 +116,20 @@ try {
     async function openEditor() {
         const start = await ready();
         await page.goto(editorUrl.href);
+        if (stack === 'stock') {
+            const seo = '.fieldset-wrapper[data-index="search-engine-optimization"] .fieldset-wrapper-title';
+            await wait('Stock Product name, toolbar, and SEO section', () => page.evaluate((before, section) =>
+                performance.timeOrigin !== before && document.readyState === 'complete'
+                && !!document.querySelector('[name="product[name]"]') && !!document.querySelector('#save-button, #save')
+                && !!document.querySelector(section)?.getClientRects().length, start, seo));
+            await page.evaluate(section => {
+                const heading = document.querySelector(section);
+                if (heading.dataset.stateCollapsible === 'closed') heading.click();
+            }, seo);
+        }
         await wait('Scoped Product editor', () => page.evaluate((before, control) => performance.timeOrigin !== before
             && document.readyState === 'complete' && !!document.querySelector(control), start, field));
         assert.equal(await page.evaluate(() => !!document.querySelector('form[data-product-form]')), stack === 'native');
-        await page.evaluate(control => {
-            const element = document.querySelector(control);
-            if (!element.getClientRects().length) element.closest('.fieldset-wrapper')?.querySelector('.fieldset-wrapper-title')?.click();
-        }, field);
         return wait('Product scope control', input);
     }
 
@@ -135,9 +142,11 @@ try {
             && document.body.textContent.includes('You saved the product.'), start));
         assert.equal(posts.length, n + 1);
         assert.ok(sent.url.pathname.includes('/id/1/') && sent.url.pathname.includes('/store/1/') && sent.formKey);
+        assert.equal(typeof sent.value, 'string');
         if (value !== undefined) assert.equal(sent.value, value);
-        if (inherited) assert.equal(sent.inherit, '1');
-        else if (stack === 'native') assert.equal(sent.inherit, '0');
+        assert.equal(sent.inherit, inherited ? '1' : '0');
+        console.log(`${stack} Product Save store 1: ${fieldName} present,`
+            + ` ${inheritName}=${sent.inherit ?? 'omitted'}, form key present, one POST.`);
     }
 
     async function restore() {
