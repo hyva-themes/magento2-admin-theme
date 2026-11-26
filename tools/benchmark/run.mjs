@@ -462,6 +462,7 @@ const { values: options } = parseArgs({ options: {
     'insecure-local-tls': { type: 'boolean' }, 'config-store': { type: 'string' }, 'config-search': { type: 'string' },
     'products-filter': { type: 'string' }, 'orders-filter': { type: 'string' },
     'expect-products': { type: 'string' }, 'expect-orders': { type: 'string' },
+    'expect-products-filter': { type: 'string' }, 'expect-orders-filter': { type: 'string' },
     'expect-order-search': { type: 'string' },
 } });
 
@@ -502,8 +503,11 @@ async function run() {
         }
         if (!Object.hasOwn(detailRoutes, kind)) return cases;
         const prefix = kind === 'products' ? 'product' : 'order';
-        if (options[`${kind}-filter`]) cases.push({ name: `${kind}-filter`, kind,
-            operation: { filters: readFilters(options[`${kind}-filter`], kind) } });
+        if (options[`${kind}-filter`]) {
+            const filtered = options[`expect-${kind}-filter`];
+            cases.push({ name: `${kind}-filter`, kind, operation: { filters: readFilters(options[`${kind}-filter`], kind) },
+                total: filtered ? positive(filtered, `${kind} filtered total`, 10_000_000) : undefined });
+        }
         if (options.detail) cases.push({ name: `${prefix}-detail`, kind: `${prefix}-detail`, from: kind });
         if (options.page) cases.push({ name: `${kind}-deep-page`, kind, operation: { page: positive(options.page, 'page', 100000) } });
         if (options[`${prefix}-search`]) cases.push({ name: `${kind}-search`, kind,
