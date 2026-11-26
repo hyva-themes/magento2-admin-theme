@@ -25,12 +25,13 @@ $attributeAssignment = $native && $block->getAuthorization()->isAllowed(Attribut
     ? ($form['attributeAssignment'] ?? null) : null;
 $productName = ($form['name'] ?? '') ?: __('Product #%1', $form['id']);
 $productsUrl = $block->getUrl('catalog/product/index');
-$firstSection = $form['groups'][0]['label'] ?? __('Product details');
+$formGroups = $form['groups'] ?? [];
+$firstSection = $formGroups[0]['label'] ?? __('Product details');
 $sectionLink = 'block rounded-control px-2.5 py-1.5 text-[.8125rem] font-medium wrap-anywhere text-muted'
     . ' hover:bg-control-hover hover:text-ink'
     . ' aria-[current=location]:bg-surface aria-[current=location]:text-ink aria-[current=location]:shadow-navigation-selected';
 $fieldsByName = [];
-foreach ($form['groups'] as $group) {
+foreach ($formGroups as $group) {
     foreach ($group['fields'] ?? [] as $field) {
         if (is_string($field['name'] ?? null)) {
             $fieldsByName[$field['name']] = $field;
@@ -63,7 +64,7 @@ $asideCards = $native ? [
     'categories' => ['label' => __('Categories'), 'names' => ['product[category_ids]'], 'groups' => [], 'fields' => []],
 ] : [];
 $groups = [];
-foreach ($form['groups'] as $group) {
+foreach ($formGroups as $group) {
     $kept = [];
     foreach ($group['fields'] ?? [] as $field) {
         $name = preg_replace('/\[\]\z/', '', (string) ($field['name'] ?? ''));
