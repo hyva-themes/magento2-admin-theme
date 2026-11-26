@@ -4,13 +4,12 @@
     const stage = document.querySelector('.ha-login-stage');
     if (!stage) return;
 
-    // Controls that only make sense with scripting stay hidden until now.
-    stage.querySelectorAll('[data-login-reveal], [data-login-show="passkey"], label[data-login-pending]')
+    stage.querySelectorAll('[data-login-reveal]')
         .forEach(element => { element.hidden = false; });
 
     // Magento prints page messages above the card; the design shows them at the top of the form, with an icon.
     const messages = document.querySelector('.login-content > .messages');
-    const form = stage.querySelector('.ha-login-view:not([hidden]) form');
+    const form = stage.querySelector('.ha-login-view form');
     if (messages && form) {
         form.querySelector('.ha-login-field, .ha-login-otp, [data-login-code]')?.before(messages);
         messages.querySelectorAll('.message').forEach(message => {
@@ -35,30 +34,6 @@
             button.setAttribute('aria-label', showing ? labels.show : labels.hide);
             input.focus();
         });
-    });
-
-    // Views within one screen. The card eases from its old height to the new one.
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-    stage.addEventListener('click', event => {
-        const trigger = event.target.closest('[data-login-show]');
-        if (!trigger) return;
-        const next = stage.querySelector(`[data-login-view="${CSS.escape(trigger.dataset.loginShow)}"]`);
-        if (!next) return;
-        const from = stage.getBoundingClientRect().height;
-        stage.querySelectorAll('[data-login-view]').forEach(view => { view.hidden = view !== next; });
-        if (!reduced.matches && typeof stage.animate === 'function') {
-            const to = stage.getBoundingClientRect().height;
-            if (Math.abs(to - from) > 2) {
-                stage.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: 360, easing: 'cubic-bezier(.2,.8,.2,1)' });
-            }
-        }
-        (next.querySelector('input:not([type="hidden"]), button[data-login-show]:not(.ha-login-back)') ?? next.querySelector('h1, h2'))
-            ?.focus({ preventScroll: true });
-    });
-
-    // Not connected yet: these forms stay on the screen instead of submitting.
-    stage.querySelectorAll('form[data-login-pending]').forEach(form => {
-        form.addEventListener('submit', event => event.preventDefault());
     });
 
     // Six boxes for the 6-digit code, kept in step with the real tfa_code field the server reads.

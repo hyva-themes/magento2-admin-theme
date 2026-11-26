@@ -4,7 +4,7 @@
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\AbstractBlock;
 
-return static function (AbstractBlock $block, Escaper $escaper, callable $icon, bool $backupCode = false): string {
+return static function (AbstractBlock $block, Escaper $escaper, callable $icon): string {
     $providers = [];
     $change = $block->getChildBlock('change-provider');
     if ($change && method_exists($change, 'getJsLayout')) {
@@ -15,7 +15,7 @@ return static function (AbstractBlock $block, Escaper $escaper, callable $icon, 
             $providers = [];
         }
     }
-    if (!$providers && !$backupCode) {
+    if (!$providers) {
         return '';
     }
     $row = static fn (string $start, string $iconHtml, string $title, string $detail, string $end): string =>
@@ -27,11 +27,6 @@ return static function (AbstractBlock $block, Escaper $escaper, callable $icon, 
         $html .= '<li>' . $row('<a class="ha-login-alt" href="' . $escaper->escapeUrl((string) $provider['auth']) . '">',
             '<img src="' . $escaper->escapeUrl((string) $provider['icon']) . '" alt="">',
             (string) __('Use %1', $provider['name']), (string) $detail, '</a>') . '</li>';
-    }
-    if ($backupCode) {
-        // Design only for now: backup codes are not connected yet.
-        $html .= '<li>' . $row('<button type="button" class="ha-login-alt" data-login-show="backup">', $icon('list'),
-            (string) __('Use a backup code'), (string) __('One of the codes you saved during setup'), '</button>') . '</li>';
     }
 
     return $html . '</ul></div>';

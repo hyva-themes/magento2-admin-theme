@@ -13,10 +13,10 @@ $icon = require $block->getTemplateFile('Hyva_AdminShell::login/icons.phtml');
 $store = $login?->getStoreName() ?? '';
 $forgot = $block->getUrl('adminhtml/auth/forgotpassword', ['_nosecret' => true]);
 ?>
-<section class="ha-login-stage" aria-labelledby="ha-login-title" data-login-stage>
+<section class="ha-login-stage" aria-labelledby="ha-login-title">
     <?= /* @noEscape */ LoginMark::svg((string) __('Hyvä Admin')) ?>
 
-    <div class="ha-login-view" data-login-view="signin">
+    <div class="ha-login-view">
         <h1 class="ha-login-title" id="ha-login-title"><?= $escaper->escapeHtml(__('Welcome back')) ?></h1>
         <p class="ha-login-sub">
             <?php if ($store !== ''): ?>
@@ -51,29 +51,6 @@ $forgot = $block->getUrl('adminhtml/auth/forgotpassword', ['_nosecret' => true])
             </div>
             <?= $block->getChildHtml('form.additional.info') ?>
             <button type="submit" class="ha-login-button action-login"><?= $escaper->escapeHtml(__('Sign in')) ?></button>
-            <div class="ha-login-or"><?= $escaper->escapeHtml(__('or')) ?></div>
-            <?php // Design only for now: passkey sign-in is not connected yet. ?>
-            <button type="button" class="ha-login-button ha-login-button-tinted" data-login-show="passkey" hidden>
-                <?= /* @noEscape */ $icon('key') ?>
-                <?= $escaper->escapeHtml(__('Sign in with a passkey')) ?>
-            </button>
         </form>
-    </div>
-
-    <div class="ha-login-view" data-login-view="passkey" hidden>
-        <button type="button" class="ha-login-back" data-login-show="signin">
-            <?= /* @noEscape */ $icon('back') ?><?= $escaper->escapeHtml(__('Back')) ?>
-        </button>
-        <h2 class="ha-login-title"><?= $escaper->escapeHtml(__('Use your passkey')) ?></h2>
-        <p class="ha-login-sub"><?= $escaper->escapeHtml(__('Confirm with Touch ID, Face ID, Windows Hello or your security key.')) ?></p>
-        <div class="ha-login-wait" role="status">
-            <div class="ha-login-orb"><?= /* @noEscape */ $icon('fingerprint') ?></div>
-            <p><?= $escaper->escapeHtml(__('Waiting for your device…')) ?></p>
-        </div>
-        <div class="ha-login-form">
-            <button type="button" class="ha-login-button ha-login-button-tinted" data-login-show="signin">
-                <?= $escaper->escapeHtml(__('Use username and password instead')) ?>
-            </button>
-        </div>
     </div>
 </section>

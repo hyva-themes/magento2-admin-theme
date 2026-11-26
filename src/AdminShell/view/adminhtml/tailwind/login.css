@@ -45,7 +45,6 @@
     --login-success: #00671d;
     --login-success-subtle: #edfbef;
     --login-accent-subtle: color-mix(in oklab, var(--login-accent) 8%, var(--login-surface));
-    --login-accent-muted: color-mix(in oklab, var(--login-accent) 16%, var(--login-surface));
     --login-accent-strong: color-mix(in oklab, var(--login-accent) 80%, var(--login-ink));
     --login-tint-ink: color-mix(in oklab, var(--login-accent) 35%, #18191b);
     --login-frame: color-mix(in oklab, var(--login-accent-subtle) 35%, #fafafb);
@@ -75,7 +74,6 @@
         --login-success: #ade9b8;
         --login-success-subtle: color-mix(in oklab, #2e9e52 16%, #1c1d20);
         --login-accent-subtle: color-mix(in oklab, var(--login-accent) 12%, var(--login-surface));
-        --login-accent-muted: color-mix(in oklab, var(--login-accent) 22%, var(--login-surface));
         --login-accent-strong: #aed5fe;
         --login-frame: #0b0b0d;
         --login-hair: rgb(255 255 255 / 0.08);
@@ -483,32 +481,6 @@ label.mage-error {
     cursor: default;
 }
 
-.ha-login-button-tinted {
-    background: var(--login-accent-subtle);
-    color: var(--login-accent-strong);
-}
-
-.ha-login-button-tinted:hover {
-    background: var(--login-accent-muted);
-}
-
-.ha-login-or {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin: 4px 0;
-    color: var(--login-muted);
-    font-size: 12.5px;
-}
-
-.ha-login-or::before,
-.ha-login-or::after {
-    flex: 1;
-    height: 1px;
-    background: var(--login-hair);
-    content: "";
-}
-
 /* Alerts: our own, and Magento's page messages, which arrive in the same place. */
 .ha-login-alert,
 .messages .message {
@@ -604,23 +576,6 @@ label.mage-error {
 @keyframes ha-login-shake {
     20%, 60% { transform: translateX(-3px); }
     40%, 80% { transform: translateX(3px); }
-}
-
-.ha-login-trust {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--login-secondary);
-    font-size: 13.5px;
-    cursor: pointer;
-    user-select: none;
-}
-
-.ha-login-check {
-    width: 16px;
-    height: 16px;
-    margin: 0;
-    accent-color: var(--login-action);
 }
 
 .ha-login-alts {

@@ -19,7 +19,7 @@ $logout = $block->getUrl('adminhtml/auth/logout');
 ?>
 <section class="ha-login-stage" aria-labelledby="ha-login-title">
     <?= /* @noEscape */ LoginMark::svg((string) __('Hyvä Admin')) ?>
-    <div class="ha-login-view" data-login-view="code">
+    <div class="ha-login-view">
         <a class="ha-login-back" href="<?= $escaper->escapeUrl($logout) ?>">
             <?= /* @noEscape */ $icon('back') ?><?= $escaper->escapeHtml(__('Back to sign in')) ?>
         </a>
@@ -51,37 +51,11 @@ $logout = $block->getUrl('adminhtml/auth/logout');
                 <?php endfor; ?>
             </div>
             <div class="ha-login-form">
-                <?php if (!$enrollment): ?>
-                    <?php // Design only for now: remembering a browser is not connected yet. ?>
-                    <label class="ha-login-trust" hidden data-login-pending>
-                        <input type="checkbox" class="ha-login-check"> <?= $escaper->escapeHtml(__('Trust this browser for 30 days')) ?>
-                    </label>
-                <?php endif; ?>
                 <button type="submit" class="ha-login-button"><?= $escaper->escapeHtml(__('Verify')) ?></button>
             </div>
         </form>
         <?php if (!$enrollment): ?>
-            <?= /* @noEscape */ $alternatives($block, $escaper, $icon, true) ?>
+            <?= /* @noEscape */ $alternatives($block, $escaper, $icon) ?>
         <?php endif; ?>
     </div>
-    <?php if (!$enrollment): ?>
-        <div class="ha-login-view" data-login-view="backup" hidden>
-            <button type="button" class="ha-login-back" data-login-show="code">
-                <?= /* @noEscape */ $icon('back') ?><?= $escaper->escapeHtml(__('Back')) ?>
-            </button>
-            <h2 class="ha-login-title"><?= $escaper->escapeHtml(__('Use a backup code')) ?></h2>
-            <p class="ha-login-sub">
-                <?= $escaper->escapeHtml(__('Each backup code works once. After signing in, generate new ones under Account settings.')) ?>
-            </p>
-            <?php // Design only for now: backup codes are not connected yet, so this form does not submit. ?>
-            <form class="ha-login-form" data-login-pending>
-                <div class="ha-login-field">
-                    <label class="ha-login-label" for="hyva-backup-code"><?= $escaper->escapeHtml(__('Backup code')) ?></label>
-                    <input class="ha-login-input ha-login-code" id="hyva-backup-code" autocomplete="one-time-code"
-                           autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX">
-                </div>
-                <button type="submit" class="ha-login-button"><?= $escaper->escapeHtml(__('Verify')) ?></button>
-            </form>
-        </div>
-    <?php endif; ?>
 </section>
