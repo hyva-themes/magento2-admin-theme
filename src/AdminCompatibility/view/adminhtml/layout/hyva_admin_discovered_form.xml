@@ -16,6 +16,18 @@
                     <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Form\DiscoveredForm</argument>
                     <argument name="optional_content" xsi:type="object">Hyva\AdminCompatibility\Model\Form\OptionalContent</argument>
                 </arguments>
+                <block class="Hyva\AdminCompatibility\Block\Adminhtml\Form\Toolbar" name="hyva.admin.discovered.form.toolbar"
+                       as="toolbar" template="Hyva_AdminCompatibility::toolbar/frame.phtml">
+                    <arguments>
+                        <argument name="hook" xsi:type="string">legacy-form</argument>
+                    </arguments>
+                    <block name="hyva.admin.discovered.form.toolbar.identity" as="identity" template="Hyva_AdminCompatibility::toolbar/identity.phtml">
+                        <block name="hyva.admin.discovered.form.toolbar.metadata" as="metadata"
+                               template="Hyva_AdminCompatibility::form/toolbar/metadata.phtml"/>
+                    </block>
+                    <block name="hyva.admin.discovered.form.toolbar.actions" as="actions"
+                           template="Hyva_AdminCompatibility::form/toolbar/actions.phtml"/>
+                </block>
                 <block name="hyva.admin.discovered.form.field" as="field" template="Hyva_AdminCompatibility::product/field.phtml"/>
                 <block name="hyva.admin.discovered.form.dynamic.rows" as="dynamic_rows"
                        template="Hyva_AdminCompatibility::form/dynamic-rows.phtml"/>

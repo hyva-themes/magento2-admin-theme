@@ -1,0 +1,63 @@
+<?php
+
+use Hyva\AdminCompatibility\Block\Adminhtml\Form\Toolbar;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+
+/** @var Escaper $escaper */
+/** @var Toolbar $toolbar */
+$toolbar = $block->getParentBlock();
+$editor = $toolbar->getEditor();
+$form = $toolbar->getPresentation()['form'];
+$save = $form['saveActions'];
+?>
+<?php if (!empty($form['resetUrl'])): ?>
+    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
+       href="<?= $escaper->escapeUrl($form['resetUrl']) ?>" aria-label="<?= $escaper->escapeHtmlAttr(__('Reset')) ?>"
+       data-admin-tooltip data-cms-reset>
+        <svg class="size-4 rtl:-scale-x-100" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 11a8 8 0 1 1 2 6m-2-11v5h5"/>
+        </svg>
+    </a>
+<?php endif; ?>
+<?= $editor->getChildHtml('delete') ?>
+<div class="flex items-center">
+    <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?> relative shrink-0 focus-visible:z-2
+                   <?= $save['options'] ? 'rounded-e-none' : '' ?>"
+            type="submit" name="back" value="continue" form="hyva-admin-cms-form"
+            aria-describedby="hyva-admin-cms-status" aria-label="<?= $escaper->escapeHtmlAttr($save['label']) ?>" data-cms-save>
+        <span class="grid place-items-center" aria-hidden="true">
+            <span class="col-start-1 row-start-1 group-data-[cms-submitting]/editor:invisible">
+                <?= $escaper->escapeHtml($save['label']) ?>
+            </span>
+            <span class="invisible col-start-1 row-start-1 group-data-[cms-submitting]/editor:visible">
+                <?= $escaper->escapeHtml(__('Saving…')) ?>
+            </span>
+        </span>
+    </button>
+    <?php if ($save['options']): ?>
+        <details class="group/save relative" data-cms-save-options>
+            <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'primary', true)) ?>
+                            relative list-none rounded-s-none border-s-accent-ink/25 focus-visible:z-2
+                            group-open/save:brightness-110 [&::-webkit-details-marker]:hidden"
+                     aria-label="<?= $escaper->escapeHtmlAttr($save['optionsLabel']) ?>"
+                     aria-controls="hyva-admin-cms-save-options" data-admin-tooltip>
+                <svg class="size-4 group-open/save:rotate-180 motion-safe:transition-transform motion-safe:duration-150"
+                     viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <ul class="absolute end-0 top-full z-1 mt-1.5 grid w-44 gap-0.5 rounded-control border border-line bg-surface p-1.5 shadow-overlay"
+                id="hyva-admin-cms-save-options">
+                <?php foreach ($save['options'] as $option): ?>
+                    <li>
+                        <button type="submit" form="hyva-admin-cms-form"
+                                class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> w-full justify-start px-2.5 font-medium"
+                                <?php if ($option['back'] !== null): ?>name="back" value="<?= $escaper->escapeHtmlAttr($option['back']) ?>"<?php endif; ?>
+                                data-cms-save-option><?= $escaper->escapeHtml($option['label']) ?></button>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        </details>
+    <?php endif; ?>
+</div>

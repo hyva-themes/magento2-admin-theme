@@ -1,0 +1,10 @@
+<?php
+
+/** @var \Hyva\AdminCompatibility\Block\Adminhtml\Form\Toolbar $toolbar */
+$toolbar = $block->getParentBlock();
+if (!$toolbar->getPresentation()['native']) {
+    return;
+}
+?>
+<p class="col-span-full max-h-[25dvh] overflow-y-auto overscroll-contain rounded-control bg-danger-subtle px-3 py-2 text-sm text-danger" tabindex="-1"
+   role="alert" data-product-submit-error hidden></p>

@@ -1,7 +1,6 @@
 <?php
 
 use Hyva\AdminCompatibility\Block\Adminhtml\Category\Editor;
-use Hyva\AdminCompatibility\Ui\EditorToolbar;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Backend\Block\Store\Switcher;
@@ -35,97 +34,19 @@ foreach ($form['groups'] as $group) {
      data-confirm-leave="<?= $escaper->escapeHtmlAttr(__('Switch store views and discard unsaved changes?')) ?>"
      data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
-    <div class="<?= $escaper->escapeHtmlAttr(EditorToolbar::FRAME) ?>" role="region"
-         aria-label="<?= $escaper->escapeHtmlAttr(__('Category editor controls')) ?>"
-         data-editor-toolbar data-category-toolbar<?= $stores ? ' data-has-context' : '' ?>>
-        <div class="<?= $escaper->escapeHtmlAttr(EditorToolbar::IDENTITY) ?>">
-            <?php if ($parent): ?>
-                <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
-                   href="<?= $escaper->escapeUrl($block->getCancelUrl($form)) ?>"
-                   aria-label="<?= $escaper->escapeHtmlAttr(__('Cancel')) ?>" data-admin-tooltip>
-                    <svg class="size-4 shrink-0 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                         stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M20 12H4m6-6-6 6 6 6"/>
-                    </svg>
-                </a>
-            <?php endif; ?>
-            <div class="grid min-w-0 gap-1 @min-[68rem]:flex @min-[68rem]:items-baseline @min-[68rem]:gap-3">
-                <h1 class="<?= $escaper->escapeHtmlAttr(EditorToolbar::TITLE) ?>" data-admin-tooltip-overflow>
-                    <?= $escaper->escapeHtml($name) ?>
-                </h1>
-                <div class="<?= $escaper->escapeHtmlAttr(EditorToolbar::META) ?>">
-                    <?php if ($enabled !== null): ?>
-                        <span class="ha-grid-pill shrink-0" data-grid-tone="<?= $enabled ? 'success' : 'neutral' ?>"
-                              data-category-enabled
-                              data-enabled-label="<?= $escaper->escapeHtmlAttr(__('Enabled')) ?>"
-                              data-disabled-label="<?= $escaper->escapeHtmlAttr(__('Disabled')) ?>">
-                            <?= $escaper->escapeHtml($enabled ? __('Enabled') : __('Disabled')) ?>
-                        </span>
-                    <?php endif; ?>
-                    <?php if ($isSubcategory): ?>
-                        <span class="min-w-0 truncate text-muted" data-admin-tooltip-overflow>
-                            <?= $escaper->escapeHtml(__('Under %1', $parent['name'])) ?>
-                        </span>
-                    <?php else: ?>
-                        <span class="min-w-0 truncate font-medium text-muted" data-category-toolbar-section data-admin-tooltip-overflow>
-                            <?= $escaper->escapeHtml($form['groups'][0]['label'] ?? '') ?>
-                        </span>
-                    <?php endif; ?>
-                    <span role="status">
-                        <span class="inline-flex items-center gap-1.5 text-accent" data-category-dirty
-                              data-unsaved="<?= $escaper->escapeHtmlAttr(__('Unsaved changes')) ?>"
-                              data-saving="<?= $escaper->escapeHtmlAttr(__('Saving category')) ?>"
-                              <?= $form['draft'] ? '' : 'hidden' ?>>
-                            <span class="size-1.5 shrink-0 rounded-full bg-current" aria-hidden="true"></span>
-                            <span data-category-dirty-label><?= $escaper->escapeHtml(__('Unsaved changes')) ?></span>
-                        </span>
-                    </span>
-                </div>
-            </div>
-        </div>
-        <?php if ($stores): ?>
-            <div class="<?= $escaper->escapeHtmlAttr(EditorToolbar::CONTEXT) ?>">
-                <div class="<?= $escaper->escapeHtmlAttr(EditorToolbar::CONTEXT_FIELD) ?>">
-                    <label class="<?= $escaper->escapeHtmlAttr(EditorToolbar::CONTEXT_LABEL) ?>" for="hyva-admin-category-store">
-                        <?= $escaper->escapeHtml(__('Store View')) ?>
-                    </label>
-                    <div class="<?= $escaper->escapeHtmlAttr(EditorToolbar::CONTEXT_CONTROL) ?>">
-                        <select id="hyva-admin-category-store" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
-                                data-category-store data-config-picker>
-                            <?php foreach ($stores as $label => $options): ?>
-                                <?php if ($label !== ''): ?><optgroup label="<?= $escaper->escapeHtmlAttr($label) ?>"><?php endif; ?>
-                                <?php foreach ($options as $store): ?>
-                                    <option value="<?= $escaper->escapeUrl($store['url']) ?>"<?= (int) $store['id'] === $form['store'] ? ' selected' : '' ?>>
-                                        <?= $escaper->escapeHtml($store['label']) ?>
-                                    </option>
-                                <?php endforeach; ?>
-                                <?php if ($label !== ''): ?></optgroup><?php endif; ?>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-                </div>
-            </div>
-        <?php endif; ?>
-        <div class="<?= $escaper->escapeHtmlAttr($stores ? EditorToolbar::ACTIONS_WITH_CONTEXT : EditorToolbar::ACTIONS) ?>">
-            <?php if ($form['recoveryToken']): ?>
-                <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
-                   href="<?= $escaper->escapeUrl($block->getResetUrl($form)) ?>"
-                   aria-label="<?= $escaper->escapeHtmlAttr(__('Discard draft')) ?>" data-admin-tooltip>
-                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
-                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M4 11a8 8 0 1 1 2 6M4 5v6h6"/>
-                    </svg>
-                </a>
-            <?php endif; ?>
-            <?= $block->getChildHtml('delete') ?>
-            <?php if ($form['groups']): ?>
-                <button type="submit" form="hyva-admin-category-edit"
-                        class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-category-save>
-                    <?= $escaper->escapeHtml(__('Save')) ?>
-                </button>
-            <?php endif; ?>
-        </div>
-    </div>
+    <?php if ($toolbar = $block->getChildBlock('toolbar')): ?>
+        <?php $toolbar->setData('presentation', [
+            'title' => $name,
+            'label' => __('Category editor controls'),
+            'form' => $form,
+            'enabled' => $enabled,
+            'isSubcategory' => $isSubcategory,
+            'hasContext' => (bool) $stores,
+            'stores' => $stores,
+            'back' => $parent ? ['url' => $block->getCancelUrl($form), 'label' => __('Cancel')] : null,
+        ]); ?>
+        <?= $block->getChildHtml('toolbar') ?>
+    <?php endif; ?>
     <div class="grid min-w-0 grid-cols-2 items-start gap-x-2 gap-y-4
                 @min-[56rem]/category:grid-cols-[minmax(9rem,12rem)_minmax(0,1fr)_minmax(13rem,16rem)]
                 @min-[56rem]/category:gap-x-5 @min-[70rem]/category:gap-x-8">

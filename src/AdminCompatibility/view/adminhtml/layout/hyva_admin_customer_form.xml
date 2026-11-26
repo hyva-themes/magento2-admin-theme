@@ -22,6 +22,16 @@
         <referenceContainer name="content">
             <block class="Hyva\AdminCompatibility\Block\Adminhtml\Customer\Editor" name="hyva.admin.customer.editor"
                    template="Hyva_AdminCompatibility::customer/editor.phtml">
+                <block class="Hyva\AdminCompatibility\Block\Adminhtml\Form\Toolbar" name="hyva.admin.customer.toolbar" as="toolbar"
+                       template="Hyva_AdminCompatibility::toolbar/frame.phtml">
+                    <arguments>
+                        <argument name="hook" xsi:type="string">customer</argument>
+                    </arguments>
+                    <block name="hyva.admin.customer.toolbar.identity" as="identity" template="Hyva_AdminCompatibility::toolbar/identity.phtml">
+                        <block name="hyva.admin.customer.toolbar.metadata" as="metadata" template="Hyva_AdminCompatibility::customer/toolbar/metadata.phtml"/>
+                    </block>
+                    <block name="hyva.admin.customer.toolbar.actions" as="actions" template="Hyva_AdminCompatibility::customer/toolbar/actions.phtml"/>
+                </block>
                 <block name="hyva.admin.customer.field" as="field" template="Hyva_AdminCompatibility::product/field.phtml"/>
                 <block name="hyva.admin.customer.attachment" as="attachment"
                        template="Hyva_AdminCompatibility::customer/attachment.phtml"/>

@@ -1,0 +1,27 @@
+<?php
+
+use Hyva\AdminCompatibility\Block\Adminhtml\Form\Toolbar;
+use Hyva\AdminCompatibility\Ui\EditorToolbar;
+use Magento\Framework\Escaper;
+
+/** @var Escaper $escaper */
+/** @var Toolbar $toolbar */
+$toolbar = $block->getParentBlock()->getParentBlock();
+$presentation = $toolbar->getPresentation();
+$form = $presentation['form'];
+$creating = $presentation['creating'];
+$editable = $presentation['editable'];
+?>
+<div class="<?= $escaper->escapeHtmlAttr(EditorToolbar::META) ?>">
+    <?php if (!$creating): ?>
+        <span class="text-muted"><?= $escaper->escapeHtml($form['website']) ?></span>
+        <?php if (isset($form['tabs'][$form['view']])): ?>
+            <span class="font-medium text-muted"><?= $escaper->escapeHtml($form['tabs'][$form['view']]['label']) ?></span>
+        <?php endif; ?>
+    <?php endif; ?>
+    <?php if ($editable): ?>
+        <span role="status" class="text-accent" data-customer-edit-state
+              data-unsaved="<?= $escaper->escapeHtmlAttr(__('Unsaved changes')) ?>"
+              data-saving="<?= $escaper->escapeHtmlAttr(__('Saving customer')) ?>"></span>
+    <?php endif; ?>
+</div>

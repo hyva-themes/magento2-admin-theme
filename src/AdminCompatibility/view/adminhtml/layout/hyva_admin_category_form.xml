@@ -36,6 +36,17 @@
         <referenceContainer name="content">
             <block class="Hyva\AdminCompatibility\Block\Adminhtml\Category\Editor" name="hyva.admin.category.editor"
                    template="Hyva_AdminCompatibility::category/editor.phtml">
+                <block class="Hyva\AdminCompatibility\Block\Adminhtml\Form\Toolbar" name="hyva.admin.category.toolbar" as="toolbar"
+                       template="Hyva_AdminCompatibility::toolbar/frame.phtml">
+                    <arguments>
+                        <argument name="hook" xsi:type="string">category</argument>
+                    </arguments>
+                    <block name="hyva.admin.category.toolbar.identity" as="identity" template="Hyva_AdminCompatibility::toolbar/identity.phtml">
+                        <block name="hyva.admin.category.toolbar.metadata" as="metadata" template="Hyva_AdminCompatibility::category/toolbar/metadata.phtml"/>
+                    </block>
+                    <block name="hyva.admin.category.toolbar.context" as="context" template="Hyva_AdminCompatibility::toolbar/store.phtml"/>
+                    <block name="hyva.admin.category.toolbar.actions" as="actions" template="Hyva_AdminCompatibility::category/toolbar/actions.phtml"/>
+                </block>
                 <block name="hyva.admin.category.navigation" as="navigation" template="Hyva_AdminCompatibility::category/navigation.phtml"/>
                 <block class="Hyva\AdminCompatibility\Block\Adminhtml\Category\Tree" name="hyva.admin.category.tree"
                        as="tree" template="Hyva_AdminCompatibility::category/tree.phtml">

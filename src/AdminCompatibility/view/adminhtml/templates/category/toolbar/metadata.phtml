@@ -1,0 +1,43 @@
+<?php
+
+use Hyva\AdminCompatibility\Block\Adminhtml\Form\Toolbar;
+use Hyva\AdminCompatibility\Ui\EditorToolbar;
+use Magento\Framework\Escaper;
+
+/** @var Escaper $escaper */
+/** @var Toolbar $toolbar */
+$toolbar = $block->getParentBlock()->getParentBlock();
+$presentation = $toolbar->getPresentation();
+$form = $presentation['form'];
+$parent = $form['parent'];
+$isSubcategory = $presentation['isSubcategory'];
+$enabled = $presentation['enabled'];
+?>
+<div class="<?= $escaper->escapeHtmlAttr(EditorToolbar::META) ?>">
+    <?php if ($enabled !== null): ?>
+        <span class="ha-grid-pill shrink-0" data-grid-tone="<?= $enabled ? 'success' : 'neutral' ?>"
+              data-category-enabled
+              data-enabled-label="<?= $escaper->escapeHtmlAttr(__('Enabled')) ?>"
+              data-disabled-label="<?= $escaper->escapeHtmlAttr(__('Disabled')) ?>">
+            <?= $escaper->escapeHtml($enabled ? __('Enabled') : __('Disabled')) ?>
+        </span>
+    <?php endif; ?>
+    <?php if ($isSubcategory): ?>
+        <span class="min-w-0 truncate text-muted" data-admin-tooltip-overflow>
+            <?= $escaper->escapeHtml(__('Under %1', $parent['name'])) ?>
+        </span>
+    <?php else: ?>
+        <span class="min-w-0 truncate font-medium text-muted" data-category-toolbar-section data-admin-tooltip-overflow>
+            <?= $escaper->escapeHtml($form['groups'][0]['label'] ?? '') ?>
+        </span>
+    <?php endif; ?>
+    <span role="status">
+        <span class="inline-flex items-center gap-1.5 text-accent" data-category-dirty
+              data-unsaved="<?= $escaper->escapeHtmlAttr(__('Unsaved changes')) ?>"
+              data-saving="<?= $escaper->escapeHtmlAttr(__('Saving category')) ?>"
+              <?= $form['draft'] ? '' : 'hidden' ?>>
+            <span class="size-1.5 shrink-0 rounded-full bg-current" aria-hidden="true"></span>
+            <span data-category-dirty-label><?= $escaper->escapeHtml(__('Unsaved changes')) ?></span>
+        </span>
+    </span>
+</div>

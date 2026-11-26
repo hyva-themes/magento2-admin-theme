@@ -1,0 +1,31 @@
+<?php
+
+use Hyva\AdminCompatibility\Block\Adminhtml\Category\Editor;
+use Hyva\AdminCompatibility\Block\Adminhtml\Form\Toolbar;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+
+/** @var Escaper $escaper */
+/** @var Toolbar $toolbar */
+$toolbar = $block->getParentBlock();
+/** @var Editor $editor */
+$editor = $toolbar->getEditor();
+$form = $toolbar->getPresentation()['form'];
+?>
+<?php if ($form['recoveryToken']): ?>
+    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
+       href="<?= $escaper->escapeUrl($editor->getResetUrl($form)) ?>"
+       aria-label="<?= $escaper->escapeHtmlAttr(__('Discard draft')) ?>" data-admin-tooltip>
+        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 11a8 8 0 1 1 2 6M4 5v6h6"/>
+        </svg>
+    </a>
+<?php endif; ?>
+<?= $editor->getChildHtml('delete') ?>
+<?php if ($form['groups']): ?>
+    <button type="submit" form="hyva-admin-category-edit"
+            class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-category-save>
+        <?= $escaper->escapeHtml(__('Save')) ?>
+    </button>
+<?php endif; ?>

@@ -1,0 +1,17 @@
+<?php
+
+use Hyva\AdminCompatibility\Block\Adminhtml\Form\Toolbar;
+use Hyva\AdminCompatibility\Ui\EditorToolbar;
+use Magento\Framework\Escaper;
+
+/** @var Escaper $escaper */
+/** @var Toolbar $toolbar */
+$toolbar = $block->getParentBlock()->getParentBlock();
+$data = $toolbar->getPresentation()['form'];
+?>
+<?php if (empty($data['readOnly'])): ?>
+    <span role="status" class="<?= $escaper->escapeHtmlAttr(EditorToolbar::META) ?> text-accent">
+        <span data-legacy-edit-state data-unsaved="<?= $escaper->escapeHtmlAttr(__('Unsaved changes')) ?>"
+              data-saving="<?= $escaper->escapeHtmlAttr(__('Saving…')) ?>"></span>
+    </span>
+<?php endif; ?>

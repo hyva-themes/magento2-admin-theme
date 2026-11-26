@@ -1,0 +1,41 @@
+<?php
+
+use Hyva\AdminCompatibility\Block\Adminhtml\Form\Toolbar;
+use Hyva\AdminCompatibility\Ui\EditorToolbar;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+
+/** @var Escaper $escaper */
+/** @var Toolbar $toolbar */
+$toolbar = $block->getParentBlock();
+$editor = $toolbar->getEditor();
+$presentation = $toolbar->getPresentation();
+$form = $presentation['form'];
+$attributeSets = $presentation['attributeSets'];
+?>
+<?php if ($storeBlock = $block->getChildBlock('store')): ?>
+    <?php $storeBlock->setData('toolbar', $toolbar); ?>
+    <?= $block->getChildHtml('store') ?>
+<?php endif; ?>
+<?php if ($attributeSets): ?>
+    <div class="<?= $escaper->escapeHtmlAttr(EditorToolbar::CONTEXT_FIELD) ?>">
+        <label class="<?= $escaper->escapeHtmlAttr(EditorToolbar::CONTEXT_LABEL) ?>" for="hyva-admin-product-set">
+            <?= $escaper->escapeHtml(__('Attribute Set')) ?>
+        </label>
+        <div class="<?= $escaper->escapeHtmlAttr(EditorToolbar::CONTEXT_CONTROL) ?>">
+            <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+                    id="hyva-admin-product-set" data-config-picker
+                    <?= $form['id'] ? 'data-product-attribute-set' : 'data-product-context' ?>>
+                <?php foreach ($attributeSets as $set): ?>
+                    <?php $value = $form['id'] ? (int) $set['value'] : $editor->getUrl(
+                        'catalog/product/new', ['set' => $set['value'], 'type' => $form['type']]
+                    ); ?>
+                    <option value="<?= $escaper->escapeHtmlAttr($value) ?>"
+                        <?= (int) $set['value'] === $form['set'] ? 'selected' : '' ?>>
+                        <?= $escaper->escapeHtml($set['label']) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+    </div>
+<?php endif; ?>

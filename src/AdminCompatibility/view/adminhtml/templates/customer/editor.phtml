@@ -37,67 +37,23 @@ $activityTitle = match ($form['view']) {
 <div class="mx-auto grid w-full max-w-[80rem] min-w-0 gap-5" data-customer-editor
      data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
-    <div class="<?= $escaper->escapeHtmlAttr(EditorToolbar::FRAME) ?> @max-[36rem]:grid-cols-1
-                @max-[36rem]:[grid-template-areas:'identity'_'save']"
-         role="region" aria-label="<?= $escaper->escapeHtmlAttr(__('Customer editor controls')) ?>"
-         data-editor-toolbar data-customer-toolbar>
-        <div class="<?= $escaper->escapeHtmlAttr(EditorToolbar::IDENTITY) ?>">
-            <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
-               href="<?= $escaper->escapeUrl($form['backUrl']) ?>" aria-label="<?= $escaper->escapeHtmlAttr(__('Back to Customers')) ?>"
-               data-admin-tooltip>
-                <svg class="size-4 shrink-0 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
-                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m6-6-6 6 6 6"/></svg>
-            </a>
-            <div class="grid min-w-0 gap-1">
-                <h1 class="<?= $escaper->escapeHtmlAttr(EditorToolbar::TITLE) ?>" data-admin-tooltip-overflow>
-                    <?= $escaper->escapeHtml($form['title']) ?>
-                </h1>
-                <div class="<?= $escaper->escapeHtmlAttr(EditorToolbar::META) ?>">
-                    <?php if (!$creating): ?>
-                        <span class="text-muted"><?= $escaper->escapeHtml($form['website']) ?></span>
-                        <?php if (isset($form['tabs'][$form['view']])): ?>
-                            <span class="font-medium text-muted"><?= $escaper->escapeHtml($form['tabs'][$form['view']]['label']) ?></span>
-                        <?php endif; ?>
-                    <?php endif; ?>
-                    <?php if ($editable): ?>
-                        <span role="status" class="text-accent" data-customer-edit-state
-                              data-unsaved="<?= $escaper->escapeHtmlAttr(__('Unsaved changes')) ?>"
-                              data-saving="<?= $escaper->escapeHtmlAttr(__('Saving customer')) ?>"></span>
-                    <?php endif; ?>
-                </div>
-            </div>
-        </div>
-        <div class="<?= $escaper->escapeHtmlAttr(EditorToolbar::ACTIONS) ?> flex-wrap @min-[36rem]:max-w-[54cqw]">
-            <?php if ($creating): ?>
-                <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>"
-                   href="<?= $escaper->escapeUrl($form['resetUrl']) ?>"><?= $escaper->escapeHtml(__('Reset')) ?></a>
-            <?php endif; ?>
-            <?php if ($form['createOrderUrl']): ?>
-                <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"
-                   href="<?= $escaper->escapeUrl($form['createOrderUrl']) ?>"><?= $escaper->escapeHtml(__('Create Order')) ?></a>
-            <?php endif; ?>
-            <?php if (!empty($form['addAddressUrl'])): ?>
-                <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"
-                   href="<?= $escaper->escapeUrl($form['addAddressUrl']) ?>"><?= $escaper->escapeHtml(__('Add Address')) ?></a>
-            <?php endif; ?>
-            <?php if ($form['actions']['record']): ?>
-                <?= $block->getChildBlock('record_actions')->setData('actions', $form['actions']['record'])->toHtml() ?>
-            <?php endif; ?>
-            <?php if ($editable): ?>
-                <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"
-                        type="submit" form="hyva-admin-customer-form" data-customer-save <?= $saveHere ? 'data-customer-continue' : '' ?> disabled>
-                    <?= $escaper->escapeHtml($creating ? $form['actions']['save'] : __('Save')) ?>
-                </button>
-                <?php if ($continue && !$newsletter): ?>
-                    <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"
-                            type="submit" form="hyva-admin-customer-form" data-customer-save-option
-                        <?= $creating ? 'data-customer-continue' : '' ?> disabled>
-                        <?= $escaper->escapeHtml($creating ? $form['actions']['save_and_continue'] : __('Save and Close')) ?>
-                    </button>
-                <?php endif; ?>
-            <?php endif; ?>
-        </div>
-    </div>
+    <?php if ($toolbar = $block->getChildBlock('toolbar')): ?>
+        <?php $toolbar->setData('presentation', [
+            'frameClass' => EditorToolbar::FRAME . " @max-[36rem]:grid-cols-1 @max-[36rem]:[grid-template-areas:'identity'_'save']",
+            'actionClass' => ' flex-wrap @min-[36rem]:max-w-[54cqw]',
+            'label' => __('Customer editor controls'),
+            'title' => $form['title'],
+            'stacked' => true,
+            'back' => ['url' => $form['backUrl'], 'label' => __('Back to Customers')],
+            'form' => $form,
+            'creating' => $creating,
+            'newsletter' => $newsletter,
+            'editable' => $editable,
+            'continue' => $continue,
+            'saveHere' => $saveHere,
+        ]); ?>
+        <?= $block->getChildHtml('toolbar') ?>
+    <?php endif; ?>
 
     <?php if ($form['tabs']): ?>
         <nav class="flex flex-wrap gap-1 border-b border-line pb-2" aria-label="<?= $escaper->escapeHtmlAttr(__('Customer sections')) ?>">

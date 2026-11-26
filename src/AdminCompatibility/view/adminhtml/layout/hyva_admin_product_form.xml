@@ -49,6 +49,25 @@
             <container name="hyva.admin.product.form" htmlTag="div">
                 <block class="Hyva\AdminCompatibility\Block\Adminhtml\Product\Editor" name="hyva.admin.product.editor"
                        template="Hyva_AdminCompatibility::product/editor.phtml">
+                    <block class="Hyva\AdminCompatibility\Block\Adminhtml\Form\Toolbar" name="hyva.admin.product.toolbar" as="toolbar"
+                           template="Hyva_AdminCompatibility::toolbar/frame.phtml">
+                        <arguments>
+                            <argument name="hook" xsi:type="string">product</argument>
+                        </arguments>
+                        <block name="hyva.admin.product.toolbar.identity" as="identity" template="Hyva_AdminCompatibility::toolbar/identity.phtml">
+                            <block name="hyva.admin.product.toolbar.metadata" as="metadata" template="Hyva_AdminCompatibility::product/toolbar/metadata.phtml"/>
+                            <block name="hyva.admin.product.toolbar.navigation" as="navigation" template="Hyva_AdminCompatibility::product/toolbar/navigation.phtml"/>
+                        </block>
+                        <block name="hyva.admin.product.toolbar.context" as="context" template="Hyva_AdminCompatibility::product/toolbar/context.phtml">
+                            <block name="hyva.admin.product.toolbar.context.store" as="store" template="Hyva_AdminCompatibility::toolbar/store.phtml">
+                                <arguments>
+                                    <argument name="navigation_context" xsi:type="boolean">true</argument>
+                                </arguments>
+                            </block>
+                        </block>
+                        <block name="hyva.admin.product.toolbar.actions" as="actions" template="Hyva_AdminCompatibility::product/toolbar/actions.phtml"/>
+                        <block name="hyva.admin.product.toolbar.after" as="after" template="Hyva_AdminCompatibility::product/toolbar/after.phtml"/>
+                    </block>
                     <arguments>
                         <argument name="classes" xsi:type="array">
                             <item name="wrapper" xsi:type="string">group/editor grid min-w-0 gap-4 sm:gap-5</item>

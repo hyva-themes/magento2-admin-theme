@@ -1,0 +1,31 @@
+<?php
+
+use Hyva\AdminCompatibility\Block\Adminhtml\Form\Toolbar;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+
+/** @var Escaper $escaper */
+/** @var Toolbar $toolbar */
+$toolbar = $block->getParentBlock();
+$presentation = $toolbar->getPresentation();
+if (!$presentation['native']) {
+    return;
+}
+$editor = $toolbar->getEditor();
+$form = $presentation['form'];
+$attributeAssignment = $presentation['attributeAssignment'];
+?>
+<?php if ($attributeAssignment): ?>
+    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?> max-[29rem]:hidden"
+            aria-label="<?= $escaper->escapeHtmlAttr(__('Add Attribute')) ?>" data-admin-tooltip
+            aria-haspopup="dialog" aria-controls="hyva-admin-product-attributes" data-product-attributes-open>
+        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+             stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+<?php endif; ?>
+<span class="sr-only" role="status" id="hyva-admin-product-status" data-product-status
+      data-unsaved="<?= $escaper->escapeHtmlAttr(__('Unsaved changes')) ?>"
+      data-saving="<?= $escaper->escapeHtmlAttr(__('Saving product')) ?>">
+    <?= !empty($form['restoredDraft']) ? $escaper->escapeHtml(__('Unsaved changes')) : '' ?>
+</span>
+<?= $editor->getChildBlock('saveActions')->setData('form', $form)->toHtml() ?>

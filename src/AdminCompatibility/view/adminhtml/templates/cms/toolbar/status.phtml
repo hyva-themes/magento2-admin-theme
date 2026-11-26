@@ -1,0 +1,24 @@
+<?php
+
+use Hyva\AdminCompatibility\Block\Adminhtml\Form\Toolbar;
+use Magento\Framework\Escaper;
+
+/** @var Escaper $escaper */
+/** @var Toolbar $toolbar */
+$toolbar = $block->getParentBlock()->getParentBlock();
+$presentation = $toolbar->getPresentation();
+$form = $presentation['form'];
+$isEnabled = $presentation['isEnabled'];
+?>
+<?php if ($isEnabled !== null): ?>
+    <span class="ha-grid-pill shrink-0" data-grid-tone="<?= $isEnabled ? 'success' : 'neutral' ?>"
+          data-cms-state data-enabled="<?= $escaper->escapeHtmlAttr(__('Enabled')) ?>"
+          data-disabled="<?= $escaper->escapeHtmlAttr(__('Disabled')) ?>">
+        <?= $escaper->escapeHtml($isEnabled ? __('Enabled') : __('Disabled')) ?>
+    </span>
+<?php endif; ?>
+<p class="sr-only" role="status" id="hyva-admin-cms-status" data-cms-dirty
+   data-message="<?= $escaper->escapeHtmlAttr(__('Unsaved changes')) ?>"
+   data-saving="<?= $escaper->escapeHtmlAttr(__('Saving…')) ?>">
+    <?= $form['draft'] ? $escaper->escapeHtml(__('Unsaved changes')) : '' ?>
+</p>

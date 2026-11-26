@@ -1,5 +1,6 @@
 <?php
 
+use Hyva\AdminCompatibility\Block\Adminhtml\Form\Toolbar;
 use Hyva\AdminCompatibility\Ui\EditorToolbar;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminShell\Ui\ControlClasses;
@@ -46,64 +47,21 @@ $actions = $optional?->render($block, 'optional_actions') ?? '';
     <?php endif; ?>
       data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
       data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
-    <div class="<?= $escaper->escapeHtmlAttr(EditorToolbar::FRAME) ?> @max-[36rem]:grid-cols-1
-                @max-[36rem]:[grid-template-areas:'identity'_'save']"
-         role="region" aria-label="<?= $escaper->escapeHtmlAttr(__('Editor controls')) ?>"
-         data-editor-toolbar data-legacy-form-toolbar>
-        <div class="<?= $escaper->escapeHtmlAttr(EditorToolbar::IDENTITY) ?>">
-            <?php if ($back !== ''): ?>
-                <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
-                   href="<?= $escaper->escapeUrl($back) ?>"
-                   aria-label="<?= $escaper->escapeHtmlAttr($data['backLabel'] ?? __($block->getData('back_label') ?: 'Back')) ?>"
-                   data-admin-tooltip>
-                    <svg class="size-4 shrink-0 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
-                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m6-6-6 6 6 6"/></svg>
-                </a>
-            <?php endif; ?>
-            <div class="grid min-w-0 gap-1">
-                <?php if ($heading !== ''): ?>
-                    <p class="<?= $escaper->escapeHtmlAttr(EditorToolbar::TITLE) ?>" data-admin-tooltip-overflow>
-                        <?= $escaper->escapeHtml($heading) ?>
-                    </p>
-                <?php endif; ?>
-                <?php if (empty($data['readOnly'])): ?>
-                    <span role="status" class="<?= $escaper->escapeHtmlAttr(EditorToolbar::META) ?> text-accent">
-                        <span data-legacy-edit-state data-unsaved="<?= $escaper->escapeHtmlAttr(__('Unsaved changes')) ?>"
-                              data-saving="<?= $escaper->escapeHtmlAttr(__('Saving…')) ?>"></span>
-                    </span>
-                <?php endif; ?>
-            </div>
-        </div>
-        <div class="<?= $escaper->escapeHtmlAttr(EditorToolbar::ACTIONS) ?> flex-wrap @min-[36rem]:max-w-[54cqw]">
-            <?= $block->getChildHtml('actions') ?>
-            <?php if (($data['reset'] ?? null) === true): ?>
-                <button type="reset" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>">
-                    <?= $escaper->escapeHtml($data['resetLabel'] ?? __('Reset')) ?>
-                </button>
-            <?php elseif (!empty($data['reset'])): ?>
-                <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>"
-                   href="<?= $escaper->escapeUrl($data['reset']) ?>"><?= $escaper->escapeHtml(__('Reset')) ?></a>
-            <?php endif; ?>
-            <?php if (!empty($data['deleteUrl'])): ?>
-                <a href="<?= $escaper->escapeUrl($data['deleteUrl']) ?>"
-                   class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> text-danger">
-                    <?= $escaper->escapeHtml($data['deleteLabel']) ?>
-                </a>
-            <?php endif; ?>
-            <?php if ($delete): ?>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> text-danger"
-                        aria-haspopup="dialog" aria-controls="<?= $escaper->escapeHtmlAttr($deleteId) ?>" data-legacy-open-delete>
-                    <?= $escaper->escapeHtml($delete['label']) ?>
-                </button>
-            <?php endif; ?>
-            <?php if (empty($data['readOnly'])): ?>
-                <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-legacy-save>
-                    <?= $escaper->escapeHtml($data['saveLabel'] ?? __($block->getData('save_label'))) ?>
-                </button>
-            <?php endif; ?>
-            <?= $block->getChildHtml('additional_save') ?>
-        </div>
-    </div>
+    <?php Toolbar::forLegacyEditor($block)->setData('presentation', [
+        'frameClass' => EditorToolbar::FRAME . " @max-[36rem]:grid-cols-1 @max-[36rem]:[grid-template-areas:'identity'_'save']",
+        'actionClass' => ' flex-wrap @min-[36rem]:max-w-[54cqw]',
+        'label' => __('Editor controls'),
+        'title' => $heading,
+        'heading' => 'p',
+        'stacked' => true,
+        'back' => $back !== '' ? [
+            'url' => $back,
+            'label' => $data['backLabel'] ?? __($block->getData('back_label') ?: 'Back'),
+        ] : null,
+        'form' => $data,
+        'deleteId' => $deleteId,
+    ]); ?>
+    <?= $block->getChildHtml('toolbar') ?>
     <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
     <?php foreach ($data['hidden'] as $field): ?>
         <?= $fieldBlock->setData('field', $field)->toHtml() ?>

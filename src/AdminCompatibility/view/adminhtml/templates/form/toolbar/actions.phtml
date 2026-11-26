@@ -1,0 +1,42 @@
+<?php
+
+use Hyva\AdminCompatibility\Block\Adminhtml\Form\Toolbar;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+
+/** @var Escaper $escaper */
+/** @var Toolbar $toolbar */
+$toolbar = $block->getParentBlock();
+$editor = $toolbar->getEditor();
+$presentation = $toolbar->getPresentation();
+$data = $presentation['form'];
+$delete = $data['deletePost'] ?? null;
+$deleteId = $presentation['deleteId'];
+?>
+<?= $editor->getChildHtml('actions') ?>
+<?php if (($data['reset'] ?? null) === true): ?>
+    <button type="reset" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>">
+        <?= $escaper->escapeHtml($data['resetLabel'] ?? __('Reset')) ?>
+    </button>
+<?php elseif (!empty($data['reset'])): ?>
+    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>"
+       href="<?= $escaper->escapeUrl($data['reset']) ?>"><?= $escaper->escapeHtml(__('Reset')) ?></a>
+<?php endif; ?>
+<?php if (!empty($data['deleteUrl'])): ?>
+    <a href="<?= $escaper->escapeUrl($data['deleteUrl']) ?>"
+       class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> text-danger">
+        <?= $escaper->escapeHtml($data['deleteLabel']) ?>
+    </a>
+<?php endif; ?>
+<?php if ($delete): ?>
+    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> text-danger"
+            aria-haspopup="dialog" aria-controls="<?= $escaper->escapeHtmlAttr($deleteId) ?>" data-legacy-open-delete>
+        <?= $escaper->escapeHtml($delete['label']) ?>
+    </button>
+<?php endif; ?>
+<?php if (empty($data['readOnly'])): ?>
+    <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-legacy-save>
+        <?= $escaper->escapeHtml($data['saveLabel'] ?? __($editor->getData('save_label'))) ?>
+    </button>
+<?php endif; ?>
+<?= $editor->getChildHtml('additional_save') ?>

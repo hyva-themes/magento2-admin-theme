@@ -22,6 +22,19 @@
         <referenceContainer name="content">
             <block class="Hyva\AdminCompatibility\Block\Adminhtml\Cms\Editor" name="hyva.admin.cms.editor"
                    template="Hyva_AdminCompatibility::cms/editor.phtml">
+                <block class="Hyva\AdminCompatibility\Block\Adminhtml\Form\Toolbar" name="hyva.admin.cms.toolbar" as="toolbar"
+                       template="Hyva_AdminCompatibility::toolbar/frame.phtml">
+                    <arguments>
+                        <argument name="hook" xsi:type="string">cms</argument>
+                    </arguments>
+                    <block name="hyva.admin.cms.toolbar.identity" as="identity" template="Hyva_AdminCompatibility::toolbar/identity.phtml">
+                        <block name="hyva.admin.cms.toolbar.metadata" as="metadata" template="Hyva_AdminCompatibility::cms/toolbar/metadata.phtml"/>
+                        <block name="hyva.admin.cms.toolbar.navigation" as="navigation" template="Hyva_AdminCompatibility::cms/toolbar/navigation.phtml"/>
+                        <block name="hyva.admin.cms.toolbar.status" as="status" template="Hyva_AdminCompatibility::cms/toolbar/status.phtml"/>
+                    </block>
+                    <block name="hyva.admin.cms.toolbar.actions" as="actions" template="Hyva_AdminCompatibility::cms/toolbar/actions.phtml"/>
+                    <block name="hyva.admin.cms.toolbar.after" as="after" template="Hyva_AdminCompatibility::cms/toolbar/after.phtml"/>
+                </block>
                 <block name="hyva.admin.cms.navigation" as="navigation"
                        template="Hyva_AdminCompatibility::cms/navigation.phtml"/>
                 <block name="hyva.admin.cms.delete" as="delete" template="Hyva_AdminCompatibility::cms/delete.phtml"/>
