@@ -1,19 +1,22 @@
 import { readFile } from 'node:fs/promises';
+import { quantiles } from './metrics.mjs';
 
-const [stockFile, hyvaFile] = process.argv.slice(2);
-if (!stockFile || !hyvaFile) throw new Error('Usage: node compare.mjs stock.json hyva.json');
-const [stock, hyva] = await Promise.all([stockFile, hyvaFile].map(async file => JSON.parse(await readFile(file, 'utf8'))));
-if (stock.stack !== 'stock' || hyva.stack !== 'hyva' || stock.browser !== hyva.browser
-    || JSON.stringify(stock.environment) !== JSON.stringify(hyva.environment)) {
+const files = process.argv.slice(2);
+if (!files.length || files.length % 2) throw new Error('Usage: node compare.mjs stock.json hyva.json [stock.json hyva.json ...]');
+if (new Set(files).size !== files.length) throw new Error('Provide distinct benchmark reports for each arm');
+const reports = await Promise.all(files.map(async file => JSON.parse(await readFile(file, 'utf8'))));
+const first = reports[0];
+if (reports.some((report, index) => report.stack !== (index % 2 ? 'hyva' : 'stock') || report.browser !== first.browser
+    || JSON.stringify(report.environment) !== JSON.stringify(first.environment))) {
     throw new Error('Mismatched benchmark stacks, browser or environment');
 }
 
-const groups = report => Map.groupBy(report.samples, sample => [sample.scenario, sample.cache, sample.concurrency].join('/'));
-const workloadRates = report => Map.groupBy(report.rounds ?? [], round => [round.scenario, round.cache, round.concurrency].join('/'));
-const baseline = groups(stock);
-const next = groups(hyva);
-const stockRates = workloadRates(stock);
-const nativeRates = workloadRates(hyva);
+const grouped = (stack, key) => Map.groupBy(reports.filter(report => report.stack === stack).flatMap(report => report[key] ?? []),
+    entry => [entry.scenario, entry.cache, entry.concurrency].join('/'));
+const baseline = grouped('stock', 'samples');
+const next = grouped('hyva', 'samples');
+const stockRates = grouped('stock', 'rounds');
+const nativeRates = grouped('hyva', 'rounds');
 const names = new Set([...baseline.keys(), ...next.keys()]);
 
 function throughput(rounds) {
@@ -42,9 +45,9 @@ for (const name of names) {
     const oldSamples = baseline.get(name) ?? [];
     const newSamples = next.get(name) ?? [];
     if (!oldSamples.length && name.startsWith('configuration-search/')) {
-        const metrics = hyva.summary.find(item => item.group === `${name}/native`);
-        const failed = newSamples.filter(sample => sample.error || sample.firstPartyFailures || sample.renderer !== 'native').length;
-        differences.push({ scenario: name, nativeOnly: true, samples: newSamples.length, failed, native: metrics?.readyMs ?? null });
+        const clean = newSamples.filter(sample => !sample.error && !sample.firstPartyFailures && sample.renderer === 'native');
+        differences.push({ scenario: name, nativeOnly: true, samples: newSamples.length,
+            failed: newSamples.length - clean.length, native: quantiles(clean, 'readyMs') });
         continue;
     }
     const native = newSamples.filter(sample => sample.renderer === 'native');
@@ -59,20 +62,18 @@ for (const name of names) {
     const newSet = new Set(native.map(semanticOutcome));
     const comparable = !filters.missing && !filters.failed && !filters.failedRequests && !filters.nonStock && !filters.fallback
         && oldSet.size === 1 && newSet.size === 1 && !oldSet.has(null) && newSet.has([...oldSet][0]);
-    const oldMetrics = stock.summary.find(item => item.group === `${name}/stock`);
-    const newMetrics = hyva.summary.find(item => item.group === `${name}/native`);
     differences.push({
         scenario: name, comparable, ...filters,
         stockSamples: oldSamples.length, nativeSamples: newSamples.length, stockOutcomes: oldSet.size, nativeOutcomes: newSet.size,
-        ...(comparable && oldMetrics && newMetrics ? {
-            readyMs: { stock: oldMetrics.readyMs, native: newMetrics.readyMs },
-            ttfbMs: { stock: oldMetrics.ttfbMs, native: newMetrics.ttfbMs },
+        ...(comparable ? {
+            readyMs: { stock: quantiles(oldSamples, 'readyMs'), native: quantiles(newSamples, 'readyMs') },
+            ttfbMs: { stock: quantiles(oldSamples, 'ttfbMs'), native: quantiles(newSamples, 'ttfbMs') },
             completedPerSecond: { stock: throughput(stockRates.get(name)), native: throughput(nativeRates.get(name)) },
-            browserRequests: { stock: oldMetrics.requests.p50, native: newMetrics.requests.p50 },
-            encodedHtmlBytes: { stock: oldMetrics.htmlBytes.p50, native: newMetrics.htmlBytes.p50 },
+            browserRequests: { stock: quantiles(oldSamples, 'requests').p50, native: quantiles(newSamples, 'requests').p50 },
+            encodedHtmlBytes: { stock: quantiles(oldSamples, 'htmlBytes').p50, native: quantiles(newSamples, 'htmlBytes').p50 },
             encodedScriptAndCssBytes: {
-                stock: oldMetrics.jsCssBytes.p50,
-                native: newMetrics.jsCssBytes.p50,
+                stock: quantiles(oldSamples, 'jsCssBytes').p50,
+                native: quantiles(newSamples, 'jsCssBytes').p50,
             },
         } : {}),
     });

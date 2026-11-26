@@ -3,6 +3,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 import { launchChrome, waitFor } from './chrome.mjs';
+import { quantiles } from './metrics.mjs';
 
 const routes = {
     products: '/catalog/product/index/',
@@ -408,12 +409,7 @@ function summarise(samples) {
     const groups = Map.groupBy(samples, sample => [sample.scenario, sample.cache, sample.concurrency, sample.renderer ?? 'unavailable'].join('/'));
     return Array.from(groups, ([group, list]) => {
         const successful = list.filter(sample => !sample.error);
-        const percentiles = key => {
-            const values = successful.map(sample => sample[key]).filter(Number.isFinite).sort((a, b) => a - b);
-            return Object.fromEntries([50, 95, 99].map(percentile => [
-                `p${percentile}`, values.length ? values[Math.ceil(values.length * percentile / 100) - 1] : null,
-            ]));
-        };
+        const percentiles = key => quantiles(successful, key);
         return {
             group, samples: list.length, failures: list.length - successful.length,
             readyMs: percentiles('readyMs'), ttfbMs: percentiles('ttfbMs'), requests: percentiles('requests'),
