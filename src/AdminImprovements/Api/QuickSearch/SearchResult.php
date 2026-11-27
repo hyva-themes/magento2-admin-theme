@@ -1,0 +1,29 @@
+<?php
+declare(strict_types=1);
+
+namespace Hyva\AdminImprovements\Api\QuickSearch;
+
+final readonly class SearchResult
+{
+    /** @param list<string> $context */
+    private function __construct(
+        public string $title,
+        public array $context,
+        public ?string $type,
+        public ?string $url,
+        public ?string $action
+    ) {
+    }
+
+    /** @param list<string> $context */
+    public static function link(string $title, string $url, array $context = [], ?string $type = null): self
+    {
+        return new self($title, $context, $type, $url, null);
+    }
+
+    /** @param list<string> $context */
+    public static function action(string $title, string $action, array $context = [], ?string $type = null): self
+    {
+        return new self($title, $context, $type, null, $action);
+    }
+}

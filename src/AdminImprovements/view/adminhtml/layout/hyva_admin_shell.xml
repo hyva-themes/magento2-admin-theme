@@ -1,11 +1,15 @@
 <?xml version="1.0"?>
 <page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
       xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <script src="Hyva_AdminImprovements::js/quick-search.js" defer="defer"/>
+    </head>
     <body>
-        <referenceContainer name="hyva.admin.menu.search.sources">
-            <block name="hyva.admin.menu.search.configuration" template="Hyva_AdminImprovements::config/search-source.phtml">
+        <referenceContainer name="hyva.admin.sidebar.tools">
+            <block class="Magento\Backend\Block\Template" name="hyva.admin.quick.search"
+                   template="Hyva_AdminImprovements::quick-search.phtml" before="-">
                 <arguments>
-                    <argument name="view_model" xsi:type="object">Hyva\AdminImprovements\ViewModel\ConfigurationSearch</argument>
+                    <argument name="view_model" xsi:type="object">Hyva\AdminImprovements\ViewModel\QuickSearch</argument>
                 </arguments>
             </block>
         </referenceContainer>

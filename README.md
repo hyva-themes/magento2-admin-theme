@@ -7,7 +7,7 @@ Hyvä Admin gives Magento a native admin shell and translates supported Magento 
 | `Hyva_AdminFoundation` | Selects the admin theme and registers reset layouts, assets, and route capabilities. |
 | `Hyva_AdminShell` | Renders navigation, the header and footer, and shared Tailwind and CSP-compatible Alpine controls. |
 | `Hyva_AdminCompatibility` | Translates Magento's existing grids and forms. Calls the original controllers for saves and actions. |
-| `Hyva_AdminImprovements` | Adds workflow improvements, starting with scoped Configuration search in the sidebar and header. |
+| `Hyva_AdminImprovements` | Adds [Quick Search and its provider API](src/AdminImprovements/README.md), plus the Configuration sidebar search. |
 
 Install the Composer package and [activate Hyvä Admin explicitly](src/AdminShell/README.md). The modules are distributed together. Extensions can use the shell and compatibility contracts with Improvements disabled.
 

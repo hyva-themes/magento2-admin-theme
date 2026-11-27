@@ -52,10 +52,6 @@
                     <!-- Menu-only chrome: what used to sit in the top bar lives in the menu. -->
                     <container name="hyva.admin.sidebar.tools" label="Admin Sidebar Tools"
                                htmlTag="div" htmlClass="ha-sidebar-tools" after="hyva.admin.sidebar.header">
-                        <block class="Magento\Backend\Block\GlobalSearch" name="hyva.admin.menu.search"
-                               template="Hyva_AdminShell::admin/menu-search-button.phtml">
-                            <container name="hyva.admin.menu.search.sources" as="sources" label="Quick Search Sources"/>
-                        </block>
                         <block class="Magento\Backend\Block\Template" name="hyva.admin.inline.translation"
                                template="Hyva_AdminShell::admin/inline-translation.phtml" after="-">
                             <arguments>

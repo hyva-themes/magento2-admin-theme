@@ -21,8 +21,13 @@ class SettingSearch
     ) {
     }
 
-    public function find(string $query, array $scope, array $paymentParameters = []): array
-    {
+    public function find(
+        string $query,
+        array $scope,
+        array $paymentParameters = [],
+        bool $deep = true,
+        int $limit = self::LIMIT
+    ): array {
         $query = $this->normalise($query);
         if (mb_strlen($query) < 2) {
             return [];
@@ -36,7 +41,7 @@ class SettingSearch
                 $section = $this->structure->getElement($sectionId);
             }
             foreach ($this->getRecords($section, [$tab], $sectionId) as $record) {
-                $score = $this->score($record, $query, $terms);
+                $score = $this->score($record, $query, $terms, $deep);
                 if ($score !== 0) {
                     $matches[] = $record + ['score' => $score];
                 }
@@ -47,7 +52,7 @@ class SettingSearch
 
         return array_map(
             fn (array $match): array => $this->getResult($match, $scope, $paymentParameters),
-            array_slice($matches, 0, self::LIMIT)
+            array_slice($matches, 0, $limit)
         );
     }
 
@@ -89,9 +94,17 @@ class SettingSearch
         }
     }
 
-    private function score(array $record, string $query, array $terms): int
+    private function score(array $record, string $query, array $terms, bool $deep): int
     {
         $heading = $this->normalise($record['title']);
+        if (!$deep) {
+            return match (true) {
+                $heading === $query => 100,
+                str_starts_with($heading, $query) => 80,
+                default => 0,
+            };
+        }
+
         $labels = $this->normalise(implode(' ', [...$record['context'], $record['title']]));
         $haystack = $labels . ' ' . $this->normalise(implode(' ', $record['path']) . ' ' . $record['comment']);
         foreach ($terms as $term) {

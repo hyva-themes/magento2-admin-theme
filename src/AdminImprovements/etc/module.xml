@@ -3,6 +3,9 @@
         xsi:noNamespaceSchemaLocation="urn:magento:framework:Module/etc/module.xsd">
     <module name="Hyva_AdminImprovements">
         <sequence>
+            <module name="Magento_Cms"/>
+            <module name="Magento_Customer"/>
+            <module name="Magento_Sales"/>
             <module name="Hyva_AdminCompatibility"/>
         </sequence>
     </module>

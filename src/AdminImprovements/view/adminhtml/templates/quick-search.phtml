@@ -1,0 +1,141 @@
+<?php
+
+use Hyva\AdminImprovements\ViewModel\QuickSearch;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var QuickSearch $search */
+$search = $block->getData('view_model');
+$categories = $search->getCategories();
+$stores = $search->getStoreGroups();
+$defaultStore = $search->getDefaultStoreId();
+$searchIcon = '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>';
+$closeIcon = '<path d="M6 6l12 12M18 6 6 18"/>';
+$storeIcon = '<path d="M4 9 5.5 4h13L20 9zM4 9v1.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0V9M5 13v7h14v-7M10 20v-4h4v4"/>';
+$svg = static fn (string $path, string $class): string => '<svg class="' . $class
+    . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"'
+    . ' stroke-linejoin="round" aria-hidden="true" focusable="false">' . $path . '</svg>';
+$icons = [
+    'orders' => '<path d="M5 3h14v18l-2.5-1.5L14 21l-2-1.5-2 1.5L7.5 19.5 5 21zM9 8h6M9 12h6M9 16h3"/>',
+    'products' => '<path d="m21 8-9-5-9 5 9 5 9-5ZM3 8v8l9 5 9-5V8M12 13v8"/>',
+    'customers' => '<circle cx="12" cy="8" r="4"/><path d="M5 21v-1a7 7 0 0 1 14 0v1"/>',
+    'pages' => '<path d="M14 3H6v18h12V7zM14 3v4h4M9 12h6M9 16h6"/>',
+    'blocks' => '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16m-9 0v10"/>',
+    'settings' => '<circle cx="12" cy="12" r="3"/><path d="M12 3v3m0 12v3M3 12h3m12 0h3M6 6l2 2m8 8 2 2m0-12-2 2m-8 8-2 2"/>',
+    'actions' => '<path d="m13 2-9 12h7l-1 8 10-12h-7z"/>',
+    'navigation' => '<path d="M4 12h15m-6-6 6 6-6 6"/>',
+    'record' => '<rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 9h6m-6 5h6"/>',
+];
+?>
+<button type="button" class="ha-side-row ha-menu-find" data-admin-menu-find hidden
+        aria-label="<?= $escaper->escapeHtmlAttr(__('Search or jump to')) ?>"
+        aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k">
+    <?= /* @noEscape */ $svg($searchIcon, 'ha-side-icon') ?>
+    <span class="ha-side-label"><?= $escaper->escapeHtml(__('Search…')) ?></span>
+    <kbd class="ha-side-kbd" data-admin-menu-find-key aria-hidden="true">Ctrl K</kbd>
+</button>
+<template data-quick-search-template>
+    <dialog class="ha-menu-dialog ha-quick-search" data-quick-search
+            aria-label="<?= $escaper->escapeHtmlAttr(__('Quick Search')) ?>"
+            data-search-url="<?= $escaper->escapeUrl($search->getSearchUrl()) ?>"
+            data-action-url="<?= $escaper->escapeUrl($search->getActionUrl()) ?>"
+            data-loading="<?= $escaper->escapeHtmlAttr(__('Searching…')) ?>"
+            data-idle="<?= $escaper->escapeHtmlAttr(__('Enter at least two characters to search.')) ?>"
+            data-empty="<?= $escaper->escapeHtmlAttr(__('No matching results.')) ?>"
+            data-no-suggestions="<?= $escaper->escapeHtmlAttr(__('Enter a search term to find results.')) ?>"
+            data-error="<?= $escaper->escapeHtmlAttr(__('Quick Search is unavailable.')) ?>"
+            data-partial="<?= $escaper->escapeHtmlAttr(__('Some search results are unavailable.')) ?>"
+            data-ready="<?= $escaper->escapeHtmlAttr(__('Search results are available.')) ?>"
+            data-action-running="<?= $escaper->escapeHtmlAttr(__('Running action…')) ?>"
+            data-action-error="<?= $escaper->escapeHtmlAttr(__('Could not run the action.')) ?>"
+            data-action-complete="<?= $escaper->escapeHtmlAttr(__('Action completed.')) ?>"
+            data-suggestions="<?= $escaper->escapeHtmlAttr(__('Suggested')) ?>"
+            data-destination="<?= $escaper->escapeHtmlAttr(__('Go to')) ?>"
+            data-results-heading="<?= $escaper->escapeHtmlAttr(__('Results')) ?>">
+        <div class="ha-quick-search-header">
+            <label class="ha-quick-search-field">
+                <?= /* @noEscape */ $svg($searchIcon, 'ha-quick-search-icon') ?>
+                <span class="sr-only"><?= $escaper->escapeHtml(__('Search admin')) ?></span>
+                <input type="search" data-quick-search-input autofocus autocomplete="off" maxlength="120"
+                       placeholder="<?= $escaper->escapeHtmlAttr(__('Search or run an action…')) ?>">
+            </label>
+            <label class="ha-quick-search-scope" <?= !$stores ? 'hidden' : '' ?>>
+                <?= /* @noEscape */ $svg($storeIcon, 'ha-quick-search-icon') ?>
+                <span class="sr-only"><?= $escaper->escapeHtml(__('Store view')) ?></span>
+                <select data-quick-search-store>
+                    <option value=""><?= $escaper->escapeHtml(__('All store views')) ?></option>
+                    <?php foreach ($stores as $group): ?>
+                        <optgroup label="<?= $escaper->escapeHtmlAttr($group['label']) ?>">
+                            <?php foreach ($group['stores'] as $store): ?>
+                                <option value="<?= (int) $store['id'] ?>" <?= (int) $store['id'] === $defaultStore ? 'selected' : '' ?>>
+                                    <?= $escaper->escapeHtml($store['label']) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </optgroup>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
+                    data-quick-search-close aria-label="<?= $escaper->escapeHtmlAttr(__('Close search')) ?>">
+                <?= /* @noEscape */ $svg($closeIcon, 'ha-quick-search-icon') ?>
+            </button>
+        </div>
+        <?php if ($categories): ?>
+            <div class="ha-quick-search-categories" role="group" aria-label="<?= $escaper->escapeHtmlAttr(__('Search categories')) ?>">
+                <button type="button" data-quick-search-category="all" aria-pressed="true">
+                    <?= $escaper->escapeHtml(__('All')) ?>
+                </button>
+                <?php foreach ($categories as $category): ?>
+                    <button type="button" data-quick-search-category="<?= $escaper->escapeHtmlAttr($category['id']) ?>" aria-pressed="false">
+                        <?= $escaper->escapeHtml($category['label']) ?>
+                    </button>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+        <div class="ha-quick-search-results" data-quick-search-results>
+            <section data-quick-search-shortcuts="pinned" hidden>
+                <h2><?= $escaper->escapeHtml(__('Pinned')) ?></h2>
+                <ul></ul>
+            </section>
+            <section data-quick-search-shortcuts="recent" hidden>
+                <h2><?= $escaper->escapeHtml(__('Recent')) ?></h2>
+                <ul></ul>
+            </section>
+            <section data-quick-search-matches hidden>
+                <h2></h2>
+                <ul></ul>
+            </section>
+            <p class="ha-quick-search-status sr-only" data-quick-search-status role="status"></p>
+        </div>
+        <footer class="ha-quick-search-footer">
+            <span><kbd>↑</kbd> <kbd>↓</kbd> <?= $escaper->escapeHtml(__('Move')) ?></span>
+            <span><kbd>↵</kbd> <?= $escaper->escapeHtml(__('Open')) ?></span>
+            <span><kbd>Esc</kbd> <?= $escaper->escapeHtml(__('Close')) ?></span>
+        </footer>
+        <template data-quick-search-icons>
+            <?php foreach ($icons as $key => $icon): ?>
+                <span class="ha-quick-search-result-icon" data-icon="<?= $escaper->escapeHtmlAttr($key) ?>">
+                    <?= /* @noEscape */ $svg($icon, 'ha-quick-search-icon') ?>
+                </span>
+            <?php endforeach; ?>
+        </template>
+    </dialog>
+    <dialog class="ha-menu-dialog ha-quick-search-confirm" data-quick-search-confirm
+            aria-labelledby="hyva-quick-search-action-title" aria-describedby="hyva-quick-search-action-message">
+        <h2 id="hyva-quick-search-action-title"></h2>
+        <p id="hyva-quick-search-action-message"></p>
+        <p class="sr-only" data-quick-search-action-status role="status"></p>
+        <form method="dialog">
+            <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" autofocus>
+                <?= $escaper->escapeHtml(__('Cancel')) ?>
+            </button>
+            <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>">
+                <?= $escaper->escapeHtml(__('Run action')) ?>
+            </button>
+        </form>
+    </dialog>
+</template>
