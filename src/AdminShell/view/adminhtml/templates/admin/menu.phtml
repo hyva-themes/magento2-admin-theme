@@ -1,6 +1,7 @@
 <?php
 
 use Hyva\AdminShell\Block\Menu;
+use Hyva\AdminShell\ViewModel\RecentPages;
 use Magento\Framework\Escaper;
 
 /** @var Menu $block */
@@ -76,8 +77,13 @@ $closeButton = '<div class="ha-nav-panel-actions">'
 $root = 'hyva-admin-nav-root';
 $shortcuts = 'hyva-admin-nav-shortcuts';
 $navigation = $block->getNavigation();
+/** @var RecentPages $recentPages */
+$recentPages = $block->getData('recent_pages');
+$recent = $recentPages->getHistory($block);
 ?>
-<nav class="ha-navigation" x-ref="menu" aria-label="<?= $escaper->escapeHtmlAttr(__('Admin navigation')) ?>">
+<nav class="ha-navigation" x-ref="menu" aria-label="<?= $escaper->escapeHtmlAttr(__('Admin navigation')) ?>"
+     data-nav-recent="<?= $escaper->escapeHtmlAttr(json_encode($recent, JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR)) ?>"
+     data-nav-recent-limit="<?= /* @noEscape */ RecentPages::LIMIT ?>">
     <div class="ha-rail" id="<?= $escaper->escapeHtmlAttr($root) ?>" data-nav-pane="<?= $escaper->escapeHtmlAttr($root) ?>">
         <ul class="ha-rail-list">
             <li class="min-w-0">
@@ -139,7 +145,7 @@ $navigation = $block->getNavigation();
                 <div class="ha-nav-group">
                     <h3 class="ha-nav-group-title"><?= $escaper->escapeHtml(__('Recent')) ?></h3>
                     <ul class="ha-nav-list" data-nav-recent-list></ul>
-                    <p class="ha-nav-empty" data-nav-recent-empty><?= $escaper->escapeHtml(__('Pages you open from the menu appear here.')) ?></p>
+                    <p class="ha-nav-empty" data-nav-recent-empty><?= $escaper->escapeHtml(__('Recently opened admin pages and records appear here.')) ?></p>
                 </div>
             </div>
         </section>

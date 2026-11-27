@@ -6,7 +6,6 @@ document.addEventListener('alpine:init', () => {
 
     const storageKey = name => (scope ? `hyva-admin:${name}:${scope}` : null);
     const MAX_PINS = 12;
-    const MAX_RECENT = 8;
 
     // Pinned (the default) keeps the panel open from page to page; unpinned, each page starts with it closed.
     function readPanelPinned() {
@@ -57,6 +56,8 @@ document.addEventListener('alpine:init', () => {
             }
         })(),
         pins: readList('navigation-pins'),
+        recentMenus: readList('navigation-recent'),
+        recent: null,
         // Tree unfolds menus inside the list; Adaptive docks the open menu beside it (Appearance setting).
         navigationModel: document.documentElement.dataset.navigationModel === 'adaptive' ? 'adaptive' : 'tree',
         treeOpen: new Set(readList('navigation-tree')),
@@ -167,40 +168,54 @@ document.addEventListener('alpine:init', () => {
         },
 
         recordRecent() {
-            const current = this.$refs.menu.querySelector('a[data-nav-item][aria-current="page"]:not([data-nav-copy])');
-            if (!current) return;
-            const id = current.dataset.navItem;
-            store('navigation-recent', JSON.stringify([id, ...readList('navigation-recent').filter(item => item !== id)]
-                .slice(0, MAX_RECENT)));
+            const menu = this.$refs.menu;
+            this.recent = menu.dataset.navRecent ? JSON.parse(menu.dataset.navRecent) : {
+                current: menu.querySelector('a[data-nav-item][aria-current="page"]')?.dataset.navItem,
+                entries: [],
+            };
+            const id = this.recent.current;
+            if (!id || !this.menuLink(id)) return;
+            this.recentMenus = [id, ...this.recentMenus.filter(item => item !== id)].slice(0, this.recentLimit);
+            store('navigation-recent', JSON.stringify(this.recentMenus));
         },
 
-        shortcut(id, pinned, leadingPin = false) {
-            const link = this.menuLink(id);
-            if (!link) return null;
+        get recentLimit() {
+            return Number(this.$refs.menu.dataset.navRecentLimit ?? 8);
+        },
+
+        shortcut(destination, pinned, inPinnedList = false) {
+            const page = typeof destination === 'string' ? null : destination;
+            const link = page ? null : this.menuLink(destination);
+            if (!link && !page) return null;
             const item = document.createElement('li');
             item.className = 'ha-nav-entry';
             const copy = document.createElement('a');
             copy.className = 'ha-nav-item';
-            copy.href = link.href;
-            copy.dataset.navItem = id;
+            copy.href = page?.url ?? link.href;
             copy.dataset.navCopy = '';
-            for (const name of ['target', 'rel', 'aria-current']) {
-                if (link.hasAttribute(name)) copy.setAttribute(name, link.getAttribute(name));
+            if (link) {
+                copy.dataset.navItem = destination;
+                for (const name of ['target', 'rel']) {
+                    if (link.hasAttribute(name)) copy.setAttribute(name, link.getAttribute(name));
+                }
+            }
+            if (inPinnedList ? link?.hasAttribute('aria-current') : this.recent.current === (page?.id ?? destination)) {
+                copy.setAttribute('aria-current', 'page');
             }
             const label = document.createElement('span');
             label.className = 'ha-menu-label';
-            label.textContent = link.textContent.trim();
+            label.textContent = page?.label ?? link.textContent.trim();
             // The menu it came from is only a hover hint, which also reveals a label cut short by the ellipsis.
-            const context = link.closest('.ha-nav-panel')?.getAttribute('aria-label');
+            const context = page?.context ?? link.closest('.ha-nav-panel')?.getAttribute('aria-label');
             copy.title = context ? `${label.textContent} · ${context}` : label.textContent;
             copy.append(label);
             item.append(copy);
-            const pin = link.parentElement.querySelector(':scope > [data-nav-pin]');
+            const pin = link?.parentElement.querySelector(':scope > [data-nav-pin]');
             if (pin) {
                 const button = pin.cloneNode(true);
                 button.setAttribute('aria-pressed', String(pinned));
                 // In the Pinned block the pin leads the row, so it reads as the way to unpin.
-                if (leadingPin) item.prepend(button);
+                if (inPinnedList) item.prepend(button);
                 else item.append(button);
             }
             return item;
@@ -223,8 +238,12 @@ document.addEventListener('alpine:init', () => {
             }
             const recentList = menu.querySelector('[data-nav-recent-list]');
             if (recentList) {
-                recentList.replaceChildren(...readList('navigation-recent')
-                    .map(id => this.shortcut(id, this.pins.includes(id))).filter(Boolean));
+                const entries = [...new Set([...this.recent.entries, ...this.recentMenus])];
+                const shortcuts = entries.map(entry => {
+                    const id = typeof entry === 'string' ? entry : entry.id;
+                    return this.shortcut(entry, this.pins.includes(id));
+                }).filter(Boolean);
+                recentList.replaceChildren(...shortcuts.slice(0, this.recentLimit));
                 menu.querySelector('[data-nav-recent-empty]').hidden = recentList.children.length > 0;
             }
         },
