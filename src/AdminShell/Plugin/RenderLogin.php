@@ -30,7 +30,7 @@ class RenderLogin
     public function aroundRenderResult(Page $page, callable $proceed, ResponseInterface $response): Page
     {
         $action = $this->request->getFullActionName();
-        if (!$response instanceof HttpInterface || !isset(LoginPage::FORMS[$action])) {
+        if (!$response instanceof HttpInterface || !$this->login->supports($action)) {
             return $proceed($response);
         }
 

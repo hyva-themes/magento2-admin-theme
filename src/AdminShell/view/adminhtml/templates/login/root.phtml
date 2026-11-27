@@ -13,15 +13,15 @@ use Magento\Framework\Escaper;
 $assets = ['area' => 'adminhtml', 'theme' => 'Hyva/admin'];
 $view = $block->getData('view');
 $scripts = match ($view) {
-    'sign-in' => ['sign-in.js'],
-    'resetforgottenpassword' => ['reset-password.js'],
-    'authenticator' => ['authenticator.js'],
-    'security-key' => ['security-key.js'],
-    default => [],
+    'sign-in' => ['js/sign-in.js'],
+    'resetforgottenpassword' => ['js/reset-password.js'],
+    'authenticator' => ['js/authenticator.js'],
+    'security-key' => ['js/security-key.js'],
+    default => $block->getData('verification_scripts') ?? [],
 };
 foreach (['captcha', 'recaptcha'] as $challenge) {
     if ($block->getData($challenge)) {
-        $scripts[] = $challenge . '.js';
+        $scripts[] = 'js/' . $challenge . '.js';
     }
 }
 $title = match ($view) {
@@ -47,7 +47,7 @@ $title = match ($view) {
         <link rel="stylesheet" href="<?= $escaper->escapeUrl($block->getViewFileUrl('css/verification.css', $assets)) ?>">
     <?php endif; ?>
     <?php foreach ($scripts as $script): ?>
-        <script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('js/' . $script, $assets)) ?>"></script>
+        <script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl($script, $assets)) ?>"></script>
     <?php endforeach; ?>
 </head>
 <body>

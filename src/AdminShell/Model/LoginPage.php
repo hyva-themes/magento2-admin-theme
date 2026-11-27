@@ -34,23 +34,34 @@ class LoginPage
         'tfa_u2f_verifyidentity' => 'content',
     ];
 
+    /** @param array<string, VerificationFormInterface> $verificationForms */
     public function __construct(
         private readonly ScopeConfigInterface $config,
         private readonly LayoutFactory $layouts,
         private readonly LoginCaptcha $captcha,
-        private readonly LoginRecaptcha $recaptcha
+        private readonly LoginRecaptcha $recaptcha,
+        private readonly array $verificationForms = []
     ) {
+    }
+
+    public function supports(string $action): bool
+    {
+        return isset(self::FORMS[$action]) || isset($this->verificationForms[$action]);
     }
 
     public function prepare(Page $page, string $action): ?Template
     {
         $layout = $page->getLayout();
-        $name = self::FORMS[$action];
+        $name = self::FORMS[$action] ?? 'content';
         $original = $layout->getBlock($name);
-        $view = $original ? $original->getData('hyva_auth_view') : null;
-        $verification = str_starts_with($action, 'tfa_');
+        $adapter = $this->verificationForms[$action] ?? null;
+        $verificationForm = $adapter && $original instanceof Template ? $adapter->prepare($original, $action) : null;
+        $view = $verificationForm ? 'verification' : ($original ? $original->getData('hyva_auth_view') : null);
+        $verification = $verificationForm !== null || str_starts_with($action, 'tfa_');
         $content = $verification ? [$name, 'messages', 'logout.link'] : [$name, 'messages'];
-        if (!is_string($view) || array_diff($layout->getChildNames('login.content'), $content)) {
+        if (!is_string($view)
+            || array_diff($layout->getChildNames('login.content'), $content, $verificationForm['content'] ?? [])
+        ) {
             return null;
         }
 
@@ -79,6 +90,7 @@ class LoginPage
                 'direction' => $page->getConfig()->getElementAttribute(Config::ELEMENT_TYPE_HTML, 'dir'),
                 'view' => $view,
                 'verification' => $verification,
+                'verification_scripts' => $verificationForm['scripts'] ?? [],
                 'captcha' => (bool) $captcha,
                 'recaptcha' => (bool) $recaptcha,
             ]);
@@ -92,7 +104,8 @@ class LoginPage
         }
 
         if ($verification) {
-            $card->setData('verification_block', $original->setTemplate('Hyva_AdminShell::login/' . $view . '.phtml'));
+            $template = $verificationForm['template'] ?? 'Hyva_AdminShell::login/' . $view . '.phtml';
+            $card->setData('verification_block', $original->setTemplate($template));
         } else {
             $form = $standalone->addBlock(Template::class, 'hyva.admin.auth.form', $card->getNameInLayout(), 'form')
                 ->setTemplate('Hyva_AdminShell::login/' . $view . '.phtml')
