@@ -6,18 +6,35 @@ use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+// Previous/next review: chevrons in the toolbar, like order pages. With "save", the Save and Previous/Next
+// entries for the toolbar's More menu instead.
 $data = $block->getParentBlock()->getData('view_model')->getPrepared();
 $submit = (bool) $block->getData('save');
+$navigation = array_column($data['navigation'] ?? [], null, 'direction');
 ?>
-<?php foreach ($data['navigation'] ?? [] as $action): ?>
-    <?php if ($submit): ?>
-        <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"
-                name="next_item" value="<?= (int) $action['id'] ?>">
+<?php if ($submit): ?>
+    <?php foreach ($navigation as $action): ?>
+        <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::MENU_ITEM) ?> w-full justify-start px-2.5 font-medium"
+                name="next_item" value="<?= (int) $action['id'] ?>" role="menuitem">
             <?= $escaper->escapeHtml($action['saveLabel']) ?>
         </button>
-    <?php else: ?>
-        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" href="<?= $escaper->escapeUrl($action['url']) ?>">
-            <?= $escaper->escapeHtml($action['label']) ?>
-        </a>
-    <?php endif; ?>
-<?php endforeach; ?>
+    <?php endforeach; ?>
+<?php elseif ($navigation): ?>
+    <span class="flex items-center gap-0.5">
+        <?php foreach (['previous' => 'm15 6-6 6 6 6', 'next' => 'm9 6 6 6-6 6'] as $direction => $path): ?>
+            <?php $icon = '<svg class="size-4 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"'
+                . ' stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' . $path . '"/></svg>'; ?>
+            <?php if (isset($navigation[$direction])): ?>
+                <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
+                   href="<?= $escaper->escapeUrl($navigation[$direction]['url']) ?>"
+                   aria-label="<?= $escaper->escapeHtmlAttr($navigation[$direction]['label']) ?>" data-admin-tooltip>
+                    <?= /* @noEscape */ $icon ?>
+                </a>
+            <?php else: ?>
+                <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?> opacity-40" aria-hidden="true">
+                    <?= /* @noEscape */ $icon ?>
+                </span>
+            <?php endif; ?>
+        <?php endforeach; ?>
+    </span>
+<?php endif; ?>

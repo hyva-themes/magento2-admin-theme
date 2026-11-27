@@ -43,7 +43,7 @@ $options = $form['saveOptions'];
                     <li>
                         <button type="submit" form="hyva-admin-product-edit"
                                 formaction="<?= $escaper->escapeUrl($editor->getSaveUrl($form, $option['back'])) ?>"
-                                class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> w-full justify-start px-2.5 font-medium"
+                                class="<?= $escaper->escapeHtmlAttr(ControlClasses::MENU_ITEM) ?> w-full justify-start px-2.5 font-medium"
                                 data-product-save-option>
                             <?= $escaper->escapeHtml($option['label']) ?>
                         </button>

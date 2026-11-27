@@ -140,6 +140,7 @@
     }
 
     function bind(initialGrid) {
+        initialGrid.setAttribute('data-grid-bound', '');
         let grid = initialGrid;
         enhance(grid);
 
@@ -320,4 +321,9 @@
     }
 
     document.querySelectorAll('[data-admin-grid]').forEach(bind);
+    // Grids added to the page later (such as a customer section loaded in place) ask to be bound.
+    document.addEventListener('hyva:admin-grid:mount', event => {
+        const grid = event.target.closest?.('[data-admin-grid]');
+        if (grid && !grid.hasAttribute('data-grid-bound')) bind(grid);
+    });
 })();

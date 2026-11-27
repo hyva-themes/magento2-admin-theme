@@ -238,11 +238,12 @@ class ReviewFormPage implements SourceInterface, ThemeRouteCapabilityInterface, 
         $this->pager->setStorageId('reviews');
         $navigation = [];
         foreach ([
-            [$this->pager->getPreviousItemId($id), __('Previous'), __('Save and Previous')],
-            [$this->pager->getNextItemId($id), __('Next'), __('Save and Next')],
-        ] as [$target, $label, $saveLabel]) {
+            ['previous', $this->pager->getPreviousItemId($id), __('Previous review'), __('Save and Previous')],
+            ['next', $this->pager->getNextItemId($id), __('Next review'), __('Save and Next')],
+        ] as [$direction, $target, $label, $saveLabel]) {
             if ($target) {
                 $navigation[] = [
+                    'direction' => $direction,
                     'id' => (int) $target,
                     'url' => $block->getUrl('review/product/edit', ['id' => $target] + $params),
                     'label' => $label,

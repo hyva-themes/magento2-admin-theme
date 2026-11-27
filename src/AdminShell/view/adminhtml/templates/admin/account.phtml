@@ -26,7 +26,7 @@ $icon = static fn (string $paths): string => '<svg class="ha-side-menu-icon" vie
         <svg class="ha-side-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 15 6-6 6 6"/></svg>
     </summary>
-    <div class="ha-side-pop ha-account-menu">
+    <div class="ha-side-pop ha-account-menu" popover="manual">
         <div class="ha-account-head">
             <span class="ha-avatar ha-avatar-large" aria-hidden="true"><?= $escaper->escapeHtml($initial) ?></span>
             <span class="grid min-w-0">

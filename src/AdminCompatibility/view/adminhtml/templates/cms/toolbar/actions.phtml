@@ -52,7 +52,7 @@ $save = $form['saveActions'];
                 <?php foreach ($save['options'] as $option): ?>
                     <li>
                         <button type="submit" form="hyva-admin-cms-form"
-                                class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> w-full justify-start px-2.5 font-medium"
+                                class="<?= $escaper->escapeHtmlAttr(ControlClasses::MENU_ITEM) ?> w-full justify-start px-2.5 font-medium"
                                 <?php if ($option['back'] !== null): ?>name="back" value="<?= $escaper->escapeHtmlAttr($option['back']) ?>"<?php endif; ?>
                                 data-cms-save-option><?= $escaper->escapeHtml($option['label']) ?></button>
                     </li>

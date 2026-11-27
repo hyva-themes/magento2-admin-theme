@@ -70,7 +70,7 @@ $sections = array_filter([
     <div class="grid min-w-0 items-start gap-5 md:grid-cols-[12rem_minmax(0,1fr)]">
         <nav aria-label="<?= $escaper->escapeHtmlAttr(__('Update Attributes sections')) ?>" class="flex flex-wrap gap-1 md:sticky md:top-20 md:grid">
             <?php foreach ($sections as $key => $label): ?>
-                <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> justify-start" href="#bulk-attribute-<?= $escaper->escapeHtmlAttr($key) ?>">
+                <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::MENU_ITEM) ?> justify-start" href="#bulk-attribute-<?= $escaper->escapeHtmlAttr($key) ?>">
                     <?= $escaper->escapeHtml($label) ?>
                 </a>
             <?php endforeach; ?>

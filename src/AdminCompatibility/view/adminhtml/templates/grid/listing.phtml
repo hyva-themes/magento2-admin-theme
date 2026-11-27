@@ -252,7 +252,7 @@ $headerActions = static function () use ($export, $exports, $exportPrefix, $grid
             <?php endif; ?>
             <?php if ($filters): ?>
                 <details class="min-w-0" data-grid-filter-panel>
-                    <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?> gap-1.5 list-none text-secondary [&::-webkit-details-marker]:hidden">
+                    <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'menu')) ?> gap-1.5 list-none text-secondary [&::-webkit-details-marker]:hidden">
                         <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
                              stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
                         <span><?= $escaper->escapeHtml(__('Add filter')) ?></span>
