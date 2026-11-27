@@ -40,6 +40,11 @@ class QuickSearch implements ArgumentInterface
         return $this->url->getUrl('hyva_admin_config/quicksearch/run', ['_query' => ['isAjax' => 1]]);
     }
 
+    public function getPinsUrl(): string
+    {
+        return $this->url->getUrl('hyva_admin_config/quicksearch/pins', ['_query' => ['isAjax' => 1]]);
+    }
+
     public function getCategories(): array
     {
         return $this->search->getCategories();
