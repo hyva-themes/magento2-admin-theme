@@ -1,3 +1,9 @@
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
 // Runs straight after the menu's markup, before the rest of the page paints, so it paints with the menu as the
 // visitor left it: collapsed or not, Tree or Adaptive, the right sections open and scrolled to the same place.
 // Alpine (shell.js) takes over later with the same state, so nothing moves. Also shows the loader line while the

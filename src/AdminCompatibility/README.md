@@ -1,3 +1,11 @@
+<!--
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+
 # Hyvä Admin Compatibility
 
 **Stores → Configuration** reads Magento’s merged `system.xml` and prepared configuration form. The Configuration menu opens the first section available at the current scope. Magento’s section ACL controls access and its store switcher controls the scopes offered.

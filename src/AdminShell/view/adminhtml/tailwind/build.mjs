@@ -1,3 +1,9 @@
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,7 +24,7 @@ for (const [name, version] of Object.entries(devDependencies)) {
     }
 }
 
-async function compileStyles(source, destination) {
+async function compileStyles(source, destination, notice = '') {
     const compiler = await compile(source, {
         base: directory,
         onDependency() {},
@@ -26,7 +32,7 @@ async function compileStyles(source, destination) {
     const scanner = new Scanner({ sources: compiler.sources });
     const stylesheet = optimize(compiler.build(scanner.scan()), { minify: true });
     mkdirSync(dirname(destination), { recursive: true });
-    writeFileSync(destination, stylesheet.code);
+    writeFileSync(destination, notice + stylesheet.code);
     return stylesheet.code;
 }
 
@@ -74,7 +80,13 @@ async function buildShipped(moduleRoot) {
 
     if (isHost) {
         buildCompatibilityStyles(stylesheet, join(moduleRoot, 'view/adminhtml/web/css/admin-compatibility.css'));
-        await compileStyles('@import "./verification.css";', join(moduleRoot, 'theme/admin/web/css/verification.css'));
+        const verificationNotice = readFileSync(join(directory, 'verification.css'), 'utf8')
+            .match(/^\/\*\*.*?\*\/\n\n/s)?.[0] ?? '';
+        await compileStyles(
+            '@import "./verification.css";',
+            join(moduleRoot, 'theme/admin/web/css/verification.css'),
+            verificationNotice
+        );
         await compileStyles('@import "./sign-in.css";', join(moduleRoot, 'theme/admin/web/css/sign-in.css'));
         const loginFonts = join(moduleRoot, 'theme/admin/web/fonts');
         mkdirSync(loginFonts, { recursive: true });

@@ -1,3 +1,9 @@
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
 export function bindVariablePicker(trigger, dialog, { available, insert, focus, cancel }) {
     const title = dialog.querySelector('[data-variable-title]');
     const close = dialog.querySelector('[data-variable-close]');

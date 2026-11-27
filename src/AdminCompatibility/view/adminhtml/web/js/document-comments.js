@@ -1,3 +1,9 @@
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
 (() => {
     const documentView = document.querySelector('[data-sales-document]');
     const status = documentView?.querySelector('[data-document-comment-status]');

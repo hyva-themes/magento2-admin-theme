@@ -1,3 +1,9 @@
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
 document.addEventListener('alpine:init', () => {
     const appearance = window.hyvaAdminAppearance;
     const desktop = window.matchMedia('(min-width: 48rem)');

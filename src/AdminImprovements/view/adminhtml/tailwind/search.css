@@ -1,3 +1,9 @@
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
 @layer components {
     .ha-config-search-icon {
         @apply pointer-events-none absolute start-[.6875rem] top-[calc(50%-.375rem)] size-[.65625rem] rounded-full text-muted;

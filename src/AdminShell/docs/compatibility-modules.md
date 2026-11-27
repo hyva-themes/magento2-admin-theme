@@ -1,3 +1,11 @@
+<!--
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+
 # Hyvä Admin compatibility modules
 
 An admin compatibility module adds Hyvä Admin support to an existing Magento extension. Keep it independently installable and declare dependencies on the original extension and the Hyvä Admin components you use. This follows the same extension boundary as Hyvä storefront compatibility modules. [Hyvä compatibility module guidelines](https://docs.hyva.io/hyva-themes/compatibility-modules/development-guidelines.html)

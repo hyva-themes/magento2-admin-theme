@@ -1,3 +1,9 @@
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
 (() => {
     const widget = document.querySelector('[data-setting-search-url]');
     const directory = widget?.closest('.ha-config-directory');

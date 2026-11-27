@@ -1,3 +1,9 @@
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
 const headers = { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
 let pending = Promise.resolve();
 

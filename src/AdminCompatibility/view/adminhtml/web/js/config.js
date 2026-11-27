@@ -1,3 +1,9 @@
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
 document.addEventListener('alpine:init', () => {
     const unicode = '\\u00A0-\\uD7FF\\uF900-\\uFDCF\\uFDF0-\\uFFEF';
     const mailbox = `[a-z0-9,!#$%&'*+/=?^_\`{|}~\\-${unicode}]+`;

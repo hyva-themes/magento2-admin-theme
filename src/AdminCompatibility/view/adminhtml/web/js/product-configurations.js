@@ -1,3 +1,9 @@
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
 (() => {
     const origin = window.location.origin;
     const editableDefaults = ['name', 'sku', 'price', 'weight', 'quantity_and_stock_status.qty'];

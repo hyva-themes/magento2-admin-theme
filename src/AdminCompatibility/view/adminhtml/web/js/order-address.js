@@ -1,3 +1,9 @@
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
 (() => {
     for (const section of document.querySelectorAll('[data-order-address-region]')) {
         const { countryId, regions, required, placeholder, postcodeId, optionalPostcodes, hiddenCountries } =

@@ -1,3 +1,9 @@
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
 import { Extension } from '@tiptap/core';
 import { Table, TableKit } from '@tiptap/extension-table';
 import { parseEditorMarkup as parseTableMarkup, rewriteAttributes, style } from './markup.js';

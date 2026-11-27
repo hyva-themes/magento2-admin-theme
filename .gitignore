@@ -9,9 +9,9 @@ tests/playwright/test-artifacts
 **/CLAUDE.local.md
 .agents/
 .claude/
-.mcp.json        
+.mcp.json
 docs/adr/
-docs/agents/ 
+docs/agents/
 skills-lock.json
 AGENTS.md
 .codex

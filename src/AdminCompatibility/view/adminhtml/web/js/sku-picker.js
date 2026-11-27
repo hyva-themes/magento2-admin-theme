@@ -1,3 +1,9 @@
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
 export function openConditionPicker(dialog, { url, options, values, apply, close, fallback, single = false }) {
     const endpoint = options ? null : new URL(url, location.href);
     if ((endpoint && endpoint.origin !== location.origin) || dialog.open) return false;

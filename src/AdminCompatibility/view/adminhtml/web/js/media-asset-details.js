@@ -1,3 +1,9 @@
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
 import { updateMediaSettings } from './media-library-client.js';
 
 export const openMediaAssetDetails = (() => {

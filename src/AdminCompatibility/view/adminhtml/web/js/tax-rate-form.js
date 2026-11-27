@@ -1,3 +1,9 @@
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
 (() => {
     const dependency = document.querySelector('[data-tax-rate-form]');
     const form = dependency && document.getElementById(dependency.dataset.taxRateForm);

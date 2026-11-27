@@ -1,3 +1,9 @@
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
 (() => {
     const dialog = document.querySelector('[data-admin-session-warning]');
     if (typeof dialog?.showModal !== 'function') return;

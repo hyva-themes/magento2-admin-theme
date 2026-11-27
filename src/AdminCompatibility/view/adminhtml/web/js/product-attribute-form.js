@@ -1,3 +1,9 @@
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
 (initialize => {
     initialize(document.getElementById('hyva-admin-product-attribute'));
     document.addEventListener('hyva:admin-product-attribute:mounted', ({ target }) => initialize(target));

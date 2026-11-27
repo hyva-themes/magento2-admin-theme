@@ -1,3 +1,9 @@
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
 (() => {
     const form = document.querySelector('#hyva-admin-newsletter-template, #hyva-admin-email-template');
     if (!form) return;

@@ -1,3 +1,11 @@
+<!--
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+
 # Admin styles
 
 Admin loads the shipped Shell stylesheet followed by CSS fragments registered by enabled Magento modules. The `Hyva_AdminDashboardWidgetCompatibility` styles use the same manifest below.

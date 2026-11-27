@@ -12,7 +12,10 @@
         "email": "info@hyva.io"
       }
     ],
-    "license": "see LICENSE.md",
+    "license": [
+      "OSL-3.0",
+      "AFL-3.0"
+    ],
     "autoload": {
       "files": [
         "src/AdminFoundation/registration.php",

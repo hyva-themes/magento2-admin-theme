@@ -1,3 +1,9 @@
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
 (() => {
     const enabled = new URLSearchParams(window.location.search).get('hyva_admin_configurations') === '1';
     if (!enabled || window.parent === window) return;

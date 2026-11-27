@@ -1,3 +1,9 @@
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
 (() => {
     const root = document.documentElement;
     const scope = document.querySelector('meta[name="hyva-admin-appearance-scope"]')?.content;

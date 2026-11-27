@@ -1,3 +1,9 @@
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
 (() => {
     const bundle = new URL('tiptap.js', document.currentScript.src);
     const mediaBundle = new URL('media-picker.js', document.currentScript.src);

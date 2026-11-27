@@ -1,3 +1,9 @@
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
 (() => {
     function bindDaemon(widget) {
         const { urls, labels } = JSON.parse(widget.dataset.configDaemon);

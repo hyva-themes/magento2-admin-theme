@@ -1,3 +1,9 @@
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
 (() => {
     const frame = document.querySelector('[data-config-frame]');
     const save = document.querySelector('[data-config-frame-save]');

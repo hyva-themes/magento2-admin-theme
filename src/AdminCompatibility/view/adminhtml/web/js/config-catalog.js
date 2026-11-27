@@ -1,3 +1,9 @@
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
 (() => {
     function bindAction(row, widget) {
         const button = row.querySelector('[data-config-form-action], [data-config-test-connection]');

@@ -1,3 +1,9 @@
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
 (() => {
     const editor = document.querySelector('[data-customer-editor]');
     const panels = editor?.querySelector('[data-customer-panels]');

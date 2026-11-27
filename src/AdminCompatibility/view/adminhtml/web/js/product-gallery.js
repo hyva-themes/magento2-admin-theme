@@ -1,3 +1,9 @@
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
 (() => {
     const gridReorder = window.hyvaAdminProductGridReorder;
     const mediaBundle = new URL('media-picker.js', document.currentScript.src);

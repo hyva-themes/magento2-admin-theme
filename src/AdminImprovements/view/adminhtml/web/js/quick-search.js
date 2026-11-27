@@ -1,3 +1,9 @@
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
 (() => {
     const trigger = document.querySelector('[data-admin-menu-find]');
     const template = document.querySelector('[data-quick-search-template]');

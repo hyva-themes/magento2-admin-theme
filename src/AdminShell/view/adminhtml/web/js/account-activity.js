@@ -1,3 +1,9 @@
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
 (() => {
     const activity = document.querySelector('[data-admin-account-activity]');
     const trigger = activity?.querySelector('[data-account-logout]');

@@ -1,3 +1,9 @@
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
 export function createMediaFolderBrowser(root, roots, loadChildren, signal) {
     const parent = root.querySelector('[data-media-folder-parent]');
     const heading = root.querySelector('[data-media-folder-path]');

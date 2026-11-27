@@ -1,3 +1,9 @@
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
 (() => {
     for (const form of document.querySelectorAll('form[data-ui-switchers]')) {
         const bindings = JSON.parse(form.dataset.uiSwitchers);
