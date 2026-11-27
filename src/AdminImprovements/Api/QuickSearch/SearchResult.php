@@ -11,7 +11,8 @@ final readonly class SearchResult
         public array $context,
         public ?string $type,
         public ?string $url,
-        public ?string $action
+        public ?string $action,
+        public bool $global = false
     ) {
     }
 
@@ -22,8 +23,13 @@ final readonly class SearchResult
     }
 
     /** @param list<string> $context */
-    public static function action(string $title, string $action, array $context = [], ?string $type = null): self
-    {
-        return new self($title, $context, $type, null, $action);
+    public static function action(
+        string $title,
+        string $action,
+        array $context = [],
+        ?string $type = null,
+        bool $global = false
+    ): self {
+        return new self($title, $context, $type, null, $action, $global);
     }
 }

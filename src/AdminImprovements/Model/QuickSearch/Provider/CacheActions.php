@@ -34,7 +34,13 @@ class CacheActions implements SearchProviderInterface
         $title = (string) __('Flush Magento Cache');
         foreach ([$title, (string) __('Clear cache'), (string) __('Flush cache'), (string) __('Clean cache')] as $term) {
             if (mb_stripos($term, $context->query) !== false) {
-                return [SearchResult::action($title, FlushCache::CODE, [(string) __('All store views')], (string) __('Action'))];
+                return [SearchResult::action(
+                    $title,
+                    FlushCache::CODE,
+                    [(string) __('All store views')],
+                    (string) __('Action'),
+                    global: true
+                )];
             }
         }
 

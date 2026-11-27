@@ -101,6 +101,8 @@ class SettingSearch
             return match (true) {
                 $heading === $query => 100,
                 str_starts_with($heading, $query) => 80,
+                str_contains($heading, $query) => 70,
+                str_contains($this->normalise(implode(' ', $record['context'])), $query) => 50,
                 default => 0,
             };
         }

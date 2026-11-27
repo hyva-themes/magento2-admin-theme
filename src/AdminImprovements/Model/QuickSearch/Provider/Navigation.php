@@ -19,6 +19,7 @@ class Navigation implements SearchProviderInterface
     private const SUGGESTIONS = [
         'Magento_Backend::dashboard',
         'Magento_Catalog::catalog_products',
+        'Magento_Config::system_config',
         'Magento_Backend::system_cache',
     ];
 
@@ -59,7 +60,7 @@ class Navigation implements SearchProviderInterface
                 $query === '' || $name === $query => 0,
                 str_starts_with($name, $query) => 1,
                 str_contains($name, $query) => 2,
-                $context->deep && str_contains(mb_strtolower(implode(' ', [...$path, $title])), $query) => 3,
+                str_contains(mb_strtolower(implode(' ', [...$path, $title])), $query) => 3,
                 default => null,
             };
             if ($rank !== null && count($ranked[$rank]) < $context->limit) {

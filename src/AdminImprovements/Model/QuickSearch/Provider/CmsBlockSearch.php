@@ -26,12 +26,12 @@ class CmsBlockSearch implements SearchProviderInterface
 
     public function getCategory(): string
     {
-        return 'blocks';
+        return 'content';
     }
 
     public function getLabel(): string
     {
-        return (string) __('Blocks');
+        return (string) __('Content');
     }
 
     public function isAllowed(): bool

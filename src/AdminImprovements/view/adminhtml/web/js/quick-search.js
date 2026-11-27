@@ -244,10 +244,12 @@
 
     // Actions that change something are reviewed in place: what runs, and on which store view.
     function openReview(record) {
-        pendingAction = { action: record.action, store: store.value };
+        const global = record.global === true;
+        const scope = global ? store.options[0].textContent.trim() : storeName();
+        pendingAction = { action: record.action, store: global ? '' : store.value };
         review.querySelector('h2').textContent = record.title;
         review.querySelector('#hyva-quick-search-action-message').textContent = record.confirmation;
-        review.querySelector('[data-quick-search-review-scope]').textContent = messages.reviewScope.replace('%1', storeName());
+        review.querySelector('[data-quick-search-review-scope]').textContent = messages.reviewScope.replace('%1', scope);
         actionStatus.hidden = true;
         actionStatus.textContent = '';
         groups.forEach(group => { group.dataset.reviewHidden = String(!group.hidden); group.hidden = true; });

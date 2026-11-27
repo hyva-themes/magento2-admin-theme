@@ -4,15 +4,20 @@
     <type name="Hyva\AdminImprovements\Model\QuickSearch\Search">
         <arguments>
             <argument name="providers" xsi:type="array">
+                <item name="navigation" xsi:type="object">Hyva\AdminImprovements\Model\QuickSearch\Provider\Navigation</item>
+                <item name="settings" xsi:type="object">Hyva\AdminImprovements\Model\QuickSearch\Provider\SettingsSearch</item>
                 <item name="orders_to_ship" xsi:type="object">Hyva\AdminImprovements\Model\QuickSearch\Provider\OrdersToShip</item>
                 <item name="orders" xsi:type="object">Hyva\AdminImprovements\Model\QuickSearch\Provider\OrderSearch</item>
                 <item name="products" xsi:type="object">Hyva\AdminImprovements\Model\QuickSearch\Provider\ProductSearch</item>
                 <item name="customers" xsi:type="object">Hyva\AdminImprovements\Model\QuickSearch\Provider\CustomerSearch</item>
                 <item name="cms_pages" xsi:type="object">Hyva\AdminImprovements\Model\QuickSearch\Provider\CmsPageSearch</item>
                 <item name="cms_blocks" xsi:type="object">Hyva\AdminImprovements\Model\QuickSearch\Provider\CmsBlockSearch</item>
-                <item name="settings" xsi:type="object">Hyva\AdminImprovements\Model\QuickSearch\Provider\SettingsSearch</item>
-                <item name="navigation" xsi:type="object">Hyva\AdminImprovements\Model\QuickSearch\Provider\Navigation</item>
                 <item name="cache_actions" xsi:type="object">Hyva\AdminImprovements\Model\QuickSearch\Provider\CacheActions</item>
+                <item name="workflow_actions" xsi:type="object">Hyva\AdminImprovements\Model\QuickSearch\Provider\WorkflowActions</item>
+            </argument>
+            <argument name="hiddenCategories" xsi:type="array">
+                <item name="navigation" xsi:type="string">navigation</item>
+                <item name="settings" xsi:type="string">settings</item>
             </argument>
         </arguments>
     </type>

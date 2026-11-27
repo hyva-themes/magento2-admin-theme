@@ -13,11 +13,15 @@ class Search
 {
     private const ALL = 'all';
 
-    /** @param array<string, SearchProviderInterface> $providers */
+    /**
+     * @param array<string, SearchProviderInterface> $providers
+     * @param list<string> $hiddenCategories
+     */
     public function __construct(
         private readonly Actions $actions,
         private readonly LoggerInterface $logger,
-        private readonly array $providers = []
+        private readonly array $providers = [],
+        private readonly array $hiddenCategories = []
     ) {
     }
 
@@ -28,7 +32,9 @@ class Search
         foreach ($this->providers as $code => $provider) {
             try {
                 $category = $provider->getCategory();
-                if (!isset($categories[$category]) && $provider->isAllowed()) {
+                if ($category !== self::ALL && !in_array($category, $this->hiddenCategories, true)
+                    && !isset($categories[$category]) && $provider->isAllowed()
+                ) {
                     $categories[$category] = ['id' => $category, 'label' => $provider->getLabel()];
                 }
             } catch (\Throwable $error) {
@@ -92,6 +98,7 @@ class Search
         return $action ? $data + [
             'action' => $result->action,
             'confirmation' => $action->getConfirmation(),
+            'global' => $result->global,
         ] : null;
     }
 

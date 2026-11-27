@@ -26,12 +26,12 @@ class CmsPageSearch implements SearchProviderInterface
 
     public function getCategory(): string
     {
-        return 'pages';
+        return 'content';
     }
 
     public function getLabel(): string
     {
-        return (string) __('Pages');
+        return (string) __('Content');
     }
 
     public function isAllowed(): bool
