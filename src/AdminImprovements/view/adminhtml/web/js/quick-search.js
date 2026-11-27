@@ -42,6 +42,136 @@
     let active = null;
     let rowCount = 0;
 
+    // Results you pin are kept for your account in this browser, beside the menu's own pinned pages.
+    const scope = document.querySelector('meta[name="hyva-admin-appearance-scope"]')?.content;
+    const pinStorage = scope ? `hyva-admin:quick-search-pins:${scope}` : null;
+    const MAX_PINS = 12;
+    const pinFields = ['title', 'context', 'url', 'target', 'category', 'type', 'action', 'confirmation'];
+    let pins = readPins();
+
+    function readPins() {
+        try {
+            const value = JSON.parse(pinStorage ? window.localStorage.getItem(pinStorage) ?? '[]' : '[]');
+            return Array.isArray(value) ? value.filter(pin => pin && typeof pin.title === 'string'
+                && (typeof pin.url === 'string' || typeof pin.action === 'string'))
+                .map(pin => (typeof pin.url === 'string' ? { ...pin, url: withoutKey(pin.url) } : pin)) : [];
+        } catch {
+            return [];
+        }
+    }
+
+    function writePins() {
+        try {
+            if (pinStorage) window.localStorage.setItem(pinStorage, JSON.stringify(pins));
+        } catch {
+            // Pinning is a convenience; search keeps working without storage.
+        }
+    }
+
+    // The admin secret key belongs to one session, so pins are stored and compared without it.
+    function withoutKey(href) {
+        try {
+            const url = new URL(href, location.href);
+            url.pathname = url.pathname.replace(/\/key\/[0-9a-z]+(?=\/|$)/i, '');
+            url.searchParams.delete('key');
+            return url.href;
+        } catch {
+            return '';
+        }
+    }
+
+    function pinKey(record) {
+        if (typeof record.action === 'string' && record.action) return 'action:' + record.action;
+        const url = typeof record.url === 'string' ? withoutKey(record.url) : '';
+        return url ? 'url:' + url : '';
+    }
+
+    const signedPins = new Map();
+    let signing;
+
+    // Ask the server once per page for this session's links to the pinned pages.
+    function signPins() {
+        const unsigned = [...new Set(pins.map(pin => pin.url).filter(url => url && !signedPins.has(url)))];
+        if (!unsigned.length || signing) return;
+        const body = new URLSearchParams();
+        body.set('form_key', form.querySelector('[name="form_key"]').value);
+        unsigned.forEach(url => body.append('urls[]', url));
+        signing = fetch(messages.pinsUrl, { ...requestOptions, method: 'POST', body })
+            .then(response => (response.ok ? response.json() : null))
+            .then(data => {
+                unsigned.forEach((url, index) => {
+                    const signed = data?.urls?.[index];
+                    if (typeof signed === 'string' && withoutKey(signed) === url) signedPins.set(url, signed);
+                });
+                if (dialog.open && signedPins.size) refreshPins();
+            })
+            .catch(() => {})
+            .finally(() => { signing = undefined; });
+    }
+
+    // A menu page pins through the menu itself, so it shows as pinned in both places.
+    function menuPin(record) {
+        if (typeof record.url !== 'string' || !menu) return null;
+        const key = pinKey(record);
+        const link = [...menu.querySelectorAll('a[data-nav-item]:not([data-nav-copy])')]
+            .find(candidate => pinKey({ url: candidate.href }) === key);
+        return link?.parentElement.querySelector(':scope > [data-nav-pin]') ?? null;
+    }
+
+    function isPinned(record) {
+        const button = menuPin(record);
+        if (button) return button.getAttribute('aria-pressed') === 'true';
+        const key = pinKey(record);
+        return pins.some(pin => pinKey(pin) === key);
+    }
+
+    function syncPinButton(button, record) {
+        const pinned = isPinned(record);
+        button.setAttribute('aria-pressed', String(pinned));
+        button.setAttribute('aria-label', (pinned ? messages.labelUnpin : messages.labelPin).replace('%1', record.title));
+    }
+
+    function togglePin(record) {
+        const button = menuPin(record);
+        const pinned = isPinned(record);
+        if (button) {
+            button.click();
+        } else {
+            const key = pinKey(record);
+            const stored = Object.fromEntries(
+                pinFields.filter(field => record[field] !== undefined).map(field => [field, record[field]])
+            );
+            if (stored.url) {
+                stored.url = withoutKey(stored.url);
+                signedPins.set(stored.url, record.url);
+            }
+            pins = pinned ? pins.filter(pin => pinKey(pin) !== key) : [...pins, stored].slice(-MAX_PINS);
+            writePins();
+        }
+        input.focus({ preventScroll: true });
+        showStatus(status, (pinned ? messages.unpinned : messages.pinned).replace('%1', record.title), true);
+        refreshPins();
+    }
+
+    function refreshPins() {
+        for (const button of results.querySelectorAll('.ha-quick-search-pin')) syncPinButton(button, button.record);
+        if (!input.value.trim() && category === 'all') {
+            const current = active?.closest('li')?.pinRecord;
+            showShortcuts('');
+            if (current) {
+                const key = pinKey(current);
+                active = rows().find(row => pinKey(row.closest('li').pinRecord) === key) ?? null;
+            }
+            settleActive();
+        }
+    }
+
+    window.addEventListener('storage', event => {
+        if (event.key !== pinStorage) return;
+        pins = readPins();
+        if (dialog.open) refreshPins();
+    });
+
     function showStatus(element, message, screenReaderOnly = false) {
         element.textContent = message;
         element.classList.toggle('sr-only', screenReaderOnly || !message);
@@ -140,7 +270,22 @@
 
         const row = document.createElement('li');
         row.setAttribute('role', 'none');
+        row.pinRecord = record;
         row.append(control);
+        // The pin sits beside the option rather than inside it, so a link never contains a button.
+        const pin = document.createElement('button');
+        pin.type = 'button';
+        pin.className = 'ha-quick-search-pin';
+        pin.tabIndex = -1;
+        pin.record = record;
+        pin.append(icons.get('pin').querySelector('svg').cloneNode(true));
+        pin.addEventListener('click', event => {
+            event.preventDefault();
+            event.stopPropagation();
+            togglePin(record);
+        });
+        syncPinButton(pin, record);
+        row.append(pin);
         return row;
     }
 
@@ -172,19 +317,25 @@
             // Pages aren't tied to a store view, so pinned and recent stay when the search is scoped.
             const links = query || category !== 'all'
                 ? [] : menu?.querySelectorAll(`[data-nav-${source}-list] a[href]`) ?? [];
-            const entries = [];
-            for (const link of links) {
-                if (urls.has(link.href)) continue;
+            const pinned = source === 'pin';
+            const records = [...links].map(link => {
                 const title = link.textContent.trim();
                 const context = link.title.startsWith(title + ' · ') ? [link.title.slice(title.length + 3)] : [];
-                const row = makeRow({
-                    title, context, url: link.href, target: link.target, category: 'navigation', type: messages.destination,
-                });
+                return { title, context, url: link.href, target: link.target, category: 'navigation', type: messages.destination };
+            });
+            if (pinned && !query && category === 'all') {
+                records.push(...pins.map(pin => (pin.url ? { ...pin, url: signedPins.get(pin.url) ?? pin.url } : pin)));
+            }
+            const entries = [];
+            for (const record of records) {
+                const key = pinKey(record);
+                if (!key || urls.has(key)) continue;
+                const row = makeRow(record);
                 if (row) {
-                    urls.add(link.href);
+                    urls.add(key);
                     entries.push(row);
                 }
-                if (entries.length === 5) break;
+                if (!pinned && entries.length === 5) break;
             }
             showResults(section, entries);
         }
@@ -210,7 +361,7 @@
             if (!response.ok || !Array.isArray(data?.results)) throw new Error('Search failed');
             if (controller.signal.aborted) return;
 
-            const entries = data.results.filter(record => record && !shortcutUrls.has(record.url))
+            const entries = data.results.filter(record => record && !shortcutUrls.has(pinKey(record)))
                 .map(record => makeRow(record, query)).filter(Boolean);
             resultsHeading.textContent = query ? messages.resultsHeading : messages.suggestions;
             showResults(matches, entries);
@@ -323,6 +474,7 @@
         selectCategory('all');
         dialog.showModal();
         scheduleSearch();
+        signPins();
     }
 
     input.addEventListener('input', event => {
@@ -344,7 +496,7 @@
         });
     }
     results.addEventListener('pointermove', event => {
-        const row = event.target.closest('.ha-quick-search-row');
+        const row = event.target.closest('li')?.querySelector(':scope > .ha-quick-search-row');
         if (row && row !== active) setActive(row, false);
     });
     results.addEventListener('mousedown', event => {
@@ -373,8 +525,14 @@
         (opener?.isConnected && opener !== document.body ? opener : trigger).focus({ preventScroll: true });
     });
     dialog.addEventListener('keydown', event => {
-        if (event.isComposing || event.altKey || event.metaKey || event.ctrlKey || !review.hidden) return;
-        if (event.target !== input) return;
+        if (event.isComposing || event.metaKey || event.ctrlKey || !review.hidden || event.target !== input) return;
+        if (event.altKey) {
+            if (event.code === 'KeyP' && active) {
+                event.preventDefault();
+                togglePin(active.closest('li').pinRecord);
+            }
+            return;
+        }
         const all = rows();
         if (event.key === 'Enter' && active) {
             event.preventDefault();
@@ -398,6 +556,9 @@
         }
     });
 
+    if (/Mac|iP/.test(navigator.platform)) {
+        dialog.querySelectorAll('[data-quick-search-alt-key]').forEach(key => { key.textContent = '⌥'; });
+    }
     document.body.append(fragment);
     syncStoreLabel();
     trigger.hidden = false;

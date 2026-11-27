@@ -30,6 +30,8 @@ $icons = [
     'record' => '<rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 9h6m-6 5h6"/>',
     'review' => '<path d="m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3Z"/><path d="M12 9v4m0 4h.01"/>',
     'enter' => '<path d="M9 10 4 15l5 5"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/>',
+    'pin' => '<path d="M12 17v5M9 10.8a2 2 0 0 1-1.1 1.8l-1.8.9A2 2 0 0 0 5 15.2V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.8'
+        . 'a2 2 0 0 0-1.1-1.8l-1.8-.9a2 2 0 0 1-1.1-1.8V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>',
 ];
 $chevron = '<path d="m6 9 6 6 6-6"/>';
 $kbd = static fn (string $text): string => '<kbd>' . $text . '</kbd>';
@@ -46,6 +48,7 @@ $kbd = static fn (string $text): string => '<kbd>' . $text . '</kbd>';
             aria-label="<?= $escaper->escapeHtmlAttr(__('Search or jump to')) ?>"
             data-search-url="<?= $escaper->escapeUrl($search->getSearchUrl()) ?>"
             data-action-url="<?= $escaper->escapeUrl($search->getActionUrl()) ?>"
+            data-pins-url="<?= $escaper->escapeUrl($search->getPinsUrl()) ?>"
             data-loading="<?= $escaper->escapeHtmlAttr(__('Searching…')) ?>"
             data-idle="<?= $escaper->escapeHtmlAttr(__('Enter at least two characters to search.')) ?>"
             data-empty="<?= $escaper->escapeHtmlAttr(__('No matching results.')) ?>"
@@ -58,6 +61,10 @@ $kbd = static fn (string $text): string => '<kbd>' . $text . '</kbd>';
             data-action-complete="<?= $escaper->escapeHtmlAttr(__('Action completed.')) ?>"
             data-action-kind="<?= $escaper->escapeHtmlAttr(__('Needs review')) ?>"
             data-review-scope="<?= $escaper->escapeHtmlAttr(__('Scope: %1', '%1')) ?>"
+            data-label-pin="<?= $escaper->escapeHtmlAttr(__('Pin %1', '%1')) ?>"
+            data-label-unpin="<?= $escaper->escapeHtmlAttr(__('Unpin %1', '%1')) ?>"
+            data-pinned="<?= $escaper->escapeHtmlAttr(__('Pinned %1', '%1')) ?>"
+            data-unpinned="<?= $escaper->escapeHtmlAttr(__('Unpinned %1', '%1')) ?>"
             data-suggestions="<?= $escaper->escapeHtmlAttr(__('Suggested')) ?>"
             data-destination="<?= $escaper->escapeHtmlAttr(__('Go to')) ?>"
             data-results-heading="<?= $escaper->escapeHtmlAttr(__('Results')) ?>">
@@ -106,7 +113,8 @@ $kbd = static fn (string $text): string => '<kbd>' . $text . '</kbd>';
         <div class="ha-quick-search-results" id="hyva-quick-search-results" role="listbox"
              aria-label="<?= $escaper->escapeHtmlAttr(__('Results')) ?>" data-quick-search-results>
             <section class="ha-quick-search-group" data-quick-search-shortcuts="pinned" role="group" aria-labelledby="hyva-quick-search-pinned" hidden>
-                <h2 id="hyva-quick-search-pinned"><?= $escaper->escapeHtml(__('Pinned')) ?></h2>
+                <h2 id="hyva-quick-search-pinned"><?= $escaper->escapeHtml(__('Pinned')) ?>
+                    <span><?= $escaper->escapeHtml(__('Pin any result to keep it here')) ?></span></h2>
                 <ul role="none"></ul>
             </section>
             <section class="ha-quick-search-group" data-quick-search-shortcuts="recent" role="group" aria-labelledby="hyva-quick-search-recent" hidden>
@@ -144,6 +152,7 @@ $kbd = static fn (string $text): string => '<kbd>' . $text . '</kbd>';
         <footer class="ha-quick-search-footer" aria-hidden="true">
             <span><?= /* @noEscape */ $kbd('↑') . $kbd('↓') ?> <?= $escaper->escapeHtml(__('move')) ?></span>
             <span><?= /* @noEscape */ $kbd('↵') ?> <?= $escaper->escapeHtml(__('open')) ?></span>
+            <span><?= /* @noEscape */ $kbd('<span data-quick-search-alt-key>Alt</span>') . $kbd('P') ?> <?= $escaper->escapeHtml(__('pin')) ?></span>
             <span><?= /* @noEscape */ $kbd('esc') ?> <?= $escaper->escapeHtml(__('close')) ?></span>
             <span class="ha-quick-search-footer-note"><?= $escaper->escapeHtml(__('Respects your role and store scope')) ?></span>
         </footer>

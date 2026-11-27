@@ -288,7 +288,21 @@
         font: 600 0.75rem / 1rem var(--font-sans);
     }
 
+    .ha-quick-search-group li {
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+        padding-inline-end: 0.375rem;
+        border-radius: 0.625rem;
+    }
+
+    .ha-quick-search-group li:has(> [aria-selected='true']) {
+        background: color-mix(in srgb, var(--color-accent) 9%, var(--color-surface));
+    }
+
     .ha-quick-search-row {
+        flex: 1;
+        min-inline-size: 0;
         display: flex;
         align-items: center;
         gap: 0.75rem;
@@ -305,8 +319,60 @@
         cursor: pointer;
     }
 
-    .ha-quick-search-row[aria-selected='true'] {
-        background: color-mix(in srgb, var(--color-accent) 9%, var(--color-surface));
+    .ha-quick-search-row:focus-visible {
+        outline-offset: -2px;
+    }
+
+    .ha-quick-search-group h2 span {
+        margin-inline-start: 0.5rem;
+        font-weight: 400;
+        color: var(--color-hint);
+    }
+
+    .ha-quick-search-pin {
+        display: grid;
+        flex: none;
+        place-items: center;
+        inline-size: 1.625rem;
+        block-size: 1.625rem;
+        padding: 0;
+        border: 0;
+        border-radius: 0.375rem;
+        background: none;
+        color: var(--color-hint);
+        cursor: pointer;
+        opacity: 0;
+    }
+
+    .ha-quick-search-pin .ha-quick-search-icon {
+        inline-size: 0.875rem;
+        block-size: 0.875rem;
+    }
+
+    .ha-quick-search-group li:has(> [aria-selected='true']) .ha-quick-search-pin,
+    .ha-quick-search-pin[aria-pressed='true'],
+    .ha-quick-search-pin:focus-visible {
+        opacity: 1;
+    }
+
+    .ha-quick-search-pin:hover {
+        background: var(--color-surface);
+        color: var(--color-accent-strong);
+        box-shadow: 0 0 0 1px var(--color-line), var(--shadow-control);
+    }
+
+    .ha-quick-search-pin[aria-pressed='true'] {
+        color: var(--color-accent-strong);
+    }
+
+    .ha-quick-search-pin[aria-pressed='true'] svg {
+        fill: currentColor;
+    }
+
+    @media (hover: none) {
+        .ha-quick-search-pin {
+            opacity: 1;
+        }
     }
 
     .ha-quick-search-result-icon {
@@ -479,7 +545,7 @@
         color: var(--color-hint);
     }
 
-    .ha-quick-search[data-reviewing] .ha-quick-search-footer > span:not(:last-child, :nth-child(3)) {
+    .ha-quick-search[data-reviewing] .ha-quick-search-footer > span:not(:last-child, :nth-child(4)) {
         visibility: hidden;
     }
 
