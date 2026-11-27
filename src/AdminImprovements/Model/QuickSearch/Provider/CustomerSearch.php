@@ -7,6 +7,7 @@ use Hyva\AdminImprovements\Api\QuickSearch\SearchContext;
 use Hyva\AdminImprovements\Api\QuickSearch\SearchProviderInterface;
 use Hyva\AdminImprovements\Api\QuickSearch\SearchResult;
 use Magento\Backend\Model\UrlInterface;
+use Magento\Customer\Model\Config\Share;
 use Magento\Customer\Model\ResourceModel\Customer\CollectionFactory;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\DB\Helper;
@@ -17,7 +18,8 @@ class CustomerSearch implements SearchProviderInterface
         private readonly AuthorizationInterface $authorization,
         private readonly CollectionFactory $collectionFactory,
         private readonly Helper $dbHelper,
-        private readonly UrlInterface $backendUrl
+        private readonly UrlInterface $backendUrl,
+        private readonly Share $share
     ) {
     }
 
@@ -44,8 +46,9 @@ class CustomerSearch implements SearchProviderInterface
 
         $collection = $this->collectionFactory->create();
         $collection->addAttributeToSelect(['firstname', 'lastname', 'email']);
-        if ($context->storeId !== null) {
-            $collection->addAttributeToFilter('store_id', $context->storeId);
+        // Accounts belong to a website, not to the store view they signed up in; shared accounts span them all.
+        if ($context->websiteId !== null && $this->share->isWebsiteScope()) {
+            $collection->addAttributeToFilter('website_id', $context->websiteId);
         }
 
         $position = $context->deep ? 'any' : 'start';

@@ -179,6 +179,7 @@ class OrderDetails
 
         return [
             'store' => $this->text((string) $info->getOrderStoreName()),
+            'storeId' => (int) $order->getStoreId(),
             'currency' => (string) $order->getOrderCurrencyCode(),
             'customer' => $customer ?: (string) ($billing?->getName() ?? ''),
             'email' => (string) $order->getCustomerEmail(),

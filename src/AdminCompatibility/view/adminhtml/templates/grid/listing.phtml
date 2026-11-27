@@ -150,6 +150,7 @@ $headerActions = static function () use ($export, $exports, $exportPrefix, $grid
          aria-label="<?= $escaper->escapeHtmlAttr($label) ?>" tabindex="-1" data-admin-grid
          <?= $block->getData('page_header') !== false ? 'data-grid-fill' : '' ?>
          data-grid-id="<?= $escaper->escapeHtmlAttr($id) ?>"
+         <?= $scopeFilter ? 'data-admin-store-scope="' . $escaper->escapeHtmlAttr($scopeValue) . '"' : '' ?>
          data-grid-view-index="<?= $escaper->escapeHtmlAttr($bookmark['index'] ?? '') ?>"
          data-grid-endpoint="<?= $escaper->escapeUrl($getUrl()) ?>"
          data-grid-state-url="<?= $escaper->escapeUrl($stateUrl($query)) ?>"

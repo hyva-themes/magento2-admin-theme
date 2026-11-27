@@ -28,7 +28,11 @@ $icons = [
     'actions' => '<path d="m13 2-9 12h7l-1 8 10-12h-7z"/>',
     'navigation' => '<path d="M4 12h15m-6-6 6 6-6 6"/>',
     'record' => '<rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 9h6m-6 5h6"/>',
+    'review' => '<path d="m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3Z"/><path d="M12 9v4m0 4h.01"/>',
+    'enter' => '<path d="M9 10 4 15l5 5"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/>',
 ];
+$chevron = '<path d="m6 9 6 6 6-6"/>';
+$kbd = static fn (string $text): string => '<kbd>' . $text . '</kbd>';
 ?>
 <button type="button" class="ha-side-row ha-menu-find" data-admin-menu-find hidden
         aria-label="<?= $escaper->escapeHtmlAttr(__('Search or jump to')) ?>"
@@ -39,7 +43,7 @@ $icons = [
 </button>
 <template data-quick-search-template>
     <dialog class="ha-menu-dialog ha-quick-search" data-quick-search
-            aria-label="<?= $escaper->escapeHtmlAttr(__('Quick Search')) ?>"
+            aria-label="<?= $escaper->escapeHtmlAttr(__('Search or jump to')) ?>"
             data-search-url="<?= $escaper->escapeUrl($search->getSearchUrl()) ?>"
             data-action-url="<?= $escaper->escapeUrl($search->getActionUrl()) ?>"
             data-loading="<?= $escaper->escapeHtmlAttr(__('Searching…')) ?>"
@@ -52,19 +56,25 @@ $icons = [
             data-action-running="<?= $escaper->escapeHtmlAttr(__('Running action…')) ?>"
             data-action-error="<?= $escaper->escapeHtmlAttr(__('Could not run the action.')) ?>"
             data-action-complete="<?= $escaper->escapeHtmlAttr(__('Action completed.')) ?>"
+            data-action-kind="<?= $escaper->escapeHtmlAttr(__('Needs review')) ?>"
+            data-review-scope="<?= $escaper->escapeHtmlAttr(__('Scope: %1', '%1')) ?>"
             data-suggestions="<?= $escaper->escapeHtmlAttr(__('Suggested')) ?>"
             data-destination="<?= $escaper->escapeHtmlAttr(__('Go to')) ?>"
             data-results-heading="<?= $escaper->escapeHtmlAttr(__('Results')) ?>">
         <div class="ha-quick-search-header">
             <label class="ha-quick-search-field">
-                <?= /* @noEscape */ $svg($searchIcon, 'ha-quick-search-icon') ?>
+                <?= /* @noEscape */ $svg($searchIcon, 'ha-quick-search-field-icon') ?>
                 <span class="sr-only"><?= $escaper->escapeHtml(__('Search admin')) ?></span>
-                <input type="search" data-quick-search-input autofocus autocomplete="off" maxlength="120"
-                       placeholder="<?= $escaper->escapeHtmlAttr(__('Search or run an action…')) ?>">
+                <input type="search" data-quick-search-input autofocus autocomplete="off" spellcheck="false" maxlength="120"
+                       role="combobox" aria-expanded="true" aria-controls="hyva-quick-search-results" aria-autocomplete="list"
+                       placeholder="<?= $escaper->escapeHtmlAttr(__('Search, jump to or run an action…')) ?>">
             </label>
-            <label class="ha-quick-search-scope" <?= !$stores ? 'hidden' : '' ?>>
+            <label class="ha-quick-search-scope" title="<?= $escaper->escapeHtmlAttr(__('Results and actions use this store view')) ?>"
+                   <?= !$stores ? 'hidden' : '' ?>>
                 <?= /* @noEscape */ $svg($storeIcon, 'ha-quick-search-icon') ?>
                 <span class="sr-only"><?= $escaper->escapeHtml(__('Store view')) ?></span>
+                <span class="ha-quick-search-scope-label" data-quick-search-store-label aria-hidden="true"></span>
+                <?= /* @noEscape */ $svg($chevron, 'ha-quick-search-icon ha-quick-search-scope-chevron') ?>
                 <select data-quick-search-store>
                     <option value=""><?= $escaper->escapeHtml(__('All store views')) ?></option>
                     <?php foreach ($stores as $group): ?>
@@ -78,15 +88,13 @@ $icons = [
                     <?php endforeach; ?>
                 </select>
             </label>
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
-                    data-quick-search-close aria-label="<?= $escaper->escapeHtmlAttr(__('Close search')) ?>">
-                <?= /* @noEscape */ $svg($closeIcon, 'ha-quick-search-icon') ?>
-            </button>
+            <button type="button" class="ha-quick-search-close" data-quick-search-close
+                    aria-label="<?= $escaper->escapeHtmlAttr(__('Close search')) ?>">esc</button>
         </div>
         <?php if ($categories): ?>
-            <div class="ha-quick-search-categories" role="group" aria-label="<?= $escaper->escapeHtmlAttr(__('Search categories')) ?>">
+            <div class="ha-quick-search-categories" role="group" aria-label="<?= $escaper->escapeHtmlAttr(__('Search in')) ?>">
                 <button type="button" data-quick-search-category="all" aria-pressed="true">
-                    <?= $escaper->escapeHtml(__('All')) ?>
+                    <?= $escaper->escapeHtml(__('Everything')) ?>
                 </button>
                 <?php foreach ($categories as $category): ?>
                     <button type="button" data-quick-search-category="<?= $escaper->escapeHtmlAttr($category['id']) ?>" aria-pressed="false">
@@ -95,25 +103,49 @@ $icons = [
                 <?php endforeach; ?>
             </div>
         <?php endif; ?>
-        <div class="ha-quick-search-results" data-quick-search-results>
-            <section data-quick-search-shortcuts="pinned" hidden>
-                <h2><?= $escaper->escapeHtml(__('Pinned')) ?></h2>
-                <ul></ul>
+        <div class="ha-quick-search-results" id="hyva-quick-search-results" role="listbox"
+             aria-label="<?= $escaper->escapeHtmlAttr(__('Results')) ?>" data-quick-search-results>
+            <section class="ha-quick-search-group" data-quick-search-shortcuts="pinned" role="group" aria-labelledby="hyva-quick-search-pinned" hidden>
+                <h2 id="hyva-quick-search-pinned"><?= $escaper->escapeHtml(__('Pinned')) ?></h2>
+                <ul role="none"></ul>
             </section>
-            <section data-quick-search-shortcuts="recent" hidden>
-                <h2><?= $escaper->escapeHtml(__('Recent')) ?></h2>
-                <ul></ul>
+            <section class="ha-quick-search-group" data-quick-search-shortcuts="recent" role="group" aria-labelledby="hyva-quick-search-recent" hidden>
+                <h2 id="hyva-quick-search-recent"><?= $escaper->escapeHtml(__('Recent')) ?></h2>
+                <ul role="none"></ul>
             </section>
-            <section data-quick-search-matches hidden>
-                <h2></h2>
-                <ul></ul>
+            <section class="ha-quick-search-group" data-quick-search-matches role="group" aria-labelledby="hyva-quick-search-matches" hidden>
+                <h2 id="hyva-quick-search-matches"></h2>
+                <ul role="none"></ul>
             </section>
             <p class="ha-quick-search-status sr-only" data-quick-search-status role="status"></p>
+            <div class="ha-quick-search-review" data-quick-search-review role="alertdialog" hidden
+                 aria-labelledby="hyva-quick-search-action-title" aria-describedby="hyva-quick-search-action-message">
+                <span class="ha-quick-search-review-icon"><?= /* @noEscape */ $svg($icons['review'], 'ha-quick-search-icon') ?></span>
+                <div class="min-w-0">
+                    <h2 id="hyva-quick-search-action-title"></h2>
+                    <p id="hyva-quick-search-action-message"></p>
+                    <p class="ha-quick-search-review-scope">
+                        <?= /* @noEscape */ $svg($storeIcon, 'ha-quick-search-icon') ?>
+                        <span data-quick-search-review-scope></span>
+                    </p>
+                    <p class="ha-quick-search-review-status" data-quick-search-action-status role="status" hidden></p>
+                </div>
+                <form class="ha-quick-search-review-actions" method="dialog">
+                    <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-quick-search-review-back>
+                        <?= $escaper->escapeHtml(__('Back')) ?>
+                    </button>
+                    <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-quick-search-review-run>
+                        <?= $escaper->escapeHtml(__('Run action')) ?>
+                    </button>
+                </form>
+            </div>
         </div>
-        <footer class="ha-quick-search-footer">
-            <span><kbd>↑</kbd> <kbd>↓</kbd> <?= $escaper->escapeHtml(__('Move')) ?></span>
-            <span><kbd>↵</kbd> <?= $escaper->escapeHtml(__('Open')) ?></span>
-            <span><kbd>Esc</kbd> <?= $escaper->escapeHtml(__('Close')) ?></span>
+        <footer class="ha-quick-search-footer" aria-hidden="true">
+            <span><?= /* @noEscape */ $kbd('↑') . $kbd('↓') ?> <?= $escaper->escapeHtml(__('move')) ?></span>
+            <span><?= /* @noEscape */ $kbd('↵') ?> <?= $escaper->escapeHtml(__('open')) ?></span>
+            <span><?= /* @noEscape */ $kbd('esc') ?> <?= $escaper->escapeHtml(__('close')) ?></span>
+            <span class="ha-quick-search-footer-note"><?= $escaper->escapeHtml(__('Respects your role and store scope')) ?></span>
         </footer>
         <template data-quick-search-icons>
             <?php foreach ($icons as $key => $icon): ?>
@@ -122,20 +154,5 @@ $icons = [
                 </span>
             <?php endforeach; ?>
         </template>
-    </dialog>
-    <dialog class="ha-menu-dialog ha-quick-search-confirm" data-quick-search-confirm
-            aria-labelledby="hyva-quick-search-action-title" aria-describedby="hyva-quick-search-action-message">
-        <h2 id="hyva-quick-search-action-title"></h2>
-        <p id="hyva-quick-search-action-message"></p>
-        <p class="sr-only" data-quick-search-action-status role="status"></p>
-        <form method="dialog">
-            <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" autofocus>
-                <?= $escaper->escapeHtml(__('Cancel')) ?>
-            </button>
-            <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>">
-                <?= $escaper->escapeHtml(__('Run action')) ?>
-            </button>
-        </form>
     </dialog>
 </template>

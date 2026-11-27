@@ -37,7 +37,8 @@ $meta = array_filter([
 ], static fn ($value): bool => trim((string) $value) !== '');
 ?>
 <article class="mx-auto grid min-w-0 max-w-[96rem] gap-5" aria-labelledby="hyva-order-title"
-         data-order-detail data-order-id="<?= (int) $order['id'] ?>">
+         data-order-detail data-order-id="<?= (int) $order['id'] ?>"
+         data-admin-store-scope="<?= (int) ($order['storeId'] ?? 0) ?: '' ?>">
     <header class="grid min-w-0 gap-2" data-order-toolbar>
         <a class="ha-back-link" href="<?= $escaper->escapeUrl($block->getUrl('sales/order/index')) ?>">
                 <svg class="size-4 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"

@@ -7,9 +7,9 @@
 
     const fragment = template.content.cloneNode(true);
     const dialog = fragment.querySelector('[data-quick-search]');
-    const confirmation = fragment.querySelector('[data-quick-search-confirm]');
     const input = dialog.querySelector('[data-quick-search-input]');
     const store = dialog.querySelector('[data-quick-search-store]');
+    const storeLabel = dialog.querySelector('[data-quick-search-store-label]');
     const categories = [...dialog.querySelectorAll('[data-quick-search-category]')];
     const results = dialog.querySelector('[data-quick-search-results]');
     const matches = dialog.querySelector('[data-quick-search-matches]');
@@ -21,10 +21,12 @@
     const menu = document.querySelector('.ha-navigation');
     const newTabLinks = new Set(Array.from(menu?.querySelectorAll('a[target="_blank"]') ?? [], link => link.href));
     const shortcuts = [...dialog.querySelectorAll('[data-quick-search-shortcuts]')];
-    const form = confirmation.querySelector('form');
-    const cancel = form.querySelector('[type="button"]');
-    const submit = form.querySelector('[type="submit"]');
-    const actionStatus = confirmation.querySelector('[data-quick-search-action-status]');
+    const groups = [...shortcuts, matches];
+    const review = dialog.querySelector('[data-quick-search-review]');
+    const form = review.querySelector('form');
+    const back = form.querySelector('[data-quick-search-review-back]');
+    const submit = form.querySelector('[data-quick-search-review-run]');
+    const actionStatus = review.querySelector('[data-quick-search-action-status]');
     const messages = dialog.dataset;
     const requestOptions = {
         headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
@@ -37,6 +39,8 @@
     let timer;
     let pendingAction;
     let running = false;
+    let active = null;
+    let rowCount = 0;
 
     function showStatus(element, message, screenReaderOnly = false) {
         element.textContent = message;
@@ -48,16 +52,51 @@
         section.hidden = !entries.length;
     }
 
-    function makeRow(record) {
+    function storeName() {
+        return store.selectedOptions[0]?.textContent.trim() ?? '';
+    }
+
+    function syncStoreLabel() {
+        storeLabel.textContent = storeName();
+    }
+
+    // Lists and records scoped to one store view open the search on that store view.
+    function pageStore() {
+        const scoped = document.querySelector('.ha-main [data-admin-store-scope]')
+            ?? document.querySelector('[data-admin-store-scope]');
+        const value = scoped?.dataset.adminStoreScope;
+        if (value === undefined) return null;
+        return value === '' || [...store.options].some(option => option.value === value) ? value : null;
+    }
+
+    function highlight(target, text, query) {
+        const terms = query.toLocaleLowerCase().split(/\s+/).filter(Boolean).sort((a, b) => b.length - a.length);
+        const lower = text.toLocaleLowerCase();
+        const term = terms.find(word => lower.includes(word));
+        if (!term) {
+            target.textContent = text;
+            return;
+        }
+        const start = lower.indexOf(term);
+        const mark = document.createElement('mark');
+        mark.textContent = text.slice(start, start + term.length);
+        target.append(text.slice(0, start), mark, text.slice(start + term.length));
+    }
+
+    function makeRow(record, query = '') {
         const isAction = typeof record.action === 'string' && record.action !== '';
         if (typeof record.title !== 'string' || !record.title
             || (isAction && (typeof record.confirmation !== 'string' || !record.confirmation.trim()))) return null;
 
         const control = document.createElement(isAction ? 'button' : 'a');
-        control.className = 'ha-quick-search-row';
+        control.className = 'ha-quick-search-row' + (isAction ? ' is-action' : '');
+        control.id = 'hyva-quick-search-option-' + (++rowCount);
+        control.tabIndex = -1;
+        control.setAttribute('role', 'option');
+        control.setAttribute('aria-selected', 'false');
         if (isAction) {
             control.type = 'button';
-            control.addEventListener('click', () => openConfirmation(record));
+            control.addEventListener('click', () => openReview(record));
         } else {
             try {
                 if (typeof record.url !== 'string' || !record.url) return null;
@@ -76,34 +115,62 @@
 
         const icon = icons.get(record.category) ?? icons.get(isAction ? 'actions' : 'record');
         const copy = document.createElement('span');
+        copy.className = 'ha-quick-search-row-copy';
         const title = document.createElement('span');
         title.className = 'ha-quick-search-row-title';
-        title.textContent = record.title;
+        highlight(title, record.title, query);
         copy.append(title);
         if (Array.isArray(record.context)) {
-            const context = document.createElement('small');
+            const context = document.createElement('span');
             context.className = 'ha-quick-search-row-context';
             context.textContent = record.context.filter(part => typeof part === 'string' && part).join(' · ');
             if (context.textContent) copy.append(context);
         }
         control.append(icon.cloneNode(true), copy);
-        if (typeof record.type === 'string' && record.type) {
+        const kind = isAction ? messages.actionKind : record.type;
+        if (typeof kind === 'string' && kind) {
             const type = document.createElement('span');
             type.className = 'ha-quick-search-row-type';
-            type.textContent = record.type;
+            type.textContent = kind;
             control.append(type);
         }
+        const go = icons.get('enter').cloneNode(true);
+        go.className = 'ha-quick-search-row-go';
+        control.append(go);
 
         const row = document.createElement('li');
+        row.setAttribute('role', 'none');
         row.append(control);
         return row;
+    }
+
+    function rows() {
+        return [...results.querySelectorAll('.ha-quick-search-row')].filter(row => !row.closest('[hidden]'));
+    }
+
+    function setActive(row, scroll = true) {
+        if (active && active !== row) active.setAttribute('aria-selected', 'false');
+        active = row ?? null;
+        if (active) {
+            active.setAttribute('aria-selected', 'true');
+            input.setAttribute('aria-activedescendant', active.id);
+            if (scroll) active.scrollIntoView({ block: 'nearest' });
+        } else {
+            input.removeAttribute('aria-activedescendant');
+        }
+    }
+
+    function settleActive() {
+        const current = rows();
+        setActive(active && current.includes(active) ? active : current[0], false);
     }
 
     function showShortcuts(query) {
         const urls = new Set();
         for (const section of shortcuts) {
             const source = section.dataset.quickSearchShortcuts === 'pinned' ? 'pin' : 'recent';
-            const links = query || category !== 'all' || store.value
+            // Pages aren't tied to a store view, so pinned and recent stay when the search is scoped.
+            const links = query || category !== 'all'
                 ? [] : menu?.querySelectorAll(`[data-nav-${source}-list] a[href]`) ?? [];
             const entries = [];
             for (const link of links) {
@@ -143,7 +210,8 @@
             if (!response.ok || !Array.isArray(data?.results)) throw new Error('Search failed');
             if (controller.signal.aborted) return;
 
-            const entries = data.results.filter(record => record && !shortcutUrls.has(record.url)).map(makeRow).filter(Boolean);
+            const entries = data.results.filter(record => record && !shortcutUrls.has(record.url))
+                .map(record => makeRow(record, query)).filter(Boolean);
             resultsHeading.textContent = query ? messages.resultsHeading : messages.suggestions;
             showResults(matches, entries);
             const empty = entries.length || shortcutUrls.size ? '' : query ? messages.empty : messages.noSuggestions;
@@ -153,15 +221,19 @@
             if (!controller.signal.aborted) showStatus(status, messages.error);
         } finally {
             if (request === controller) request = undefined;
+            settleActive();
         }
     }
 
     function scheduleSearch() {
+        closeReview(false);
         stopSearch();
         showResults(matches, []);
         results.scrollTop = 0;
+        active = null;
         const query = input.value.trim();
         const shortcutUrls = showShortcuts(query);
+        settleActive();
         if ([...query].length === 1) {
             showStatus(status, messages.idle);
             return;
@@ -170,17 +242,37 @@
         timer = setTimeout(() => search(query, shortcutUrls), query ? 200 : 0);
     }
 
-    function openConfirmation(record) {
+    // Actions that change something are reviewed in place: what runs, and on which store view.
+    function openReview(record) {
         pendingAction = { action: record.action, store: store.value };
-        confirmation.querySelector('h2').textContent = record.title;
-        confirmation.querySelector('#hyva-quick-search-action-message').textContent = record.confirmation;
-        showStatus(actionStatus, '');
-        confirmation.showModal();
+        review.querySelector('h2').textContent = record.title;
+        review.querySelector('#hyva-quick-search-action-message').textContent = record.confirmation;
+        review.querySelector('[data-quick-search-review-scope]').textContent = messages.reviewScope.replace('%1', storeName());
+        actionStatus.hidden = true;
+        actionStatus.textContent = '';
+        groups.forEach(group => { group.dataset.reviewHidden = String(!group.hidden); group.hidden = true; });
+        status.classList.add('sr-only');
+        review.hidden = false;
+        dialog.dataset.reviewing = '';
+        setActive(null);
+        submit.focus();
+    }
+
+    function closeReview(restore = true) {
+        if (review.hidden) return;
+        review.hidden = true;
+        delete dialog.dataset.reviewing;
+        pendingAction = undefined;
+        if (restore) {
+            groups.forEach(group => { group.hidden = group.dataset.reviewHidden !== 'true'; });
+            settleActive();
+            input.focus();
+        }
     }
 
     function setRunning(value) {
         running = value;
-        cancel.disabled = value;
+        back.disabled = value;
         submit.disabled = value;
     }
 
@@ -189,7 +281,8 @@
         if (!pendingAction || running) return;
 
         setRunning(true);
-        showStatus(actionStatus, messages.actionRunning);
+        actionStatus.hidden = false;
+        actionStatus.textContent = messages.actionRunning;
         const body = new URLSearchParams(new FormData(form));
         body.set('action', pendingAction.action);
         body.set('store', pendingAction.store);
@@ -198,24 +291,20 @@
             const data = await response.json();
             const message = typeof data?.message === 'string' ? data.message : '';
             if (response.ok && data?.error !== true && typeof data?.message === 'string') {
-                confirmation.close();
+                closeReview();
                 showStatus(status, message || messages.actionComplete);
+                status.classList.add('is-success');
                 status.scrollIntoView({ block: 'nearest' });
             } else {
-                showStatus(actionStatus, message || messages.actionError);
+                actionStatus.textContent = message || messages.actionError;
             }
         } catch {
-            showStatus(actionStatus, messages.actionError);
+            actionStatus.textContent = messages.actionError;
         } finally {
             setRunning(false);
         }
     });
-
-    cancel.addEventListener('click', () => confirmation.close());
-    confirmation.addEventListener('cancel', event => {
-        if (running) event.preventDefault();
-    });
-    confirmation.addEventListener('close', () => { if (!confirmation.open) pendingAction = undefined; });
+    back.addEventListener('click', () => closeReview());
 
     function selectCategory(selected) {
         category = selected;
@@ -228,16 +317,24 @@
         if (document.querySelector('dialog[open]')) return;
         opener = document.activeElement;
         input.value = '';
+        const scoped = pageStore();
+        if (scoped !== null) store.value = scoped;
+        syncStoreLabel();
         selectCategory('all');
         dialog.showModal();
         scheduleSearch();
     }
 
     input.addEventListener('input', event => {
+        status.classList.remove('is-success');
         if (!event.isComposing) scheduleSearch();
     });
     input.addEventListener('compositionend', scheduleSearch);
-    store.addEventListener('change', scheduleSearch);
+    store.addEventListener('change', () => {
+        syncStoreLabel();
+        scheduleSearch();
+        input.focus();
+    });
     for (const button of categories) {
         button.addEventListener('click', event => {
             if (category === button.dataset.quickSearchCategory) return;
@@ -246,6 +343,14 @@
             if (event.detail) input.focus();
         });
     }
+    results.addEventListener('pointermove', event => {
+        const row = event.target.closest('.ha-quick-search-row');
+        if (row && row !== active) setActive(row, false);
+    });
+    results.addEventListener('mousedown', event => {
+        // Keep focus in the field so the arrow keys keep working after a click.
+        if (event.target.closest('.ha-quick-search-row')) event.preventDefault();
+    });
 
     dialog.querySelector('[data-quick-search-close]').addEventListener('click', () => dialog.close());
     dialog.addEventListener('click', event => {
@@ -253,26 +358,36 @@
         const { left, right, top, bottom } = dialog.getBoundingClientRect();
         if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) dialog.close();
     });
+    dialog.addEventListener('cancel', event => {
+        // Escape steps back out of a review first, and never interrupts a running action.
+        if (running || !review.hidden) {
+            event.preventDefault();
+            if (!running) closeReview();
+        }
+    });
     dialog.addEventListener('close', () => {
         if (dialog.open) return;
         stopSearch();
+        closeReview(false);
+        groups.forEach(group => { group.hidden = !group.querySelector('li'); });
         (opener?.isConnected && opener !== document.body ? opener : trigger).focus({ preventScroll: true });
     });
     dialog.addEventListener('keydown', event => {
-        if (event.isComposing || event.altKey || event.metaKey || event.ctrlKey || confirmation.open) return;
-        const rows = [...results.querySelectorAll('.ha-quick-search-row')];
-        const index = rows.indexOf(document.activeElement);
-        if (event.key === 'Enter' && event.target === input && rows.length) {
+        if (event.isComposing || event.altKey || event.metaKey || event.ctrlKey || !review.hidden) return;
+        if (event.target !== input) return;
+        const all = rows();
+        if (event.key === 'Enter' && active) {
             event.preventDefault();
-            rows[0].click();
-        } else if (['ArrowDown', 'ArrowUp'].includes(event.key) && rows.length && (event.target === input || index !== -1)) {
+            active.click();
+        } else if (['ArrowDown', 'ArrowUp'].includes(event.key) && all.length) {
             event.preventDefault();
-            const next = event.key === 'ArrowDown' ? index + 1 : (index === -1 ? rows.length - 1 : index - 1);
-            (rows[next] ?? input).focus();
+            const index = all.indexOf(active);
+            const step = event.key === 'ArrowDown' ? 1 : -1;
+            setActive(all[(index + step + all.length) % all.length]);
         }
     });
     document.addEventListener('keydown', event => {
-        if (event.repeat || event.isComposing || event.defaultPrevented || confirmation.open
+        if (event.repeat || event.isComposing || event.defaultPrevented || running
             || (!event.metaKey && !event.ctrlKey) || event.altKey || event.key.toLowerCase() !== 'k') return;
         if (dialog.open) {
             event.preventDefault();
@@ -284,6 +399,7 @@
     });
 
     document.body.append(fragment);
+    syncStoreLabel();
     trigger.hidden = false;
     trigger.addEventListener('click', open);
 })();
