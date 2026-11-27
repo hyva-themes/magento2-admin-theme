@@ -46,7 +46,7 @@
     const scope = document.querySelector('meta[name="hyva-admin-appearance-scope"]')?.content;
     const pinStorage = scope ? `hyva-admin:quick-search-pins:${scope}` : null;
     const MAX_PINS = 12;
-    const pinFields = ['title', 'context', 'url', 'target', 'category', 'type', 'action', 'confirmation'];
+    const pinFields = ['title', 'context', 'url', 'target', 'category', 'type', 'action', 'confirmation', 'global'];
     let pins = readPins();
 
     function readPins() {
