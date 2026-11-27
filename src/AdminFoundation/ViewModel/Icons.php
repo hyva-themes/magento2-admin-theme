@@ -22,10 +22,22 @@ use UnexpectedValueException;
 
 /**
  * @method string arrowLeftHtml(string $classNames = '', array $attributes = [])
+ * @method string chartBarsHtml(string $classNames = '', array $attributes = [])
  * @method string chevronDownHtml(string $classNames = '', array $attributes = [])
  * @method string chevronUpHtml(string $classNames = '', array $attributes = [])
  * @method string ellipsisHtml(string $classNames = '', array $attributes = [])
+ * @method string fileTextHtml(string $classNames = '', array $attributes = [])
+ * @method string gridHtml(string $classNames = '', array $attributes = [])
+ * @method string layoutDashboardHtml(string $classNames = '', array $attributes = [])
+ * @method string megaphoneHtml(string $classNames = '', array $attributes = [])
+ * @method string packageHtml(string $classNames = '', array $attributes = [])
+ * @method string pinHtml(string $classNames = '', array $attributes = [])
  * @method string plusHtml(string $classNames = '', array $attributes = [])
+ * @method string railChevronHtml(string $classNames = '', array $attributes = [])
+ * @method string receiptHtml(string $classNames = '', array $attributes = [])
+ * @method string settingsHtml(string $classNames = '', array $attributes = [])
+ * @method string storeHtml(string $classNames = '', array $attributes = [])
+ * @method string usersHtml(string $classNames = '', array $attributes = [])
  * @method string xHtml(string $classNames = '', array $attributes = [])
  */
 class Icons implements ArgumentInterface, ResetAfterRequestInterface

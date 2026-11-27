@@ -81,7 +81,7 @@ Use `Hyva\AdminShell\Ui\ControlClasses` for reusable Tailwind class lists for bu
 
 Admin templates can resolve shared view models with `$viewModels->require(ViewModelClass::class)`. Keep layout arguments for view models configured per block.
 
-Get the icon view model with `$icons = $viewModels->require(\Hyva\AdminFoundation\ViewModel\Icons::class)`. Use `$icons->chevronDownHtml('size-4')` for a top-level SVG or `$icons->renderHtml('shell/pin', 'size-4')` for an icon in a subfolder. Shared SVGs live under `AdminFoundation/view/adminhtml/web/svg/` and follow Magento’s theme fallback. Controls created in JavaScript can clone rendered icons from a template element.
+Get the icon view model with `$icons = $viewModels->require(\Hyva\AdminFoundation\ViewModel\Icons::class)`. Use `$icons->pinHtml('size-4')` for a top-level SVG or `$icons->renderHtml('shell/clock', 'size-4')` for an icon in a subfolder. Shared SVGs live under `AdminFoundation/view/adminhtml/web/svg/` and follow Magento’s theme fallback. Controls created in JavaScript can clone rendered icons from a template element.
 
 The layout collector rewrites selected stock layout files for themes that inherit the reset. It preserves their handles and writes fingerprinted XML under `var/hyva-admin/layout`. Magento’s server-side session timeout continues to apply.
 

@@ -22,10 +22,10 @@ $categories = $search->getCategories();
 $stores = $search->getStoreGroups();
 $defaultStore = $search->getDefaultStoreId();
 $iconNames = [
-    'orders' => 'shell/receipt',
-    'products' => 'shell/package',
+    'orders' => 'receipt',
+    'products' => 'package',
     'customers' => 'search/user',
-    'content' => 'shell/file-text',
+    'content' => 'file-text',
     'settings' => 'search/settings',
     'actions' => 'search/zap',
     'navigation' => 'search/arrow-right',
@@ -78,7 +78,7 @@ $kbd = static fn (string $text): string => '<kbd>' . $text . '</kbd>';
             </label>
             <label class="ha-quick-search-scope" title="<?= $escaper->escapeHtmlAttr(__('Select a store view to search')) ?>"
                    <?= !$stores ? 'hidden' : '' ?>>
-                <?= $icons->renderHtml('shell/store', 'ha-quick-search-icon') ?>
+                <?= $icons->storeHtml('ha-quick-search-icon') ?>
                 <span class="sr-only"><?= $escaper->escapeHtml(__('Store view')) ?></span>
                 <span class="ha-quick-search-scope-label" data-quick-search-store-label aria-hidden="true"></span>
                 <?= $icons->renderHtml('search/chevron-down', 'ha-quick-search-icon ha-quick-search-scope-chevron') ?>
@@ -133,7 +133,7 @@ $kbd = static fn (string $text): string => '<kbd>' . $text . '</kbd>';
                     <h2 id="hyva-quick-search-action-title"></h2>
                     <p id="hyva-quick-search-action-message"></p>
                     <p class="ha-quick-search-review-scope">
-                        <?= $icons->renderHtml('shell/store', 'ha-quick-search-icon') ?>
+                        <?= $icons->storeHtml('ha-quick-search-icon') ?>
                         <span data-quick-search-review-scope></span>
                     </p>
                     <p class="ha-quick-search-review-status" data-quick-search-action-status role="status" hidden></p>

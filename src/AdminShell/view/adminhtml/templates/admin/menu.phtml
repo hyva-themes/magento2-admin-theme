@@ -19,19 +19,18 @@ $recentPages = $viewModels->require(RecentPages::class);
 // Navigation: a labelled list of top-level menus. Adaptive docks the open menu in a panel beside the list;
 // Tree unfolds each menu in place (shell.js moves the panels into the list). Pinned destinations and recently
 // opened pages share one menu at the top of the list.
-$menuIcons = [
-    'Magento_Backend::dashboard' => 'shell/layout-dashboard',
-    'Magento_Sales::sales' => 'shell/receipt',
-    'Magento_Catalog::catalog' => 'shell/package',
-    'Magento_Customer::customer' => 'shell/users',
-    'Magento_Backend::marketing' => 'shell/megaphone',
-    'Magento_Backend::content' => 'shell/file-text',
-    'Magento_Reports::report' => 'shell/chart-bars',
-    'Magento_Backend::stores' => 'shell/store',
-    'Magento_Backend::system' => 'shell/settings',
-    'recent' => 'shell/clock',
-    'pinned' => 'shell/pin',
-];
+$menuIcon = static fn (string $id, string $class): string => match ($id) {
+    'Magento_Backend::dashboard' => $icons->layoutDashboardHtml($class),
+    'Magento_Sales::sales' => $icons->receiptHtml($class),
+    'Magento_Catalog::catalog' => $icons->packageHtml($class),
+    'Magento_Customer::customer' => $icons->usersHtml($class),
+    'Magento_Backend::marketing' => $icons->megaphoneHtml($class),
+    'Magento_Backend::content' => $icons->fileTextHtml($class),
+    'Magento_Reports::report' => $icons->chartBarsHtml($class),
+    'Magento_Backend::stores' => $icons->storeHtml($class),
+    'Magento_Backend::system' => $icons->settingsHtml($class),
+    default => $icons->gridHtml($class),
+};
 $label = static fn (array $entry): string => (string) __($entry['item']->getTitle());
 $link = static function (array $entry, string $class) use ($escaper, $label): string {
     $item = $entry['item'];
@@ -49,7 +48,7 @@ $pinButton = static fn (string $text): string => '<button type="button" class="h
     . ' aria-label="' . $escaper->escapeHtmlAttr(__('Pin %1', $text)) . '"'
     . ' data-label-pin="' . $escaper->escapeHtmlAttr(__('Pin %1', $text)) . '"'
     . ' data-label-unpin="' . $escaper->escapeHtmlAttr(__('Unpin %1', $text)) . '">'
-    . $icons->renderHtml('shell/pin', 'size-3.5') . '</button>';
+    . $icons->pinHtml('size-3.5') . '</button>';
 // Flatten a menu's children into titled groups; deeper sections become groups of their own.
 $collect = static function (array $entries, ?array $heading, array &$groups) use (&$collect): void {
     $index = count($groups);
@@ -70,9 +69,9 @@ $closeButton = '<div class="flex flex-none items-center gap-0.5 max-md:hidden'
     . ' group-data-[navigation-layout=tree]/navigation:hidden">'
     . '<button type="button" class="ha-nav-close ha-nav-keep" data-nav-keep aria-pressed="true"'
     . ' aria-label="' . $escaper->escapeHtmlAttr(__('Keep menu open')) . '" data-admin-tooltip>'
-    . $icons->renderHtml('shell/pin', 'size-4') . '</button>'
+    . $icons->pinHtml('size-4') . '</button>'
     . '<button type="button" class="ha-nav-close" data-nav-close aria-label="' . $escaper->escapeHtmlAttr(__('Close menu')) . '"'
-    . ' data-admin-tooltip>' . $icons->renderHtml('shell/x', 'size-4') . '</button></div>';
+    . ' data-admin-tooltip>' . $icons->xHtml('size-4') . '</button></div>';
 $root = 'hyva-admin-nav-root';
 $shortcuts = 'hyva-admin-nav-shortcuts';
 $navigation = $block->getNavigation();
@@ -87,11 +86,11 @@ $recent = $recentPages->getHistory($block);
                 <button type="button" class="ha-rail-item" data-nav-forward="<?= $escaper->escapeHtmlAttr($shortcuts) ?>"
                         aria-controls="<?= $escaper->escapeHtmlAttr($shortcuts) ?>" aria-expanded="false"
                         data-admin-tooltip="<?= $escaper->escapeHtmlAttr(__('Pinned and recent')) ?>">
-                    <?= $icons->renderHtml('shell/pin', 'ha-rail-icon') ?>
+                    <?= $icons->pinHtml('ha-rail-icon') ?>
                     <span class="min-w-0 truncate group-data-[sidebar-compact=true]/shell:max-w-full">
                         <?= $escaper->escapeHtml(__('Pinned')) ?>
                     </span>
-                    <?= $icons->renderHtml('controls/rail-chevron', 'ha-rail-chevron') ?>
+                    <?= $icons->railChevronHtml('ha-rail-chevron') ?>
                 </button>
             </li>
             <li class="mx-2.5 my-1 h-px bg-navigation-line group-data-[sidebar-compact=true]/shell:mx-2"
@@ -108,11 +107,11 @@ $recent = $recentPages->getHistory($block);
                                 aria-controls="<?= $escaper->escapeHtmlAttr($target) ?>" aria-expanded="false"
                                 data-admin-tooltip="<?= $escaper->escapeHtmlAttr($text) ?>"
                                 <?= $entry['active'] ? 'data-current-ancestor' : '' ?>>
-                            <?= $icons->renderHtml($menuIcons[$id] ?? 'shell/grid-2x2', 'ha-rail-icon') ?>
+                            <?= /* @noEscape */ $menuIcon($id, 'ha-rail-icon') ?>
                             <span class="min-w-0 truncate group-data-[sidebar-compact=true]/shell:max-w-full">
                                 <?= $escaper->escapeHtml($text) ?>
                             </span>
-                            <?= $icons->renderHtml('controls/rail-chevron', 'ha-rail-chevron') ?>
+                            <?= $icons->railChevronHtml('ha-rail-chevron') ?>
                         </button>
                     <?php else: ?>
                         <a class="ha-rail-item" href="<?= $escaper->escapeUrl($entry['url']) ?>"
@@ -120,7 +119,7 @@ $recent = $recentPages->getHistory($block);
                            data-admin-tooltip="<?= $escaper->escapeHtmlAttr($text) ?>"
                            <?= $entry['item']->getTarget() ? 'target="' . $escaper->escapeHtmlAttr($entry['item']->getTarget()) . '" rel="noopener"' : '' ?>
                            <?= $entry['current'] ? 'aria-current="page"' : '' ?>>
-                            <?= $icons->renderHtml($menuIcons[$id] ?? 'shell/grid-2x2', 'ha-rail-icon') ?>
+                            <?= /* @noEscape */ $menuIcon($id, 'ha-rail-icon') ?>
                             <span class="min-w-0 truncate group-data-[sidebar-compact=true]/shell:max-w-full">
                                 <?= $escaper->escapeHtml($text) ?>
                             </span>
@@ -135,7 +134,7 @@ $recent = $recentPages->getHistory($block);
                  aria-label="<?= $escaper->escapeHtmlAttr(__('Pinned and recent')) ?>" data-nav-shortcuts>
             <div class="ha-nav-panel-head">
                 <h2 class="ha-nav-panel-title">
-                    <span class="ha-nav-panel-icon"><?= $icons->renderHtml('shell/pin', 'size-4') ?></span>
+                    <span class="ha-nav-panel-icon"><?= $icons->pinHtml('size-4') ?></span>
                     <span class="min-w-0 truncate"><?= $escaper->escapeHtml(__('Pinned and recent')) ?></span>
                 </h2>
                 <?= /* @noEscape */ $closeButton ?>
@@ -169,7 +168,7 @@ $recent = $recentPages->getHistory($block);
                      aria-label="<?= $escaper->escapeHtmlAttr($label($entry)) ?>">
                 <div class="ha-nav-panel-head">
                     <h2 class="ha-nav-panel-title">
-                        <span class="ha-nav-panel-icon"><?= $icons->renderHtml($menuIcons[$id] ?? 'shell/grid-2x2', 'size-4') ?></span>
+                        <span class="ha-nav-panel-icon"><?= /* @noEscape */ $menuIcon($id, 'size-4') ?></span>
                         <?php if ($entry['url'] !== '#'): ?>
                             <?= /* @noEscape */ $link($entry, 'ha-nav-panel-link') ?>
                         <?php else: ?>
