@@ -275,10 +275,10 @@
         // The pin sits beside the option rather than inside it, so a link never contains a button.
         const pin = document.createElement('button');
         pin.type = 'button';
-        pin.className = 'ha-quick-search-pin';
+        pin.className = 'ha-quick-search-pin ha-quick-search-star';
         pin.tabIndex = -1;
         pin.record = record;
-        pin.append(icons.get('pin').querySelector('svg').cloneNode(true));
+        pin.append(icons.get('star').querySelector('svg').cloneNode(true));
         pin.addEventListener('click', event => {
             event.preventDefault();
             event.stopPropagation();
@@ -529,7 +529,7 @@
     dialog.addEventListener('keydown', event => {
         if (event.isComposing || event.metaKey || event.ctrlKey || !review.hidden || event.target !== input) return;
         if (event.altKey) {
-            if (event.code === 'KeyP' && active) {
+            if (event.code === 'KeyS' && active) {
                 event.preventDefault();
                 togglePin(active.closest('li').pinRecord);
             }

@@ -361,8 +361,13 @@
         box-shadow: 0 0 0 1px var(--color-line), var(--shadow-control);
     }
 
+    /* Favourites use the design's amber star. */
     .ha-quick-search-pin[aria-pressed='true'] {
-        color: var(--color-accent-strong);
+        color: #dc6803;
+    }
+
+    :root[data-appearance='dark'] .ha-quick-search-pin[aria-pressed='true'] {
+        color: #fdb022;
     }
 
     .ha-quick-search-pin[aria-pressed='true'] svg {
