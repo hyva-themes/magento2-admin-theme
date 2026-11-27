@@ -28,6 +28,7 @@ class LoginPage
         'tfa_google_verifyidentity' => 'content',
         'tfa_tfa_configure' => 'content',
         'tfa_tfa_providerselection' => 'content',
+        'tfa_tfa_requestconfig' => 'content',
         'tfa_u2f_auth' => 'content',
         'tfa_u2f_configure' => 'content',
         'tfa_u2f_verifyidentity' => 'content',

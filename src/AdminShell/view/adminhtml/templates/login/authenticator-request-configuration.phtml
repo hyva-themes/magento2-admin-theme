@@ -1,0 +1,16 @@
+<?php
+
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$icon = require $block->getTemplateFile('Hyva_AdminShell::login/icons.phtml');
+?>
+<a class="ha-login-back" href="<?= $escaper->escapeUrl($block->getUrl('adminhtml/auth/logout')) ?>">
+    <?= /* @noEscape */ $icon('back') ?><?= $escaper->escapeHtml(__('Back to sign in')) ?>
+</a>
+<h1 class="ha-login-title" id="sign-in-title"><?= $escaper->escapeHtml(__('Set up two-step verification')) ?></h1>
+<p class="ha-login-sub">
+    <?= $escaper->escapeHtml(__('Check your admin email for a setup link. Open it to continue.')) ?>
+</p>

@@ -35,6 +35,7 @@ class Authenticator implements ObserverInterface
         'tfa_google_verifyidentity' => [VerifyIdentity::class, 'provider/auth', 'tfa-auth'],
         'tfa_tfa_configure' => [ProviderConfiguration::class, 'configure', null],
         'tfa_tfa_providerselection' => [Template::class, 'providerselection', null],
+        'tfa_tfa_requestconfig' => [Template::class, 'request_config', null],
         'tfa_u2f_auth' => [SecurityKeyAuth::class, 'provider/auth', 'tfa-auth'],
         'tfa_u2f_configure' => [SecurityKeyConfigure::class, 'provider/configure', 'tfa-configure'],
         'tfa_u2f_verifyidentity' => [SecurityKeyVerifyIdentity::class, 'provider/auth', 'tfa-auth'],
@@ -73,6 +74,8 @@ class Authenticator implements ObserverInterface
 
         if ($block instanceof ProviderConfiguration) {
             $block->setData('hyva_auth_view', 'authenticator-configuration');
+        } elseif ($template === 'request_config') {
+            $block->setData('hyva_auth_view', 'authenticator-request-configuration');
         } elseif ($component === null) {
             if (!$block->getViewModel() instanceof ProviderSelection) {
                 return;
