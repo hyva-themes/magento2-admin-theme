@@ -13,10 +13,6 @@
         outline-color: var(--color-focus);
     }
 
-    .ha-drawer-close-icon {
-        @apply inline-block size-3.5 flex-none;
-    }
-
     /* Direction E navigation: a labelled list of menus with the open menu docked beside it as a panel.
        The nav spans the sidebar grid so the list sits under the brand and the panel uses the full height. */
     .ha-sidebar-columns {
@@ -65,20 +61,6 @@
         scrollbar-width: none;
     }
 
-    .ha-rail-list {
-        display: grid;
-        gap: 0.125rem;
-        margin: 0;
-        padding: 0;
-        list-style: none;
-    }
-
-    .ha-rail-separator {
-        block-size: 1px;
-        margin: 0.25rem 0.625rem;
-        background: var(--color-navigation-line);
-    }
-
     .ha-rail-item {
         display: flex;
         align-items: center;
@@ -95,12 +77,6 @@
         text-decoration: none;
         white-space: nowrap;
         cursor: pointer;
-    }
-
-    .ha-rail-item .ha-menu-label {
-        min-inline-size: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
     }
 
     .ha-rail-icon {
@@ -142,17 +118,9 @@
         text-align: center;
     }
 
-    .ha-shell[data-sidebar-compact='true'] .ha-rail-item .ha-menu-label {
-        max-inline-size: 100%;
-    }
-
     .ha-shell[data-sidebar-compact='true'] .ha-rail-icon {
         inline-size: 1.25rem;
         block-size: 1.25rem;
-    }
-
-    .ha-shell[data-sidebar-compact='true'] .ha-rail-separator {
-        margin-inline: 0.5rem;
     }
 
     .ha-nav-panels {
@@ -219,13 +187,6 @@
         color: var(--color-navigation-accent);
     }
 
-    .ha-nav-panel-actions {
-        display: flex;
-        flex: none;
-        align-items: center;
-        gap: 0.125rem;
-    }
-
     /* Outlined like the item pins; pinned reads from the accent tint, as an active menu item does. */
     .ha-nav-keep[aria-pressed='true'],
     .ha-nav-keep[aria-pressed='true']:hover {
@@ -267,11 +228,6 @@
         text-underline-offset: 3px;
     }
 
-    .ha-nav-groups {
-        display: grid;
-        gap: 0.75rem;
-    }
-
     .ha-nav-group + .ha-nav-group {
         padding-block-start: 0.75rem;
         border-block-start: 1px solid var(--color-navigation-line);
@@ -282,14 +238,6 @@
         padding: 0 0.625rem 0.25rem;
         color: var(--color-navigation-muted);
         font: 600 0.75rem/1rem var(--font-sans);
-    }
-
-    .ha-nav-list {
-        display: grid;
-        gap: 0.0625rem;
-        margin: 0;
-        padding: 0;
-        list-style: none;
     }
 
     .ha-nav-item {
@@ -337,11 +285,7 @@
     }
 
     /* Each destination can be pinned; the pin shows on hover or focus and stays visible once pinned. */
-    .ha-nav-entry {
-        position: relative;
-    }
-
-    .ha-nav-entry > .ha-nav-item {
+    [data-nav-entry] > .ha-nav-item {
         padding-inline-end: 2.25rem;
     }
 
@@ -362,7 +306,7 @@
         cursor: pointer;
     }
 
-    .ha-nav-entry:is(:hover, :focus-within) > .ha-nav-pin,
+    [data-nav-entry]:is(:hover, :focus-within) > .ha-nav-pin,
     .ha-nav-pin[aria-pressed='true'] {
         opacity: 1;
     }
@@ -382,24 +326,8 @@
         opacity: 1;
     }
 
-    [data-nav-pin-list] .ha-nav-entry > .ha-nav-item {
+    [data-nav-pin-list] [data-nav-entry] > .ha-nav-item {
         padding-inline: 2.125rem 0.625rem;
-    }
-
-    .ha-nav-item .ha-menu-label {
-        min-inline-size: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-
-    /* Rows may shrink below their label's width, so long labels can wrap or end in an ellipsis. */
-    .ha-nav-list > li {
-        min-inline-size: 0;
-    }
-
-    /* Pinned and recent shortcuts stay on one line and end in an ellipsis when the label runs out of room. */
-    .ha-nav-item[data-nav-copy] .ha-menu-label {
-        white-space: nowrap;
     }
 
     .ha-nav-item[aria-current='page']::after {
@@ -409,17 +337,6 @@
     /* The dot marks the current page in its menu only; pinned and recent copies stay plain. */
     .ha-nav-item[data-nav-copy][aria-current='page']::after {
         content: none;
-    }
-
-    .ha-nav-empty {
-        margin: 0;
-        padding: 0.25rem 0.625rem;
-        color: var(--color-navigation-muted);
-        font-size: 0.8125rem;
-    }
-
-    .ha-nav-empty[hidden] {
-        display: none;
     }
 
     /* Menu-only chrome: search and notifications above the menus; attention, account and collapse below. */
@@ -556,10 +473,6 @@
         .ha-rail-item,
         .ha-side-row {
             min-block-size: 2rem;
-        }
-
-        .ha-rail-list {
-            gap: 0.0625rem;
         }
     }
 
@@ -1073,7 +986,7 @@
         color: var(--color-navigation-text);
     }
 
-    .ha-navigation[data-navigation-layout='tree'] .ha-rail-list > li > .ha-nav-panel {
+    .ha-navigation[data-navigation-layout='tree'] [data-nav-rail-list] > li > .ha-nav-panel {
         position: static;
         display: none;
         overflow: visible;
@@ -1082,21 +995,17 @@
         border-inline-start: 1px solid var(--color-navigation-line);
     }
 
-    .ha-navigation[data-navigation-layout='tree'] .ha-rail-list > li > .ha-nav-panel.is-shown {
+    .ha-navigation[data-navigation-layout='tree'] [data-nav-rail-list] > li > .ha-nav-panel.is-shown {
         display: block;
     }
 
     .ha-navigation[data-navigation-layout='tree'] .ha-nav-panel-head:not(:has(.ha-nav-panel-link)),
-    .ha-navigation[data-navigation-layout='tree'] .ha-nav-panel-head :is(.ha-nav-panel-icon, .ha-nav-panel-actions) {
+    .ha-navigation[data-navigation-layout='tree'] .ha-nav-panel-head .ha-nav-panel-icon {
         display: none;
     }
 
     .ha-navigation[data-navigation-layout='tree'] .ha-nav-panel-head {
         padding: 0.3125rem 0.625rem;
-    }
-
-    .ha-navigation[data-navigation-layout='tree'] .ha-nav-groups {
-        gap: 0.5rem;
     }
 
     .ha-navigation[data-navigation-layout='tree'] .ha-nav-group + .ha-nav-group {
@@ -1162,8 +1071,7 @@
         }
 
         /* The drawer has its own close button, so the panel's would only repeat it. */
-        .ha-nav-close,
-        .ha-nav-panel-actions {
+        .ha-nav-close {
             display: none;
         }
 

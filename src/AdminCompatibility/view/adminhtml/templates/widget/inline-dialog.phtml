@@ -5,8 +5,12 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $types = $block->getData('types') ?? $block->getData('view_model')->getTypes();
 if (!$types) {
     return;
@@ -31,7 +35,7 @@ if (!$types) {
             </h2>
             <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
                     aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-inline-widget-close>
-                <?= $hyvaAdminIcons->renderHtml('x', 'size-4', ['stroke-width' => '1.5', 'stroke-linecap' => null]) ?>
+                <?= $icons->xHtml('size-4', ['stroke-width' => '1.5', 'stroke-linecap' => null]) ?>
             </button>
         </div>
         <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
@@ -80,7 +84,7 @@ if (!$types) {
             <form method="dialog">
                 <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
                         aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip>
-                    <?= $hyvaAdminIcons->renderHtml('x', 'size-4', ['stroke-width' => '1.5', 'stroke-linecap' => null]) ?>
+                    <?= $icons->xHtml('size-4', ['stroke-width' => '1.5', 'stroke-linecap' => null]) ?>
                 </button>
             </form>
         </header>

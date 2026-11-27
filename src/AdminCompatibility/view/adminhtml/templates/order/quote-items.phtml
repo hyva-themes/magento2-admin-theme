@@ -5,12 +5,16 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $page = $block->getData('page');
 ?>
 <section class="min-w-0 rounded-panel border border-line bg-surface" data-order-quote-items aria-labelledby="hyva-order-items-title">
@@ -120,7 +124,7 @@ $page = $block->getData('page');
                             <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
                                     type="submit" disabled data-admin-tooltip
                                     aria-label="<?= $escaper->escapeHtmlAttr(__('Remove %1', $item['name'])) ?>">
-                                <?= $hyvaAdminIcons->renderHtml('x', 'size-4', ['stroke-linecap' => null]) ?>
+                                <?= $icons->xHtml('size-4', ['stroke-linecap' => null]) ?>
                             </button>
                         </form>
                     </div>

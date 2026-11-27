@@ -5,12 +5,16 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $field = $block->getData('field');
 $quiet = ControlClasses::button('small', 'quiet');
 $id = $field['id'];
@@ -149,7 +153,7 @@ if ($field['allowDirectives'] ?? true) {
                 <h3 class="text-base font-semibold" id="<?= $escaper->escapeHtmlAttr($id . '-widgets') ?>"><?= $escaper->escapeHtml(__('Insert Magento widget')) ?></h3>
                 <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
                         aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-rich-widget-close>
-                    <?= $hyvaAdminIcons->renderHtml('x', 'size-4', ['stroke-width' => '1.5', 'stroke-linecap' => null]) ?>
+                    <?= $icons->xHtml('size-4', ['stroke-width' => '1.5', 'stroke-linecap' => null]) ?>
                 </button>
             </header>
             <iframe class="block h-[min(74svh,44rem)] w-full border-0" data-rich-widget-frame

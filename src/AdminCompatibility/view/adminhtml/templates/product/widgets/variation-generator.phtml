@@ -5,6 +5,8 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Model\Product\ConfigurableSourceQuantities;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
@@ -12,6 +14,8 @@ use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $generation = $block->getData('generation');
 $attributes = $generation['attributes'];
 $inventory = $generation['inventory'];
@@ -56,7 +60,7 @@ $input = ControlClasses::INPUT;
         </h3>
         <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
                 aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-generation-close>
-            <?= $hyvaAdminIcons->renderHtml('x', 'size-4') ?>
+            <?= $icons->xHtml('size-4') ?>
         </button>
     </header>
     <div class="grid gap-4 p-4 sm:p-5" data-generation-choices>
@@ -174,7 +178,7 @@ $input = ControlClasses::INPUT;
                 <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
                         data-generation-source-remove data-admin-tooltip hidden
                         data-label="<?= $escaper->escapeHtmlAttr(__('Remove %1')) ?>">
-                    <?= $hyvaAdminIcons->renderHtml('x', 'size-4', ['stroke-width' => null]) ?>
+                    <?= $icons->xHtml('size-4', ['stroke-width' => null]) ?>
                 </button>
             </div>
         </template>
@@ -238,7 +242,7 @@ $input = ControlClasses::INPUT;
                                 <img class="size-10 shrink-0 rounded-control object-cover" alt="" referrerpolicy="no-referrer">
                                 <span class="min-w-0 flex-1 truncate text-sm"></span>
                                 <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>" data-admin-tooltip>
-                                    <?= $hyvaAdminIcons->renderHtml('x', 'size-4') ?>
+                                    <?= $icons->xHtml('size-4') ?>
                                 </button>
                             </li>
                         </template>
@@ -290,7 +294,7 @@ $input = ControlClasses::INPUT;
                         <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
                                 aria-label="<?= $escaper->escapeHtmlAttr(__('Remove variation image')) ?>"
                                 data-admin-tooltip data-generation-remove-image hidden>
-                            <?= $hyvaAdminIcons->renderHtml('x', 'size-4') ?>
+                            <?= $icons->xHtml('size-4') ?>
                         </button>
                     </div>
                     <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> justify-self-start"

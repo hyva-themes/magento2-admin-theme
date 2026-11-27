@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\AdminNotification\Block\ToolbarEntry;
@@ -12,7 +13,8 @@ use Magento\Framework\Escaper;
 
 /** @var ToolbarEntry $block */
 /** @var Escaper $escaper */
-/** @var Icons $hyvaAdminIcons */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 if (!$block->getAuthorization()->isAllowed('Magento_AdminNotification::show_list')) {
     return;
 }
@@ -33,7 +35,7 @@ $label = $count > 0 ? __('Notifications (%1 unread)', $count) : __('Notification
          data-success="<?= $escaper->escapeHtmlAttr(__('Notification marked as read.')) ?>"
          data-error="<?= $escaper->escapeHtmlAttr(__('Could not mark this notification as read. Try again.')) ?>">
     <summary class="ha-head-button ha-notifications-button" aria-label="<?= $escaper->escapeHtmlAttr($label) ?>" data-admin-tooltip>
-        <?= $hyvaAdminIcons->renderHtml('shell/bell', 'ha-side-icon') ?>
+        <?= $icons->renderHtml('shell/bell', 'ha-side-icon') ?>
         <span class="ha-head-badge" data-notification-badge aria-hidden="true" <?php if (!$count): ?>hidden<?php endif; ?>>
             <?= $escaper->escapeHtml($count > $max ? $max . '+' : $count) ?>
         </span>
@@ -49,7 +51,7 @@ $label = $count > 0 ? __('Notifications (%1 unread)', $count) : __('Notification
                     <?php $id = (int) $notification->getId(); ?>
                     <li class="ha-side-pop-item" data-notification-row>
                         <span class="ha-side-pop-icon" aria-hidden="true">
-                            <?= $hyvaAdminIcons->renderHtml('shell/bell', 'size-4', ['aria-hidden' => null]) ?>
+                            <?= $icons->renderHtml('shell/bell', 'size-4', ['aria-hidden' => null]) ?>
                         </span>
                         <div class="ha-side-pop-copy">
                             <div class="flex flex-wrap items-center gap-1.5">
@@ -74,7 +76,7 @@ $label = $count > 0 ? __('Notifications (%1 unread)', $count) : __('Notification
                                 <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
                                         type="submit" aria-label="<?= $escaper->escapeHtmlAttr(__('Mark as read')) ?>"
                                         aria-describedby="hyva-notification-<?= (int) $id ?>" data-admin-tooltip>
-                                    <?= $hyvaAdminIcons->renderHtml('controls/close', 'ha-drawer-close-icon') ?>
+                                    <?= $icons->renderHtml('controls/close', 'inline-block size-3.5 flex-none') ?>
                                 </button>
                             </form>
                         <?php endif; ?>

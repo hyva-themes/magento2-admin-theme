@@ -5,13 +5,15 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
-/** @var Icons $hyvaAdminIcons */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $auth = $block->getData('hyva_authenticator');
 $enrollment = isset($auth['qrCodeUrl']);
 [$title, $intro] = match (true) {
@@ -22,7 +24,7 @@ $enrollment = isset($auth['qrCodeUrl']);
 $logout = $block->getUrl('adminhtml/auth/logout');
 ?>
 <a class="ha-login-back" href="<?= $escaper->escapeUrl($logout) ?>">
-    <?= $hyvaAdminIcons->renderHtml('login/arrow-left', 'ha-login-icon') ?><?= $escaper->escapeHtml(__('Back to sign in')) ?>
+    <?= $icons->renderHtml('login/arrow-left', 'ha-login-icon') ?><?= $escaper->escapeHtml(__('Back to sign in')) ?>
 </a>
 <h1 class="ha-login-title" id="sign-in-title"><?= $escaper->escapeHtml($title) ?></h1>
 <p class="ha-login-sub"><?= $escaper->escapeHtml($intro) ?></p>

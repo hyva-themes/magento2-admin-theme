@@ -5,13 +5,16 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
-/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $button = $block->getData('button');
 $classes = $button['primary'] ? ControlClasses::PRIMARY_BUTTON : ControlClasses::BUTTON;
 ?>
@@ -21,7 +24,7 @@ $classes = $button['primary'] ? ControlClasses::PRIMARY_BUTTON : ControlClasses:
     <details class="relative">
         <summary class="<?= $escaper->escapeHtmlAttr($classes) ?> list-none [&::-webkit-details-marker]:hidden">
             <?= $escaper->escapeHtml($button['label']) ?>
-            <?= $hyvaAdminIcons->renderHtml('compatibility/chevron-down', 'size-4 shrink-0', ['stroke-width' => '1.75', 'stroke-linejoin' => null]) ?>
+            <?= $icons->renderHtml('compatibility/chevron-down', 'size-4 shrink-0', ['stroke-width' => '1.75', 'stroke-linejoin' => null]) ?>
         </summary>
         <ul class="absolute end-0 z-40 mt-2 grid max-h-[min(24rem,60dvh)] w-max max-w-[calc(100vw-2rem)] gap-1
                    overflow-auto rounded-control border border-line bg-surface p-1.5 shadow-overlay">

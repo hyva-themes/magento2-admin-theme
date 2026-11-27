@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
@@ -12,7 +13,8 @@ use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
-/** @var Icons $hyvaAdminIcons */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $classes = (array) $block->getData('classes');
 ?>
 <div class="ha-shell <?= $escaper->escapeHtmlAttr($classes['root'] ?? '') ?>" x-data="hyvaAdminShell"
@@ -49,7 +51,7 @@ $classes = (array) $block->getData('classes');
                 x-bind:aria-label="navigationToggleLabel"
                 @click="toggleNavigation"
                 x-cloak>
-            <?= $hyvaAdminIcons->renderHtml('shell/panel-left', 'size-4') ?>
+            <?= $icons->renderHtml('shell/panel-left', 'size-4') ?>
         </button>
         <?= $block->getChildHtml('topbar') ?>
     </header>
@@ -64,8 +66,8 @@ $classes = (array) $block->getData('classes');
     <?= $block->getChildHtml('appearance') ?>
     <?= $block->getChildHtml('session_warning') ?>
     <template data-hyva-admin-picker-icons>
-        <?= $hyvaAdminIcons->renderHtml('controls/close', 'ha-picker-dismiss', ['data-picker-icon' => 'close', 'stroke-width' => 1]) ?>
-        <?= $hyvaAdminIcons->renderHtml('controls/disclosure', 'ha-picker-chevron', ['data-picker-icon' => 'chevron', 'stroke-width' => 1]) ?>
-        <?= $hyvaAdminIcons->renderHtml('controls/check', 'ha-picker-selected', ['data-picker-icon' => 'selected']) ?>
+        <?= $icons->renderHtml('controls/close', 'ha-picker-dismiss', ['data-picker-icon' => 'close', 'stroke-width' => 1]) ?>
+        <?= $icons->renderHtml('controls/disclosure', 'ha-picker-chevron', ['data-picker-icon' => 'chevron', 'stroke-width' => 1]) ?>
+        <?= $icons->renderHtml('controls/check', 'ha-picker-selected', ['data-picker-icon' => 'selected']) ?>
     </template>
 </div>

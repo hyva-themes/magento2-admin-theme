@@ -5,13 +5,16 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
-/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $data = $block->getData('editor');
 $types = $data['conditions'];
 $prefix = $data['treePrefix'] ?? 'conditions';
@@ -53,7 +56,7 @@ $small = $escaper->escapeHtmlAttr(ControlClasses::button('small'));
                 </label>
                 <button class="<?= /* @noEscape */ $iconButton ?>" type="button" data-condition-remove data-admin-tooltip
                         aria-label="<?= $escaper->escapeHtmlAttr(__('Remove condition group')) ?>">
-                    <?= $hyvaAdminIcons->renderHtml('x', 'size-4', ['stroke-width' => '2']) ?>
+                    <?= $icons->xHtml('size-4', ['stroke-width' => '2']) ?>
                 </button>
             </div>
             <div class="grid min-w-0 gap-3 empty:hidden" data-condition-children></div>
@@ -76,7 +79,7 @@ $small = $escaper->escapeHtmlAttr(ControlClasses::button('small'));
                 <h3 class="min-w-0 text-sm font-semibold wrap-anywhere text-ink" data-condition-label></h3>
                 <button class="<?= /* @noEscape */ $iconButton ?>" type="button" data-condition-remove data-admin-tooltip
                         aria-label="<?= $escaper->escapeHtmlAttr(__('Remove condition')) ?>">
-                    <?= $hyvaAdminIcons->renderHtml('x', 'size-4', ['stroke-width' => '2']) ?>
+                    <?= $icons->xHtml('size-4', ['stroke-width' => '2']) ?>
                 </button>
             </div>
             <div class="grid min-w-0 items-start gap-2 sm:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">

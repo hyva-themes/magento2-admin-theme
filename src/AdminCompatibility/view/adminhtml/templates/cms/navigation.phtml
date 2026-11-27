@@ -5,13 +5,16 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
-/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $groups = (array) $block->getData('groups');
 $label = $block->getData('label') ?: __('Sections');
 $link = 'block rounded-control px-2.5 py-1.5 text-[.8125rem] font-medium wrap-anywhere text-muted'
@@ -26,7 +29,7 @@ $search = __('Find a field or value');
     <div class="grid min-w-0 gap-2" data-cms-navigation>
         <label class="relative min-w-0" data-cms-search-wrap hidden>
             <span class="sr-only"><?= $escaper->escapeHtml($search) ?></span>
-            <?= $hyvaAdminIcons->renderHtml(
+            <?= $icons->renderHtml(
                 'compatibility/search',
                 'pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted'
             ) ?>

@@ -5,7 +5,9 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminFoundation\ViewModel\Styles;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Hyva\AdminShell\ViewModel\SystemMessages;
 use Magento\Backend\Block\Template;
@@ -14,8 +16,9 @@ use Magento\Framework\Notification\MessageInterface;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
-/** @var Icons $hyvaAdminIcons */
 /** @var SystemMessages $viewModel */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $viewModel = $block->getData('system_messages');
 $messages = $viewModel->getMessages();
 $globalNotices = trim($block->getChildHtml('persistent_notices'));
@@ -25,6 +28,17 @@ $urgent = array_filter($messages, static fn (array $message): bool => in_array(
     [MessageInterface::SEVERITY_CRITICAL, MessageInterface::SEVERITY_MAJOR],
     true
 ));
+if (!$block->getData('compatibility') && !$viewModels->require(Styles::class)->hasAggregate()) {
+    $warning = (string) __(
+        'Hyvä Admin CSS has not been merged. Run %1 to build the merged stylesheet.',
+        'bin/magento hyva:admin:styles:build --install'
+    );
+    $messages[] = [
+        'severity' => MessageInterface::SEVERITY_MAJOR,
+        'text' => $warning,
+        'html' => $escaper->escapeHtml($warning),
+    ];
+}
 ?>
 <details class="ha-side-menu ha-attention" data-side-pop data-side-pop-align="end" data-admin-notices
          data-tone="<?= $urgent ? 'urgent' : 'notice' ?>" data-session="<?= $escaper->escapeHtmlAttr(hash('sha256', $block->getFormKey())) ?>"
@@ -32,7 +46,7 @@ $urgent = array_filter($messages, static fn (array $message): bool => in_array(
          <?= $messages || $globalNotices !== '' ? '' : 'hidden' ?>>
     <summary class="ha-attention-card" aria-label="<?= $escaper->escapeHtmlAttr($label) ?>" aria-controls="hyva-admin-notices-panel">
         <span class="ha-attention-icon" aria-hidden="true">
-            <?= $hyvaAdminIcons->renderHtml('shell/triangle-alert', 'size-4.5') ?>
+            <?= $icons->renderHtml('shell/triangle-alert', 'size-4.5') ?>
         </span>
         <span class="ha-attention-copy">
             <b><?= $escaper->escapeHtml($label) ?></b>

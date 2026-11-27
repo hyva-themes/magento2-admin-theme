@@ -5,12 +5,16 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 // Previous/next review: chevrons in the toolbar, like order pages. With "save", the Save and Previous/Next
 // entries for the toolbar's More menu instead.
 $data = $block->getParentBlock()->getData('view_model')->getPrepared();
@@ -31,11 +35,11 @@ $navigation = array_column($data['navigation'] ?? [], null, 'direction');
                 <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
                    href="<?= $escaper->escapeUrl($navigation[$direction]['url']) ?>"
                    aria-label="<?= $escaper->escapeHtmlAttr($navigation[$direction]['label']) ?>" data-admin-tooltip>
-                    <?= $hyvaAdminIcons->renderHtml($icon, 'size-4 rtl:rotate-180') ?>
+                    <?= $icons->renderHtml($icon, 'size-4 rtl:rotate-180') ?>
                 </a>
             <?php else: ?>
                 <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?> opacity-40" aria-hidden="true">
-                    <?= $hyvaAdminIcons->renderHtml($icon, 'size-4 rtl:rotate-180') ?>
+                    <?= $icons->renderHtml($icon, 'size-4 rtl:rotate-180') ?>
                 </span>
             <?php endif; ?>
         <?php endforeach; ?>

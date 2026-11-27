@@ -12,11 +12,14 @@ namespace Hyva\AdminFoundation\ViewModel;
 use Hyva\AdminFoundation\Model\Style\Aggregate;
 use Hyva\AdminFoundation\Model\Style\Registry;
 use Magento\Framework\Filesystem\Io\File;
+use Magento\Framework\ObjectManager\ResetAfterRequestInterface;
 use Magento\Framework\View\Asset\Repository;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 
-class Styles implements ArgumentInterface
+class Styles implements ArgumentInterface, ResetAfterRequestInterface
 {
+    private string|false|null $aggregatePath = null;
+
     public function __construct(
         private readonly Registry $registry,
         private readonly Aggregate $aggregate,
@@ -25,11 +28,21 @@ class Styles implements ArgumentInterface
     ) {
     }
 
+    public function hasAggregate(): bool
+    {
+        return $this->getAggregatePath() !== false;
+    }
+
+    public function _resetState(): void
+    {
+        $this->aggregatePath = null;
+    }
+
     /** @return string[] */
     public function getUrls(?string $hostAsset = null): array
     {
-        $aggregate = $hostAsset === null ? $this->aggregate->getValidPath() : null;
-        if ($aggregate !== null) {
+        $aggregate = $hostAsset === null ? $this->getAggregatePath() : false;
+        if ($aggregate !== false) {
             $path = $this->file->getPathInfo($aggregate);
             return [$this->assets->createArbitrary($path['basename'], $path['dirname'])->getUrl()];
         }
@@ -44,5 +57,10 @@ class Styles implements ArgumentInterface
 
         $identifiers = $hostAsset === null ? [$host, ...$fragments] : [...$fragments, $hostAsset];
         return array_map($this->assets->getUrl(...), $identifiers);
+    }
+
+    private function getAggregatePath(): string|false
+    {
+        return $this->aggregatePath ??= $this->aggregate->getValidPath() ?? false;
     }
 }

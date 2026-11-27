@@ -5,14 +5,17 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
-/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $editor = $block->getData('inline_edit');
 $id = $block->getData('grid_id') . '-inline-edit';
 ?>
@@ -50,7 +53,7 @@ $id = $block->getData('grid_id') . '-inline-edit';
             </div>
             <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
                     aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-grid-inline-cancel>
-                <?= $hyvaAdminIcons->renderHtml('x', 'size-4') ?>
+                <?= $icons->xHtml('size-4') ?>
             </button>
         </header>
         <p class="mx-4 mt-3 rounded-control bg-danger-subtle p-2.5 text-sm whitespace-pre-line text-danger sm:mx-5"

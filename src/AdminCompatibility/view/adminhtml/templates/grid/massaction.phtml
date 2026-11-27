@@ -5,20 +5,23 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
-/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $bulk = $block->getData('bulk');
 $small = ControlClasses::button('small', 'secondary');
 $quiet = $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet'));
 $total = (int) $block->getData('total');
 $excludedSelection = !empty($bulk['excludedSelection']);
 // A small icon for actions whose label says what they do; anything else stays text only.
-$icons = [
+$iconNames = [
     'print' => 'compatibility/printer',
     'unhold' => 'compatibility/play',
     'hold' => 'compatibility/pause',
@@ -26,11 +29,11 @@ $icons = [
     'delete' => 'compatibility/trash-outline',
     'remove' => 'compatibility/trash-outline',
 ];
-$iconFor = static function (string $label) use ($icons, $hyvaAdminIcons): string {
+$iconFor = static function (string $label) use ($iconNames, $icons): string {
     $text = mb_strtolower($label);
-    foreach ($icons as $word => $icon) {
+    foreach ($iconNames as $word => $icon) {
         if (preg_match('/\b' . $word . '\b/u', $text)) {
-            return $hyvaAdminIcons->renderHtml($icon, 'size-3.5 shrink-0');
+            return $icons->renderHtml($icon, 'size-3.5 shrink-0');
         }
     }
 

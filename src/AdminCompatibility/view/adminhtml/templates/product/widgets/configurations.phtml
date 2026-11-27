@@ -5,6 +5,8 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Model\Product\ConfigurableLinks;
 use Hyva\AdminCompatibility\Model\Product\ConfigurableSourceQuantities;
 use Hyva\AdminShell\Ui\ControlClasses;
@@ -13,6 +15,8 @@ use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $section = (array) $block->getData('section');
 $data = (array) ($section['data'] ?? []);
 if (empty($data['url'])) {
@@ -130,20 +134,20 @@ $renderRow = static function (array $row) use (
                             type="button" data-variation-values-open data-admin-tooltip aria-haspopup="dialog"
                             aria-label="<?= $escaper->escapeHtmlAttr(str_replace('%1', $row['name'] ?? '', (string) $editValueLabel)) ?>"
                             <?= isset($valueEditors[$productId]) ? '' : 'hidden' ?>>
-                        <?= $hyvaAdminIcons->renderHtml('records/configuration-edit', 'size-4') ?>
+                        <?= $icons->renderHtml('records/configuration-edit', 'size-4') ?>
                     </button>
                 <?php endif; ?>
                 <?php if (!empty($manual['replace'])): ?>
                     <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
                             type="button" data-variation-replace data-admin-tooltip
                             aria-label="<?= $escaper->escapeHtmlAttr(__('Replace %1', $row['name'] ?? '')) ?>">
-                        <?= $hyvaAdminIcons->renderHtml('records/arrows-right-left', 'size-4') ?>
+                        <?= $icons->renderHtml('records/arrows-right-left', 'size-4') ?>
                     </button>
                 <?php endif; ?>
                 <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?> hover:text-danger"
                         type="button" data-variation-remove data-admin-tooltip
                         aria-label="<?= $escaper->escapeHtmlAttr(__('Remove %1 from configurations', $row['name'] ?? '')) ?>">
-                    <?= $hyvaAdminIcons->renderHtml('x', 'size-4', ['stroke-width' => '1.5', 'stroke-linecap' => null]) ?>
+                    <?= $icons->xHtml('size-4', ['stroke-width' => '1.5', 'stroke-linecap' => null]) ?>
                 </button>
             </div>
         <?php endif; ?>
@@ -277,7 +281,7 @@ $renderRow = static function (array $row) use (
                         type="button" data-variation-dismiss-source data-admin-tooltip hidden
                         data-label="<?= $escaper->escapeHtmlAttr(__('Remove pending source %1')) ?>"
                         data-saved-label="<?= $escaper->escapeHtmlAttr(__('Unassign %1')) ?>">
-                    <?= $hyvaAdminIcons->renderHtml('x', 'size-4', ['stroke-width' => '1.5']) ?>
+                    <?= $icons->xHtml('size-4', ['stroke-width' => '1.5']) ?>
                 </button>
                 <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?>"
                         type="button" data-variation-undo-source hidden
@@ -354,7 +358,7 @@ $renderRow = static function (array $row) use (
             <h3 class="text-base font-semibold"><?= $escaper->escapeHtml(__('Product configurations')) ?></h3>
             <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
                     type="button" data-configurations-close data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
-                <?= $hyvaAdminIcons->renderHtml('x', 'size-4', ['stroke-width' => '1.5', 'stroke-linecap' => null]) ?>
+                <?= $icons->xHtml('size-4', ['stroke-width' => '1.5', 'stroke-linecap' => null]) ?>
             </button>
         </header>
         <p class="px-4 py-3 text-sm text-muted" role="status" data-configurations-status

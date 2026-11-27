@@ -5,13 +5,16 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Block\Adminhtml\Category\Tree;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 
-/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Tree $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $nodes = $block->getNavigation();
 $nodeBlock = $block->getChildBlock('node');
 $defaultStore = (int) $block->getStore()->getId() === 0;
@@ -45,7 +48,7 @@ $hasBranches = (bool) array_filter(
                         border border-line bg-accent-subtle px-2.5 text-start text-[.8125rem] font-semibold text-ink
                         hover:text-accent pointer-coarse:min-h-11 @min-[56rem]/category:hidden [&::-webkit-details-marker]:hidden">
             <span class="min-w-0 truncate"><?= $escaper->escapeHtml(__('Browse categories')) ?></span>
-            <?= $hyvaAdminIcons->renderHtml(
+            <?= $icons->renderHtml(
                 'compatibility/chevron-down',
                 'size-3.5 shrink-0 text-accent group-open/category-tree:rotate-180 motion-safe:transition-transform'
             ) ?>

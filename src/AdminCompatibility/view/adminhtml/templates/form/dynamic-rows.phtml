@@ -5,13 +5,16 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
-/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $field = $block->getData('field');
 $name = $field['name'];
 $id = $field['id'];
@@ -30,7 +33,7 @@ $renderRow = static function (
     $button,
     $up,
     $down,
-    $hyvaAdminIcons
+    $icons
 ): void {
     $inputName = static fn (string $column): string => $name . '[' . $index . '][' . $column . ']';
     $hidden = $removed ? $values : array_diff_key($values, $field['columns']);
@@ -58,17 +61,17 @@ $renderRow = static function (
             <?php if ($field['reorder']): ?>
                 <button type="button" class="<?= $escaper->escapeHtmlAttr($button) ?>" data-ui-row-action="up"
                         aria-label="<?= $escaper->escapeHtmlAttr($up) ?>" data-admin-tooltip="<?= $escaper->escapeHtmlAttr($up) ?>">
-                    <?= $hyvaAdminIcons->renderHtml('chevron-up', 'size-4') ?>
+                    <?= $icons->chevronUpHtml('size-4') ?>
                 </button>
                 <button type="button" class="<?= $escaper->escapeHtmlAttr($button) ?>" data-ui-row-action="down"
                         aria-label="<?= $escaper->escapeHtmlAttr($down) ?>" data-admin-tooltip="<?= $escaper->escapeHtmlAttr($down) ?>">
-                    <?= $hyvaAdminIcons->renderHtml('compatibility/chevron-down', 'size-4', ['stroke-width' => '1.75']) ?>
+                    <?= $icons->renderHtml('compatibility/chevron-down', 'size-4', ['stroke-width' => '1.75']) ?>
                 </button>
             <?php endif; ?>
             <button type="button" class="<?= $escaper->escapeHtmlAttr($button) ?>" data-ui-row-action="remove"
                     aria-label="<?= $escaper->escapeHtmlAttr($field['remove']) ?>"
                     data-admin-tooltip="<?= $escaper->escapeHtmlAttr($field['remove']) ?>">
-                <?= $hyvaAdminIcons->renderHtml('x', 'size-4') ?>
+                <?= $icons->xHtml('size-4') ?>
             </button>
         <?php endif; ?>
     </div>

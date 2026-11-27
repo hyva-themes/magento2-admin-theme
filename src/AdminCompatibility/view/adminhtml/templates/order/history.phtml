@@ -5,12 +5,16 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $order = $block->getData('order');
 ?>
 <div class="grid min-w-0 content-start gap-5" <?= isset($order['documentId']) ? '' : 'data-order-history-sidebar' ?>>
@@ -54,7 +58,7 @@ $order = $block->getData('order');
                                         aria-label="<?= $escaper->escapeHtmlAttr(__('Edit comment')) ?>" data-admin-tooltip hidden
                                         data-document-comment-edit="<?= (int) $entry['editId'] ?>"
                                         data-document-comment-text="<?= $escaper->escapeHtmlAttr($entry['editValue']) ?>">
-                                    <?= $hyvaAdminIcons->renderHtml('records/note-edit', 'size-4') ?>
+                                    <?= $icons->renderHtml('records/note-edit', 'size-4') ?>
                                 </button>
                             <?php endif; ?>
                         </div>

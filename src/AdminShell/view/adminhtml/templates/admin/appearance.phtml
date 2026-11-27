@@ -5,12 +5,14 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 
 /** @var Escaper $escaper */
-/** @var Icons $hyvaAdminIcons */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $schemes = [
     'system' => [__('System'), 'shell/monitor'],
     'light' => [__('Light'), 'shell/sun'],
@@ -41,7 +43,7 @@ $stockColours = [
             </div>
             <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
                     aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip>
-                <?= $hyvaAdminIcons->renderHtml('shell/x', 'size-3.5') ?>
+                <?= $icons->renderHtml('shell/x', 'size-3.5') ?>
             </button>
         </header>
         <div class="ha-appearance-body">
@@ -54,7 +56,7 @@ $stockColours = [
                             <span class="ha-appearance-preview" data-preview="<?= $escaper->escapeHtmlAttr($value) ?>" aria-hidden="true">
                                 <i></i><i></i>
                             </span>
-                            <span class="ha-appearance-choice-label"><?= $hyvaAdminIcons->renderHtml($icon, 'size-3.5') ?><?= $escaper->escapeHtml($label) ?></span>
+                            <span class="ha-appearance-choice-label"><?= $icons->renderHtml($icon, 'size-3.5') ?><?= $escaper->escapeHtml($label) ?></span>
                         </label>
                     <?php endforeach; ?>
                 </div>

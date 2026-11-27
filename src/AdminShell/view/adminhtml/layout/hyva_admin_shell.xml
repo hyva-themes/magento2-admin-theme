@@ -104,11 +104,7 @@
                 <block name="hyva.admin.navigation.state" as="navigation_state" template="Hyva_AdminShell::admin/navigation-state.phtml"/>
             </block>
         </referenceContainer>
-        <referenceBlock name="menu" class="Hyva\AdminShell\Block\Menu" template="Hyva_AdminShell::admin/menu.phtml">
-            <arguments>
-                <argument name="recent_pages" xsi:type="object">Hyva\AdminShell\ViewModel\RecentPages</argument>
-            </arguments>
-        </referenceBlock>
+        <referenceBlock name="menu" class="Hyva\AdminShell\Block\Menu" template="Hyva_AdminShell::admin/menu.phtml"/>
         <referenceBlock name="page.title" template="Hyva_AdminShell::admin/title.phtml">
             <arguments>
                 <argument name="classes" xsi:type="string">text-sm/[inherit] font-semibold wrap-anywhere text-ink</argument>

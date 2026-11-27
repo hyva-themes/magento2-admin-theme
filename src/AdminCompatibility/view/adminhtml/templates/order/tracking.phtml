@@ -5,6 +5,8 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Model\Sales\TrackingDetails;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminShell\Ui\ControlClasses;
@@ -13,6 +15,8 @@ use Magento\Framework\Escaper;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $document = $block->getData('document');
 $canAdd = $document['trackingAddUrl'] && $document['trackingCarriers'];
 $trackDetails = fn (string $kind, array $params): string => $block->getUrl(TrackingDetails::ROUTE, ['kind' => $kind] + $params);
@@ -57,7 +61,7 @@ $trackDetails = fn (string $kind, array $params): string => $block->getUrl(Track
                                     data-shipment-track-remove="<?= $escaper->escapeUrl($track['removeUrl']) ?>"
                                     aria-label="<?= $escaper->escapeHtmlAttr(__('Remove tracking number %1', $track['number'])) ?>"
                                     data-admin-tooltip hidden>
-                                <?= $hyvaAdminIcons->renderHtml('x', 'size-4') ?>
+                                <?= $icons->xHtml('size-4') ?>
                             </button>
                         <?php endif; ?>
                     </li>

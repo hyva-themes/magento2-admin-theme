@@ -5,6 +5,8 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Model\Sales\TrackingDetails;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
@@ -12,6 +14,8 @@ use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $order = $block->getData('order');
 $stacked = (bool) $block->getData('stacked');
 $panel = 'ha-card px-4.5 py-4';
@@ -67,7 +71,7 @@ $details = [
                     <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
                        href="<?= $escaper->escapeUrl($order['editAddresses'][$kind]) ?>"
                        aria-label="<?= $escaper->escapeHtmlAttr($edit) ?>" data-admin-tooltip>
-                        <?= $hyvaAdminIcons->renderHtml('records/pencil', 'size-4') ?>
+                        <?= $icons->renderHtml('records/pencil', 'size-4') ?>
                     </a>
                 <?php endif; ?>
             </div>

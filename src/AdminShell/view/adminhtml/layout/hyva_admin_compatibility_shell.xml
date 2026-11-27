@@ -18,6 +18,11 @@
                 <argument name="compatibility" xsi:type="boolean">true</argument>
             </arguments>
         </referenceBlock>
+        <referenceBlock name="hyva.admin.notices">
+            <arguments>
+                <argument name="compatibility" xsi:type="boolean">true</argument>
+            </arguments>
+        </referenceBlock>
         <referenceBlock name="logo" remove="true"/>
         <referenceBlock name="global.search" remove="true"/>
         <referenceBlock name="notification_area" remove="true"/>

@@ -5,13 +5,16 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
-/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $grid = $block->getData('grid');
 $id = $block->getData('grid_id');
 $columns = $grid['columns'];
@@ -119,7 +122,7 @@ $openHref = static function (array $row) use ($actions, $openLabels): ?string {
                                    href="<?= $escaper->escapeUrl($sortUrl($key)) ?>" data-grid-request data-grid-sort-link>
                                     <span data-grid-clip data-admin-tooltip-text><?= $escaper->escapeHtml($column['label']) ?></span>
                                     <?php if ($active): ?>
-                                        <?= $hyvaAdminIcons->renderHtml(
+                                        <?= $icons->renderHtml(
                                             $ascending ? 'controls/sort-up' : 'controls/sort-down',
                                             'inline-block size-3'
                                         ) ?>
@@ -136,7 +139,7 @@ $openHref = static function (array $row) use ($actions, $openLabels): ?string {
                                         draggable="true" data-grid-column-move
                                         aria-label="<?= $escaper->escapeHtmlAttr(__('Reorder %1', $column['label'])) ?>"
                                         aria-description="<?= $escaper->escapeHtmlAttr(__('Use the left and right arrow keys.')) ?>">
-                                    <?= $hyvaAdminIcons->renderHtml('compatibility/grip-grid-solid', 'mx-auto size-4') ?>
+                                    <?= $icons->renderHtml('compatibility/grip-grid-solid', 'mx-auto size-4') ?>
                                 </button>
                             <?php endif; ?>
                         </div>
@@ -214,7 +217,7 @@ $openHref = static function (array $row) use ($actions, $openLabels): ?string {
                                             aria-controls="<?= $escaper->escapeHtmlAttr(implode(' ', $detailIds)) ?>"
                                             hidden>
                                         <?= $escaper->escapeHtml(__('Details')) ?>
-                                        <?= $hyvaAdminIcons->renderHtml(
+                                        <?= $icons->renderHtml(
                                             'compatibility/chevron-down',
                                             'size-3.5 group-data-[grid-expanded]/row:rotate-180'
                                         ) ?>

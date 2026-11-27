@@ -5,6 +5,8 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Model\Routing\UrlRewritePage;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
@@ -13,6 +15,8 @@ use Magento\Framework\View\Element\Template;
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var UrlRewritePage $view */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $view = $block->getData('view_model');
 $selection = $view->getSelection();
 if (!$selection || (!$selection['selector'] && !$selection['links'] && !$selection['tree'])) {
@@ -71,7 +75,7 @@ $renderNodes = static function (array $nodes) use (&$renderNodes, $tree, $block,
     <?php if (!$selection['form']): ?>
         <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> w-fit"
            href="<?= $escaper->escapeUrl($tree['products'] ?? $block->getUrl('adminhtml/url_rewrite/index')) ?>">
-            <?= $hyvaAdminIcons->renderHtml('arrow-left', 'size-4 rtl:rotate-180') ?>
+            <?= $icons->arrowLeftHtml('size-4 rtl:rotate-180') ?>
             <?= $escaper->escapeHtml(!empty($tree['products']) ? __('Choose Product') : __('URL Rewrites')) ?>
         </a>
     <?php endif; ?>

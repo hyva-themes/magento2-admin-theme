@@ -5,13 +5,15 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
-/** @var Icons $hyvaAdminIcons */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $change = $block->getData('change_provider');
 $providers = [];
 if ($change && method_exists($change, 'getJsLayout')) {
@@ -33,12 +35,12 @@ if (!$providers) {
             <?php $detail = !empty($provider['is_configured']) ? __('Verify another way') : __('Set it up now'); ?>
             <li>
                 <a class="ha-login-alt" href="<?= $escaper->escapeUrl((string) $provider['auth']) ?>">
-                    <span class="ha-login-alt-icon"><?= $hyvaAdminIcons->renderHtml('login/fingerprint', 'ha-login-icon') ?></span>
+                    <span class="ha-login-alt-icon"><?= $icons->renderHtml('login/fingerprint', 'ha-login-icon') ?></span>
                     <span>
                         <b><?= $escaper->escapeHtml(__('Use %1', $provider['name'])) ?></b>
                         <small><?= $escaper->escapeHtml($detail) ?></small>
                     </span>
-                    <?= $hyvaAdminIcons->renderHtml('login/chevron-right', 'ha-login-alt-end') ?>
+                    <?= $icons->renderHtml('login/chevron-right', 'ha-login-alt-end') ?>
                 </a>
             </li>
         <?php endforeach; ?>

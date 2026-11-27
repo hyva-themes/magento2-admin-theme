@@ -9,8 +9,10 @@ declare(strict_types=1);
 
 namespace Hyva\AdminFoundation\ViewModel;
 
+use BadMethodCallException;
 use DOMDocument;
 use DOMElement;
+use DOMXPath;
 use InvalidArgumentException;
 use Magento\Framework\ObjectManager\ResetAfterRequestInterface;
 use Magento\Framework\View\Asset\File;
@@ -18,12 +20,23 @@ use Magento\Framework\View\Asset\Repository;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use UnexpectedValueException;
 
+/**
+ * @method string arrowLeftHtml(string $classNames = '', array $attributes = [])
+ * @method string chevronDownHtml(string $classNames = '', array $attributes = [])
+ * @method string chevronUpHtml(string $classNames = '', array $attributes = [])
+ * @method string ellipsisHtml(string $classNames = '', array $attributes = [])
+ * @method string plusHtml(string $classNames = '', array $attributes = [])
+ * @method string xHtml(string $classNames = '', array $attributes = [])
+ */
 class Icons implements ArgumentInterface, ResetAfterRequestInterface
 {
     private const ASSET_PREFIX = 'Hyva_AdminFoundation::svg/';
 
-    /** @var array<string, DOMElement> */
+    /** @var array<string, array{DOMElement, bool}> */
     private array $icons = [];
+
+    /** @var array<string, array<string, string>> */
+    private array $rendered = [];
 
     public function __construct(private readonly Repository $assets)
     {
@@ -36,8 +49,15 @@ class Icons implements ArgumentInterface, ResetAfterRequestInterface
             throw new InvalidArgumentException('Invalid admin icon name.');
         }
 
-        $asset = $this->assets->createAsset(self::ASSET_PREFIX . $icon . '.svg');
-        $original = $this->icons[$asset->getPath()] ??= $this->load($asset);
+        $path = $this->assets->getStaticViewFileContext()->getPath() . '/' . $icon;
+        [$original, $hasInternalIds] = $this->icons[$path] ??= $this->load(
+            $this->assets->createAsset(self::ASSET_PREFIX . $icon . '.svg')
+        );
+        $signature = $hasInternalIds ? false : json_encode([$classNames, $attributes]);
+        if ($signature !== false && isset($this->rendered[$path][$signature])) {
+            return $this->rendered[$path][$signature];
+        }
+
         $svg = $original->cloneNode(true);
         if ($classNames !== '') {
             $svg->setAttribute('class', trim($svg->getAttribute('class') . ' ' . $classNames));
@@ -49,17 +69,37 @@ class Icons implements ArgumentInterface, ResetAfterRequestInterface
                 $svg->setAttribute($name, is_bool($value) ? ($value ? 'true' : 'false') : (string) $value);
             }
         }
-        $this->scopeIds($svg);
+        if ($hasInternalIds) {
+            $this->scopeIds($svg);
+        }
 
-        return $svg->ownerDocument->saveXML($svg);
+        $html = $svg->ownerDocument->saveXML($svg);
+        if ($signature !== false) {
+            $this->rendered[$path][$signature] = $html;
+        }
+
+        return $html;
+    }
+
+    public function __call(string $method, array $arguments): string
+    {
+        if (!preg_match('/\A([a-z][a-zA-Z0-9]*)Html\z/', $method, $matches)) {
+            throw new BadMethodCallException('Invalid admin icon method: ' . $method);
+        }
+
+        $icon = strtolower(preg_replace('/([a-z0-9])([A-Z])/', '$1-$2', $matches[1]));
+
+        return $this->renderHtml($icon, ...$arguments);
     }
 
     public function _resetState(): void
     {
         $this->icons = [];
+        $this->rendered = [];
     }
 
-    private function load(File $asset): DOMElement
+    /** @return array{DOMElement, bool} */
+    private function load(File $asset): array
     {
         $document = new DOMDocument();
         if (!$document->loadXML($asset->getContent(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING)
@@ -68,7 +108,9 @@ class Icons implements ArgumentInterface, ResetAfterRequestInterface
             throw new UnexpectedValueException('Invalid SVG asset: ' . $asset->getFilePath());
         }
 
-        return $document->documentElement;
+        $svg = $document->documentElement;
+
+        return [$svg, (new DOMXPath($document))->evaluate('boolean(.//*[@id])', $svg)];
     }
 
     private function scopeIds(DOMElement $svg): void
@@ -90,7 +132,7 @@ class Icons implements ArgumentInterface, ResetAfterRequestInterface
             return;
         }
 
-        foreach ($elements as $element) {
+        foreach ([$svg, ...$elements] as $element) {
             foreach ($element->attributes as $attribute) {
                 $value = $attribute->value;
                 $scoped = $attribute->localName === 'href' ? ($fragments[$value] ?? $value) : strtr($value, $urls);

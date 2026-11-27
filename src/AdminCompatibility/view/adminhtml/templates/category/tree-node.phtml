@@ -5,15 +5,18 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Block\Adminhtml\Category\Tree;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
-/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var Tree $tree */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $tree = $block->getParentBlock();
 $node = $block->getData('node');
 $id = (int) $node['id'];
@@ -40,7 +43,7 @@ $canMove = $tree->canMoveNodes() && !empty($node['allowDrag']);
                 aria-expanded="<?= $open ? 'true' : 'false' ?>" aria-controls="<?= $escaper->escapeHtmlAttr($branchId) ?>"
                 <?php if ($childrenUrl): ?>data-category-branch-url="<?= $escaper->escapeUrl($childrenUrl) ?>"<?php endif; ?>
                 data-category-branch data-admin-tooltip>
-            <?= $hyvaAdminIcons->renderHtml(
+            <?= $icons->renderHtml(
                 'compatibility/chevron-right',
                 'size-3 shrink-0 transition-transform group-aria-expanded:rotate-90 motion-reduce:transition-none rtl:rotate-180 rtl:group-aria-expanded:rotate-90'
             ) ?>
@@ -62,7 +65,7 @@ $canMove = $tree->canMoveNodes() && !empty($node['allowDrag']);
                 class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?> touch-none cursor-grab! active:cursor-grabbing!"
                 aria-label="<?= $escaper->escapeHtmlAttr(__('Move %1', $name)) ?>"
                 aria-haspopup="dialog" data-category-move-handle data-admin-tooltip>
-            <?= $hyvaAdminIcons->renderHtml('compatibility/grip-vertical', 'size-4') ?>
+            <?= $icons->renderHtml('compatibility/grip-vertical', 'size-4') ?>
         </button>
     <?php endif; ?>
     <?php if ($hasBranch): ?>

@@ -5,6 +5,8 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Ui\StatusPill;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Backend\Block\Template;
@@ -12,6 +14,8 @@ use Magento\Framework\Escaper;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $order = $block->getData('view_model')->getPrepared();
 if (!$order) {
     return;
@@ -46,7 +50,7 @@ $meta = array_filter([
          data-admin-store-scope="<?= (int) ($order['storeId'] ?? 0) ?: '' ?>">
     <header class="grid min-w-0 gap-2" data-order-toolbar>
         <a class="ha-back-link" href="<?= $escaper->escapeUrl($block->getUrl('sales/order/index')) ?>">
-            <?= $hyvaAdminIcons->renderHtml('arrow-left', 'size-4 rtl:rotate-180') ?>
+            <?= $icons->arrowLeftHtml('size-4 rtl:rotate-180') ?>
             <?= $escaper->escapeHtml(__('Orders')) ?>
         </a>
         <div class="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-3">
@@ -101,11 +105,11 @@ $meta = array_filter([
                             <?php if ($neighbours[$key]): ?>
                                 <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
                                    href="<?= $escaper->escapeUrl($neighbours[$key]) ?>" aria-label="<?= $escaper->escapeHtmlAttr($label) ?>" data-admin-tooltip>
-                                    <?= $hyvaAdminIcons->renderHtml($icon, 'size-4 rtl:rotate-180') ?>
+                                    <?= $icons->renderHtml($icon, 'size-4 rtl:rotate-180') ?>
                                 </a>
                             <?php else: ?>
                                 <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?> opacity-40" aria-hidden="true">
-                                    <?= $hyvaAdminIcons->renderHtml($icon, 'size-4 rtl:rotate-180') ?>
+                                    <?= $icons->renderHtml($icon, 'size-4 rtl:rotate-180') ?>
                                 </span>
                             <?php endif; ?>
                         <?php endforeach; ?>
@@ -123,7 +127,7 @@ $meta = array_filter([
                     <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'tinted', true)) ?>"
                             aria-label="<?= $escaper->escapeHtmlAttr(__('More order actions')) ?>"
                             popovertarget="hyva-order-more" data-grid-actions-trigger data-admin-tooltip>
-                        <?= $hyvaAdminIcons->renderHtml('ellipsis', 'size-4') ?>
+                        <?= $icons->ellipsisHtml('size-4') ?>
                     </button>
                     <div id="hyva-order-more" popover="auto" data-grid-actions-menu
                          class="fixed inset-auto m-0 max-h-[calc(100dvh-1rem)] w-56 max-w-[calc(100vw-1rem)] overflow-auto rounded-panel border border-line bg-surface p-1 text-ink shadow-overlay">
@@ -166,7 +170,7 @@ $meta = array_filter([
                         default => __('Create invoice'),
                     }; ?>
                     <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?> gap-2" href="<?= $escaper->escapeUrl($primary['url']) ?>">
-                        <?= $hyvaAdminIcons->renderHtml($shipping ? 'records/truck' : 'records/file-text', 'size-4') ?>
+                        <?= $icons->renderHtml($shipping ? 'records/truck' : 'records/file-text', 'size-4') ?>
                         <?= $escaper->escapeHtml($primaryLabel) ?>
                     </a>
                 <?php endif; ?>
@@ -180,7 +184,7 @@ $meta = array_filter([
         <?php endif; ?>
         <?php if (!empty($order['next'])): ?>
             <p class="mt-3 mb-0 flex items-start gap-2.5 rounded-panel bg-accent-subtle px-3.5 py-2.5 text-[.8125rem] text-accent-strong" data-order-next>
-                <?= $hyvaAdminIcons->renderHtml('records/information', 'mt-px size-4 flex-none') ?>
+                <?= $icons->renderHtml('records/information', 'mt-px size-4 flex-none') ?>
                 <span><b class="font-semibold"><?= $escaper->escapeHtml(__('Next:')) ?></b> <?= $escaper->escapeHtml($order['next']) ?></span>
             </p>
         <?php endif; ?>

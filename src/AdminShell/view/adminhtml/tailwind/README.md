@@ -39,4 +39,4 @@ In Dark mode, `compatibility-dark.css` applies the active Appearance palette to 
 
 Build a module’s fragment with `npm run build -- /path/to/module`. Ship the source, manifest, and compiled fragment.
 
-After deploying static content, optionally run `bin/magento hyva:admin:styles:build --install` from the Magento root. Omit `--install` when the locked dependencies are already installed. The command compiles the declared sources together, generating the utilities once and preserving component rules. Deploy `pub/static/_cache/hyva-admin` to each application node. When the aggregate is missing or its input fingerprint changes, Admin uses the shipped styles.
+After deploying static content, run `bin/magento hyva:admin:styles:build --install` from the Magento root to merge the native Admin styles. Omit `--install` when the locked dependencies are already installed. The command compiles the declared sources together, generating the utilities once and preserving component rules. Deploy `pub/static/_cache/hyva-admin` to each application node. When the aggregate is missing or stale, native Admin pages use the shipped styles and show a warning under Needs attention.
