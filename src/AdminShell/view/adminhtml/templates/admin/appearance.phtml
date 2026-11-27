@@ -33,22 +33,29 @@ $stockColours = [
     'stockBetween' => [__('Between'), __('between the two')],
     'stockHigh' => [__('High'), __('above the high level')],
 ];
+$sectionClasses = 'm-0 grid min-w-0 gap-2.5 border-0 p-0';
+$legendClasses = 'mb-0.5 p-0 text-[.84375rem] font-semibold text-ink';
+$helpClasses = '-mt-1.5 text-[.78125rem]/[1.125rem] text-muted';
 ?>
 <dialog class="ha-appearance-dialog" id="hyva-admin-appearance" aria-labelledby="hyva-admin-appearance-title" x-ref="appearanceDialog">
     <form method="dialog" @input="changeAppearanceColour" @change="changeAppearanceSetting">
-        <header class="ha-appearance-head">
+        <header class="sticky top-0 z-1 flex items-start justify-between gap-3 bg-surface px-5 pt-4.5 pb-3">
             <div class="grid gap-0.5">
-                <h2 class="ha-appearance-title" id="hyva-admin-appearance-title" tabindex="-1" autofocus><?= $escaper->escapeHtml(__('Appearance')) ?></h2>
-                <p class="ha-appearance-help"><?= $escaper->escapeHtml(__('Saved for your account in this browser.')) ?></p>
+                <h2 class="m-0 text-lg/6 font-bold text-ink" id="hyva-admin-appearance-title" tabindex="-1" autofocus>
+                    <?= $escaper->escapeHtml(__('Appearance')) ?>
+                </h2>
+                <p class="m-0 text-[.78125rem]/[1.125rem] text-muted">
+                    <?= $escaper->escapeHtml(__('Saved for your account in this browser.')) ?>
+                </p>
             </div>
             <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
                     aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip>
                 <?= $icons->renderHtml('shell/x', 'size-3.5') ?>
             </button>
         </header>
-        <div class="ha-appearance-body">
-            <fieldset class="ha-appearance-section">
-                <legend class="ha-appearance-legend"><?= $escaper->escapeHtml(__('Colour mode')) ?></legend>
+        <div class="grid gap-5 px-5 pt-1 pb-5">
+            <fieldset class="<?= $escaper->escapeHtmlAttr($sectionClasses) ?>">
+                <legend class="<?= $escaper->escapeHtmlAttr($legendClasses) ?>"><?= $escaper->escapeHtml(__('Colour mode')) ?></legend>
                 <div class="grid grid-cols-3 gap-2.5">
                     <?php foreach ($schemes as $value => [$label, $icon]): ?>
                         <label class="ha-appearance-choice">
@@ -61,9 +68,11 @@ $stockColours = [
                     <?php endforeach; ?>
                 </div>
             </fieldset>
-            <fieldset class="ha-appearance-section">
-                <legend class="ha-appearance-legend"><?= $escaper->escapeHtml(__('Navigation')) ?></legend>
-                <p class="ha-appearance-help"><?= $escaper->escapeHtml(__('How the menu shows sections and their pages.')) ?></p>
+            <fieldset class="<?= $escaper->escapeHtmlAttr($sectionClasses) ?>">
+                <legend class="<?= $escaper->escapeHtmlAttr($legendClasses) ?>"><?= $escaper->escapeHtml(__('Navigation')) ?></legend>
+                <p class="<?= $escaper->escapeHtmlAttr($helpClasses) ?>">
+                    <?= $escaper->escapeHtml(__('How the menu shows sections and their pages.')) ?>
+                </p>
                 <div class="grid grid-cols-2 gap-2.5">
                     <?php foreach ($navigation as $value => [$label, $help]): ?>
                         <label class="ha-appearance-choice">
@@ -79,9 +88,11 @@ $stockColours = [
                     <?php endforeach; ?>
                 </div>
             </fieldset>
-            <fieldset class="ha-appearance-section">
-                <legend class="ha-appearance-legend"><?= $escaper->escapeHtml(__('Colours')) ?></legend>
-                <p class="ha-appearance-help"><?= $escaper->escapeHtml(__('Light and Dark each keep their own colours.')) ?></p>
+            <fieldset class="<?= $escaper->escapeHtmlAttr($sectionClasses) ?>">
+                <legend class="<?= $escaper->escapeHtmlAttr($legendClasses) ?>"><?= $escaper->escapeHtml(__('Colours')) ?></legend>
+                <p class="<?= $escaper->escapeHtmlAttr($helpClasses) ?>">
+                    <?= $escaper->escapeHtml(__('Light and Dark each keep their own colours.')) ?>
+                </p>
                 <div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-2">
                     <?php foreach ($colours as $value => [$label, $help]): ?>
                         <label class="ha-appearance-swatch">
@@ -94,9 +105,11 @@ $stockColours = [
                     <?php endforeach; ?>
                 </div>
             </fieldset>
-            <fieldset class="ha-appearance-section">
-                <legend class="ha-appearance-legend"><?= $escaper->escapeHtml(__('Stock levels')) ?></legend>
-                <p class="ha-appearance-help"><?= $escaper->escapeHtml(__('How quantities are coloured in product lists.')) ?></p>
+            <fieldset class="<?= $escaper->escapeHtmlAttr($sectionClasses) ?>">
+                <legend class="<?= $escaper->escapeHtmlAttr($legendClasses) ?>"><?= $escaper->escapeHtml(__('Stock levels')) ?></legend>
+                <p class="<?= $escaper->escapeHtmlAttr($helpClasses) ?>">
+                    <?= $escaper->escapeHtml(__('How quantities are coloured in product lists.')) ?>
+                </p>
                 <div class="grid grid-cols-2 gap-2.5">
                     <?php foreach (['low' => __('Low below'), 'high' => __('High above')] as $key => $label): ?>
                         <label class="grid min-w-0 gap-1.5 text-[.8125rem] font-medium text-ink">
@@ -131,7 +144,7 @@ $stockColours = [
                        name="compatibilityStyles" aria-describedby="hyva-admin-appearance-compatibility-help" checked>
             </div>
         </div>
-        <footer class="ha-appearance-foot">
+        <footer class="sticky bottom-0 z-1 flex items-center justify-between gap-3 border-t border-line bg-surface px-5 py-3.5">
             <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" type="button" @click="resetAppearance">
                 <?= $escaper->escapeHtml(__('Reset to defaults')) ?>
             </button>

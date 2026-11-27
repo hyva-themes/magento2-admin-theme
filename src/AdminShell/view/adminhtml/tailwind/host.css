@@ -45,34 +45,6 @@
         @apply fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[min(31rem,calc(100%-2rem))] overflow-auto overscroll-contain rounded-[1rem] border-0 bg-surface p-0 text-ink shadow-overlay backdrop:bg-overlay;
     }
 
-    .ha-appearance-head {
-        @apply sticky top-0 z-1 flex items-start justify-between gap-3 bg-surface px-5 pt-4.5 pb-3;
-    }
-
-    .ha-appearance-title {
-        @apply m-0 text-lg/6 font-bold text-ink;
-    }
-
-    .ha-appearance-help {
-        @apply m-0 text-[.78125rem]/[1.125rem] text-muted;
-    }
-
-    .ha-appearance-body {
-        @apply grid gap-5 px-5 pt-1 pb-5;
-    }
-
-    .ha-appearance-section {
-        @apply m-0 grid min-w-0 gap-2.5 border-0 p-0;
-    }
-
-    .ha-appearance-legend {
-        @apply mb-0.5 p-0 text-[.84375rem] font-semibold text-ink;
-    }
-
-    .ha-appearance-section > .ha-appearance-help {
-        @apply -mt-1.5;
-    }
-
     .ha-appearance-choice {
         @apply grid min-w-0 cursor-pointer gap-2 rounded-[.75rem] bg-subtle p-1.5 pb-2 text-[.8125rem] text-ink outline-2 outline-transparent transition-[background-color,outline-color] hover:bg-accent-subtle has-checked:bg-accent-subtle has-checked:outline-accent has-focus-visible:outline-focus;
     }
@@ -189,10 +161,6 @@
 
     :root[dir='rtl'] .ha-switch:checked::after {
         @apply -translate-x-4;
-    }
-
-    .ha-appearance-foot {
-        @apply sticky bottom-0 z-1 flex items-center justify-between gap-3 border-t border-line bg-surface px-5 py-3.5;
     }
 
     /* The content always takes the room left in the page, so the footer sits at the bottom of short pages,
