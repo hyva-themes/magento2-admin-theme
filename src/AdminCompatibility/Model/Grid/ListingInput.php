@@ -16,6 +16,7 @@ class ListingInput
 {
     public const PAGE_SIZES = [20, 30, 50, 100, 200];
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Shared listing request data helper.
     public static function postFields(UiComponentInterface $component, string $namespace): array
     {
         $context = $component->getContext();

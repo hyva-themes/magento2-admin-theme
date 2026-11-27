@@ -27,6 +27,7 @@ class NewsletterTemplateSender implements LegacyRendererInterface
 
     public function value(Column $column, DataObject $item): string
     {
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Decode Magento markup before rendering it as plain text.
         return html_entity_decode((string) $column->getRenderer()->render($item), ENT_QUOTES | ENT_HTML5, 'UTF-8');
     }
 }

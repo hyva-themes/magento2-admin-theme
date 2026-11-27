@@ -13,7 +13,7 @@ use Magento\Backend\Model\UrlInterface;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Phrase;
 
-final class FormAction
+class FormAction
 {
     public function __construct(
         private readonly UrlInterface $url,

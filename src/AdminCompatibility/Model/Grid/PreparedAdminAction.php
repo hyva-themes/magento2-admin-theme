@@ -21,7 +21,7 @@ class PreparedAdminAction
     public function __construct(
         private readonly UrlInterface $urls,
         private readonly ConfigInterface $routes,
-        private readonly ActionList\Proxy $actions,
+        private readonly ActionList $actions,
         private readonly HttpMethodMap $methods
     ) {
     }
@@ -46,7 +46,9 @@ class PreparedAdminAction
         if (preg_match('~[\x00-\x20\x7f\\\\%]~', $url)) {
             return null;
         }
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Keep PHP path and origin parsing for Magento URLs.
         $target = parse_url($url);
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Keep PHP path and origin parsing for Magento URLs.
         $base = parse_url($this->urls->getBaseUrl());
         if (!$target || !$base || isset($target['user']) || isset($target['pass']) || isset($target['fragment'])
             || $this->origin($target) !== $this->origin($base)
@@ -72,7 +74,12 @@ class PreparedAdminAction
         }
         $key = array_search('key', $keys, true);
         if ($this->urls->useSecretKey() && ($key === false || !$this->matchesSecretKey(
-            $params[$key + 1], $route, $front, $controller, $action, $method
+            $params[$key + 1],
+            $route,
+            $front,
+            $controller,
+            $action,
+            $method
         ))) {
             return null;
         }

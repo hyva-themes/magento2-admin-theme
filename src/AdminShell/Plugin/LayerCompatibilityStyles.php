@@ -59,6 +59,7 @@ class LayerCompatibilityStyles
         $link = [];
         foreach ($matches as [, $name, $value]) {
             $name = strtolower($name);
+            // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Decode the rendered link attribute once before parsing its URL.
             $value = html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
             if (!in_array($name, ['rel', 'href', 'type', 'media'], true)
                 || (isset($link[$name]) && $link[$name] !== $value)
@@ -72,6 +73,7 @@ class LayerCompatibilityStyles
         if (($link['rel'] ?? '') !== 'stylesheet' || ($link['type'] ?? 'text/css') !== 'text/css'
             || !str_starts_with($url, $staticBase) || !preg_match('~\Ahttps?://~i', $url)
             || preg_match('~[\x00-\x20\x7f"<>\\\\]~', $url)
+            // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Inspect the encoded stylesheet path separately from its query and fragment.
             || !str_ends_with((string) parse_url($url, PHP_URL_PATH), '.css')
             || !preg_match('~\A[\w (),.:%/-]*\z~', $media)
         ) {

@@ -58,8 +58,11 @@ class AllocatedSources implements TextAdapterInterface, BatchDataSourceInterface
             $inventory = $this->resources->getConnection();
             $records = $inventory->fetchAll($inventory->select()
                 ->from(['source' => $this->resources->getTableName('inventory_source')], ['source_code', 'name'])
-                ->joinInner(['assignment' => $this->resources->getTableName('inventory_shipment_source')],
-                    'assignment.source_code = source.source_code', ['shipment_id'])
+                ->joinInner(
+                    ['assignment' => $this->resources->getTableName('inventory_shipment_source')],
+                    'assignment.source_code = source.source_code',
+                    ['shipment_id']
+                )
                 ->where('assignment.shipment_id IN (?)', array_keys($shipments))
                 ->order('source.source_code ASC'));
             foreach ($records as $record) {

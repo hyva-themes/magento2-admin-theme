@@ -12,6 +12,7 @@ namespace Hyva\AdminCompatibility\Model\Grid\Column;
 use Magento\Framework\Interception\PluginListInterface;
 use Magento\Framework\ObjectManager\ConfigInterface;
 use Magento\Framework\ObjectManagerInterface;
+use Magento\Framework\Serialize\Serializer\Serialize;
 use Magento\Framework\View\Element\UiComponentInterface;
 use Magento\InventoryCatalog\Model\Cache\ProductTypesBySkusStorage;
 use Magento\InventoryCatalog\Model\ResourceModel\GetProductTypesBySkus;
@@ -26,6 +27,7 @@ class StockAssignments implements BatchDataSourceInterface
     private ?array $assignments = null;
 
     public function __construct(
+        private readonly Serialize $serializer,
         private readonly ObjectManagerInterface $objects,
         private readonly ConfigInterface $objectConfig,
         private readonly PluginListInterface $plugins
@@ -98,7 +100,7 @@ class StockAssignments implements BatchDataSourceInterface
         if ($this->assignments === null) {
             return $proceed($criteria);
         }
-        $key = serialize($criteria);
+        $key = $this->serializer->serialize($criteria);
         return $this->assignments[$subject::class][$key] ??= $proceed($criteria);
     }
 }

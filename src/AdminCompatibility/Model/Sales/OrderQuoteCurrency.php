@@ -97,7 +97,6 @@ class OrderQuoteCurrency
         $rates = $this->currencies->create()->getCurrencyRates($base, $codes);
 
         return array_filter($codes, static fn (string $code): bool =>
-            $code === $base || (isset($rates[$code]) && (float) $rates[$code] > 0)
-        );
+            $code === $base || (isset($rates[$code]) && (float) $rates[$code] > 0));
     }
 }

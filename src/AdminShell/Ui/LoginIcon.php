@@ -5,9 +5,15 @@
  * See COPYING.txt for license details.
  */
 
-// Line icons shared by the sign-in screens: $icon('name') returns an inline SVG.
-return static function (string $name, string $class = 'ha-login-icon'): string {
-    $paths = [
+declare(strict_types=1);
+
+namespace Hyva\AdminShell\Ui;
+
+use Magento\Framework\Escaper;
+
+class LoginIcon
+{
+    private const PATHS = [
         'back' => '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
         'alert' => '<circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/>',
         'check' => '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
@@ -22,6 +28,13 @@ return static function (string $name, string $class = 'ha-login-icon'): string {
         'chevron' => '<path d="m9 18 6-6-6-6"/>',
     ];
 
-    return '<svg class="' . $class . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"'
-        . ' stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' . ($paths[$name] ?? '') . '</svg>';
-};
+    public function __construct(private readonly Escaper $escaper)
+    {
+    }
+
+    public function __invoke(string $name, string $class = 'ha-login-icon'): string
+    {
+        return '<svg class="' . $this->escaper->escapeHtmlAttr($class) . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"'
+            . ' stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' . (self::PATHS[$name] ?? '') . '</svg>';
+    }
+}

@@ -14,6 +14,7 @@ use Magento\Captcha\Block\Captcha;
 use Magento\Captcha\Block\Captcha\DefaultCaptcha as CaptchaBlock;
 use Magento\Captcha\Helper\Data;
 use Magento\Captcha\Model\DefaultModel;
+use Magento\Framework\Filesystem\Driver\File;
 use Magento\Framework\Interception\InterceptorInterface;
 use Magento\Framework\Module\Dir;
 use Magento\Framework\Module\Dir\Reader;
@@ -21,7 +22,7 @@ use Magento\Framework\View\LayoutInterface;
 
 class LoginCaptcha
 {
-    public function __construct(private readonly Reader $modules)
+    public function __construct(private readonly Reader $modules, private readonly File $file)
     {
     }
 
@@ -58,9 +59,9 @@ class LoginCaptcha
         ) {
             return null;
         }
-        $original = realpath($this->modules->getModuleDir(Dir::MODULE_VIEW_DIR, 'Magento_Captcha')
+        $original = $this->file->getRealPath($this->modules->getModuleDir(Dir::MODULE_VIEW_DIR, 'Magento_Captcha')
             . '/adminhtml/templates/default.phtml');
-        if (!$original || realpath((string) $block->getTemplateFile()) !== $original) {
+        if (!$original || $this->file->getRealPath((string) $block->getTemplateFile()) !== $original) {
             return null;
         }
 

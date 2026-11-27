@@ -146,7 +146,8 @@ class BulkInventoryPage implements PostPageCapabilityInterface, ArgumentInterfac
         }
         $choices = $this->sources->getChoices($viewModel, $mode);
         $canTransfer = $transfer && count(array_unique(array_merge(
-            array_column($choices['origin'], 'value'), array_column($choices['destination'], 'value')
+            array_column($choices['origin'], 'value'),
+            array_column($choices['destination'], 'value')
         ))) > 1 && $choices['origin'] && $choices['destination'];
 
         return [

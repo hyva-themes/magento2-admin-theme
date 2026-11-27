@@ -118,6 +118,7 @@ class IntegrationSave
 
     private function isDestination(mixed $redirect, string $url): bool
     {
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Keep the original encoded URI components for the redirect check.
         return is_string($redirect) && parse_url($redirect, PHP_URL_PATH) === parse_url($url, PHP_URL_PATH);
     }
 

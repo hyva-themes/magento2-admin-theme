@@ -29,6 +29,7 @@ class ScopedFields
     private const BACKENDS = ['', DefaultBackend::class, ArrayBackend::class, Price::class];
 
     public function __construct(
+        private readonly PreservedData $preservedData,
         private readonly ScopeOverriddenValue $overridden,
         private readonly FormFields $translator,
         private readonly array $scopedBackends = []
@@ -131,7 +132,7 @@ class ScopedFields
                 || ($config['dataScope'] ?? '') !== $name
                 || !in_array($config['formElement'] ?? '', self::ELEMENTS, true)
                 || !$supportedBackend
-                || PreservedData::usesDefinitionDefault($attribute)
+                || $this->preservedData->usesDefinitionDefault($attribute)
             ) {
                 if ($attribute->getIsRequired() || !empty($config['required'])) {
                     return null;

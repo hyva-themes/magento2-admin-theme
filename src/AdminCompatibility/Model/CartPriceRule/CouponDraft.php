@@ -11,6 +11,7 @@ namespace Hyva\AdminCompatibility\Model\CartPriceRule;
 
 use Magento\Backend\Model\Session;
 use Magento\Framework\App\Request\DataPersistorInterface;
+use Magento\Framework\Serialize\Serializer\Serialize;
 
 class CouponDraft
 {
@@ -19,6 +20,7 @@ class CouponDraft
     private ?array $pending = null;
 
     public function __construct(
+        private readonly Serialize $serializer,
         private readonly Session $session,
         private readonly DataPersistorInterface $drafts
     ) {
@@ -84,6 +86,6 @@ class CouponDraft
 
     private function state(array $pageData): string
     {
-        return hash('sha256', serialize($pageData));
+        return hash('sha256', $this->serializer->serialize($pageData));
     }
 }

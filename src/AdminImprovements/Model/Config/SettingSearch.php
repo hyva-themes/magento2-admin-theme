@@ -153,6 +153,7 @@ class SettingSearch
 
     private function normalise(string $value): string
     {
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Convert HTML entities before indexing the human-readable label.
         $value = mb_strtolower(strip_tags(html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8')));
         return trim(preg_replace('/[^\pL\pN]+/u', ' ', $value) ?? '');
     }

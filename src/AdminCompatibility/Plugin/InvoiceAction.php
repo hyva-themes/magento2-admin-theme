@@ -75,7 +75,8 @@ class InvoiceAction
 
         $connection = $this->resource->getConnection('sales');
         $orderId = (int) $connection->fetchOne($connection->select()->from(
-            $this->resource->getTableName('sales_invoice'), 'order_id'
+            $this->resource->getTableName('sales_invoice'),
+            'order_id'
         )->where('entity_id = ?', $id));
         if (!$orderId) {
             return $this->reload(null, $changed);

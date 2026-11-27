@@ -17,7 +17,10 @@ use Magento\Config\Model\Config\Structure\Element\Field;
 use Magento\Config\Model\Config\Structure\Element\Group;
 use Magento\Config\Model\Config\Structure\Element\Section;
 use Magento\Framework\App\RequestInterface;
+use Magento\Framework\Filesystem\Io\File;
 use Magento\Paypal\Block\Adminhtml\System\Config\ApiWizard;
+use Magento\Paypal\Block\Adminhtml\System\Config\Fieldset\Expanded;
+use Magento\Paypal\Block\Adminhtml\System\Config\Fieldset\Payment;
 use Magento\Paypal\Model\System\Config\Backend\Cert;
 
 class PaymentSection
@@ -26,8 +29,8 @@ class PaymentSection
     public const INHERIT = 'paypal_default_country';
 
     private const OFFLINE_METHODS = ['free', 'checkmo', 'banktransfer', 'cashondelivery', 'purchaseorder'];
-    private const MERCHANT_FIELDSET = 'Magento\\Paypal\\Block\\Adminhtml\\System\\Config\\Fieldset\\Expanded';
-    private const PAYPAL_PAYMENT = 'Magento\\Paypal\\Block\\Adminhtml\\System\\Config\\Fieldset\\Payment';
+    private const MERCHANT_FIELDSET = Expanded::class;
+    private const PAYPAL_PAYMENT = Payment::class;
     private const EXPRESS_GROUPS = ['express_checkout_us', 'express_checkout_gb', 'express_checkout_de', 'express_checkout_other'];
     private const EXPRESS_SETTINGS_PATH = '(?:express_checkout_(?:us|gb|de|other)|paypal_group_all_in_one/wps_(?:express|other))/settings_ec';
     private const NESTED_EXPRESS_GROUPS = [
@@ -98,10 +101,12 @@ class PaymentSection
     public function __construct(
         private readonly RendererRegistry $renderers,
         private readonly PaypalActivation $activation,
-        private readonly PaypalSwitch $switch
+        private readonly PaypalSwitch $switch,
+        private readonly File $fileIo
     ) {
     }
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Shared config metadata helper without a service dependency.
     public static function getCountryParameters(RequestInterface $request): array
     {
         $country = $request->getParam(self::COUNTRY);
@@ -113,6 +118,7 @@ class PaymentSection
             + (in_array($request->getParam(self::INHERIT), ['1', 1], true) ? [self::INHERIT => '1'] : []);
     }
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Shared config metadata helper without a service dependency.
     public static function supportsSharedExpressField(array $field): bool
     {
         $configPath = $field['config_path'] ?? '';
@@ -131,6 +137,7 @@ class PaymentSection
         return isset(self::NESTED_EXPRESS_GROUPS[$nested]) && str_starts_with($configPath, self::NESTED_EXPRESS_GROUPS[$nested]);
     }
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Shared config metadata helper without a service dependency.
     public static function supportsSharedGatewayField(array $field): bool
     {
         if (!in_array($field['shared'] ?? null, ['0', '1', 0, 1, false, true], true)) {
@@ -153,9 +160,11 @@ class PaymentSection
             && self::isGatewaySetting($field, $family);
     }
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Shared config metadata helper without a service dependency.
     public static function supportsSharedSettlementField(array $field): bool
     {
         if (!in_array($field['shared'] ?? null, ['1', 1, true], true)
+            // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Match the final component of the Magento config path.
             || !in_array(basename($field['path'] ?? ''), self::SETTLEMENT_GROUPS, true)
         ) {
             return false;
@@ -173,10 +182,12 @@ class PaymentSection
             && ($type !== 'obscure' || ltrim($field['backend_model'] ?? '', '\\') === Encrypted::class);
     }
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Shared config metadata helper without a service dependency.
     public static function supportsSharedCredentialField(array $field): bool
     {
         $path = $field['path'] ?? '';
         if (!in_array($field['shared'] ?? null, ['1', 1, true], true)
+            // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Match the final component of the Magento config path.
             || !in_array(basename($path), [self::EXPRESS_API, self::HOSTED_API], true)
             || !empty($field['frontend_model'])
         ) {
@@ -196,13 +207,14 @@ class PaymentSection
         }
 
         $prefix = str_replace('/', '_', $path) . '_';
-        $bundled = PaypalActivation::US_BUNDLED_METHODS[basename(dirname($path))] ?? null;
-        if ($bundled && $bundled[1] === PaypalActivation::PAYFLOW && basename($path) === $bundled[0]) {
+        $pathInfo = $this->fileIo->getPathInfo($path);
+        $solution = $this->fileIo->getPathInfo($pathInfo['dirname'] ?? '')['basename'];
+        $bundled = PaypalActivation::US_BUNDLED_METHODS[$solution] ?? null;
+        if ($bundled && $bundled[1] === PaypalActivation::PAYFLOW && $pathInfo['basename'] === $bundled[0]) {
             $original = $prefix . 'enable_express_checkout_bml';
             $current = $prefix . PaypalActivation::PRO_CREDIT;
             return array_values(array_filter($dependencies, static fn (array $rule): bool =>
-                $rule['id'] !== $original || !in_array(['id' => $current] + $rule, $dependencies, true)
-            ));
+                $rule['id'] !== $original || !in_array(['id' => $current] + $rule, $dependencies, true)));
         }
         if (!preg_match(
             '~/' . self::EXPRESS_SETTINGS_PATH . '/settings_ec_advanced/express_checkout_frontend/(?<page>product|cart|mini_cart)_page_button$~D',
@@ -246,21 +258,22 @@ class PaymentSection
                     if ($this->isOfflineGroup($method)) {
                         $paths[$group->getPath()] = true;
                         $this->addGroup($paths, $method);
-                    } else {
-                        if ($express && ($settings = $this->getExpressSettings($method))) {
-                            if ($standard && in_array($requested, array_map(
-                                static fn (string $path): string => str_replace('/', '_', explode('/', $path, 2)[1]),
-                                array_keys($settings)
-                            ), true)) {
-                                $standard = [];
-                            }
-                            // Both methods post the same configuration paths. Keep one set plus the standalone setup.
-                            if (!$standard || $this->getGroup($method, 'express_checkout_required', self::MERCHANT_FIELDSET)) {
-                                $paths[$group->getPath()] = true;
-                                $paths += $standard ? [$method->getPath() => true] : $settings;
-                            }
-                        }
-                        $partial = true;
+                        continue;
+                    }
+                    $partial = true;
+                    if (!$express || !($settings = $this->getExpressSettings($method))) {
+                        continue;
+                    }
+                    if ($standard && in_array($requested, array_map(
+                        static fn (string $path): string => str_replace('/', '_', explode('/', $path, 2)[1]),
+                        array_keys($settings)
+                    ), true)) {
+                        $standard = [];
+                    }
+                    // Both methods post the same configuration paths. Keep one set plus the standalone setup.
+                    if (!$standard || $this->getGroup($method, 'express_checkout_required', self::MERCHANT_FIELDSET)) {
+                        $paths[$group->getPath()] = true;
+                        $paths += $standard ? [$method->getPath() => true] : $settings;
                     }
                 }
             } elseif ($group->getId() === 'other_paypal_payment_solutions' && $group->getFrontendModel() === Fieldset::class) {
@@ -282,7 +295,7 @@ class PaymentSection
         [$payflow, $activationLinks] = $this->getPayflowActivation($section, $paths, $form, $active);
         $standardSetup = $express ? $this->getStandardActivation($section, $active) : null;
         if ($standardSetup !== null) {
-            $setup = dirname($standardSetup['path']);
+            $setup = $this->fileIo->getPathInfo($standardSetup['path'])['dirname'];
             $group = str_replace('/', '_', explode('/', $setup, 2)[1]);
             $api = str_replace('/', '_', explode('/', $standardSetup['path'], 2)[1]);
             $paths += $standardSetup['parents'] + [$setup => []];
@@ -307,8 +320,10 @@ class PaymentSection
             if ($activation['standalone'] === null) {
                 $activation = null;
             } elseif ($activation['bundled'] === null) {
+                $setupPath = $this->fileIo->getPathInfo($chosen['path'])['dirname'];
+                $methodPath = $this->fileIo->getPathInfo($setupPath)['dirname'];
                 $activation['sharedExpress'] = $this->switch->prepareSharedExpress(
-                    basename(dirname(dirname($chosen['path']))) === 'wpp_usuk'
+                    $this->fileIo->getPathInfo($methodPath)['basename'] === 'wpp_usuk'
                 );
                 if ($activation['sharedExpress'] === null) {
                     $activation = null;
@@ -317,8 +332,9 @@ class PaymentSection
         }
         $paths += $credentials['paths'] ?? [];
         if ($activation !== null) {
-            $paths[dirname($chosen['path'])] = $activation['fields'];
-            unset($activationLinks[str_replace('/', '_', dirname($chosen['path']))]);
+            $setupPath = $this->fileIo->getPathInfo($chosen['path'])['dirname'];
+            $paths[$setupPath] = $activation['fields'];
+            unset($activationLinks[str_replace('/', '_', $setupPath)]);
         }
         $this->deduplicateMerchantEmail($paths, $credentials['path'] ?? null, $form->getRequest()->getParam('group'));
 
@@ -332,13 +348,15 @@ class PaymentSection
         $links = [];
         $standaloneEnabled = (bool) $form->getConfigValue('payment/paypal_express/active');
         foreach ($this->payflowActivationGroups($section, $paths, $active, $standaloneEnabled) as $candidate) {
-            $setup = dirname($candidate['path']);
+            $setup = $this->fileIo->getPathInfo($candidate['path'])['dirname'];
+            $methodPath = $this->fileIo->getPathInfo($setup)['dirname'];
+            $method = $this->fileIo->getPathInfo($methodPath)['basename'];
             $group = str_replace('/', '_', explode('/', $setup, 2)[1]);
             $links[str_replace('/', '_', $setup)] = [
                 'group' => $group,
                 'field' => $candidate['activation']['controlField'],
             ];
-            if ($requested === $group || (!$requested && isset($active[basename(dirname($setup))]))) {
+            if ($requested === $group || (!$requested && isset($active[$method]))) {
                 $choice = $candidate;
             }
         }
@@ -370,7 +388,8 @@ class PaymentSection
             }
             $credentials = $group->getPath() . '/' . $credentialsId;
             $conflicts = $active;
-            $method = basename(dirname($group->getPath()));
+            $methodPath = $this->fileIo->getPathInfo($group->getPath())['dirname'];
+            $method = $this->fileIo->getPathInfo($methodPath)['basename'];
             if (!$standaloneEnabled && ($credentialsId === $linkCredentials || isset(PaypalActivation::US_BUNDLED_METHODS[$method]))) {
                 unset($conflicts[PaypalActivation::CANADIAN_EXPRESS], $conflicts[PaypalActivation::US_EXPRESS]);
             }
@@ -407,7 +426,7 @@ class PaymentSection
                     return $settings;
                 }
             }
-            if (!$preferred || basename($path) === $preferredGroup) {
+            if (!$preferred || $this->fileIo->getPathInfo($path)['basename'] === $preferredGroup) {
                 $preferred = $settings;
             }
         }
@@ -480,8 +499,13 @@ class PaymentSection
             }
             $fields[$element->getId()] = true;
         }
-        return isset($fields['api_authentication'], $fields['api_username'], $fields['api_password'],
-            $fields['api_signature'], $fields['api_cert']);
+        return isset(
+            $fields['api_authentication'],
+            $fields['api_username'],
+            $fields['api_password'],
+            $fields['api_signature'],
+            $fields['api_cert']
+        );
     }
 
     private function getGatewaySettings(Group $solutions, PreparedForm $form): array
@@ -557,7 +581,7 @@ class PaymentSection
                 }
                 $group = str_replace('/', '_', substr($path, strlen($prefix)));
                 if ($requested === $group || str_starts_with($requested, $group . '_')) {
-                    return in_array(basename($path), self::PAYMENTS_PRO_ALIASES, true);
+                    return in_array($this->fileIo->getPathInfo($path)['basename'], self::PAYMENTS_PRO_ALIASES, true);
                 }
             }
         }
@@ -587,6 +611,7 @@ class PaymentSection
         return $paths;
     }
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Shared config metadata helper without a service dependency.
     private static function isGatewaySetting(array $field, string $family): bool
     {
         $id = $field['id'] ?? '';
@@ -669,26 +694,29 @@ class PaymentSection
         }
 
         foreach ($method->getChildren() as $settings) {
-            if ($settings instanceof Group && $settings->getId() === 'settings_ec' && !$settings->shouldCloneFields()
-                && ltrim($settings->getFrontendModel(), '\\') === self::MERCHANT_FIELDSET
-                && $this->supportsDirectFields($settings)
+            if (!$settings instanceof Group || $settings->getId() !== 'settings_ec' || $settings->shouldCloneFields()
+                || ltrim($settings->getFrontendModel(), '\\') !== self::MERCHANT_FIELDSET
+                || !$this->supportsDirectFields($settings)
             ) {
-                $paths = [$method->getPath() => true, $settings->getPath() => true];
-                foreach ($settings->getChildren() as $advanced) {
-                    if ($advanced instanceof Group && $advanced->getId() === 'settings_ec_advanced'
-                        && !$advanced->getFrontendModel() && !$advanced->shouldCloneFields() && $this->supportsDirectFields($advanced)
-                    ) {
-                        $paths[$advanced->getPath()] = true;
-                        foreach ($advanced->getChildren() as $nested) {
-                            if ($nested instanceof Group && isset(self::NESTED_EXPRESS_GROUPS[$nested->getId()])) {
-                                $paths += $this->getExpressSubtree($nested);
-                            }
-                        }
+                continue;
+            }
+
+            $paths = [$method->getPath() => true, $settings->getPath() => true];
+            foreach ($settings->getChildren() as $advanced) {
+                if (!$advanced instanceof Group || $advanced->getId() !== 'settings_ec_advanced'
+                    || $advanced->getFrontendModel() || $advanced->shouldCloneFields() || !$this->supportsDirectFields($advanced)
+                ) {
+                    continue;
+                }
+                $paths[$advanced->getPath()] = true;
+                foreach ($advanced->getChildren() as $nested) {
+                    if ($nested instanceof Group && isset(self::NESTED_EXPRESS_GROUPS[$nested->getId()])) {
+                        $paths += $this->getExpressSubtree($nested);
                     }
                 }
-
-                return $paths;
             }
+
+            return $paths;
         }
 
         return [];

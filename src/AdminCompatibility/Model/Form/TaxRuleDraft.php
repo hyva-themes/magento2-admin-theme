@@ -79,8 +79,10 @@ class TaxRuleDraft
         }
         foreach (self::MULTISELECT as $name) {
             $selection = $post[$name] ?? [];
-            $values[$name] = array_values(array_unique(array_filter(is_array($selection) ? $selection : [],
-                static fn ($id) => (is_string($id) || is_int($id)) && ctype_digit((string) $id) && (int) $id > 0)));
+            $values[$name] = array_values(array_unique(array_filter(
+                is_array($selection) ? $selection : [],
+                static fn ($id) => (is_string($id) || is_int($id)) && ctype_digit((string) $id) && (int) $id > 0
+            )));
         }
         $values['calculate_subtotal'] = in_array($post['calculate_subtotal'] ?? null, [1, '1'], true) ? '1' : '';
 

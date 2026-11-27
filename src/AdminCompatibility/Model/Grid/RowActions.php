@@ -44,6 +44,7 @@ class RowActions
     {
         $hasPostActions = false;
         $hasConfirmedLinks = false;
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Keep PHP path and origin parsing for Magento URLs.
         $base = parse_url($this->url->getBaseUrl());
         foreach ($columns as $name => $column) {
             if ($column['cell'] !== 'actions') {
@@ -135,6 +136,7 @@ class RowActions
         if (preg_match('/[\x00-\x20\x7f\\\\]/', $href)) {
             return null;
         }
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Keep PHP path and origin parsing for Magento URLs.
         $url = parse_url($href);
         if (!$url || isset($url['user']) || isset($url['pass'])
             || (!isset($url['host']) && (!str_starts_with($href, '/') || str_starts_with($href, '//')))

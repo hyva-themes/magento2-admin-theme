@@ -48,6 +48,7 @@ class CategoryDraftRecovery
         if ($target === null || !is_string($post['form_key'] ?? null)) {
             return $result;
         }
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Keep the original encoded URI components for the redirect check.
         $path = (string) parse_url($result->getUrl(), PHP_URL_PATH);
         $route = DraftContext::route($target);
         $key = DraftContext::key($target);

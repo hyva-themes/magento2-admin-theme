@@ -17,7 +17,11 @@ $attribution = trim($block->getChildHtml('attribution'));
 ?>
 <div class="flex min-w-0 items-start gap-3">
     <svg class="ha-footer-mark size-7 shrink-0" viewBox="0 0 48 48" aria-hidden="true" focusable="false" fill="currentColor">
-        <path fill-rule="evenodd" clip-rule="evenodd" d="M0 24C0 2.16002 2.16002 0 24 0C45.84 0 48 2.16002 48 24C48 45.84 45.84 48 24 48C2.16002 48 0 45.84 0 24ZM25.2313 18.8616C22.8763 18.8627 20.7804 19.7211 19.0642 21.0887V8.34783H11.3722L9.39111 14.2554H13.1521V39.6522H19.3459V26.8219C20.2269 25.4981 21.8145 24.2415 23.9968 24.2415C26.6443 24.2415 28.5807 25.7843 28.5807 29.8629V39.6522H34.7521V29.8629C34.7521 21.9499 30.0595 18.8636 25.2313 18.8616ZM27.8939 12.9357L28.9965 9.64783H33.0264L31.9189 12.9357H27.8939ZM26.0868 14.2357L28.0613 8.34783H34.8361L32.8527 14.2357H26.0868Z"/>
+        <path fill-rule="evenodd" clip-rule="evenodd" d="M0 24C0 2.16002 2.16002 0 24 0C45.84 0 48 2.16002 48 24C48 45.84 45.84 48 24 48C2.16002 48 0 45.84 0 24Z
+                M25.2313 18.8616C22.8763 18.8627 20.7804 19.7211 19.0642 21.0887V8.34783H11.3722L9.39111 14.2554H13.1521V39.6522H19.3459V26.8219
+                C20.2269 25.4981 21.8145 24.2415 23.9968 24.2415C26.6443 24.2415 28.5807 25.7843 28.5807 29.8629V39.6522H34.7521V29.8629C34.7521 21.9499 30.0595 18.8636 25.2313 18.8616Z
+                M27.8939 12.9357L28.9965 9.64783H33.0264L31.9189 12.9357H27.8939Z
+                M26.0868 14.2357L28.0613 8.34783H34.8361L32.8527 14.2357H26.0868Z"/>
     </svg>
     <div class="min-w-0">
         <p class="m-0 text-[.8125rem] font-medium text-ink"><?= $escaper->escapeHtml(__('Copyright © 2020–present Hyvä Themes B.V.')) ?></p>
@@ -33,7 +37,8 @@ $attribution = trim($block->getChildHtml('attribution'));
                         <path d="m4 10 4-4 4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
                     </svg>
                 </summary>
-                <div class="ha-footer-attribution absolute start-0 bottom-[calc(100%+.5rem)] z-5 max-h-[min(45dvh,18rem)] w-[min(22rem,calc(100vw-2*var(--page-gutter)))] overflow-auto overscroll-contain rounded-panel border border-line bg-surface p-3 text-ink shadow-overlay">
+                <div class="ha-footer-attribution absolute start-0 bottom-[calc(100%+.5rem)] z-5 max-h-[min(45dvh,18rem)] w-[min(22rem,calc(100vw-2*var(--page-gutter)))] overflow-auto
+                            overscroll-contain rounded-panel border border-line bg-surface p-3 text-ink shadow-overlay">
                     <?= /* @noEscape */ $attribution ?>
                 </div>
             </details>

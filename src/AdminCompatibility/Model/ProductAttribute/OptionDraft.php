@@ -9,9 +9,9 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\ProductAttribute;
 
-final class OptionDraft
+class OptionDraft
 {
-    public static function mode(array $data): ?string
+    public function mode(array $data): ?string
     {
         return match ($data['frontend_input'] ?? null) {
             'select', 'multiselect' => 'select',
@@ -21,7 +21,7 @@ final class OptionDraft
         };
     }
 
-    public static function restore(array $field, array $data, array $stock): ?array
+    public function restore(array $field, array $data, array $stock): ?array
     {
         if ($field['readOnly']) {
             return isset($data['serialized_options']) ? null : $field;
@@ -59,7 +59,7 @@ final class OptionDraft
                 return null;
             }
 
-            $row = $field['defaultOnly'] ? $base : self::row($key, $field, $options, $swatches);
+            $row = $field['defaultOnly'] ? $base : $this->row($key, $field, $options, $swatches);
             if ($row === null) {
                 return null;
             }
@@ -69,17 +69,17 @@ final class OptionDraft
         return $field;
     }
 
-    private static function row(string $key, array $field, array $options, array $swatches): ?array
+    private function row(string $key, array $field, array $options, array $swatches): ?array
     {
         $order = $options['order'][$key] ?? null;
         $values = $options['value'][$key] ?? null;
-        if (!is_string($order) || !ctype_digit($order) || !self::storeValues($values, $field['stores'])) {
+        if (!is_string($order) || !ctype_digit($order) || !$this->storeValues($values, $field['stores'])) {
             return null;
         }
         $row = ['key' => $key, 'order' => (int) $order, 'values' => $values];
         if ($field['mode'] === 'swatch_text') {
             $labels = $swatches[$key] ?? null;
-            if (!self::storeValues($labels, $field['stores'])) {
+            if (!$this->storeValues($labels, $field['stores'])) {
                 return null;
             }
             $row['swatches'] = $labels;
@@ -97,7 +97,7 @@ final class OptionDraft
         return $row;
     }
 
-    private static function storeValues(mixed $values, array $stores): bool
+    private function storeValues(mixed $values, array $stores): bool
     {
         return is_array($values) && !array_diff_key($values, $stores) && !array_diff_key($stores, $values)
             && !array_filter($values, static fn ($value): bool => !is_string($value));

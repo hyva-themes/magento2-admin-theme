@@ -50,6 +50,7 @@ class PreparedTextColumn implements LegacyFrameRendererInterface, LegacyFilterCa
         }
         $text = (string) $value;
 
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Decode Magento markup before rendering it as plain text.
         return strip_tags($text) === $text ? html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8') : null;
     }
 

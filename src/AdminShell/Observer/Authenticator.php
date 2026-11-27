@@ -15,6 +15,7 @@ use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\Event\Observer;
 use Magento\Framework\Event\ObserverInterface;
+use Magento\Framework\Filesystem\Driver\File;
 use Magento\Framework\Interception\InterceptorInterface;
 use Magento\Framework\Module\Dir;
 use Magento\Framework\Module\Dir\Reader;
@@ -44,7 +45,8 @@ class Authenticator implements ObserverInterface
     public function __construct(
         private readonly Http $request,
         private readonly ScopeConfigInterface $config,
-        private readonly Reader $modules
+        private readonly Reader $modules,
+        private readonly File $file
     ) {
     }
 
@@ -66,9 +68,9 @@ class Authenticator implements ObserverInterface
             return;
         }
 
-        $original = realpath($this->modules->getModuleDir(Dir::MODULE_VIEW_DIR, 'Magento_TwoFactorAuth')
+        $original = $this->file->getRealPath($this->modules->getModuleDir(Dir::MODULE_VIEW_DIR, 'Magento_TwoFactorAuth')
             . '/adminhtml/templates/tfa/' . $template . '.phtml');
-        if (!$original || realpath((string) $block->getTemplateFile()) !== $original) {
+        if (!$original || $this->file->getRealPath((string) $block->getTemplateFile()) !== $original) {
             return;
         }
 

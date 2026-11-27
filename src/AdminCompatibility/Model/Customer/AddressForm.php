@@ -122,9 +122,16 @@ class AddressForm
         }
         ksort($paths);
         if (array_keys($paths) !== $this->attachments->codes()
-            || !isset($fields['firstname'], $fields['lastname'], $fields['street'], $fields['country_id'],
-            $fields['region_id'], $fields['postcode'], $fields['default_billing'], $fields['default_shipping']))
-        {
+            || !isset(
+                $fields['firstname'],
+                $fields['lastname'],
+                $fields['street'],
+                $fields['country_id'],
+                $fields['region_id'],
+                $fields['postcode'],
+                $fields['default_billing'],
+                $fields['default_shipping']
+            )) {
             return null;
         }
 

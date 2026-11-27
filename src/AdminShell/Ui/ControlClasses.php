@@ -9,7 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminShell\Ui;
 
-final class ControlClasses
+class ControlClasses
 {
     private const BUTTON_FRAME = 'ha-button inline-flex cursor-pointer items-center justify-center'
         . ' gap-2 rounded-control border font-semibold'
@@ -60,6 +60,7 @@ final class ControlClasses
     public const FIELDSET = 'ha-fieldset grid min-w-0 gap-3 [&>legend]:font-semibold [&>legend]:text-ink';
     public const PANEL = 'ha-panel min-w-0 rounded-panel border border-line bg-surface p-[clamp(1rem,2.5vw,1.25rem)] text-ink shadow-panel';
 
+    // phpcs:ignore Magento2.Functions.StaticFunction -- Preserve the class helper API shared by Admin Shell and compatibility templates.
     public static function button(string $size = 'default', string $variant = 'secondary', bool $icon = false): string
     {
         [$base, $padding, $width] = self::SIZES[$size] ?? self::SIZES['default'];

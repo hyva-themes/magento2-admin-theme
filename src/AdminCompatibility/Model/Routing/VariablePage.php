@@ -260,8 +260,11 @@ class VariablePage implements ThemeRouteCapabilityInterface, ArgumentInterface
         }
         foreach ($editor->getLayout()->getAllBlocks() as $block) {
             if ($block instanceof ToolbarButton && $block->getContext() === $editor
-                && !in_array(preg_replace('/_button$/', '', (string) $block->getButtonItem()?->getButtonKey()),
-                    ['back', 'reset', 'delete', 'save', 'save_and_edit'], true)) {
+                && !in_array(
+                    preg_replace('/_button$/', '', (string) $block->getButtonItem()?->getButtonKey()),
+                    ['back', 'reset', 'delete', 'save', 'save_and_edit'],
+                    true
+                )) {
                 return false;
             }
         }

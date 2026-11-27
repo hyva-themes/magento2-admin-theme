@@ -88,7 +88,10 @@ class Activity
                 $grid?->setCustomerId($id);
             } elseif ($view === self::AGREEMENTS) {
                 $grid = $this->scopedGrid(
-                    $theme, 'paypal_billing_agreement_customergrid', 'customer.billing.agreement.grid', AgreementGrid::class
+                    $theme,
+                    'paypal_billing_agreement_customergrid',
+                    'customer.billing.agreement.grid',
+                    AgreementGrid::class
                 );
             } else {
                 $grid = $this->orders($theme);

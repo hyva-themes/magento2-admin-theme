@@ -161,8 +161,13 @@ class DashboardPage implements ThemeRouteCapabilityInterface, ArgumentInterface
                 }
                 $chartConfigUrl = $chartConfig->getConfigUrl();
             }
-            $chart = $charts ? $this->chart->getByPeriod($period, $metric === 'orders' ? 'quantity' : 'revenue',
-                $scope['store'] ?? null, $scope['website'] ?? null, $scope['group'] ?? null) : [];
+            $chart = $charts ? $this->chart->getByPeriod(
+                $period,
+                $metric === 'orders' ? 'quantity' : 'revenue',
+                $scope['store'] ?? null,
+                $scope['website'] ?? null,
+                $scope['group'] ?? null
+            ) : [];
             $summary = [
                 'period' => $period, 'metric' => $metric, 'charts' => $charts, 'chart' => $chart,
                 'metrics' => [...$totals->getTotals(), ...$sales->getTotals()],
@@ -235,6 +240,7 @@ class DashboardPage implements ThemeRouteCapabilityInterface, ArgumentInterface
         return $this->prepared;
     }
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- The output plugin checks the request without preparing the page.
     public static function isSummaryRequest(Http $request): bool
     {
         return $request->getFullActionName() === self::ACTION && $request->isGet()

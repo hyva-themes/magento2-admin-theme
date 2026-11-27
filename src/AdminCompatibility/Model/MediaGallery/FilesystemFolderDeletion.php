@@ -16,6 +16,7 @@ use Magento\Framework\Encryption\EncryptorInterface;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Filesystem;
 use Magento\Framework\Filesystem\DriverInterface;
+use Magento\Framework\Serialize\Serializer\Serialize;
 
 class FilesystemFolderDeletion
 {
@@ -26,7 +27,8 @@ class FilesystemFolderDeletion
         private readonly Filesystem $filesystem,
         private readonly FilesystemFolders $folders,
         private readonly ScopeConfigInterface $config,
-        private readonly EncryptorInterface $encryptor
+        private readonly EncryptorInterface $encryptor,
+        private readonly Serialize $serializer
     ) {
     }
 
@@ -76,7 +78,7 @@ class FilesystemFolderDeletion
                 return null;
             }
 
-            return $this->encryptor->hash(serialize($entries));
+            return $this->encryptor->hash($this->serializer->serialize($entries));
         } catch (LocalizedException | \InvalidArgumentException) {
             return null;
         }
@@ -100,8 +102,10 @@ class FilesystemFolderDeletion
             } elseif (!$driver->isFile($entry)) {
                 return null;
             }
-            $entries[$entry] = array_intersect_key($driver->stat($entry),
-                array_flip(['dev', 'ino', 'mode', 'size', 'mtime', 'ctime']));
+            $entries[$entry] = array_intersect_key(
+                $driver->stat($entry),
+                array_flip(['dev', 'ino', 'mode', 'size', 'mtime', 'ctime'])
+            );
         }
 
         return $entries;

@@ -100,33 +100,38 @@ class UiFields
                 $name = $isDynamicRows ? $component->getName() : ($config['dataScope'] ?? $component->getName());
                 $field = null;
                 $reason = 'form-controls-unsupported';
-                if (is_string($name) && preg_match('/\A[a-zA-Z][a-zA-Z0-9_]*\z/', $name) && !isset($names[$name])) {
-                    if ($isDynamicRows) {
-                        $field = $this->dynamicRows->translate($component, $record, $prefix);
-                    } elseif ($this->isCore($component, Field::class) && !$component->getChildComponents()) {
-                        $javascript = (array) $component->getData('js_config');
-                        $element = $config['formElement'] ?? '';
-                        $declared = $config['component'] ?? $javascript['component'] ?? '';
-                        $standard = is_string($element) && isset(self::ELEMENTS[$element])
-                            && $declared === 'Magento_Ui/js/form/element/' . self::ELEMENTS[$element][1];
-                        $nativeTemplate = !$standard && is_string($declared)
-                            ? $this->extensions->template($declared, $config, $theme) : null;
-                        $allowedJs = $nativeTemplate === null ? ['extends'] : ['extends', 'component'];
-                        if (!$standard && $nativeTemplate === null) {
-                            $reason = 'form-field-renderer-unsupported';
-                        } elseif ($record !== null || !array_diff(array_keys($javascript), $allowedJs)) {
-                            $rules = $config['validation'] ?? [];
-                            $validation = is_string($element) && is_array($rules)
-                                ? $this->extensions->validation($element, $rules, [...self::VALIDATION, ...array_keys($patterns)])
-                                : null;
-                            if ($validation === null) {
-                                $reason = 'form-field-validator-unsupported';
-                            } else {
-                                $field = $this->translateField(
-                                    $config, $name, $record, $prefix, $patterns, $switchers['targets'][$id] ?? [],
-                                    $nativeTemplate, $validation
-                                );
-                            }
+                $supportedName = is_string($name) && preg_match('/\A[a-zA-Z][a-zA-Z0-9_]*\z/', $name) && !isset($names[$name]);
+                if ($supportedName && $isDynamicRows) {
+                    $field = $this->dynamicRows->translate($component, $record, $prefix);
+                } elseif ($supportedName && $this->isCore($component, Field::class) && !$component->getChildComponents()) {
+                    $javascript = (array) $component->getData('js_config');
+                    $element = $config['formElement'] ?? '';
+                    $declared = $config['component'] ?? $javascript['component'] ?? '';
+                    $standard = is_string($element) && isset(self::ELEMENTS[$element])
+                        && $declared === 'Magento_Ui/js/form/element/' . self::ELEMENTS[$element][1];
+                    $nativeTemplate = !$standard && is_string($declared)
+                        ? $this->extensions->template($declared, $config, $theme) : null;
+                    $allowedJs = $nativeTemplate === null ? ['extends'] : ['extends', 'component'];
+                    if (!$standard && $nativeTemplate === null) {
+                        $reason = 'form-field-renderer-unsupported';
+                    } elseif ($record !== null || !array_diff(array_keys($javascript), $allowedJs)) {
+                        $rules = $config['validation'] ?? [];
+                        $validation = is_string($element) && is_array($rules)
+                            ? $this->extensions->validation($element, $rules, [...self::VALIDATION, ...array_keys($patterns)])
+                            : null;
+                        if ($validation === null) {
+                            $reason = 'form-field-validator-unsupported';
+                        } else {
+                            $field = $this->translateField(
+                                $config,
+                                $name,
+                                $record,
+                                $prefix,
+                                $patterns,
+                                $switchers['targets'][$id] ?? [],
+                                $nativeTemplate,
+                                $validation
+                            );
                         }
                     }
                 }
@@ -206,8 +211,7 @@ class UiFields
                 return null;
             }
             $options = array_filter($options, static fn (mixed $option): bool =>
-                !is_array($option) || !array_key_exists('value', $option) || !in_array($option['value'], [null, ''], true)
-            );
+                !is_array($option) || !array_key_exists('value', $option) || !in_array($option['value'], [null, ''], true));
             $value = $this->multiselectValue($value);
             if ($value === []) {
                 $value = $this->multiselectValue($config['default'] ?? '');
@@ -286,8 +290,7 @@ class UiFields
     {
         $children = $component->getChildComponents();
         uasort($children, static fn (UiComponentInterface $a, UiComponentInterface $b): int =>
-            (int) $a->getData('config/sortOrder') <=> (int) $b->getData('config/sortOrder')
-        );
+            (int) $a->getData('config/sortOrder') <=> (int) $b->getData('config/sortOrder'));
         return $children;
     }
 

@@ -12,6 +12,7 @@ namespace Hyva\AdminCompatibility\Model\Sales;
 use Magento\Framework\Data\Form\FormKey;
 use Magento\Framework\Encryption\Encryptor;
 use Magento\Framework\Encryption\EncryptorInterface;
+use Magento\Framework\Serialize\Serializer\Serialize;
 use Magento\Sales\Block\Adminhtml\Order\View;
 use Magento\Sales\Model\Order;
 
@@ -21,7 +22,8 @@ class OrderStateActions
 
     public function __construct(
         private readonly FormKey $formKey,
-        private readonly EncryptorInterface $encryptor
+        private readonly EncryptorInterface $encryptor,
+        private readonly Serialize $serializer
     ) {
     }
 
@@ -29,9 +31,8 @@ class OrderStateActions
     {
         $order = $view->getOrder();
         $targets = [];
-        foreach (['hold' => $view->getHoldUrl(), 'unhold' => $view->getUnholdUrl(), 'cancel' => $view->getCancelUrl()]
-            as $action => $url
-        ) {
+        $actions = ['hold' => $view->getHoldUrl(), 'unhold' => $view->getUnholdUrl(), 'cancel' => $view->getCancelUrl()];
+        foreach ($actions as $action => $url) {
             $revision = $this->revision($order, $action);
             if ($revision !== null) {
                 $targets[$url] = $view->getUrl('sales/order/' . $action, [
@@ -93,6 +94,6 @@ class OrderStateActions
             ];
         }
 
-        return hash('sha256', serialize($data));
+        return hash('sha256', $this->serializer->serialize($data));
     }
 }

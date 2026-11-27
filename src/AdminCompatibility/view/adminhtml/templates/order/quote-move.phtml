@@ -32,26 +32,33 @@ foreach ($item['moveDestinations'] as $group => $label) {
             $remaining = $destination['remaining'] ?? 0;
             $confirmation = $remaining ? __(
                 'Return %1 × %2 to %3? Quantity %4 will stay in the draft.',
-                $destination['qty'], $item['name'], $label, $remaining
+                $destination['qty'],
+                $item['name'],
+                $label,
+                $remaining
             ) : ($returning ? __(
                 'Return %1 × %2 to %3? The customer’s original item and quantity will stay as they are.',
-                $destination['qty'], $item['name'], $label
+                $destination['qty'],
+                $item['name'],
+                $label
             ) : __(
                 'Move %1 × %2 to %3? This changes the customer’s account immediately, even if the draft is canceled.',
-                $item['qty'], $item['name'], $label
+                $item['qty'],
+                $item['name'],
+                $label
             ));
             $buttonLabel = $remaining ? __('Return %1 to %2', $destination['qty'], $label)
                 : ($returning ? __('Return to %1', $label) : __('Move to %1', $label));
+            $successMessage = $returning
+                ? __('Returned %1 to %2.', $item['name'], $label)
+                : __('Moved %1 to %2.', $item['name'], $label);
+            $errorMessage = $returning ? __('Magento did not return this item.') : __('Magento did not move this item.');
             ?>
             <form method="post" action="<?= $escaper->escapeUrl($action) ?>" data-order-product-operation
                   data-order-activity-confirm="<?= $escaper->escapeHtmlAttr($confirmation) ?>"
                   data-order-activity-remaining="<?= $escaper->escapeHtmlAttr($remaining) ?>"
-                  data-order-activity-success="<?= $escaper->escapeHtmlAttr(
-                      $returning ? __('Returned %1 to %2.', $item['name'], $label) : __('Moved %1 to %2.', $item['name'], $label)
-                  ) ?>"
-                  data-order-activity-failed="<?= $escaper->escapeHtmlAttr(
-                      $returning ? __('Magento did not return this item.') : __('Magento did not move this item.')
-                  ) ?>">
+                  data-order-activity-success="<?= $escaper->escapeHtmlAttr($successMessage) ?>"
+                  data-order-activity-failed="<?= $escaper->escapeHtmlAttr($errorMessage) ?>">
                 <input type="hidden" name="operation"
                        value="<?= $escaper->escapeHtmlAttr($returning ? OrderCustomerActivityReturn::OPERATION : 'customer_activity_move') ?>">
                 <input type="hidden" name="item_id" value="<?= (int) $item['id'] ?>">

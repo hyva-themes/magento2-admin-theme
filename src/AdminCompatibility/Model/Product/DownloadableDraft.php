@@ -161,7 +161,14 @@ class DownloadableDraft
             $baseline = $original[$key] ?? null;
             if ($path === 'sample' && isset($fields['sample.type'])) {
                 if (!is_array($value) || !$this->restoreFields(
-                    $value, (array) $baseline, $fields, 'link_samples', $reference, $used, $missing, 'sample.'
+                    $value,
+                    (array) $baseline,
+                    $fields,
+                    'link_samples',
+                    $reference,
+                    $used,
+                    $missing,
+                    'sample.'
                 )) {
                     return false;
                 }
@@ -204,9 +211,12 @@ class DownloadableDraft
             return true;
         }
         if (!empty($field['isUrl'])) {
-            return (!$field['required'] && $value === '')
-                || (in_array(strtolower((string) parse_url($value, PHP_URL_SCHEME)), ['http', 'https'], true)
-                    && parse_url($value, PHP_URL_HOST));
+            if (!$field['required'] && $value === '') {
+                return true;
+            }
+            // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Match stock scheme and host parsing.
+            $url = parse_url($value);
+            return in_array(strtolower($url['scheme'] ?? ''), ['http', 'https'], true) && !empty($url['host']);
         }
         return match ($field['type']) {
             'checkbox' => in_array($value, array_map('strval', $field['values']), true),

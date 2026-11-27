@@ -29,9 +29,9 @@ $subscriptions = $block->getData('subscriptions');
                 <legend class="pb-1 text-sm font-medium"><?= $escaper->escapeHtml($row['label']) ?></legend>
             <?php endif; ?>
             <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?> min-h-(--size-control) text-sm">
-                <input type="hidden" name="subscription_status[<?= $id ?>]" value="0">
+                <input type="hidden" name="subscription_status[<?= (int) $id ?>]" value="0">
                 <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" type="checkbox" value="1"
-                       name="subscription_status[<?= $id ?>]" data-newsletter-status <?= $row['subscribed'] ? 'checked' : '' ?>>
+                       name="subscription_status[<?= (int) $id ?>]" data-newsletter-status <?= $row['subscribed'] ? 'checked' : '' ?>>
                 <?= $escaper->escapeHtml(__('Subscribed to Newsletter')) ?>
             </label>
             <?php if ($row['options']): ?>
@@ -39,8 +39,8 @@ $subscriptions = $block->getData('subscriptions');
                     <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>">
                         <?= $escaper->escapeHtml(__('Store View')) ?>
                     </span>
-                    <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" id="hyva-subscription-store-<?= $id ?>"
-                            name="subscription_store[<?= $id ?>]" data-newsletter-store data-config-picker>
+                    <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" id="hyva-subscription-store-<?= (int) $id ?>"
+                            name="subscription_store[<?= (int) $id ?>]" data-newsletter-store data-config-picker>
                         <?php foreach (PickerConfig::optionGroups($row['options']) as $heading => $options): ?>
                             <?php if ($heading !== ''): ?><optgroup label="<?= $escaper->escapeHtmlAttr($heading) ?>"><?php endif; ?>
                             <?php foreach ($options as $option): ?>

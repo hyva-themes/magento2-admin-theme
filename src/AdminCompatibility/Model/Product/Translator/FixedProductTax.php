@@ -82,7 +82,7 @@ class FixedProductTax
         ) {
             return null;
         }
-        $rows = self::rows($source[$code] ?? [], $countries, $regions, $websites);
+        $rows = $this->rows($source[$code] ?? [], $countries, $regions, $websites);
         if ($rows === null) {
             return null;
         }
@@ -107,7 +107,7 @@ class FixedProductTax
         ];
     }
 
-    public static function restoreRows(array &$posted, array &$field): bool
+    public function restoreRows(array &$posted, array &$field): bool
     {
         $rows = [];
         $pattern = '/\A' . preg_quote($field['name'], '/') . '\[(\d+)\]\[(country|state|website_id|value)\]\z/';
@@ -117,7 +117,7 @@ class FixedProductTax
                 unset($posted[$name]);
             }
         }
-        $restored = self::rows($rows, $field['countries'], $field['regions'], $field['websites']);
+        $restored = $this->rows($rows, $field['countries'], $field['regions'], $field['websites']);
         if ($restored === null) {
             return false;
         }
@@ -186,7 +186,7 @@ class FixedProductTax
         return $byCountry;
     }
 
-    private static function rows(mixed $rows, array $countries, array $regions, array $websites): ?array
+    private function rows(mixed $rows, array $countries, array $regions, array $websites): ?array
     {
         if (!is_array($rows)) {
             return null;

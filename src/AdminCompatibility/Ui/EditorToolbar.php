@@ -9,7 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Ui;
 
-final class EditorToolbar
+class EditorToolbar
 {
     public const FRAME = 'ha-editor-toolbar sticky top-0 z-4 -mx-(--page-gutter) grid min-h-15 min-w-0 items-center'
         . ' gap-x-2 gap-y-1 px-(--page-gutter) py-1 @min-[43rem]:gap-x-4 @min-[43rem]:py-2';

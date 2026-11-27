@@ -11,6 +11,7 @@ namespace Hyva\AdminFoundation\ViewModel;
 
 use Hyva\AdminFoundation\Model\Style\Aggregate;
 use Hyva\AdminFoundation\Model\Style\Registry;
+use Magento\Framework\Filesystem\Io\File;
 use Magento\Framework\View\Asset\Repository;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 
@@ -19,7 +20,8 @@ class Styles implements ArgumentInterface
     public function __construct(
         private readonly Registry $registry,
         private readonly Aggregate $aggregate,
-        private readonly Repository $assets
+        private readonly Repository $assets,
+        private readonly File $file
     ) {
     }
 
@@ -28,7 +30,8 @@ class Styles implements ArgumentInterface
     {
         $aggregate = $hostAsset === null ? $this->aggregate->getValidPath() : null;
         if ($aggregate !== null) {
-            return [$this->assets->createArbitrary(basename($aggregate), dirname($aggregate))->getUrl()];
+            $path = $this->file->getPathInfo($aggregate);
+            return [$this->assets->createArbitrary($path['basename'], $path['dirname'])->getUrl()];
         }
 
         $entries = $this->registry->getEntries();

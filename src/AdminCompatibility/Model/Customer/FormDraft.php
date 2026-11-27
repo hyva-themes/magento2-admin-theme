@@ -12,7 +12,7 @@ namespace Hyva\AdminCompatibility\Model\Customer;
 use Magento\Framework\Data\Form\FormKey;
 use Magento\Framework\Encryption\EncryptorInterface;
 
-final class FormDraft
+class FormDraft
 {
     public const PROOF = 'hyva_admin_customer_draft';
     public const DISCARD = 'hyva_admin_customer_discard';

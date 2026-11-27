@@ -107,7 +107,7 @@ class PreservedData
         return $inputs;
     }
 
-    public static function usesDefinitionDefault(AbstractAttribute $attribute): bool
+    public function usesDefinitionDefault(AbstractAttribute $attribute): bool
     {
         return !(bool) $attribute->getIsUserDefined() && (bool) $attribute->getDefaultValue()
             && in_array($attribute->getBackendType(), ['varchar', 'text', 'datetime'], true);
@@ -125,7 +125,7 @@ class PreservedData
                 continue;
             }
 
-            $hasDefinitionDefault = self::usesDefinitionDefault($attribute);
+            $hasDefinitionDefault = $this->usesDefinitionDefault($attribute);
             if ($hasDefinitionDefault && (string) $value !== (string) $attribute->getDefaultValue()) {
                 return null;
             }

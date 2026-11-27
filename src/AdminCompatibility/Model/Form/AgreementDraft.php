@@ -86,8 +86,10 @@ class AgreementDraft
             }
         }
         $stores = $post['stores'] ?? [];
-        $values['stores'] = array_values(array_filter((array) $stores,
-            static fn ($store): bool => (is_string($store) || is_int($store)) && ctype_digit((string) $store)));
+        $values['stores'] = array_values(array_filter(
+            (array) $stores,
+            static fn ($store): bool => (is_string($store) || is_int($store)) && ctype_digit((string) $store)
+        ));
 
         $this->data->set($this->key($id, $flow), [
             'revision' => bin2hex(random_bytes(16)),

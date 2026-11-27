@@ -20,7 +20,9 @@ if (!$gallery) {
 
 $query = $gallery['query'];
 $folder = $gallery['folder'];
-$parent = dirname($folder);
+$folderPath = rtrim($folder, '/');
+$separator = strrpos($folderPath, '/');
+$parent = $separator === false ? '' : rtrim(substr($folderPath, 0, $separator), '/');
 $total = $gallery['total'];
 $current = $query['paging']['current'];
 $size = $query['paging']['pageSize'];
@@ -37,7 +39,7 @@ $folderUrl = static function (string $path) use ($query, $getUrl): string {
 
     return $getUrl($state);
 };
-$parentUrl = $folderUrl($parent === '.' || $parent === '/' ? '' : $parent);
+$parentUrl = $folderUrl($parent);
 $getPageUrl = static fn (int $page, int $pageSize): string => $getUrl(array_replace(
     $query,
     ['paging' => ['current' => $page, 'pageSize' => $pageSize]]

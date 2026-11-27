@@ -45,8 +45,10 @@ class OrderStatusTabs implements ArgumentInterface
         $labels = array_map('strval', $this->orderConfig->getStatuses());
         $order = array_flip(self::PREFERRED);
         // Configured statuses appear even before any order uses them; unknown ones in the grid still get a tab.
-        $statuses = array_values(array_filter(array_unique(array_map('strval', [...array_keys($labels), ...array_keys($counts)])),
-            static fn (string $status): bool => $status !== ''));
+        $statuses = array_values(array_filter(
+            array_unique(array_map('strval', [...array_keys($labels), ...array_keys($counts)])),
+            static fn (string $status): bool => $status !== ''
+        ));
         usort($statuses, static fn (string $a, string $b): int =>
             [$order[$a] ?? PHP_INT_MAX, -($counts[$a] ?? 0), $labels[$a] ?? $a]
             <=> [$order[$b] ?? PHP_INT_MAX, -($counts[$b] ?? 0), $labels[$b] ?? $b]);

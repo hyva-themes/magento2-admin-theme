@@ -55,6 +55,7 @@ class Pins extends Action implements HttpPostActionInterface
 
     private function sign(string $url): ?string
     {
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Validate the original authority and encoded path before rebuilding the admin URL.
         $parts = parse_url($url);
         $host = $this->getRequest()->getHttpHost(false);
         if ($parts === false || !isset($parts['path']) || (isset($parts['host']) && strcasecmp($parts['host'], $host) !== 0)
@@ -80,6 +81,7 @@ class Pins extends Action implements HttpPostActionInterface
         $params = [];
         foreach (array_chunk($segments, 2) as $pair) {
             [$name, $value] = $pair + [1 => ''];
+            // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Decode a path segment without treating plus as a space.
             $value = rawurldecode($value);
             if (!preg_match(self::SEGMENT, $name) || strlen($value) > 256) {
                 return null;
@@ -89,6 +91,7 @@ class Pins extends Action implements HttpPostActionInterface
             }
         }
 
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Use PHP query parsing to retain Magento request array semantics.
         parse_str($parts['query'] ?? '', $query);
         $query = array_filter(
             array_diff_key($query, ['key' => true, 'form_key' => true]),

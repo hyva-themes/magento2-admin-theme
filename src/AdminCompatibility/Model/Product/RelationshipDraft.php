@@ -17,6 +17,7 @@ use Magento\ConfigurableProduct\Ui\DataProvider\Product\Form\Modifier\Configurab
 use Magento\Framework\Api\FilterBuilder;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\AuthorizationInterface;
+use Magento\Framework\Serialize\Serializer\Serialize;
 use Magento\Framework\View\Element\UiComponentFactory;
 use Magento\Framework\View\Element\UiComponentInterface;
 use Magento\GroupedProduct\Ui\DataProvider\Product\GroupedProductDataProvider;
@@ -36,7 +37,8 @@ class RelationshipDraft
         private readonly FilterBuilder $filters,
         private readonly Http $request,
         private readonly AuthorizationInterface $authorization,
-        private readonly CollectionTranslator $translator
+        private readonly CollectionTranslator $translator,
+        private readonly Serialize $serializer
     ) {
     }
 
@@ -75,7 +77,7 @@ class RelationshipDraft
             $children[$id] = [(string) $row['position'], isset($row['qty']) ? (string) $row['qty'] : null];
         }
         ksort($children, SORT_STRING);
-        return hash('sha256', serialize($children));
+        return hash('sha256', $this->serializer->serialize($children));
     }
 
     public function bundleRows(Product $product, array $picker, array $ids): ?array

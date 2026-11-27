@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Product;
 
+use Magento\Framework\Serialize\Serializer\Serialize;
+
 class CustomOptionDraft
 {
     public const PROOF = 'hyva_admin_custom_option_draft';
@@ -17,14 +19,16 @@ class CustomOptionDraft
         'default_title', 'store_title', 'default_price', 'store_price', 'default_price_type', 'store_price_type', 'is_use_default',
     ];
 
-    public function __construct(private readonly CollectionTranslator $collections)
-    {
+    public function __construct(
+        private readonly CollectionTranslator $collections,
+        private readonly Serialize $serializer
+    ) {
     }
 
     public function revision(array $group): ?string
     {
         $collection = $this->editableCollection($group);
-        return empty($collection['rows']) ? null : hash('sha256', serialize($collection['rows']));
+        return empty($collection['rows']) ? null : hash('sha256', $this->serializer->serialize($collection['rows']));
     }
 
     public function restore(array $group, mixed $rows, bool $allowTypeChange = false): ?array
@@ -72,9 +76,12 @@ class CustomOptionDraft
     }
 
     private function matchesRows(
-        mixed $rows, array $collection, string $idKey, ?array $choices = null, bool $allowTypeChange = false
-    ): bool
-    {
+        mixed $rows,
+        array $collection,
+        string $idKey,
+        ?array $choices = null,
+        bool $allowTypeChange = false
+    ): bool {
         if (!is_array($rows) || !array_is_list($rows)) {
             return false;
         }

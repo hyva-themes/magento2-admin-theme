@@ -13,7 +13,7 @@ use Magento\Framework\App\Request\Http;
 
 class ReviewContext
 {
-    public static function read(Http $request, bool $creating = false): ?array
+    public function read(Http $request, bool $creating = false): ?array
     {
         $params = [];
         foreach ($creating ? ['product_id', 'store'] : ['id', 'productId', 'customerId'] as $name) {

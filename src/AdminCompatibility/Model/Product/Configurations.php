@@ -106,6 +106,7 @@ class Configurations implements SectionTranslatorInterface
         return ($config['component'] ?? null) === 'Magento_ConfigurableProduct/js/components/file-uploader'
             && ($config['dataScope'] ?? null) === 'image' && ($config['fileInputName'] ?? null) === 'image'
             && empty($config['disabled']) && empty($config['isMultipleFiles'])
+            // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Only the configured upload route path is relevant.
             && is_string($url) && str_contains((string) parse_url($url, PHP_URL_PATH), '/catalog/product_gallery/upload/')
             ? $url : null;
     }

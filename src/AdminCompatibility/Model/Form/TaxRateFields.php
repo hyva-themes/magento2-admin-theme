@@ -67,8 +67,11 @@ class TaxRateFields
             return null;
         }
         $this->restoreValues($form, $draft);
-        if ($draft && !in_array((string) $region->getValue(),
-            array_map('strval', array_column($region->getValues(), 'value')), true)) {
+        if ($draft && !in_array(
+            (string) $region->getValue(),
+            array_map('strval', array_column($region->getValues(), 'value')),
+            true
+        )) {
             $region->setValue('');
         }
 

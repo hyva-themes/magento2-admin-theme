@@ -27,7 +27,11 @@ $buttonClass = $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet',
             ? 'sm:grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))]'
             : 'sm:grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))]' ?>">
             <?php foreach ($field['stores'] as $id => $name): ?>
-                <?php if (!$editable && $id !== 0) continue; ?>
+                <?php
+                if (!$editable && $id !== 0) {
+                    continue;
+                }
+                ?>
                 <div class="grid min-w-0 gap-2 <?= $text ? 'sm:grid-cols-2' : '' ?>">
                     <?php if ($text): ?>
                         <label class="grid min-w-0 gap-1 text-xs font-medium text-muted">

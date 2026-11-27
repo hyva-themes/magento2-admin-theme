@@ -20,6 +20,7 @@ use Magento\Framework\Encryption\EncryptorInterface;
 use Magento\Framework\Message\ManagerInterface;
 use Magento\Framework\Message\MessageInterface;
 use Magento\Framework\Model\AbstractModel;
+use Magento\Framework\Serialize\Serializer\Serialize;
 use Magento\Review\Controller\Adminhtml\Product\Post;
 use Magento\Review\Controller\Adminhtml\Product\Save;
 use Magento\Review\Model\ResourceModel\Review as ReviewResource;
@@ -45,7 +46,9 @@ class EditDraft
         private readonly FormKey $formKey,
         private readonly Validator $validator,
         private readonly EncryptorInterface $encryptor,
-        private readonly ManagerInterface $messages
+        private readonly ManagerInterface $messages,
+        private readonly Serialize $serializer,
+        private readonly ReviewContext $reviewContext
     ) {
     }
 
@@ -137,7 +140,7 @@ class EditDraft
 
     private function saveContext(Http $request, bool $creating): ?array
     {
-        $context = ReviewContext::read($request, $creating);
+        $context = $this->reviewContext->read($request, $creating);
         if (!$creating || $context === null) {
             return $context;
         }
@@ -193,7 +196,7 @@ class EditDraft
         }
         $values['status_id'] = $status;
 
-        return strlen(serialize($values)) <= 131072 ? $values : null;
+        return strlen($this->serializer->serialize($values)) <= 131072 ? $values : null;
     }
 
     private function flow(Http $request, array $context, string $action): ?string
@@ -222,7 +225,7 @@ class EditDraft
 
     private function key(array $context, string $flow): string
     {
-        return self::PROOF . '_' . hash('sha256', serialize($context)) . '_' . $flow;
+        return self::PROOF . '_' . hash('sha256', $this->serializer->serialize($context)) . '_' . $flow;
     }
 
     private function sign(array $context, string $flow, string $action): string

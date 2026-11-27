@@ -13,11 +13,12 @@ use Magento\Catalog\Model\Product;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\App\RequestInterface;
 
-final class ProductFrame
+class ProductFrame
 {
     public const PARAM = 'hyva_admin_product_frame';
     public const WORKSPACE_PARAM = 'hyva_admin_product_workspace';
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Shared by product and page builder blocks before layout selection.
     public static function getRoute(Product $product): array
     {
         $store = ['store' => $product->getStoreId()];
@@ -31,6 +32,7 @@ final class ProductFrame
         ] + $store];
     }
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Checked by observers before selecting the edit layout.
     public static function isRequested(RequestInterface $request): bool
     {
         return in_array($request->getParam(self::PARAM), ['1', 1], true)

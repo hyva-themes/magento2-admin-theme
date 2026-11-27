@@ -58,6 +58,7 @@ class SalesDocumentDraftRecovery
         if (!$result instanceof Redirect || ($entry = $this->nativeEntry($type, $action::ADMIN_RESOURCE)) === null) {
             return $result;
         }
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Keep the original encoded URI components for the redirect check.
         $path = (string) parse_url($result->getUrl(), PHP_URL_PATH);
         if (preg_match('~/sales/order/view(?:/|$)~i', $path)) {
             $this->drafts->clear($type, $entry);
@@ -93,8 +94,12 @@ class SalesDocumentDraftRecovery
         $source = $type === 'shipment' ? $this->request->getPostValue('sourceCode') : null;
         $packages = $label ? $this->request->getPostValue('packages', []) : [];
         $token = $this->drafts->remember(
-            $type, $entry, $post, is_array($tracks) ? $tracks : [],
-            is_string($source) && $source !== '' ? $source : null, is_array($packages) ? $packages : []
+            $type,
+            $entry,
+            $post,
+            is_array($tracks) ? $tracks : [],
+            is_string($source) && $source !== '' ? $source : null,
+            is_array($packages) ? $packages : []
         );
         if ($type === 'creditmemo') {
             $this->session->getFormData(true);

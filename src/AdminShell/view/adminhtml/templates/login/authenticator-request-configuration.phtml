@@ -1,11 +1,12 @@
 <?php
 
+use Hyva\AdminShell\Ui\LoginIcon;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
-$icon = require $block->getTemplateFile('Hyva_AdminShell::login/icons.phtml');
+$icon = new LoginIcon($escaper);
 ?>
 <a class="ha-login-back" href="<?= $escaper->escapeUrl($block->getUrl('adminhtml/auth/logout')) ?>">
     <?= /* @noEscape */ $icon('back') ?><?= $escaper->escapeHtml(__('Back to sign in')) ?>

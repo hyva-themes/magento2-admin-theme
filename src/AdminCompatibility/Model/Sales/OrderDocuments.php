@@ -23,9 +23,9 @@ use Magento\Sales\Model\Order;
 class OrderDocuments
 {
     private const TABS = [
-        'order_invoices' => [Invoices::class, 'invoice', 'Magento_Sales::sales_invoice'],
-        'order_shipments' => [Shipments::class, 'shipment', 'Magento_Sales::shipment'],
-        'order_creditmemos' => [Creditmemos::class, 'creditmemo', 'Magento_Sales::sales_creditmemo'],
+        'order_invoices' => [Invoices::class, 'invoice', 'Magento_Sales::sales_invoice', 'sales_order_view_invoice_grid'],
+        'order_shipments' => [Shipments::class, 'shipment', 'Magento_Sales::shipment', 'sales_order_view_shipment_grid'],
+        'order_creditmemos' => [Creditmemos::class, 'creditmemo', 'Magento_Sales::sales_creditmemo', 'sales_order_view_creditmemo_grid'],
     ];
 
     public function __construct(
@@ -36,10 +36,11 @@ class OrderDocuments
     ) {
     }
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- The route plugin checks this map without constructing document grids.
     public static function resource(string $namespace): ?string
     {
-        foreach (self::TABS as [, $type, $resource]) {
-            if ($namespace === self::namespace($type)) {
+        foreach (self::TABS as [, , $resource, $listing]) {
+            if ($namespace === $listing) {
                 return $resource;
             }
         }
@@ -52,7 +53,7 @@ class OrderDocuments
         $active = $request->getParam('active_tab');
         $tabs = $grid = [];
         $scope = ['order_id' => (int) $order->getId()];
-        foreach (self::TABS as $key => [$class, $type, $resource]) {
+        foreach (self::TABS as $key => [$class, $type, $resource, $namespace]) {
             if (!$this->authorization->isAllowed($resource)) {
                 continue;
             }
@@ -74,7 +75,7 @@ class OrderDocuments
             }
 
             $listing = $this->listings->create([
-                'namespace' => self::namespace($type),
+                'namespace' => $namespace,
                 'resource' => $resource,
                 'exports' => $this->exports,
                 'bulkActions' => $this->bulkActions,
@@ -87,10 +88,5 @@ class OrderDocuments
         }
 
         return ['documentTabs' => $tabs, 'documentTab' => $grid ? $active : '', 'documentGrid' => $grid];
-    }
-
-    private static function namespace(string $type): string
-    {
-        return "sales_order_view_{$type}_grid";
     }
 }

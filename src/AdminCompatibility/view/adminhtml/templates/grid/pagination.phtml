@@ -61,8 +61,12 @@ unset($carry['paging']['current']);
         <?php if ($pages > 1): ?>
             <form class="flex min-w-0 items-center gap-1.5" action="<?= $escaper->escapeUrl($data['base']) ?>" method="get" data-grid-request>
                 <?php foreach (explode('&', http_build_query($carry)) as $pair): ?>
-                    <?php if ($pair === '') continue; ?>
-                    <?php [$name, $value] = array_map('urldecode', explode('=', $pair, 2)); ?>
+                    <?php
+                    if ($pair === '') {
+                        continue;
+                    }
+                    [$name, $value] = array_map('urldecode', explode('=', $pair, 2));
+                    ?>
                     <input type="hidden" name="<?= $escaper->escapeHtmlAttr($name) ?>" value="<?= $escaper->escapeHtmlAttr($value) ?>">
                 <?php endforeach; ?>
                 <label class="flex items-center gap-1.5 text-xs whitespace-nowrap">

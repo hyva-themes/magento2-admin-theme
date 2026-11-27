@@ -14,6 +14,7 @@ use Magento\Framework\App\Filesystem\DirectoryList;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Filesystem;
 use Magento\Framework\Filesystem\Directory\WriteInterface;
+use Magento\Framework\Filesystem\Io\File;
 use Magento\Framework\Url\DecoderInterface;
 use Magento\Framework\Url\EncoderInterface;
 use Magento\Framework\View\Design\Theme\Customization\Path;
@@ -33,6 +34,7 @@ class ThemeAssetDirectory
     private bool $upload = false;
 
     public function __construct(
+        private readonly File $fileIo,
         Filesystem $filesystem,
         private readonly FlyweightFactory $themes,
         private readonly DecoderInterface $decoder,
@@ -67,7 +69,7 @@ class ThemeAssetDirectory
             }
             $folders = explode('/', substr($decoded, 1));
             foreach ($folders as $folder) {
-                if (!self::isFolderName($folder)) {
+                if (!$this->isFolderName($folder)) {
                     return false;
                 }
             }
@@ -84,7 +86,7 @@ class ThemeAssetDirectory
         return true;
     }
 
-    public static function isFolderName(mixed $name): bool
+    public function isFolderName(mixed $name): bool
     {
         return is_string($name) && (bool) preg_match('/\A[a-z0-9_-]+\z/i', $name);
     }
@@ -142,10 +144,11 @@ class ThemeAssetDirectory
         $folders = [];
         $files = [];
         foreach ($this->media->read($this->path) as $entry) {
-            $name = basename($entry);
+            $fileInfo = $this->fileIo->getPathInfo($entry);
+            $name = $fileInfo['basename'];
             if (($node = $this->child($name)) !== null) {
                 $folders[] = ['name' => $name, 'node' => $node];
-            } elseif (in_array(strtolower(pathinfo($name, PATHINFO_EXTENSION)), $extensions, true)
+            } elseif (in_array(strtolower($fileInfo['extension'] ?? ''), $extensions, true)
                 && $this->file($name, false) !== null
             ) {
                 $files[] = ['name' => $name, 'id' => $this->encoder->encode($name)];
@@ -172,7 +175,7 @@ class ThemeAssetDirectory
 
     private function child(string $name): ?string
     {
-        if (!self::isFolderName($name)) {
+        if (!$this->isFolderName($name)) {
             return null;
         }
         $path = $this->path . '/' . $name;
@@ -185,6 +188,7 @@ class ThemeAssetDirectory
         $prefix = '';
         foreach (explode('/', $path) as $segment) {
             $prefix = ltrim($prefix . '/' . $segment, '/');
+            // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Reject symbolic links, including broken links.
             if (is_link($this->media->getAbsolutePath($prefix))) {
                 return false;
             }

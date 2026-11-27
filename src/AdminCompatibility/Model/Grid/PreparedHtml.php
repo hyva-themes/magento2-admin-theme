@@ -105,6 +105,7 @@ class PreparedHtml
         if ($url === '' || preg_match('~[\x00-\x20\x7f\x5c]~', $url) || str_starts_with($url, '//')) {
             return false;
         }
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Keep PHP path and origin parsing for Magento URLs.
         $parts = parse_url($url);
 
         return $parts && !isset($parts['user']) && !isset($parts['pass'])

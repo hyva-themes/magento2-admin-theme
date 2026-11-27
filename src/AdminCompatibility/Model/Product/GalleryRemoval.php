@@ -31,6 +31,7 @@ class GalleryRemoval
     ) {
     }
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- The filesystem wrapper calls this check without constructing the gallery service.
     public static function isLocal(WriteInterface $directory): bool
     {
         return $directory::class === Write::class && $directory->getDriver()::class === File::class;

@@ -35,6 +35,7 @@ class Store implements TextAdapterInterface
 
         $labels = [];
         foreach (preg_split('~<br\s*/?>~i', $value, -1, PREG_SPLIT_NO_EMPTY) as $label) {
+            // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Decode Magento markup before rendering it as plain text.
             $label = html_entity_decode($label, ENT_QUOTES | ENT_HTML5, 'UTF-8');
             $label = trim(preg_replace('/\s+/u', ' ', $label) ?? $label);
             if ($label !== '') {

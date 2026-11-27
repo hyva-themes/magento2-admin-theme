@@ -12,6 +12,12 @@ use Magento\Framework\Escaper;
 /** @var Template $block */
 /** @var Escaper $escaper */
 $packaging = $block->getData('packaging');
+$columns = [
+    'weight' => __('Unit Weight'),
+    'customs' => __('Customs Value'),
+    'ordered' => __('Quantity Ordered'),
+    'qty' => __('Quantity Packed'),
+];
 ?>
 <section class="min-w-0 rounded-panel border border-line bg-surface p-4 sm:p-5"
          aria-labelledby="hyva-document-packaging" data-shipment-packaging>
@@ -36,13 +42,19 @@ $packaging = $block->getData('packaging');
         <div class="mt-3 divide-y divide-line">
             <?php foreach ($packaging['packages'] as $index => $package): ?>
                 <details class="group py-2" <?= $index === 0 ? 'open' : '' ?>>
-                    <summary class="flex min-h-9 cursor-pointer list-none items-center justify-between rounded-control px-1 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-focus [&::-webkit-details-marker]:hidden">
+                    <summary class="flex min-h-9 cursor-pointer list-none items-center justify-between rounded-control px-1 text-sm font-semibold
+                                    focus-visible:outline-2 focus-visible:outline-focus [&::-webkit-details-marker]:hidden">
                         <?= $escaper->escapeHtml(__('Package %1', $index + 1)) ?>
-                        <svg class="size-4 shrink-0 text-muted transition-transform group-open:rotate-180 motion-reduce:transition-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        <svg class="size-4 shrink-0 text-muted transition-transform group-open:rotate-180 motion-reduce:transition-none"
+                             viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                            <path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
                     </summary>
                     <dl class="flex flex-wrap gap-x-6 gap-y-2 px-1 py-3 text-sm">
                         <?php foreach ($package['fields'] as [$label, $value]): ?>
-                            <?php if ((string) $value === ''): continue; endif; ?>
+                            <?php if ((string) $value === ''): ?>
+                                <?php continue; ?>
+                            <?php endif; ?>
                             <div class="min-w-0 wrap-anywhere">
                                 <dt class="text-xs text-muted"><?= $escaper->escapeHtml($label) ?></dt>
                                 <dd class="mt-0.5 tabular-nums"><?= $escaper->escapeHtml($value) ?></dd>
@@ -55,8 +67,10 @@ $packaging = $block->getData('packaging');
                                 <thead class="border-b border-line text-xs text-muted">
                                     <tr>
                                         <th scope="col" class="px-2 py-2 font-medium"><?= $escaper->escapeHtml(__('Product')) ?></th>
-                                        <?php foreach (['weight' => __('Unit Weight'), 'customs' => __('Customs Value'), 'ordered' => __('Quantity Ordered'), 'qty' => __('Quantity Packed')] as $key => $label): ?>
-                                            <?php if ($key === 'customs' && !$package['customs']): continue; endif; ?>
+                                        <?php foreach ($columns as $key => $label): ?>
+                                            <?php if ($key === 'customs' && !$package['customs']): ?>
+                                                <?php continue; ?>
+                                            <?php endif; ?>
                                             <th scope="col" class="px-2 py-2 text-end font-medium"><?= $escaper->escapeHtml($label) ?></th>
                                         <?php endforeach; ?>
                                     </tr>
@@ -66,7 +80,9 @@ $packaging = $block->getData('packaging');
                                         <tr class="even:bg-control-hover">
                                             <td class="px-2 py-2 wrap-anywhere"><?= $escaper->escapeHtml($item['name']) ?></td>
                                             <?php foreach (['weight', 'customs', 'ordered', 'qty'] as $key): ?>
-                                                <?php if ($key === 'customs' && !$package['customs']): continue; endif; ?>
+                                                <?php if ($key === 'customs' && !$package['customs']): ?>
+                                                    <?php continue; ?>
+                                                <?php endif; ?>
                                                 <td class="px-2 py-2 text-end tabular-nums"><?= $escaper->escapeHtml($item[$key]) ?></td>
                                             <?php endforeach; ?>
                                         </tr>

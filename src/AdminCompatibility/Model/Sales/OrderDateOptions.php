@@ -28,14 +28,14 @@ class OrderDateOptions
     ) {
     }
 
-    public static function supports(string $type): bool
+    private function supports(string $type): bool
     {
         return in_array($type, self::TYPES, true);
     }
 
     public function prepare(string $type, mixed $saved): ?array
     {
-        if (!self::supports($type)) {
+        if (!$this->supports($type)) {
             return null;
         }
         $parts = [];
@@ -191,8 +191,8 @@ class OrderDateOptions
                     return $local;
                 }
             }
-        } catch (\Exception) {
-            // The stock date parser also requires a date it can round-trip in the admin locale.
+        } catch (\Exception $error) {
+            throw new InputException(__('Enter a valid date for %1.', $label), $error);
         }
         throw new InputException(__('Enter a valid date for %1.', $label));
     }

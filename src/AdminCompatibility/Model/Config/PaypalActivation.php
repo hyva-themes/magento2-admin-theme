@@ -13,6 +13,7 @@ use Magento\Config\Model\Config\Source\Yesno;
 use Magento\Config\Model\Config\Structure\Element\AbstractComposite;
 use Magento\Config\Model\Config\Structure\Element\Field;
 use Magento\Config\Model\Config\Structure\Element\Group;
+use Magento\Framework\Filesystem\Io\File;
 use Magento\Paypal\Block\Adminhtml\System\Config\Field\Depends\BmlSortOrder;
 use Magento\Paypal\Block\Adminhtml\System\Config\Field\Depends\MerchantId;
 use Magento\Paypal\Block\Adminhtml\System\Config\Field\Enable\Bml;
@@ -68,21 +69,26 @@ class PaypalActivation
     ];
 
     public function __construct(
+        private readonly File $fileIo,
         private readonly ReaderFactory $rules,
         private readonly PaypalSwitch $switch
     ) {
     }
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Shared config metadata check.
     public static function supports(array $field): bool
     {
         $path = $field['path'] ?? '';
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Read the existing Magento config path segment.
+        $group = basename($path);
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction -- Read the parent segment of the logical config path.
         $method = basename(dirname($path));
-        if ($method === self::STANDARD && basename($path) === 'express_checkout_required') {
+        if ($method === self::STANDARD && $group === 'express_checkout_required') {
             return ($field['id'] ?? '') === self::EXPRESS
                 && self::matchesField($field, [self::STANDARD_ACTIVE, Payment::class, 'select']);
         }
         $implicit = self::US_BUNDLED_METHODS[$method] ?? null;
-        if ($implicit !== null && basename($path) === $implicit[0]) {
+        if ($implicit !== null && $group === $implicit[0]) {
             $credit = $method === self::ADVANCED_METHOD ? self::CREDIT : self::PRO_CREDIT;
             $expected = match ($field['id'] ?? '') {
                 $implicit[1] => [$implicit[2], Payment::class, 'select'],
@@ -94,7 +100,7 @@ class PaypalActivation
             return self::matchesField($field, $expected);
         }
         if (in_array($method, [self::LINK_METHOD, self::US_LINK_METHOD], true)
-            && basename($path) === PayflowCredentials::GROUPS['payflow_link'][0]
+            && $group === PayflowCredentials::GROUPS['payflow_link'][0]
         ) {
             $expected = match ($field['id'] ?? '') {
                 self::LINK => ['payment/payflow_link/active', Payment::class, 'select'],
@@ -106,15 +112,16 @@ class PaypalActivation
             return self::matchesField($field, $expected);
         }
         if (in_array($field['id'] ?? '', [self::PAYFLOW, self::VAULT], true)) {
-            return self::supportsPayflowField($field);
+            return self::supportsPayflowField($field, $method, $group);
         }
         $expected = self::FIELDS[$field['id'] ?? ''] ?? null;
-        return $expected !== null && basename($field['path'] ?? '') === $expected[0]
+        return $expected !== null && $group === $expected[0]
             && ($field['config_path'] ?? '') === $expected[1] && ($field['type'] ?? null) === $expected[2]
             && ltrim($field['frontend_model'] ?? '', '\\') === $expected[3] && empty($field['backend_model'])
             && ($expected[2] !== 'select' || ltrim($field['source_model'] ?? '', '\\') === Yesno::class);
     }
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Part of the static metadata check.
     private static function matchesField(array $field, ?array $expected): bool
     {
         return $expected !== null && ($field['config_path'] ?? '') === $expected[0] && ($field['type'] ?? '') === $expected[2]
@@ -122,12 +129,12 @@ class PaypalActivation
             && ($expected[2] !== 'select' || ltrim($field['source_model'] ?? '', '\\') === Yesno::class);
     }
 
-    private static function supportsPayflowField(array $field): bool
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Part of the static metadata check.
+    private static function supportsPayflowField(array $field, string $method, string $group): bool
     {
-        $path = $field['path'] ?? '';
         $primary = $field['id'] === self::PAYFLOW;
-        $activePath = self::PAYFLOW_METHODS[basename(dirname($path))] ?? null;
-        return $activePath !== null && basename($path) === PayflowCredentials::GROUPS['payflowpro'][0]
+        $activePath = self::PAYFLOW_METHODS[$method] ?? null;
+        return $activePath !== null && $group === PayflowCredentials::GROUPS['payflowpro'][0]
             && ($field['type'] ?? '') === 'select'
             && ($field['config_path'] ?? '') === ($primary ? $activePath : 'payment/payflowpro_cc_vault/active')
             && ltrim($field['frontend_model'] ?? '', '\\') === ($primary ? Payment::class : '')
@@ -137,7 +144,8 @@ class PaypalActivation
     public function prepare(Group $setup, string $credentialsPath, array $active): ?array
     {
         $fields = [];
-        $method = basename(dirname($setup->getPath()));
+        $parent = $this->fileIo->getPathInfo($setup->getPath())['dirname'];
+        $method = $this->fileIo->getPathInfo($parent)['basename'];
         $implicit = self::US_BUNDLED_METHODS[$method] ?? null;
         $payflow = isset(self::PAYFLOW_METHODS[$method]) || ($implicit !== null && $implicit[1] === self::PAYFLOW);
         $usLink = $method === self::US_LINK_METHOD;

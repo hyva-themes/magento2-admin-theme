@@ -12,12 +12,13 @@ namespace Hyva\AdminCompatibility\Model\Customer;
 use Magento\Customer\Api\MetadataInterface;
 use Magento\Framework\Filesystem\Directory\ReadInterface;
 
-final class AttachmentField
+class AttachmentField
 {
     public const TYPE = 'fileUploader';
     public const UPLOAD_ROUTE = 'customer/file/customer_upload';
     public const ADDRESS_UPLOAD_ROUTE = 'customer/file/address_upload';
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Shared attachment value helper.
     public static function codes(MetadataInterface $metadata, string $form = 'adminhtml_customer'): array
     {
         $codes = [];
@@ -30,6 +31,7 @@ final class AttachmentField
         return $codes;
     }
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Shared attachment value helper.
     public static function prepare(array $config, mixed $value, string $uploadUrl, bool $address = false): ?array
     {
         $size = $config['maxFileSize'] ?? null;
@@ -59,7 +61,8 @@ final class AttachmentField
         $base = explode('/' . ($address ? self::ADDRESS_UPLOAD_ROUTE : self::UPLOAD_ROUTE), $uploadUrl, 2)[0];
         $view = $base . '/customer/' . ($address ? 'address' : 'index') . '/viewfile/';
         if ($file && (!is_array($file) || !self::path($file['file'] ?? null)
-            || !is_string($file['name'] ?? null) || basename($file['file']) !== $file['name']
+            || !is_string($file['name'] ?? null) || str_contains($file['name'], '/')
+            || !str_ends_with('/' . $file['file'], '/' . $file['name'])
             || !is_string($file['url'] ?? null)
             || !preg_match('~\A' . preg_quote($view, '~') . '(?:file|image)/[a-zA-Z0-9_\~-]+/key/[a-f0-9]{64}/\z~', $file['url'])
         )) {
@@ -68,6 +71,7 @@ final class AttachmentField
 
         return [
             'upload' => $uploadUrl,
+            // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Keep PHP path and origin parsing for Magento URLs.
             'viewPath' => (string) parse_url($view, PHP_URL_PATH),
             'extensions' => $extensions === '' ? [] : explode(' ', $extensions),
             'size' => $size,
@@ -76,6 +80,7 @@ final class AttachmentField
         ];
     }
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Shared attachment value helper.
     public static function postedPath(mixed $value): ?string
     {
         if (is_array($value)) {
@@ -85,22 +90,26 @@ final class AttachmentField
         return $value === '' || self::path($value) ? (string) $value : null;
     }
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Shared attachment value helper.
     public static function path(mixed $path): bool
     {
         return is_string($path) && strlen($path) <= 255 && !str_contains($path, '..')
             && (bool) preg_match('~\A/?(?:[a-zA-Z0-9_.-]+/)*[a-zA-Z0-9_.-]+\z~', $path);
     }
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Shared attachment value helper.
     public static function storedPath(ReadInterface $media, string $root, mixed $file): string
     {
         return self::path($file) && $media->isFile($root . '/' . ltrim($file, '/')) ? $file : '';
     }
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Shared attachment value helper.
     public static function available(ReadInterface $media, string $root, mixed $item, string $current): bool
     {
         $path = $item === '' || is_array($item) ? self::postedPath($item) : null;
+        $name = ltrim($path ?? '', '/');
         return $path !== null && ($path === '' || $path === $current || (
-            basename($path) === ltrim($path, '/') && $media->isFile($root . '/tmp/' . basename($path))
+            !str_contains($name, '/') && $media->isFile($root . '/tmp/' . $name)
         ));
     }
 }

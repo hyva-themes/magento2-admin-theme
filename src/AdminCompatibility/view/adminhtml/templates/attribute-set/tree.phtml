@@ -11,7 +11,7 @@ use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
-$quiet = $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true));
+$quiet = ControlClasses::button('small', 'quiet', true);
 $arrow = 'm6 15 6-6 6 6';
 $drag = 'M9 5.5h.01M15 5.5h.01M9 12h.01M15 12h.01M9 18.5h.01M15 18.5h.01';
 ?>
@@ -61,7 +61,7 @@ $drag = 'M9 5.5h.01M15 5.5h.01M9 12h.01M15 12h.01M9 18.5h.01M15 18.5h.01';
                          stroke-width="3" stroke-linecap="round"><path d="<?= $escaper->escapeHtmlAttr($drag) ?>"/></svg>
                 </span>
                 <?php foreach (['group-up' => $arrow, 'group-down' => $arrow, 'rename' => 'M5 19h4l10-10-4-4L5 15z', 'remove' => 'm7 7 10 10M17 7 7 17'] as $command => $path): ?>
-                    <button type="button" class="<?= $quiet ?>" data-set-command="<?= $escaper->escapeHtmlAttr($command) ?>">
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr($quiet) ?>" data-set-command="<?= $escaper->escapeHtmlAttr($command) ?>">
                         <svg class="size-4<?= $command === 'group-down' ? ' rotate-180' : '' ?>" viewBox="0 0 24 24" fill="none"
                              stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="<?= $escaper->escapeHtmlAttr($path) ?>"/>
@@ -92,7 +92,7 @@ $drag = 'M9 5.5h.01M15 5.5h.01M9 12h.01M15 12h.01M9 18.5h.01M15 18.5h.01';
         </span>
         <div class="flex items-center gap-1" data-set-tools>
             <?php foreach (['attribute-up' => $arrow, 'attribute-down' => $arrow, 'move' => 'M3 8h16m-4-4 4 4-4 4M21 16H5m4-4-4 4 4 4'] as $command => $path): ?>
-                <button type="button" class="<?= $quiet ?>" data-set-command="<?= $escaper->escapeHtmlAttr($command) ?>">
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($quiet) ?>" data-set-command="<?= $escaper->escapeHtmlAttr($command) ?>">
                     <svg class="size-4<?= $command === 'attribute-down' ? ' rotate-180' : '' ?>" viewBox="0 0 24 24" fill="none"
                          stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="<?= $escaper->escapeHtmlAttr($path) ?>"/>

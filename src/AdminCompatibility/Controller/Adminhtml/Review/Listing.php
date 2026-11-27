@@ -54,6 +54,7 @@ class Listing extends Action implements HttpGetActionInterface
         $grid['items'] = array_map(static function (array $row) use ($grid): array {
             if (is_string($row['visibility'] ?? null)) {
                 $visibility = strip_tags(str_replace('<br/>', ' • ', $row['visibility']));
+                // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Decode Magento markup before rendering it as plain text.
                 $row['visibility'] = trim(html_entity_decode($visibility, ENT_QUOTES, 'UTF-8'), " •");
             }
             return array_intersect_key($row, $grid['columns']);

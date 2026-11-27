@@ -130,6 +130,7 @@ class UiFormButtons
 
         return ['deletePost' => [
             'label' => $label,
+            // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Decode Magento markup before rendering it as plain text.
             'prompt' => html_entity_decode($prompt, ENT_QUOTES | ENT_HTML5, 'UTF-8'),
             'url' => $url,
         ]];

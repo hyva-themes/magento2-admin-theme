@@ -12,6 +12,7 @@ namespace Hyva\AdminFoundation\Model\Style;
 use Magento\Framework\App\Filesystem\DirectoryList;
 use Magento\Framework\Exception\FileSystemException;
 use Magento\Framework\Filesystem;
+use Magento\Framework\Filesystem\Driver\File as FileDriver;
 use Magento\Framework\Filesystem\Directory\WriteInterface;
 use Throwable;
 
@@ -23,7 +24,8 @@ class Aggregate
 
     public function __construct(
         private readonly Filesystem $filesystem,
-        private readonly Registry $registry
+        private readonly Registry $registry,
+        private readonly FileDriver $fileDriver
     ) {
     }
 
@@ -75,7 +77,7 @@ class Aggregate
 
     private function writeAtomic(WriteInterface $directory, string $path, string $contents): void
     {
-        $temporary = dirname($path) . '/.' . bin2hex(random_bytes(12)) . '.tmp';
+        $temporary = $this->fileDriver->getParentDirectory($path) . '/.' . bin2hex(random_bytes(12)) . '.tmp';
         try {
             if ($directory->writeFile($temporary, $contents) !== strlen($contents)) {
                 throw new FileSystemException(__('Unable to write %1.', $path));

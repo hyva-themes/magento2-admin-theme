@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminShell\Model;
 
 use Magento\Framework\Exception\InputException;
+use Magento\Framework\Filesystem\Driver\File;
 use Magento\Framework\Interception\InterceptorInterface;
 use Magento\Framework\Module\Dir;
 use Magento\Framework\Module\Dir\Reader;
@@ -24,7 +25,8 @@ class LoginRecaptcha
     public function __construct(
         private readonly Manager $modules,
         private readonly Reader $moduleDirs,
-        private readonly ObjectManagerInterface $objects
+        private readonly ObjectManagerInterface $objects,
+        private readonly File $file
     ) {
     }
 
@@ -45,9 +47,9 @@ class LoginRecaptcha
             ) {
                 return null;
             }
-            $original = realpath($this->moduleDirs->getModuleDir(Dir::MODULE_VIEW_DIR, $module)
+            $original = $this->file->getRealPath($this->moduleDirs->getModuleDir(Dir::MODULE_VIEW_DIR, $module)
                 . '/adminhtml/templates/recaptcha.phtml');
-            if (!$original || realpath((string) $block->getTemplateFile()) !== $original) {
+            if (!$original || $this->file->getRealPath((string) $block->getTemplateFile()) !== $original) {
                 return null;
             }
         }

@@ -13,6 +13,7 @@ use Magento\Backend\Model\UrlInterface;
 use Magento\Framework\App\Filesystem\DirectoryList;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Filesystem;
+use Magento\Framework\Filesystem\Io\File as FileIo;
 use Magento\Framework\UrlInterface as MediaUrl;
 use Magento\MediaContentApi\Model\Config;
 use Magento\MediaGalleryUi\Controller\Adminhtml\Image\OnInsert;
@@ -28,6 +29,7 @@ use Magento\Theme\Model\Data\Design\ConfigFactory;
 class ConfigurationImages
 {
     public function __construct(
+        private readonly FileIo $fileIo,
         private readonly MetadataProviderInterface $metadata,
         private readonly AuthorizationInterface $authorization,
         private readonly Config $gallery,
@@ -105,8 +107,9 @@ class ConfigurationImages
             return false;
         }
         $name = $file['file'];
-        if (basename($name) !== $name || !in_array(
-            strtolower(pathinfo($name, PATHINFO_EXTENSION)),
+        $fileInfo = $this->fileIo->getPathInfo($name);
+        if (($fileInfo['basename'] ?? '') !== $name || !in_array(
+            strtolower($fileInfo['extension'] ?? ''),
             array_map('strtolower', $field['extensions']),
             true
         )) {
@@ -114,13 +117,16 @@ class ConfigurationImages
         }
 
         $base = rtrim($this->stores->getStore($field['store'])->getBaseUrl(MediaUrl::URL_TYPE_MEDIA), '/') . '/';
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Keep PHP path and origin parsing for Magento URLs.
         $basePath = (string) parse_url($base, PHP_URL_PATH);
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Keep PHP path and origin parsing for Magento URLs.
         $path = parse_url($file['url'], PHP_URL_PATH);
         if (!$basePath || !is_string($path) || !str_starts_with($path, $basePath)) {
             return false;
         }
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Keep literal plus signs in encoded data.
         $relative = rawurldecode(substr($path, strlen($basePath)));
-        if (basename($relative) !== $name || array_intersect(explode('/', $relative), ['', '.', '..'])
+        if (($this->fileIo->getPathInfo($relative)['basename'] ?? '') !== $name || array_intersect(explode('/', $relative), ['', '.', '..'])
             || preg_match('/[\\\\?#\x00-\x1f\x7f]/', $relative)
         ) {
             return false;
@@ -165,6 +171,7 @@ class ConfigurationImages
     private function isUploadUrl(mixed $url): bool
     {
         return is_string($url)
+            // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Keep PHP path and origin parsing for Magento URLs.
             && str_contains(strtolower((string) parse_url($url, PHP_URL_PATH)), '/theme/design_config_fileuploader/save/');
     }
 }

@@ -25,7 +25,7 @@ use Magento\Framework\Filesystem;
 use Magento\Framework\Lock\LockManagerInterface;
 use Magento\Framework\Message\ManagerInterface;
 
-final class CustomerAttachmentSave
+class CustomerAttachmentSave
 {
     public function __construct(
         private readonly FormDraft $drafts,

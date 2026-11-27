@@ -44,7 +44,8 @@ $id = $field['id'];
            name="<?= $escaper->escapeHtmlAttr($field['name'] . ($file ? '[0][file]' : '')) ?>"
            value="<?= $escaper->escapeHtmlAttr($file['file'] ?? '') ?>">
     <input type="file" id="<?= $escaper->escapeHtmlAttr($id) ?>" data-attachment-input
-           class="<?= $escaper->escapeHtmlAttr(Classes::INPUT) ?> cursor-pointer file:me-2 file:cursor-pointer file:rounded-control file:border-0 file:bg-control-hover file:px-2 file:py-1 file:text-ink"
+           class="<?= $escaper->escapeHtmlAttr(Classes::INPUT) ?> cursor-pointer file:me-2 file:cursor-pointer file:rounded-control
+                  file:border-0 file:bg-control-hover file:px-2 file:py-1 file:text-ink"
            aria-describedby="<?= $escaper->escapeHtmlAttr($id . '-status') ?>"
            <?= $extensions ? 'accept="' . $escaper->escapeHtmlAttr('.' . implode(',.', $extensions)) . '"' : '' ?>
            <?= $field['required'] && !$file ? 'required' : '' ?>>

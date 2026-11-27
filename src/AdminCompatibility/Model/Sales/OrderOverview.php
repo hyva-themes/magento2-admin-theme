@@ -221,6 +221,7 @@ class OrderOverview
     {
         $entries = [];
         foreach ($order->getStatusHistoryCollection(true) as $entry) {
+            // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Decode entities in the stock comment after stripping tags.
             $comment = trim(html_entity_decode(strip_tags((string) $entry->getComment()), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
             $status = (string) $entry->getStatusLabel();
             $entries[] = [
@@ -254,8 +255,10 @@ class OrderOverview
         $entries[] = [
             'note' => false,
             'title' => (string) __('Order placed'),
-            'detail' => implode(' / ', array_filter(array_map('trim',
-                preg_split('~<br\s*/?>|\R~i', strip_tags((string) $info->getOrderStoreName(), '<br>')) ?: []))),
+            'detail' => implode(' / ', array_filter(array_map(
+                'trim',
+                preg_split('~<br\s*/?>|\R~i', strip_tags((string) $info->getOrderStoreName(), '<br>')) ?: []
+            ))),
             'meta' => [],
             'time' => (string) $order->getCreatedAt(),
             'date' => $info->formatDate($order->getCreatedAt(), \IntlDateFormatter::MEDIUM, true),

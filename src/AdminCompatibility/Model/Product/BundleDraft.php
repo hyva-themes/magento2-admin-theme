@@ -131,7 +131,11 @@ class BundleDraft
     }
 
     private function acceptsRow(
-        mixed $row, array $fields, int $position, array $extra, array $original
+        mixed $row,
+        array $fields,
+        int $position,
+        array $extra,
+        array $original
     ): bool {
         $allowedPositions = $original ? [(string) $position, (string) $original['position']] : [(string) $position];
         if (!is_array($row) || !in_array($row['position'] ?? null, $allowedPositions, true)

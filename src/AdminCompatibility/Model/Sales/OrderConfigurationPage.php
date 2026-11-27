@@ -25,6 +25,7 @@ class OrderConfigurationPage
         private readonly OrderQuoteProducts $context,
         private readonly OrderProductConfiguration $configuration,
         private readonly OrderCustomerActivity $activity,
+        private readonly OrderCustomerActivityConfigurationAction $activityConfiguration,
         private readonly LoggerInterface $logger
     ) {
     }
@@ -63,7 +64,7 @@ class OrderConfigurationPage
                 'qty' => $source['qty'] ?? ($item ? (float) $item->getQty() : 1),
                 'operation' => $source ? OrderCustomerActivityConfigurationAction::OPERATION : ($item ? 'configure_update' : 'configure_add'),
                 'activityGroup' => $group,
-                'fileRevision' => $source ? OrderCustomerActivityConfigurationAction::fileRevision($source) : null,
+                'fileRevision' => $source ? $this->activityConfiguration->fileRevision($source) : null,
                 'back' => $this->context->url(),
             ];
         } catch (\Throwable $error) {

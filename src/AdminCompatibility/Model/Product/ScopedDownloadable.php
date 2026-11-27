@@ -92,8 +92,13 @@ class ScopedDownloadable
                 $seen[$id] = true;
                 $label = $kind === 'link' ? __('Link title (%1)', $data['default']) : __('Sample title (%1)', $data['default']);
                 $fields[] = $this->field(
-                    'download_' . $kind . '_' . $id . '_title', self::TITLES . "[$kind][$id]",
-                    'title', $data['title'], (string) $label, $title, $data['store'] === null
+                    'download_' . $kind . '_' . $id . '_title',
+                    self::TITLES . "[$kind][$id]",
+                    'title',
+                    $data['title'],
+                    (string) $label,
+                    $title,
+                    $data['store'] === null
                 ) + [
                     'scopeLabel' => '', 'notice' => '', 'required' => true,
                     'validation' => ['required-entry' => true, 'max_text_length' => self::MAX_LENGTH],
@@ -117,7 +122,7 @@ class ScopedDownloadable
         ];
     }
 
-    public static function restoreDraft(array &$group, array &$posted): bool
+    public function restoreDraft(array &$group, array &$posted): bool
     {
         foreach ($group['fields'] as &$field) {
             $name = $field['name'];
@@ -131,8 +136,8 @@ class ScopedDownloadable
 
             $value = $posted[$name] ?? null;
             $valid = isset($field['validation']['validate-zero-or-greater'])
-                ? self::priceValue($value) !== null
-                : self::titleText($value) && ($flag === '1' || self::validTitle($value));
+                ? $this->priceValue($value) !== null
+                : $this->titleText($value) && ($flag === '1' || $this->validTitle($value));
             if (!in_array($flag, ['0', '1'], true) || !$valid) {
                 return false;
             }
@@ -195,7 +200,7 @@ class ScopedDownloadable
                 $title = $data['title'] ?? null;
                 if (!isset($rows[$kind][$id]) || !is_array($data) || count($data) !== 2
                     || !in_array($useDefault, ['0', '1'], true) || !is_string($title)
-                    || ($useDefault === '0' && !self::validTitle($title))
+                    || ($useDefault === '0' && !$this->validTitle($title))
                 ) {
                     throw $this->changed();
                 }
@@ -259,7 +264,13 @@ class ScopedDownloadable
             $scope = 'download_link_' . $id . '_price';
             $name = self::TITLES . "[price][$id]";
             $field = $this->field(
-                $scope, $name, 'price', $row['value'], (string) __('Link price (%1)', $links[$id]['title']), $inherit, $checked
+                $scope,
+                $name,
+                'price',
+                $row['value'],
+                (string) __('Link price (%1)', $links[$id]['title']),
+                $inherit,
+                $checked
             );
             $field['inherit']['defaultValue'] = $row['default'];
             $fields[] = $field + [
@@ -287,8 +298,8 @@ class ScopedDownloadable
             $id = (int) $link->getId();
             $website = $link->getData('website_price');
             $default = $link->getData('default_price');
-            if ($id <= 0 || isset($rows[$id]) || ($website !== null && self::priceValue((string) $website) === null)
-                || ($default !== null && self::priceValue((string) $default) === null)
+            if ($id <= 0 || isset($rows[$id]) || ($website !== null && $this->priceValue((string) $website) === null)
+                || ($default !== null && $this->priceValue((string) $default) === null)
             ) {
                 return [];
             }
@@ -313,7 +324,7 @@ class ScopedDownloadable
         $table = $this->resource->getTableName('downloadable_link_price');
         foreach ($posted as $id => $data) {
             $useDefault = $data['use_default_price'] ?? null;
-            $value = self::priceValue($data['price'] ?? null);
+            $value = $this->priceValue($data['price'] ?? null);
             if (!is_array($data) || count($data) !== 2 || !in_array($useDefault, ['0', '1'], true) || $value === null) {
                 throw $this->changed();
             }
@@ -344,7 +355,7 @@ class ScopedDownloadable
         }
     }
 
-    private static function priceValue(mixed $value): ?string
+    private function priceValue(mixed $value): ?string
     {
         if (!is_string($value) || strlen($value) > 44 || ($value !== '' && !is_numeric($value))) {
             return null;
@@ -370,8 +381,8 @@ class ScopedDownloadable
                 $default = $item->getData('default_title');
                 $title = $item->getData('title');
                 $store = $item->getData('store_title');
-                if ($id <= 0 || isset($rows[$kind][$id]) || !self::validTitle($default) || !self::validTitle($title)
-                    || ($store !== null && !self::validTitle($store))
+                if ($id <= 0 || isset($rows[$kind][$id]) || !$this->validTitle($default) || !$this->validTitle($title)
+                    || ($store !== null && !$this->validTitle($store))
                 ) {
                     return null;
                 }
@@ -382,12 +393,12 @@ class ScopedDownloadable
         return $rows;
     }
 
-    private static function validTitle(mixed $title): bool
+    private function validTitle(mixed $title): bool
     {
-        return self::titleText($title) && trim($title) !== '' && $title !== '0';
+        return $this->titleText($title) && trim($title) !== '' && $title !== '0';
     }
 
-    private static function titleText(mixed $title): bool
+    private function titleText(mixed $title): bool
     {
         return is_string($title) && mb_check_encoding($title, 'UTF-8') && !str_contains($title, "\0")
             && mb_strlen($title, 'UTF-8') <= self::MAX_LENGTH;
@@ -417,7 +428,13 @@ class ScopedDownloadable
     }
 
     private function field(
-        string $scope, string $name, string $column, string $value, string $label, array $inherit, bool $checked
+        string $scope,
+        string $name,
+        string $column,
+        string $value,
+        string $label,
+        array $inherit,
+        bool $checked
     ): array {
         return [
             'id' => 'product_' . $scope,

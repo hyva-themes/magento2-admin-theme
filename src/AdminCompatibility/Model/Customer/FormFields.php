@@ -140,8 +140,10 @@ class FormFields
         $requiredWebsites = [];
         $attachments = [];
         $inputCount = 8;
-        $preserved = array_diff(self::PRESERVED,
-            $websiteEditable ? ['website_id', 'sendemail_store_id'] : ($scope !== null ? ['sendemail_store_id'] : []));
+        $preserved = array_diff(
+            self::PRESERVED,
+            $websiteEditable ? ['website_id', 'sendemail_store_id'] : ($scope !== null ? ['sendemail_store_id'] : [])
+        );
         foreach ($configs as $name => $config) {
             if ($name === 'website_id') {
                 $websiteLabel = $this->optionLabel($config['options'] ?? [], (string) $website) ?? '';
@@ -241,7 +243,8 @@ class FormFields
             ksort($attachments);
             $hidden[FormDraft::ATTACHMENTS] = implode(',', array_keys($attachments));
             $hidden[FormDraft::ATTACHMENT_PROOF] = $this->drafts->attachmentProof(
-                (int) ($customer['entity_id'] ?? 0), $attachments
+                (int) ($customer['entity_id'] ?? 0),
+                $attachments
             );
         }
 
@@ -279,8 +282,7 @@ class FormFields
     {
         $children = $parent->getChildComponents();
         uasort($children, static fn (UiComponentInterface $a, UiComponentInterface $b): int =>
-            (int) $a->getData('config/sortOrder') <=> (int) $b->getData('config/sortOrder')
-        );
+            (int) $a->getData('config/sortOrder') <=> (int) $b->getData('config/sortOrder'));
         $fields = [];
         foreach ($children as $component) {
             if ($component instanceof Field || $component instanceof Media) {
@@ -444,9 +446,15 @@ class FormFields
                     $available[$id] = true;
                 }
             }
-            if ($entries) {
-                $choices = $heading === '' ? array_merge($choices, $entries)
-                    : array_merge($choices, [['label' => $heading, 'value' => $entries]]);
+            if (!$entries) {
+                continue;
+            }
+            if ($heading === '') {
+                foreach ($entries as $entry) {
+                    $choices[] = $entry;
+                }
+            } else {
+                $choices[] = ['label' => $heading, 'value' => $entries];
             }
         }
 

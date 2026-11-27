@@ -290,6 +290,7 @@ class UserRolePage implements ThemeRouteCapabilityInterface, ArgumentInterface
         if (!is_string($old)) {
             return null;
         }
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- The stock serialized selection uses PHP query-string semantics.
         parse_str($old, $oldUsers);
         $available = array_map('intval', $grid->getCollection()->getAllIds());
         if (array_diff($selected, $available)) {

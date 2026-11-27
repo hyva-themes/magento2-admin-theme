@@ -397,8 +397,7 @@ class FormFields
     {
         $children = $parent->getChildComponents();
         uasort($children, static fn (UiComponentInterface $left, UiComponentInterface $right): int =>
-            (int) $left->getData('config/sortOrder') <=> (int) $right->getData('config/sortOrder')
-        );
+            (int) $left->getData('config/sortOrder') <=> (int) $right->getData('config/sortOrder'));
 
         return $children;
     }

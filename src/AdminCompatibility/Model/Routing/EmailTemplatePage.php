@@ -280,8 +280,10 @@ class EmailTemplatePage implements ThemeRouteCapabilityInterface, ArgumentInterf
         }
         $form = $editor->getChildBlock('form');
         $load = $editor->getChildBlock('load_button');
-        $keys = array_map(static fn (ToolbarButton $button): ?string => $button->getButtonItem()?->getButtonKey(),
-            $this->toolbar($layout, $editor));
+        $keys = array_map(
+            static fn (ToolbarButton $button): ?string => $button->getButtonItem()?->getButtonKey(),
+            $this->toolbar($layout, $editor)
+        );
         $expected = ['back_button', 'reset_button', 'preview_button', 'save_button'];
         if ($id) {
             $expected[] = 'delete_button';

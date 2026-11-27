@@ -86,8 +86,10 @@ $meta = array_filter([
         $more = array_filter($order['actions'], static fn (array $action): bool => !isset($action['assistance'])
             && !($plain($action) && in_array($action['url'], [$primaryUrl, $secondaryUrl], true)));
         $assistance = array_filter($order['actions'], static fn (array $action): bool => isset($action['assistance']));
-        $byUrl = static fn (string $url): ?array => array_values(array_filter($order['actions'],
-            static fn (array $action): bool => $plain($action) && $action['url'] === $url))[0] ?? null;
+        $byUrl = static fn (string $url): ?array => array_values(array_filter(
+            $order['actions'],
+            static fn (array $action): bool => $plain($action) && $action['url'] === $url
+        ))[0] ?? null;
         $menuItem = 'flex w-full items-center gap-2 rounded-control px-2.5 py-2 text-start text-sm text-ink hover:bg-accent-subtle hover:text-accent-strong';
         $chevron = static fn (string $path): string => '<svg class="size-4 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor"'
             . ' stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' . $path . '"/></svg>';
@@ -164,8 +166,7 @@ $meta = array_filter([
                         $shipping && $toShip > 0 => $toShip === 1 ? __('Fulfil 1 item') : __('Fulfil %1 items', $toShip),
                         $shipping => __('Ship'),
                         default => __('Create invoice'),
-                    };
-                    ?>
+                    }; ?>
                     <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?> gap-2" href="<?= $escaper->escapeUrl($primary['url']) ?>">
                         <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
                              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -239,9 +240,15 @@ $meta = array_filter([
                                         <span class="wrap-anywhere text-xs text-muted"><?= $escaper->escapeHtml($line['detail']) ?></span>
                                     <?php endif; ?>
                                 </div>
-                                <span class="text-end text-[.8125rem] text-muted tabular-nums whitespace-nowrap max-md:col-start-2 max-md:row-start-2 max-md:text-start"><?= $escaper->escapeHtml($line['quantity']) ?></span>
-                                <span class="justify-self-end max-md:col-start-3 max-md:row-start-2"><?= /* @noEscape */ StatusPill::render($block, $line['status']['label'], $line['status']['tone']) ?></span>
-                                <span class="text-end text-[.84375rem] font-medium text-ink tabular-nums whitespace-nowrap max-md:col-start-3 max-md:row-start-1"><?= $escaper->escapeHtml($line['total']) ?></span>
+                                <span class="text-end text-[.8125rem] text-muted tabular-nums whitespace-nowrap max-md:col-start-2 max-md:row-start-2 max-md:text-start">
+                                    <?= $escaper->escapeHtml($line['quantity']) ?>
+                                </span>
+                                <span class="justify-self-end max-md:col-start-3 max-md:row-start-2">
+                                    <?= /* @noEscape */ StatusPill::render($block, $line['status']['label'], $line['status']['tone']) ?>
+                                </span>
+                                <span class="text-end text-[.84375rem] font-medium text-ink tabular-nums whitespace-nowrap max-md:col-start-3 max-md:row-start-1">
+                                    <?= $escaper->escapeHtml($line['total']) ?>
+                                </span>
                             </li>
                         <?php endforeach; ?>
                     </ul>

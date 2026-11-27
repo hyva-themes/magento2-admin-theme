@@ -77,6 +77,7 @@ class Navigation implements SearchProviderInterface
         $results = [];
         foreach (array_slice(array_merge(...$ranked), 0, $context->limit) as [$item, $title, $path]) {
             $url = $this->getUrl($item);
+            // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Check the URL scheme independently of path and query.
             if (in_array(parse_url($url, PHP_URL_SCHEME), ['https', 'http'], true)) {
                 $results[] = SearchResult::link($title, $url, $path, (string) __('Go to'));
             }

@@ -185,10 +185,12 @@ class IntegrationDraft
 
     private function containsUrlCredentials(string $url): bool
     {
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Keep PHP path and origin parsing for Magento URLs.
         $parts = parse_url($url);
 
         return $parts === false || isset($parts['user']) || isset($parts['pass']) || (bool) preg_match(
             '/(?:^|[&;])[^=&;]*(?:password|passwd|token|secret|credential|api[-_]?key)[^=&;]*=/i',
+            // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Keep literal plus signs in encoded data.
             rawurldecode(($parts['query'] ?? '') . '&' . ($parts['fragment'] ?? ''))
         );
     }

@@ -13,8 +13,8 @@ use Magento\Framework\Escaper;
 /** @var Escaper $escaper */
 $dialog = 'm-auto w-[min(26rem,calc(100%-2rem))] rounded-panel border border-line bg-surface p-5 text-ink'
     . ' shadow-overlay backdrop:bg-black/45';
-$button = $escaper->escapeHtmlAttr(ControlClasses::BUTTON);
-$primary = $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON);
+$button = ControlClasses::BUTTON;
+$primary = ControlClasses::PRIMARY_BUTTON;
 ?>
 <dialog class="<?= $escaper->escapeHtmlAttr($dialog) ?>" data-set-group-dialog aria-labelledby="hyva-set-group-title">
     <h2 class="font-semibold" id="hyva-set-group-title" data-set-dialog-title><?= $escaper->escapeHtml(__('Add Group')) ?></h2>
@@ -29,8 +29,8 @@ $primary = $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON);
         </p>
         <p class="text-sm text-danger" data-set-dialog-error role="alert" hidden></p>
         <div class="flex justify-end gap-2">
-            <button type="button" class="<?= $button ?>" data-set-cancel><?= $escaper->escapeHtml(__('Cancel')) ?></button>
-            <button type="submit" class="<?= $primary ?>" data-set-confirm><?= $escaper->escapeHtml(__('Done')) ?></button>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr($button) ?>" data-set-cancel><?= $escaper->escapeHtml(__('Cancel')) ?></button>
+            <button type="submit" class="<?= $escaper->escapeHtmlAttr($primary) ?>" data-set-confirm><?= $escaper->escapeHtml(__('Done')) ?></button>
         </div>
     </form>
 </dialog>
@@ -42,8 +42,8 @@ $primary = $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON);
             <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> font-normal" required></select>
         </label>
         <div class="flex justify-end gap-2">
-            <button type="button" class="<?= $button ?>" data-set-cancel><?= $escaper->escapeHtml(__('Cancel')) ?></button>
-            <button type="submit" class="<?= $primary ?>"><?= $escaper->escapeHtml(__('Move')) ?></button>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr($button) ?>" data-set-cancel><?= $escaper->escapeHtml(__('Cancel')) ?></button>
+            <button type="submit" class="<?= $escaper->escapeHtmlAttr($primary) ?>"><?= $escaper->escapeHtml(__('Move')) ?></button>
         </div>
     </form>
 </dialog>
@@ -54,8 +54,8 @@ $primary = $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON);
         <p class="mt-2 text-sm text-muted"><?= $escaper->escapeHtml(__('You are about to delete all products in this attribute set.')) ?></p>
         <form action="<?= $escaper->escapeUrl($url) ?>" method="post" class="mt-5 flex justify-end gap-2">
             <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
-            <button type="button" class="<?= $button ?>" data-set-cancel autofocus><?= $escaper->escapeHtml(__('Cancel')) ?></button>
-            <button type="submit" class="<?= $button ?> text-danger"><?= $escaper->escapeHtml(__('Delete')) ?></button>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr($button) ?>" data-set-cancel autofocus><?= $escaper->escapeHtml(__('Cancel')) ?></button>
+            <button type="submit" class="<?= $escaper->escapeHtmlAttr($button) ?> text-danger"><?= $escaper->escapeHtml(__('Delete')) ?></button>
         </form>
     </dialog>
 <?php endif; ?>

@@ -27,7 +27,8 @@ $canMove = $block->getData('can_move');
         <?php foreach ($items as $item): ?>
             <?php
             $path = $item['path'];
-            $filename = basename($path);
+            $segments = explode('/', rtrim($path, '/'));
+            $filename = end($segments);
             $title = trim((string) ($item['title'] ?? '')) ?: $filename;
             ?>
             <li class="group relative min-w-0 rounded-control border border-line bg-surface transition-colors

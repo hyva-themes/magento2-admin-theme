@@ -62,8 +62,10 @@ abstract class FormDraft
         }
         $editor['action'] = $this->urls->getUrl(static::ROUTE . 'save', $this->parameters($id, $flow, 'save'));
         if ($editor['continueUrl']) {
-            $editor['continueUrl'] = $this->urls->getUrl(static::ROUTE . 'save',
-                ['back' => static::CONTINUE_VALUE] + $this->parameters($id, $flow, 'continue'));
+            $editor['continueUrl'] = $this->urls->getUrl(
+                static::ROUTE . 'save',
+                ['back' => static::CONTINUE_VALUE] + $this->parameters($id, $flow, 'continue')
+            );
         }
         if ($editor['reset'] && !$context['discarding'] && $context['discardProof'] !== null) {
             $editor['reset'] = $this->editUrl($id, $flow, $context['discardProof']);

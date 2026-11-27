@@ -22,7 +22,7 @@ $label = $block->getData('brand_label');
    href="<?= $escaper->escapeUrl($homeRoute ? $block->getUrl($homeRoute) : $block->getHomeLink()) ?>"
    aria-label="<?= $escaper->escapeHtmlAttr($label ?: __('Hyvä Admin home')) ?>">
     <?php // Two cards, drawn together on hover; each is masked by the other so the cut-out moves with them. ?>
-    <?php $maskId = 'hb-' . substr(md5($block->getNameInLayout() . spl_object_id($block)), 0, 8); ?>
+    <?php $maskId = 'hb-' . substr(hash('sha256', $block->getNameInLayout() . spl_object_id($block)), 0, 8); ?>
     <svg class="ha-brand-mark <?= $escaper->escapeHtmlAttr($classes['mark'] ?? '') ?>" width="28" height="28"
          viewBox="0 0 28 28" fill="none" aria-hidden="true" focusable="false">
         <defs>

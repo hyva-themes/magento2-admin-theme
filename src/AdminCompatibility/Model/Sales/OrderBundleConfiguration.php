@@ -104,6 +104,7 @@ class OrderBundleConfiguration implements OrderCompositeConfigurationInterface
                 $title = $multiple
                     ? $renderer->getSelectionQtyTitlePrice($selection, false)
                     : $renderer->getSelectionTitlePrice($selection, false);
+                // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Decode the stock option title for a text label.
                 $label = html_entity_decode(strip_tags($title), ENT_QUOTES | ENT_HTML5, 'UTF-8');
                 $choices[$selectionId] = [
                     'product' => (int) $selection->getId(),

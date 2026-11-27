@@ -14,6 +14,7 @@ use Magento\Framework\Validator\ValidatorChain;
 
 class TemplateFilterInput extends FilterInput
 {
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Matches an optional extension error without loading that extension.
     public static function isMissingErrorCodes(\Error $error): bool
     {
         return $error->getMessage() === 'Call to undefined method ' . ValidatorChain::class . '::getErrors()'

@@ -11,6 +11,7 @@ namespace Hyva\AdminCompatibility\Model\BulkInventory;
 
 use Magento\Backend\Model\Session;
 use Magento\InventoryCatalogAdminUi\Model\BulkSessionProductsStorage;
+use Magento\Framework\Serialize\Serializer\Serialize;
 
 class Selection
 {
@@ -18,6 +19,7 @@ class Selection
     private const SESSION_KEY = 'hyva_admin_bulk_inventory_intent';
 
     public function __construct(
+        private readonly Serialize $serializer,
         private readonly BulkSessionProductsStorage $storage,
         private readonly Session $session
     ) {
@@ -64,6 +66,6 @@ class Selection
 
     private function fingerprint(string $operation, array $skus): string
     {
-        return hash('sha256', serialize([$operation, $skus]));
+        return hash('sha256', $this->serializer->serialize([$operation, $skus]));
     }
 }

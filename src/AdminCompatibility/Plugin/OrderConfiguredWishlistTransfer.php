@@ -67,8 +67,7 @@ class OrderConfiguredWishlistTransfer
         $this->source['adding'] = true;
         $result = $proceed($product, $configuration);
         $changed = array_filter($quote->getAllItems(), static fn (QuoteItem $item): bool =>
-            (float) $item->getQty() > ($quantities[spl_object_id($item)] ?? 0.0)
-        );
+            (float) $item->getQty() > ($quantities[spl_object_id($item)] ?? 0.0));
         if (!$changed || array_filter($changed, static fn (QuoteItem $item): bool => (bool) $item->getHasError())
             || (isset($this->source['groupedQuantities'])
                 && !$this->matchesGroupedQuantities($changed, $quantities, $this->source['groupedQuantities']))) {

@@ -13,12 +13,11 @@ if ($field['type'] === 'widget_conditions'): ?>
     <?php return;
 endif;
 $child = $field['type'] === 'widget_entity' ? 'entity' : 'shared';
-$output = $block->getChildBlock($child)->setData('field', $field)->toHtml();
-if (empty($field['widgetDepends'])) {
-    echo $output;
-    return;
-}
-?>
-<div data-widget-dependency="<?= $escaper->escapeHtmlAttr(json_encode($field['widgetDepends'], JSON_THROW_ON_ERROR)) ?>">
-    <?= $output ?>
-</div>
+$control = $block->getChildBlock($child)->setData('field', $field);
+if (empty($field['widgetDepends'])): ?>
+    <?= $control->toHtml() ?>
+<?php else: ?>
+    <div data-widget-dependency="<?= $escaper->escapeHtmlAttr(json_encode($field['widgetDepends'], JSON_THROW_ON_ERROR)) ?>">
+        <?= $control->toHtml() ?>
+    </div>
+<?php endif; ?>

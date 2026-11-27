@@ -23,7 +23,7 @@ use Magento\Ui\Component\Listing;
 use Magento\Ui\Component\Listing\Columns;
 use Magento\Ui\Component\MassAction\Columns\Column as SelectionColumn;
 
-final class InsertListing
+class InsertListing
 {
     private const RENDER_ROUTE = 'mui/index/render';
     private const NAME = '[a-zA-Z][a-zA-Z0-9_]*';
@@ -286,7 +286,7 @@ final class InsertListing
         return is_string($value) || $value instanceof Phrase;
     }
 
-    private function reject(UiComponentInterface $component, string $reason, array $context = []): null
+    private function reject(UiComponentInterface $component, string $reason, array $context = []): ?array
     {
         $this->diagnostics->record($reason, $context + [
             'component' => $component->getContext()->getNamespace(), 'control' => $component->getName(),

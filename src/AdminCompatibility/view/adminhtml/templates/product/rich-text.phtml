@@ -58,8 +58,8 @@ if ($field['allowDirectives'] ?? true) {
     </div>
     <textarea class="<?= $escaper->escapeHtmlAttr(ControlClasses::TEXTAREA) ?> min-h-32"
               name="<?= $escaper->escapeHtmlAttr($field['name']) ?>"
-              rows="6" data-rich-source<?= /* @noEscape */ $block->getData('attributes') ?>><?= htmlspecialchars(
-                  "\n" . $field['value'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'
+              rows="6" data-rich-source<?= /* @noEscape */ $block->getData('attributes') ?>><?= $escaper->escapeHtml(
+                  "\n" . str_replace('&', '&amp;', (string) $field['value'])
               ) ?></textarea>
     <div class="min-w-0 rounded-control border border-line bg-surface focus-within:border-accent" data-rich-panel hidden>
         <div class="flex flex-wrap gap-1 border-b border-line p-2" role="group" aria-label="<?= $escaper->escapeHtmlAttr(__('Formatting')) ?>">

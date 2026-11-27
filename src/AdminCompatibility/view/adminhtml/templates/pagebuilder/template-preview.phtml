@@ -19,6 +19,7 @@ if ($key === 'preview') {
     if (!is_string($preview) || !str_starts_with($preview, $prefix) || strlen($preview) > 512000) {
         return;
     }
+    // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Reject malformed Base64 in remote previews.
     $image = base64_decode(substr($preview, strlen($prefix)), true);
     if ($image === false || !str_starts_with($image, "\xFF\xD8\xFF")) {
         return;

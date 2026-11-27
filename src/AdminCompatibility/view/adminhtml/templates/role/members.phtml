@@ -15,8 +15,8 @@ $members = $block->getData('members');
 if ($members === null) {
     return;
 }
-$input = $escaper->escapeHtmlAttr(ControlClasses::INPUT);
-$button = $escaper->escapeHtmlAttr(ControlClasses::BUTTON);
+$input = ControlClasses::INPUT;
+$button = ControlClasses::BUTTON;
 ?>
 <fieldset class="m-0 grid min-w-0 gap-3 rounded-panel border border-line bg-surface px-4 pt-3 pb-5 sm:px-6"
           data-role-members data-url="<?= $escaper->escapeUrl($members['url']) ?>"
@@ -25,11 +25,11 @@ $button = $escaper->escapeHtmlAttr(ControlClasses::BUTTON);
     <div class="grid min-w-0 gap-3 sm:grid-cols-3" data-role-member-filters>
         <label class="grid min-w-0 gap-1.5">
             <span class="font-semibold"><?= $escaper->escapeHtml(__('User Name')) ?></span>
-            <input type="search" data-role-member-search data-role-filter="role_user_username" class="<?= $input ?>">
+            <input type="search" data-role-member-search data-role-filter="role_user_username" class="<?= $escaper->escapeHtmlAttr($input) ?>">
         </label>
         <label class="grid min-w-0 gap-1.5">
             <span class="font-semibold"><?= $escaper->escapeHtml(__('Saved membership')) ?></span>
-            <select class="<?= $input ?>" data-role-filter="in_role_users" data-config-picker>
+            <select class="<?= $escaper->escapeHtmlAttr($input) ?>" data-role-filter="in_role_users" data-config-picker>
                 <option value=""><?= $escaper->escapeHtml(__('Any')) ?></option>
                 <option value="1"><?= $escaper->escapeHtml(__('Assigned')) ?></option>
                 <option value="0"><?= $escaper->escapeHtml(__('Unassigned')) ?></option>
@@ -37,7 +37,7 @@ $button = $escaper->escapeHtmlAttr(ControlClasses::BUTTON);
         </label>
         <label class="grid min-w-0 gap-1.5">
             <span class="font-semibold"><?= $escaper->escapeHtml(__('Status')) ?></span>
-            <select class="<?= $input ?>" data-role-filter="role_user_is_active" data-config-picker>
+            <select class="<?= $escaper->escapeHtmlAttr($input) ?>" data-role-filter="role_user_is_active" data-config-picker>
                 <option value=""><?= $escaper->escapeHtml(__('Any')) ?></option>
                 <option value="1"><?= $escaper->escapeHtml(__('Active')) ?></option>
                 <option value="0"><?= $escaper->escapeHtml(__('Inactive')) ?></option>
@@ -54,7 +54,7 @@ $button = $escaper->escapeHtmlAttr(ControlClasses::BUTTON);
                 ] as $filter => $label): ?>
                     <label class="grid min-w-0 gap-1.5">
                         <span class="font-semibold"><?= $escaper->escapeHtml($label) ?></span>
-                        <input type="search" class="<?= $input ?>" data-role-filter="<?= $escaper->escapeHtmlAttr($filter) ?>">
+                        <input type="search" class="<?= $escaper->escapeHtmlAttr($input) ?>" data-role-filter="<?= $escaper->escapeHtmlAttr($filter) ?>">
                     </label>
                 <?php endforeach; ?>
             </div>
@@ -64,7 +64,7 @@ $button = $escaper->escapeHtmlAttr(ControlClasses::BUTTON);
         <div class="flex flex-wrap items-end gap-2">
             <label class="grid min-w-0 gap-1.5">
                 <span class="text-sm font-semibold"><?= $escaper->escapeHtml(__('Sort users')) ?></span>
-                <select class="<?= $input ?>" data-role-member-sort data-config-picker>
+                <select class="<?= $escaper->escapeHtmlAttr($input) ?>" data-role-member-sort data-config-picker>
                     <option value="role_user_id:asc"><?= $escaper->escapeHtml(__('User ID, ascending')) ?></option>
                     <option value="role_user_id:desc"><?= $escaper->escapeHtml(__('User ID, descending')) ?></option>
                     <option value="role_user_username:asc"><?= $escaper->escapeHtml(__('User name, A–Z')) ?></option>
@@ -73,7 +73,7 @@ $button = $escaper->escapeHtmlAttr(ControlClasses::BUTTON);
                     <option value="role_user_lastname:desc"><?= $escaper->escapeHtml(__('Last name, Z–A')) ?></option>
                 </select>
             </label>
-            <button type="button" class="<?= $button ?>" data-role-member-apply>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr($button) ?>" data-role-member-apply>
                 <?= $escaper->escapeHtml(__('Apply filters')) ?>
             </button>
         </div>
@@ -88,7 +88,7 @@ $button = $escaper->escapeHtmlAttr(ControlClasses::BUTTON);
         <h2 id="hyva-role-member-dialog-title" class="font-semibold"><?= $escaper->escapeHtml(__('Remove role access?')) ?></h2>
         <p class="mt-2 text-sm text-muted"><?= $escaper->escapeHtml(__('Saving will remove this role from the selected users.')) ?></p>
         <div class="mt-4 flex justify-end gap-2">
-            <button class="<?= $button ?>" type="button" data-role-member-cancel autofocus>
+            <button class="<?= $escaper->escapeHtmlAttr($button) ?>" type="button" data-role-member-cancel autofocus>
                 <?= $escaper->escapeHtml(__('Cancel')) ?>
             </button>
             <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" type="button" data-role-member-remove>

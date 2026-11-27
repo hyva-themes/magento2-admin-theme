@@ -356,6 +356,7 @@ class SalesReport implements ArgumentInterface
             if ($summaryLabel !== null && ($label = $column->getData($summaryLabel))) {
                 $values[$key] = (string) $label;
             } elseif (!$item->getIsEmpty() || $key === 'period') {
+                // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Decode the stock renderer’s entities for the text column.
                 $values[$key] = html_entity_decode((string) $column->getRenderer()->render($item), ENT_QUOTES | ENT_HTML5, 'UTF-8');
             } else {
                 $values[$key] = '';

@@ -124,6 +124,7 @@ class TrackingDetails implements RouteCapabilityInterface
             $row['summary'] = $this->text($result->getTrackSummary());
         } elseif ($result->getUrl()) {
             $url = $this->text($result->getUrl());
+            // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Inspect the full authority before accepting a carrier link.
             $parts = parse_url($url);
             if (!filter_var($url, FILTER_VALIDATE_URL) || !$parts
                 || !in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https'], true)

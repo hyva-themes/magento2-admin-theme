@@ -92,10 +92,12 @@ class DashboardOperations implements ArgumentInterface
             $rows[$row['status']] = ['count' => (int) $row['count'], 'oldest' => (string) $row['oldest']];
         }
         $count = static fn (string ...$statuses): int => array_sum(array_map(
-            static fn (string $status): int => $rows[$status]['count'] ?? 0, $statuses
+            static fn (string $status): int => $rows[$status]['count'] ?? 0,
+            $statuses
         ));
         $url = fn (?string $status = null): string => $this->urls->getUrl(
-            'sales/order/index', $status ? ['_query' => ['filters' => ['status' => $status]]] : []
+            'sales/order/index',
+            $status ? ['_query' => ['filters' => ['status' => $status]]] : []
         );
         $labels = $this->orderConfig->getStatuses();
 

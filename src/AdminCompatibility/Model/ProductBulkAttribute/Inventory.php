@@ -18,8 +18,10 @@ class Inventory
 {
     public const SINGLE_SOURCE_FIELDS = ['qty', 'notify_stock_qty', 'use_config_notify_stock_qty', 'is_in_stock'];
 
-    public function __construct(private readonly LegacyFields $fields)
-    {
+    public function __construct(
+        private readonly LegacyFields $fields,
+        private readonly Attributes $attributes
+    ) {
     }
 
     public function translate(InventoryTab $block): ?array
@@ -29,7 +31,7 @@ class Inventory
             return null;
         }
         $rows = [];
-        $yesNo = Attributes::yesNo();
+        $yesNo = $this->attributes->yesNo();
         $backorders = $this->fields->options($block->getBackordersOption());
         if ($backorders === null) {
             return null;

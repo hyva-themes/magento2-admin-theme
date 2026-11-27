@@ -19,6 +19,7 @@ use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\Framework\View\Element\UiComponentInterface;
 use Magento\InventoryAdminUi\Controller\Adminhtml\Source\Edit;
+use Magento\InventoryAdminUi\Ui\Component\Control\Source\SaveSplitButton;
 use Magento\InventoryAdminUi\Ui\DataProvider\SourceDataProvider;
 use Magento\Ui\Component\DataSource;
 use Magento\Ui\Component\Form\Field;
@@ -86,7 +87,7 @@ class SourceForm implements RouteCapabilityInterface, ArgumentInterface
         $action = $this->urls->getUrl('inventory/source/save');
         if (array_diff(array_keys($buttons), ['back', 'reset', 'save'])
             || ($buttons['back']['url'] ?? null) !== $back || ($buttons['reset']['class'] ?? null) !== 'reset'
-            || ($buttons['save'] ?? null) !== 'Magento\\InventoryAdminUi\\Ui\\Component\\Control\\Source\\SaveSplitButton'
+            || ($buttons['save'] ?? null) !== SaveSplitButton::class
         ) {
             return null;
         }

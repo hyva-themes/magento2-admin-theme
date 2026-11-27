@@ -166,7 +166,7 @@ class RendererRegistry
         return null;
     }
 
-    private function unsupportedFieldType(string $path, string $type): null
+    private function unsupportedFieldType(string $path, string $type): ?FieldRendererInterface
     {
         $this->diagnostics->record('config-unsupported-field-type', ['path' => $path, 'fieldType' => $type]);
         return null;

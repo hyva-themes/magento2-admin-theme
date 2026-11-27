@@ -11,15 +11,19 @@ namespace Hyva\AdminFoundation\Model\Routing;
 
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\App\State;
+use Magento\Framework\Serialize\SerializerInterface;
 
-final class FallbackDiagnostics
+class FallbackDiagnostics
 {
     private const IDENTIFIER = '~\A[\w.\\\\-]+(?:(?:::|/)[\w.\\\\-]+)*\z~';
     private array $reasons = [];
     private array $modes = [];
 
-    public function __construct(private readonly State $state, private readonly Http $request)
-    {
+    public function __construct(
+        private readonly State $state,
+        private readonly Http $request,
+        private readonly SerializerInterface $serializer
+    ) {
     }
 
     public function canReport(): bool
@@ -40,7 +44,7 @@ final class FallbackDiagnostics
         $action = $this->getAction();
         if (count($this->reasons[$action] ?? []) < 16) {
             $reason = ['code' => $code] + $context;
-            $this->reasons[$action][serialize($reason)] = $reason;
+            $this->reasons[$action][$this->serializer->serialize($reason)] = $reason;
         }
     }
 

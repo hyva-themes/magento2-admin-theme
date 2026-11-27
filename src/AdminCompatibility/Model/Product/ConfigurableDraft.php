@@ -17,7 +17,8 @@ class ConfigurableDraft
 
     public function __construct(
         private readonly RelationshipDraft $relationships,
-        private readonly ConfigurableSourceQuantities $sourceQuantities
+        private readonly ConfigurableSourceQuantities $sourceQuantities,
+        private readonly ConfigurableVariantValues $variantValues
     ) {
     }
 
@@ -54,7 +55,7 @@ class ConfigurableDraft
 
         $additions = $this->restoreAdditions($product, $data, $added, $removed, $posted[self::ADDITIONS] ?? null);
         $proof = $posted[ConfigurableVariantValues::PROOF] ?? null;
-        $proofs = ConfigurableVariantValues::decodeProofs($proof);
+        $proofs = $this->variantValues->decodeProofs($proof);
         if ($additions === null || ($proof !== null && $proofs === null)) {
             return null;
         }
@@ -70,7 +71,9 @@ class ConfigurableDraft
         $sourceDraft = $posted[ConfigurableSourceQuantities::FIELD] ?? null;
         if ($sourceDraft !== null) {
             $changes = $this->sourceQuantities->restore(
-                $sourceDraft, $data['sourceEditors'] ?? [], !empty($data['sourcePicker'])
+                $sourceDraft,
+                $data['sourceEditors'] ?? [],
+                !empty($data['sourcePicker'])
             );
             if ($removed || $added || $changes === null) {
                 return null;
@@ -238,7 +241,7 @@ class ConfigurableDraft
             }
             $editor = $editors[$id] ?? [];
             $fields = array_intersect(ConfigurableVariantValues::FIELDS, array_keys($editor));
-            if (!ConfigurableVariantValues::isValueChange($row, $fields)) {
+            if (!$this->variantValues->isValueChange($row, $fields)) {
                 return false;
             }
             foreach ($fields as $field) {

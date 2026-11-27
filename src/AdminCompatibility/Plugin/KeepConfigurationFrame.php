@@ -32,7 +32,9 @@ class KeepConfigurationFrame
             return $result;
         }
 
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Keep the original encoded URI components for the redirect check.
         $target = parse_url($result->getUrl());
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Keep the original encoded URI components for the redirect check.
         $edit = parse_url($this->backendUrl->getUrl(LegacyFrame::EDIT));
         if (!$target || !$edit) {
             return $result;

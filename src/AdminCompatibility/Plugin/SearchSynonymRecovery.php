@@ -21,7 +21,7 @@ use Magento\Framework\Message\MessageInterface;
 use Magento\Search\Controller\Adminhtml\Synonyms\Edit;
 use Magento\Search\Controller\Adminhtml\Synonyms\Save;
 
-final class SearchSynonymRecovery
+class SearchSynonymRecovery
 {
     public function __construct(
         private readonly SearchSynonymDraft $draft,

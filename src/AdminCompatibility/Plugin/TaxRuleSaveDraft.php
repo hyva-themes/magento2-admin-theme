@@ -54,8 +54,12 @@ class TaxRuleSaveDraft
         $previous = $this->session->getRuleData();
         $before = $this->messages->getMessages()->getItems();
         $result = $proceed();
-        if (!$result instanceof Redirect || !preg_match('~/tax/rule(?:/?$|/(?:index|edit|new)(?:/|$))~i',
-            (string) parse_url($result->getUrl(), PHP_URL_PATH))) {
+        if (!$result instanceof Redirect) {
+            return $result;
+        }
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Keep the original encoded URI components for the redirect check.
+        $path = (string) parse_url($result->getUrl(), PHP_URL_PATH);
+        if (!preg_match('~/tax/rule(?:/?$|/(?:index|edit|new)(?:/|$))~i', $path)) {
             return $result;
         }
 

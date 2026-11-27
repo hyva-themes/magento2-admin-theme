@@ -63,8 +63,8 @@ foreach ($form['groups'] as $group) {
                                        @min-[56rem]/category:row-start-1" data-category-form
                   <?php if ($form['draft']): ?>
                       data-category-draft data-original-url-key="<?= $escaper->escapeHtmlAttr($form['originalUrlKey']) ?>"
-                      <?= $form['contentDraft'] ? 'data-content-draft="1"' : '' ?>
-                      <?= $form['stylesCleared'] ? 'data-category-styles-cleared' : '' ?>
+                        <?= $form['contentDraft'] ? 'data-content-draft="1"' : '' ?>
+                        <?= $form['stylesCleared'] ? 'data-category-styles-cleared' : '' ?>
                   <?php endif; ?>
                   data-input-limit="<?= (int) ini_get('max_input_vars') ?>"
                   data-input-limit-error="<?= $escaper->escapeHtmlAttr(__('This category has too many fields to save. Ask an administrator to increase the PHP max_input_vars limit.')) ?>"

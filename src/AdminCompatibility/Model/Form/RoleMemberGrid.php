@@ -11,7 +11,7 @@ namespace Hyva\AdminCompatibility\Model\Form;
 
 use Magento\User\Block\Role\Grid\User;
 
-final class RoleMemberGrid
+class RoleMemberGrid
 {
     public const PAGE_SIZE = 20;
 
@@ -20,6 +20,7 @@ final class RoleMemberGrid
         'role_user_lastname', 'role_user_email', 'role_user_is_active',
     ];
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Shared role member grid projection.
     public static function supports(mixed $grid): bool
     {
         return $grid instanceof User && in_array($grid::class, [User::class, User::class . '\\Interceptor'], true)
@@ -27,6 +28,7 @@ final class RoleMemberGrid
             && $grid->getCollection();
     }
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Shared role member grid projection.
     public static function project(User $grid, array $assigned, array $selected): array
     {
         $collection = $grid->getCollection();

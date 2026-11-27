@@ -39,7 +39,7 @@ class ConfigurableVariantValues
         $prepared = [];
         foreach ($rows as $row) {
             $values = array_intersect_key($row, array_fill_keys($fields, true));
-            if (count($values) !== count($fields) || array_filter($values, static fn ($value): bool => !self::isAmount($value))) {
+            if (count($values) !== count($fields) || array_filter($values, fn ($value): bool => !$this->isAmount($value))) {
                 continue;
             }
             $id = (int) $row['id'];
@@ -54,7 +54,7 @@ class ConfigurableVariantValues
     public function matches(Product $parent, array $post): bool
     {
         $type = $parent->getTypeInstance();
-        $proofs = self::decodeProofs($post[self::PROOF] ?? null);
+        $proofs = $this->decodeProofs($post[self::PROOF] ?? null);
         $matrix = is_string($post[Configurations::MATRIX] ?? null) ? json_decode($post[Configurations::MATRIX], true) : null;
         $selected = is_string($post[Configurations::ASSOCIATED] ?? null)
             ? json_decode($post[Configurations::ASSOCIATED], true) : null;
@@ -73,7 +73,7 @@ class ConfigurableVariantValues
                 continue;
             }
             if (!is_int($id) || isset($changes[$id]) || !in_array($id, $selected, true) || !in_array($id, $children, true)
-                || !self::isValueChange($row, $fields)
+                || !$this->isValueChange($row, $fields)
             ) {
                 return false;
             }
@@ -94,7 +94,7 @@ class ConfigurableVariantValues
             if (in_array('qty', $fields, true)) {
                 $values['qty'] = $this->stock->getStockItem($id, 0)->getQty();
             }
-            if (array_filter($values, static fn ($value): bool => !self::isAmount($value))
+            if (array_filter($values, fn ($value): bool => !$this->isAmount($value))
                 || !$this->tokens->matches($parent, $this->purpose($id, $child->getSku(), $values, $children), $proof)
             ) {
                 return false;
@@ -103,7 +103,7 @@ class ConfigurableVariantValues
         return true;
     }
 
-    public static function decodeProofs(mixed $value): ?array
+    public function decodeProofs(mixed $value): ?array
     {
         $proofs = is_string($value) ? json_decode($value, true, 3) : null;
         if (!is_array($proofs) || !$proofs) {
@@ -117,17 +117,17 @@ class ConfigurableVariantValues
         return $proofs;
     }
 
-    public static function isValueChange(array $row, array $fields): bool
+    public function isValueChange(array $row, array $fields): bool
     {
         $allowed = array_fill_keys(['id', 'newProduct', 'was_changed', 'status', ...$fields], true);
         $values = array_intersect_key($row, array_fill_keys($fields, true));
         return $values && !array_diff_key($row, $allowed)
             && ($row['newProduct'] ?? null) === 0 && ($row['was_changed'] ?? null) === true
             && (!array_key_exists('status', $row) || in_array($row['status'], [1, 2], true))
-            && !array_filter($values, static fn ($value): bool => !self::isAmount($value));
+            && !array_filter($values, fn ($value): bool => !$this->isAmount($value));
     }
 
-    public static function isAmount(mixed $value): bool
+    private function isAmount(mixed $value): bool
     {
         return is_numeric($value) && is_finite((float) $value) && (float) $value >= 0;
     }

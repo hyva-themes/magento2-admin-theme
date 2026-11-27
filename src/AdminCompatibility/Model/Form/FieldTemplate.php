@@ -9,7 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Form;
 
-final class FieldTemplate implements FieldRendererInterface
+class FieldTemplate implements FieldRendererInterface
 {
     public function __construct(
         private readonly string $template,

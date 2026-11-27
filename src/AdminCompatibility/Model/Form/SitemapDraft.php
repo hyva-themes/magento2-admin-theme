@@ -77,8 +77,10 @@ class SitemapDraft
         }
 
         $editor['action'] = $this->urls->getUrl(self::ROUTE . 'save', $this->signedParameters($id, $flow, 'save'));
-        $editor['generate'] = $this->urls->getUrl(self::ROUTE . 'save',
-            ['generate' => '1'] + $this->signedParameters($id, $flow, 'generate'));
+        $editor['generate'] = $this->urls->getUrl(
+            self::ROUTE . 'save',
+            ['generate' => '1'] + $this->signedParameters($id, $flow, 'generate')
+        );
         $editor['reset'] = $this->urls->getUrl(self::ROUTE . 'edit', $parameters);
         if (!$draft) {
             return $editor;

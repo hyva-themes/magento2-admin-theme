@@ -138,7 +138,7 @@ class Registry
     private function existingPath(string $root, string $relative, bool $requireFile): string
     {
         $path = $this->file->getRealPath($root . '/' . $relative);
-        if ($path === false || !str_starts_with($path, $root . '/') || ($requireFile && !is_file($path))) {
+        if ($path === false || !str_starts_with($path, $root . '/') || ($requireFile && !$this->file->isFile($path))) {
             throw new InvalidArgumentException('Missing module style input ' . $relative);
         }
 
@@ -155,7 +155,7 @@ class Registry
 
         foreach ($entry->scan as $relative) {
             $path = $this->existingPath($entry->root, $relative, false);
-            if (is_file($path)) {
+            if ($this->file->isFile($path)) {
                 $inputs[$relative] = $this->hashFile($path);
                 continue;
             }

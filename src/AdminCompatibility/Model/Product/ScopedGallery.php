@@ -13,6 +13,8 @@ use Magento\Catalog\Api\Data\ProductInterface;
 use Magento\Catalog\Model\Attribute\ScopeOverriddenValue;
 use Magento\Catalog\Model\Product;
 use Magento\Eav\Model\Entity\Attribute\AbstractAttribute;
+use Magento\Framework\Filesystem\Io\File;
+use Magento\Framework\Serialize\Serializer\Serialize;
 use Magento\Store\Model\StoreManagerInterface;
 
 class ScopedGallery
@@ -32,10 +34,13 @@ class ScopedGallery
     private const NO_SELECTION = 'no_selection';
 
     public function __construct(
+        private readonly PreservedData $preservedData,
         private readonly ScopedSaveToken $tokens,
         private readonly StoreManagerInterface $stores,
         private readonly GalleryDefaults $defaults,
-        private readonly ScopeOverriddenValue $overridden
+        private readonly ScopeOverriddenValue $overridden,
+        private readonly Serialize $serializer,
+        private readonly File $file
     ) {
     }
 
@@ -84,7 +89,7 @@ class ScopedGallery
         $options = [self::NO_SELECTION => (string) __('No selection')];
         foreach ($images as $image) {
             $path = $image['fields']['file'];
-            $options[$path] = (string) (($image['fields']['label'] ?? '') ?: basename($path));
+            $options[$path] = (string) (($image['fields']['label'] ?? '') ?: $this->file->getPathInfo($path)['basename']);
         }
         $choices = [];
         foreach ($options as $value => $label) {
@@ -202,7 +207,7 @@ class ScopedGallery
         return array_filter($product->getMediaAttributes(), static fn (AbstractAttribute $attribute): bool =>
             $attribute->isScopeStore() && $attribute->getBackendType() === 'varchar'
             && !$product->isLockedAttribute($attribute->getAttributeCode())
-            && !$attribute->getIsRequired() && !PreservedData::usesDefinitionDefault($attribute));
+            && !$attribute->getIsRequired() && !$this->preservedData->usesDefinitionDefault($attribute));
     }
 
     private function hasOverride(Product $product, string $code): bool
@@ -210,6 +215,7 @@ class ScopedGallery
         return $this->overridden->containsValue(ProductInterface::class, $product, $code, (int) $product->getStoreId());
     }
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- The gallery renderer and save plugin share this data-only capability check.
     public static function supportsVideoText(array $image): bool
     {
         return ($image['media_type'] ?? null) === 'external-video'
@@ -240,7 +246,9 @@ class ScopedGallery
     public function matchesDraft(Product $product, mixed $token): bool
     {
         return is_string($token) && $this->tokens->matches(
-            $product, $this->draftPurpose($this->defaults->process($product) ?? []), $token
+            $product,
+            $this->draftPurpose($this->defaults->process($product) ?? []),
+            $token
         );
     }
 
@@ -278,7 +286,7 @@ class ScopedGallery
             }
         }
         ksort($revision);
-        return self::DRAFT_TOKEN . ':' . hash('sha256', serialize($revision));
+        return self::DRAFT_TOKEN . ':' . hash('sha256', $this->serializer->serialize($revision));
     }
 
     private function files(Product $product): ?array

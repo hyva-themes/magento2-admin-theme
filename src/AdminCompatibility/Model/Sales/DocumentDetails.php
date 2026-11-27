@@ -55,7 +55,9 @@ class DocumentDetails
         private readonly ShipmentPackaging $packaging,
         private readonly OrderPaymentDetails $payments,
         private readonly BundleDocumentItems $bundleItems,
-        private readonly InvoiceActions $invoiceActions
+        private readonly InvoiceActions $invoiceActions,
+        private readonly StockSalesLayout $salesLayout,
+        private readonly StockSalesItem $salesItem
     ) {
     }
 
@@ -190,7 +192,7 @@ class DocumentDetails
             $renderer = $block->getItemRenderer($orderItem->getProductType());
             if ($orderItem->getProductType() === 'bundle') {
                 if (!$renderer instanceof BundleRenderer
-                    || !StockSalesItem::matches($renderer, BundleRenderer::class, "Magento_Bundle::sales/$type/$mode/items/renderer.phtml")
+                    || !$this->salesItem->matches($renderer, BundleRenderer::class, "Magento_Bundle::sales/$type/$mode/items/renderer.phtml")
                 ) {
                     return null;
                 }
@@ -202,10 +204,10 @@ class DocumentDetails
                 array_push($rows, ...$bundleRows);
                 continue;
             }
-            if (!$renderer instanceof DefaultRenderer || !StockSalesItem::matches($renderer, DefaultRenderer::class, $template)) {
+            if (!$renderer instanceof DefaultRenderer || !$this->salesItem->matches($renderer, DefaultRenderer::class, $template)) {
                 return null;
             }
-            $column = StockSalesItem::name($renderer, $orderItem, $type);
+            $column = $this->salesItem->name($renderer, $orderItem, $type);
             $options = $column ? $this->orders->options($column, $orderItem) : null;
             if ($options === null) {
                 return null;
@@ -214,7 +216,7 @@ class DocumentDetails
                 'name' => (string) $orderItem->getName(),
                 'sku' => (string) $column->getSku(),
                 'options' => $options,
-                'downloads' => $column instanceof DownloadableName ? StockSalesItem::downloads($column, $type) : [],
+                'downloads' => $column instanceof DownloadableName ? $this->salesItem->downloads($column, $type) : [],
                 'description' => (string) $orderItem->getDescription(),
                 'qty' => (string) (float) $item->getQty(),
             ];
@@ -325,7 +327,7 @@ class DocumentDetails
         }
 
         $ignored = array_diff([...self::LEGACY_ACTIONS, ...$hidden], array_keys($confirmed));
-        $actions = StockSalesLayout::navigationActions($view, $layout, $ignored, [
+        $actions = $this->salesLayout->navigationActions($view, $layout, $ignored, [
             'print' => [$view->getPrintUrl()],
             'credit-memo' => $view instanceof InvoiceView ? [$view->getCreditMemoUrl()] : [],
         ], $confirmed, $controls);

@@ -24,6 +24,7 @@ use Magento\Framework\Message\ManagerInterface;
 use Magento\Framework\Message\MessageInterface;
 use Magento\Review\Controller\Adminhtml\Rating\Save;
 use Magento\Review\Model\ResourceModel\Rating;
+use Magento\Framework\Serialize\Serializer\Serialize;
 
 class RatingDraft
 {
@@ -36,6 +37,7 @@ class RatingDraft
     private bool $saved = false;
 
     public function __construct(
+        private readonly Serialize $serializer,
         private readonly DataPersistorInterface $data,
         private readonly Session $session,
         private readonly FormKey $formKey,
@@ -181,7 +183,7 @@ class RatingDraft
             'stores' => $stores,
         ];
 
-        return strlen(serialize($values)) <= 131072 ? $values : null;
+        return strlen($this->serializer->serialize($values)) <= 131072 ? $values : null;
     }
 
     private function restore(array &$field, array $values): void
@@ -213,6 +215,7 @@ class RatingDraft
 
     private function isEditRedirect(Redirect $result, int $id): bool
     {
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Keep PHP path and origin parsing for Magento URLs.
         $path = (string) parse_url($result->getUrl(), PHP_URL_PATH);
 
         return preg_match('~/review/rating/edit(?:/|$)~', $path)

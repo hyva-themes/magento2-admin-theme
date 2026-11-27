@@ -33,8 +33,8 @@ $attrs .= $maxlength === null ? '' : ' maxlength="' . (int) $maxlength . '"';
         <?= $escaper->escapeHtml($field['label']) ?>
     </label>
     <?php if ($textarea): ?>
-        <textarea class="<?= $escaper->escapeHtmlAttr(ControlClasses::TEXTAREA) ?>" rows="4"<?= /* @noEscape */ $attrs ?>><?= /* @noEscape */
-            "\n" . htmlspecialchars((string) $field['value'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></textarea>
+        <textarea class="<?= $escaper->escapeHtmlAttr(ControlClasses::TEXTAREA) ?>" rows="4"<?= /* @noEscape */ $attrs ?>><?=
+            "\n" . $escaper->escapeHtml(str_replace('&', '&amp;', (string) $field['value'])) ?></textarea>
     <?php else: ?>
         <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" type="text"
                value="<?= $escaper->escapeHtmlAttr($field['value']) ?>" pattern="[A-Za-z][A-Za-z0-9_\/\-]*"<?= /* @noEscape */ $attrs ?>>

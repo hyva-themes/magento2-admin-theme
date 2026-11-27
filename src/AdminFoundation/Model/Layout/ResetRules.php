@@ -13,7 +13,7 @@ use Magento\Framework\Component\ComponentRegistrar;
 use Magento\Framework\Component\ComponentRegistrarInterface;
 use Magento\Framework\View\File;
 
-final class ResetRules
+class ResetRules
 {
     private const CORE_THEME = 'adminhtml/Magento/backend';
 

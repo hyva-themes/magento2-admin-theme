@@ -94,6 +94,7 @@ class OrderQuoteProducts
         $this->order->initRuleData();
     }
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- The grid column validates a product without constructing the order editor.
     public static function acceptsProduct(Product $product): bool
     {
         return in_array($product->getTypeId(), [Type::TYPE_SIMPLE, Type::TYPE_VIRTUAL], true)
@@ -160,8 +161,10 @@ class OrderQuoteProducts
         $storeId = (int) $this->session->getStoreId();
         if (!$request->isPost() || !is_string($raw['form_key'] ?? null) || !is_string($token) || !$this->session->getQuoteId()
             || !$this->matchesAction($request, 'loadBlock') || !$this->available() || !hash_equals($this->token(), $token)
-            || array_diff(array_keys((array) $request->getUserParams() + (array) $request->getQuery()),
-                ['key', 'store_id', 'block', 'json', 'isAjax'])
+            || array_diff(
+                array_keys((array) $request->getUserParams() + (array) $request->getQuery()),
+                ['key', 'store_id', 'block', 'json', 'isAjax']
+            )
             || (string) $request->getParam('store_id') !== (string) $storeId
             || $request->getParam('block') !== 'message' || $request->getParam('json') !== '1'
         ) {
@@ -342,10 +345,16 @@ class OrderQuoteProducts
     ): ?array {
         $product = $this->configuration->find($id, $quote);
         $configuration = $product ? $this->configuration->prepare(
-            $product, $quote, $this->design->getDesignTheme(), $item?->getBuyRequest()
+            $product,
+            $quote,
+            $this->design->getDesignTheme(),
+            $item?->getBuyRequest()
         ) : null;
         return $configuration === null ? null : $this->configuration->payload(
-            $configuration, $submitted, $uploads, $item ? (int) $item->getId() : null
+            $configuration,
+            $submitted,
+            $uploads,
+            $item ? (int) $item->getId() : null
         );
     }
 

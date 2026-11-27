@@ -14,7 +14,7 @@ use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\File\CollectorInterface;
 use WeakMap;
 
-final class ResetCollector implements CollectorInterface, ResetAfterRequestInterface
+class ResetCollector implements CollectorInterface, ResetAfterRequestInterface
 {
     private WeakMap $filesByTheme;
 

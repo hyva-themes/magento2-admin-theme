@@ -133,6 +133,7 @@ class OrderFileOptions
         return $value;
     }
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- The order template and transfer plugin share Magento’s input naming.
     public static function inputName(int $optionId, ?int $itemId = null): string
     {
         return ($itemId === null ? '' : "item_{$itemId}_") . "options_{$optionId}_file";

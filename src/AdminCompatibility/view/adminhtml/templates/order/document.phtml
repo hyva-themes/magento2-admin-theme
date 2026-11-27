@@ -84,7 +84,9 @@ $tone = match ($document['state']) {
             <dd class="mt-0.5"><?= $escaper->escapeHtml($document['emailSent'] ? __('Sent') : __('Not sent')) ?></dd>
         </div>
         <?php foreach (['source' => __('Inventory source'), 'transaction' => __('Transaction ID')] as $key => $label): ?>
-            <?php if ($document[$key] === ''): continue; endif; ?>
+            <?php if ($document[$key] === ''): ?>
+                <?php continue; ?>
+            <?php endif; ?>
             <div class="min-w-0">
                 <dt class="text-xs font-medium text-muted"><?= $escaper->escapeHtml($label) ?></dt>
                 <dd class="mt-0.5 wrap-anywhere"><?= $escaper->escapeHtml($document[$key]) ?></dd>

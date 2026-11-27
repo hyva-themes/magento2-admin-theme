@@ -90,6 +90,7 @@ class UserRoleDraft
         if (!$result instanceof Redirect) {
             return $result;
         }
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Keep PHP path and origin parsing for Magento URLs.
         $path = (string) parse_url($result->getUrl(), PHP_URL_PATH);
         $target = is_int($owner) ? '/rid/' . $owner : '';
         $name = $post['rolename'] ?? null;
@@ -126,6 +127,7 @@ class UserRoleDraft
 
         $selected = [];
         if ($editor['members'] !== null) {
+            // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Match Magento’s parsing of nested form fields.
             parse_str($editor['members']['old'], $assigned);
             foreach ($editor['members']['available'] as $id) {
                 if (isset($draft['added'][$id]) || (isset($assigned[$id]) && !isset($draft['removed'][$id]))) {
@@ -180,6 +182,7 @@ class UserRoleDraft
         if (!is_string($value)) {
             return [];
         }
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Match Magento’s parsing of nested form fields.
         parse_str($value, $members);
 
         return array_filter($members, static fn (mixed $value, mixed $id): bool =>

@@ -13,6 +13,7 @@ use Magento\Backend\App\Response\Http\FileFactory;
 use Magento\Framework\App\Filesystem\DirectoryList;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\Exception\NoSuchEntityException;
+use Magento\Framework\Filesystem\Io\File;
 use Magento\Quote\Api\CartRepositoryInterface;
 use Magento\Quote\Model\QuoteFactory;
 use Magento\Reports\Block\Adminhtml\Shopcart\Customer\Grid;
@@ -32,7 +33,8 @@ class CustomerCartReport
         private readonly QuoteFactory $quotes,
         private readonly CartRepositoryInterface $carts,
         private readonly StoreManagerInterface $stores,
-        private readonly Http $request
+        private readonly Http $request,
+        private readonly File $fileIo
     ) {
     }
 
@@ -48,7 +50,7 @@ class CustomerCartReport
         if ($file === null || $name !== $file || $baseDir !== DirectoryList::ROOT
             || !is_array($content) || ($content['type'] ?? null) !== 'filename'
             || !is_string($content['value'] ?? null)
-            || !preg_match('#\Aexport/[a-f0-9]{32}\.' . pathinfo($file, PATHINFO_EXTENSION) . '\z#', $content['value'])
+            || !preg_match('#\Aexport/[a-f0-9]{32}\.' . $this->fileIo->getPathInfo($file)['extension'] . '\z#', $content['value'])
         ) {
             return null;
         }

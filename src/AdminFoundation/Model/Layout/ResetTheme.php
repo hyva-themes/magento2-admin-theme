@@ -11,7 +11,7 @@ namespace Hyva\AdminFoundation\Model\Layout;
 
 use Magento\Framework\View\Design\ThemeInterface;
 
-final class ResetTheme
+class ResetTheme
 {
     public const PATH = 'adminhtml/Hyva/admin-reset';
 

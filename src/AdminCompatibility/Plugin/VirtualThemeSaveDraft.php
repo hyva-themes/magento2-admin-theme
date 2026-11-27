@@ -57,6 +57,7 @@ class VirtualThemeSaveDraft
         $before = $this->messages->getMessages()->getItems();
         $result = $proceed();
         $location = $response->getHeader('Location');
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Keep the original encoded URI components for the redirect check.
         $path = $location ? (string) parse_url($location->getFieldValue(), PHP_URL_PATH) : '';
         if ($response->getHttpResponseCode() !== 302) {
             return $result;

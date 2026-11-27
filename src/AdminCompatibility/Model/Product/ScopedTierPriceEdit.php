@@ -137,16 +137,14 @@ class ScopedTierPriceEdit
             ];
         }
         usort($rows, static fn (array $a, array $b): int =>
-            [$a['cust_group'], $a['price_qty']] <=> [$b['cust_group'], $b['price_qty']]
-        );
+            [$a['cust_group'], $a['price_qty']] <=> [$b['cust_group'], $b['price_qty']]);
         return $rows;
     }
 
     private function options(array $field): array
     {
         return array_map('strval', array_column(array_filter($field['options'], static fn (array $option): bool =>
-            empty($option['disabled'])
-        ), 'value'));
+            empty($option['disabled'])), 'value'));
     }
 
     private function number(mixed $value, int $scale): ?string

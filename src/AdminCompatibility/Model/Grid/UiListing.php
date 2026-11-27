@@ -102,6 +102,7 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
         return $this->grid;
     }
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Shared data provider scope check.
     public static function supportsScope(?DataProviderInterface $provider, array $scope): bool
     {
         if (!$provider instanceof DataProvider
@@ -405,7 +406,7 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
         return [$listing, $provider, $columns];
     }
 
-    private function reject(string $code, array $context = []): false
+    private function reject(string $code, array $context = []): bool
     {
         $this->diagnostics->record($code, $context + ['component' => $this->namespace]);
         return false;

@@ -67,6 +67,7 @@ class DesignScheduleSaveDraft
             $this->draft->clear($id, $flow);
             return $result;
         }
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Keep the original encoded URI components for the redirect check.
         $path = (string) parse_url($result->getUrl(), PHP_URL_PATH);
         $stored = $this->session->getDesignData();
         if ($this->matchesEdit($path, $id) && is_array($stored) && $this->matchesPost($post, $stored)

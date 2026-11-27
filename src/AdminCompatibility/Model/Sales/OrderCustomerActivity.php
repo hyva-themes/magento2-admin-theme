@@ -265,6 +265,7 @@ class OrderCustomerActivity
             'sku' => (string) ($item->getSku() ?: $product?->getSku() ?? ''),
             'qty' => $block->canDisplayItemQty() ? (float) $block->getItemQty($item) : null,
             'price' => $priceProduct instanceof Product
+                // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Decode entities in the stock price display for plain text.
                 ? html_entity_decode(strip_tags($block->getItemPrice($priceProduct)), ENT_QUOTES | ENT_HTML5, 'UTF-8')
                 : null,
             'canAdd' => $canAdd,

@@ -23,8 +23,8 @@ $parameters = http_build_query($query, '', '&', PHP_QUERY_RFC3986);
       data-grid-request data-grid-auto-submit>
     <?php foreach (explode('&', $parameters) as $parameter): ?>
         <?php [$name, $value] = explode('=', $parameter, 2); ?>
-        <input type="hidden" name="<?= $escaper->escapeHtmlAttr(rawurldecode($name)) ?>"
-               value="<?= $escaper->escapeHtmlAttr(rawurldecode($value)) ?>">
+        <input type="hidden" name="<?= $escaper->escapeHtmlAttr(urldecode($name)) ?>"
+               value="<?= $escaper->escapeHtmlAttr(urldecode($value)) ?>">
     <?php endforeach; ?>
     <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>" for="hyva-customer-cart-website">
         <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Website')) ?></span>

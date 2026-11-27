@@ -27,7 +27,10 @@ class AdvancedPricing implements SectionTranslatorInterface
     }
 
     public function translate(
-        ?UiComponentInterface $section, array $source, Product $product, ?int $editWebsite = null
+        ?UiComponentInterface $section,
+        array $source,
+        Product $product,
+        ?int $editWebsite = null
     ): ?array {
         $pricing = $section?->getComponent('advanced-pricing');
         if ($pricing === null) {
@@ -122,8 +125,11 @@ class AdvancedPricing implements SectionTranslatorInterface
         $editor = $this->collections->section([$collection], [], [], [self::PREFIX]);
         return $scoped ? $scope + [
             'websiteEditor' => $editor,
-            'websiteLabel' => (string) __('Customer Group Prices for %1 (%2)',
-                $product->getStore()->getWebsite()->getName(), $product->getStore()->getBaseCurrencyCode()),
+            'websiteLabel' => (string) __(
+                'Customer Group Prices for %1 (%2)',
+                $product->getStore()->getWebsite()->getName(),
+                $product->getStore()->getBaseCurrencyCode()
+            ),
             'inputCount' => $editor['inputCount'],
         ] : ['label' => $label] + $editor;
     }

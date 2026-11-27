@@ -65,8 +65,7 @@ class UiDynamicRows
 
         $controls = $row->getChildComponents();
         uasort($controls, static fn (UiComponentInterface $a, UiComponentInterface $b): int =>
-            (int) $a->getData('config/sortOrder') <=> (int) $b->getData('config/sortOrder')
-        );
+            (int) $a->getData('config/sortOrder') <=> (int) $b->getData('config/sortOrder'));
         $columns = [];
         $remove = null;
         foreach ($controls as $control) {

@@ -9,26 +9,28 @@ declare(strict_types=1);
 
 namespace Hyva\AdminImprovements\Api\QuickSearch;
 
-final readonly class SearchResult
+class SearchResult
 {
     /** @param list<string> $context */
     private function __construct(
-        public string $title,
-        public array $context,
-        public ?string $type,
-        public ?string $url,
-        public ?string $action,
-        public bool $global = false
+        public readonly string $title,
+        public readonly array $context,
+        public readonly ?string $type,
+        public readonly ?string $url,
+        public readonly ?string $action,
+        public readonly bool $global = false
     ) {
     }
 
     /** @param list<string> $context */
+    // phpcs:ignore Magento2.Functions.StaticFunction -- Public factory for Quick Search providers.
     public static function link(string $title, string $url, array $context = [], ?string $type = null): self
     {
         return new self($title, $context, $type, $url, null);
     }
 
     /** @param list<string> $context */
+    // phpcs:ignore Magento2.Functions.StaticFunction -- Public factory for Quick Search providers.
     public static function action(
         string $title,
         string $action,

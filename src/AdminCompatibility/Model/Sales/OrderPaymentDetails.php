@@ -58,6 +58,7 @@ class OrderPaymentDetails
         return $this->supportsPaypal($order);
     }
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Payment rendering and action plugins share the gateway predicate.
     public static function usesPayflowGateway(Order $order): bool
     {
         return in_array($order->getPayment()?->getMethod(), [
@@ -65,6 +66,7 @@ class OrderPaymentDetails
         ], true);
     }
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Payment and invoice actions use the same transaction reference lookup.
     public static function payflowExpressReference(Transaction $transaction): ?string
     {
         $reference = $transaction->getAdditionalInformation(PayflowPro::TRANSPORT_PAYFLOW_TXN_ID);

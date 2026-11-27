@@ -43,8 +43,7 @@ class FormFields
             $fields = [];
             $children = $group->getChildComponents();
             uasort($children, static fn (UiComponentInterface $left, UiComponentInterface $right): int =>
-                (int) $left->getData('config/sortOrder') <=> (int) $right->getData('config/sortOrder')
-            );
+                (int) $left->getData('config/sortOrder') <=> (int) $right->getData('config/sortOrder'));
             foreach ($children as $child) {
                 $configField = (array) $child->getData('config');
                 $name = $configField['dataScope'] ?? $child->getName();
@@ -70,8 +69,13 @@ class FormFields
             }
         }
         if (!isset(
-            $seen['rule_id'], $seen['name'], $seen['is_active'], $seen['website_ids'], $seen['customer_group_ids'],
-            $seen['simple_action'], $seen['discount_amount']
+            $seen['rule_id'],
+            $seen['name'],
+            $seen['is_active'],
+            $seen['website_ids'],
+            $seen['customer_group_ids'],
+            $seen['simple_action'],
+            $seen['discount_amount']
         )) {
             return null;
         }

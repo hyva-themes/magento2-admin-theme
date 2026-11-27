@@ -15,6 +15,7 @@ use Magento\Framework\App\Filesystem\DirectoryList;
 use Magento\Framework\Encryption\EncryptorInterface;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Filesystem;
+use Magento\Framework\Serialize\Serializer\Serialize;
 
 class FilesystemImages
 {
@@ -22,7 +23,8 @@ class FilesystemImages
         private readonly Images $images,
         private readonly Storage $storage,
         private readonly Filesystem $filesystem,
-        private readonly EncryptorInterface $encryptor
+        private readonly EncryptorInterface $encryptor,
+        private readonly Serialize $serializer
     ) {
     }
 
@@ -51,7 +53,7 @@ class FilesystemImages
             }
             $stat = $driver->stat($file);
 
-            return $this->encryptor->getHash(serialize([$file, array_intersect_key($stat, array_flip(['ino', 'size', 'mtime', 'ctime']))]));
+            return $this->encryptor->getHash($this->serializer->serialize([$file, array_intersect_key($stat, array_flip(['ino', 'size', 'mtime', 'ctime']))]));
         } catch (LocalizedException) {
             return null;
         }

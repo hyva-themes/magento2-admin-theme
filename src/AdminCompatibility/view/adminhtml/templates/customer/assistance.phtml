@@ -49,11 +49,19 @@ $manual = $allowed && $data['manual'];
                             name="store_id" required data-config-picker>
                         <option value=""><?= $escaper->escapeHtml(__('Select a store')) ?></option>
                         <?php foreach ($data['stores'] as $group): ?>
-                            <optgroup label="<?= $escaper->escapeHtmlAttr(html_entity_decode($group['label'], ENT_QUOTES | ENT_HTML5, 'UTF-8')) ?>">
+                            <?php
+                            // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Magento supplies entity-encoded store labels.
+                            $groupLabel = html_entity_decode($group['label'], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                            ?>
+                            <optgroup label="<?= $escaper->escapeHtmlAttr($groupLabel) ?>">
                                 <?php foreach ($group['value'] as $store): ?>
+                                    <?php
+                                    // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Magento supplies entity-encoded store labels.
+                                    $storeLabel = html_entity_decode($store['label'], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                                    ?>
                                     <option value="<?= (int) $store['value'] ?>" <?= $store['disabled'] ? 'disabled' : '' ?>
                                         <?= $store['selected'] && !$store['disabled'] ? 'selected' : '' ?>>
-                                        <?= $escaper->escapeHtml(trim(html_entity_decode($store['label'], ENT_QUOTES | ENT_HTML5, 'UTF-8'))) ?>
+                                        <?= $escaper->escapeHtml(trim($storeLabel)) ?>
                                     </option>
                                 <?php endforeach; ?>
                             </optgroup>

@@ -14,9 +14,9 @@ use Magento\Framework\Escaper;
 $members = $block->getData('members');
 $page = (int) $members['page'];
 $pages = (int) $members['pages'];
-$button = $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true));
+$button = ControlClasses::button('small', 'quiet', true);
 ?>
-<div class="grid min-w-0 gap-2" data-role-member-grid data-page="<?= $page ?>">
+<div class="grid min-w-0 gap-2" data-role-member-grid data-page="<?= (int) $page ?>">
     <div class="grid max-h-[30rem] gap-0.5 overflow-y-auto overscroll-contain rounded-control border border-line p-1">
         <?php if ($members['rows']): ?>
             <label class="flex min-h-10 items-center gap-2.5 border-b border-line px-2.5 font-medium">
@@ -51,7 +51,7 @@ $button = $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true
             <?= $escaper->escapeHtml(__('%1 users', $members['total'])) ?>
         </p>
         <div class="flex items-center gap-1">
-            <button type="button" class="<?= $button ?>" data-role-page="<?= $page - 1 ?>"
+            <button type="button" class="<?= $escaper->escapeHtmlAttr($button) ?>" data-role-page="<?= $page - 1 ?>"
                     aria-label="<?= $escaper->escapeHtmlAttr(__('Previous page')) ?>" data-admin-tooltip <?= $page <= 1 ? 'disabled' : '' ?>>
                 <svg class="size-4 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
@@ -60,13 +60,13 @@ $button = $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true
                 <label class="flex items-center gap-1.5 text-xs whitespace-nowrap text-muted">
                     <span class="sr-only"><?= $escaper->escapeHtml(__('Page')) ?></span>
                     <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INLINE_INPUT) ?> w-16 py-0 ps-2 pe-0 text-sm tabular-nums"
-                           type="number" min="1" max="<?= $pages ?>" inputmode="numeric" value="<?= $page ?>" data-role-page-input>
+                           type="number" min="1" max="<?= (int) $pages ?>" inputmode="numeric" value="<?= (int) $page ?>" data-role-page-input>
                     <?= $escaper->escapeHtml(__('of %1', $pages)) ?>
                 </label>
             <?php else: ?>
                 <span class="px-1 text-xs whitespace-nowrap tabular-nums text-muted"><?= $escaper->escapeHtml(__('Page 1 of 1')) ?></span>
             <?php endif; ?>
-            <button type="button" class="<?= $button ?>" data-role-page="<?= $page + 1 ?>"
+            <button type="button" class="<?= $escaper->escapeHtmlAttr($button) ?>" data-role-page="<?= $page + 1 ?>"
                     aria-label="<?= $escaper->escapeHtmlAttr(__('Next page')) ?>" data-admin-tooltip <?= $page >= $pages ? 'disabled' : '' ?>>
                 <svg class="size-4 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>

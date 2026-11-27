@@ -47,7 +47,8 @@ $pickerId = 'hyva-product-gallery-picker';
                 <li class="flex items-center gap-3">
                     <img class="h-16 w-16 rounded-control object-cover" src="<?= $escaper->escapeUrl($image['url']) ?>"
                          alt="<?= $escaper->escapeHtmlAttr($image['fields']['label'] ?? '') ?>" loading="lazy">
-                    <?= $escaper->escapeHtml(($image['fields']['label'] ?? '') ?: basename($image['fields']['file'])) ?>
+                    <?php $segments = explode('/', rtrim($image['fields']['file'], '/')); ?>
+                    <?= $escaper->escapeHtml(($image['fields']['label'] ?? '') ?: end($segments)) ?>
                 </li>
             <?php endforeach; ?>
         </ul>
@@ -245,7 +246,8 @@ $pickerId = 'hyva-product-gallery-picker';
                         <input type="checkbox" role="switch"
                                class="peer absolute inset-0 z-1 m-0 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
                                data-gallery-field="disabled">
-                        <span class="ha-picker-track peer-checked:bg-action peer-checked:ha-accent-fill peer-checked:after:start-[calc(100%_-_1.025rem)] peer-checked:after:bg-accent-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus"
+                        <span class="ha-picker-track peer-checked:bg-action peer-checked:ha-accent-fill peer-checked:after:start-[calc(100%_-_1.025rem)] peer-checked:after:bg-accent-ink
+                                     peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus"
                               aria-hidden="true"></span>
                         <span class="text-xs"><?= $escaper->escapeHtml(__('Hide from product page')) ?></span>
                     </label>

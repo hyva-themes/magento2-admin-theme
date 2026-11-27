@@ -87,13 +87,13 @@ class Rows implements FieldRendererInterface
             $renderer->renderCellTemplate($name);
             $options = $select->getOptions();
             if (!$options || array_filter($options, static fn ($option): bool => !is_array($option)
-                || !is_scalar($option['value'] ?? null) || !isset($option['label']) || !empty($option['params'])
-            )) {
+                || !is_scalar($option['value'] ?? null) || !isset($option['label']) || !empty($option['params']))) {
                 return null;
             }
             if ($select instanceof Customergroup) {
                 foreach ($options as &$option) {
                     if (is_string($option['label'])) {
+                        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Decode the legacy value emitted by Magento.
                         $option['label'] = stripslashes($option['label']);
                     }
                 }

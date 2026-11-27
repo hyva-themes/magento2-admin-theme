@@ -9,7 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Form;
 
-final class PatternValidation implements FieldValidatorInterface
+class PatternValidation implements FieldValidatorInterface
 {
     public function __construct(public readonly string $pattern, public readonly string $message)
     {

@@ -31,11 +31,12 @@ class PermissionScope
 
         return [
             'mode' => $mode,
-            'websites' => self::ids($post[$this->fieldNames['websites']] ?? null),
-            'stores' => self::ids($post[$this->fieldNames['stores']] ?? null),
+            'websites' => $this->ids($post[$this->fieldNames['websites']] ?? null),
+            'stores' => $this->ids($post[$this->fieldNames['stores']] ?? null),
         ];
     }
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Shared permission draft projection.
     public static function restore(?array $scope, ?array $draft): ?array
     {
         if (!$scope || !isset($draft['mode'], $scope['optionLabels'][$draft['mode']])) {
@@ -89,7 +90,7 @@ class PermissionScope
         ];
     }
 
-    private static function ids(mixed $values): array
+    private function ids(mixed $values): array
     {
         return is_array($values) ? array_values(array_unique(array_map('intval', array_filter(
             $values,

@@ -145,7 +145,7 @@ class TransactionPage implements ThemeRouteCapabilityInterface, ArgumentInterfac
         $listUrl = $this->url->getUrl('sales/transactions/index');
         $backUrl = $transaction->getOrderUrl();
         $fetchUrl = $detail->getUrl('sales/*/fetch', ['_current' => true]);
-        $actions = StockSalesLayout::navigationActions($detail, $layout, [], [
+        $actions = $this->salesLayout->navigationActions($detail, $layout, [], [
             'back' => [$backUrl ?: $this->url->getUrl('sales/*/')],
         ], [
             'fetch' => [

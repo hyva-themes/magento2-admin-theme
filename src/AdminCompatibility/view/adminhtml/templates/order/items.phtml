@@ -18,7 +18,8 @@ $cell = 'lg:px-3 lg:first:ps-4.5 lg:last:pe-4.5';
     <div class="<?= $embedded ? 'ha-card-head pb-3' : 'mb-3' ?>">
         <h2 id="hyva-order-items" class="<?= $embedded ? 'ha-card-title' : 'text-base font-semibold text-ink' ?>"><?= $escaper->escapeHtml($order['itemsLabel'] ?? __('Items ordered')) ?></h2>
     </div>
-    <div class="min-w-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus lg:overflow-x-auto <?= $embedded ? 'max-lg:px-4.5 max-lg:pb-4' : 'rounded-panel lg:border lg:border-line lg:bg-surface lg:shadow-panel' ?>"
+    <div class="min-w-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus lg:overflow-x-auto
+                <?= $embedded ? 'max-lg:px-4.5 max-lg:pb-4' : 'rounded-panel lg:border lg:border-line lg:bg-surface lg:shadow-panel' ?>"
          role="region" aria-labelledby="hyva-order-items" tabindex="0">
         <table class="w-full text-start text-sm text-ink max-lg:block" role="table" aria-labelledby="hyva-order-items">
             <thead class="border-y border-line bg-subtle text-[.78125rem] text-muted max-lg:sr-only" role="rowgroup">

@@ -21,12 +21,15 @@ use Magento\Framework\View\Element\UiComponent\Control\ButtonProviderFactory;
 use Magento\Framework\View\Element\UiComponentInterface;
 use Magento\InventoryAdminUi\Controller\Adminhtml\Stock\Delete;
 use Magento\InventoryAdminUi\Controller\Adminhtml\Stock\Edit;
+use Magento\InventoryAdminUi\Ui\Component\Control\Stock\DeleteButton;
+use Magento\InventoryAdminUi\Ui\Component\Control\Stock\SaveSplitButton;
 use Magento\InventoryAdminUi\Ui\DataProvider\StockDataProvider;
 use Magento\InventoryApi\Api\SourceRepositoryInterface;
 use Magento\InventoryCatalogAdminUi\Ui\Component\AssignSources\Button;
 use Magento\InventoryCatalogAdminUi\Ui\Component\AssignSources\Record;
 use Magento\InventoryCatalogApi\Api\DefaultSourceProviderInterface;
 use Magento\InventoryCatalogApi\Api\DefaultStockProviderInterface;
+use Magento\InventorySalesAdminUi\Ui\Component\Control\Stock\DeleteButton as SalesDeleteButton;
 use Magento\Ui\Component\Container;
 use Magento\Ui\Component\Form\Field;
 use Magento\Ui\Component\Form\Fieldset;
@@ -38,8 +41,8 @@ class StockForm implements RouteCapabilityInterface, ArgumentInterface
     private const DATA_SOURCE = 'inventory_stock_form_data_source';
     private const SOURCE_LISTING = 'inventory_source_listing';
     private const DELETE_BUTTONS = [
-        'Magento\InventoryAdminUi\Ui\Component\Control\Stock\DeleteButton',
-        'Magento\InventorySalesAdminUi\Ui\Component\Control\Stock\DeleteButton',
+        DeleteButton::class,
+        SalesDeleteButton::class,
     ];
 
     private ?array $prepared = null;
@@ -107,7 +110,7 @@ class StockForm implements RouteCapabilityInterface, ArgumentInterface
         $deleteButton = $buttons['delete'] ?? '';
         if (array_diff(array_keys($buttons), ['back', 'reset', 'save', 'delete'])
             || ($buttons['back']['url'] ?? null) !== $this->urls->getUrl('inventory/stock/index')
-            || ($buttons['save'] ?? null) !== 'Magento\InventoryAdminUi\Ui\Component\Control\Stock\SaveSplitButton'
+            || ($buttons['save'] ?? null) !== SaveSplitButton::class
             || !in_array($deleteButton, self::DELETE_BUTTONS, true)
         ) {
             return null;

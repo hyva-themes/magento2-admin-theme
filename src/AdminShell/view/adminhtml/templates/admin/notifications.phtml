@@ -18,12 +18,13 @@ if (!$block->getAuthorization()->isAllowed('Magento_AdminNotification::show_list
 $count = (int) $block->getUnreadNotificationCount();
 $max = (int) $block->getNotificationCounterMax();
 $canMark = $block->getAuthorization()->isAllowed('Magento_AdminNotification::mark_as_read');
-$inbox = $escaper->escapeUrl($block->getUrl('adminhtml/notification/index'));
-$action = $canMark ? $escaper->escapeUrl($block->getUrl('adminhtml/notification/ajaxMarkAsRead')) : '';
-$formKey = $canMark ? $escaper->escapeHtmlAttr($block->getFormKey()) : '';
+$inbox = $block->getUrl('adminhtml/notification/index');
+$action = $canMark ? $block->getUrl('adminhtml/notification/ajaxMarkAsRead') : '';
+$formKey = $canMark ? $block->getFormKey() : '';
 $label = $count > 0 ? __('Notifications (%1 unread)', $count) : __('Notifications');
 ?>
-<details class="ha-side-menu ha-head-menu" data-side-pop data-admin-notifications data-unread="<?= $count ?>" data-count-max="<?= $max ?>"
+<details class="ha-side-menu ha-head-menu" data-side-pop data-admin-notifications
+         data-unread="<?= (int) $count ?>" data-count-max="<?= (int) $max ?>"
          data-label="<?= $escaper->escapeHtmlAttr(__('Notifications')) ?>"
          data-unread-label="<?= $escaper->escapeHtmlAttr(__('Notifications (%1 unread)', '%count%')) ?>"
          data-count-label="<?= $escaper->escapeHtmlAttr(__('%1 unread', '%count%')) ?>"
@@ -34,7 +35,7 @@ $label = $count > 0 ? __('Notifications (%1 unread)', $count) : __('Notification
              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
             <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>
         </svg>
-        <span class="ha-head-badge" data-notification-badge aria-hidden="true" <?= $count ? '' : 'hidden' ?>>
+        <span class="ha-head-badge" data-notification-badge aria-hidden="true" <?php if (!$count): ?>hidden<?php endif; ?>>
             <?= $escaper->escapeHtml($count > $max ? $max . '+' : $count) ?>
         </span>
     </summary>
@@ -56,7 +57,7 @@ $label = $count > 0 ? __('Notifications (%1 unread)', $count) : __('Notification
                         </span>
                         <div class="ha-side-pop-copy">
                             <div class="flex flex-wrap items-center gap-1.5">
-                                <p class="ha-side-pop-item-title ha-side-unread" id="hyva-notification-<?= $id ?>">
+                                <p class="ha-side-pop-item-title ha-side-unread" id="hyva-notification-<?= (int) $id ?>">
                                     <?= $escaper->escapeHtml($notification->getTitle()) ?>
                                 </p>
                                 <?php if ((int) $notification->getSeverity() === 1): ?>
@@ -71,12 +72,12 @@ $label = $count > 0 ? __('Notifications (%1 unread)', $count) : __('Notification
                             </time>
                         </div>
                         <?php if ($canMark): ?>
-                            <form method="post" action="<?= $action ?>" data-notification-mark>
-                                <input type="hidden" name="form_key" value="<?= $formKey ?>">
-                                <input type="hidden" name="id" value="<?= $id ?>">
+                            <form method="post" action="<?= $escaper->escapeUrl($action) ?>" data-notification-mark>
+                                <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($formKey) ?>">
+                                <input type="hidden" name="id" value="<?= (int) $id ?>">
                                 <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
                                         type="submit" aria-label="<?= $escaper->escapeHtmlAttr(__('Mark as read')) ?>"
-                                        aria-describedby="hyva-notification-<?= $id ?>" data-admin-tooltip>
+                                        aria-describedby="hyva-notification-<?= (int) $id ?>" data-admin-tooltip>
                                     <span class="ha-drawer-close-icon" aria-hidden="true"></span>
                                 </button>
                             </form>
@@ -86,12 +87,12 @@ $label = $count > 0 ? __('Notifications (%1 unread)', $count) : __('Notification
             <?php endif; ?>
         </ul>
         <p class="ha-side-pop-empty" data-notification-empty
-           data-remaining="<?= $escaper->escapeHtmlAttr(__('Open the inbox for more unread notifications.')) ?>" <?= $count ? 'hidden' : '' ?>>
+           data-remaining="<?= $escaper->escapeHtmlAttr(__('Open the inbox for more unread notifications.')) ?>" <?php if ($count): ?>hidden<?php endif; ?>>
             <?= $escaper->escapeHtml(__('You’re all caught up.')) ?>
         </p>
         <p class="sr-only" role="status" data-notification-status></p>
         <div class="ha-side-pop-foot">
-            <a class="ha-side-pop-link" data-notification-inbox href="<?= $inbox ?>">
+            <a class="ha-side-pop-link" data-notification-inbox href="<?= $escaper->escapeUrl($inbox) ?>">
                 <?= $escaper->escapeHtml(__('View all notifications')) ?>
             </a>
         </div>

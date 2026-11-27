@@ -12,10 +12,11 @@ namespace Hyva\AdminCompatibility\Model\Routing;
 use Magento\Catalog\Model\Category;
 use Magento\Framework\App\RequestInterface;
 
-final class CategoryFrame
+class CategoryFrame
 {
     public const PARAM = 'hyva_admin_category_frame';
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- The page builder resolves a category frame link without creating a route model.
     public static function getRoute(Category $category, RequestInterface $request): ?array
     {
         $store = ['store' => $category->getStoreId()];

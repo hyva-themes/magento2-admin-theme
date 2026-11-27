@@ -16,7 +16,7 @@ use Magento\Sales\Model\Order\Invoice;
 use Magento\Sales\Model\Order\Invoice\Item as InvoiceItem;
 use Magento\Sales\Model\Order\Item;
 
-final class BundleFinancialDraft
+class BundleFinancialDraft
 {
     public function __construct(
         private readonly BundleDocumentItems $bundles,

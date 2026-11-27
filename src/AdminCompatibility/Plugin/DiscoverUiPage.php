@@ -27,6 +27,7 @@ use Magento\Framework\Controller\ResultFactory;
 use Magento\Framework\Controller\ResultInterface;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\DesignInterface;
+use Magento\Framework\View\Element\Text;
 use Magento\Framework\View\Element\UiComponent\Config\ManagerInterface;
 use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\Framework\View\Result\Page;
@@ -57,7 +58,8 @@ class DiscoverUiPage
         private readonly UiForm $forms,
         private readonly DiscoveredForm $form,
         private readonly FallbackDiagnostics $diagnostics,
-        private readonly LoggerInterface $logger
+        private readonly LoggerInterface $logger,
+        private readonly HyvaHandles $hyvaHandles
     ) {
     }
 
@@ -190,7 +192,7 @@ class DiscoverUiPage
     private function getPageElements(string $action, ThemeInterface $theme): ?array
     {
         $updates = $this->updates->create(['theme' => $theme, 'cacheSuffix' => 'hyva_admin_grid_discovery']);
-        $updates->load([$action, ...HyvaHandles::for([$action], $action)]);
+        $updates->load([$action, ...$this->hyvaHandles->for([$action], $action)]);
         $component = null;
         $siblings = [];
         foreach ($updates->asSimplexml()->children() as $region) {
@@ -238,11 +240,13 @@ class DiscoverUiPage
                         && preg_match('/\A[a-zA-Z0-9_]+\z/', $name)
                     ) {
                         $component = $name;
-                        $placeholder = '<block class="Magento\Framework\View\Element\Text"';
+                        $document = new \DOMDocument();
+                        $placeholder = $document->appendChild($document->createElement('block'));
+                        $placeholder->setAttribute('class', Text::class);
                         foreach ($attributes as $attribute => $value) {
-                            $placeholder .= ' ' . $attribute . '="' . htmlspecialchars((string) $value, ENT_QUOTES | ENT_XML1) . '"';
+                            $placeholder->setAttribute($attribute, (string) $value);
                         }
-                        $siblings[$name] = $placeholder . '/>';
+                        $siblings[$name] = $document->saveXML($placeholder);
                     } elseif ($child->getName() === 'block'
                         && ($child->count() === 0 || ($child->count() === 1 && isset($child->arguments)))
                         && !array_diff(array_keys($attributes), [
@@ -270,7 +274,7 @@ class DiscoverUiPage
         string $handle,
         \SimpleXMLElement $node,
         array $context = []
-    ): null {
+    ): ?array {
         $this->diagnostics->record($code, [
             'handle' => $handle,
             'node' => $node->getName(),

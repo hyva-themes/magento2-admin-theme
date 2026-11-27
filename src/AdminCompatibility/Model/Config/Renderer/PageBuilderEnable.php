@@ -19,7 +19,9 @@ class PageBuilderEnable implements FieldRendererInterface
         if ($field['id'] === 'cms_pagebuilder_enabled') {
             $field['widget'] = [
                 'kind' => 'pageBuilderEnabled',
-                'confirm' => (string) __('Are you sure you want to turn off Page Builder? This replaces advanced content tools with a basic text editor and may affect storefront display and content editing.'),
+                'confirm' => (string) __(
+                    'Are you sure you want to turn off Page Builder? This replaces advanced content tools with a basic text editor and may affect storefront display and content editing.'
+                ),
             ];
         }
 

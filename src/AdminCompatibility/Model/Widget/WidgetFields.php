@@ -75,7 +75,10 @@ class WidgetFields
         $data = $this->fields->translate($form);
         $editable = array_diff_key($widget->getWidgetConfigAsArray()['parameters'] ?? [], ['template' => true]);
         if ($data === null || ($parameters = $this->parameters(
-            $properties, $editable, $widget->getWidgetParameters(), $widget->getType()
+            $properties,
+            $editable,
+            $widget->getWidgetParameters(),
+            $widget->getType()
         )) === null) {
             return null;
         }

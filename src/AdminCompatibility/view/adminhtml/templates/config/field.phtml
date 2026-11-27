@@ -39,11 +39,11 @@ $values = $isMultiselect && !is_array($value) ? explode(',', (string) $value) : 
 $selected = array_map('strval', array_filter($values, 'is_scalar'));
 $unsetSelect = $type === 'select' && $value === null;
 $multiple = $isMultiselect ? ' multiple' : '';
-$disabledAttr = $disabled || $field['inherit'] ? ' disabled' : '';
+$isControlDisabled = $disabled || $field['inherit'];
 $requiredAttr = $field['required'] ? ' required' : '';
 $control = ' id="' . $escaper->escapeHtmlAttr($id) . '" name="' . $escaper->escapeHtmlAttr($field['name']) . '"'
     . ' data-config-input data-validation="' . $escaper->escapeHtmlAttr(implode(' ', $field['validation'])) . '"'
-    . ($disabled ? ' data-config-locked' : '') . $disabledAttr . $requiredAttr
+    . ($disabled ? ' data-config-locked' : '') . ($isControlDisabled ? ' disabled' : '') . $requiredAttr
     . ($description !== '' ? ' aria-describedby="' . $escaper->escapeHtmlAttr($id . '-help') . '"' : '');
 $asOption = static fn ($option, $key): array => is_array($option) ? $option : ['value' => $key, 'label' => $option];
 $isOptionDisabled = static fn (array $option): bool => !empty($option['disabled'])
@@ -112,7 +112,7 @@ $renderOption = static function (array $option) use ($escaper, $selected, $unset
         <div class="ha-config-value flex flex-wrap items-start gap-x-3.5 gap-y-1.5">
             <?php if ($isMultiselect && $field['canBeEmpty']): ?>
                 <input type="hidden" name="<?= $escaper->escapeHtmlAttr($field['valueName']) ?>" value=""
-                       data-config-empty<?= $disabledAttr ?>>
+                       data-config-empty<?= $isControlDisabled ? ' disabled' : '' ?>>
             <?php endif; ?>
             <?php if (!empty($field['multiselectDisabledMarker'])): ?>
                 <input type="hidden" name="<?= $escaper->escapeHtmlAttr($field['valueName'] . '_disabled') ?>" value="">
@@ -132,7 +132,7 @@ $renderOption = static function (array $option) use ($escaper, $selected, $unset
                 <select class="<?= $escaper->escapeHtmlAttr($isMultiselect ? Classes::MULTISELECT : Classes::INPUT) ?>"
                         data-config-picker <?= /* @noEscape */ $control . $multiple ?>
                         <?= $isYesNo ? 'data-config-yesno' : (!$isMultiselect ? 'data-config-choices' : '') ?>
-                        <?= $isMultiselect ? 'size="' . max(3, min(8, count($options))) . '"' : '' ?>>
+                        <?php if ($isMultiselect): ?>size="<?= (int) max(3, min(8, count($options))) ?>"<?php endif; ?>>
                     <?php foreach (PickerConfig::optionGroups($options) as $heading => $group): ?>
                         <?php if ($heading !== ''): ?><optgroup label="<?= $escaper->escapeHtmlAttr($heading) ?>"><?php endif; ?>
                         <?php foreach ($group as $option): ?><?php $renderOption($option); ?><?php endforeach; ?>

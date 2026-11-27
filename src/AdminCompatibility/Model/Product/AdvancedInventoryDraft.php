@@ -14,6 +14,7 @@ use Magento\Catalog\Model\Product;
 use Magento\Catalog\Model\Product\Type;
 use Magento\CatalogInventory\Api\StockRegistryInterface;
 use Magento\CatalogInventory\Model\Stock\Item;
+use Magento\Framework\Serialize\Serializer\Serialize;
 use Magento\InventoryCatalogApi\Model\IsSingleSourceModeInterface;
 
 class AdvancedInventoryDraft
@@ -25,7 +26,8 @@ class AdvancedInventoryDraft
     public function __construct(
         private readonly ScopedSaveToken $tokens,
         private readonly StockRegistryInterface $stock,
-        private readonly IsSingleSourceModeInterface $inventoryMode
+        private readonly IsSingleSourceModeInterface $inventoryMode,
+        private readonly Serialize $serializer
     ) {
     }
 
@@ -149,7 +151,7 @@ class AdvancedInventoryDraft
             return null;
         }
         ksort($values);
-        return self::MARKER . ':' . $product->getTypeId() . ':' . hash('sha256', serialize($values));
+        return self::MARKER . ':' . $product->getTypeId() . ':' . hash('sha256', $this->serializer->serialize($values));
     }
 
     private function canDisplay(array $field, string $value): bool

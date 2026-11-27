@@ -15,6 +15,7 @@ use Magento\ImportExport\Model\History;
 use Magento\ImportExport\Model\HistoryFactory;
 use Magento\ImportExport\Model\Import;
 use Magento\ImportExport\Model\ResourceModel\Import\Data;
+use Magento\Framework\Serialize\Serializer\Serialize;
 
 class CheckedImport
 {
@@ -22,6 +23,7 @@ class CheckedImport
     public const HISTORY = '_import_history_id';
 
     public function __construct(
+        private readonly Serialize $serializer,
         private readonly Session $session,
         private readonly Data $batches,
         private readonly HistoryFactory $history
@@ -98,6 +100,6 @@ class CheckedImport
         unset($fields[self::PROOF]);
         ksort($fields, SORT_STRING);
 
-        return hash('sha256', serialize([(int) $this->session->getUser()?->getId(), $fields]));
+        return hash('sha256', $this->serializer->serialize([(int) $this->session->getUser()?->getId(), $fields]));
     }
 }

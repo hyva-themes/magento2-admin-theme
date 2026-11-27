@@ -42,7 +42,8 @@ $badges = $presentation['badges'] ?? [];
                     <?= $form['id'] ? 'data-product-attribute-set' : 'data-product-context' ?>>
                 <?php foreach ($attributeSets as $set): ?>
                     <?php $value = $form['id'] ? (int) $set['value'] : $editor->getUrl(
-                        'catalog/product/new', ['set' => $set['value'], 'type' => $form['type']]
+                        'catalog/product/new',
+                        ['set' => $set['value'], 'type' => $form['type']]
                     ); ?>
                     <option value="<?= $escaper->escapeHtmlAttr($value) ?>"
                         <?= (int) $set['value'] === $form['set'] ? 'selected' : '' ?>>

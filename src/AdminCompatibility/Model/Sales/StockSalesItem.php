@@ -16,24 +16,25 @@ use Magento\Sales\Block\Adminhtml\Items\AbstractItems;
 use Magento\Sales\Block\Adminhtml\Items\Column\Name;
 use Magento\Sales\Model\Order\Item;
 
-final class StockSalesItem
+class StockSalesItem
 {
     public const GROUPED_AND_DOWNLOADABLE = ['grouped', 'downloadable'];
 
-    public static function priceText(string $html): string
+    public function priceText(string $html): string
     {
         $html = preg_replace('/\\s+/', ' ', $html);
         $html = preg_replace('~<br\\s*/?>|<span class="nobr">|</(?:div|small|p|li|tr)>~i', "\n", $html);
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Decode entities in Magento’s price renderer for plain text.
         $text = html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
         return implode("\n", array_filter(array_map('trim', explode("\n", $text)), 'strlen'));
     }
 
-    public static function name(AbstractItems $renderer, Item $item, string $context = 'order'): ?Name
+    public function name(AbstractItems $renderer, Item $item, string $context = 'order'): ?Name
     {
         $name = $renderer->getColumnRenderer('name', $item->getProductType());
         $template = 'Magento_Sales::items/column/name.phtml';
-        if ($name instanceof GroupedName && self::matches($name, GroupedName::class, $template)) {
+        if ($name instanceof GroupedName && $this->matches($name, GroupedName::class, $template)) {
             $type = $item->getRealProductType();
             if (!$type) {
                 return $name;
@@ -48,14 +49,14 @@ final class StockSalesItem
             };
 
             return $directory !== null
-                && self::matches($name, DownloadableName::class, 'Magento_Downloadable::sales/items/column/downloadable/' . $directory . 'name.phtml')
+                && $this->matches($name, DownloadableName::class, 'Magento_Downloadable::sales/items/column/downloadable/' . $directory . 'name.phtml')
                 ? $name : null;
         }
 
-        return $name instanceof Name && self::matches($name, Name::class, $template) ? $name : null;
+        return $name instanceof Name && $this->matches($name, Name::class, $template) ? $name : null;
     }
 
-    public static function downloads(DownloadableName $column, string $context = 'order'): array
+    public function downloads(DownloadableName $column, string $context = 'order'): array
     {
         $links = $column->getLinks();
         $items = [];
@@ -73,7 +74,7 @@ final class StockSalesItem
         return $items ? ['label' => $links->getLinkSectionTitle() ?: $column->getLinksTitle(), 'items' => $items] : [];
     }
 
-    public static function matches(Template $block, string $class, string $template): bool
+    public function matches(Template $block, string $class, string $template): bool
     {
         return in_array($block::class, [$class, $class . '\\Interceptor'], true) && $block->getTemplate() === $template;
     }

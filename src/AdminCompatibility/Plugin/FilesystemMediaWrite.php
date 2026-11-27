@@ -62,6 +62,7 @@ class FilesystemMediaWrite
                 $path = $this->folders->writablePath($node);
             }
         } catch (LocalizedException | \InvalidArgumentException) {
+            $path = null;
         }
         if ($path === null) {
             return $this->error($upload, __('Choose an available media folder and try again.'));

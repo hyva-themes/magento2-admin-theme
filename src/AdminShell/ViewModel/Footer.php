@@ -14,7 +14,7 @@ use Magento\Framework\App\ProductMetadataInterface;
 use Magento\Framework\Phrase;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 
-final class Footer implements ArgumentInterface
+class Footer implements ArgumentInterface
 {
     public function __construct(private readonly ProductMetadataInterface $product)
     {

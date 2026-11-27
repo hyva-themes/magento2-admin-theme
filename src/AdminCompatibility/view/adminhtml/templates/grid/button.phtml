@@ -12,13 +12,13 @@ use Magento\Framework\View\Element\Template;
 /** @var Template $block */
 /** @var Escaper $escaper */
 $button = $block->getData('button');
-$classes = $escaper->escapeHtmlAttr($button['primary'] ? ControlClasses::PRIMARY_BUTTON : ControlClasses::BUTTON);
+$classes = $button['primary'] ? ControlClasses::PRIMARY_BUTTON : ControlClasses::BUTTON;
 ?>
 <?php if (empty($button['options'])): ?>
-    <a class="<?= $classes ?>" href="<?= $escaper->escapeUrl($button['url']) ?>"><?= $escaper->escapeHtml($button['label']) ?></a>
+    <a class="<?= $escaper->escapeHtmlAttr($classes) ?>" href="<?= $escaper->escapeUrl($button['url']) ?>"><?= $escaper->escapeHtml($button['label']) ?></a>
 <?php else: ?>
     <details class="relative">
-        <summary class="<?= $classes ?> list-none [&::-webkit-details-marker]:hidden">
+        <summary class="<?= $escaper->escapeHtmlAttr($classes) ?> list-none [&::-webkit-details-marker]:hidden">
             <?= $escaper->escapeHtml($button['label']) ?>
             <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
                  stroke-linecap="round" aria-hidden="true">

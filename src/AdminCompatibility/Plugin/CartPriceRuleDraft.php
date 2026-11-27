@@ -129,10 +129,12 @@ class CartPriceRuleDraft
         if (!$location) {
             return false;
         }
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Keep the original encoded URI components for the redirect check.
         $path = parse_url($location->getFieldValue(), PHP_URL_PATH);
         $edit = $action->getUrl('sales_rule/promo_quote/edit', $id ? ['id' => $id] : []);
         $new = $action->getUrl('sales_rule/promo_quote/new');
 
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Keep the original encoded URI components for the redirect check.
         return $path === parse_url($edit, PHP_URL_PATH) || (!$id && $path === parse_url($new, PHP_URL_PATH));
     }
 

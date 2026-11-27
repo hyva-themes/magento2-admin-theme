@@ -42,13 +42,13 @@ class Index extends Action implements HttpGetActionInterface
 
         try {
             $store = $this->scope->resolve($request->getParam('store'));
-            if (!is_string($query) || !mb_check_encoding($query, 'UTF-8') || mb_strlen($query, 'UTF-8') > 120
-                || !is_string($category) || !preg_match('/\A[a-z][a-z0-9_-]{0,63}\z/', $category)
-                || ($request->getParam(PaymentSection::COUNTRY) !== null && !PaymentSection::getCountryParameters($request))
-            ) {
-                throw new \InvalidArgumentException();
-            }
         } catch (\InvalidArgumentException) {
+            return $result->setHttpResponseCode(400)->setData(['results' => [], 'partial' => false]);
+        }
+        if (!is_string($query) || !mb_check_encoding($query, 'UTF-8') || mb_strlen($query, 'UTF-8') > 120
+            || !is_string($category) || !preg_match('/\A[a-z][a-z0-9_-]{0,63}\z/', $category)
+            || ($request->getParam(PaymentSection::COUNTRY) !== null && !PaymentSection::getCountryParameters($request))
+        ) {
             return $result->setHttpResponseCode(400)->setData(['results' => [], 'partial' => false]);
         }
 

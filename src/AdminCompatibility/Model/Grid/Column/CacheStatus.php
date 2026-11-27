@@ -43,6 +43,7 @@ class CacheStatus implements LegacyFrameRendererInterface
         }
 
         return [
+            // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Decode Magento markup before rendering it as plain text.
             'label' => html_entity_decode((string) $column->getRenderer()->render($item), ENT_QUOTES | ENT_HTML5),
             'tone' => $item->getStatus() ? 'success' : 'danger',
         ];

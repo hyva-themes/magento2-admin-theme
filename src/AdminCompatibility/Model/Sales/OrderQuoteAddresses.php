@@ -74,10 +74,18 @@ class OrderQuoteAddresses
 
     private function validate(array $values, Quote $quote, string $section): array
     {
-        $form = $this->forms->create(AddressMetadataInterface::ENTITY_TYPE_ADDRESS, 'adminhtml_customer_address',
-            $values, false, Form::DONT_IGNORE_INVISIBLE, []);
-        $attributes = array_fill_keys(array_map(static fn ($attribute): string => $attribute->getAttributeCode(),
-            $form->getAttributes()), true);
+        $form = $this->forms->create(
+            AddressMetadataInterface::ENTITY_TYPE_ADDRESS,
+            'adminhtml_customer_address',
+            $values,
+            false,
+            Form::DONT_IGNORE_INVISIBLE,
+            []
+        );
+        $attributes = array_fill_keys(array_map(
+            static fn ($attribute): string => $attribute->getAttributeCode(),
+            $form->getAttributes()
+        ), true);
         if (array_diff_key($values, $attributes + ['customer_address_id' => true, 'save_in_address_book' => true])) {
             throw new InputException(__('The available address fields changed. Reload the order.'));
         }

@@ -29,6 +29,7 @@ class SessionSize implements FieldRendererInterface
             return null;
         }
         $message = $renderer->fetchView($renderer->getTemplateFile($path));
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Decode Magento markup before rendering it as plain text.
         $message = html_entity_decode(strip_tags($message), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
         return array_replace($field, [

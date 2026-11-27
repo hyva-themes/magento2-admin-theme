@@ -80,7 +80,10 @@ class GeneratedVariationSources
             return false;
         }
         $dimensions = $this->getDimensions(
-            $expansion['attributes'] ?? $choices, $attributes, $data['configurable_attributes_data'] ?? null, $fields
+            $expansion['attributes'] ?? $choices,
+            $attributes,
+            $data['configurable_attributes_data'] ?? null,
+            $fields
         );
         if (!$dimensions || array_product(array_map('count', $dimensions)) !== count($rows) || !is_string($data['sku'] ?? null)
             || count($rows) <= count($ids)

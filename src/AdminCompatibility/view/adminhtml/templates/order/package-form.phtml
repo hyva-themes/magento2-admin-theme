@@ -47,7 +47,8 @@ if ($sizes) {
     $dimensions['girth'] = __('Girth');
 }
 ?>
-<dialog class="m-auto w-[min(55rem,calc(100%-1rem))] max-h-[calc(100dvh-1rem)] rounded-panel border border-line bg-surface text-ink shadow-overlay backdrop:bg-overlay sm:w-[min(55rem,calc(100%-2rem))]"
+<dialog class="m-auto w-[min(55rem,calc(100%-1rem))] max-h-[calc(100dvh-1rem)] rounded-panel border border-line bg-surface text-ink shadow-overlay backdrop:bg-overlay
+               sm:w-[min(55rem,calc(100%-2rem))]"
         aria-labelledby="hyva-shipping-label-title" aria-describedby="hyva-shipping-label-description" data-packaging-dialog
         <?php if ($draft): ?>data-packaging-return-url="<?= $escaper->escapeUrl($packaging['returnUrl']) ?>"<?php endif; ?>>
     <form class="flex max-h-[calc(100dvh-1rem)] flex-col" method="post" action="<?= $escaper->escapeUrl($create['url']) ?>"
@@ -108,7 +109,9 @@ if ($sizes) {
                 </div>
                 <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     <?php foreach ($selects as $key => [$label, $options]): ?>
-                        <?php if (!$options): continue; endif; ?>
+                        <?php if (!$options): ?>
+                            <?php continue; ?>
+                        <?php endif; ?>
                         <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?> text-sm">
                             <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml($label) ?></span>
                             <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" data-package-param="<?= $escaper->escapeHtmlAttr($key) ?>">
@@ -149,7 +152,10 @@ if ($sizes) {
                 </div>
                 <div class="divide-y divide-line border-t border-line">
                     <?php foreach ($create['items'] as $id => $item): ?>
-                        <div class="grid items-center gap-2 py-2 <?= $create['customs'] ? 'sm:grid-cols-[minmax(0,1fr)_repeat(2,minmax(7rem,auto))]' : 'sm:grid-cols-[minmax(0,1fr)_minmax(7rem,auto)]' ?>" data-package-item="<?= (int) $id ?>">
+                        <div class="grid items-center gap-2 py-2 <?= $create['customs']
+                            ? 'sm:grid-cols-[minmax(0,1fr)_repeat(2,minmax(7rem,auto))]'
+                            : 'sm:grid-cols-[minmax(0,1fr)_minmax(7rem,auto)]' ?>"
+                             data-package-item="<?= (int) $id ?>">
                             <div class="min-w-0 text-sm">
                                 <div class="font-medium wrap-anywhere"><?= $escaper->escapeHtml($item['name']) ?></div>
                                 <p class="text-xs text-muted" data-package-target-qty><?= $escaper->escapeHtml(__('Shipped: %1', $item['qty'])) ?></p>
@@ -159,15 +165,16 @@ if ($sizes) {
                                 <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> sm:w-28" type="number" min="0" max="<?= $escaper->escapeHtmlAttr($item['qty']) ?>" value="0"
                                        step="<?= $item['decimal'] ? 'any' : '1' ?>" inputmode="<?= $item['decimal'] ? 'decimal' : 'numeric' ?>" data-package-qty>
                             </label>
-                            <?php $price = $escaper->escapeHtmlAttr(sprintf('%.2F', (float) $item['price'])); ?>
+                            <?php $price = sprintf('%.2F', (float) $item['price']); ?>
                             <?php if ($create['customs']): ?>
                                 <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?> text-xs">
                                     <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Unit Customs Value')) ?></span>
-                                    <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> sm:w-28" type="number" min="0" step="any" inputmode="decimal" value="<?= $price ?>"
+                                    <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> sm:w-28" type="number"
+                                           min="0" step="any" inputmode="decimal" value="<?= $escaper->escapeHtmlAttr($price) ?>"
                                            data-package-customs>
                                 </label>
                             <?php else: ?>
-                                <input type="hidden" value="<?= $price ?>" data-package-customs>
+                                <input type="hidden" value="<?= $escaper->escapeHtmlAttr($price) ?>" data-package-customs>
                             <?php endif; ?>
                         </div>
                     <?php endforeach; ?>

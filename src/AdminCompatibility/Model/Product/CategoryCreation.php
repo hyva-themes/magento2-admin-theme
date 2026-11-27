@@ -60,6 +60,7 @@ class CategoryCreation
         $parent = ($fields['parent'] ?? null)?->getConfiguration() ?? [];
         $save = $config['submit_url'] ?? '';
         if (!$provider instanceof NewCategoryDataProvider || array_diff(array_keys($children), [self::NAMESPACE . '_data_source', 'data'])
+            // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Use PHP path parsing for Magento-configured URLs.
             || !is_string($save) || !str_contains((string) parse_url($save, PHP_URL_PATH), '/catalog/category/save/')
             || !empty($config['validate_url'])
             || !($fields['name'] ?? null) instanceof Field || !($fields['parent'] ?? null) instanceof Field

@@ -13,6 +13,7 @@ use Magento\Backend\Model\UrlInterface;
 use Magento\Framework\Data\Form\FormKey;
 use Magento\Framework\Encryption\Encryptor;
 use Magento\Framework\Encryption\EncryptorInterface;
+use Magento\Framework\Serialize\Serializer\Serialize;
 use Magento\Paypal\Model\Billing\Agreement;
 
 class BillingAgreementActions
@@ -22,7 +23,8 @@ class BillingAgreementActions
     public function __construct(
         private readonly UrlInterface $urls,
         private readonly FormKey $formKey,
-        private readonly EncryptorInterface $encryptor
+        private readonly EncryptorInterface $encryptor,
+        private readonly Serialize $serializer
     ) {
     }
 
@@ -49,7 +51,7 @@ class BillingAgreementActions
 
     private function signature(Agreement $agreement, string $action): string
     {
-        return hash('sha256', serialize([
+        return hash('sha256', $this->serializer->serialize([
             self::PROOF, $this->formKey->getFormKey(), $action, (int) $agreement->getId(),
             (int) $agreement->getCustomerId(), (int) $agreement->getStoreId(), (string) $agreement->getStatus(),
             (string) $agreement->getReferenceId(), (string) $agreement->getMethodCode(),

@@ -31,8 +31,11 @@ class OriginalPage implements ArgumentInterface
 
     public function getUrl(): string
     {
-        $params = array_filter($this->request->getUserParams(),
-            static fn ($name): bool => is_string($name) && !str_starts_with($name, '_'), ARRAY_FILTER_USE_KEY);
+        $params = array_filter(
+            $this->request->getUserParams(),
+            static fn ($name): bool => is_string($name) && !str_starts_with($name, '_'),
+            ARRAY_FILTER_USE_KEY
+        );
         $query = $this->getQuery();
         foreach (['key', 'form_key', 'hyva_admin_config_frame', 'hyva_admin_product_frame', ...array_keys($this->excludedParams)] as $key) {
             unset($params[$key], $query[$key]);

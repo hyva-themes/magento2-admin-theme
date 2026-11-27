@@ -24,11 +24,13 @@ class DocumentFormDraft
     {
     }
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Document templates and the recovery plugin share this field name.
     public static function formField(string $type): string
     {
         return 'hyva_admin_' . $type . '_form';
     }
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Document URLs, plugins, and templates share this retry parameter name.
     public static function retryParam(string $type): string
     {
         return 'hyva_admin_' . $type . '_retry';

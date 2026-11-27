@@ -13,6 +13,7 @@ use Magento\Backend\Block\Widget\Button\Toolbar\Container as ToolbarButton;
 use Magento\Backend\Model\Session;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Exception\NoSuchEntityException;
+use Magento\Framework\Serialize\Serializer\Serialize;
 use Magento\Framework\View\LayoutInterface;
 use Magento\InventoryApi\Api\SourceRepositoryInterface;
 use Magento\InventoryInStorePickupSales\Model\Order\GetPickupLocationCode;
@@ -33,10 +34,12 @@ class OrderPickup
         private readonly SourceRepositoryInterface $sources,
         private readonly AuthorizationInterface $authorization,
         private readonly IsRenderReadyForPickupButtonFactory $eligibility,
-        private readonly Session $session
+        private readonly Session $session,
+        private readonly Serialize $serializer
     ) {
     }
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Order details check for pickup before loading optional pickup dependencies.
     public static function matches(Order $order): bool
     {
         return $order->getShippingMethod() === 'instore_pickup';
@@ -135,7 +138,7 @@ class OrderPickup
 
     private function state(Order $order, bool $shipped): string
     {
-        return hash('sha256', serialize([
+        return hash('sha256', $this->serializer->serialize([
             $order->getStoreId(), $order->getState(), $order->getStatus(), $order->getCustomerEmail(),
             $this->locationCode->execute($order), $shipped,
         ]));

@@ -5,12 +5,13 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminShell\Ui\LoginIcon;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
-$icon = require $block->getTemplateFile('Hyva_AdminShell::login/icons.phtml');
+$icon = new LoginIcon($escaper);
 ?>
 <a class="-ms-2 -mt-1 mb-2 inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[13px]/4.5
           font-medium text-sign-in-secondary hover:bg-sign-in-accent-subtle hover:text-sign-in-accent-strong"

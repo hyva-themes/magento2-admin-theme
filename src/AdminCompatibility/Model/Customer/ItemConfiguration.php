@@ -28,6 +28,7 @@ use Magento\Quote\Model\ResourceModel\QuoteItemRetriever;
 use Magento\Store\Model\StoreManagerInterface;
 use Magento\Wishlist\Model\ItemFactory;
 use Magento\Wishlist\Model\WishlistFactory;
+use Magento\Framework\Serialize\Serializer\Serialize;
 
 class ItemConfiguration
 {
@@ -35,6 +36,7 @@ class ItemConfiguration
     public const TOKEN = 'hyva_customer_item_token';
 
     public function __construct(
+        private readonly Serialize $serializer,
         private readonly OrderProductConfiguration $options,
         private readonly CartRepositoryInterface $quotes,
         private readonly QuoteFactory $quoteFactory,
@@ -124,7 +126,7 @@ class ItemConfiguration
             return $configuration + [
                 'name' => (string) $product->getName(),
                 'qty' => $item->getQty() * 1,
-                'token' => $this->encryptor->hash(serialize([
+                'token' => $this->encryptor->hash($this->serializer->serialize([
                     self::TOKEN, $this->formKey->getFormKey(), $view, $customer, $id, $website,
                     $list, $item->getStoreId(), $item->getProductId(), $item->getUpdatedAt(), $saved->getData(),
                 ])),
@@ -167,12 +169,14 @@ class ItemConfiguration
         return [$quote, $item, (int) $wishlist->getId()];
     }
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Shared customer item request helper.
     public static function positiveId(mixed $value): int
     {
         return (is_string($value) || is_int($value)) && preg_match('/\A[1-9][0-9]{0,9}\z/', (string) $value)
             ? (int) $value : 0;
     }
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Shared customer item request helper.
     public static function gridQuery(Http $request): array
     {
         return array_intersect_key($request->getQueryValue(), array_fill_keys(['search', 'filters', 'paging', 'sorting'], true));

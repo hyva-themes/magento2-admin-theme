@@ -37,6 +37,7 @@ class CustomerItemName implements LegacyTextFilterInterface
             $value = str_ends_with($value, ';') ? substr($value, 0, -1) : $value;
         }
 
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Decode Magento markup before rendering it as plain text.
         return html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
     }
 

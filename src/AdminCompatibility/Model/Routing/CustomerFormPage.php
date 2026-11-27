@@ -109,7 +109,12 @@ class CustomerFormPage implements ThemeRouteCapabilityInterface, SourceInterface
         if ($item !== null && $request->isGet() && in_array($view, ['cart', 'wishlist'], true)) {
             $website = $view === 'cart' ? ItemConfiguration::positiveId($request->getParam('website_id')) : 0;
             return ['itemConfiguration' => $this->items->prepare(
-                $view, $id, ItemConfiguration::positiveId($item), $website, $theme, ItemConfiguration::gridQuery($request)
+                $view,
+                $id,
+                ItemConfiguration::positiveId($item),
+                $website,
+                $theme,
+                ItemConfiguration::gridQuery($request)
             )];
         }
         return match ($view) {

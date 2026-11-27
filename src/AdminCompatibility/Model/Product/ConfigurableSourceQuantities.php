@@ -40,7 +40,8 @@ class ConfigurableSourceQuantities
         private readonly ResourceConnection $resource,
         private readonly SourceItemInterfaceFactory $sourceItemFactory,
         private readonly SourceItemsDeleteInterface $sourceItemsDelete,
-        private readonly SourceItemsSaveInterface $sourceItemsSave
+        private readonly SourceItemsSaveInterface $sourceItemsSave,
+        private readonly ConfigurableVariantValues $variantValues
     ) {
     }
 
@@ -110,7 +111,7 @@ class ConfigurableSourceQuantities
         foreach ($matrix as $row) {
             $id = $row['id'] ?? null;
             if (!is_array($row) || !is_int($id) || !in_array($id, $current, true) || isset($seen[$id])
-                || (array_key_exists('price', $row) ? !ConfigurableVariantValues::isValueChange($row, ['price'])
+                || (array_key_exists('price', $row) ? !$this->variantValues->isValueChange($row, ['price'])
                     : count($row) !== 4 || ($row['newProduct'] ?? null) !== 0 || ($row['was_changed'] ?? null) !== true
                         || !in_array($row['status'] ?? null, [1, 2], true))
             ) {

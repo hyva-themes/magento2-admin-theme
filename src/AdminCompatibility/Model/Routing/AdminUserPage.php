@@ -139,8 +139,11 @@ class AdminUserPage implements ThemeRouteCapabilityInterface, ArgumentInterface
         }
         foreach ($layout->getAllBlocks() as $block) {
             if ($block instanceof ToolbarButton && $block->getContext() === $editor
-                && !in_array(preg_replace('/_button$/', '', (string) $block->getButtonItem()?->getButtonKey()),
-                    ['back', 'reset', 'save', 'delete', 'invalidate'], true)
+                && !in_array(
+                    preg_replace('/_button$/', '', (string) $block->getButtonItem()?->getButtonKey()),
+                    ['back', 'reset', 'save', 'delete', 'invalidate'],
+                    true
+                )
             ) {
                 return null;
             }

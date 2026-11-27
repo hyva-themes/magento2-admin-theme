@@ -13,7 +13,7 @@ use Magento\Catalog\Model\Product;
 use Magento\Catalog\Model\Product\Gallery\DefaultValueProcessor;
 use Magento\Framework\ObjectManagerInterface;
 
-final class GalleryDefaults
+class GalleryDefaults
 {
     public function __construct(private readonly ObjectManagerInterface $objects)
     {

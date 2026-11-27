@@ -11,10 +11,11 @@ namespace Hyva\AdminCompatibility\Model\Routing;
 
 use Magento\Framework\App\RequestInterface;
 
-final class CmsFrame
+class CmsFrame
 {
     public const PARAM = 'hyva_admin_cms_frame';
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- The page builder and layout observers use the same frame routing check.
     public static function kind(RequestInterface $request): ?string
     {
         return match ($request->getFullActionName()) {
@@ -24,6 +25,7 @@ final class CmsFrame
         };
     }
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- The layout observer and routing model share this request-only check.
     public static function isRequested(RequestInterface $request): bool
     {
         return in_array($request->getParam(self::PARAM), ['1', 1], true);

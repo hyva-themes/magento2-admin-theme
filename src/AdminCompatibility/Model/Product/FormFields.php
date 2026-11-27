@@ -125,59 +125,72 @@ class FormFields
                 'fields' => [],
             ];
             $translator = $this->sectionTranslators[$name] ?? null;
-            if ($translator instanceof SectionTranslatorInterface) {
-                $translated = $translator->translate($group, $source, $product);
-                if ($translated !== null) {
-                    if ($translator instanceof Configurations && $group && !empty($translated['data']['rowActions'])) {
-                        $translated['data']['manualPicker'] = $translator->manualPicker(
-                            $group, $sections['configurable_associated_product_modal'] ?? null, $source, $product
+            $translated = $translator instanceof SectionTranslatorInterface
+                ? $translator->translate($group, $source, $product)
+                : null;
+            if ($translated !== null) {
+                if ($translator instanceof Configurations && $group && !empty($translated['data']['rowActions'])) {
+                    $translated['data']['manualPicker'] = $translator->manualPicker(
+                        $group,
+                        $sections['configurable_associated_product_modal'] ?? null,
+                        $source,
+                        $product
+                    );
+                    if (!empty($translated['data']['sourceEditors'])) {
+                        $translated['data']['sourcePicker'] = $translator->sourcePicker(
+                            $group,
+                            $sections['assign_sources_configurable_modal'] ?? null
                         );
-                        if (!empty($translated['data']['sourceEditors'])) {
-                            $translated['data']['sourcePicker'] = $translator->sourcePicker(
-                                $group, $sections['assign_sources_configurable_modal'] ?? null
+                        if ($translated['data']['sourcePicker'] === null) {
+                            $translated['data']['sourceEditors'] = array_filter(
+                                $translated['data']['sourceEditors'],
+                                static fn (array $editor): bool => (bool) $editor['rows']
                             );
-                            if ($translated['data']['sourcePicker'] === null) {
-                                $translated['data']['sourceEditors'] = array_filter(
-                                    $translated['data']['sourceEditors'], static fn (array $editor): bool => (bool) $editor['rows']
-                                );
-                                $translated['inputCount'] -= (int) !$translated['data']['sourceEditors'];
-                            }
+                            $translated['inputCount'] -= (int) !$translated['data']['sourceEditors'];
                         }
-                        $translated['inputCount'] += (int) (bool) $translated['data']['manualPicker'];
                     }
-                    if ($translator instanceof Configurations && $group && !empty($translated['data']['new'])
-                        && !empty($translated['data']['generationSet']) && !empty($translated['data']['sourceMatrix'])
-                    ) {
-                        $translated['data']['generationSourcePicker'] = $translator->sourcePicker(
-                            $group, $sections['assign_sources_configurable_modal'] ?? null
-                        );
-                        $translated['inputCount'] += (int) (bool) $translated['data']['generationSourcePicker'];
-                    }
-                    if ($name === 'advanced_pricing_modal') {
-                        $pricing = $group?->getComponent('advanced-pricing');
-                        if (!$pricing instanceof Fieldset
-                            || ($pricing->getData('config')['dataScope'] ?? '') !== 'data.product'
-                        ) {
-                            return null;
-                        }
-                        $fields = $this->fields($pricing, $name . '/advanced-pricing', $source['product'],
-                            false, $product, '', $bundle);
-                        if ($fields === null) {
-                            return null;
-                        }
-                        $translated['fields'] = $this->withCreationDefaults($fields, $product);
-                        $details = $sections['product-details'] ?? null;
-                        $section['sortOrder'] = (int) ($details?->getData('config')['sortOrder'] ?? 10) + 1;
-                    }
-                    if ($name === 'advanced_inventory_modal') {
-                        $details = $sections['product-details'] ?? null;
-                        $section['sortOrder'] = (int) ($details?->getData('config')['sortOrder'] ?? 10) + 2;
-                    }
-                    if (!empty($translated['fields']) || !empty($translated['template'])) {
-                        $groups[] = $translated + $section;
-                    }
-                    continue;
+                    $translated['inputCount'] += (int) (bool) $translated['data']['manualPicker'];
                 }
+                if ($translator instanceof Configurations && $group && !empty($translated['data']['new'])
+                    && !empty($translated['data']['generationSet']) && !empty($translated['data']['sourceMatrix'])
+                ) {
+                    $translated['data']['generationSourcePicker'] = $translator->sourcePicker(
+                        $group,
+                        $sections['assign_sources_configurable_modal'] ?? null
+                    );
+                    $translated['inputCount'] += (int) (bool) $translated['data']['generationSourcePicker'];
+                }
+                if ($name === 'advanced_pricing_modal') {
+                    $pricing = $group?->getComponent('advanced-pricing');
+                    if (!$pricing instanceof Fieldset
+                        || ($pricing->getData('config')['dataScope'] ?? '') !== 'data.product'
+                    ) {
+                        return null;
+                    }
+                    $fields = $this->fields(
+                        $pricing,
+                        $name . '/advanced-pricing',
+                        $source['product'],
+                        false,
+                        $product,
+                        '',
+                        $bundle
+                    );
+                    if ($fields === null) {
+                        return null;
+                    }
+                    $translated['fields'] = $this->withCreationDefaults($fields, $product);
+                    $details = $sections['product-details'] ?? null;
+                    $section['sortOrder'] = (int) ($details?->getData('config')['sortOrder'] ?? 10) + 1;
+                }
+                if ($name === 'advanced_inventory_modal') {
+                    $details = $sections['product-details'] ?? null;
+                    $section['sortOrder'] = (int) ($details?->getData('config')['sortOrder'] ?? 10) + 2;
+                }
+                if (!empty($translated['fields']) || !empty($translated['template'])) {
+                    $groups[] = $translated + $section;
+                }
+                continue;
             }
             if (in_array($name, self::AUXILIARY_COMPONENTS, true)) {
                 continue;

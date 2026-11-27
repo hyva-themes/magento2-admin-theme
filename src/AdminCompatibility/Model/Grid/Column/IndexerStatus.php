@@ -51,6 +51,7 @@ class IndexerStatus implements LegacyRendererInterface
         preg_match('/\A<span class="grid-severity-(notice|minor|major|critical)">/', $html, $severity);
 
         return [
+            // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Decode Magento markup before rendering it as plain text.
             'label' => html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5),
             'tone' => self::TONES[$severity[1] ?? ''] ?? null,
         ];

@@ -5,13 +5,14 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminShell\Ui\LoginIcon;
 use Magento\Framework\Escaper;
 use Magento\TwoFactorAuth\Block\Configure;
 
 /** @var Configure $block */
 /** @var Escaper $escaper */
 $providers = $block->getProvidersList();
-$icon = require $block->getTemplateFile('Hyva_AdminShell::login/icons.phtml');
+$icon = new LoginIcon($escaper);
 ?>
 <a class="ha-login-back" href="<?= $escaper->escapeUrl($block->getUrl('adminhtml/auth/logout')) ?>">
     <?= /* @noEscape */ $icon('back') ?><?= $escaper->escapeHtml(__('Back to sign in')) ?>

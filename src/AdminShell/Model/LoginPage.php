@@ -106,6 +106,12 @@ class LoginPage
         if ($verification) {
             $template = $verificationForm['template'] ?? 'Hyva_AdminShell::login/' . $view . '.phtml';
             $card->setData('verification_block', $original->setTemplate($template));
+            if (!$verificationForm && in_array($view, ['authenticator', 'security-key'], true)) {
+                $alternatives = $standalone->addBlock(Template::class, 'hyva.admin.auth.alternatives')
+                    ->setTemplate('Hyva_AdminShell::login/alternatives.phtml')
+                    ->setData('change_provider', $original->getChildBlock('change-provider'));
+                $original->setData('hyva_login_alternatives', $alternatives);
+            }
         } else {
             $form = $standalone->addBlock(Template::class, 'hyva.admin.auth.form', $card->getNameInLayout(), 'form')
                 ->setTemplate('Hyva_AdminShell::login/' . $view . '.phtml')

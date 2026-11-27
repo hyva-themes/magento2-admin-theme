@@ -13,7 +13,7 @@ use Magento\Framework\View\Element\AbstractBlock;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Psr\Log\LoggerInterface;
 
-final class OptionalContent implements ArgumentInterface
+class OptionalContent implements ArgumentInterface
 {
     public function __construct(private readonly LoggerInterface $logger)
     {

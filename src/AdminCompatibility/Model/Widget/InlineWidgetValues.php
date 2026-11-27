@@ -33,6 +33,7 @@ class InlineWidgetValues
             ) {
                 return null;
             }
+            // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- The widget directive encodes entities before URL decoding.
             $value = rawurldecode(html_entity_decode($parts[2], ENT_QUOTES | ENT_HTML5, 'UTF-8'));
             if (!preg_match('//u', $value) || str_contains($value, "\0")) {
                 return null;

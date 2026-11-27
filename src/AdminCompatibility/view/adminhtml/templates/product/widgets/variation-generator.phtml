@@ -169,7 +169,7 @@ $input = ControlClasses::INPUT;
                 <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?> min-w-0 flex-1">
                     <span class="wrap-anywhere text-sm font-semibold"></span>
                     <input type="number" inputmode="numeric" required min="0" step="1"
-                           max="<?= ConfigurableSourceQuantities::MAX_QUANTITY ?>"
+                           max="<?= (int) ConfigurableSourceQuantities::MAX_QUANTITY ?>"
                            class="<?= $escaper->escapeHtmlAttr($input) ?>">
                 </label>
                 <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"

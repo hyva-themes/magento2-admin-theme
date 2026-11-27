@@ -12,6 +12,7 @@ namespace Hyva\AdminCompatibility\Model\Grid;
 use Magento\Backend\Model\UrlInterface;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Phrase;
+use Magento\Framework\Serialize\Serializer\Serialize;
 use Magento\Framework\View\Element\UiComponentInterface;
 use Magento\Ui\Component\Listing\Columns;
 use Magento\Ui\Component\MassAction;
@@ -65,6 +66,7 @@ class UiBulkActions
         return $actions ? self::selection($id, $actions, $filterFields) : [];
     }
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Shared bulk selection descriptor.
     public static function selection(string $id, array $actions, ?array $fields = null): array
     {
         $selection = [
@@ -75,7 +77,8 @@ class UiBulkActions
         ];
         if ($fields !== null) {
             $selection['excludedSelection'] = true;
-            $selection['selectionScope'] = hash('sha256', serialize($fields));
+            $serialized = (new Serialize())->serialize($fields);
+            $selection['selectionScope'] = hash('sha256', $serialized);
         }
 
         return $selection;

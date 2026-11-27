@@ -15,6 +15,7 @@ use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Controller\Result\JsonFactory;
 use Magento\Framework\Data\Form\FormKey\Validator;
 use Magento\Framework\Exception\LocalizedException;
+use Magento\Framework\Serialize\Serializer\Serialize;
 use Magento\Integration\Api\IntegrationServiceInterface;
 use Magento\Integration\Controller\Adminhtml\Integration\TokensExchange;
 use Magento\Integration\Model\Integration;
@@ -24,6 +25,7 @@ class IntegrationExchange
     private const HEADER = 'X-Hyva-Admin-Integration-Exchange';
 
     public function __construct(
+        private readonly Serialize $serializer,
         private readonly Session $session,
         private readonly AuthorizationInterface $authorization,
         private readonly IntegrationServiceInterface $integrations,
@@ -34,6 +36,7 @@ class IntegrationExchange
     ) {
     }
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Shared integration exchange contract check.
     public static function supports(array $record): bool
     {
         return (int) ($record[Integration::CONSUMER_ID] ?? 0) > 0
@@ -74,7 +77,6 @@ class IntegrationExchange
         }
         $this->session->unsetData($key);
 
-        $matches = false;
         try {
             $record = $this->integrations->get($id)->getData();
             $reauthorize = (int) $record[Integration::STATUS] !== Integration::STATUS_INACTIVE;
@@ -83,6 +85,7 @@ class IntegrationExchange
                 && hash_equals($review['snapshot'], $this->snapshot($id, $record));
         } catch (LocalizedException) {
             // The reviewed integration can be deleted before confirmation.
+            $matches = false;
         }
 
         return $matches ? $proceed() : $this->json->create()->setHttpResponseCode(409)->setData(['error' => true]);
@@ -98,17 +101,21 @@ class IntegrationExchange
         $resources = (array) ($record['resource'] ?? []);
         sort($resources, SORT_STRING);
 
-        return hash('sha256', serialize([
+        return hash('sha256', $this->serializer->serialize([
             (int) $record[Integration::CONSUMER_ID], (int) $record[Integration::STATUS],
             $record[Integration::NAME], $record[Integration::ENDPOINT], $record[Integration::IDENTITY_LINK_URL],
             $record['token'] ?? null,
-            $resources, array_map(static fn (IntegrationSnapshotInterface $provider) => $provider->getSnapshot($id),
-                $this->snapshotProviders),
+            $resources, array_map(
+                static fn (IntegrationSnapshotInterface $provider) => $provider->getSnapshot($id),
+                $this->snapshotProviders
+            ),
         ]));
     }
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Shared integration exchange contract check.
     private static function isWebUrl(mixed $url): bool
     {
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Keep PHP path and origin parsing for Magento URLs.
         $parts = is_string($url) && filter_var($url, FILTER_VALIDATE_URL) ? parse_url($url) : false;
 
         return $parts && in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https'], true)

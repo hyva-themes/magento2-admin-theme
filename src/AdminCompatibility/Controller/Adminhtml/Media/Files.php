@@ -25,6 +25,7 @@ use Magento\Framework\Controller\Result\Json;
 use Magento\Framework\Controller\Result\JsonFactory;
 use Magento\Framework\DataObject;
 use Magento\Framework\Exception\LocalizedException;
+use Magento\Framework\Filesystem\Driver\File;
 use Magento\Theme\Helper\Storage as StorageTree;
 
 class Files extends Action implements HttpGetActionInterface
@@ -34,6 +35,7 @@ class Files extends Action implements HttpGetActionInterface
 
     public function __construct(
         Action\Context $context,
+        private readonly File $fileDriver,
         private readonly Images $images,
         private readonly Storage $storage,
         private readonly FilesystemFolders $directories,
@@ -84,7 +86,7 @@ class Files extends Action implements HttpGetActionInterface
                     : $result->setData(['revision' => $revision]);
             }
 
-            $parent = dirname(rtrim($path, '/'));
+            $parent = $this->fileDriver->getParentDirectory(rtrim($path, '/'));
             $folders = [];
             foreach ($this->storage->getDirsCollection($path) as $directory) {
                 $filename = $directory->getFilename();

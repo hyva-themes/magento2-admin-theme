@@ -33,22 +33,33 @@ $manual = $data['manualPicker'] ?? null;
 $generator = $block->getChildBlock('variationGenerator');
 $generation = !empty($data['generationSet']) && $generator && !isset($data['draftRows'])
     ? $generator->getData('view_model')->getConfig(
-        $data['generationSet'], $data['conversionId'] ?? 0, $data['generationUploadUrl'] ?? null,
-        $data['generationSourcePicker'] ?? $data['sourcePicker'] ?? null, !empty($data['expandVariations'])
+        $data['generationSet'],
+        $data['conversionId'] ?? 0,
+        $data['generationUploadUrl'] ?? null,
+        $data['generationSourcePicker'] ?? $data['sourcePicker'] ?? null,
+        !empty($data['expandVariations'])
     )
     : [];
 if (!empty($data['conversionId']) && empty($generation['conversionProof'])) {
     $generation = [];
 }
 $renderRow = static function (array $row) use (
-    $escaper, $rowActions, $removedIds, $manual, $valueEditors, $editValueLabel, $sourceMatrix, $sourceLabel, $sourceEditors
+    $escaper,
+    $rowActions,
+    $removedIds,
+    $manual,
+    $valueEditors,
+    $editValueLabel,
+    $sourceMatrix,
+    $sourceLabel,
+    $sourceEditors
 ): void {
     $status = (int) ($row['status'] ?? 0);
     $productId = (int) ($row['id'] ?? 0);
     $attributes = $row['configurable_attribute'] ?? null;
     ?>
     <li class="grid min-w-0 grid-cols-[3rem_minmax(0,1fr)] gap-3 rounded-control border border-line bg-surface px-3 py-2.5"
-        data-variation-id="<?= $productId ?>" data-variation-status="<?= $status ?>"
+        data-variation-id="<?= (int) $productId ?>" data-variation-status="<?= (int) $status ?>"
         data-variation-attributes="<?= $escaper->escapeHtmlAttr(is_string($attributes) ? $attributes : '{}') ?>"
         <?= in_array($productId, $removedIds, true) ? 'hidden' : '' ?>>
         <div class="aspect-square overflow-hidden rounded-control border border-line bg-control-hover">
@@ -83,7 +94,8 @@ $renderRow = static function (array $row) use (
                 <details class="mt-1 min-w-0 text-xs" data-variation-sources hidden
                          <?php if (is_array($row['quantity_per_source'] ?? null)): ?>
                              data-variation-source-values="<?= $escaper->escapeHtmlAttr(json_encode(
-                                 $row['quantity_per_source'], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE
+                                 $row['quantity_per_source'],
+                                 JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE
                              )) ?>"
                          <?php endif; ?>>
                     <summary class="cursor-pointer text-muted"><?= $escaper->escapeHtml($sourceLabel) ?></summary>
@@ -108,7 +120,8 @@ $renderRow = static function (array $row) use (
                     <input type="checkbox" role="switch" data-variation-toggle<?= $status === 1 ? ' checked' : '' ?>
                            aria-label="<?= $escaper->escapeHtmlAttr(__('Enable %1', $row['name'] ?? '')) ?>"
                            class="peer absolute inset-0 z-1 m-0 size-full cursor-pointer opacity-0">
-                    <span class="ha-picker-track peer-checked:bg-action peer-checked:ha-accent-fill peer-checked:after:start-[calc(100%_-_1.025rem)] peer-checked:after:bg-accent-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus"
+                    <span class="ha-picker-track peer-checked:bg-action peer-checked:ha-accent-fill peer-checked:after:start-[calc(100%_-_1.025rem)] peer-checked:after:bg-accent-ink
+                                 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus"
                           aria-hidden="true"></span>
                     <span class="text-xs"><?= $escaper->escapeHtml(__('Enabled')) ?></span>
                 </label>
@@ -148,20 +161,18 @@ $renderRow = static function (array $row) use (
      <?= isset($generation['conversionProof']) ? 'data-configurable-conversion' : '' ?>
      <?php if ($sourceEditors): ?>
          data-variant-source-field="<?= $escaper->escapeHtmlAttr(ConfigurableSourceQuantities::FIELD) ?>"
-         data-variant-source-editors="<?= $escaper->escapeHtmlAttr(json_encode(
-             $sourceEditors, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE
-         )) ?>"
+         data-variant-source-editors="<?= $escaper->escapeHtmlAttr(json_encode($sourceEditors, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE)) ?>"
          data-variant-source-draft="<?= $escaper->escapeHtmlAttr(json_encode($data['sourceDraft'] ?? null, JSON_THROW_ON_ERROR)) ?>"
          data-variant-source-additions="<?= $escaper->escapeHtmlAttr(json_encode($data['sourceDraftAdditions'] ?? [], JSON_THROW_ON_ERROR)) ?>"
-         <?php if ($sourcePicker): ?>
-             data-variant-source-picker="<?= $escaper->escapeHtmlAttr(json_encode($data['sourcePicker'], JSON_THROW_ON_ERROR)) ?>"
-             data-variant-source-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode([
-                 'enabled' => (string) __('Enabled'), 'disabled' => (string) __('Disabled'),
-                 'loading' => (string) __('Loading sources…'),
-                 'failed' => (string) __('Could not load sources. Try again.'),
-                 'noResults' => (string) __('No matching sources.'),
-             ], JSON_THROW_ON_ERROR)) ?>"
-         <?php endif; ?>
+     <?php endif; ?>
+     <?php if ($sourceEditors && $sourcePicker): ?>
+         data-variant-source-picker="<?= $escaper->escapeHtmlAttr(json_encode($data['sourcePicker'], JSON_THROW_ON_ERROR)) ?>"
+         data-variant-source-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode([
+             'enabled' => (string) __('Enabled'), 'disabled' => (string) __('Disabled'),
+             'loading' => (string) __('Loading sources…'),
+             'failed' => (string) __('Could not load sources. Try again.'),
+             'noResults' => (string) __('No matching sources.'),
+         ], JSON_THROW_ON_ERROR)) ?>"
      <?php endif; ?>
      <?php if ($valueEditors): ?>
          data-variant-value-editors="<?= $escaper->escapeHtmlAttr(json_encode($valueEditors, JSON_THROW_ON_ERROR)) ?>"
@@ -261,7 +272,7 @@ $renderRow = static function (array $row) use (
                     <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
                         <span class="text-sm font-semibold wrap-anywhere" data-variation-source-label></span>
                         <input type="number" inputmode="numeric" required min="0" step="1"
-                               max="<?= ConfigurableSourceQuantities::MAX_QUANTITY ?>"
+                               max="<?= (int) ConfigurableSourceQuantities::MAX_QUANTITY ?>"
                                class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>">
                     </label>
                     <p class="text-xs text-muted" data-variation-source-removal-note hidden>

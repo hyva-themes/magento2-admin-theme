@@ -232,7 +232,7 @@ class UiForm
         $component->prepare();
     }
 
-    private function reject(string $namespace, string $code, array $context = []): null
+    private function reject(string $namespace, string $code, array $context = []): ?array
     {
         $this->diagnostics->record($code, ['component' => $namespace] + $context);
         return null;

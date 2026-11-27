@@ -57,7 +57,9 @@ class OrderDetails
         private readonly OrderPickupFactory $pickup,
         private readonly AssistanceFactory $assistance,
         private readonly OrderFileOptions $fileOptions,
-        private readonly OrderOverview $overview
+        private readonly OrderOverview $overview,
+        private readonly StockSalesLayout $salesLayout,
+        private readonly StockSalesItem $salesItem
     ) {
     }
 
@@ -218,7 +220,7 @@ class OrderDetails
             $renderer = $block->getItemRenderer($item->getProductType());
             if ($item->getProductType() === 'bundle') {
                 if (!$renderer instanceof BundleRenderer
-                    || !StockSalesItem::matches($renderer, BundleRenderer::class, 'Magento_Bundle::sales/order/view/items/renderer.phtml')
+                    || !$this->salesItem->matches($renderer, BundleRenderer::class, 'Magento_Bundle::sales/order/view/items/renderer.phtml')
                     || ($bundle = $this->bundleItems($renderer, $item, $order)) === null
                 ) {
                     return null;
@@ -227,12 +229,12 @@ class OrderDetails
                 continue;
             }
             if (!$renderer instanceof DefaultRenderer
-                || !StockSalesItem::matches($renderer, DefaultRenderer::class, 'Magento_Sales::order/view/items/renderer/default.phtml')
+                || !$this->salesItem->matches($renderer, DefaultRenderer::class, 'Magento_Sales::order/view/items/renderer/default.phtml')
             ) {
                 return null;
             }
             $renderer->setItem($item);
-            $name = StockSalesItem::name($renderer, $item);
+            $name = $this->salesItem->name($renderer, $item);
             $options = $name ? $this->options($name, $item) : null;
             if ($options === null) {
                 return null;
@@ -241,7 +243,7 @@ class OrderDetails
                 'name' => (string) $item->getName(),
                 'sku' => (string) $name->getSku(),
                 'options' => $options,
-                'downloads' => $name instanceof DownloadableName ? StockSalesItem::downloads($name) : [],
+                'downloads' => $name instanceof DownloadableName ? $this->salesItem->downloads($name) : [],
                 'description' => (string) $item->getDescription(),
                 'ordered-qty' => $this->quantity($item),
             ] + $this->itemPrices($renderer, $item, $order);
@@ -325,7 +327,7 @@ class OrderDetails
             return $this->text($html);
         }
 
-        return StockSalesItem::priceText($html);
+        return $this->salesItem->priceText($html);
     }
 
     public function options(Name $name, Order\Item $item): ?array
@@ -461,7 +463,7 @@ class OrderDetails
         if ($pickupOrder) {
             $legacy[] = 'ready_for_pickup';
         }
-        $actions = StockSalesLayout::navigationActions($view, $layout, $legacy, $paymentLinks + [
+        $actions = $this->salesLayout->navigationActions($view, $layout, $legacy, $paymentLinks + [
             'order_invoice' => [$view->getInvoiceUrl()],
             'order_creditmemo' => [$creditmemoUrl],
             'order_reorder' => [$view->getReorderUrl()],
@@ -593,6 +595,7 @@ class OrderDetails
     {
         $lineBreaks = preg_replace('~<br\s*/?>|</(?:p|li|tr)>~i', "\n", $html);
 
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Decode entities in Magento-rendered text after stripping tags.
         return trim(html_entity_decode(strip_tags($lineBreaks), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
     }
 }

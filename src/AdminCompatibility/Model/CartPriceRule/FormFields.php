@@ -94,9 +94,17 @@ class FormFields
                 ];
             }
         }
-        if (!isset($seen['name'], $seen['website_ids'], $seen['customer_group_ids'], $seen['coupon_type'],
-            $seen['coupon_code'], $seen['use_auto_generation'], $seen['uses_per_coupon'], $seen['simple_action'],
-            $seen['discount_amount'])) {
+        if (!isset(
+            $seen['name'],
+            $seen['website_ids'],
+            $seen['customer_group_ids'],
+            $seen['coupon_type'],
+            $seen['coupon_code'],
+            $seen['use_auto_generation'],
+            $seen['uses_per_coupon'],
+            $seen['simple_action'],
+            $seen['discount_amount']
+        )) {
             return null;
         }
         usort($groups, static fn (array $left, array $right): int => $left['order'] <=> $right['order']);

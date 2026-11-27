@@ -62,7 +62,7 @@ class Attributes
                     'notice' => '',
                     'type' => 'select',
                     'value' => (int) $form->getDataObject()->getTypeInstance()->hasWeight(),
-                    'options' => self::yesNo(),
+                    'options' => $this->yesNo(),
                     'validation' => [],
                 ]);
             }
@@ -143,7 +143,7 @@ class Attributes
             && str_ends_with($html, '</script>');
     }
 
-    public static function yesNo(): array
+    public function yesNo(): array
     {
         return [['value' => '0', 'label' => __('No')], ['value' => '1', 'label' => __('Yes')]];
     }

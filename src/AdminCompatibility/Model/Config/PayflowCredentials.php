@@ -39,6 +39,7 @@ class PayflowCredentials
         'payflow_advanced' => ['payflow_advanced_info', Advanced::class],
     ];
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Shared config metadata check.
     public static function supports(array $field): bool
     {
         if (!in_array($field['shared'] ?? null, ['1', 1, true], true)) {
@@ -53,6 +54,7 @@ class PayflowCredentials
         return false;
     }
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Part of the static metadata check.
     private static function supportsField(array $field, string $family): bool
     {
         $id = $field['id'] ?? '';

@@ -29,6 +29,7 @@ class SearchConnection implements FieldRendererInterface
         }
         $renderer = clone $renderer;
         $renderer->setTemplate('')->render(clone $element);
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Decode the legacy value emitted by Magento.
         $mapping = json_decode(stripslashes((string) $renderer->getData('field_mapping')), true);
         if (!is_array($mapping) || !$mapping || !$renderer->getData('ajax_url')) {
             return null;

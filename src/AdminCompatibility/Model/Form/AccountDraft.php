@@ -16,6 +16,7 @@ use Magento\Framework\App\Request\Http;
 use Magento\Framework\Data\Form;
 use Magento\Framework\Data\Form\FormKey;
 use Magento\Framework\Encryption\EncryptorInterface;
+use Magento\Framework\Serialize\Serializer\Serialize;
 
 class AccountDraft
 {
@@ -24,6 +25,7 @@ class AccountDraft
     private const RESET = 'hyva_admin_account_reset';
 
     public function __construct(
+        private readonly Serialize $serializer,
         private readonly Session $session,
         private readonly DataPersistorInterface $data,
         private readonly FormKey $formKey,
@@ -115,7 +117,7 @@ class AccountDraft
     {
         $values = array_map(static fn (string $name): string => (string) ($data[$name] ?? ''), self::FIELDS);
 
-        return hash('sha256', serialize($values));
+        return hash('sha256', $this->serializer->serialize($values));
     }
 
     private function sign(int $id, string $intent): string

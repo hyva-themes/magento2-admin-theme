@@ -87,7 +87,9 @@ $icons = [
                            aria-label="<?= $escaper->escapeHtmlAttr(__('Edit billing address')) ?>"><?= $escaper->escapeHtml(__('Edit')) ?></a>
                     <?php endif; ?>
                 </div>
-                <address class="wrap-anywhere whitespace-pre-line text-muted not-italic" data-order-address="billing"><?= $escaper->escapeHtml($billingSame ? __('Same as delivery address') : ($order['billing'] ?: __('Unavailable'))) ?></address>
+                <address class="wrap-anywhere whitespace-pre-line text-muted not-italic" data-order-address="billing"><?= $escaper->escapeHtml(
+                    $billingSame ? __('Same as delivery address') : ($order['billing'] ?: __('Unavailable'))
+                ) ?></address>
             </div>
         </div>
     </section>

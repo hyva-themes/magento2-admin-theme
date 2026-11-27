@@ -25,7 +25,8 @@ if (!empty($media['filesystem'])) {
     $config['filesystem'] = true;
     $folder = $field['initialFolder'] ?? '';
     if ($folder !== '') {
-        $config['mediaInitial'] = ['id' => strtr(base64_encode($folder), '+/=', ':_-'), 'label' => basename($folder)];
+        $segments = explode('/', rtrim($folder, '/'));
+        $config['mediaInitial'] = ['id' => strtr(base64_encode($folder), '+/=', ':_-'), 'label' => end($segments)];
     }
 }
 ?>

@@ -62,6 +62,7 @@ class OrderStatusDraft
             return $result;
         }
 
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Keep PHP path and origin parsing for Magento URLs.
         $path = (string) parse_url($result->getUrl(), PHP_URL_PATH);
         $key = $this->key($kind, $target);
         if (preg_match('~/sales/order_status/index(?:/|$)~i', $path)) {

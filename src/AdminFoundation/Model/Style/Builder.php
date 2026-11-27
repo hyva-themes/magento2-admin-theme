@@ -12,6 +12,7 @@ namespace Hyva\AdminFoundation\Model\Style;
 use Magento\Framework\App\Filesystem\DirectoryList;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Filesystem;
+use Magento\Framework\Filesystem\Driver\File as FileDriver;
 use Magento\Framework\Shell;
 
 class Builder
@@ -20,7 +21,8 @@ class Builder
         private readonly Registry $registry,
         private readonly Aggregate $aggregate,
         private readonly Filesystem $filesystem,
-        private readonly Shell $shell
+        private readonly Shell $shell,
+        private readonly FileDriver $fileDriver
     ) {
     }
 
@@ -33,11 +35,11 @@ class Builder
 
         $entries = $this->registry->getEntries();
         $host = $entries[Registry::HOST];
-        $compilerDirectory = dirname($host->root . '/' . $host->source);
+        $compilerDirectory = $this->fileDriver->getParentDirectory($host->root . '/' . $host->source);
         if ($install) {
             $this->shell->execute('npm --prefix %s ci --ignore-scripts 2>&1', [$compilerDirectory]);
         }
-        if (!is_file($compilerDirectory . '/node_modules/tailwindcss/package.json')) {
+        if (!$this->fileDriver->isFile($compilerDirectory . '/node_modules/tailwindcss/package.json')) {
             throw new LocalizedException(__('Install the locked Tailwind dependencies with --install.'));
         }
 

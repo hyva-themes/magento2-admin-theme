@@ -14,7 +14,7 @@ use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\Element\Template\File\Validator;
 use Magento\Framework\View\FileSystem;
 
-final class FieldExtensions
+class FieldExtensions
 {
     private const INCOMPATIBLE_PATTERN_RULES = [
         'validate-number', 'validate-digits', 'validate-integer', 'validate-zero-or-greater',

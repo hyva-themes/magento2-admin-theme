@@ -16,6 +16,7 @@ use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\DB\Adapter\AdapterInterface;
 use Magento\Framework\DB\Select;
 use Magento\Framework\Exception\InputException;
+use Magento\Framework\Serialize\Serializer\Serialize;
 use Magento\Quote\Model\Quote;
 use Magento\Quote\Model\Quote\Item;
 use Magento\Quote\Model\ResourceModel\Quote as QuoteResource;
@@ -45,7 +46,8 @@ class OrderCustomerActivityReturn
         private readonly WishlistResource $wishlists,
         private readonly OrderCustomerActivityReturnJournal $journal,
         private readonly OrderQuoteConfigurationResult $configurationResult,
-        private readonly LoggerInterface $logger
+        private readonly LoggerInterface $logger,
+        private readonly Serialize $serializer
     ) {
     }
 
@@ -633,8 +635,13 @@ class OrderCustomerActivityReturn
             ->where('item.store_id IN (?)', $quote->getStore()->getWebsite()->getStoreIds())
             ->where('item.wishlist_item_id IN (?)', $ids)->order('item.wishlist_item_id')->forUpdate($lock);
         $rows = $db->fetchAll($select);
-        $options = $this->options($db, $this->wishlists->getTable('wishlist_item_option'), 'wishlist_item_id',
-            array_column($rows, 'wishlist_item_id'), $lock);
+        $options = $this->options(
+            $db,
+            $this->wishlists->getTable('wishlist_item_option'),
+            'wishlist_item_id',
+            array_column($rows, 'wishlist_item_id'),
+            $lock
+        );
         $source = [];
         foreach ($rows as $row) {
             $id = (int) $row['wishlist_item_id'];
@@ -652,8 +659,13 @@ class OrderCustomerActivityReturn
         }
         $children = $db->fetchAll($db->select()->from($this->quotes->getTable('quote_item'))
             ->where('parent_item_id IN (?)', array_column($parents, 'item_id'))->order('item_id')->forUpdate($lock));
-        $options = $this->options($db, $this->quotes->getTable('quote_item_option'), 'item_id',
-            array_column(array_merge($parents, $children), 'item_id'), $lock);
+        $options = $this->options(
+            $db,
+            $this->quotes->getTable('quote_item_option'),
+            'item_id',
+            array_column(array_merge($parents, $children), 'item_id'),
+            $lock
+        );
         $rows = [];
         foreach (array_merge($parents, $children) as $row) {
             $rows[(int) ($row['parent_item_id'] ?: $row['item_id'])][] = [$row, $options[$row['item_id']] ?? []];
@@ -692,7 +704,7 @@ class OrderCustomerActivityReturn
 
     private function fingerprint(array $rows): string
     {
-        return hash('sha256', serialize($rows));
+        return hash('sha256', $this->serializer->serialize($rows));
     }
 
     private function units(float $qty): int

@@ -13,14 +13,17 @@ use Magento\Catalog\Model\Category;
 use Magento\Catalog\Model\Category\FileInfo;
 use Magento\Framework\App\Filesystem\DirectoryList;
 use Magento\Framework\Filesystem;
+use Magento\Framework\Filesystem\Io\File;
 
 class ImageDraft
 {
     public const FLAG = 'hyva_admin_category_image';
     private const TEMP_DIRECTORY = 'catalog/tmp/category/';
 
-    public function __construct(private readonly Filesystem $filesystem)
-    {
+    public function __construct(
+        private readonly Filesystem $filesystem,
+        private readonly File $fileIo
+    ) {
     }
 
     public function restore(array $field, array $data): ?array
@@ -34,8 +37,9 @@ class ImageDraft
         $pending = isset($item['tmp_name']);
         $relative = $pending
             ? self::TEMP_DIRECTORY . $item['name']
+            // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Keep PHP path and origin parsing for Magento URLs.
             : $this->mediaPath($item['url'], (string) parse_url($base, PHP_URL_PATH));
-        if ($relative === null || !in_array(strtolower(pathinfo($relative, PATHINFO_EXTENSION)), $field['extensions'], true)
+        if ($relative === null || !in_array(strtolower($this->fileIo->getPathInfo($relative)['extension'] ?? ''), $field['extensions'], true)
             || !$this->filesystem->getDirectoryRead(DirectoryList::MEDIA)->isFile($relative)
         ) {
             return null;
@@ -46,7 +50,7 @@ class ImageDraft
             $item['url'] = $preview;
         }
         $field['draftFields'] = $item;
-        $field['preview'] = ['name' => basename($relative), 'url' => $preview, 'mediaPath' => $relative];
+        $field['preview'] = ['name' => $this->fileIo->getPathInfo($relative)['basename'], 'url' => $preview, 'mediaPath' => $relative];
 
         return $field;
     }
@@ -71,7 +75,7 @@ class ImageDraft
             return null;
         }
 
-        return [['name' => basename($relative), 'url' => $path]];
+        return [['name' => $this->fileIo->getPathInfo($relative)['basename'], 'url' => $path]];
     }
 
     private function item(array $data): ?array
@@ -92,6 +96,7 @@ class ImageDraft
     private function mediaPath(string $url, string $publicPrefix = ''): ?string
     {
         $base = '/' . trim($this->filesystem->getUri(DirectoryList::MEDIA), '/') . '/';
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Keep PHP path and origin parsing for Magento URLs.
         $path = parse_url($url, PHP_URL_PATH);
         if ($url !== $path || !str_starts_with($url, '/') || str_starts_with($url, '//')) {
             return null;
@@ -100,6 +105,7 @@ class ImageDraft
             if (!str_starts_with($path, $prefix) || !str_ends_with($prefix, '/')) {
                 continue;
             }
+            // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Keep literal plus signs in encoded data.
             $relative = rawurldecode(substr($path, strlen($prefix)));
             if (preg_match('~(?:\A|/)\.{1,2}(?:/|\z)|[\\\\%\x00-\x1f\x7f]~', $relative)
                 || in_array('', explode('/', $relative), true)

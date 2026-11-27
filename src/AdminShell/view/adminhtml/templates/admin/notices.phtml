@@ -18,8 +18,11 @@ $viewModel = $block->getData('system_messages');
 $messages = $viewModel->getMessages();
 $globalNotices = trim($block->getChildHtml('persistent_notices'));
 $label = __('Needs attention');
-$urgent = array_filter($messages, static fn (array $message): bool => in_array($message['severity'],
-    [MessageInterface::SEVERITY_CRITICAL, MessageInterface::SEVERITY_MAJOR], true));
+$urgent = array_filter($messages, static fn (array $message): bool => in_array(
+    $message['severity'],
+    [MessageInterface::SEVERITY_CRITICAL, MessageInterface::SEVERITY_MAJOR],
+    true
+));
 ?>
 <details class="ha-side-menu ha-attention" data-side-pop data-side-pop-align="end" data-admin-notices
          data-tone="<?= $urgent ? 'urgent' : 'notice' ?>" data-session="<?= $escaper->escapeHtmlAttr(hash('sha256', $block->getFormKey())) ?>"

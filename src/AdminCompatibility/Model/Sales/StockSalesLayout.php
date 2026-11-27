@@ -20,7 +20,7 @@ use Magento\Framework\View\Layout\ConfigCondition;
 use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\Framework\View\LayoutInterface;
 
-final class StockSalesLayout
+class StockSalesLayout
 {
     private const BLOCK_PREFIXES = [
         'Magento\\Sales\\', 'Magento\\Shipping\\', 'Magento\\Backend\\', 'Magento\\Framework\\View\\Element\\',
@@ -129,7 +129,7 @@ final class StockSalesLayout
         return $method->isPublic() && !$method->isStatic() && $method->getNumberOfRequiredParameters() === 0;
     }
 
-    public static function navigationActions(
+    public function navigationActions(
         Container $view,
         LayoutInterface $layout,
         array $legacyActions,

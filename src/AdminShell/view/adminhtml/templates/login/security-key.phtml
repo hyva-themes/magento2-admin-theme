@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminShell\Ui\LoginIcon;
 use Magento\Framework\Escaper;
 use Magento\TwoFactorAuth\Block\Provider\U2fKey\Auth;
 use Magento\TwoFactorAuth\Block\Provider\U2fKey\Configure;
@@ -13,8 +14,7 @@ use Magento\TwoFactorAuth\Block\Provider\U2fKey\VerifyIdentity;
 /** @var Auth|Configure|VerifyIdentity $block */
 /** @var Escaper $escaper */
 $key = $block->getData('hyva_security_key');
-$icon = require $block->getTemplateFile('Hyva_AdminShell::login/icons.phtml');
-$alternatives = require $block->getTemplateFile('Hyva_AdminShell::login/alternatives.phtml');
+$icon = new LoginIcon($escaper);
 $enrollment = $key['enrollment'];
 $verifyIdentity = $key['verifyIdentity'];
 [$title, $intro] = match (true) {
@@ -50,5 +50,5 @@ $verifyIdentity = $key['verifyIdentity'];
     </div>
 </form>
 <?php if (!$enrollment && !$verifyIdentity): ?>
-    <?= /* @noEscape */ $alternatives($block, $escaper, $icon) ?>
+    <?= /* @noEscape */ $block->getData('hyva_login_alternatives')?->toHtml() ?? '' ?>
 <?php endif; ?>

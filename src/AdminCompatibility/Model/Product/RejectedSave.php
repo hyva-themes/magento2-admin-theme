@@ -17,6 +17,7 @@ use Magento\Catalog\Model\Product;
 use Magento\Catalog\Model\Product\Type;
 use Magento\ConfigurableProduct\Model\Product\Type\Configurable;
 use Magento\Downloadable\Model\Product\Type as Downloadable;
+use Magento\Framework\Serialize\Serializer\Serialize;
 use Magento\GroupedProduct\Model\Product\Type\Grouped;
 use Magento\Store\Model\Store;
 
@@ -53,6 +54,10 @@ class RejectedSave
         private readonly DefaultGalleryDraft $defaultGalleryDraft,
         private readonly ScopedTierPriceEdit $websiteTiers,
         private readonly AdvancedInventoryDraft $inventory,
+        private readonly Serialize $serializer,
+        private readonly ScopedBundleTitles $bundleTitles,
+        private readonly ScopedDownloadable $scopedDownloadable,
+        private readonly FixedProductTax $fixedTax,
         private readonly array $styleFields = []
     ) {
     }
@@ -184,7 +189,10 @@ class RejectedSave
         foreach ($form['groups'] as &$group) {
             if ($isBundle && $group['id'] === 'bundle-items') {
                 $restored = $this->bundle->restore(
-                    $product, $group, $draft['bundle_options'] ?? [], $draft['product']['shipment_type'] ?? null
+                    $product,
+                    $group,
+                    $draft['bundle_options'] ?? [],
+                    $draft['product']['shipment_type'] ?? null
                 );
                 if ($restored === null) {
                     return null;
@@ -193,7 +201,7 @@ class RejectedSave
             }
             if ($isDownloadable && $group['id'] === 'downloadable') {
                 if ($form['scoped']) {
-                    if (!ScopedDownloadable::restoreDraft($group, $posted)) {
+                    if (!$this->scopedDownloadable->restoreDraft($group, $posted)) {
                         return null;
                     }
                     continue;
@@ -201,7 +209,12 @@ class RejectedSave
                 $downloads = $draft['downloadable'] ?? [];
                 $fileReference = $draft[DownloadableFileStage::FIELD] ?? null;
                 $restored = $this->downloads->restore(
-                    $product, $group, $draft['product'], $downloads, $draft['is_downloadable'] ?? null, $fileReference
+                    $product,
+                    $group,
+                    $draft['product'],
+                    $downloads,
+                    $draft['is_downloadable'] ?? null,
+                    $fileReference
                 );
                 if ($restored === null) {
                     return null;
@@ -306,8 +319,10 @@ class RejectedSave
             if ($group['id'] !== 'bundle-items') {
                 continue;
             }
-            if ($hasTitles && !ScopedBundleTitles::restoreDraft(
-                $group, $draft[ScopedBundleTitles::FIELD], $this->tokens->sameSignature($submitted, $proof)
+            if ($hasTitles && !$this->bundleTitles->restoreDraft(
+                $group,
+                $draft[ScopedBundleTitles::FIELD],
+                $this->tokens->sameSignature($submitted, $proof)
             )) {
                 return false;
             }
@@ -379,7 +394,11 @@ class RejectedSave
         }
         if ($unchanged === null) {
             if (($group = $this->gallery->restore(
-                $product, $form['groups'][$galleryKey], $draft[ScopedGallery::MARKER] ?? null, $token, $images
+                $product,
+                $form['groups'][$galleryKey],
+                $draft[ScopedGallery::MARKER] ?? null,
+                $token,
+                $images
             )) === null) {
                 return false;
             }
@@ -437,7 +456,11 @@ class RejectedSave
     }
 
     private function restoreField(
-        array &$posted, array &$expected, array &$field, bool $creating, array $bundleModes
+        array &$posted,
+        array &$expected,
+        array &$field,
+        bool $creating,
+        array $bundleModes
     ): bool {
         $name = $field['name'];
         if (!empty($field['redirectWhenChanged'])) {
@@ -525,7 +548,7 @@ class RejectedSave
     {
         $name = $field['name'];
         if ($field['type'] === FixedProductTax::TYPE) {
-            return FixedProductTax::restoreRows($posted, $field);
+            return $this->fixedTax->restoreRows($posted, $field);
         }
         if ($field['type'] === 'multiselect') {
             return $this->restoreMultiSelect($posted, $field);
@@ -669,7 +692,7 @@ class RejectedSave
                     unset($values[ConfigurableLinks::PROOF]);
                 }
                 ksort($values, SORT_STRING);
-                return hash('sha256', serialize($values));
+                return hash('sha256', $this->serializer->serialize($values));
             }
         }
         return null;

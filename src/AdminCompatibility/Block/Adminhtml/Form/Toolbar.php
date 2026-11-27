@@ -14,6 +14,7 @@ use Magento\Framework\View\Element\AbstractBlock;
 
 class Toolbar extends Template
 {
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Attaches itself through the editor layout.
     public static function forLegacyEditor(AbstractBlock $editor): self
     {
         $toolbar = $editor->getChildBlock('toolbar');

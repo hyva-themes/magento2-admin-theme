@@ -11,6 +11,7 @@ namespace Hyva\AdminCompatibility\Model\Product;
 
 use Magento\Catalog\Model\Product;
 use Magento\Catalog\Model\Product\Type;
+use Magento\Framework\Serialize\Serializer\Serialize;
 use Magento\Store\Model\Store;
 
 class DefaultGalleryDraft
@@ -27,8 +28,10 @@ class DefaultGalleryDraft
     private const NO_SELECTION = 'no_selection';
 
     public function __construct(
+        private readonly PreservedData $preservedData,
         private readonly ScopedSaveToken $tokens,
-        private readonly GalleryRemoval $removals
+        private readonly GalleryRemoval $removals,
+        private readonly Serialize $serializer
     ) {
     }
 
@@ -190,7 +193,7 @@ class DefaultGalleryDraft
         $roles = [];
         foreach ($product->getMediaAttributes() as $code => $attribute) {
             if ($product->isLockedAttribute($code) || $attribute->getBackendType() !== 'varchar'
-                || $attribute->getIsRequired() || PreservedData::usesDefinitionDefault($attribute)
+                || $attribute->getIsRequired() || $this->preservedData->usesDefinitionDefault($attribute)
             ) {
                 return null;
             }
@@ -232,6 +235,6 @@ class DefaultGalleryDraft
 
     private function purpose(array $revision): string
     {
-        return self::TOKEN . ':' . hash('sha256', serialize($revision));
+        return self::TOKEN . ':' . hash('sha256', $this->serializer->serialize($revision));
     }
 }

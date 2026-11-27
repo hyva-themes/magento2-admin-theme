@@ -38,8 +38,17 @@ $filters = [
               class="grid min-w-0 gap-4 sm:grid-cols-2">
             <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
             <input type="hidden" name="rule_id" value="<?= (int) $data['id'] ?>">
-            <?php foreach (['qty' => __('Coupon Quantity'), 'length' => __('Code Length'), 'format' => __('Code Format'),
-                'prefix' => __('Code Prefix'), 'suffix' => __('Code Suffix'), 'dash' => __('Dash Every X Characters')] as $name => $label): ?>
+            <?php
+            $fields = [
+                'qty' => __('Coupon Quantity'),
+                'length' => __('Code Length'),
+                'format' => __('Code Format'),
+                'prefix' => __('Code Prefix'),
+                'suffix' => __('Code Suffix'),
+                'dash' => __('Dash Every X Characters'),
+            ];
+            ?>
+            <?php foreach ($fields as $name => $label): ?>
                 <label class="<?= /* @noEscape */ $fieldClass ?>">
                     <span class="<?= /* @noEscape */ $labelClass ?>"><?= $escaper->escapeHtml($label) ?></span>
                     <?php if ($name === 'format'): ?>
@@ -125,8 +134,15 @@ $filters = [
                                     <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" type="checkbox" data-cart-coupon-select-all
                                            aria-label="<?= $escaper->escapeHtmlAttr(__('Select all coupons on this page')) ?>" <?= !$data['items'] ? 'disabled' : '' ?>>
                                 </th>
-                                <?php foreach (['code' => __('Coupon Code'), 'created_at' => __('Created'), 'used' => __('Used'),
-                                    'times_used' => __('Times Used')] as $key => $label): ?>
+                                <?php
+                                $columns = [
+                                    'code' => __('Coupon Code'),
+                                    'created_at' => __('Created'),
+                                    'used' => __('Used'),
+                                    'times_used' => __('Times Used'),
+                                ];
+                                ?>
+                                <?php foreach ($columns as $key => $label): ?>
                                     <?php $selected = $data['sort'] === $key; ?>
                                     <th scope="col" class="p-2 text-start whitespace-nowrap"
                                         <?php if ($selected): ?>aria-sort="<?= $data['direction'] === 'asc' ? 'ascending' : 'descending' ?>"<?php endif; ?>>

@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminShell\Ui\LoginIcon;
 use Hyva\AdminShell\Model\LoginPage;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
@@ -13,7 +14,7 @@ use Magento\Framework\Escaper;
 /** @var Escaper $escaper */
 /** @var LoginPage $login */
 $login = $block->getData('hyva_login');
-$icon = require $block->getTemplateFile('Hyva_AdminShell::login/icons.phtml');
+$icon = new LoginIcon($escaper);
 $store = $login->getStoreName();
 $forgot = $block->getUrl('adminhtml/auth/forgotpassword', ['_nosecret' => true]);
 $inputClass = 'sign-in-input h-10 w-full rounded-[10px] bg-sign-in-surface px-3 text-sm'

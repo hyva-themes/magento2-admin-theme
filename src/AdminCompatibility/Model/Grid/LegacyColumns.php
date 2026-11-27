@@ -218,6 +218,7 @@ class LegacyColumns
         }
 
         return is_scalar($value) || $value instanceof Phrase
+            // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Decode Magento markup before rendering it as plain text.
             ? html_entity_decode((string) $value, ENT_QUOTES | ENT_HTML5, 'UTF-8')
             : null;
     }

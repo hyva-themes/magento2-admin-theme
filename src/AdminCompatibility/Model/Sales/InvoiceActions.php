@@ -12,6 +12,7 @@ namespace Hyva\AdminCompatibility\Model\Sales;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Data\Form\FormKey;
 use Magento\Framework\Encryption\EncryptorInterface;
+use Magento\Framework\Serialize\Serializer\Serialize;
 use Magento\Paypal\Model\Config as PaypalConfig;
 use Magento\Paypal\Model\Payflow\Transparent;
 use Magento\Paypal\Model\Payflowpro;
@@ -27,7 +28,8 @@ class InvoiceActions
     public function __construct(
         private readonly AuthorizationInterface $authorization,
         private readonly EncryptorInterface $encryptor,
-        private readonly FormKey $formKey
+        private readonly FormKey $formKey,
+        private readonly Serialize $serializer
     ) {
     }
 
@@ -114,6 +116,6 @@ class InvoiceActions
             $data[] = OrderPaymentDetails::payflowExpressReference($authorization);
         }
 
-        return $this->encryptor->hash(serialize($data));
+        return $this->encryptor->hash($this->serializer->serialize($data));
     }
 }

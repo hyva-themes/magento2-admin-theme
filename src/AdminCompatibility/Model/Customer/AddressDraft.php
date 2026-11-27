@@ -77,7 +77,7 @@ class AddressDraft
         foreach ($attributes as $code => $attribute) {
             if (in_array($attribute->getFrontendInput(), ['file', 'image'], true)) {
                 $file = AttachmentField::postedPath($request->getPostValue($code));
-                if ($file !== null && $file !== '' && basename($file) === ltrim($file, '/')) {
+                if ($file !== null && $file !== '' && !str_contains(ltrim($file, '/'), '/')) {
                     $attachments[] = $code;
                 }
                 unset($attributes[$code]);

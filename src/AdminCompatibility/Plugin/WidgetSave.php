@@ -38,6 +38,7 @@ class WidgetSave
         if (count($messages->getErrors()) > $errors) {
             $response = $action->getResponse();
             $location = $response->getHeader('Location');
+            // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Keep the original encoded URI components for the redirect check.
             if ($location && preg_match('~/widget_instance/edit(?:/|$)~', (string) parse_url($location->getFieldValue(), PHP_URL_PATH))) {
                 $this->drafts->save($entry, $draft);
                 $response->setRedirect($action->getUrl('adminhtml/widget_instance/edit', $entry + [

@@ -33,6 +33,7 @@ class Addresses
     ) {
     }
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Shared route parameter helper.
     public static function params(int $customer): array
     {
         return ['id' => $customer, Activity::VIEW => self::VIEW];

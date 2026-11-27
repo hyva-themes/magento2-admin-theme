@@ -103,7 +103,7 @@ $renderOptions = static function (array $options, array $selected) use ($escaper
     </div>
     <?php if (isset($field['nativeTemplate'])): ?>
         <?php $block->setData('input_attributes', $attrs); ?>
-        <?= $block->fetchView($block->getTemplateFile($field['nativeTemplate'])) ?>
+        <?= /* @noEscape */ $block->fetchView($block->getTemplateFile($field['nativeTemplate'])) ?>
         <?php $block->unsetData('input_attributes'); ?>
     <?php elseif ($type === 'select' || $type === 'multiselect'): ?>
         <?php $selected = array_map('strval', is_array($value) ? $value : ($type === 'multiselect' ? explode(',', (string) $value) : [$value])); ?>
@@ -153,7 +153,8 @@ $renderOptions = static function (array $options, array $selected) use ($escaper
                    <?php if (!$inventory): ?>name="<?= $escaper->escapeHtmlAttr($name) ?>"<?php endif; ?>
                    value="<?= $escaper->escapeHtmlAttr($field['valueMap']['true']) ?>"
                 <?= /* @noEscape */ $attrs . ((string) $value === (string) $field['valueMap']['true'] ? ' checked' : '') ?>>
-            <span class="ha-picker-track peer-checked:bg-action peer-checked:ha-accent-fill peer-checked:after:start-[calc(100%_-_1.025rem)] peer-checked:after:bg-accent-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus"
+            <span class="ha-picker-track peer-checked:bg-action peer-checked:ha-accent-fill peer-checked:after:start-[calc(100%_-_1.025rem)] peer-checked:after:bg-accent-ink
+                         peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus"
                   aria-hidden="true"></span>
         </label>
     <?php elseif ($type === 'wysiwyg'): ?>
@@ -169,8 +170,11 @@ $renderOptions = static function (array $options, array $selected) use ($escaper
         <?php $inputMode = $field['inputMode'] ?? ($digitText ? 'numeric' : null); ?>
         <?php $number = !$digitText && (isset($rules['validate-number']) || isset($rules['validate-zero-or-greater'])
             || isset($rules['validate-digits']) || isset($rules['validate-integer'])); ?>
+        <?php $inputType = in_array($type, ['date', 'datetime-local', 'email', 'password'], true)
+            ? $type
+            : ($number ? 'number' : ($url ? 'url' : 'text')); ?>
         <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
-               type="<?= in_array($type, ['date', 'datetime-local', 'email', 'password'], true) ? $type : ($number ? 'number' : ($url ? 'url' : 'text')) ?>"
+               type="<?= $escaper->escapeHtmlAttr($inputType) ?>"
                <?php if (!$inventory): ?>name="<?= $escaper->escapeHtmlAttr($name) ?>"<?php endif; ?>
                <?= $type === 'password' ? '' : 'value="' . $escaper->escapeHtmlAttr($value) . '"' ?><?= /* @noEscape */ $attrs ?>
             <?= isset($field['autocomplete']) ? 'autocomplete="' . $escaper->escapeHtmlAttr($field['autocomplete']) . '"' : '' ?>

@@ -71,7 +71,8 @@ class ReviewFormPage implements SourceInterface, ThemeRouteCapabilityInterface, 
         private readonly OriginalPage $originalPage,
         private readonly RedirectFactory $redirects,
         private readonly ManagerInterface $messages,
-        private readonly LoggerInterface $logger
+        private readonly LoggerInterface $logger,
+        private readonly ReviewContext $reviewContext
     ) {
     }
 
@@ -100,7 +101,7 @@ class ReviewFormPage implements SourceInterface, ThemeRouteCapabilityInterface, 
         }
         $creating = $request->getFullActionName() === self::NEW;
         if (!($creating ? $this->access->canManageAll() : $this->access->canManageReviews())
-            || ($context = ReviewContext::read($request, $creating)) === null
+            || ($context = $this->reviewContext->read($request, $creating)) === null
         ) {
             return false;
         }

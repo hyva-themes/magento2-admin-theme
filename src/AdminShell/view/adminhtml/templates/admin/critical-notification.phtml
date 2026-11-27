@@ -28,7 +28,7 @@ $url = $escaper->escapeUrl($block->getNoticeMessageUrl());
             <?= $escaper->escapeHtml(__('Close')) ?>
         </button>
         <?php if ($url !== ''): ?>
-            <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" href="<?= $url ?>">
+            <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" href="<?= /* @noEscape */ $url ?>">
                 <?= $escaper->escapeHtml($block->getReadDetailsText()) ?>
             </a>
         <?php endif; ?>

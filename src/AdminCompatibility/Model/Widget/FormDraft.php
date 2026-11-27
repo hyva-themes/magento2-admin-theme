@@ -13,6 +13,7 @@ use Magento\Framework\App\Request\DataPersistorInterface;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\Data\Form\FormKey;
 use Magento\Framework\Encryption\EncryptorInterface;
+use Magento\Framework\Serialize\Serializer\Serialize;
 
 class FormDraft
 {
@@ -23,7 +24,8 @@ class FormDraft
     public function __construct(
         private readonly DataPersistorInterface $data,
         private readonly FormKey $formKey,
-        private readonly EncryptorInterface $encryptor
+        private readonly EncryptorInterface $encryptor,
+        private readonly Serialize $serializer
     ) {
     }
 
@@ -69,7 +71,7 @@ class FormDraft
             || !array_is_list($fields['store_ids']) || array_filter($fields['store_ids'], static fn ($id): bool =>
                 !is_string($id) || !preg_match('/\A[0-9]{1,10}\z/', $id))
             || !is_array($fields['widget_parameters']) || !is_array($fields['placements'])
-            || strlen(serialize($fields)) > 262144
+            || strlen($this->serializer->serialize($fields)) > 262144
         ) {
             return null;
         }

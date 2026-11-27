@@ -44,6 +44,7 @@ class OrderAddressDraft
         ) {
             return $result;
         }
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Validate the redirect’s route path independently of its query.
         $path = (string) parse_url($result->getUrl(), PHP_URL_PATH);
         $key = $this->key($id);
         if (preg_match('~/sales/order/view/order_id/[1-9][0-9]*(?:/|$)~i', $path)) {

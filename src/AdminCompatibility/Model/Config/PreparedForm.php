@@ -47,6 +47,7 @@ class PreparedForm extends Form
 
     protected function _initElement(Field $field, Fieldset $fieldset, $path, $fieldPrefix = '', $labelPrefix = '')
     {
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.DiscouragedWithAlternative -- This is a config path, not a filesystem path.
         $included = $this->getData('included_group_paths')[dirname($field->getPath())] ?? true;
         if (is_array($included) && !isset($included[$field->getId()])) {
             return;

@@ -67,7 +67,7 @@ $editor = $name === 'text' && $parent
               <?= isset($field['validation']['max_text_length']) ? 'maxlength="' . (int) $field['validation']['max_text_length'] . '"' : '' ?>
               <?= $field['notice'] !== '' ? 'aria-describedby="' . $escaper->escapeHtmlAttr($field['id'] . '-help') . '"' : '' ?>
     >
-<?= /* @noEscape */ htmlspecialchars((string) $field['value'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></textarea>
+<?= $escaper->escapeHtml(str_replace('&', '&amp;', (string) $field['value'])) ?></textarea>
     <?php if ($field['notice'] !== ''): ?>
         <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>" id="<?= $escaper->escapeHtmlAttr($field['id'] . '-help') ?>">
             <?= $escaper->escapeHtml($field['notice']) ?>

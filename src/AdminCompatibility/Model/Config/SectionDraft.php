@@ -18,6 +18,7 @@ use Magento\Framework\Data\Form\FormKey;
 use Magento\Framework\Encryption\EncryptorInterface;
 use Magento\OrderCancellation\Model\Config\Backend\Reasons;
 use Magento\Securitytxt\Model\Config\Backend\SecureUrl;
+use Magento\Framework\Serialize\Serializer\Serialize;
 
 class SectionDraft
 {
@@ -28,6 +29,7 @@ class SectionDraft
     private const SESSION_KEY = 'hyva_admin_config_drafts';
 
     public function __construct(
+        private readonly Serialize $serializer,
         private readonly Session $session,
         private readonly DataPersistorInterface $data,
         private readonly ResourceConnection $resources,
@@ -147,7 +149,7 @@ class SectionDraft
         $rows = $db->fetchPairs($db->select()->from($this->resources->getTableName('core_config_data'), ['path', 'value'])
             ->where('scope = ?', $section['scope'])->where('scope_id = ?', $section['scopeId'])
             ->where('path IN (?)', $paths)->order('path'));
-        return hash('sha256', serialize($rows));
+        return hash('sha256', $this->serializer->serialize($rows));
     }
 
     public function remember(array $section, string $flow, array $fields, string $snapshot): void
@@ -308,6 +310,7 @@ class SectionDraft
         }
         $backend = $field['backendModel'];
         if (in_array($backend, [SecureUrl::class, Baseurl::class], true) && $value !== '') {
+            // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Keep PHP path and origin parsing for Magento URLs.
             $url = parse_url($value);
             if ($url === false || isset($url['user']) || isset($url['pass'])
                 || ($backend === Baseurl::class && (isset($url['query']) || isset($url['fragment'])

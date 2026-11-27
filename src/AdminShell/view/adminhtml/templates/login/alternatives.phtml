@@ -5,35 +5,42 @@
  * See COPYING.txt for license details.
  */
 
-// The other verification methods, as the design's list. Magento hands them to its Knockout widget through the
-// change-provider block's JS layout; this reads the same list. Returns '' when there is nothing to switch to.
+use Hyva\AdminShell\Ui\LoginIcon;
 use Magento\Framework\Escaper;
-use Magento\Framework\View\Element\AbstractBlock;
+use Magento\Framework\View\Element\Template;
 
-return static function (AbstractBlock $block, Escaper $escaper, callable $icon, ?AbstractBlock $change = null): string {
-    $providers = [];
-    $change ??= $block->getChildBlock('change-provider');
-    if ($change && method_exists($change, 'getJsLayout')) {
-        try {
-            $layout = json_decode((string) $change->getJsLayout(), true, 32, JSON_THROW_ON_ERROR);
-            $providers = $layout['components']['tfa-change-provider']['providers'] ?? [];
-        } catch (\JsonException) {
-            $providers = [];
-        }
+/** @var Template $block */
+/** @var Escaper $escaper */
+$change = $block->getData('change_provider');
+$providers = [];
+if ($change && method_exists($change, 'getJsLayout')) {
+    try {
+        $layout = json_decode((string) $change->getJsLayout(), true, 32, JSON_THROW_ON_ERROR);
+        $providers = $layout['components']['tfa-change-provider']['providers'] ?? [];
+    } catch (\JsonException) {
+        $providers = [];
     }
-    if (!$providers) {
-        return '';
-    }
-    $row = static fn (string $start, string $iconHtml, string $title, string $detail, string $end): string =>
-        $start . '<span class="ha-login-alt-icon">' . $iconHtml . '</span><span><b>' . $escaper->escapeHtml($title)
-        . '</b><small>' . $escaper->escapeHtml($detail) . '</small></span>' . $icon('chevron', 'ha-login-alt-end') . $end;
-    $html = '<div class="ha-login-alts"><p class="ha-login-alts-title">' . $escaper->escapeHtml(__('Can’t use your app?')) . '</p><ul>';
-    foreach ($providers as $provider) {
-        $detail = !empty($provider['is_configured']) ? __('Verify another way') : __('Set it up now');
-        $html .= '<li>' . $row('<a class="ha-login-alt" href="' . $escaper->escapeUrl((string) $provider['auth']) . '">',
-            $icon('fingerprint'),
-            (string) __('Use %1', $provider['name']), (string) $detail, '</a>') . '</li>';
-    }
-
-    return $html . '</ul></div>';
-};
+}
+if (!$providers) {
+    return;
+}
+$icon = new LoginIcon($escaper);
+?>
+<div class="ha-login-alts">
+    <p class="ha-login-alts-title"><?= $escaper->escapeHtml(__('Can’t use your app?')) ?></p>
+    <ul>
+        <?php foreach ($providers as $provider): ?>
+            <?php $detail = !empty($provider['is_configured']) ? __('Verify another way') : __('Set it up now'); ?>
+            <li>
+                <a class="ha-login-alt" href="<?= $escaper->escapeUrl((string) $provider['auth']) ?>">
+                    <span class="ha-login-alt-icon"><?= /* @noEscape */ $icon('fingerprint') ?></span>
+                    <span>
+                        <b><?= $escaper->escapeHtml(__('Use %1', $provider['name'])) ?></b>
+                        <small><?= $escaper->escapeHtml($detail) ?></small>
+                    </span>
+                    <?= /* @noEscape */ $icon('chevron', 'ha-login-alt-end') ?>
+                </a>
+            </li>
+        <?php endforeach; ?>
+    </ul>
+</div>

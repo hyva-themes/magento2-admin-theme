@@ -41,7 +41,7 @@ $iconFor = static function (string $label) use ($icons): string {
      data-grid-massaction="<?= $escaper->escapeHtmlAttr($bulk['field']) ?>"
      <?= ($bulk['selectionFormat'] ?? '') === 'array' ? 'data-grid-selection-array' : '' ?>
      <?php if ($excludedSelection): ?>
-         data-grid-selection-excluded data-selection-total="<?= $total ?>"
+         data-grid-selection-excluded data-selection-total="<?= (int) $total ?>"
          data-selection-scope="<?= $escaper->escapeHtmlAttr($bulk['selectionScope']) ?>"
      <?php endif; ?>
      data-selection-label="<?= $escaper->escapeHtmlAttr(__('%1 selected')) ?>"

@@ -65,8 +65,13 @@ class OrderGiftMessages
                 if (!$itemForm->canDisplayGiftmessage()) {
                     return null;
                 }
-                $gifts[] = $this->fields($itemForm, 'order_item', (int) $item->getId(), (int) $item->getGiftMessageId(),
-                    __('%1 (%2)', $item->getName(), $item->getSku()));
+                $gifts[] = $this->fields(
+                    $itemForm,
+                    'order_item',
+                    (int) $item->getId(),
+                    (int) $item->getGiftMessageId(),
+                    __('%1 (%2)', $item->getName(), $item->getSku())
+                );
             } finally {
                 $parent->unsetData('item');
             }

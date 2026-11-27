@@ -22,6 +22,7 @@ use Magento\Framework\View\Element\UiComponent\ContextFactory;
 use Magento\Framework\View\Element\UiComponentFactory;
 use Magento\Framework\View\Layout\Data\StructureFactory;
 use Magento\Framework\View\LayoutFactory;
+use Magento\LoginAsCustomerAdminUi\Ui\Customer\Component\Control\LoginAsCustomerButton;
 use Magento\Paypal\Block\Adminhtml\Customer\Edit\Tab\Agreement;
 use Magento\Review\Block\Adminhtml\ReviewTab;
 use Magento\Ui\Component\Form\Fieldset;
@@ -101,7 +102,12 @@ class Form
             }
         }
         $translated = $account ? $this->fields->prepare(
-            $account, $customer, $creating, $draft, $view === 'account', $scopeProof,
+            $account,
+            $customer,
+            $creating,
+            $draft,
+            $view === 'account',
+            $scopeProof,
             $this->url->getUrl(AttachmentField::UPLOAD_ROUTE, ['_secure' => true])
         ) : null;
         if ($translated === null) {
@@ -257,7 +263,7 @@ class Form
             'invalidateToken' => $core . 'InvalidateTokenButton',
             'delete' => $core . 'DeleteButton',
             'back' => $core . 'BackButton',
-            'login_as_customer' => 'Magento\\LoginAsCustomerAdminUi\\Ui\\Customer\\Component\\Control\\LoginAsCustomerButton',
+            'login_as_customer' => LoginAsCustomerButton::class,
         ];
         foreach ($buttons as $name => $class) {
             if (($known[$name] ?? null) !== $class) {

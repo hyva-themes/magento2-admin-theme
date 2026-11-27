@@ -17,8 +17,18 @@ $id = $field['id'];
 $button = ControlClasses::button('small', 'quiet', true);
 $up = __('Move row up');
 $down = __('Move row down');
-$renderRow = static function (int|string $index, array $values, bool $removed) use (
-    $escaper, $field, $name, $id, $button, $up, $down
+$renderRow = static function (
+    int|string $index,
+    array $values,
+    bool $removed
+) use (
+    $escaper,
+    $field,
+    $name,
+    $id,
+    $button,
+    $up,
+    $down
 ): void {
     $inputName = static fn (string $column): string => $name . '[' . $index . '][' . $column . ']';
     $hidden = $removed ? $values : array_diff_key($values, $field['columns']);

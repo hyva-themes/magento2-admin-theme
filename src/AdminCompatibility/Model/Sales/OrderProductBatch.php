@@ -16,6 +16,7 @@ use Magento\Framework\Controller\Result\JsonFactory;
 use Magento\Framework\Controller\Result\Raw;
 use Magento\Framework\Data\Form\FormKey\Validator;
 use Magento\Framework\Exception\InputException;
+use Magento\Framework\Serialize\Serializer\Serialize;
 use Magento\Quote\Model\Quote;
 use Magento\Quote\Model\QuoteIdMutex;
 use Magento\Quote\Model\ResourceModel\Quote as QuoteResource;
@@ -34,7 +35,8 @@ class OrderProductBatch
         private readonly QuoteResource $quotes,
         private readonly QuoteIdMutex $mutex,
         private readonly Validator $formKey,
-        private readonly JsonFactory $json
+        private readonly JsonFactory $json,
+        private readonly Serialize $serializer
     ) {
     }
 
@@ -145,7 +147,7 @@ class OrderProductBatch
         if ($previous !== null) {
             $state[] = $previous;
         }
-        return hash('sha256', serialize($state));
+        return hash('sha256', $this->serializer->serialize($state));
     }
 
     private function confirm(array $items, array $before, array $after, array $errors): array

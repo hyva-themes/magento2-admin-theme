@@ -28,8 +28,10 @@ class PreparedDisplayList implements FieldRendererInterface
         $note = clone $element;
         $note->setCanUseWebsiteValue(false)->setCanUseDefaultValue(false)->setCanRestoreToDefault(false);
         $document = new DOMDocument();
-        if (!$document->loadHTML('<meta charset="UTF-8"><table>' . $renderer->render($note) . '</table>',
-            LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING)) {
+        if (!$document->loadHTML(
+            '<meta charset="UTF-8"><table>' . $renderer->render($note) . '</table>',
+            LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING
+        )) {
             return null;
         }
         $xpath = new DOMXPath($document);

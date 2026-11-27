@@ -11,8 +11,9 @@ namespace Hyva\AdminCompatibility\Ui;
 
 use Hyva\AdminShell\Ui\ControlClasses as Classes;
 
-final class PickerConfig
+class PickerConfig
 {
+    // phpcs:ignore Magento2.Functions.StaticFunction -- Preserve the helper API used by compatibility templates and adapters.
     public static function labels(): array
     {
         return [
@@ -25,6 +26,7 @@ final class PickerConfig
         ];
     }
 
+    // phpcs:ignore Magento2.Functions.StaticFunction -- Preserve the helper API used by compatibility templates and adapters.
     public static function classes(): array
     {
         return [
@@ -38,6 +40,7 @@ final class PickerConfig
         ];
     }
 
+    // phpcs:ignore Magento2.Functions.StaticFunction -- Preserve the helper API used by compatibility templates and adapters.
     public static function optionGroups(array $options, string $parent = '', bool $disabled = false): array
     {
         $groups = [];

@@ -44,10 +44,10 @@ class Run extends Action implements HttpPostActionInterface
 
         try {
             $store = $this->scope->resolve($request->getPostValue('store'));
-            if (!is_string($code) || !preg_match('/\A[a-z][a-z0-9_-]{0,63}\z/', $code)) {
-                throw new \InvalidArgumentException();
-            }
         } catch (\InvalidArgumentException) {
+            return $result->setHttpResponseCode(400)->setData(['message' => __('Invalid action or store view.')]);
+        }
+        if (!is_string($code) || !preg_match('/\A[a-z][a-z0-9_-]{0,63}\z/', $code)) {
             return $result->setHttpResponseCode(400)->setData(['message' => __('Invalid action or store view.')]);
         }
 

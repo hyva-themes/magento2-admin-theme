@@ -9,11 +9,11 @@ declare(strict_types=1);
 
 namespace Hyva\AdminFoundation\Model\Layout;
 
-final class HyvaHandles
+class HyvaHandles
 {
     public const COMPATIBILITY_SHELL = 'hyva_admin_compatibility_shell';
 
-    public static function for(array $handles, string $action): array
+    public function for(array $handles, string $action): array
     {
         $overrides = [];
         foreach ($handles as $handle) {

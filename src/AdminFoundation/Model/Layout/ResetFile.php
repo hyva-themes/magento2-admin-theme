@@ -11,7 +11,7 @@ namespace Hyva\AdminFoundation\Model\Layout;
 
 use Magento\Framework\View\File;
 
-final class ResetFile extends File
+class ResetFile extends File
 {
     public function __construct(string $filename, File $source)
     {

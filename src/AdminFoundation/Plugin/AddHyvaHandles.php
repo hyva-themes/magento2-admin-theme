@@ -18,7 +18,8 @@ class AddHyvaHandles
 {
     public function __construct(
         private readonly Http $request,
-        private readonly ResetTheme $resetTheme
+        private readonly ResetTheme $resetTheme,
+        private readonly HyvaHandles $hyvaHandles
     ) {
     }
 
@@ -35,6 +36,6 @@ class AddHyvaHandles
             return;
         }
 
-        $subject->addHandle(HyvaHandles::for($layoutHandles, strtolower($this->request->getFullActionName())));
+        $subject->addHandle($this->hyvaHandles->for($layoutHandles, strtolower($this->request->getFullActionName())));
     }
 }

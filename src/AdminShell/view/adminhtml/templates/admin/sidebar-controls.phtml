@@ -10,7 +10,8 @@ use Magento\Framework\Escaper;
 
 /** @var Escaper $escaper */
 ?>
-<button type="button" class="ha-drawer-close absolute end-2 top-2 z-1 text-navigation-text! group-not-data-[navigation-open]/sidebar:hidden <?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
+<button type="button" class="ha-drawer-close absolute end-2 top-2 z-1 text-navigation-text!
+        group-not-data-[navigation-open]/sidebar:hidden <?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
         aria-label="<?= $escaper->escapeHtmlAttr(__('Close navigation')) ?>"
         data-admin-tooltip x-ref="navigationClose" @click="closeNavigation" x-cloak>
     <span class="ha-drawer-close-icon" aria-hidden="true"></span>

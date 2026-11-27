@@ -36,7 +36,8 @@ class OrderQuotePrice
         private readonly LegacyLayoutFactory $layouts,
         private readonly Tax $tax,
         private readonly PriceCurrencyInterface $currency,
-        private readonly FixedTax $fixedTax
+        private readonly FixedTax $fixedTax,
+        private readonly StockSalesItem $salesItem
     ) {
     }
 
@@ -69,14 +70,14 @@ class OrderQuotePrice
             }
             $module = strstr((string) $block->getTemplate(), '::', true);
             $class = self::RENDERERS[$module] ?? null;
-            if (!$class || !StockSalesItem::matches($block, $class, "$module::order/create/items/price/$template.phtml")
+            if (!$class || !$this->salesItem->matches($block, $class, "$module::order/create/items/price/$template.phtml")
                 || ($block instanceof TaxRenderer && $block->getZone() !== 'cart')) {
                 return null;
             }
         }
 
-        $price = StockSalesItem::priceText($grid->getItemUnitPriceHtml($item));
-        $total = StockSalesItem::priceText($grid->getItemRowTotalWithDiscountHtml($item));
+        $price = $this->salesItem->priceText($grid->getItemUnitPriceHtml($item));
+        $total = $this->salesItem->priceText($grid->getItemRowTotalWithDiscountHtml($item));
         if ($price === '' || $total === '') {
             return null;
         }

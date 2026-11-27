@@ -20,6 +20,8 @@ if ($hasContext && ($contextBlock = $block->getChildBlock('context'))) {
     $context = $block->getChildHtml('context');
 }
 $actions = $block->getChildHtml('actions');
+$actionClass = ($hasContext ? EditorToolbar::ACTIONS_WITH_CONTEXT : EditorToolbar::ACTIONS)
+    . ($presentation['actionClass'] ?? '');
 ?>
 <div class="<?= $escaper->escapeHtmlAttr($presentation['frameClass'] ?? EditorToolbar::FRAME) ?>" role="region"
      aria-label="<?= $escaper->escapeHtmlAttr($presentation['label']) ?>" data-editor-toolbar
@@ -31,10 +33,7 @@ $actions = $block->getChildHtml('actions');
         </div>
     <?php endif; ?>
     <?php if ($actions !== ''): ?>
-        <div class="<?= $escaper->escapeHtmlAttr(
-            ($hasContext ? EditorToolbar::ACTIONS_WITH_CONTEXT : EditorToolbar::ACTIONS)
-                . ($presentation['actionClass'] ?? '')
-        ) ?>">
+        <div class="<?= $escaper->escapeHtmlAttr($actionClass) ?>">
             <?= /* @noEscape */ $actions ?>
         </div>
     <?php endif; ?>

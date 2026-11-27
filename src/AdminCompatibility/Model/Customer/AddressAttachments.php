@@ -21,7 +21,7 @@ use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\Filesystem;
 use Magento\Framework\Lock\LockManagerInterface;
 
-final class AddressAttachments
+class AddressAttachments
 {
     public const PROOF = 'hyva_address_attachment_proof';
 

@@ -13,6 +13,7 @@ use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Data\Form\FormKey;
 use Magento\Framework\Encryption\Encryptor;
 use Magento\Framework\Encryption\EncryptorInterface;
+use Magento\Framework\Serialize\Serializer\Serialize;
 use Magento\Payment\Model\MethodInterface;
 use Magento\Paypal\Model\Config as PaypalConfig;
 use Magento\Paypal\Model\Info as PaypalInfo;
@@ -29,6 +30,7 @@ class OrderPaymentActions
     public const VOID_PROOF = 'hyva_admin_payment_void';
     public const VOID_RESOURCE = 'Magento_Sales::invoice';
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Order and invoice mutations need the same lock without loading payment actions.
     public static function lockName(int $orderId): string
     {
         return 'hyva_admin_payment_review_' . $orderId;
@@ -38,7 +40,8 @@ class OrderPaymentActions
         private readonly OrderPaymentDetails $paymentDetails,
         private readonly AuthorizationInterface $authorization,
         private readonly EncryptorInterface $encryptor,
-        private readonly FormKey $formKey
+        private readonly FormKey $formKey,
+        private readonly Serialize $serializer
     ) {
     }
 
@@ -164,6 +167,6 @@ class OrderPaymentActions
                 $data[] = $payflowReference;
             }
         }
-        return hash('sha256', serialize($data));
+        return hash('sha256', $this->serializer->serialize($data));
     }
 }

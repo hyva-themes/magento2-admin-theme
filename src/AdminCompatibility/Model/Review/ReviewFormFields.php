@@ -191,21 +191,22 @@ class ReviewFormFields
     private function author(Generic $block, Review $review): array
     {
         $id = (int) $review->getCustomerId();
-        if ($id) {
-            try {
-                $customer = $this->customers->getById($id);
-                $allowed = $this->authorization->isAllowed('Magento_Customer::manage');
-
-                return [
-                    'name' => trim($customer->getFirstname() . ' ' . $customer->getLastname()),
-                    'url' => $allowed ? $block->getUrl('customer/index/edit', ['id' => $id, 'active_tab' => 'review']) : null,
-                    'email' => $allowed ? $customer->getEmail() : null,
-                ];
-            } catch (NoSuchEntityException) {
-                // The review remains after its customer is deleted.
-            }
+        $fallback = ['name' => (int) $review->getStoreId() === 0 ? __('Administrator') : __('Guest')];
+        if (!$id) {
+            return $fallback;
         }
 
-        return ['name' => (int) $review->getStoreId() === 0 ? __('Administrator') : __('Guest')];
+        try {
+            $customer = $this->customers->getById($id);
+            $allowed = $this->authorization->isAllowed('Magento_Customer::manage');
+
+            return [
+                'name' => trim($customer->getFirstname() . ' ' . $customer->getLastname()),
+                'url' => $allowed ? $block->getUrl('customer/index/edit', ['id' => $id, 'active_tab' => 'review']) : null,
+                'email' => $allowed ? $customer->getEmail() : null,
+            ];
+        } catch (NoSuchEntityException) {
+            return $fallback;
+        }
     }
 }

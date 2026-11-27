@@ -39,12 +39,13 @@ class ThemeAssetRoutes
             if (!($mutation ? $request->isPost() : $request->isGet())
                 || !$this->directory->select($request, $action instanceof Files\Upload)
             ) {
-                return $this->reject($action);
+                $this->reject($action);
+                return null;
             }
             $available = match (true) {
                 $action instanceof Files\Upload => $this->directory->writable(),
                 $action instanceof Files\NewFolder => $this->directory->writable()
-                    && ThemeAssetDirectory::isFolderName($request->getPost('name')),
+                    && $this->directory->isFolderName($request->getPost('name')),
                 $action instanceof Files\DeleteFiles => $this->supportsRemoval($request->getParam('files')),
                 $action instanceof Files\DeleteFolder => $this->directory->allowFolderDeletion(),
                 $action instanceof Files\OnInsert => $this->directory->file($request->getParam(StorageHelper::PARAM_FILENAME)) !== null,
@@ -53,14 +54,17 @@ class ThemeAssetRoutes
                 default => false,
             };
             if (!$available) {
-                return $this->reject($action);
+                $this->reject($action);
+                return null;
             }
             if ($action instanceof Files\Contents) {
-                return $this->respond($action, $this->listing($action));
+                $this->respond($action, $this->listing($action));
+                return null;
             }
         } catch (\Throwable $e) {
             $this->logger->debug('Cannot prepare virtual theme assets.', ['exception' => $e]);
-            return $this->reject($action);
+            $this->reject($action);
+            return null;
         }
 
         return $proceed();
@@ -117,16 +121,15 @@ class ThemeAssetRoutes
         ];
     }
 
-    private function reject(Files $action): null
+    private function reject(Files $action): void
     {
         $action->getResponse()->setHttpResponseCode(404);
-        return $this->respond($action, ['error' => true, 'message' => (string) __('This theme asset is unavailable.')]);
+        $this->respond($action, ['error' => true, 'message' => (string) __('This theme asset is unavailable.')]);
     }
 
-    private function respond(Files $action, array $data): null
+    private function respond(Files $action, array $data): void
     {
         $action->getResponse()->setHeader('Cache-Control', 'private, no-store', true);
         $action->getResponse()->representJson(json_encode($data, JSON_THROW_ON_ERROR));
-        return null;
     }
 }

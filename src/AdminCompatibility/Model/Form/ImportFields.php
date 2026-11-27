@@ -41,8 +41,12 @@ class ImportFields
 
         $settings = $groups['base_fieldset'] ?? null;
         $upload = $groups['upload_file_fieldset'] ?? null;
-        if (!isset($settings['fields']['entity'], $upload['fields'][Import::FIELD_NAME_SOURCE_FILE],
-            $upload['fields'][Import::FIELD_IMPORT_IDS], $upload['fields']['_import_history_id'])) {
+        if (!isset(
+            $settings['fields']['entity'],
+            $upload['fields'][Import::FIELD_NAME_SOURCE_FILE],
+            $upload['fields'][Import::FIELD_IMPORT_IDS],
+            $upload['fields']['_import_history_id']
+        )) {
             return null;
         }
         unset($groups['base_fieldset'], $groups['upload_file_fieldset']);
@@ -134,6 +138,7 @@ class ImportFields
 
     private function text(mixed $value): string
     {
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Decode Magento markup before rendering it as plain text.
         return trim(html_entity_decode(strip_tags(str_replace(['<br>', '<br/>', '<br />'], ' ', (string) $value)), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
     }
 }

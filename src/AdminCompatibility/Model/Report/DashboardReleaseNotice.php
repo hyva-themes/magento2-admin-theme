@@ -132,7 +132,8 @@ class DashboardReleaseNotice
         if (($config['component'] ?? '') !== 'Magento_Ui/js/form/components/button'
             || array_column($actions, 'actionName') !== ['closeModal', 'openModal']
             || array_column($actions, 'targetName') !== array_map(
-                static fn (int $page): string => 'ns = ${ $.ns }, index = ' . self::MODAL . $page, [$current, $target]
+                static fn (int $page): string => 'ns = ${ $.ns }, index = ' . self::MODAL . $page,
+                [$current, $target]
             )
             || !is_string($config['title'] ?? null)
         ) {
@@ -144,8 +145,10 @@ class DashboardReleaseNotice
     private function document(string $html): ?DOMElement
     {
         $dom = new DOMDocument();
-        if (!$dom->loadHTML('<meta charset="UTF-8"><body>' . $html . '</body>',
-            LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING)) {
+        if (!$dom->loadHTML(
+            '<meta charset="UTF-8"><body>' . $html . '</body>',
+            LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING
+        )) {
             return null;
         }
         return $dom->getElementsByTagName('body')->item(0);
@@ -202,6 +205,7 @@ class DashboardReleaseNotice
 
     private function link(string $url): string
     {
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Inspect the full authority before accepting an external link.
         $parts = parse_url($url);
         return $parts && in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https'], true)
             && !empty($parts['host']) && !isset($parts['user']) && !isset($parts['pass'])

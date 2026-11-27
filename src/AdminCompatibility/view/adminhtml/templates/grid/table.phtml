@@ -100,8 +100,7 @@ $openHref = static function (array $row) use ($actions, $openLabels): ?string {
                         $key === $primary => 'start',
                         isset($actions[$key]) => 'end',
                         default => null,
-                    };
-                    ?>
+                    }; ?>
                     <th scope="col" role="columnheader" id="<?= $escaper->escapeHtmlAttr($id . '-column-' . $key) ?>"
                         class="<?= $escaper->escapeHtmlAttr($classes['heading'] ?? '') ?>"
                         data-grid-header="<?= $escaper->escapeHtmlAttr($key) ?>"
@@ -132,7 +131,9 @@ $openHref = static function (array $row) use ($actions, $openLabels): ?string {
                                         aria-label="<?= $escaper->escapeHtmlAttr(__('Reorder %1', $column['label'])) ?>"
                                         aria-description="<?= $escaper->escapeHtmlAttr(__('Use the left and right arrow keys.')) ?>">
                                     <svg class="mx-auto size-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                                        <path d="M9 6a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Zm9 0a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Zm-9 6a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Zm9 0a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Zm-9 6a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Zm9 0a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Z"/>
+                                        <path d="M9 6a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Zm9 0a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Z
+                                                 m-9 6a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Zm9 0a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Z
+                                                 m-9 6a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Zm9 0a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Z"/>
                                     </svg>
                                 </button>
                             <?php endif; ?>
@@ -182,8 +183,7 @@ $openHref = static function (array $row) use ($actions, $openLabels): ?string {
                             default => ' min-w-0',
                         };
                         $pinned = $key === $primary ? 'start' : (isset($actions[$key]) ? 'end' : null);
-                        $tag = $key === $primary ? 'th' : 'td';
-                        ?>
+                        $tag = $key === $primary ? 'th' : 'td'; ?>
                         <<?= /* @noEscape */ $tag ?> class="<?= $escaper->escapeHtmlAttr($cellClass) ?>"
                             headers="<?= $escaper->escapeHtmlAttr($id . '-column-' . $key) ?>"
                             data-grid-cell="<?= $escaper->escapeHtmlAttr($key) ?>"

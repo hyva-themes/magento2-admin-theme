@@ -12,6 +12,7 @@ namespace Hyva\AdminCompatibility\Model\Config;
 use Magento\Config\Model\Config\Source\Yesno;
 use Magento\Framework\Data\Form\Element\Fieldset;
 use Magento\Framework\Data\Form\Element\Select;
+use Magento\Framework\Filesystem\Io\File;
 use Magento\Paypal\Block\Adminhtml\System\Config\Field\Enable\Bml;
 use Magento\Paypal\Block\Adminhtml\System\Config\Field\Enable\BmlApi;
 use Magento\Paypal\Block\Adminhtml\System\Config\Field\Enable\Express;
@@ -30,8 +31,10 @@ class PaypalSwitch
     ];
     private const LINK_DEACTIVATION = ['paypalExpressMarkDisable', 'paypalExpressUnlockConfiguration'];
 
-    public function __construct(private readonly PreparedFormFactory $formFactory)
-    {
+    public function __construct(
+        private readonly PreparedFormFactory $formFactory,
+        private readonly File $fileIo
+    ) {
     }
 
     public function getAction(
@@ -41,7 +44,7 @@ class PaypalSwitch
         array $enable,
         bool $sharedUsBundle
     ): ?array {
-        $source = basename(end($groups));
+        $source = $this->fileIo->getPathInfo(end($groups))['basename'] ?? '';
         $standard = in_array($source, self::STANDARD_SOLUTIONS, true);
         $canadian = isset(self::CANADIAN_GATEWAYS[$source], self::CANADIAN_GATEWAYS[$method]);
         if (!$standard && !$canadian && !$sharedUsBundle) {

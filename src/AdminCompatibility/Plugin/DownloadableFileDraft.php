@@ -40,7 +40,10 @@ class DownloadableFileDraft
         $request = $this->request;
         if ($request->getFullActionName() === 'adminhtml_downloadable_file_upload' && is_array($result)
             && $this->files->record(
-                $request->getPostValue(DownloadableFileStage::FIELD), (string) $request->getUserParam('type'), $temporary, $result
+                $request->getPostValue(DownloadableFileStage::FIELD),
+                (string) $request->getUserParam('type'),
+                $temporary,
+                $result
             )
         ) {
             $result[DownloadableFileStage::FIELD] = true;

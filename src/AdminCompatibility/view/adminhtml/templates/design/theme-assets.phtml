@@ -54,8 +54,12 @@ use Magento\Framework\Escaper;
         <ul class="grid min-w-0 gap-1.5 sm:grid-cols-2" data-asset-files></ul>
         <div class="flex flex-wrap items-center gap-2 border-t border-line pt-3">
             <button type="button" data-asset-refresh class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> mr-auto"><?= $escaper->escapeHtml(__('Refresh')) ?></button>
-            <button type="button" data-asset-delete-folder disabled class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> text-danger"><?= $escaper->escapeHtml(__('Delete Folder')) ?></button>
-            <button type="button" data-asset-delete-file disabled class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> text-danger"><?= $escaper->escapeHtml(__('Delete File')) ?></button>
+            <button type="button" data-asset-delete-folder disabled class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> text-danger">
+                <?= $escaper->escapeHtml(__('Delete Folder')) ?>
+            </button>
+            <button type="button" data-asset-delete-file disabled class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> text-danger">
+                <?= $escaper->escapeHtml(__('Delete File')) ?>
+            </button>
             <button type="button" data-asset-insert disabled class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"><?= $escaper->escapeHtml(__('Insert File')) ?></button>
         </div>
     </div>

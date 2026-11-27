@@ -15,6 +15,7 @@ use Magento\Bundle\Ui\DataProvider\Product\Form\Modifier\BundlePanel;
 use Magento\Catalog\Model\Product;
 use Magento\Framework\DB\Select;
 use Magento\Framework\Exception\LocalizedException;
+use Magento\Framework\Serialize\Serializer\Serialize;
 use Magento\Framework\View\Element\UiComponentInterface;
 use Magento\Store\Model\Store;
 use Magento\Ui\Component\Form\Field;
@@ -33,7 +34,8 @@ class ScopedBundleTitles
     public function __construct(
         private readonly Type $type,
         private readonly OptionResource $optionResource,
-        private readonly ScopedSaveToken $tokens
+        private readonly ScopedSaveToken $tokens,
+        private readonly Serialize $serializer
     ) {
     }
 
@@ -104,9 +106,9 @@ class ScopedBundleTitles
         ];
     }
 
-    public static function restoreDraft(array &$section, mixed $titles, bool $current): bool
+    public function restoreDraft(array &$section, mixed $titles, bool $current): bool
     {
-        if (!self::validTitles($titles)) {
+        if (!$this->validTitles($titles)) {
             return false;
         }
         if (!$current) {
@@ -131,7 +133,7 @@ class ScopedBundleTitles
         ) {
             throw $this->staleTitles();
         }
-        if (!self::validTitles($titles)) {
+        if (!$this->validTitles($titles)) {
             throw new LocalizedException(__('Enter a bundle option title of up to %1 characters.', self::MAX_LENGTH));
         }
 
@@ -140,7 +142,7 @@ class ScopedBundleTitles
         $this->proof = $proof;
     }
 
-    private static function validTitles(mixed $titles): bool
+    private function validTitles(mixed $titles): bool
     {
         if (!is_array($titles) || !$titles) {
             return false;
@@ -215,7 +217,7 @@ class ScopedBundleTitles
 
     private function purpose(array $rows): string
     {
-        return self::PROOF . ':' . hash('sha256', serialize($rows));
+        return self::PROOF . ':' . hash('sha256', $this->serializer->serialize($rows));
     }
 
     private function staleTitles(): LocalizedException

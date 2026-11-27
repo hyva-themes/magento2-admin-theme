@@ -15,12 +15,13 @@ use DOMXPath;
 use Magento\Framework\App\Filesystem\DirectoryList;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Filesystem;
+use Magento\Framework\Filesystem\Driver\File as FileDriver;
 use Magento\Framework\Filesystem\Directory\WriteInterface;
 use Magento\Framework\Filesystem\DriverPool;
 use Magento\Framework\Filesystem\File\ReadFactory;
 use Magento\Framework\View\File;
 
-final class ResetGenerator
+class ResetGenerator
 {
     private const OUTPUT_DIR = 'hyva-admin/layout';
     private const FORMAT_VERSION = '1';
@@ -28,7 +29,8 @@ final class ResetGenerator
     public function __construct(
         private readonly Filesystem $filesystem,
         private readonly ReadFactory $reader,
-        private readonly ResetRules $rules
+        private readonly ResetRules $rules,
+        private readonly FileDriver $fileDriver
     ) {
     }
 
@@ -83,7 +85,7 @@ final class ResetGenerator
 
     private function publish(WriteInterface $directory, string $target, string $xml): void
     {
-        $temporary = dirname($target) . '/.' . bin2hex(random_bytes(12)) . '.tmp';
+        $temporary = $this->fileDriver->getParentDirectory($target) . '/.' . bin2hex(random_bytes(12)) . '.tmp';
         try {
             if ($directory->writeFile($temporary, $xml, 'xb') !== strlen($xml)) {
                 throw new LocalizedException(__('Unable to write admin layout reset %1.', $target));

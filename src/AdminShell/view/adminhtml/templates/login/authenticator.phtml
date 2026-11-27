@@ -5,14 +5,14 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminShell\Ui\LoginIcon;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 $auth = $block->getData('hyva_authenticator');
-$icon = require $block->getTemplateFile('Hyva_AdminShell::login/icons.phtml');
-$alternatives = require $block->getTemplateFile('Hyva_AdminShell::login/alternatives.phtml');
+$icon = new LoginIcon($escaper);
 $enrollment = isset($auth['qrCodeUrl']);
 [$title, $intro] = match (true) {
     $enrollment => [__('Set up two-step verification'), __('Scan the QR code with your authenticator app, then enter the 6-digit code it shows.')],
@@ -56,5 +56,5 @@ $logout = $block->getUrl('adminhtml/auth/logout');
     </div>
 </form>
 <?php if (!$enrollment): ?>
-    <?= /* @noEscape */ $alternatives($block, $escaper, $icon) ?>
+    <?= /* @noEscape */ $block->getData('hyva_login_alternatives')?->toHtml() ?? '' ?>
 <?php endif; ?>

@@ -20,8 +20,10 @@ class FormDraft
     private const SESSION_KEY = 'hyva_admin_rejected_attribute';
     private const INPUTS = ['text', 'textarea', 'texteditor', 'pagebuilder', 'date', 'datetime', 'boolean', 'price', 'media_image'];
 
-    public function __construct(private readonly Session $session)
-    {
+    public function __construct(
+        private readonly Session $session,
+        private readonly OptionDraft $options
+    ) {
     }
 
     public function capture(Http $request): void
@@ -45,7 +47,7 @@ class FormDraft
             return;
         }
         if (!is_array($stock) || !is_string($data['form_key'] ?? null)
-            || (!in_array($data['frontend_input'] ?? null, self::INPUTS, true) && OptionDraft::mode($data) === null)
+            || (!in_array($data['frontend_input'] ?? null, self::INPUTS, true) && $this->options->mode($data) === null)
             || array_intersect_key($data, array_flip(['option', 'optiontext', 'optionvisual', 'swatchtext', 'swatchvisual',
                 'default', 'defaulttext', 'defaultvisual', 'attribute_options_select', 'attribute_options_multiselect']))
         ) {
@@ -88,7 +90,7 @@ class FormDraft
                 unset($data['use_product_image_for_swatch']);
             }
         }
-        $mode = OptionDraft::mode($data);
+        $mode = $this->options->mode($data);
         $serialized = $data['serialized_options'] ?? null;
         if ($serialized !== null && ($mode === null || !is_string($serialized)
             || $serialized !== ($draft['stock']['serialized_options'] ?? null))) {
@@ -99,7 +101,7 @@ class FormDraft
             foreach ($group['fields'] as &$field) {
                 if ($field['type'] === 'attribute_options') {
                     if ($field['mode'] === $mode) {
-                        $options = OptionDraft::restore($field, $data, $draft['stock']);
+                        $options = $this->options->restore($field, $data, $draft['stock']);
                         if ($options === null) {
                             return null;
                         }

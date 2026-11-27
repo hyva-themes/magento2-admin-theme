@@ -67,7 +67,10 @@ class Options extends Action implements HttpGetActionInterface, HttpPostActionIn
             $layout = $page->getLayout();
             $block = $layout->getBlock('hyva.admin.inline.widget.fields');
             $fields = $this->fields->insertion(
-                $layout->createBlock(WidgetOptions::class), $type, $config['parameters'] ?? [], $saved['values']
+                $layout->createBlock(WidgetOptions::class),
+                $type,
+                $config['parameters'] ?? [],
+                $saved['values']
             );
             if ($block && $fields !== null) {
                 return $result->setData(['html' => $block->setData('fields', $fields)->toHtml(), 'type' => $type]);

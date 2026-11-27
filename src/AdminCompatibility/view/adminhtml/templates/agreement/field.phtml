@@ -34,8 +34,8 @@ $maxlength = $field['validation']['max_text_length'] ?? null;
     <?php if ($textarea): ?>
         <textarea class="<?= $escaper->escapeHtmlAttr(ControlClasses::TEXTAREA) ?>"
                   rows="<?= $field['name'] === 'content' ? '12' : '5' ?>"<?= /* @noEscape */ $attrs ?>
-            <?= $maxlength === null ? '' : 'maxlength="' . (int) $maxlength . '"' ?>><?= /* @noEscape */
-            "\n" . htmlspecialchars((string) $field['value'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></textarea>
+            <?= $maxlength === null ? '' : 'maxlength="' . (int) $maxlength . '"' ?>><?=
+            "\n" . $escaper->escapeHtml(str_replace('&', '&amp;', (string) $field['value'])) ?></textarea>
     <?php else: ?>
         <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> max-w-xs"
                type="text" value="<?= $escaper->escapeHtmlAttr($field['value']) ?>"

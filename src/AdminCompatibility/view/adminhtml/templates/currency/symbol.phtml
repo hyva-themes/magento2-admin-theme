@@ -31,7 +31,8 @@ $id = 'currency-symbol-' . $code;
                    aria-controls="<?= $escaper->escapeHtmlAttr($id) ?>"
                    name="inherit_custom_currency_symbol[<?= $escaper->escapeHtmlAttr($code) ?>]" value="1"
                    <?= $symbol['inherited'] ? 'checked' : '' ?>>
-            <span class="ha-picker-track peer-checked:bg-action peer-checked:ha-accent-fill peer-checked:after:start-[calc(100%_-_1.025rem)] peer-checked:after:bg-accent-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus"
+            <span class="ha-picker-track peer-checked:bg-action peer-checked:ha-accent-fill peer-checked:after:start-[calc(100%_-_1.025rem)] peer-checked:after:bg-accent-ink
+                         peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus"
                   aria-hidden="true"></span>
         </span>
         <?= $escaper->escapeHtml($block->getData('inherit_label')) ?>

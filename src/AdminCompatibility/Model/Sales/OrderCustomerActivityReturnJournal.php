@@ -144,7 +144,12 @@ class OrderCustomerActivityReturnJournal
                     $result['invalidated'][$key] = true;
                 } elseif ($boundGeneration !== $generation) {
                     $result['advanced'][$key] = $this->successor(
-                        $bindings[$key], $draftId, $generation, $origin, $units, $row['configuration']
+                        $bindings[$key],
+                        $draftId,
+                        $generation,
+                        $origin,
+                        $units,
+                        $row['configuration']
                     );
                 }
             }

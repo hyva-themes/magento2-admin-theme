@@ -45,8 +45,8 @@ $variableUrl = $variables instanceof VariablePicker && ($field['allowDirectives'
     <details class="rounded-control border border-line">
         <summary class="cursor-pointer px-3 py-2 text-sm hover:bg-control-hover"><?= $escaper->escapeHtml(__('HTML source')) ?></summary>
         <textarea rows="6" class="<?= $escaper->escapeHtmlAttr(ControlClasses::TEXTAREA) ?>"
-                  name="<?= $escaper->escapeHtmlAttr($field['name']) ?>" data-page-builder-value data-rich-source<?= /* @noEscape */ $block->getData('attributes') ?>><?= htmlspecialchars(
-                      "\n" . $field['value'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'
+                  name="<?= $escaper->escapeHtmlAttr($field['name']) ?>" data-page-builder-value data-rich-source<?= /* @noEscape */ $block->getData('attributes') ?>><?= $escaper->escapeHtml(
+                      "\n" . str_replace('&', '&amp;', (string) $field['value'])
                   ) ?></textarea>
     </details>
     <?php if ($url !== '' && !$field['disabled']): ?>

@@ -16,9 +16,9 @@ use Magento\Framework\Escaper;
 $tasks = $block->getData('tasks');
 $rows = $tasks->rows();
 $completed = $tasks->dismissibleIds($rows);
-$action = $escaper->escapeUrl($tasks->dismissUrl());
-$formKey = $escaper->escapeHtmlAttr($block->getFormKey());
-$button = $escaper->escapeHtmlAttr(ControlClasses::button('small'));
+$action = $tasks->dismissUrl();
+$formKey = $block->getFormKey();
+$button = ControlClasses::button('small');
 ?>
 <div data-bulk-notifications data-success="<?= $escaper->escapeHtmlAttr(__('Task notifications dismissed.')) ?>"
      data-error="<?= $escaper->escapeHtmlAttr(__('Could not dismiss task notifications. Refresh the page and try again.')) ?>">
@@ -30,12 +30,12 @@ $button = $escaper->escapeHtmlAttr(ControlClasses::button('small'));
                     <?= $escaper->escapeHtml(__('Task Notifications')) ?>
                 </h2>
                 <?php if ($completed): ?>
-                    <form method="post" action="<?= $action ?>" data-bulk-dismiss>
-                        <input type="hidden" name="form_key" value="<?= $formKey ?>">
+                    <form method="post" action="<?= $escaper->escapeUrl($action) ?>" data-bulk-dismiss>
+                        <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($formKey) ?>">
                         <?php foreach ($completed as $uuid): ?>
                             <input type="hidden" name="uuid[]" value="<?= $escaper->escapeHtmlAttr($uuid) ?>">
                         <?php endforeach; ?>
-                        <button type="submit" class="<?= $button ?>">
+                        <button type="submit" class="<?= $escaper->escapeHtmlAttr($button) ?>">
                             <?= $escaper->escapeHtml(__('Dismiss All Completed Tasks')) ?>
                         </button>
                     </form>
@@ -43,21 +43,22 @@ $button = $escaper->escapeHtmlAttr(ControlClasses::button('small'));
             </div>
             <ul class="divide-y divide-line">
                 <?php foreach ($rows as $row): ?>
-                    <?php $messageId = $escaper->escapeHtmlAttr('bulk-task-' . $row['uuid']); ?>
+                    <?php $messageId = 'bulk-task-' . $row['uuid']; ?>
                     <li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2.5">
-                        <p class="min-w-0 text-sm wrap-anywhere text-muted" id="<?= $messageId ?>">
+                        <p class="min-w-0 text-sm wrap-anywhere text-muted" id="<?= $escaper->escapeHtmlAttr($messageId) ?>">
                             <?= $escaper->escapeHtml($row['text']) ?>
                         </p>
                         <div class="flex flex-wrap items-center gap-2">
                             <a class="text-sm underline underline-offset-3" href="<?= $escaper->escapeUrl($row['details']) ?>"
-                               aria-describedby="<?= $messageId ?>">
+                               aria-describedby="<?= $escaper->escapeHtmlAttr($messageId) ?>">
                                 <?= $escaper->escapeHtml(__('View Details')) ?>
                             </a>
                             <?php if ($row['dismissible']): ?>
-                                <form method="post" action="<?= $action ?>" data-bulk-dismiss>
-                                    <input type="hidden" name="form_key" value="<?= $formKey ?>">
+                                <form method="post" action="<?= $escaper->escapeUrl($action) ?>" data-bulk-dismiss>
+                                    <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($formKey) ?>">
                                     <input type="hidden" name="uuid[]" value="<?= $escaper->escapeHtmlAttr($row['uuid']) ?>">
-                                    <button type="submit" class="<?= $button ?>" aria-describedby="<?= $messageId ?>">
+                                    <button type="submit" class="<?= $escaper->escapeHtmlAttr($button) ?>"
+                                            aria-describedby="<?= $escaper->escapeHtmlAttr($messageId) ?>">
                                         <?= $escaper->escapeHtml(__('Dismiss')) ?>
                                     </button>
                                 </form>

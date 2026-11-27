@@ -24,6 +24,7 @@ $renderNodes = static function (array $nodes) use (&$renderNodes, $tree, $block,
     <ul class="m-0 grid list-none gap-1 ps-3">
     <?php foreach ($nodes as $node): ?>
         <?php
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Category names arrive entity-encoded from Magento.
         $name = html_entity_decode((string) ($node['name'] ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8');
         $id = (int) ($node['id'] ?? 0);
         $children = array_values((array) ($node['children'] ?? []));

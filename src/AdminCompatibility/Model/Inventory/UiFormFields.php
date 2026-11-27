@@ -68,11 +68,17 @@ class UiFormFields
             || array_filter(array_intersect_key($config, array_flip([
                 'imports', 'links', 'listens', 'exports', 'service', 'switcherConfig', 'customEntry', 'filterBy',
             ])))
-            || !in_array($config['elementTmpl'] ?? null, [null, 'ui/form/element/' . match ($element) {
-                'input' => 'input',
-                'checkbox' => 'checkbox',
-                default => self::ELEMENTS[$element],
-            }], true) && !($element === 'checkbox' && ($config['elementTmpl'] ?? '') === 'ui/form/element/single-checkbox')
+        ) {
+            return null;
+        }
+
+        $template = $config['elementTmpl'] ?? null;
+        $stockTemplate = 'ui/form/element/' . match ($element) {
+            'input', 'checkbox' => $element,
+            default => self::ELEMENTS[$element],
+        };
+        if ($template !== null && $template !== $stockTemplate
+            && !($element === 'checkbox' && $template === 'ui/form/element/single-checkbox')
         ) {
             return null;
         }

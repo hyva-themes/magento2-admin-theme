@@ -12,6 +12,7 @@ namespace Hyva\AdminCompatibility\Model\Sales;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Exception\InputException;
+use Magento\Framework\Serialize\Serializer\Serialize;
 use Magento\Framework\View\DesignInterface;
 
 class OrderCustomerActivityConfigurationAction
@@ -24,7 +25,8 @@ class OrderCustomerActivityConfigurationAction
         private readonly OrderCustomerActivity $activity,
         private readonly OrderProductConfiguration $configuration,
         private readonly AuthorizationInterface $authorization,
-        private readonly DesignInterface $design
+        private readonly DesignInterface $design,
+        private readonly Serialize $serializer
     ) {
     }
 
@@ -71,7 +73,7 @@ class OrderCustomerActivityConfigurationAction
             ];
         }
 
-        $revision = self::fileRevision($source);
+        $revision = $this->fileRevision($source);
         $submittedRevision = $raw[self::FILE_REVISION] ?? null;
         if ($revision !== $submittedRevision) {
             throw new InputException(__('The wish-list attachment changed. Open the configuration again.'));
@@ -94,13 +96,13 @@ class OrderCustomerActivityConfigurationAction
         ];
     }
 
-    public static function fileRevision(array $source): ?string
+    public function fileRevision(array $source): ?string
     {
         $options = $source['fileSourceOptions'] ?? [];
         if (!$options) {
             return null;
         }
         ksort($options);
-        return hash('sha256', serialize([$source['wishlistId'], $source['removeId'], $source['qty'], $options]));
+        return hash('sha256', $this->serializer->serialize([$source['wishlistId'], $source['removeId'], $source['qty'], $options]));
     }
 }

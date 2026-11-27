@@ -106,8 +106,13 @@ class PaypalDetailPage implements ThemeRouteCapabilityInterface, SourceInterface
         }
 
         try {
-            $layout = $this->salesLayout->prepare($this->updates, $this->layouts, $theme, $action,
-                $isAgreement ? 'admin-2columns-left' : 'admin-1column');
+            $layout = $this->salesLayout->prepare(
+                $this->updates,
+                $this->layouts,
+                $theme,
+                $action,
+                $isAgreement ? 'admin-2columns-left' : 'admin-1column'
+            );
             if ($layout) {
                 $this->prepared = $isAgreement
                     ? $this->agreement($layout, $model, $request)
@@ -297,7 +302,7 @@ class PaypalDetailPage implements ThemeRouteCapabilityInterface, SourceInterface
             || $form->getTemplate() !== 'Magento_Backend::widget/form.phtml'
             || $layout->getChildNames($details->getNameInLayout()) !== [$form->getNameInLayout()]
             || $layout->getChildNames($form->getNameInLayout())
-            || StockSalesLayout::navigationActions($details, $layout, [], ['back' => [$details->getBackUrl()]]) === null
+            || $this->salesLayout->navigationActions($details, $layout, [], ['back' => [$details->getBackUrl()]]) === null
         ) {
             return null;
         }

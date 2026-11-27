@@ -41,8 +41,7 @@ if (!isset($grid['columns'][$primary])) {
         ?? array_key_first($grid['columns']);
 }
 $visible = array_filter($grid['columns'], static fn (array $column): bool =>
-    ($column['visible'] ?? true) || $column['key'] === $primary || $column['cell'] === 'actions'
-);
+    ($column['visible'] ?? true) || $column['key'] === $primary || $column['cell'] === 'actions');
 $columnChoices = !empty($grid['columnControls'])
     ? array_filter($grid['columns'], static fn (array $column): bool => $column['controllable'] && $column['key'] !== $primary)
     : [];

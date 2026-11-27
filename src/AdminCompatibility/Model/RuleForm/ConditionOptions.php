@@ -12,8 +12,9 @@ namespace Hyva\AdminCompatibility\Model\RuleForm;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Magento\Framework\Phrase;
 
-final class ConditionOptions
+class ConditionOptions
 {
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Cart and catalog rule translators share this condition-path check.
     public static function supportsPaths(array $nodes, string $rootType, array $groupTypes, int $maxDepth): bool
     {
         if (($nodes[1]['type'] ?? null) !== $rootType) {
@@ -35,6 +36,7 @@ final class ConditionOptions
         return true;
     }
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Cart and catalog rule translators share this option conversion.
     public static function categoryOptions(array $categories, string $parent = ''): array
     {
         $options = [];
@@ -53,6 +55,7 @@ final class ConditionOptions
         return $options;
     }
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- The rule translators use this conversion independently of rule models.
     public static function normaliseOptions(array $options): array
     {
         $normalised = [];
@@ -71,6 +74,7 @@ final class ConditionOptions
         return $normalised;
     }
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- The rule translators share this option-shape check.
     public static function isOption(array $option): bool
     {
         return is_scalar($option['value'] ?? null)

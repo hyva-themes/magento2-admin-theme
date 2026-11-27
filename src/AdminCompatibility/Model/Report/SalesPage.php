@@ -52,16 +52,19 @@ class SalesPage implements ThemeRouteCapabilityInterface
     ) {
     }
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Report observers and plugins share this route map.
     public static function supports(string $action): bool
     {
         return isset(self::ROUTES[$action]);
     }
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Looks up an action without constructing a report page.
     public static function periodExportAction(string $action): ?string
     {
         return self::ROUTES[$action][3] ?? null;
     }
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- The report output plugin resolves the container from the route map.
     public static function container(string $action): string
     {
         return match (true) {

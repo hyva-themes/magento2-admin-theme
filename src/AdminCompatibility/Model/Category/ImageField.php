@@ -16,6 +16,7 @@ use Magento\Catalog\Model\Category;
 use Magento\Catalog\Model\Category\Attribute\Backend\Image as ImageBackend;
 use Magento\Catalog\Model\Category\FileInfo;
 use Magento\Catalog\Model\Category\Image;
+use Magento\Framework\Filesystem\Io\File;
 use Magento\Framework\UrlInterface as MediaUrl;
 use Magento\Framework\View\Element\UiComponentInterface;
 use Magento\Store\Model\StoreManagerInterface;
@@ -26,6 +27,7 @@ class ImageField
     private const NAME = 'image';
 
     public function __construct(
+        private readonly File $fileIo,
         private readonly ScopeOverriddenValue $overriddenValues,
         private readonly CategoryRepositoryInterface $categories,
         private readonly Image $images,
@@ -60,6 +62,7 @@ class ImageField
             || !$backend || !in_array($backend::class, [ImageBackend::class, ImageBackend::class . '\\Interceptor'], true)
             || ($value !== null && !is_string($value))
             || !is_array($upload) || array_keys($upload) !== ['url'] || !is_string($upload['url'])
+            // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Keep PHP path and origin parsing for Magento URLs.
             || !str_contains((string) parse_url($upload['url'], PHP_URL_PATH), '/catalog/category_image/upload/')
             || ($service !== null && $service !== 'ui/form/element/helper/service')
             || !empty($config['required']) || !empty($config['isMultipleFiles'])
@@ -92,7 +95,7 @@ class ImageField
             $file = (string) $default->getData(self::NAME);
             if ($file !== '' && $this->files->isExist($file)) {
                 $defaultPreview = $this->preview(
-                    ['name' => basename($file), 'url' => $this->images->getUrl($default)],
+                    ['name' => $this->fileIo->getPathInfo($file)['basename'], 'url' => $this->images->getUrl($default)],
                     $file
                 );
             }

@@ -56,7 +56,8 @@ $render = static function (array $nodes) use (&$render, $url, $escaper, $current
          data-gallery-folders open>
     <summary class="flex cursor-pointer list-none items-center justify-between gap-2 py-1.5 text-sm font-semibold
                     text-ink [&::-webkit-details-marker]:hidden lg:hidden">
-        <span class="min-w-0 truncate"><?= $escaper->escapeHtml($current === '' ? __('Folders') : basename($current)) ?></span>
+        <?php $segments = explode('/', rtrim($current, '/')); ?>
+        <span class="min-w-0 truncate"><?= $escaper->escapeHtml($current === '' ? __('Folders') : end($segments)) ?></span>
         <svg class="size-4 shrink-0 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
              aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
     </summary>

@@ -44,8 +44,10 @@ class SystemMessages implements ArgumentInterface
         $rows = [];
         foreach ($messages as $message) {
             $document = new DOMDocument();
-            if (!$document->loadHTML('<meta charset="UTF-8"><body>' . $message->getText() . '</body>',
-                LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING)) {
+            if (!$document->loadHTML(
+                '<meta charset="UTF-8"><body>' . $message->getText() . '</body>',
+                LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING
+            )) {
                 continue;
             }
             $body = $document->getElementsByTagName('body')->item(0);
@@ -58,6 +60,7 @@ class SystemMessages implements ArgumentInterface
                 $html .= $document->saveHTML($child);
             }
             $preview = preg_replace('~</?(?:br|div|li|p|ol|ul)>~i', ' ', $html) ?? $html;
+            // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Decode the notification preview to plain text before normalizing spacing.
             $text = trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags($preview), ENT_QUOTES | ENT_HTML5)) ?? '');
             if ($text === '') {
                 continue;
@@ -98,6 +101,7 @@ class SystemMessages implements ArgumentInterface
         if (str_starts_with($url, '/') && !str_starts_with($url, '//')) {
             return true;
         }
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Validate the original authority and URL scheme before rendering the link.
         $parts = parse_url($url);
         return $parts && in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https'], true)
             && !empty($parts['host']) && !isset($parts['user']) && !isset($parts['pass']);

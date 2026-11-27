@@ -22,7 +22,7 @@ use Magento\Framework\Data\Form\FormKey\Validator;
 use Magento\Framework\Message\ManagerInterface;
 use Magento\Framework\Message\MessageInterface;
 
-final class CatalogPriceRuleDraft
+class CatalogPriceRuleDraft
 {
     private const STOCK_KEY = 'catalog_rule';
 
@@ -122,6 +122,7 @@ final class CatalogPriceRuleDraft
     {
         $location = $action->getResponse()->getHeader('Location');
         $edit = $action->getUrl('catalog_rule/promo_catalog/edit', $id ? ['id' => $id] : []);
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Keep the original encoded URI components for the redirect check.
         return $location && parse_url($location->getFieldValue(), PHP_URL_PATH) === parse_url($edit, PHP_URL_PATH);
     }
 
