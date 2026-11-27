@@ -51,20 +51,35 @@ function recentMediaFolders(settings) {
     return [...new Set((Array.isArray(folders) ? folders : []).slice(0, 8))].filter(validFolderPath);
 }
 
-export async function getMediaFolderChildren(endpoint, parent, signal) {
+async function loadMediaFolders(endpoint, parent, wholeTree, signal) {
     const url = new URL(endpoint, location.href);
-    url.searchParams.set('loadWholeTree', '0');
+    url.searchParams.set('loadWholeTree', wholeTree ? '1' : '0');
     if (parent) url.searchParams.set('path', parent);
     const response = await fetch(url, { headers, mode: 'same-origin', redirect: 'error', signal });
     const data = response.ok ? await response.json() : null;
     if (!Array.isArray(data)) throw new Error('Invalid Media Gallery folders');
+    return parseMediaFolders(data, parent, wholeTree);
+}
+
+function parseMediaFolders(data, parent, wholeTree) {
     return data.flatMap(item => {
         const path = item?.path;
         if (!validFolderPath(path) || (parent && (!path.startsWith(parent + '/')
             || path.slice(parent.length + 1).includes('/')))) return [];
         const text = typeof item.text === 'string' && item.text ? item.text : path.split('/').at(-1);
-        return [{ path, text, children: item.children === true }];
+        const children = wholeTree
+            ? parseMediaFolders(Array.isArray(item.children) ? item.children : [], path, true)
+            : item.children === true;
+        return [{ path, text, children }];
     });
+}
+
+export function getMediaFolderChildren(endpoint, parent, signal) {
+    return loadMediaFolders(endpoint, parent, false, signal);
+}
+
+export function getMediaFolderTree(endpoint, signal) {
+    return loadMediaFolders(endpoint, '', true, signal);
 }
 
 export async function resolveMediaFolders(paths, roots, loadChildren) {

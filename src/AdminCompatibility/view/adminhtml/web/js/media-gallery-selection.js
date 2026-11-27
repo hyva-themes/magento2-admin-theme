@@ -6,10 +6,25 @@
 
 const cardSelector = '[data-gallery-card]';
 const boxSelector = '[data-gallery-select]';
+const gallerySelector = '[data-media-gallery]';
+const workspaceSelector = '#hyva-admin-main';
+const interactiveSelector = 'a, button, input, select, textarea, label, summary, dialog, [contenteditable], '
+    + '[role="button"], [role="dialog"], [draggable="true"], ' + cardSelector;
+const startSelection = new WeakMap();
+
+document.addEventListener('pointerdown', event => {
+    if (!(event.target instanceof Element)) return;
+    const gallery = event.target.closest(gallerySelector)
+        ?? event.target.closest(workspaceSelector)?.querySelector(gallerySelector);
+    startSelection.get(gallery)?.(event);
+});
 
 export function bindGallerySelection(gallery, selection, update, deleteSelection) {
     const surface = gallery.querySelector('[data-gallery-selection-surface]');
-    if (!surface) return;
+    const library = gallery.querySelector('[data-gallery-library-view]');
+    if (!surface || !library) return;
+    const workspace = gallery.closest(workspaceSelector) ?? gallery;
+    const footer = workspace.querySelector(':scope > footer');
     const marquee = gallery.querySelector('[data-gallery-marquee]');
     const cards = [...surface.querySelectorAll(cardSelector)];
     const boxes = cards.map(card => card.querySelector(boxSelector));
@@ -106,22 +121,39 @@ export function bindGallerySelection(gallery, selection, update, deleteSelection
         }
     });
 
-    surface.addEventListener('pointerdown', event => {
-        if (!event.isPrimary || event.button !== 0 || event.pointerType !== 'mouse' || cardIndex(event.target) !== -1) return;
+    function selectionBounds() {
+        const { left, right, top, bottom } = workspace.getBoundingClientRect();
+        return {
+            left,
+            right,
+            top: Math.max(top, library.getBoundingClientRect().top),
+            bottom: Math.min(bottom, footer?.getBoundingClientRect().top ?? bottom),
+        };
+    }
+
+    startSelection.set(gallery, event => {
+        const target = event.target;
+        if (event.defaultPrevented || !event.isPrimary || event.button !== 0 || event.pointerType !== 'mouse'
+            || target.closest(interactiveSelector) || (!library.contains(target) && !target.contains(gallery))
+            || !library.getClientRects().length) return;
         const { clientX: x, clientY: y, pointerId: pointer } = event;
+        const bounds = selectionBounds();
+        if (x < bounds.left || x >= bounds.right || y < bounds.top || y >= bounds.bottom) return;
+
+        event.preventDefault();
         const original = new Map(selection);
         const additive = event.shiftKey || event.ctrlKey || event.metaKey;
         const base = additive ? original : new Map([...original].filter(([id]) => !visibleIds.has(id)));
         drag = { x, y, pointer, base, original, matched: null };
-        surface.setPointerCapture(pointer);
+        gallery.setPointerCapture(pointer);
     });
 
-    surface.addEventListener('pointermove', event => {
+    gallery.addEventListener('pointermove', event => {
         if (event.pointerId !== drag?.pointer) return;
         const { x, y, base } = drag;
         const { clientX, clientY } = event;
         if (marquee.hidden && Math.hypot(clientX - x, clientY - y) < 6) return;
-        const bounds = surface.getBoundingClientRect();
+        const bounds = selectionBounds();
         const left = Math.max(bounds.left, Math.min(x, clientX));
         const right = Math.min(bounds.right, Math.max(x, clientX));
         const top = Math.max(bounds.top, Math.min(y, clientY));
@@ -157,8 +189,8 @@ export function bindGallerySelection(gallery, selection, update, deleteSelection
         drag = undefined;
     }
 
-    surface.addEventListener('pointerup', end);
-    surface.addEventListener('pointercancel', event => end(event, true));
-    surface.addEventListener('lostpointercapture', event => end(event, true));
+    gallery.addEventListener('pointerup', end);
+    gallery.addEventListener('pointercancel', event => end(event, true));
+    gallery.addEventListener('lostpointercapture', event => end(event, true));
     gallery.querySelector('[data-gallery-select-visible]')?.addEventListener('click', selectVisible);
 }

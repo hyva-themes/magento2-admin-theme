@@ -17,8 +17,10 @@ use Magento\Framework\App\RequestInterface;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\UrlInterface as FrameworkUrl;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
+use Magento\Framework\View\Element\UiComponent\ContextFactory;
 use Magento\Framework\View\Element\UiComponentFactory;
 use Magento\Framework\View\Element\UiComponentInterface;
+use Magento\Framework\View\LayoutFactory;
 use Magento\MediaContentApi\Model\Config;
 use Magento\MediaGalleryUi\Controller\Adminhtml\Media\Index;
 use Magento\MediaGalleryUi\Model\Directories\GetDirectoryTree;
@@ -46,6 +48,8 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
 
     public function __construct(
         private readonly UiComponentFactory $factory,
+        private readonly ContextFactory $contexts,
+        private readonly LayoutFactory $layouts,
         private readonly AuthorizationInterface $authorization,
         private readonly Config $config,
         private readonly GetDirectoryTree $directories,
@@ -103,7 +107,8 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
         unset($filters['path']);
         $request->setParams(array_replace($params, ['filters' => $filters]));
 
-        $listing = $this->factory->create(self::LISTING);
+        $context = $this->contexts->create(['namespace' => self::LISTING, 'pageLayout' => $this->layouts->create()]);
+        $listing = $this->factory->create(self::LISTING, null, ['context' => $context]);
         $provider = $listing->getContext()->getDataProvider();
         $resource = $provider?->getConfigData()['aclResource'] ?? Index::ADMIN_RESOURCE;
         if (!$listing instanceof Listing || !$provider instanceof DataProvider

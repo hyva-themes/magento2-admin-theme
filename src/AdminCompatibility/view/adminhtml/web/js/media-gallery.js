@@ -14,6 +14,8 @@
     const pageSize = 24;
     const libraryClient = new URL('media-library-client.js', document.currentScript.src);
     const folderHistory = new WeakMap();
+    const folderTrees = new WeakMap();
+    let folderBranchId = 0;
     let preferredView = 'grid';
     let viewSettings;
     let viewChange = 0;
@@ -157,6 +159,162 @@
         }
     }
 
+    function bindFolderTree(gallery, folders, previous) {
+        const tree = folders.querySelector('[data-gallery-folder-tree][data-directories-url]');
+        if (!tree) return;
+
+        const controls = folders.querySelector('[data-gallery-folder-controls]');
+        const expand = controls.querySelector('[data-gallery-expand-all]');
+        const collapse = controls.querySelector('[data-gallery-collapse-all]');
+        const status = folders.querySelector('[data-gallery-folder-status]');
+        const template = folders.querySelector('[data-gallery-folder-template]');
+        const baseUrl = folders.querySelector('#ha-gallery-all-folders').href;
+        const endpoint = tree.dataset.directoriesUrl;
+        const toggleSelector = '[data-gallery-folder-toggle]';
+        const roots = new Set([...tree.querySelectorAll(':scope > li > a')].map(link => link.dataset.galleryFolderLink));
+        const state = folderTrees.get(previous) ?? { children: new Map(), expanded: new Map(), defaultExpanded: null };
+        let bulkRequest;
+
+        folderTrees.set(gallery, state);
+        gallery.addEventListener('hyva:admin-grid:refresh', () => folderTrees.delete(gallery));
+
+        function createNode({ path, text, children }) {
+            const node = template.content.firstElementChild.cloneNode(true);
+            const link = node.querySelector('a');
+            const toggle = node.querySelector(toggleSelector);
+            const branch = node.querySelector('[data-gallery-folder-children]');
+            const url = new URL(baseUrl);
+            url.searchParams.set('filters[path]', path);
+            link.href = url.href;
+            link.removeAttribute('id');
+            link.dataset.gridFocusKey = 'media-folder:' + path;
+            link.dataset.galleryFolderLink = path;
+            if (roots.has(path)) {
+                link.draggable = false;
+                link.removeAttribute('data-gallery-drag-folder');
+            }
+            if (path === gallery.dataset.galleryFolder) link.setAttribute('aria-current', 'location');
+            else link.removeAttribute('aria-current');
+            link.querySelector('span').textContent = text;
+
+            if (children === true || children?.length) {
+                branch.id = 'ha-gallery-loaded-branch-' + ++folderBranchId;
+                toggle.setAttribute('aria-controls', branch.id);
+                toggle.setAttribute('aria-label', tree.dataset.toggleLabel.replace('%1', () => text));
+            } else {
+                toggle.remove();
+                branch.remove();
+            }
+            return node;
+        }
+
+        function applyBranch(node) {
+            const toggle = node.querySelector(':scope > ' + toggleSelector);
+            if (!toggle) return;
+            const path = node.querySelector(':scope > a').dataset.galleryFolderLink;
+            const branch = node.querySelector(':scope > [data-gallery-folder-children]');
+            const children = state.children.get(path);
+            const expanded = state.expanded.get(path) ?? state.defaultExpanded ?? !branch.hidden;
+            toggle.hidden = false;
+            if (expanded && children && !branch.childElementCount) {
+                branch.append(...children.map(createNode));
+            }
+            branch.hidden = !expanded || !branch.childElementCount;
+            toggle.setAttribute('aria-expanded', String(!branch.hidden));
+            if (!branch.hidden) [...branch.children].forEach(applyBranch);
+        }
+
+        function showStatus(message = '', error = false) {
+            status.textContent = message;
+            status.toggleAttribute('data-error', error);
+        }
+
+        function rememberTree(nodes) {
+            for (const { path, children } of nodes) {
+                state.children.set(path, children);
+                rememberTree(children);
+            }
+        }
+
+        expand.addEventListener('click', async () => {
+            if (bulkRequest) return;
+            if (!state.complete) {
+                const controller = new AbortController();
+                bulkRequest = controller;
+                expand.setAttribute('aria-disabled', 'true');
+                tree.setAttribute('aria-busy', 'true');
+                showStatus(status.dataset.loading);
+                try {
+                    const { getMediaFolderTree } = await import(libraryClient.href);
+                    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]);
+                    const nodes = await getMediaFolderTree(endpoint, signal);
+                    if (!tree.isConnected || signal.aborted) return;
+                    rememberTree(nodes);
+                    state.complete = true;
+                } catch {
+                    if (!controller.signal.aborted) showStatus(status.dataset.errorMessage, true);
+                    return;
+                } finally {
+                    bulkRequest = undefined;
+                    expand.removeAttribute('aria-disabled');
+                    tree.removeAttribute('aria-busy');
+                }
+            }
+            showStatus();
+            state.expanded.clear();
+            state.defaultExpanded = true;
+            [...tree.children].forEach(applyBranch);
+        });
+
+        collapse.addEventListener('click', () => {
+            bulkRequest?.abort();
+            showStatus();
+            state.expanded.clear();
+            state.defaultExpanded = false;
+            for (const toggle of tree.querySelectorAll(toggleSelector)) {
+                toggle.setAttribute('aria-expanded', 'false');
+                toggle.parentElement.querySelector(':scope > [data-gallery-folder-children]').hidden = true;
+            }
+        });
+
+        tree.addEventListener('click', async event => {
+            const toggle = event.target.closest(toggleSelector);
+            if (!toggle || bulkRequest || toggle.hasAttribute('aria-busy')) return;
+            const node = toggle.parentElement;
+            const link = node.querySelector(':scope > a');
+            const path = link.dataset.galleryFolderLink;
+            const branch = node.querySelector(':scope > [data-gallery-folder-children]');
+            const expanded = toggle.getAttribute('aria-expanded') === 'true';
+            state.expanded.set(path, !expanded);
+            if (expanded || branch.childElementCount || state.children.has(path)) {
+                applyBranch(node);
+                return;
+            }
+
+            toggle.setAttribute('aria-busy', 'true');
+            showStatus();
+            try {
+                const { getMediaFolderChildren } = await import(libraryClient.href);
+                const children = await getMediaFolderChildren(endpoint, path, AbortSignal.timeout(15000));
+                if (!tree.isConnected || state.complete) return;
+                state.children.set(path, children);
+                if (children.length) applyBranch(node);
+                else {
+                    if (document.activeElement === toggle) link.focus();
+                    toggle.remove();
+                    branch.remove();
+                }
+            } catch {
+                if (state.expanded.get(path) && !state.complete) showStatus(status.dataset.errorMessage, true);
+            } finally {
+                toggle.removeAttribute('aria-busy');
+            }
+        });
+
+        controls.hidden = false;
+        [...tree.children].forEach(applyBranch);
+    }
+
     function bindRecentFolders(gallery, folders, previous, recordFolder) {
         const recents = folders.querySelector('[data-gallery-recent-folders]');
         if (!recents) return;
@@ -221,6 +379,7 @@
         const folders = gallery.querySelector(folderSelector);
         if (!folders) return;
         folders.open = desktop.matches || previous?.querySelector(folderSelector)?.open === true;
+        bindFolderTree(gallery, folders, previous);
         bindRecentFolders(gallery, folders, previous, recordFolder);
         const preferences = gallery.querySelector('[data-gallery-preferences]');
         if (!preferences) return;

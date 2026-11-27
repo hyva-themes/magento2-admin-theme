@@ -101,6 +101,7 @@ if ($preferences = $block->getChildBlock('preferences')) {
             'folders' => $gallery['folders'],
             'folder' => $folder,
             'folder_url' => $folderUrl,
+            'directories_url' => $actionModel->getDirectoriesUrl(),
             'can_drop' => isset($actionUrls['move-assets']) || isset($actionUrls['move-folder']),
             'can_move_folder' => isset($actionUrls['move-folder']),
             'roots' => $gallery['folderRoots'],

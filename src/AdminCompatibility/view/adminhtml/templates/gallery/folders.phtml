@@ -5,30 +5,51 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Template $block */
 /** @var Escaper $escaper */
-$folders = $block->getData('folders');
+$folders = (array) $block->getData('folders');
 $current = $block->getData('folder');
 $url = $block->getData('folder_url');
 $canDrop = $block->getData('can_drop');
 $canMoveFolder = $block->getData('can_move_folder');
 $roots = $block->getData('roots');
+$directories = (string) $block->getData('directories_url');
+$hasBranches = $directories !== '' && in_array(true, array_column($folders, 'hasChildren'), true);
 $settings = $folders ? $block->getData('media_library')?->getFolderSettingsConfig() ?? [] : [];
 $linkClass = 'flex min-h-9 min-w-0 items-center gap-2 rounded-control px-2 py-1 text-sm text-muted'
     . ' hover:bg-control-hover hover:text-ink aria-[current=location]:bg-accent-subtle aria-[current=location]:font-semibold'
     . ' aria-[current=location]:text-accent data-[gallery-drop-active]:bg-accent-subtle'
     . ' data-[gallery-drop-active]:outline-2 data-[gallery-drop-active]:outline-accent';
-$render = static function (array $nodes) use (&$render, $url, $escaper, $current, $linkClass, $canDrop, $canMoveFolder, $roots, $hyvaAdminIcons): void {
+$render = static function (array $nodes) use (
+    &$render, $url, $escaper, $current, $linkClass, $canDrop, $canMoveFolder, $roots, $hyvaAdminIcons, $hasBranches
+): void {
     foreach ($nodes as $node) {
         $path = $node['path'];
+        $id = 'ha-gallery-folder-' . substr(hash('sha256', $path), 0, 16);
+        $children = $node['children'] ?? [];
+        $hasChildren = $hasBranches && $node['hasChildren'];
         ?>
-        <li class="min-w-0">
-            <a class="<?= $escaper->escapeHtmlAttr($linkClass) ?>" href="<?= $escaper->escapeUrl($url($path)) ?>"
-               id="ha-gallery-folder-<?= $escaper->escapeHtmlAttr(substr(hash('sha256', $path), 0, 16)) ?>"
+        <li class="grid min-w-0 grid-cols-[1.75rem_minmax(0,1fr)] items-start pointer-coarse:grid-cols-[2.75rem_minmax(0,1fr)]">
+            <?php if ($hasChildren): ?>
+                <button type="button" class="group grid min-h-9 cursor-pointer place-items-center rounded-control text-muted
+                                             hover:bg-control-hover hover:text-ink pointer-coarse:min-h-11"
+                        aria-controls="<?= $escaper->escapeHtmlAttr($id . '-children') ?>"
+                        aria-expanded="<?= $children ? 'true' : 'false' ?>"
+                        aria-label="<?= $escaper->escapeHtmlAttr(__('Show or hide subfolders of %1', $node['text'])) ?>"
+                        data-gallery-folder-toggle hidden>
+                    <?= $hyvaAdminIcons->renderHtml(
+                        'compatibility/chevron-right',
+                        'size-3.5 shrink-0 group-aria-expanded:rotate-90 rtl:rotate-180 rtl:group-aria-expanded:rotate-90'
+                    ) ?>
+                </button>
+            <?php endif; ?>
+            <a class="col-start-2 row-start-1 <?= $escaper->escapeHtmlAttr($linkClass) ?>"
+               href="<?= $escaper->escapeUrl($url($path)) ?>" id="<?= $escaper->escapeHtmlAttr($id) ?>"
                data-grid-focus-key="<?= $escaper->escapeHtmlAttr('media-folder:' . $path) ?>"
                data-grid-request data-gallery-folder-link="<?= $escaper->escapeHtmlAttr($path) ?>"
                <?php if ($canDrop): ?>data-gallery-drop-folder<?php endif; ?>
@@ -39,9 +60,11 @@ $render = static function (array $nodes) use (&$render, $url, $escaper, $current
                 <?= $hyvaAdminIcons->renderHtml('compatibility/folder', 'size-4 shrink-0') ?>
                 <span class="min-w-0 wrap-anywhere"><?= $escaper->escapeHtml($node['text']) ?></span>
             </a>
-            <?php if (!empty($node['children'])): ?>
-                <ul class="ms-4 grid min-w-0 gap-0.5 border-s border-line ps-2">
-                    <?php $render($node['children']); ?>
+            <?php if ($hasChildren || $children): ?>
+                <ul class="col-span-full ms-3.5 grid min-w-0 gap-0.5 border-s border-line ps-2"
+                    id="<?= $escaper->escapeHtmlAttr($id . '-children') ?>" data-gallery-folder-children
+                    <?= $children ? '' : 'hidden' ?>>
+                    <?php $render($children); ?>
                 </ul>
             <?php endif; ?>
         </li>
@@ -82,9 +105,34 @@ $render = static function (array $nodes) use (&$render, $url, $escaper, $current
             </div>
         <?php endif; ?>
         <?php if ($folders): ?>
-            <ul class="grid min-w-0 gap-0.5" data-gallery-folder-tree>
+            <?php if ($hasBranches): ?>
+                <div class="flex flex-wrap gap-1 border-b border-line pb-1" data-gallery-folder-controls hidden>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?>"
+                            aria-controls="ha-gallery-folder-tree" data-gallery-expand-all>
+                        <?= $escaper->escapeHtml(__('Expand all')) ?>
+                    </button>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?>"
+                            aria-controls="ha-gallery-folder-tree" data-gallery-collapse-all>
+                        <?= $escaper->escapeHtml(__('Collapse all')) ?>
+                    </button>
+                </div>
+                <p class="px-2 text-sm text-muted empty:hidden data-[error]:text-danger" role="status"
+                   data-gallery-folder-status
+                   data-loading="<?= $escaper->escapeHtmlAttr(__('Loading folders…')) ?>"
+                   data-error-message="<?= $escaper->escapeHtmlAttr(__('Folders could not be loaded. Try again.')) ?>"></p>
+            <?php endif; ?>
+            <ul class="grid min-w-0 gap-0.5" id="ha-gallery-folder-tree" data-gallery-folder-tree
+                <?php if ($hasBranches): ?>
+                    data-directories-url="<?= $escaper->escapeUrl($directories) ?>"
+                    data-toggle-label="<?= $escaper->escapeHtmlAttr(__('Show or hide subfolders of %1')) ?>"
+                <?php endif; ?>>
                 <?php $render($folders); ?>
             </ul>
+            <?php if ($hasBranches): ?>
+                <template data-gallery-folder-template>
+                    <?php $render([['path' => '', 'text' => '', 'hasChildren' => true]]); ?>
+                </template>
+            <?php endif; ?>
         <?php endif; ?>
     </nav>
 </details>
