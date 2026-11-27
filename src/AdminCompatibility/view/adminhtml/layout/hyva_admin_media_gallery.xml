@@ -28,7 +28,7 @@
                 </argument>
             </arguments>
         </referenceBlock>
-        <referenceContainer name="content" htmlClass="ha-gallery">
+        <referenceContainer name="content" htmlTag="div" htmlClass="ha-gallery">
             <block name="hyva.admin.grid" template="Hyva_AdminCompatibility::gallery/index.phtml">
                 <arguments>
                     <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\MediaGallery\Gallery</argument>

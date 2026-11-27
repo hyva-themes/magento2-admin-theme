@@ -28,7 +28,9 @@ $current = $query['paging']['current'];
 $size = $query['paging']['pageSize'];
 $label = __('Media Gallery');
 $summary = __('%1 assets', $total);
-$getUrl = static fn (array $state = []): string => $block->getUrl('media_gallery/media/index', ['_query' => $state]);
+$route = $block->getData('gallery_route') ?: 'media_gallery/media/index';
+$nativeActivity = $block->getData('show_native_activity') !== false;
+$getUrl = static fn (array $state = []): string => $block->getUrl($route, ['_query' => $state]);
 $folderUrl = static function (string $path) use ($query, $getUrl): string {
     $state = $query;
     unset($state['filters']['path'], $state['library']);
@@ -68,7 +70,10 @@ $actions->addData([
     'action_urls' => $actionUrls,
     'native_trash' => (bool) $trash,
 ]);
+$imageMenu = false;
 if ($details = $block->getChildBlock('details')) {
+    $editor = $details->getChildBlock('imageEditor');
+    $imageMenu = $editor && $editor->getData('view_model')?->isAvailable();
     $details->addData([
         'can_trash' => isset($actionUrls['trash-assets']),
         'recoverable_trash' => $actionProvider?->usesRecoverableDeletion() ?? false,
@@ -91,7 +96,7 @@ if ($trash) {
          data-grid-original-url="<?= $escaper->escapeUrl($block->getData('original_page')->getUrl()) ?>"
          data-gallery-folder="<?= $escaper->escapeHtmlAttr($folder) ?>"
          data-gallery-library="<?= $escaper->escapeHtmlAttr($library) ?>"
-         data-gallery-activity-url="<?= $escaper->escapeUrl($actionModel->getActivityUrl()) ?>"
+         data-gallery-activity-url="<?= $escaper->escapeUrl($nativeActivity ? $actionModel->getActivityUrl() : '') ?>"
          data-gallery-activity-key="<?= $escaper->escapeHtmlAttr($actions->getFormKey()) ?>"
          data-gallery-activity-error="<?= $escaper->escapeHtmlAttr(__('This change could not be saved. Try again.')) ?>"
          data-gallery-parent-url="<?= $escaper->escapeUrl($parentUrl) ?>"
@@ -128,6 +133,7 @@ if ($trash) {
             'roots' => $gallery['folderRoots'],
             'library' => $library,
             'recent_folders' => $gallery['activity']['folders'],
+            'show_native_activity' => $nativeActivity,
             'page_url' => $getUrl,
         ])->toHtml() ?>
         <div class="relative grid min-w-0 gap-4" data-gallery-upload-target>
@@ -153,6 +159,8 @@ if ($trash) {
                 'items' => $gallery['items'],
                 'can_select' => $canSelect,
                 'can_move' => isset($actionUrls['move-assets']),
+                'has_image_menu' => $imageMenu,
+                'show_native_activity' => $nativeActivity,
                 'favourites' => array_fill_keys($gallery['activity']['favourites'], true),
             ])->toHtml() ?>
             <?php if ($paging['page_count'] > 1): ?>

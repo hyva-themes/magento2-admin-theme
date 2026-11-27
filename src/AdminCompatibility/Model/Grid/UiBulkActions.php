@@ -38,6 +38,11 @@ class UiBulkActions
         $actions = [];
         foreach ($component->getConfiguration()['actions'] ?? [] as $config) {
             $name = $config['type'] ?? '';
+            if ($name === 'edit' && isset($contract['inlineEditLabel'])
+                && ($config['label'] ?? null) === $contract['inlineEditLabel']
+            ) {
+                continue;
+            }
             $definition = $contract['actions'][$name] ?? null;
             $message = $config['confirm']['message'] ?? $definition['message'] ?? null;
             // Magento's default mass-action callback submits a form even when isAjax is set.

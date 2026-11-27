@@ -45,6 +45,18 @@ $labels = [
     'choiceRows' => __('Add at least one choice to %1.'),
     'positive' => __('Enter a quantity greater than zero.'),
 ];
+if (array_filter(array_column($data['collections'], 'reachability'))) {
+    $labels += [
+        'linkIncomplete' => __('Storefront reachability could not be checked for all linked products.'),
+        'linkPreferred' => __('Preferred for this combination'),
+        'linkHidden' => __('Another product has this combination of link attributes.'),
+        'linkIneligible' => [
+            'disabled' => __('Disabled in the default scope'),
+            'not_visible' => __('Hidden individually in the default scope'),
+            'no_website' => __('Unassigned to a website'),
+        ],
+    ];
+}
 $classes = [
     'label' => ControlClasses::LABEL,
     'input' => ControlClasses::INPUT,

@@ -58,7 +58,8 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
         private readonly FilterBuilder $filterBuilder,
         private readonly StoreManagerInterface $stores,
         private readonly UrlInterface $urls,
-        private readonly LoggerInterface $logger
+        private readonly LoggerInterface $logger,
+        private readonly string $resource = Index::ADMIN_RESOURCE
     ) {
     }
 
@@ -67,8 +68,9 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
         if ($this->gallery) {
             return true;
         }
-        if (!$request instanceof Http || !$request->isGet() || !$this->config->isEnabled()
-            || !$this->authorization->isAllowed(Index::ADMIN_RESOURCE)
+        if (!$request instanceof Http || !$request->isGet()
+            || ($this->resource === Index::ADMIN_RESOURCE && !$this->config->isEnabled())
+            || !$this->authorization->isAllowed($this->resource)
         ) {
             return false;
         }
@@ -113,6 +115,9 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
         $listing = $this->factory->create(self::LISTING, null, ['context' => $context]);
         $provider = $listing->getContext()->getDataProvider();
         $resource = $provider?->getConfigData()['aclResource'] ?? Index::ADMIN_RESOURCE;
+        if ($resource === Index::ADMIN_RESOURCE) {
+            $resource = $this->resource;
+        }
         if (!$listing instanceof Listing || !$provider instanceof DataProvider
             || !$this->authorization->isAllowed($resource)
         ) {

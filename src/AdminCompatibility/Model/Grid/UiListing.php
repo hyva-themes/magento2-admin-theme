@@ -301,13 +301,19 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
         $batchErrorPrefix = $this->inlineEdit['batchErrorPrefix'] ?? '';
         $massAction = $this->discover || $this->bulk || ($editor && $batchErrorPrefix)
             ? $this->find($listing, $this->bulk['component'] ?? MassAction::class) : null;
+        $batchLabel = $batchErrorPrefix
+            ? $this->editor->batchLabel($massAction, $columns, $this->namespace, $inlineEdit['indexField'] ?? '')
+            : null;
         if ($this->discover) {
             $bulk = $this->discoveredControls->bulkActions($massAction, $columns, $this->namespace, $inlineEdit, (bool) $editor);
             if ($bulk === null) {
                 return false;
             }
         } elseif ($this->bulk) {
-            $bulk = $this->bulkActions?->translate($massAction, $columns, $this->namespace, ['scope' => $scope] + $this->bulk);
+            $bulk = $this->bulkActions?->translate($massAction, $columns, $this->namespace, [
+                'scope' => $scope,
+                'inlineEditLabel' => $batchLabel,
+            ] + $this->bulk);
             if ($bulk === null) {
                 return $this->reject('grid.controls.mass_action', ['control' => $massAction?->getName()]);
             }
@@ -315,16 +321,13 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
         if (!$bulk && $exports) {
             $bulk = $this->exports->getSelection($columns, $exports[0]['fields']);
         }
-        if ($editor && $batchErrorPrefix
-            && (!$bulk || $bulk['id'] === $editor['indexField'])
-            && ($label = $this->editor->batchLabel($massAction, $columns, $this->namespace, $editor['indexField'])) !== null
-        ) {
+        if ($editor && $batchLabel !== null && (!$bulk || $bulk['id'] === $editor['indexField'])) {
             $bulk = $bulk ?: UiBulkActions::selection(
                 $editor['indexField'],
                 [],
                 ListingInput::postFields($massAction, $this->namespace)
             );
-            $bulk['inlineEdit'] = $label;
+            $bulk['inlineEdit'] = $batchLabel;
             $editor['batchErrorPrefix'] = $batchErrorPrefix;
         }
         if ($bulk) {

@@ -143,6 +143,8 @@ $activityId = 'hyva-customer-activity-' . $form['view'];
         <?= $block->getChildBlock('overview')->setData('customer_id', $form['id'])->toHtml() ?>
     <?php elseif ($itemConfiguration): ?>
         <?= $block->getChildBlock('item_configuration')->setData('configuration', $itemConfiguration)->toHtml() ?>
+    <?php elseif (!empty($form['tabs'][$form['view']]['nativeSection'])): ?>
+        <?= $block->getChildHtml($form['view']) ?>
     <?php elseif ($activityTitle): ?>
         <section class="grid min-w-0 gap-3" aria-labelledby="<?= $escaper->escapeHtmlAttr($activityId) ?>">
             <h2 id="<?= $escaper->escapeHtmlAttr($activityId) ?>" class="text-base font-semibold">

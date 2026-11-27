@@ -374,6 +374,10 @@
             const readonly = parentReadonly || collection.readonly;
             const reorder = collection.linkRows && !readonly && collection.orderKey && collection.reorder !== false;
             const identityKey = collection.identityKey ?? 'id';
+            const attributes = collection.linkAttributes && form.elements.namedItem(collection.linkAttributes);
+            const reachability = collection.reachability;
+            const linkedInputs = reachability && new Map(Object.entries(reachability.inputs));
+            let checkingLinks;
             const isParent = condition => condition?.values.includes(string(read(parent, condition.path)));
             const single = collection.fields.find(field => field.singleUnless && !isParent(field.singleUnless));
             const defaultControls = new Map();
@@ -385,6 +389,13 @@
             const cards = make(collection.linkRows ? 'ol' : 'div', collection.linkRows ? classes.productCards : classes.list);
             if (collection.linkRows && collection.label) cards.setAttribute('aria-label', collection.label);
             section.append(cards);
+            const empty = collection.empty && make('p', classes.help, collection.empty);
+            if (empty) section.append(empty);
+            const linkStatus = reachability && make('p', classes.help);
+            if (linkStatus) {
+                linkStatus.setAttribute('role', 'status');
+                section.prepend(linkStatus);
+            }
             const listStatus = make('p', 'sr-only');
             listStatus.setAttribute('role', 'status');
             if (collection.linkRows && !readonly) section.append(listStatus);
@@ -615,7 +626,20 @@
                     detail.append(make('dt', 'sr-only', field.label), make('dd', '', string(value)));
                     summary.append(detail);
                 }
+                for (const option of attributes?.selectedOptions ?? []) {
+                    const value = read(row, option.value) ?? linkedInputs?.get(string(row[identityKey]))?.labels?.[option.value];
+                    if ((typeof value !== 'string' && typeof value !== 'number') || value === '') continue;
+                    const detail = make('div');
+                    detail.append(make('dt', 'font-medium', option.textContent), make('dd', '', string(value)));
+                    summary.append(detail);
+                }
                 if (summary.hasChildNodes()) readout.append(summary);
+                if (linkStatus) {
+                    const status = make('p', classes.help);
+                    status.dataset.linkReachability = '';
+                    status.hidden = true;
+                    readout.append(status);
+                }
                 const sources = sourceReadout(row.quantity_per_source, collection.quantityPerSource);
                 if (sources) readout.append(sources);
                 identity.append(readout);
@@ -686,8 +710,15 @@
             function render() {
                 resetDrag();
                 cards.replaceChildren();
+                if (empty) empty.hidden = rows.length > 0;
                 if (collection.linkRows) {
                     defaultControls.clear();
+                    if (linkedInputs) {
+                        for (const row of rows) {
+                            const id = string(row[identityKey]);
+                            if (row.reachability && !linkedInputs.has(id)) linkedInputs.set(id, row.reachability);
+                        }
+                    }
                     if (single) {
                         const first = rows.find(row => string(read(row, single.path)) === string(single.values.true));
                         for (const row of rows) {
@@ -696,6 +727,7 @@
                     }
                     cards.append(...rows.map(linkCard));
                     if (reorder) updateOrderButtons();
+                    if (linkStatus) checkLinks();
                     return;
                 }
                 const visible = rows.map((row, index) => index).filter(index =>
@@ -810,6 +842,95 @@
                     cards.append(card);
                 });
             }
+
+            function editedProduct(codes) {
+                if (reachability.store) return linkedInputs.get('\0edited-product\0');
+                const value = (code, fallback) => {
+                    const name = CSS.escape(`product[${code}]`);
+                    const field = form.querySelector(`[name="${name}"]:not([type="hidden"])`)
+                        ?? form.elements.namedItem(`product[${code}]`);
+                    return field?.type === 'checkbox' ? (field.checked ? field.value : '0') : field?.value ?? fallback;
+                };
+                const websiteControls = form.querySelectorAll('input[type="checkbox"][name="product[website_ids][]"]');
+                const hasWebsite = websiteControls.length
+                    ? Array.from(websiteControls).some(input => input.checked) : reachability.websites.length > 0;
+                const reason = string(value('status', reachability.status)) !== '1' ? 'disabled'
+                    : string(value('visibility', reachability.visibility)) === '1' ? 'not_visible'
+                    : !hasWebsite ? 'no_website' : null;
+                return { ids: Object.fromEntries(codes.map(code => [code, value(code, '')])), eligible: !reason,
+                    ineligibleReason: reason };
+            }
+
+            function showLinkStatuses(ids, codes) {
+                const members = ids.map(id => [id, linkedInputs.get(id)]);
+                if (reachability.product) members.push([string(reachability.product), editedProduct(codes)]);
+                const states = new Map();
+                const groups = new Map();
+                const complete = members.every(([, input]) => input && codes.every(code => Object.hasOwn(input.ids, code)));
+                if (complete) {
+                    for (const [id, input] of members) {
+                        if (!input.eligible) {
+                            states.set(id, labels.linkIneligible[input.ineligibleReason]);
+                        } else if (codes.length) {
+                            const key = JSON.stringify(codes.map(code => string(input.ids[code])));
+                            if (!groups.has(key)) groups.set(key, []);
+                            groups.get(key).push(id);
+                        }
+                    }
+                    for (const ids of groups.values()) {
+                        if (ids.length < 2) continue;
+                        const preferred = ids.reduce((lowest, id) => Number(id) < Number(lowest) ? id : lowest);
+                        for (const id of ids) states.set(id, id === preferred ? labels.linkPreferred : labels.linkHidden);
+                    }
+                }
+                linkStatus.textContent = complete ? '' : labels.linkIncomplete;
+                linkStatus.hidden = complete;
+                for (const card of cards.children) {
+                    const status = card.querySelector('[data-link-reachability]');
+                    status.textContent = states.get(card.dataset.collectionProduct) ?? '';
+                    status.hidden = !status.textContent;
+                }
+            }
+
+            async function checkLinks() {
+                checkingLinks?.abort();
+                const ids = rows.map(row => string(row[identityKey])).filter(id => /^\d+$/.test(id));
+                const codes = Array.from(attributes?.selectedOptions ?? [], option => option.value);
+                const missing = ids.filter(id => !linkedInputs.has(id)
+                    || codes.some(code => !Object.hasOwn(linkedInputs.get(id).ids, code)));
+                if (!missing.length || !reachability.url) {
+                    showLinkStatuses(ids, codes);
+                    return;
+                }
+                const request = new AbortController();
+                checkingLinks = request;
+                try {
+                    for (let offset = 0; offset < missing.length; offset += 500) {
+                        const body = new URLSearchParams({ form_key: form.elements.namedItem('form_key').value });
+                        for (const id of missing.slice(offset, offset + 500)) body.append('product_ids[]', id);
+                        const response = await fetch(reachability.url, { method: 'POST', body, mode: 'same-origin',
+                            redirect: 'error', signal: request.signal,
+                            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
+                        if (!response.ok) throw new Error();
+                        const { inputs } = await response.json();
+                        for (const [id, input] of Object.entries(inputs)) linkedInputs.set(id, input);
+                    }
+                } catch {
+                    if (request.signal.aborted) return;
+                }
+                if (!request.signal.aborted) showLinkStatuses(ids, codes);
+            }
+
+            attributes?.addEventListener('change', render);
+            if (reachability?.product && !reachability.store) {
+                form.addEventListener('change', event => {
+                    const name = event.target.name;
+                    if (['product[status]', 'product[visibility]', 'product[website_ids][]'].includes(name)
+                        || Array.from(attributes?.selectedOptions ?? [], option => `product[${option.value}]`).includes(name)) {
+                        checkLinks();
+                    }
+                });
+            }
             render();
             return section;
         }
@@ -884,6 +1005,7 @@
                     row.name = item.name;
                     row.sku = item.sku;
                     row.thumbnail = row.thumbnail ?? item.thumbnail_src;
+                    if (collection.reachability && item.reachability) row.reachability = item.reachability;
                     for (const field of collection.fields) {
                         if (field.default !== null && read(row, field.path) === undefined) {
                             write(row, field.path, field.default);
@@ -913,13 +1035,14 @@
                     url.searchParams.set('isAjax', 'true');
                     url.searchParams.set('current_product_id', picker.product);
                     url.searchParams.set('current_store_id', picker.store);
+                    if (picker.group) url.searchParams.set('current_group_id', picker.group);
                     url.searchParams.set('paging[current]', page);
                     url.searchParams.set('paging[pageSize]', pageSize);
                     const keyword = input.value.trim();
                     if (keyword) url.searchParams.set('filters[' + searchBy.value + ']', keyword);
                     if (picker.linked) {
-                        const attributes = [...form.querySelectorAll('[name="product[link_attributes][]"] option:checked')]
-                            .map(option => option.value).join(',');
+                        const name = picker.attributeField ?? 'product[link_attributes][]';
+                        const attributes = Array.from(form.elements.namedItem(name)?.selectedOptions ?? [], option => option.value).join(',');
                         if (attributes) url.searchParams.set('link_attributes', attributes);
                     }
                     const response = await fetch(url, {

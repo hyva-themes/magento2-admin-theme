@@ -18,6 +18,7 @@ $icons = $viewModels->require(Icons::class);
 $folders = (array) $block->getData('folders');
 $current = $block->getData('folder');
 $library = (string) $block->getData('library');
+$showActivity = $block->getData('show_native_activity') !== false;
 $pageUrl = $block->getData('page_url');
 $url = $block->getData('folder_url');
 $canDrop = $block->getData('can_drop');
@@ -96,7 +97,7 @@ $render = static function (array $nodes) use (
             <?= $icons->renderHtml('compatibility/image', 'size-4 shrink-0', ['stroke-width' => '1.7', 'stroke-linejoin' => 'round']) ?>
             <?= $escaper->escapeHtml(__('All assets')) ?>
         </a>
-        <?php foreach (['favourites' => __('Favourites'), 'recents' => __('Recents')] as $mode => $label): ?>
+        <?php foreach ($showActivity ? ['favourites' => __('Favourites'), 'recents' => __('Recents')] : [] as $mode => $label): ?>
             <a class="<?= $escaper->escapeHtmlAttr($linkClass) ?>"
                href="<?= $escaper->escapeUrl($pageUrl(['library' => $mode])) ?>" data-grid-request
                data-grid-focus-key="<?= $escaper->escapeHtmlAttr('media-library:' . $mode) ?>"
@@ -105,7 +106,7 @@ $render = static function (array $nodes) use (
                 <?= $escaper->escapeHtml($label) ?>
             </a>
         <?php endforeach; ?>
-        <?php if ($library === 'recents' && $recentFolders = $block->getData('recent_folders')): ?>
+        <?php if ($showActivity && $library === 'recents' && $recentFolders = $block->getData('recent_folders')): ?>
             <div class="grid gap-0.5 px-2 py-1">
                 <p class="text-xs font-semibold text-muted"><?= $escaper->escapeHtml(__('Recent folders')) ?></p>
                 <ul class="grid gap-0.5">

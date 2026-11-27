@@ -24,7 +24,7 @@ if (!$types) {
         data-edit-label="<?= $escaper->escapeHtmlAttr(__('Edit Widget')) ?>"
         data-apply-label="<?= $escaper->escapeHtmlAttr(__('Apply Widget Changes')) ?>"
         data-loading="<?= $escaper->escapeHtmlAttr(__('Loading widget options…')) ?>"
-        data-unsupported="<?= $escaper->escapeHtmlAttr(__('This widget needs the Magento editor.')) ?>"
+        data-unsupported="<?= $escaper->escapeHtmlAttr($block->getData('unsupported_message') ?? __('This widget needs the Magento editor.')) ?>"
         data-edit-unsupported="<?= $escaper->escapeHtmlAttr(__('Open HTML source to edit this widget.')) ?>"
         data-options-error="<?= $escaper->escapeHtmlAttr(__('The widget options could not be loaded.')) ?>"
         data-insert-error="<?= $escaper->escapeHtmlAttr(__('The widget could not be inserted.')) ?>">

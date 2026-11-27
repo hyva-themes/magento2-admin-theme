@@ -18,7 +18,10 @@ use Magento\MediaGalleryUi\Controller\Adminhtml\Image\SaveDetails;
 /** @var ViewModelRegistry $viewModels */
 $icons = $viewModels->require(Icons::class);
 $authorization = $block->getAuthorization();
-$canEdit = $authorization->isAllowed(SaveDetails::ADMIN_RESOURCE);
+$canEdit = $authorization->isAllowed($block->getData('details_save_acl') ?: SaveDetails::ADMIN_RESOURCE);
+$detailsRoute = $block->getData('details_route') ?: 'media_gallery/image/details';
+$saveDetailsRoute = $block->getData('details_save_route') ?: 'media_gallery/image/saveDetails';
+$commerceDetails = $block->getData('commerce_details');
 $pickerId = $block->getData('picker_dialog_id');
 $canTrash = !$pickerId && $block->getData('can_trash');
 $canDelete = !$pickerId && !$block->getData('recoverable_trash') && $authorization->isAllowed(Delete::ADMIN_RESOURCE);
@@ -32,7 +35,14 @@ $editId = $id . '-edit';
 $tagId = $pickerId ? $id . '-new-tag' : 'ha-media-gallery-new-tag';
 ?>
 <dialog id="<?= $escaper->escapeHtmlAttr($id) ?>" aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-title') ?>"
-        data-gallery-details-dialog data-details-url="<?= $escaper->escapeUrl($block->getUrl('media_gallery/image/details')) ?>"
+        data-gallery-details-dialog data-details-url="<?= $escaper->escapeUrl($block->getUrl($detailsRoute)) ?>"
+        <?php if ($commerceDetails): ?>
+            data-details-commerce
+            data-label-width="<?= $escaper->escapeHtmlAttr(__('Width')) ?>"
+            data-label-height="<?= $escaper->escapeHtmlAttr(__('Height')) ?>"
+            data-label-size="<?= $escaper->escapeHtmlAttr(__('Size')) ?>"
+            data-label-usage="<?= $escaper->escapeHtmlAttr(__('Used in')) ?>"
+        <?php endif; ?>
         data-read-title="<?= $escaper->escapeHtmlAttr(__('Asset details')) ?>"
         data-edit-title="<?= $escaper->escapeHtmlAttr(__('Edit asset details')) ?>"
         data-loading="<?= $escaper->escapeHtmlAttr(__('Loading asset details…')) ?>"
@@ -100,7 +110,7 @@ $tagId = $pickerId ? $id . '-new-tag' : 'ha-media-gallery-new-tag';
             </div>
             <?php if ($canEdit): ?>
                 <form id="<?= $escaper->escapeHtmlAttr($editId) ?>" method="post"
-                      action="<?= $escaper->escapeUrl($block->getUrl('media_gallery/image/saveDetails')) ?>"
+                      action="<?= $escaper->escapeUrl($block->getUrl($saveDetailsRoute)) ?>"
                       data-details-form hidden>
                     <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
                     <input type="hidden" name="id">

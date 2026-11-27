@@ -112,6 +112,7 @@
         message();
         const directive = editor?.directive;
         const editInSource = Boolean(directive && editor.openSource);
+        const hasLegacyEditor = Boolean(legacy || editor?.openLegacy);
         if (!directive && !type.value) return;
 
         const current = request = new AbortController();
@@ -130,7 +131,7 @@
             if (current.signal.aborted) return;
             if (response.status === 422) {
                 message(editInSource ? dialog.dataset.editUnsupported : dialog.dataset.unsupported);
-                fallback.hidden = editInSource;
+                fallback.hidden = editInSource || !hasLegacyEditor;
                 source.hidden = !editInSource;
                 return;
             }
@@ -150,7 +151,7 @@
             if (!current.signal.aborted) {
                 message(dialog.dataset.optionsError, true);
                 source.hidden = !editInSource;
-                fallback.hidden = !directive || editInSource;
+                fallback.hidden = !directive || editInSource || !hasLegacyEditor;
             }
         }
     }

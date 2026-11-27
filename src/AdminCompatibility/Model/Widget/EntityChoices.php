@@ -29,7 +29,8 @@ class EntityChoices
     public function __construct(
         private readonly CmsWidgetChoices $cms,
         private readonly CatalogWidgetChoices $catalog,
-        private readonly UrlInterface $urls
+        private readonly UrlInterface $urls,
+        private readonly array $additionalChoosers = []
     ) {
     }
 
@@ -39,7 +40,7 @@ class EntityChoices
         if (!is_array($helper) || !is_array($helper['data'] ?? null)) {
             return null;
         }
-        $kind = array_search($helper['type'] ?? '', self::CHOOSERS, true);
+        $kind = array_search($helper['type'] ?? '', self::CHOOSERS + $this->additionalChoosers, true);
         $data = $helper['data'];
         if ($kind === false || ($parameter['type'] ?? '') !== 'label' || empty($parameter['visible'])
             || array_diff_key($helper, ['type' => true, 'data' => true]) || array_diff_key($data, ['button' => true])

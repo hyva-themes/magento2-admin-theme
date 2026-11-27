@@ -47,14 +47,16 @@ class RendererRegistry
         private readonly array $frontendModels = [],
         private readonly array $frontendClasses = [],
         private readonly array $paths = [],
-        private readonly array $cloneModels = []
+        private readonly array $cloneModels = [],
+        private readonly array $frontendGroups = []
     ) {
     }
 
     public function supportsChildren(AbstractComposite $element): bool
     {
         $model = ltrim($element->getFrontendModel(), '\\');
-        if ($model !== '' && !($element instanceof Group && $model === Fieldset::class)) {
+        if ($model !== '' && !($element instanceof Group
+            && ($model === Fieldset::class || isset($this->frontendGroups[$model])))) {
             $this->diagnostics->record('config-unsupported-frontend-model', [
                 'path' => $element->getPath(), 'frontendModel' => $model,
             ]);

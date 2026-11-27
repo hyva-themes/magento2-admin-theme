@@ -20,8 +20,10 @@ class DocumentFormDraft
         'girth', 'girth_dimension_units', 'content_type', 'content_type_other', 'delivery_confirmation',
     ];
 
-    public function __construct(private readonly DataPersistorInterface $drafts)
-    {
+    public function __construct(
+        private readonly DataPersistorInterface $drafts,
+        private readonly array $additionalAdjustments = []
+    ) {
     }
 
     // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Document templates and the recovery plugin share this field name.
@@ -80,6 +82,14 @@ class DocumentFormDraft
         foreach (self::ADJUSTMENTS as $name) {
             if (is_string($post[$name] ?? null)) {
                 $adjustments[$name] = $post[$name];
+            }
+        }
+        if ($type === 'creditmemo') {
+            foreach ($this->additionalAdjustments as $name) {
+                $value = $post[$name] ?? null;
+                if (is_string($value) && is_numeric($value) && is_finite((float) $value) && (float) $value >= 0) {
+                    $adjustments[$name] = $value;
+                }
             }
         }
         $token = bin2hex(random_bytes(16));

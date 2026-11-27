@@ -69,6 +69,7 @@ export const openMediaAssetDetails = (() => {
         const replace = get('replace');
         const replacement = get('replacement');
         const imageEdit = get('image-edit');
+        const commerceDetails = dialog.hasAttribute('data-details-commerce');
         const replaceConfig = JSON.parse(dialog.dataset.detailsReplaceConfig || 'null');
         const library = JSON.parse(dialog.dataset.mediaLibrarySettings || 'null');
         const assetId = Number(id);
@@ -126,11 +127,20 @@ export const openMediaAssetDetails = (() => {
         async function loadAsset() {
             const url = safeUrl(dialog.dataset.detailsUrl, true);
             if (!url) throw new Error(dialog.dataset.readError);
-            url.searchParams.append('ids[]', id);
+            url.searchParams.set(commerceDetails ? 'id' : 'ids[]', id);
             const result = await request(url, dialog.dataset.readError, listener);
-            const entry = result.imageDetails?.[id];
+            const entry = commerceDetails ? result.asset : result.imageDetails?.[id];
             if (!entry) throw new Error(dialog.dataset.readError);
-            return entry;
+            if (!commerceDetails) return entry;
+
+            const rows = [
+                { title: dialog.dataset.labelWidth, value: entry.width ? `${entry.width} px` : '' },
+                { title: dialog.dataset.labelHeight, value: entry.height ? `${entry.height} px` : '' },
+                { title: dialog.dataset.labelSize, value: entry.size ? `${(entry.size / 1024).toFixed(2)} KiB` : '' },
+                { title: dialog.dataset.labelUsage, value: entry.used_in },
+                ...Object.entries(entry.exif || {}).map(([title, value]) => ({ title, value })),
+            ];
+            return { ...entry, image_url: entry.url, tags: entry.keywords || [], details: rows };
         }
 
         function renderTags(list, keywords, editable = false) {
@@ -189,7 +199,7 @@ export const openMediaAssetDetails = (() => {
             const format = String(asset.content_type || '').toLowerCase();
             const isImage = format.startsWith('image/') || /^(jpe?g|png|webp|gif|svg\+xml|bmp|tiff?|avif|x-icon)$/.test(format);
             if (replace) replace.hidden = !isImage;
-            if (imageEdit) imageEdit.hidden = !url || !/^(?:image\/)?(jpe?g|png|webp)$/.test(format);
+            if (imageEdit) imageEdit.hidden = !/^(?:image\/)?(jpe?g|png|webp)$/.test(format);
             renderTags(get('tags'), asset.tags || []);
             renderMetadata(asset);
         }
@@ -316,7 +326,8 @@ export const openMediaAssetDetails = (() => {
                     return;
                 }
                 const body = new URLSearchParams(new FormData(form));
-                for (const tag of tags) body.append('keywords[]', tag);
+                if (commerceDetails) body.set('keywords', tags.join(','));
+                else tags.forEach(tag => body.append('keywords[]', tag));
                 const changes = { title: body.get('title'), description: body.get('description'), tags: [...tags] };
                 const requestRevision = ++revision;
                 setSaving(true);
@@ -357,7 +368,7 @@ export const openMediaAssetDetails = (() => {
             else if (button === replace) replacement.click();
             else if (button === imageEdit && asset) {
                 window.dispatchEvent(new CustomEvent('hyva:admin-gallery-image-edit', {
-                    detail: { id: assetId, trigger: button, asset: { path: asset.path, url: asset.image_url } },
+                    detail: { id: assetId, trigger: button },
                 }));
             }
             else if (button === favourite && library && asset) toggleFavourite();
