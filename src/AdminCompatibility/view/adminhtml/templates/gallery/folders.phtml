@@ -5,15 +5,20 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
-/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $folders = (array) $block->getData('folders');
 $current = $block->getData('folder');
+$library = (string) $block->getData('library');
+$pageUrl = $block->getData('page_url');
 $url = $block->getData('folder_url');
 $canDrop = $block->getData('can_drop');
 $canMoveFolder = $block->getData('can_move_folder');
@@ -26,7 +31,7 @@ $linkClass = 'flex min-h-9 min-w-0 items-center gap-2 rounded-control px-2 py-1 
     . ' aria-[current=location]:text-accent data-[gallery-drop-active]:bg-accent-subtle'
     . ' data-[gallery-drop-active]:outline-2 data-[gallery-drop-active]:outline-accent';
 $render = static function (array $nodes) use (
-    &$render, $url, $escaper, $current, $linkClass, $canDrop, $canMoveFolder, $roots, $hyvaAdminIcons, $hasBranches
+    &$render, $url, $escaper, $current, $linkClass, $canDrop, $canMoveFolder, $roots, $icons, $hasBranches
 ): void {
     foreach ($nodes as $node) {
         $path = $node['path'];
@@ -42,7 +47,7 @@ $render = static function (array $nodes) use (
                         aria-expanded="<?= $children ? 'true' : 'false' ?>"
                         aria-label="<?= $escaper->escapeHtmlAttr(__('Show or hide subfolders of %1', $node['text'])) ?>"
                         data-gallery-folder-toggle hidden>
-                    <?= $hyvaAdminIcons->renderHtml(
+                    <?= $icons->renderHtml(
                         'compatibility/chevron-right',
                         'size-3.5 shrink-0 group-aria-expanded:rotate-90 rtl:rotate-180 rtl:group-aria-expanded:rotate-90'
                     ) ?>
@@ -57,7 +62,7 @@ $render = static function (array $nodes) use (
                    draggable="true" data-gallery-drag-folder
                <?php else: ?>draggable="false"<?php endif; ?>
                <?= $path === $current ? 'aria-current="location"' : '' ?>>
-                <?= $hyvaAdminIcons->renderHtml('compatibility/folder', 'size-4 shrink-0') ?>
+                <?= $icons->renderHtml('compatibility/folder', 'size-4 shrink-0') ?>
                 <span class="min-w-0 wrap-anywhere"><?= $escaper->escapeHtml($node['text']) ?></span>
             </a>
             <?php if ($hasChildren || $children): ?>
@@ -79,7 +84,7 @@ $render = static function (array $nodes) use (
                     text-ink [&::-webkit-details-marker]:hidden lg:hidden">
         <?php $segments = explode('/', rtrim($current, '/')); ?>
         <span class="min-w-0 truncate"><?= $escaper->escapeHtml($current === '' ? __('Folders') : end($segments)) ?></span>
-        <?= $hyvaAdminIcons->renderHtml(
+        <?= $icons->renderHtml(
             'compatibility/chevron-down',
             'size-4 shrink-0 text-muted',
             ['stroke-linecap' => null, 'stroke-linejoin' => null]
@@ -87,10 +92,32 @@ $render = static function (array $nodes) use (
     </summary>
     <nav class="grid min-w-0 gap-1" aria-label="<?= $escaper->escapeHtmlAttr(__('Media folders')) ?>">
         <a class="<?= $escaper->escapeHtmlAttr($linkClass) ?>" href="<?= $escaper->escapeUrl($url('')) ?>" id="ha-gallery-all-folders"
-           data-grid-request data-gallery-folder-link="" <?= $current === '' ? 'aria-current="location"' : '' ?>>
-            <?= $hyvaAdminIcons->renderHtml('compatibility/image', 'size-4 shrink-0', ['stroke-width' => '1.7', 'stroke-linejoin' => 'round']) ?>
+           data-grid-request data-gallery-folder-link="" <?= $current === '' && $library === '' ? 'aria-current="location"' : '' ?>>
+            <?= $icons->renderHtml('compatibility/image', 'size-4 shrink-0', ['stroke-width' => '1.7', 'stroke-linejoin' => 'round']) ?>
             <?= $escaper->escapeHtml(__('All assets')) ?>
         </a>
+        <?php foreach (['favourites' => __('Favourites'), 'recents' => __('Recents')] as $mode => $label): ?>
+            <a class="<?= $escaper->escapeHtmlAttr($linkClass) ?>"
+               href="<?= $escaper->escapeUrl($pageUrl(['library' => $mode])) ?>" data-grid-request
+               data-grid-focus-key="<?= $escaper->escapeHtmlAttr('media-library:' . $mode) ?>"
+               <?= $mode === $library ? 'aria-current="location"' : '' ?>>
+                <?= $icons->renderHtml('compatibility/' . ($mode === 'favourites' ? 'heart' : 'clock'), 'size-4 shrink-0') ?>
+                <?= $escaper->escapeHtml($label) ?>
+            </a>
+        <?php endforeach; ?>
+        <?php if ($library === 'recents' && $recentFolders = $block->getData('recent_folders')): ?>
+            <div class="grid gap-0.5 px-2 py-1">
+                <p class="text-xs font-semibold text-muted"><?= $escaper->escapeHtml(__('Recent folders')) ?></p>
+                <ul class="grid gap-0.5">
+                    <?php foreach ($recentFolders as $path): ?>
+                        <li>
+                            <a class="<?= $escaper->escapeHtmlAttr($linkClass) ?> wrap-anywhere"
+                               href="<?= $escaper->escapeUrl($url($path)) ?>" data-grid-request><?= $escaper->escapeHtml($path) ?></a>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            </div>
+        <?php endif; ?>
         <?php if ($settings): ?>
             <div class="grid min-w-0 gap-0.5" role="group" aria-label="<?= $escaper->escapeHtmlAttr(__('Recent folders')) ?>"
                  data-gallery-recent-folders="<?= $escaper->escapeHtmlAttr(json_encode($settings, JSON_THROW_ON_ERROR)) ?>"

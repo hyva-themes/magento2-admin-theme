@@ -22,3 +22,9 @@ Install the Composer package and [activate Hyvä Admin explicitly](src/AdminShel
 For module authors, start with the [compatibility guide](src/AdminShell/docs/compatibility-modules.md) and follow the [standalone Magento Open Source example](examples/vendor-item/README.md). The [native form extension guide](docs/form-extensions.md) covers custom fields, validators, layout slots, styles, and native-only routes.
 
 For fixtures and repeatable browser measurements, see the [benchmark guide](tools/benchmark/README.md).
+
+## Media Gallery
+
+Favourites and recent images and folders are saved per admin account. The translated Media Gallery can move images to that admin’s Trash for seven days. Run Magento’s cron to purge expired archives.
+
+The archive lives under `var/hyva-admin/media-trash`. Keep that directory persistent across deployments and use shared storage accessible to the admin and cron nodes in clustered installations. Back it up alongside the media and database. The built-in Trash uses local filesystem media storage.

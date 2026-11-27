@@ -5,16 +5,20 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
-/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $items = $block->getData('items');
 $selectable = $block->getData('can_select');
 $canMove = $block->getData('can_move');
+$favourites = (array) $block->getData('favourites');
 ?>
 <?php if (!$items): ?>
     <p class="border-y border-line px-2 py-12 text-center text-sm text-muted">
@@ -38,7 +42,7 @@ $canMove = $block->getData('can_move');
                 <button class="grid w-full min-w-0 cursor-pointer gap-2 rounded-control p-2 text-start focus-visible:outline-offset-2
                                group-data-[gallery-view=list]/gallery:grid-cols-[3rem_minmax(0,1fr)]
                                group-data-[gallery-view=list]/gallery:items-center
-                               <?= $selectable ? 'group-data-[gallery-view=list]/gallery:pe-14' : '' ?>"
+                               <?= $selectable ? 'group-data-[gallery-view=list]/gallery:pe-24' : 'group-data-[gallery-view=list]/gallery:pe-14' ?>"
                         type="button" id="ha-media-gallery-asset-<?= (int) $item['id'] ?>"
                         data-gallery-details="<?= (int) $item['id'] ?>"
                         <?php if ($canMove): ?>draggable="true" data-gallery-drag-asset<?php endif; ?>
@@ -50,7 +54,7 @@ $canMove = $block->getData('can_move');
                             <img class="size-full object-contain" src="<?= $escaper->escapeUrl($item['thumbnail_url']) ?>"
                                  loading="lazy" decoding="async" draggable="false" alt="">
                         <?php else: ?>
-                            <?= $hyvaAdminIcons->renderHtml('compatibility/image', 'size-8 text-muted') ?>
+                            <?= $icons->renderHtml('compatibility/image', 'size-8 text-muted') ?>
                         <?php endif; ?>
                     </span>
                     <span class="block min-w-0 px-0.5 py-0.5" data-admin-tooltip-overflow>
@@ -79,6 +83,16 @@ $canMove = $block->getData('can_move');
                                data-gallery-path="<?= $escaper->escapeHtmlAttr($path) ?>">
                     </label>
                 <?php endif; ?>
+                <button class="group/favourite absolute end-2 top-2 grid size-8 cursor-pointer place-items-center
+                               rounded-control border border-line bg-surface text-muted shadow-panel hover:text-accent
+                               aria-pressed:text-accent pointer-coarse:size-11 group-data-[gallery-view=list]/gallery:top-1/2
+                               group-data-[gallery-view=list]/gallery:-translate-y-1/2
+                               <?= $selectable ? 'group-data-[gallery-view=list]/gallery:end-12 pointer-coarse:group-data-[gallery-view=list]/gallery:end-14' : '' ?>"
+                        type="button" data-gallery-favourite="<?= (int) $item['id'] ?>"
+                        aria-pressed="<?= isset($favourites[$item['id']]) ? 'true' : 'false' ?>"
+                        aria-label="<?= $escaper->escapeHtmlAttr(__('Favourite %1', $title)) ?>">
+                    <?= $icons->renderHtml('compatibility/heart', 'size-4 group-aria-pressed/favourite:fill-current') ?>
+                </button>
             </li>
         <?php endforeach; ?>
     </ul>

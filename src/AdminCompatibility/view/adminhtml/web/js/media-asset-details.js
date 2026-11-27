@@ -186,9 +186,10 @@ export const openMediaAssetDetails = (() => {
             get('path').textContent = asset.path;
             setMessage(get('type'), asset.content_type);
             setMessage(get('description'), asset.description);
-            const isImage = asset.content_type?.startsWith('image/');
+            const format = String(asset.content_type || '').toLowerCase();
+            const isImage = format.startsWith('image/') || /^(jpe?g|png|webp|gif|svg\+xml|bmp|tiff?|avif|x-icon)$/.test(format);
             if (replace) replace.hidden = !isImage;
-            if (imageEdit) imageEdit.hidden = !url || !/^image\/(jpe?g|png|webp)$/.test(asset.content_type);
+            if (imageEdit) imageEdit.hidden = !url || !/^(?:image\/)?(jpe?g|png|webp)$/.test(format);
             renderTags(get('tags'), asset.tags || []);
             renderMetadata(asset);
         }
@@ -355,7 +356,9 @@ export const openMediaAssetDetails = (() => {
             else if (button === get('cancel')) setEditing(false);
             else if (button === replace) replacement.click();
             else if (button === imageEdit && asset) {
-                window.dispatchEvent(new CustomEvent('hyva:admin-gallery-image-edit', { detail: { id: assetId, trigger: button } }));
+                window.dispatchEvent(new CustomEvent('hyva:admin-gallery-image-edit', {
+                    detail: { id: assetId, trigger: button, asset: { path: asset.path, url: asset.image_url } },
+                }));
             }
             else if (button === favourite && library && asset) toggleFavourite();
             else if (button === get('add-tag')) {
@@ -427,6 +430,7 @@ export const openMediaAssetDetails = (() => {
             if (get('footer')) get('footer').hidden = false;
             setMessage(status);
             if (favourite && library) recordRecent();
+            gallery.dispatchEvent(new CustomEvent('hyva:media-gallery:opened', { detail: { id } }));
         }).catch(failure => {
             if (lifecycle.signal.aborted) return;
             setMessage(status);

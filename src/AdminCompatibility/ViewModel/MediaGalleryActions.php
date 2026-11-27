@@ -11,6 +11,7 @@ namespace Hyva\AdminCompatibility\ViewModel;
 
 use Hyva\AdminCompatibility\Api\MediaGalleryActionsProviderInterface;
 use Hyva\AdminCompatibility\Model\MediaGallery\EnhancedFolderDeletion;
+use Hyva\AdminCompatibility\Model\MediaGallery\TrashStorage;
 use Magento\Backend\Model\UrlInterface;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\File\Size;
@@ -28,7 +29,8 @@ class MediaGalleryActions implements ArgumentInterface
         private readonly AuthorizationInterface $authorization,
         private readonly UrlInterface $url,
         private readonly Size $size,
-        private readonly EnhancedFolderDeletion $folderDeletion
+        private readonly EnhancedFolderDeletion $folderDeletion,
+        private readonly TrashStorage $trash
     ) {
     }
 
@@ -50,10 +52,35 @@ class MediaGalleryActions implements ArgumentInterface
             );
         }
         if (!$provider?->usesRecoverableDeletion() && $this->authorization->isAllowed(DeleteAsset::ADMIN_RESOURCE)) {
-            $urls['delete-assets'] = $this->url->getUrl('media_gallery/image/delete');
+            $urls['delete-assets'] = $this->trash->isAvailable()
+                ? $this->getTrashUrl() : $this->url->getUrl('media_gallery/image/delete');
         }
 
         return $urls + ($provider?->getUrls($folder, $roots) ?? []);
+    }
+
+    public function getTrashUrls(?MediaGalleryActionsProviderInterface $provider): array
+    {
+        if ($provider?->usesRecoverableDeletion() || !$this->trash->isAvailable()
+            || !$this->authorization->isAllowed(DeleteAsset::ADMIN_RESOURCE)
+        ) {
+            return [];
+        }
+
+        return [
+            'list' => $this->url->getUrl('hyva_admin_config/media/trashItems'),
+            'restore' => $this->getTrashUrl(),
+        ];
+    }
+
+    public function getActivityUrl(): string
+    {
+        return $this->url->getUrl('hyva_admin_config/media/activity');
+    }
+
+    private function getTrashUrl(): string
+    {
+        return $this->url->getUrl('hyva_admin_config/media/trash');
     }
 
     public function getDirectoriesUrl(): string

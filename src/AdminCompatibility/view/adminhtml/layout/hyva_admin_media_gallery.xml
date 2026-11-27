@@ -54,6 +54,8 @@
                     <block name="hyva.admin.gallery.actions.folder-browser" as="folderBrowser"
                            template="Hyva_AdminCompatibility::gallery/folder-browser.phtml"/>
                 </block>
+                <block name="hyva.admin.gallery.native.trash" as="nativeTrash"
+                       template="Hyva_AdminCompatibility::gallery/trash.phtml"/>
                 <block class="Magento\Backend\Block\Template" name="hyva.admin.gallery.details" as="details"
                        template="Hyva_AdminCompatibility::gallery/details.phtml"/>
             </block>

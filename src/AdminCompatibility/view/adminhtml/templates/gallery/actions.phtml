@@ -5,25 +5,30 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminCompatibility\Model\MediaGallery\Trash;
 use Hyva\AdminCompatibility\ViewModel\MediaGalleryActions;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
-/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var MediaGalleryActions $viewModel */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $viewModel = $block->getData('view_model');
 $folder = (string) $block->getData('folder');
 $roots = (array) $block->getData('folder_roots');
 $urls = (array) $block->getData('action_urls');
 $canTrash = isset($urls['trash-assets']);
+$nativeTrash = (bool) $block->getData('native_trash');
 $labels = [
     'upload' => __('Upload Images'),
     'create' => __('Create Folder'),
     'delete-folder' => __('Delete Folder'),
-    'delete-assets' => __('Delete Selected'),
+    'delete-assets' => $nativeTrash ? __('Move to Trash') : __('Delete Selected'),
     'add-keywords' => __('Add Keywords'),
     'move-assets' => __('Move Selected'),
     'move-folder' => __('Move Folder'),
@@ -32,7 +37,9 @@ $labels = [
 ];
 $prompts = [
     'delete-folder' => __('Delete "%1" and all its contents?', $folder),
-    'delete-assets' => __('Permanently delete the selected images?'),
+    'delete-assets' => $nativeTrash
+        ? __('Move the selected images to Trash? You can restore them for %1 days.', Trash::RETENTION_DAYS)
+        : __('Permanently delete the selected images?'),
 ];
 $button = ControlClasses::BUTTON;
 $primary = ControlClasses::PRIMARY_BUTTON;
@@ -75,7 +82,7 @@ $urls = array_intersect_key($urls, $labels);
                         aria-haspopup="dialog" aria-controls="hyva-gallery-<?= $escaper->escapeHtmlAttr($action) ?>"
                         <?= $requiresSelection ? 'disabled hidden' : '' ?>>
                     <?php if ($action === 'upload'): ?>
-                        <?= $hyvaAdminIcons->renderHtml('compatibility/upload', 'size-4') ?>
+                        <?= $icons->renderHtml('compatibility/upload', 'size-4') ?>
                     <?php endif; ?>
                     <?= $escaper->escapeHtml($labels[$action]) ?>
                     <?php if ($requiresSelection): ?>
@@ -197,7 +204,7 @@ $urls = array_intersect_key($urls, $labels);
                                     ? $button . ' border-danger text-danger hover:bg-danger-subtle'
                                     : $primary) ?>"
                                 type="submit" data-gallery-submit <?= $action === 'delete-folder' ? 'disabled' : '' ?>>
-                            <?= $escaper->escapeHtml($action === 'delete-assets' ? __('Delete Images') : $labels[$action]) ?>
+                            <?= $escaper->escapeHtml($action === 'delete-assets' && !$nativeTrash ? __('Delete Images') : $labels[$action]) ?>
                         </button>
                     </div>
                 </form>

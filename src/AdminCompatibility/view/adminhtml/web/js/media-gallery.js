@@ -13,6 +13,7 @@
     const desktop = matchMedia('(min-width: 64rem)');
     const pageSize = 24;
     const libraryClient = new URL('media-library-client.js', document.currentScript.src);
+    const trashModule = new URL('media-gallery-trash.js', document.currentScript.src);
     const folderHistory = new WeakMap();
     const folderTrees = new WeakMap();
     let folderBranchId = 0;
@@ -374,7 +375,75 @@
         folders.addEventListener('toggle', () => { if (folders.open) showRecents(); });
     }
 
+    function bindActivity(gallery, previous, recordFolder) {
+        const { galleryActivityUrl, galleryActivityKey, galleryActivityError, galleryFolder, galleryLibrary } = gallery.dataset;
+        if (!galleryActivityUrl) return;
+        const url = new URL(galleryActivityUrl, location.href);
+        url.searchParams.set('isAjax', '1');
+        const status = gallery.querySelector('[data-gallery-activity-status]');
+
+        async function save(type, value, add = '1') {
+            const body = new URLSearchParams({ form_key: galleryActivityKey, type, value, add });
+            const response = await fetch(url, {
+                method: 'POST',
+                body,
+                mode: 'same-origin',
+                redirect: 'error',
+                cache: 'no-store',
+                keepalive: type !== 'favourites',
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            });
+            const data = await response.json();
+            if (!response.ok || data?.success !== true) throw new Error(data?.message || galleryActivityError);
+            return data.activity;
+        }
+
+        if (recordFolder && galleryFolder && galleryFolder !== previous?.dataset.galleryFolder) {
+            save('folders', galleryFolder).catch(() => {});
+        }
+        gallery.addEventListener('hyva:media-gallery:opened', event => {
+            if (/^[1-9][0-9]*$/.test(event.detail.id)) save('recents', event.detail.id).catch(() => {});
+        });
+        gallery.addEventListener('click', async event => {
+            const button = event.target.closest('[data-gallery-favourite]');
+            if (!button || button.disabled || gallery.getAttribute('aria-busy') === 'true') return;
+
+            button.disabled = true;
+            status.textContent = '';
+            try {
+                const id = button.dataset.galleryFavourite;
+                const removing = button.getAttribute('aria-pressed') === 'true';
+                const { favourites } = await save('favourites', id, removing ? '0' : '1');
+                button.setAttribute('aria-pressed', String(favourites.includes(Number(id))));
+                if (removing && galleryLibrary === 'favourites' && gallery.isConnected) {
+                    gallery.dispatchEvent(new CustomEvent('hyva:admin-grid:refresh', { bubbles: true }));
+                }
+            } catch (error) {
+                status.textContent = error instanceof SyntaxError || error instanceof TypeError
+                    ? galleryActivityError : error.message;
+            } finally {
+                button.disabled = false;
+            }
+        });
+
+        const trashTrigger = gallery.querySelector('[data-gallery-native-trash-open]');
+        trashTrigger?.addEventListener('click', async () => {
+            if (trashTrigger.disabled || gallery.getAttribute('aria-busy') === 'true') return;
+            trashTrigger.disabled = true;
+            status.textContent = '';
+            try {
+                const { openMediaTrash } = await import(trashModule.href);
+                if (gallery.isConnected) openMediaTrash(gallery, trashTrigger);
+            } catch {
+                status.textContent = galleryActivityError;
+            } finally {
+                trashTrigger.disabled = false;
+            }
+        });
+    }
+
     function enhance(gallery, previous, recordFolder = true) {
+        bindActivity(gallery, previous, recordFolder);
         const settings = bindView(gallery);
         const folders = gallery.querySelector(folderSelector);
         if (!folders) return;

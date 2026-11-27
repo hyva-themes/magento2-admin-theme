@@ -54,6 +54,7 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
         private readonly Config $config,
         private readonly GetDirectoryTree $directories,
         private readonly GalleryQuery $query,
+        private readonly UserActivity $activity,
         private readonly FilterBuilder $filterBuilder,
         private readonly StoreManagerInterface $stores,
         private readonly UrlInterface $urls,
@@ -74,7 +75,7 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
 
         $original = [];
         $input = [];
-        foreach (['search', 'filters', 'sorting', 'paging'] as $name) {
+        foreach (['search', 'filters', 'sorting', 'paging', 'library'] as $name) {
             $original[$name] = $request->getUserParam($request->getAlias($name) ?? $name);
             $input[$name] = $request->getParam($name);
         }
@@ -97,6 +98,7 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
     private function load(Http $request, array $params): bool
     {
         $folder = $params['filters']['path'] ?? '';
+        $library = $params['library'] ?? '';
         $roots = $this->directories->execute(null, false);
         $folders = $this->expandFolders($roots, $folder);
         if ($folders === null) {
@@ -137,14 +139,17 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
             return false;
         }
         $defaultSort = array_intersect_key($sortOptions[0], ['field' => true, 'direction' => true]);
-        $params['sorting'] = $params['sorting'] ?: $defaultSort;
+        $sort = $params['sorting'] ?: $defaultSort;
+        $sortByRecency = $library === 'recents' && !$params['sorting'];
+        $params['sorting'] = $sortByRecency ? [] : $sort;
         $params['paging']['pageSize'] ??= (int) $paging->getData('config/pageSize');
-        if (!$this->query->supportsSort($params['sorting'], $sortOptions)
+        if (!$this->query->supportsSort($sort, $sortOptions)
             || !in_array($params['paging']['pageSize'], $pageSizes, true)
         ) {
             return false;
         }
-        $request->setParams(['sorting' => $params['sorting'], 'paging' => $params['paging']]);
+        $listingPage = $sortByRecency ? ['current' => 1, 'pageSize' => max($pageSizes)] : $params['paging'];
+        $request->setParams(['sorting' => $sort, 'paging' => $listingPage]);
         if ($folder !== '') {
             $provider->addFilter($this->filterBuilder->setField('path')
                 ->setConditionType('like')
@@ -152,18 +157,34 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
                 ->create());
         }
 
+        $activity = $this->activity->get();
+        if ($library !== '') {
+            $provider->addFilter($this->filterBuilder->setField('main_table.id')
+                ->setConditionType('in')->setValue($activity[$library] ?: [0])->create());
+        }
+
         $this->prepareComponent($listing);
         $filters = $this->query->filters($toolbar['listing_filters']->getChildComponents());
         if ($filters === null || !$this->query->supportsFilters($params['filters'], $filters)) {
             return false;
         }
-        $data = $listing->getContext()->getDataSourceData($listing)[$provider->getName()]['config']['data'] ?? [];
+        $thumbnail = $columns->getChildComponents()['thumbnail_url'];
+        $data = $thumbnail->prepareDataSource($listing->getDataSourceData())['data'] ?? [];
         if (!isset($data['items'], $data['totalRecords']) || isset($data['errorMessage'])) {
             return false;
         }
 
+        $items = $this->prepareItems($data['items']);
+        if ($sortByRecency) {
+            $positions = array_flip($activity['recents']);
+            usort($items, static fn (array $a, array $b): int => $positions[$a['id']] <=> $positions[$b['id']]);
+            $pageSize = $params['paging']['pageSize'];
+            $items = array_slice($items, ($params['paging']['current'] - 1) * $pageSize, $pageSize);
+        }
+
         $this->gallery = [
-            'items' => $this->prepareItems($data['items']),
+            'items' => $items,
+            'activity' => $activity,
             'total' => (int) $data['totalRecords'],
             'query' => $params,
             'filters' => $this->query->withSelectedOptions($filters, $params['filters']),
