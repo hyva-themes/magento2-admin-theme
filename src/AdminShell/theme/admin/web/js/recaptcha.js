@@ -15,6 +15,7 @@
     let widgetId;
     let token = '';
     let pending;
+    let submitted;
     let unavailable = false;
     let needsReset = false;
 
@@ -35,25 +36,50 @@
         fail(container.dataset.challengeUnavailable);
     }
 
+    function resetWidget() {
+        window.grecaptcha.reset(widgetId);
+        needsReset = false;
+    }
+
+    function complete(value) {
+        if (!value || (invisible && !pending)) return;
+        token = value;
+        needsReset = false;
+        report('');
+        if (pending) {
+            const { submitter } = pending;
+            pending = null;
+            setTimeout(() => {
+                if (token === value) form.requestSubmit(submitter?.form === form ? submitter : undefined);
+            }, 0);
+        }
+    }
+
     async function execute() {
         const submission = pending;
         try {
-            if (needsReset) {
-                window.grecaptcha.reset(widgetId);
-                needsReset = false;
-            }
-            await window.grecaptcha.execute(widgetId);
+            if (needsReset) resetWidget();
+            const value = await window.grecaptcha.execute(widgetId);
+            if (pending === submission && typeof value === 'string') complete(value);
         } catch {
             if (pending === submission) fail(container.dataset.challengeFailed);
         }
     }
 
     form.addEventListener('submit', event => {
-        if (token) return;
+        if (submitted && !submitted.defaultPrevented) {
+            event.preventDefault();
+            return;
+        }
+        if (token) {
+            submitted = event;
+            return;
+        }
         event.preventDefault();
         if (unavailable) {
             report(container.dataset.challengeUnavailable);
         } else if (!invisible) {
+            if (needsReset && widgetId !== undefined) resetWidget();
             report(container.dataset.challengeRequired);
         } else if (!pending) {
             report('');
@@ -74,16 +100,7 @@
         try {
             widgetId = window.grecaptcha.render(widget, {
                 ...options,
-                callback(value) {
-                    if (invisible && !pending) return;
-                    token = value;
-                    report('');
-                    if (pending) {
-                        const { submitter } = pending;
-                        pending = null;
-                        form.requestSubmit(submitter ?? undefined);
-                    }
-                },
+                callback: complete,
                 'expired-callback': () => fail(container.dataset.challengeFailed),
                 'error-callback': () => fail(container.dataset.challengeFailed),
             });
@@ -96,9 +113,9 @@
 
     window.addEventListener('pageshow', event => {
         if (!event.persisted || widgetId === undefined) return;
+        submitted = null;
         fail('');
-        window.grecaptcha.reset(widgetId);
-        needsReset = false;
+        resetWidget();
     });
 
     const api = new URL('https://www.google.com/recaptcha/api.js');
