@@ -7,9 +7,9 @@
 
 declare(strict_types=1);
 
-namespace Hyva\AdminCompatibility\Controller\Adminhtml\Media;
+namespace Hyva\AdminImprovements\Controller\Adminhtml\Media;
 
-use Hyva\AdminCompatibility\Model\MediaGallery\Trash;
+use Hyva\AdminImprovements\Model\MediaGallery\Trash;
 use Magento\Backend\App\Action;
 use Magento\Backend\Model\Auth\Session;
 use Magento\Framework\App\Action\HttpGetActionInterface;

@@ -1394,7 +1394,6 @@
                 <item name="cms_block_edit" xsi:type="string">hyva_admin_cms_block_form</item>
                 <item name="cms_page_index" xsi:type="string">hyva_admin_cms_pages</item>
                 <item name="pagebuilder_template_index" xsi:type="string">hyva_admin_pagebuilder_templates</item>
-                <item name="media_gallery_media_index" xsi:type="string">hyva_admin_media_gallery</item>
                 <item name="media_gallery_catalog_category_index" xsi:type="string">hyva_admin_media_category_usage</item>
                 <item name="cms_block_index" xsi:type="string">hyva_admin_cms_blocks</item>
                 <item name="adminhtml_widget_instance_index" xsi:type="string">hyva_admin_widgets</item>
@@ -1562,7 +1561,6 @@
                 <item name="cms_block_edit" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\CmsFormPage\Proxy</item>
                 <item name="cms_page_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\CmsPages</item>
                 <item name="pagebuilder_template_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\PageBuilderTemplates</item>
-                <item name="media_gallery_media_index" xsi:type="object">Hyva\AdminCompatibility\Model\MediaGallery\Gallery\Proxy</item>
                 <item name="media_gallery_catalog_category_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\MediaCategoryUsage</item>
                 <item name="cms_block_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\CmsBlocks</item>
                 <item name="adminhtml_widget_instance_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\Widgets</item>

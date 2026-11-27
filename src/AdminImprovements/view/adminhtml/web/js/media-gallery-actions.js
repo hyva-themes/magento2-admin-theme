@@ -7,10 +7,8 @@
 (() => {
     'use strict';
 
-    const uploadModule = new URL('media-upload.js', document.currentScript.src);
     const selectionModule = new URL('media-gallery-selection.js', document.currentScript.src);
     const folderBrowserModule = new URL('media-folder-browser.js', document.currentScript.src);
-    const libraryModule = new URL('media-library-client.js', document.currentScript.src);
     const gallerySelector = '[data-media-gallery]';
     const selectionSelector = '[data-gallery-select]';
     const selectionActions = new Set(['delete-assets', 'add-keywords', 'move-assets', 'rename-asset', 'trash-assets']);
@@ -164,7 +162,7 @@
             const root = state.dialog.querySelector('[data-media-folder-browser]');
             try {
                 const [{ createMediaFolderBrowser }, { getMediaFolderChildren }] = await Promise.all([
-                    import(folderBrowserModule.href), import(libraryModule.href),
+                    import(folderBrowserModule.href), import(gallery.dataset.galleryLibraryModule),
                 ]);
                 if (current !== state || !gallery.isConnected) return;
                 const roots = [...gallery.querySelectorAll('[data-gallery-folder-tree] > li > a')].map(link => ({
@@ -260,7 +258,7 @@
 
         if (uploadButton && uploadInput) {
             uploadInput.addEventListener('change', showUploadFiles);
-            import(uploadModule.href).then(({ bindMediaDropTarget, stageMediaFiles }) => {
+            import(labels.uploadModule).then(({ bindMediaDropTarget, stageMediaFiles }) => {
                 if (!gallery.isConnected) return;
                 const addDroppedFiles = files => stageMediaFiles(uploadInput, files);
                 const surface = gallery.querySelector('[data-gallery-upload-target]');
@@ -285,7 +283,7 @@
         }
 
         async function upload(state, body, folder) {
-            const { uploadMediaImages } = await import(uploadModule.href);
+            const { uploadMediaImages } = await import(labels.uploadModule);
             const { uploaded, errors } = await uploadMediaImages(body.getAll('image'), {
                 url: state.form.action, folder, formKey: body.get('form_key'), limit: Number(labels.uploadLimit),
                 extensions: ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif'], messages: labels,

@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Hyva\AdminCompatibility\Api;
+namespace Hyva\AdminImprovements\Api;
 
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 

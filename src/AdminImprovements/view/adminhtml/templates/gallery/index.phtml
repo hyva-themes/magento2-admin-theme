@@ -6,7 +6,7 @@
  */
 
 use Hyva\AdminCompatibility\Ui\PickerConfig;
-use Hyva\AdminCompatibility\ViewModel\MediaGalleryActions;
+use Hyva\AdminImprovements\ViewModel\MediaGalleryActions;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
@@ -94,6 +94,8 @@ if ($trash) {
          data-grid-state-url="<?= $escaper->escapeUrl($getUrl($query)) ?>"
          data-grid-summary="<?= $escaper->escapeHtmlAttr($summary) ?>"
          data-grid-original-url="<?= $escaper->escapeUrl($block->getData('original_page')->getUrl()) ?>"
+         data-gallery-library-module="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminCompatibility::js/media-library-client.js')) ?>"
+         data-gallery-details-module="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminCompatibility::js/media-asset-details.js')) ?>"
          data-gallery-folder="<?= $escaper->escapeHtmlAttr($folder) ?>"
          data-gallery-library="<?= $escaper->escapeHtmlAttr($library) ?>"
          data-gallery-activity-url="<?= $escaper->escapeUrl($nativeActivity ? $actionModel->getActivityUrl() : '') ?>"

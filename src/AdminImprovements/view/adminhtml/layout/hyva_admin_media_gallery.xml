@@ -13,9 +13,10 @@
     <head>
         <script src="Hyva_AdminCompatibility::js/picker.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/grid.js" defer="defer"/>
-        <script src="Hyva_AdminCompatibility::js/media-gallery.js" defer="defer"/>
-        <script src="Hyva_AdminCompatibility::js/media-gallery-actions.js" defer="defer"/>
-        <script src="Hyva_AdminCompatibility::js/media-gallery-details.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/media-asset-lookup.js" defer="defer"/>
+        <script src="Hyva_AdminImprovements::js/media-gallery.js" defer="defer"/>
+        <script src="Hyva_AdminImprovements::js/media-gallery-actions.js" defer="defer"/>
+        <script src="Hyva_AdminImprovements::js/media-gallery-details.js" defer="defer"/>
     </head>
     <body>
         <referenceBlock name="standalone_media_gallery_listing" remove="true"/>
@@ -29,33 +30,33 @@
             </arguments>
         </referenceBlock>
         <referenceContainer name="content" htmlTag="div" htmlClass="ha-gallery">
-            <block name="hyva.admin.grid" template="Hyva_AdminCompatibility::gallery/index.phtml">
+            <block name="hyva.admin.grid" template="Hyva_AdminImprovements::gallery/index.phtml">
                 <arguments>
-                    <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\MediaGallery\Gallery</argument>
+                    <argument name="view_model" xsi:type="object">Hyva\AdminImprovements\Model\MediaGallery\Gallery</argument>
                     <argument name="original_page" xsi:type="object">Hyva\AdminFoundation\ViewModel\OriginalPage</argument>
                 </arguments>
                 <container name="hyva.admin.gallery.heading.links" as="headingLinks" label="Gallery heading links"/>
                 <container name="hyva.admin.gallery.header.views" as="headerViews" label="Gallery header views"/>
                 <container name="hyva.admin.gallery.alternate.view" as="alternateView" label="Gallery alternate view"/>
-                <block name="hyva.admin.gallery.folders" as="folders" template="Hyva_AdminCompatibility::gallery/folders.phtml"/>
-                <block name="hyva.admin.gallery.filters" as="filters" template="Hyva_AdminCompatibility::gallery/filters.phtml">
+                <block name="hyva.admin.gallery.folders" as="folders" template="Hyva_AdminImprovements::gallery/folders.phtml"/>
+                <block name="hyva.admin.gallery.filters" as="filters" template="Hyva_AdminImprovements::gallery/filters.phtml">
                     <block name="hyva.admin.gallery.filter.lookup" as="lookup" template="Hyva_AdminCompatibility::gallery/filter-lookup.phtml"/>
                     <block name="hyva.admin.gallery.filter" as="filter" template="Hyva_AdminCompatibility::grid/filter.phtml">
                         <block name="hyva.admin.gallery.filter.options" as="options" template="Hyva_AdminCompatibility::grid/filter/options.phtml"/>
                     </block>
                 </block>
                 <block name="hyva.admin.gallery.pagination" as="pagination" template="Hyva_AdminCompatibility::grid/pagination.phtml"/>
-                <block name="hyva.admin.gallery.cards" as="cards" template="Hyva_AdminCompatibility::gallery/cards.phtml"/>
+                <block name="hyva.admin.gallery.cards" as="cards" template="Hyva_AdminImprovements::gallery/cards.phtml"/>
                 <block class="Magento\Backend\Block\Template" name="hyva.admin.gallery.actions" as="actions"
-                       template="Hyva_AdminCompatibility::gallery/actions.phtml">
+                       template="Hyva_AdminImprovements::gallery/actions.phtml">
                     <arguments>
-                        <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\ViewModel\MediaGalleryActions</argument>
+                        <argument name="view_model" xsi:type="object">Hyva\AdminImprovements\ViewModel\MediaGalleryActions</argument>
                     </arguments>
                     <block name="hyva.admin.gallery.actions.folder-browser" as="folderBrowser"
-                           template="Hyva_AdminCompatibility::gallery/folder-browser.phtml"/>
+                           template="Hyva_AdminImprovements::gallery/folder-browser.phtml"/>
                 </block>
                 <block name="hyva.admin.gallery.native.trash" as="nativeTrash"
-                       template="Hyva_AdminCompatibility::gallery/trash.phtml"/>
+                       template="Hyva_AdminImprovements::gallery/trash.phtml"/>
                 <block class="Magento\Backend\Block\Template" name="hyva.admin.gallery.details" as="details"
                        template="Hyva_AdminCompatibility::gallery/details.phtml"/>
             </block>

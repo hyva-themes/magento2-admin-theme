@@ -7,11 +7,11 @@
 
 declare(strict_types=1);
 
-namespace Hyva\AdminCompatibility\ViewModel;
+namespace Hyva\AdminImprovements\ViewModel;
 
-use Hyva\AdminCompatibility\Api\MediaGalleryActionsProviderInterface;
+use Hyva\AdminImprovements\Api\MediaGalleryActionsProviderInterface;
 use Hyva\AdminCompatibility\Model\MediaGallery\EnhancedFolderDeletion;
-use Hyva\AdminCompatibility\Model\MediaGallery\TrashStorage;
+use Hyva\AdminImprovements\Model\MediaGallery\TrashStorage;
 use Magento\Backend\Model\UrlInterface;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\File\Size;

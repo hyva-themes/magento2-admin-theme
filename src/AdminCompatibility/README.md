@@ -178,15 +178,11 @@ The visual editor can insert tables and add or remove rows and columns. It keeps
 
 The Enhanced Media Gallery picker browses Magento’s allowed folders on demand and keeps the selected folder while searching and paging. It shares the asset details editor with Media Gallery so authorized users can save the title, description, and tags through Magento’s signed action. It shows usage before confirming deletion. The picker keeps the current search and the editor keeps its draft. The picker and standalone Gallery share the batch uploader. It reports rejected files individually and refreshes the selected folder after the batch. The picker inserts an image only when the editor selects it.
 
-In the standalone Gallery, drop images onto the results area or into **Upload Images** to stage them for upload. The dialog shows the filenames and destination before submitting. The file chooser also works with the same dialog and signed Magento upload action.
-
 Drop files onto the upload field in the shared picker to stage them for confirmation. **Upload** sends the staged files to the selected folder. Enhanced Media Gallery accepts a batch. Filesystem Media Storage accepts one image at a time.
 
-Authorized users can delete a folder and its contents from the standalone Enhanced Media Gallery and its editor picker. Confirmation checks the folder for changes before using Magento’s signed action, protects configured roots and similarly named folders, and returns to the parent folder.
+Authorized users can delete a folder and its contents from the editor picker. Confirmation checks the folder for changes before using Magento’s signed action, protects configured roots and similarly named folders, and returns to the parent folder.
 
-Select gallery images with checkboxes, Shift-click, or a selection box drawn from the space between cards. Arrow keys move focus. Shift and the arrow keys select a range, and Ctrl+A or Cmd+A selects the current page when focus is on an image. Selections carry across gallery pages.
-
-Child themes can customize the shared picker through `gallery/image-picker.phtml` and layout XML. For cross-folder search, personal views, move, Trash, and image editing, see [Hyvä Admin Commerce Compatibility](../AdminCommerceCompatibility/README.md).
+Child themes can customize the shared picker through `gallery/image-picker.phtml` and layout XML. See [Media Gallery in Admin Improvements](../AdminImprovements/README.md#media-gallery) for the standalone page.
 
 Media Gallery Asset Details opens Categories, Pages, Blocks, and Products with the current asset selected. The grids use Magento’s prepared listings and signed Asset search. Product, Page, and Block bulk actions keep the active asset filter, and saved views preserve Magento’s asset selections. Listing and edit permissions come from Magento. Asset search requires Media Gallery access.
 

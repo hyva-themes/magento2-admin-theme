@@ -7,9 +7,9 @@
 
 declare(strict_types=1);
 
-namespace Hyva\AdminCompatibility\Cron;
+namespace Hyva\AdminImprovements\Cron;
 
-use Hyva\AdminCompatibility\Model\MediaGallery\Trash;
+use Hyva\AdminImprovements\Model\MediaGallery\Trash;
 
 class PurgeMediaTrash
 {

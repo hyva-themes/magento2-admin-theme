@@ -7,9 +7,9 @@
 
 declare(strict_types=1);
 
-namespace Hyva\AdminCompatibility\Controller\Adminhtml\Media;
+namespace Hyva\AdminImprovements\Controller\Adminhtml\Media;
 
-use Hyva\AdminCompatibility\Model\MediaGallery\UserActivity;
+use Hyva\AdminImprovements\Model\MediaGallery\UserActivity;
 use Magento\Backend\App\Action;
 use Magento\Framework\App\Action\HttpPostActionInterface;
 use Magento\Framework\Controller\Result\Json;

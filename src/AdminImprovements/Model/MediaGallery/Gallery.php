@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Hyva\AdminCompatibility\Model\MediaGallery;
+namespace Hyva\AdminImprovements\Model\MediaGallery;
 
 use Hyva\AdminFoundation\Model\Routing\RouteCapabilityInterface;
 use Magento\Backend\Model\UrlInterface;
@@ -15,6 +15,7 @@ use Magento\Framework\Api\FilterBuilder;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\AuthorizationInterface;
+use Magento\Framework\Module\Manager;
 use Magento\Framework\UrlInterface as FrameworkUrl;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\Framework\View\Element\UiComponent\ContextFactory;
@@ -51,6 +52,7 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
         private readonly ContextFactory $contexts,
         private readonly LayoutFactory $layouts,
         private readonly AuthorizationInterface $authorization,
+        private readonly Manager $modules,
         private readonly Config $config,
         private readonly GetDirectoryTree $directories,
         private readonly GalleryQuery $query,
@@ -69,6 +71,7 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
             return true;
         }
         if (!$request instanceof Http || !$request->isGet()
+            || !$this->modules->isEnabled('Hyva_AdminImprovements')
             || ($this->resource === Index::ADMIN_RESOURCE && !$this->config->isEnabled())
             || !$this->authorization->isAllowed($this->resource)
         ) {

@@ -9,7 +9,6 @@
 
     const rootSelector = '[data-media-gallery]';
     const dialogSelector = '[data-gallery-details-dialog]';
-    const detailsModule = new URL('media-asset-details.js', document.currentScript.src);
     let opening = false;
 
     document.addEventListener('click', async event => {
@@ -21,7 +20,7 @@
         event.preventDefault();
         opening = true;
         try {
-            const { openMediaAssetDetails } = await import(detailsModule.href);
+            const { openMediaAssetDetails } = await import(gallery.dataset.galleryDetailsModule);
             if (trigger.isConnected && !dialog.open && gallery.getAttribute('aria-busy') !== 'true') {
                 openMediaAssetDetails(dialog, gallery, trigger, id);
             }

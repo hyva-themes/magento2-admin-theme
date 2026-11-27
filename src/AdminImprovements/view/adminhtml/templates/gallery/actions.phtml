@@ -7,8 +7,8 @@
 
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminCompatibility\Model\MediaGallery\Trash;
-use Hyva\AdminCompatibility\ViewModel\MediaGalleryActions;
+use Hyva\AdminImprovements\Model\MediaGallery\Trash;
+use Hyva\AdminImprovements\ViewModel\MediaGalleryActions;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
@@ -52,6 +52,7 @@ $urls = array_intersect_key($urls, $labels);
     <div data-gallery-actions
          data-details-url="<?= $escaper->escapeUrl($viewModel->getDetailsUrl()) ?>"
          data-directories-url="<?= $escaper->escapeUrl($viewModel->getDirectoriesUrl()) ?>"
+         data-upload-module="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminCompatibility::js/media-upload.js')) ?>"
          data-source-folder-label="<?= $escaper->escapeHtmlAttr(__('Moving %1')) ?>"
          data-asset-rename-root="<?= $escaper->escapeHtmlAttr((string) $block->getData('asset_rename_root')) ?>"
          <?php if (isset($urls['delete-folder'])): ?>

@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Hyva\AdminCompatibility\Model\MediaGallery;
+namespace Hyva\AdminImprovements\Model\MediaGallery;
 
 use Magento\Cms\Model\Wysiwyg\Images\Storage;
 use Magento\Framework\App\Filesystem\DirectoryList;

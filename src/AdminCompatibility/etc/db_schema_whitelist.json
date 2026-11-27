@@ -16,36 +16,5 @@
             "PRIMARY": true,
             "HYVA_ADMIN_ORDER_ACTIVITY_RETURN_QUOTE_ID_QUOTE_ENTITY_ID": true
         }
-    },
-    "hyva_admin_media_activity": {
-        "column": {
-            "user_id": true,
-            "activity": true
-        },
-        "constraint": {
-            "PRIMARY": true,
-            "HYVA_ADMIN_MEDIA_ACTIVITY_USER_ID_ADMIN_USER_USER_ID": true
-        }
-    },
-    "hyva_admin_media_trash": {
-        "column": {
-            "trash_id": true,
-            "user_id": true,
-            "file_key": true,
-            "path": true,
-            "title": true,
-            "snapshot": true,
-            "restored": true,
-            "trashed_at": true
-        },
-        "constraint": {
-            "PRIMARY": true,
-            "HYVA_ADMIN_MEDIA_TRASH_FILE_KEY": true,
-            "HYVA_ADMIN_MEDIA_TRASH_USER_ID_ADMIN_USER_USER_ID": true
-        },
-        "index": {
-            "HYVA_ADMIN_MEDIA_TRASH_TRASHED_AT": true,
-            "HYVA_ADMIN_MEDIA_TRASH_USER_RESTORED_TRASHED_AT": true
-        }
     }
 }
