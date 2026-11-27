@@ -24,7 +24,7 @@ $classes = $escaper->escapeHtmlAttr($button['primary'] ? ControlClasses::PRIMARY
                    overflow-auto rounded-control border border-line bg-surface p-1.5 shadow-overlay">
             <?php foreach ($button['options'] as $option): ?>
                 <li>
-                    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> w-full justify-start"
+                    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::MENU_ITEM) ?> w-full justify-start"
                        href="<?= $escaper->escapeUrl($option['url']) ?>"><?= $escaper->escapeHtml($option['label']) ?></a>
                 </li>
             <?php endforeach; ?>

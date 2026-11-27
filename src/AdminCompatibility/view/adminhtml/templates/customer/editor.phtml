@@ -55,18 +55,35 @@ $activityTitle = match ($form['view']) {
         <?= $block->getChildHtml('toolbar') ?>
     <?php endif; ?>
 
+    <?php
+    // Sections live in a sidebar, like the product editor. Read-only sections load into the page when first
+    // opened and then switch instantly (customer-sections.js); Account and Newsletter hold forms, so they only
+    // switch in place when they are already on the page, which keeps unsaved edits while you look elsewhere.
+    $sectionLink = 'block rounded-control px-2.5 py-1.5 text-[.8125rem] font-medium wrap-anywhere text-muted whitespace-nowrap'
+        . ' hover:bg-control-hover hover:text-ink lg:whitespace-normal'
+        . ' aria-[current=page]:bg-accent-subtle aria-[current=page]:font-semibold'
+        . ' aria-[current=page]:text-ink aria-[current=page]:shadow-navigation-selected';
+    $inline = static fn (string $section): bool => !in_array($section, ['account', 'newsletter'], true);
+    ?>
+    <div class="<?= $form['tabs'] ? 'grid min-w-0 items-start gap-x-6 gap-y-4 lg:grid-cols-[minmax(10.5rem,13rem)_minmax(0,1fr)]' : 'contents' ?>">
     <?php if ($form['tabs']): ?>
-        <nav class="flex flex-wrap gap-1 border-b border-line pb-2" aria-label="<?= $escaper->escapeHtmlAttr(__('Customer sections')) ?>">
+        <nav class="flex min-w-0 gap-0.5 overflow-x-auto pb-1 lg:sticky lg:top-[calc(var(--ha-customer-toolbar-height,4.5rem)+.75rem)] lg:grid lg:overflow-visible lg:pb-0"
+             aria-label="<?= $escaper->escapeHtmlAttr(__('Customer sections')) ?>" data-customer-sections>
             <?php foreach ($form['tabs'] as $section => $tab): ?>
-                <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> aria-[current=page]:bg-accent-subtle aria-[current=page]:text-accent"
+                <a class="<?= $escaper->escapeHtmlAttr($sectionLink) ?>"
                    href="<?= $escaper->escapeUrl($tab['url']) ?>" data-customer-tab
+                   data-customer-section-target="<?= $escaper->escapeHtmlAttr($section) ?>"
+                   <?= $inline($section) ? 'data-customer-inline' : '' ?>
                     <?= $section === $form['view'] ? 'aria-current="page"' : '' ?>><?= $escaper->escapeHtml($tab['label']) ?></a>
             <?php endforeach; ?>
         </nav>
     <?php endif; ?>
+    <div class="@container grid min-w-0 gap-5" data-customer-panels>
+    <div class="grid min-w-0 gap-5" data-customer-section="<?= $escaper->escapeHtmlAttr($form['view']) ?>"
+         data-customer-section-title="<?= $escaper->escapeHtmlAttr($form['title']) ?>">
     <?php if ($editable): ?>
     <div class="grid min-w-0 items-start gap-x-10 gap-y-5<?= $creating
-        ? ' w-full max-w-4xl' : ($newsletter ? '' : ' lg:grid-cols-[minmax(0,1fr)_minmax(15rem,20rem)]') ?>">
+        ? ' w-full max-w-4xl' : ($newsletter ? '' : ' @min-[46rem]:grid-cols-[minmax(0,1fr)_minmax(15rem,20rem)]') ?>">
         <form id="hyva-admin-customer-form" class="grid min-w-0 gap-4" action="<?= $escaper->escapeUrl($form['saveUrl']) ?>"
               method="post" data-customer-form data-validate-url="<?= $escaper->escapeUrl($form['validateUrl']) ?>"
               data-date-locale="<?= $escaper->escapeHtmlAttr($form['locale']) ?>"
@@ -122,7 +139,8 @@ $activityTitle = match ($form['view']) {
             <?php endforeach; ?>
             <?php if (isset($form['tabs']['addresses'])): ?>
                 <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> justify-self-start"
-                   href="<?= $escaper->escapeUrl($form['tabs']['addresses']['url']) ?>" data-customer-tab>
+                   href="<?= $escaper->escapeUrl($form['tabs']['addresses']['url']) ?>" data-customer-tab
+                   data-customer-section-target="addresses" data-customer-inline>
                     <?= $escaper->escapeHtml(__('Manage Addresses')) ?>
                 </a>
             <?php endif; ?>
@@ -149,4 +167,7 @@ $activityTitle = match ($form['view']) {
     <?php if (!empty($form['addressForm'])): ?>
         <?= $block->getChildBlock('address_form')->setData('address', $form['addressForm'])->toHtml() ?>
     <?php endif; ?>
+    </div>
+    </div>
+    </div>
 </div>

@@ -33,7 +33,7 @@ if (!$detail) {
         <nav class="flex flex-wrap gap-2" aria-label="<?= $escaper->escapeHtmlAttr(__('Bulk operation results')) ?>">
             <?php foreach ($detail['tabs'] as $id => $tab): ?>
                 <?php $active = $detail['section'] === $id; ?>
-                <a class="<?= $escaper->escapeHtmlAttr($active ? ControlClasses::BUTTON : ControlClasses::QUIET_BUTTON) ?>"
+                <a class="<?= $escaper->escapeHtmlAttr($active ? ControlClasses::BUTTON : ControlClasses::MENU_ITEM) ?>"
                    href="<?= $escaper->escapeUrl($tab['url']) ?>"<?= $active ? ' aria-current="page"' : '' ?>>
                     <?= $escaper->escapeHtml($tab['label']) ?>
                 </a>

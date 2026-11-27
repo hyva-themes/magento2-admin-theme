@@ -8,6 +8,7 @@
         <script src="Hyva_AdminCompatibility::js/picker.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/customer-attachments.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/customer-form.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/customer-sections.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/customer-assistance.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/order-address.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/customer-address.js" defer="defer"/>

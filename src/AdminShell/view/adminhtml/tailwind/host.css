@@ -188,6 +188,12 @@
         @apply sticky bottom-0 z-1 flex items-center justify-between gap-3 border-t border-line bg-surface px-5 py-3.5;
     }
 
+    /* The content always takes the room left in the page, so the footer sits at the bottom of short pages,
+       whichever layout set the content's own classes. */
+    .ha-main-content {
+        flex: 1 0 auto;
+    }
+
     /* The page title heads the content on wide screens when the page has no heading of its own. */
     .ha-page-heading-row {
         @apply mb-5 max-md:hidden;

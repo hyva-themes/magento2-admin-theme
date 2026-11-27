@@ -56,12 +56,12 @@ $attributeAssignment = $presentation['attributeAssignment'];
             <?php endforeach; ?>
         </nav>
         <div class="grid gap-0.5 border-t border-line pt-1.5 min-[29rem]:hidden">
-            <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> justify-start"
+            <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::MENU_ITEM) ?> justify-start"
                href="<?= $escaper->escapeUrl($productsUrl) ?>" data-product-leave>
                 <?= $escaper->escapeHtml(__('Back to Products')) ?>
             </a>
             <?php if ($attributeAssignment): ?>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> justify-start"
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::MENU_ITEM) ?> justify-start"
                         aria-haspopup="dialog" aria-controls="hyva-admin-product-attributes" data-product-attributes-open>
                     <?= $escaper->escapeHtml(__('Add Attribute')) ?>
                 </button>

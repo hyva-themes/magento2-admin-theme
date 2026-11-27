@@ -2,7 +2,6 @@
 
 use Hyva\AdminCompatibility\Model\Sales\TrackingDetails;
 use Hyva\AdminCompatibility\Ui\StatusPill;
-use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
@@ -12,8 +11,6 @@ use Magento\Framework\View\Element\Template;
 $order = $block->getData('order');
 $link = 'wrap-anywhere font-medium text-ink underline-offset-3 hover:text-accent hover:underline focus-visible:outline-2 focus-visible:outline-focus';
 $kv = 'grid grid-cols-[minmax(5.5rem,40%)_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-[.8125rem] [&_dt]:text-muted [&_dd]:m-0 [&_dd]:wrap-anywhere [&_dd]:text-ink';
-$pencil = '<svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"'
-    . ' stroke-linejoin="round" aria-hidden="true"><path d="m14 6 4 4m-8 8-5 1 1-5L16 4a2.83 2.83 0 0 1 4 4Z"/></svg>';
 // Formatted addresses keep a line for every empty field; drop those.
 $address = static fn (string $text): string => trim((string) preg_replace('/\n\s*(?=\n)/', '', str_replace("\r", '', $text)));
 $order['billing'] = $address((string) $order['billing']);
@@ -81,9 +78,8 @@ $icons = [
                 <div class="flex items-center justify-between gap-2">
                     <span class="font-medium text-ink"><?= $escaper->escapeHtml(__('Billing address')) ?></span>
                     <?php if (!empty($order['editAddresses']['billing'])): ?>
-                        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
-                           href="<?= $escaper->escapeUrl($order['editAddresses']['billing']) ?>"
-                           aria-label="<?= $escaper->escapeHtmlAttr(__('Edit billing address')) ?>" data-admin-tooltip><?= /* @noEscape */ $pencil ?></a>
+                        <a class="ha-card-link" href="<?= $escaper->escapeUrl($order['editAddresses']['billing']) ?>"
+                           aria-label="<?= $escaper->escapeHtmlAttr(__('Edit billing address')) ?>"><?= $escaper->escapeHtml(__('Edit')) ?></a>
                     <?php endif; ?>
                 </div>
                 <address class="wrap-anywhere whitespace-pre-line text-muted not-italic" data-order-address="billing"><?= $escaper->escapeHtml($billingSame ? __('Same as delivery address') : ($order['billing'] ?: __('Unavailable'))) ?></address>

@@ -29,7 +29,7 @@ if (!$classActions && !$rates) {
         <details data-tax-rule-rates="<?= $escaper->escapeUrl($block->getUrl('hyva_admin_config/tax/rates')) ?>"
                  data-error="<?= $escaper->escapeHtmlAttr(__('Tax rates could not be loaded.')) ?>"
                  data-count="<?= $escaper->escapeHtmlAttr(__('%1 tax rates found.', '{count}')) ?>">
-            <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?> w-fit cursor-pointer">
+            <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'menu')) ?> w-fit cursor-pointer">
                 <?= $escaper->escapeHtml(__('Find or refresh rates')) ?>
             </summary>
             <div class="mt-2 flex flex-wrap items-center gap-2">

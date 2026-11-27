@@ -774,6 +774,9 @@
     /* Panels that open beside the menu (level 2: menus, flyouts and toasts). */
     .ha-side-pop {
         position: fixed;
+        inset: auto;
+        margin: 0;
+        padding: 0;
         inset-inline-start: var(--side-pop-x, 0.75rem);
         inset-block-start: var(--side-pop-y, auto);
         inset-block-end: auto;
@@ -791,6 +794,10 @@
         font: 400 0.8125rem/1.25rem var(--font-sans);
         text-align: start;
         white-space: normal;
+    }
+
+    .ha-side-pop[popover]:not(:popover-open) {
+        display: none;
     }
 
     .ha-side-pop-head {

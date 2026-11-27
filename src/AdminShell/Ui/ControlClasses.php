@@ -13,6 +13,9 @@ final class ControlClasses
     private const BUTTON_BASE = self::BUTTON_FRAME . ' ' . self::BUTTON_SIZE . ' px-3.5';
     private const SECONDARY = 'border-line-strong bg-surface text-ink shadow-control ha-accent-hover hover:border-line-hover';
     private const QUIET = 'ha-button-quiet border-transparent bg-transparent text-ink ha-accent-hover';
+    // A quiet action with words reads as a link: accent text, underlined, nothing behind it until hover.
+    private const LINK = 'ha-button-link border-transparent bg-transparent text-accent underline underline-offset-3'
+        . ' decoration-accent/35 hover:text-accent-strong hover:decoration-current';
     private const PRIMARY = 'ha-button-primary border-action bg-action text-accent-ink ha-accent-fill';
     // Direction E secondary: a soft accent tint without a border, for page-level actions next to the primary.
     private const TINTED = 'ha-button-tinted border-transparent bg-accent-subtle text-accent-strong hover:bg-accent-muted';
@@ -31,7 +34,9 @@ final class ControlClasses
         . ' disabled:cursor-not-allowed disabled:opacity-65';
 
     public const BUTTON = self::BUTTON_BASE . ' ' . self::SECONDARY;
-    public const QUIET_BUTTON = self::BUTTON_BASE . ' ' . self::QUIET;
+    public const QUIET_BUTTON = self::BUTTON_FRAME . ' ' . self::BUTTON_SIZE . ' px-1.5 ' . self::LINK;
+    // Entries in menus and lists of sections: plain until hovered, like menu items.
+    public const MENU_ITEM = self::BUTTON_BASE . ' ' . self::QUIET;
     public const PRIMARY_BUTTON = self::BUTTON_BASE . ' ' . self::PRIMARY;
     public const ICON_BUTTON = self::BUTTON_FRAME . ' ' . self::BUTTON_SIZE . ' ' . self::QUIET . ' w-(--size-control) flex-none px-0';
     public const INPUT = self::INPUT_BASE . ' min-h-(--size-control) w-full';
@@ -54,11 +59,14 @@ final class ControlClasses
         [$base, $padding, $width] = self::SIZES[$size] ?? self::SIZES['default'];
         $style = match ($variant) {
             'primary' => self::PRIMARY,
-            'quiet' => self::QUIET,
+            'quiet' => $icon ? self::QUIET : self::LINK,
+            'menu' => self::QUIET,
             'tinted' => self::TINTED,
             default => self::SECONDARY,
         };
         $touch = $size === 'small' ? ' pointer-coarse:min-h-11' : '';
+
+        $padding = $variant === 'quiet' && !$icon ? 'px-1.5 py-1' : $padding;
 
         return self::BUTTON_FRAME . ' ' . $base . ' ' . $style . $touch
             . ($icon ? ' ' . $width . ' flex-none px-0' . ($touch ? ' pointer-coarse:min-w-11' : '') : ' ' . $padding);

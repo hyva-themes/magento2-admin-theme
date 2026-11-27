@@ -16,7 +16,7 @@ $editable = $presentation['editable'];
     <?php if (!$creating): ?>
         <span class="text-muted"><?= $escaper->escapeHtml($form['website']) ?></span>
         <?php if (isset($form['tabs'][$form['view']])): ?>
-            <span class="font-medium text-muted"><?= $escaper->escapeHtml($form['tabs'][$form['view']]['label']) ?></span>
+            <span class="font-medium text-muted" data-customer-section-label><?= $escaper->escapeHtml($form['tabs'][$form['view']]['label']) ?></span>
         <?php endif; ?>
     <?php endif; ?>
     <?php if ($editable): ?>

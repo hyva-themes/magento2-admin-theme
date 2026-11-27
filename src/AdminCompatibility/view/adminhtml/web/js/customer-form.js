@@ -116,12 +116,15 @@
     const serialized = () => new URLSearchParams(new FormData(form)).toString();
     const initial = serialized();
     const syncState = () => {
-        if (state) state.textContent = submitting ? state.dataset.saving : (serialized() !== initial ? state.dataset.unsaved : '');
+        const dirty = serialized() !== initial;
+        editor.toggleAttribute('data-customer-dirty', dirty);
+        if (state) state.textContent = submitting ? state.dataset.saving : (dirty ? state.dataset.unsaved : '');
     };
     form.addEventListener('input', syncState);
     form.addEventListener('change', syncState);
 
-    for (const tab of editor.querySelectorAll('[data-customer-tab]')) {
+    // Sections that switch in place (customer-sections.js) keep the form on the page, so only other links warn.
+    for (const tab of editor.querySelectorAll('[data-customer-tab]:not([data-customer-section-target])')) {
         tab.addEventListener('click', event => {
             if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
             if (serialized() !== initial && !window.confirm(form.dataset.leaveMessage)) event.preventDefault();

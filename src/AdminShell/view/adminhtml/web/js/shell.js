@@ -300,10 +300,17 @@ document.addEventListener('alpine:init', () => {
                 pop.style.setProperty('--side-pop-x', `${Math.round(edge.right + 8)}px`);
                 pop.style.setProperty('--side-pop-y', `${Math.round(Math.min(Math.max(8, top), innerHeight - height - 8))}px`);
             };
+            // The panels open in the browser's top layer (popover), so the page, which sits above the menu so
+            // Adaptive's panel can tuck under it, never covers them.
             for (const details of pops) {
+                const pop = details.querySelector('.ha-side-pop');
                 details.addEventListener('toggle', () => {
-                    if (!details.open) return;
+                    if (!details.open) {
+                        if (pop?.matches(':popover-open')) pop.hidePopover();
+                        return;
+                    }
                     pops.forEach(other => { if (other !== details) other.open = false; });
+                    if (pop?.showPopover && !pop.matches(':popover-open')) pop.showPopover();
                     place(details);
                     requestAnimationFrame(() => place(details));
                 });

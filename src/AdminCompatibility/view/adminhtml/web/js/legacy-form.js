@@ -100,3 +100,19 @@
         });
     }
 })();
+
+(() => {
+    // The toolbar's More menu closes on a click elsewhere, after choosing an entry, or with Escape.
+    document.addEventListener('click', event => {
+        for (const menu of document.querySelectorAll('details[data-toolbar-more][open]')) {
+            if (!menu.contains(event.target) || event.target.closest('[role="menuitem"]')) menu.open = false;
+        }
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key !== 'Escape') return;
+        const menu = document.querySelector('details[data-toolbar-more][open]');
+        if (!menu) return;
+        menu.open = false;
+        menu.querySelector('summary').focus();
+    });
+})();
