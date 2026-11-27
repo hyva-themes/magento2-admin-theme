@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace Hyva\AdminShell\Observer;
 
 use Hyva\AdminFoundation\Plugin\SelectTheme;
-use Hyva\AdminShell\Model\LoginPage;
 use Magento\Backend\Block\Template;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\Request\Http;
@@ -13,7 +12,6 @@ use Magento\Framework\Event\ObserverInterface;
 use Magento\Framework\Interception\InterceptorInterface;
 use Magento\Framework\Module\Dir;
 use Magento\Framework\Module\Dir\Reader;
-use Magento\Framework\View\Page\Config;
 use Magento\TwoFactorAuth\Block\Configure as ProviderConfiguration;
 use Magento\TwoFactorAuth\Block\Provider\Google\Auth;
 use Magento\TwoFactorAuth\Block\Provider\Google\Configure;
@@ -39,9 +37,7 @@ class Authenticator implements ObserverInterface
     public function __construct(
         private readonly Http $request,
         private readonly ScopeConfigInterface $config,
-        private readonly Reader $modules,
-        private readonly Config $pageConfig,
-        private readonly LoginPage $loginPage
+        private readonly Reader $modules
     ) {
     }
 
@@ -70,12 +66,12 @@ class Authenticator implements ObserverInterface
         }
 
         if ($block instanceof ProviderConfiguration) {
-            $block->setTemplate('Hyva_AdminShell::login/authenticator-configuration.phtml');
+            $block->setData('hyva_auth_view', 'authenticator-configuration');
         } elseif ($component === null) {
             if (!$block->getViewModel() instanceof ProviderSelection) {
                 return;
             }
-            $block->setTemplate('Hyva_AdminShell::login/authenticator-providers.phtml');
+            $block->setData('hyva_auth_view', 'authenticator-providers');
         } elseif ($block instanceof SecurityKeyConfigure || $block instanceof SecurityKeyAuth
             || $block instanceof SecurityKeyVerifyIdentity
         ) {
@@ -83,20 +79,15 @@ class Authenticator implements ObserverInterface
             if ($securityKey === null) {
                 return;
             }
-            $block->setData('hyva_security_key', $securityKey)->setTemplate('Hyva_AdminShell::login/security-key.phtml');
-            $this->pageConfig->addPageAsset('Hyva_AdminShell::js/security-key.js', ['attributes' => ['defer' => 'defer']]);
+            $block->setData('hyva_security_key', $securityKey)->setData('hyva_auth_view', 'security-key');
         } else {
             $auth = $this->prepareChallenge($block, $component);
             if ($auth === null) {
                 return;
             }
             $auth['verifyIdentity'] = $block instanceof VerifyIdentity;
-            $block->setData('hyva_authenticator', $auth)->setTemplate('Hyva_AdminShell::login/authenticator.phtml');
-            $this->pageConfig->addPageAsset('Hyva_AdminShell::js/authenticator.js', ['attributes' => ['defer' => 'defer']]);
+            $block->setData('hyva_authenticator', $auth)->setData('hyva_auth_view', 'authenticator');
         }
-
-        $block->setData('hyva_login', $this->loginPage);
-        $this->loginPage->prepare($observer->getData('layout'));
     }
 
     private function prepareSecurityKey(

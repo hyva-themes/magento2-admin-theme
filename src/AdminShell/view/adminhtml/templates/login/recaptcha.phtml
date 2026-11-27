@@ -1,0 +1,16 @@
+<?php
+
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$challenge = $block->getData('challenge');
+?>
+<div data-sign-in-recaptcha="<?= $escaper->escapeHtmlAttr(json_encode($challenge, JSON_THROW_ON_ERROR)) ?>"
+     data-challenge-required="<?= $escaper->escapeHtmlAttr(__('Complete the reCAPTCHA challenge to continue.')) ?>"
+     data-challenge-unavailable="<?= $escaper->escapeHtmlAttr(__('reCAPTCHA is unavailable. Refresh the page and try again.')) ?>"
+     data-challenge-failed="<?= $escaper->escapeHtmlAttr(__('reCAPTCHA did not complete. Please try again.')) ?>">
+    <div data-recaptcha-widget<?= $challenge['invisible'] ? '' : ' class="overflow-x-auto"' ?>></div>
+    <p class="text-[13px]/4.5 text-sign-in-danger" data-recaptcha-message role="alert" hidden></p>
+</div>

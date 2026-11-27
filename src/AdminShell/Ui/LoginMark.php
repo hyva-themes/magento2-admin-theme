@@ -13,13 +13,13 @@ final class LoginMark
     private const OUTLINE = 'M22 6L17.9189 18H2L6.05957 6H22ZM4.78809 16H16.4863L19.207 8H7.49414L4.78809 16Z';
     private const SOLID = 'M26 10L10.0597 10L6 22H21.9189L26 10Z';
 
-    public static function svg(string $label): string
+    public static function svg(string $label, string $class = 'ha-login-mark'): string
     {
         $mask = 'ha-login-mark-' . bin2hex(random_bytes(3));
         $area = 'maskUnits="userSpaceOnUse" x="-4" y="-4" width="36" height="36"';
         $ground = '<rect x="-4" y="-4" width="36" height="36" fill="#fff"/>';
 
-        return '<svg class="ha-login-mark" viewBox="0 0 28 28" fill="none" role="img" aria-label="'
+        return '<svg class="' . htmlspecialchars($class, ENT_QUOTES) . '" viewBox="0 0 28 28" fill="none" role="img" aria-label="'
             . htmlspecialchars($label, ENT_QUOTES) . '"><defs>'
             . '<mask id="' . $mask . '-a" ' . $area . '>' . $ground . '<path class="hb-s" d="' . self::SOLID . '" fill="#000"/></mask>'
             . '<mask id="' . $mask . '-b" ' . $area . '>' . $ground

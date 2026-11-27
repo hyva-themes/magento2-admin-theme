@@ -2,6 +2,7 @@
 @import "./theme.css";
 @import "./navigation.css";
 @import "./motion.css";
+@source not "../../../theme/admin/web";
 
 @layer base {
     :root:has(.ha-shell) {

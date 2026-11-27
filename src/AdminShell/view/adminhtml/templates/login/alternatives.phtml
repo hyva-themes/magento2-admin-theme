@@ -25,7 +25,7 @@ return static function (AbstractBlock $block, Escaper $escaper, callable $icon):
     foreach ($providers as $provider) {
         $detail = !empty($provider['is_configured']) ? __('Verify another way') : __('Set it up now');
         $html .= '<li>' . $row('<a class="ha-login-alt" href="' . $escaper->escapeUrl((string) $provider['auth']) . '">',
-            '<img src="' . $escaper->escapeUrl((string) $provider['icon']) . '" alt="">',
+            $icon('fingerprint'),
             (string) __('Use %1', $provider['name']), (string) $detail, '</a>') . '</li>';
     }
 

@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace Hyva\AdminShell\Observer;
 
 use Hyva\AdminFoundation\Plugin\SelectTheme;
-use Hyva\AdminShell\Model\LoginPage;
 use Magento\Backend\Block\Template;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\Request\Http;
@@ -26,8 +25,7 @@ class PasswordRecovery implements ObserverInterface
     public function __construct(
         private readonly Http $request,
         private readonly ScopeConfigInterface $config,
-        private readonly Reader $modules,
-        private readonly LoginPage $loginPage
+        private readonly Reader $modules
     ) {
     }
 
@@ -41,7 +39,8 @@ class PasswordRecovery implements ObserverInterface
         }
 
         [$name, $module, $template] = $form;
-        $block = $observer->getData('layout')->getBlock($name);
+        $layout = $observer->getData('layout');
+        $block = $layout->getBlock($name);
         if (!$block instanceof Template || $block->getTemplate() !== $module . '::admin/' . $template
             || ($block instanceof InterceptorInterface ? get_parent_class($block) : $block::class) !== Template::class
             || ($name === 'content' && !$block->getViewModel() instanceof PasswordConfig)
@@ -55,7 +54,12 @@ class PasswordRecovery implements ObserverInterface
             return;
         }
 
-        $block->setTemplate('Hyva_AdminShell::login/' . $template)->setData('hyva_login', $this->loginPage);
-        $this->loginPage->prepare($observer->getData('layout'));
+        if ($name === 'admin.login' && array_diff($layout->getChildNames('form.buttons'), [
+            'adminhtml_auth_login_buttons', 'adminhtml_auth_login_forgotpassword',
+        ])) {
+            return;
+        }
+
+        $block->setData('hyva_auth_view', $name === 'admin.login' ? 'sign-in' : pathinfo($template, PATHINFO_FILENAME));
     }
 }

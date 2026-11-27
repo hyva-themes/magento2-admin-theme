@@ -74,8 +74,13 @@ async function buildShipped(moduleRoot) {
 
     if (isHost) {
         buildCompatibilityStyles(stylesheet, join(moduleRoot, 'view/adminhtml/web/css/admin-compatibility.css'));
-        // The sign-in screens load nothing else, so their stylesheet is built on its own from plain CSS.
-        await compileStyles('@import "./login.css";', join(moduleRoot, 'view/adminhtml/web/css/login.css'));
+        await compileStyles('@import "./verification.css";', join(moduleRoot, 'theme/admin/web/css/verification.css'));
+        await compileStyles('@import "./sign-in.css";', join(moduleRoot, 'theme/admin/web/css/sign-in.css'));
+        const loginFonts = join(moduleRoot, 'theme/admin/web/fonts');
+        mkdirSync(loginFonts, { recursive: true });
+        for (const font of ['inter-hum-latin.woff2', 'inter-hum-latin-ext.woff2']) {
+            copyFileSync(join(moduleRoot, 'view/adminhtml/web/fonts', font), join(loginFonts, font));
+        }
         const alpine = join(shell, 'view/adminhtml/web/js/alpine-csp.min.js');
         mkdirSync(dirname(alpine), { recursive: true });
         copyFileSync(join(dependencies, '@alpinejs/csp/dist/cdn.min.js'), alpine);

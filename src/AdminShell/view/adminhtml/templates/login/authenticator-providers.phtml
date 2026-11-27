@@ -1,6 +1,5 @@
 <?php
 
-use Hyva\AdminShell\Ui\LoginMark;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 use Magento\TwoFactorAuth\ViewModel\ProviderSelection;
@@ -12,34 +11,29 @@ $viewModel = $block->getViewModel();
 $providers = $viewModel->getProvidersList();
 $icon = require $block->getTemplateFile('Hyva_AdminShell::login/icons.phtml');
 ?>
-<section class="ha-login-stage" aria-labelledby="ha-login-title">
-    <?= /* @noEscape */ LoginMark::svg((string) __('Hyvä Admin')) ?>
-    <div class="ha-login-view">
-        <a class="ha-login-back" href="<?= $escaper->escapeUrl($block->getUrl('adminhtml/auth/logout')) ?>">
-            <?= /* @noEscape */ $icon('back') ?><?= $escaper->escapeHtml(__('Back to sign in')) ?>
-        </a>
-        <h1 class="ha-login-title" id="ha-login-title"><?= $escaper->escapeHtml(__('Two-step verification')) ?></h1>
-        <p class="ha-login-sub"><?= $escaper->escapeHtml(__('How do you want to verify it’s you?')) ?></p>
-        <div class="ha-login-alts">
-            <ul aria-label="<?= $escaper->escapeHtmlAttr(__('Verification methods')) ?>">
-                <?php foreach ($providers as $provider): ?>
-                    <li>
-                        <a class="ha-login-alt" href="<?= $escaper->escapeUrl($provider['url']) ?>">
-                            <span class="ha-login-alt-icon"><img src="<?= $escaper->escapeUrl($provider['icon']) ?>" alt=""></span>
-                            <span><b><?= $escaper->escapeHtml($provider['name']) ?></b></span>
-                            <?= /* @noEscape */ $icon('chevron', 'ha-login-alt-end') ?>
-                        </a>
-                    </li>
-                <?php endforeach; ?>
-                <li>
-                    <a class="ha-login-alt" href="<?= $escaper->escapeUrl($viewModel->getActionUrl()) ?>">
-                        <span class="ha-login-alt-icon"><?= /* @noEscape */ $icon('mail') ?></span>
-                        <span><b><?= $escaper->escapeHtml(__('Send me a link via email')) ?></b>
-                            <small><?= $escaper->escapeHtml(__('Set up a method from the link we send you')) ?></small></span>
-                        <?= /* @noEscape */ $icon('chevron', 'ha-login-alt-end') ?>
-                    </a>
-                </li>
-            </ul>
-        </div>
-    </div>
-</section>
+<a class="ha-login-back" href="<?= $escaper->escapeUrl($block->getUrl('adminhtml/auth/logout')) ?>">
+    <?= /* @noEscape */ $icon('back') ?><?= $escaper->escapeHtml(__('Back to sign in')) ?>
+</a>
+<h1 class="ha-login-title" id="sign-in-title"><?= $escaper->escapeHtml(__('Two-step verification')) ?></h1>
+<p class="ha-login-sub"><?= $escaper->escapeHtml(__('How do you want to verify it’s you?')) ?></p>
+<div class="ha-login-alts">
+    <ul aria-label="<?= $escaper->escapeHtmlAttr(__('Verification methods')) ?>">
+        <?php foreach ($providers as $provider): ?>
+            <li>
+                <a class="ha-login-alt" href="<?= $escaper->escapeUrl($provider['url']) ?>">
+                    <span class="ha-login-alt-icon"><?= /* @noEscape */ $icon('fingerprint') ?></span>
+                    <span><b><?= $escaper->escapeHtml($provider['name']) ?></b></span>
+                    <?= /* @noEscape */ $icon('chevron', 'ha-login-alt-end') ?>
+                </a>
+            </li>
+        <?php endforeach; ?>
+        <li>
+            <a class="ha-login-alt" href="<?= $escaper->escapeUrl($viewModel->getActionUrl()) ?>">
+                <span class="ha-login-alt-icon"><?= /* @noEscape */ $icon('mail') ?></span>
+                <span><b><?= $escaper->escapeHtml(__('Send me a link via email')) ?></b>
+                    <small><?= $escaper->escapeHtml(__('Set up a method from the link we send you')) ?></small></span>
+                <?= /* @noEscape */ $icon('chevron', 'ha-login-alt-end') ?>
+            </a>
+        </li>
+    </ul>
+</div>

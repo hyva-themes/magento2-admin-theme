@@ -1,45 +1,61 @@
 (() => {
-    'use strict';
+    const form = document.querySelector('[data-admin-authenticator]');
+    if (!form) return;
 
-    const stage = document.querySelector('.ha-login-stage');
-    if (!stage) return;
+    const input = form.elements.namedItem('tfa_code');
+    const submit = form.querySelector('[type="submit"]');
+    const error = form.querySelector('[role="alert"]');
+    const confirm = submit.textContent;
+    const success = new URL(form.dataset.successUrl, location.href);
+    const action = new URL(form.action, location.href);
+    action.searchParams.set('isAjax', 'true');
 
-    stage.querySelectorAll('[data-login-reveal]')
-        .forEach(element => { element.hidden = false; });
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (submit.disabled) return;
 
-    // Magento prints page messages above the card; the design shows them at the top of the form, with an icon.
-    const messages = document.querySelector('.login-content > .messages');
-    const form = stage.querySelector('.ha-login-view form');
-    if (messages && form) {
-        form.querySelector('.ha-login-field, .ha-login-otp, [data-login-code]')?.before(messages);
-        messages.querySelectorAll('.message').forEach(message => {
-            const ok = message.classList.contains('message-success');
-            message.insertAdjacentHTML('afterbegin', '<svg class="ha-login-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"'
-                + ' stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/>'
-                + (ok ? '<path d="m9 12 2 2 4-4"/>' : '<path d="M12 8v4"/><path d="M12 16h.01"/>') + '</svg>');
-        });
-        if (messages.querySelector('.message-error')) {
-            form.querySelector('input[type="password"]')?.setAttribute('aria-invalid', 'true');
+        submit.disabled = true;
+        submit.textContent = form.dataset.waiting;
+        input.readOnly = true;
+        error.hidden = true;
+        error.textContent = '';
+        input.removeAttribute('aria-invalid');
+
+        let message = form.dataset.verificationError;
+        try {
+            if (success.origin !== location.origin) throw new Error('Unexpected admin origin');
+            const response = await fetch(action, {
+                method: 'POST', body: new URLSearchParams(new FormData(form)),
+                credentials: 'same-origin', mode: 'same-origin', redirect: 'error',
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            });
+            if (!response.ok) throw new Error('Could not verify the authenticator code');
+            const result = await response.json();
+            if (result.success === true) {
+                location.assign(success);
+                return;
+            }
+            if (typeof result.message === 'string' && result.message !== '') {
+                message = result.message;
+                input.value = '';
+                input.setAttribute('aria-invalid', 'true');
+            }
+        } catch {
+            // The code stays available when a request could not be completed.
         }
-    }
 
-    // Show or hide the password.
-    stage.querySelectorAll('[data-login-reveal]').forEach(button => {
-        const input = document.getElementById(button.getAttribute('aria-controls'));
-        const labels = { show: button.getAttribute('aria-label'), hide: button.dataset.hideLabel || 'Hide password' };
-        button.addEventListener('click', () => {
-            const showing = input.type === 'text';
-            input.type = showing ? 'password' : 'text';
-            button.setAttribute('aria-pressed', String(!showing));
-            button.setAttribute('aria-label', showing ? labels.show : labels.hide);
-            input.focus();
-        });
+        error.textContent = message;
+        error.hidden = false;
+        input.readOnly = false;
+        submit.disabled = false;
+        submit.textContent = confirm;
+        input.focus();
     });
 
     // Six boxes for the 6-digit code, kept in step with the real tfa_code field the server reads.
-    const code = stage.querySelector('[data-login-code]');
-    const otp = stage.querySelector('[data-login-otp]');
-    if (!code || !otp) return;
+    const code = input;
+    const otp = form.querySelector('[data-login-otp]');
+    if (!otp) return;
     const boxes = [...otp.querySelectorAll('input')];
     code.hidden = true;
     otp.hidden = false;
