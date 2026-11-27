@@ -9,6 +9,7 @@ use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
+/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Template $block */
 /** @var Escaper $escaper */
 $groups = (array) $block->getData('groups');
@@ -25,10 +26,10 @@ $search = __('Find a field or value');
     <div class="grid min-w-0 gap-2" data-cms-navigation>
         <label class="relative min-w-0" data-cms-search-wrap hidden>
             <span class="sr-only"><?= $escaper->escapeHtml($search) ?></span>
-            <svg class="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted"
-                 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                <circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4" stroke-linecap="round"/>
-            </svg>
+            <?= $hyvaAdminIcons->renderHtml(
+                'compatibility/search',
+                'pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted'
+            ) ?>
             <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> ps-8.5" type="search"
                    placeholder="<?= $escaper->escapeHtmlAttr($search) ?>" data-cms-search autocomplete="off">
         </label>

@@ -24,9 +24,11 @@ $adding = $page['operation'] !== 'configure_update';
     <header class="border-b border-line pb-4">
         <a class="inline-flex min-h-8 items-center gap-2 text-sm font-medium text-muted hover:text-ink"
            href="<?= $escaper->escapeUrl($page['back']) ?>">
-            <svg class="size-4 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                <path d="M20 12H4m6-6-6 6 6 6"/>
-            </svg>
+            <?= $hyvaAdminIcons->renderHtml(
+                'arrow-left',
+                'size-4 rtl:rotate-180',
+                ['stroke-linecap' => null, 'stroke-linejoin' => null]
+            ) ?>
             <?= $escaper->escapeHtml(__('Products')) ?>
         </a>
         <h1 id="hyva-order-configuration-title" class="m-0 wrap-anywhere text-3xl font-semibold tracking-tight text-ink">

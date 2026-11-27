@@ -11,6 +11,7 @@ use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
+/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Template $block */
 /** @var Escaper $escaper */
 $dashboard = $block->getData('view_model')->getPrepared();
@@ -26,10 +27,10 @@ $operations = $block->getData('operations');
 $home = $operations instanceof DashboardOperations ? $operations->prepare((string) $dashboard['scope']) : null;
 $table = $block->getChildBlock('table');
 $icons = [
-    'alert' => '<circle cx="12" cy="12" r="9"/><path d="M12 8v4m0 4h.01"/>',
-    'pause' => '<circle cx="12" cy="12" r="9"/><path d="M10 9v6m4-6v6"/>',
-    'clock' => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-    'box' => '<path d="m21 8-9-5-9 5 9 5 9-5Zm-18 0v8l9 5 9-5V8M12 13v8"/>',
+    'alert' => 'compatibility/circle-alert',
+    'pause' => 'compatibility/circle-pause',
+    'clock' => 'compatibility/clock',
+    'box' => 'compatibility/box',
 ];
 $selectClass = ControlClasses::INPUT . ' h-(--size-control) w-auto max-w-full py-0';
 $toneClasses = [
@@ -150,8 +151,7 @@ $toneClasses = [
                                     <a class="grid grid-cols-[1.75rem_minmax(0,1fr)] items-start gap-2.5 rounded-control px-2 py-1.5 hover:bg-control-hover"
                                        href="<?= $escaper->escapeUrl($item['url']) ?>">
                                         <span class="grid size-7 place-items-center rounded-control <?= $escaper->escapeHtmlAttr($toneClasses[$item['tone']]) ?>">
-                                            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
-                                                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><?= /* @noEscape */ $icons[$item['icon']] ?></svg>
+                                            <?= $hyvaAdminIcons->renderHtml($icons[$item['icon']], 'size-4') ?>
                                         </span>
                                         <span class="grid min-w-0 text-[.84375rem]">
                                             <span class="font-medium text-ink"><?= $escaper->escapeHtml($item['title']) ?></span>

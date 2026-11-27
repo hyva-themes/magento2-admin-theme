@@ -5,17 +5,17 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\LoginIcon;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
-$icon = new LoginIcon($escaper);
+/** @var Icons $hyvaAdminIcons */
 ?>
 <a class="-ms-2 -mt-1 mb-2 inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[13px]/4.5
           font-medium text-sign-in-secondary hover:bg-sign-in-accent-subtle hover:text-sign-in-accent-strong"
    href="<?= $escaper->escapeUrl($block->getUrl('adminhtml', ['_nosecret' => true])) ?>">
-    <?= /* @noEscape */ $icon('back', 'size-4') ?>
+    <?= $hyvaAdminIcons->renderHtml('login/arrow-left', 'size-4') ?>
     <?= $escaper->escapeHtml(__('Back to sign in')) ?>
 </a>

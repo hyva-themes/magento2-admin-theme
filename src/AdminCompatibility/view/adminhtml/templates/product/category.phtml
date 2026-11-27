@@ -26,8 +26,7 @@ $popup = $block->getData('popup');
             <h2 id="hyva-admin-product-category-title" class="text-base font-semibold"><?= $escaper->escapeHtml(__('New Category')) ?></h2>
             <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
                     aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-product-category-close>
-                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
-                     stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+                <?= $hyvaAdminIcons->renderHtml('x', 'size-4') ?>
             </button>
         </header>
         <div class="grid min-h-0 gap-4 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">

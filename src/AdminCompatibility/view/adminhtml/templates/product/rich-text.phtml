@@ -149,9 +149,7 @@ if ($field['allowDirectives'] ?? true) {
                 <h3 class="text-base font-semibold" id="<?= $escaper->escapeHtmlAttr($id . '-widgets') ?>"><?= $escaper->escapeHtml(__('Insert Magento widget')) ?></h3>
                 <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
                         aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-rich-widget-close>
-                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="size-4">
-                        <path d="m6 6 12 12M18 6 6 18"/>
-                    </svg>
+                    <?= $hyvaAdminIcons->renderHtml('x', 'size-4', ['stroke-width' => '1.5', 'stroke-linecap' => null]) ?>
                 </button>
             </header>
             <iframe class="block h-[min(74svh,44rem)] w-full border-0" data-rich-widget-frame

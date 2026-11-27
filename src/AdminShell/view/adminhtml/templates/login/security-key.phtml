@@ -5,7 +5,7 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\LoginIcon;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Magento\Framework\Escaper;
 use Magento\TwoFactorAuth\Block\Provider\U2fKey\Auth;
 use Magento\TwoFactorAuth\Block\Provider\U2fKey\Configure;
@@ -13,8 +13,8 @@ use Magento\TwoFactorAuth\Block\Provider\U2fKey\VerifyIdentity;
 
 /** @var Auth|Configure|VerifyIdentity $block */
 /** @var Escaper $escaper */
+/** @var Icons $hyvaAdminIcons */
 $key = $block->getData('hyva_security_key');
-$icon = new LoginIcon($escaper);
 $enrollment = $key['enrollment'];
 $verifyIdentity = $key['verifyIdentity'];
 [$title, $intro] = match (true) {
@@ -24,7 +24,7 @@ $verifyIdentity = $key['verifyIdentity'];
 };
 ?>
 <a class="ha-login-back" href="<?= $escaper->escapeUrl($block->getUrl('adminhtml/auth/logout')) ?>">
-    <?= /* @noEscape */ $icon('back') ?><?= $escaper->escapeHtml(__('Back to sign in')) ?>
+    <?= $hyvaAdminIcons->renderHtml('login/arrow-left', 'ha-login-icon') ?><?= $escaper->escapeHtml(__('Back to sign in')) ?>
 </a>
 <h1 class="ha-login-title" id="sign-in-title"><?= $escaper->escapeHtml($title) ?></h1>
 <p class="ha-login-sub"><?= $escaper->escapeHtml($intro) ?></p>
@@ -38,7 +38,7 @@ $verifyIdentity = $key['verifyIdentity'];
       data-error="<?= $escaper->escapeHtmlAttr($enrollment ? __('Could not register your security key. Try again.') : __('Invalid key or key is not registered.')) ?>">
     <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
     <div class="ha-login-wait">
-        <div class="ha-login-orb"><?= /* @noEscape */ $icon('fingerprint') ?></div>
+        <div class="ha-login-orb"><?= $hyvaAdminIcons->renderHtml('login/fingerprint', 'ha-login-icon') ?></div>
         <p role="status" hidden></p>
     </div>
     <div class="ha-login-form">

@@ -71,8 +71,7 @@ $renderNodes = static function (array $nodes) use (&$renderNodes, $tree, $block,
     <?php if (!$selection['form']): ?>
         <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> w-fit"
            href="<?= $escaper->escapeUrl($tree['products'] ?? $block->getUrl('adminhtml/url_rewrite/index')) ?>">
-            <svg class="size-4 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
-                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m6-6-6 6 6 6"/></svg>
+            <?= $hyvaAdminIcons->renderHtml('arrow-left', 'size-4 rtl:rotate-180') ?>
             <?= $escaper->escapeHtml(!empty($tree['products']) ? __('Choose Product') : __('URL Rewrites')) ?>
         </a>
     <?php endif; ?>

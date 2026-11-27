@@ -1,15 +1,15 @@
 <?php
 
-use Hyva\AdminShell\Ui\LoginIcon;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
-$icon = new LoginIcon($escaper);
+/** @var Icons $hyvaAdminIcons */
 ?>
 <a class="ha-login-back" href="<?= $escaper->escapeUrl($block->getUrl('adminhtml/auth/logout')) ?>">
-    <?= /* @noEscape */ $icon('back') ?><?= $escaper->escapeHtml(__('Back to sign in')) ?>
+    <?= $hyvaAdminIcons->renderHtml('login/arrow-left', 'ha-login-icon') ?><?= $escaper->escapeHtml(__('Back to sign in')) ?>
 </a>
 <h1 class="ha-login-title" id="sign-in-title"><?= $escaper->escapeHtml(__('Set up two-step verification')) ?></h1>
 <p class="ha-login-sub">

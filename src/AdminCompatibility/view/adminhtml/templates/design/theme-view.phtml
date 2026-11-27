@@ -9,6 +9,7 @@ use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
+/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Template $block */
 /** @var Escaper $escaper */
 $details = $block->getData('view_model')->getDetails();
@@ -25,8 +26,7 @@ if (isset($details['editor'])) {
     <div>
         <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>"
            href="<?= $escaper->escapeUrl($details['back']) ?>">
-            <svg class="size-4 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
-                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m6-6-6 6 6 6"/></svg>
+            <?= $hyvaAdminIcons->renderHtml('arrow-left', 'size-4 rtl:rotate-180') ?>
             <?= $escaper->escapeHtml(__('Back to Themes')) ?>
         </a>
     </div>

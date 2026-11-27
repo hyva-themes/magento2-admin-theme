@@ -23,9 +23,7 @@ $titleId = $block->getData('title_id');
             </h3>
             <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
                     aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-source-picker-close data-admin-tooltip>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                    <path stroke-linecap="round" d="m6 6 12 12M18 6 6 18"/>
-                </svg>
+                <?= $hyvaAdminIcons->renderHtml('x', '', ['width' => '16', 'height' => '16']) ?>
             </button>
         </div>
         <input type="search" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
@@ -37,15 +35,11 @@ $titleId = $block->getData('title_id');
             <div class="flex gap-1">
                 <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
                         aria-label="<?= $escaper->escapeHtmlAttr(__('Previous page')) ?>" data-source-picker-previous>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="m14 6-6 6 6 6"/>
-                    </svg>
+                    <?= $hyvaAdminIcons->renderHtml('records/pagination-previous', '', ['width' => '16', 'height' => '16']) ?>
                 </button>
                 <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
                         aria-label="<?= $escaper->escapeHtmlAttr(__('Next page')) ?>" data-source-picker-next>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="m10 6 6 6-6 6"/>
-                    </svg>
+                    <?= $hyvaAdminIcons->renderHtml('records/pagination-next', '', ['width' => '16', 'height' => '16']) ?>
                 </button>
             </div>
             <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'primary')) ?>"

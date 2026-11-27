@@ -120,9 +120,7 @@ $page = $block->getData('page');
                             <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
                                     type="submit" disabled data-admin-tooltip
                                     aria-label="<?= $escaper->escapeHtmlAttr(__('Remove %1', $item['name'])) ?>">
-                                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                                    <path d="m6 6 12 12M18 6 6 18"/>
-                                </svg>
+                                <?= $hyvaAdminIcons->renderHtml('x', 'size-4', ['stroke-linecap' => null]) ?>
                             </button>
                         </form>
                     </div>

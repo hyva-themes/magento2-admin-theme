@@ -7,6 +7,7 @@
 
 use Magento\Framework\Escaper;
 
+/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Escaper $escaper */
 ?>
 <details class="group/category-sections sticky top-[calc(var(--ha-category-toolbar-height,4rem)+.5rem)] z-3
@@ -17,9 +18,10 @@ use Magento\Framework\Escaper;
                     hover:text-accent pointer-coarse:min-h-11 @min-[56rem]/category:hidden [&::-webkit-details-marker]:hidden">
         <span class="sr-only"><?= $escaper->escapeHtml(__('Category sections')) ?></span>
         <span class="min-w-0 flex-1 truncate" data-category-active-section></span>
-        <svg class="size-3.5 shrink-0 text-accent group-open/category-sections:rotate-180 motion-safe:transition-transform"
-             viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-             stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        <?= $hyvaAdminIcons->renderHtml(
+            'compatibility/chevron-down',
+            'size-3.5 shrink-0 text-accent group-open/category-sections:rotate-180 motion-safe:transition-transform'
+        ) ?>
     </summary>
     <nav class="absolute start-0 top-full mt-1 grid max-h-[min(52dvh,24rem)] w-[min(18rem,calc(100vw-2rem))] gap-0.5
                 overflow-y-auto overscroll-contain rounded-control border border-line bg-surface p-2 shadow-overlay

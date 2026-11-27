@@ -8,6 +8,7 @@
 use Hyva\AdminCompatibility\Block\Adminhtml\Form\Toolbar;
 use Magento\Framework\Escaper;
 
+/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Escaper $escaper */
 /** @var Toolbar $toolbar */
 $toolbar = $block->getParentBlock()->getParentBlock();
@@ -36,10 +37,10 @@ $firstSection = $presentation['firstSection'];
                 <?= $escaper->escapeHtml($firstSection) ?>
             </span>
         </span>
-        <svg class="size-4 shrink-0 text-accent group-open/sections:rotate-180
-                    motion-safe:transition-transform motion-safe:duration-150 max-[23rem]:size-3"
-             viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        <?= $hyvaAdminIcons->renderHtml(
+            'compatibility/chevron-down',
+            'size-4 shrink-0 text-accent group-open/sections:rotate-180 motion-safe:transition-transform motion-safe:duration-150 max-[23rem]:size-3'
+        ) ?>
     </summary>
     <div class="absolute start-0 top-full z-3 mt-1 w-[min(20rem,calc(100vw-5.5rem))]
                 max-h-[min(52dvh,24rem)] overflow-y-auto overscroll-contain rounded-control

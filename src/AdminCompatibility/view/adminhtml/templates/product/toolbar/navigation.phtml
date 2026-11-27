@@ -40,12 +40,11 @@ $attributeAssignment = $presentation['attributeAssignment'];
                 <?= $escaper->escapeHtml($firstSection) ?>
             </span>
         </span>
-        <svg class="size-4 shrink-0 text-accent group-open/sections:rotate-180
-                    motion-safe:transition-transform motion-safe:duration-150 max-[23rem]:size-3"
-             viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="m6 9 6 6 6-6"/>
-        </svg>
+        <?= $hyvaAdminIcons->renderHtml(
+            'chevron-down',
+            'size-4 shrink-0 text-accent group-open/sections:rotate-180                     motion-safe:transition-transform motion-safe:duration-150 max-[23rem]:size-3',
+            ['stroke-width' => '2']
+        ) ?>
     </summary>
     <div class="absolute start-0 top-full z-1 mt-1 grid w-[min(20rem,calc(100vw-5.25rem))]
                 max-[29rem]:w-[min(22rem,calc(100vw-2.5rem))]

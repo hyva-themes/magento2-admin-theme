@@ -5,20 +5,20 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\LoginIcon;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 use Magento\TwoFactorAuth\ViewModel\ProviderSelection;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var Icons $hyvaAdminIcons */
 /** @var ProviderSelection $viewModel */
 $viewModel = $block->getViewModel();
 $providers = $viewModel->getProvidersList();
-$icon = new LoginIcon($escaper);
 ?>
 <a class="ha-login-back" href="<?= $escaper->escapeUrl($block->getUrl('adminhtml/auth/logout')) ?>">
-    <?= /* @noEscape */ $icon('back') ?><?= $escaper->escapeHtml(__('Back to sign in')) ?>
+    <?= $hyvaAdminIcons->renderHtml('login/arrow-left', 'ha-login-icon') ?><?= $escaper->escapeHtml(__('Back to sign in')) ?>
 </a>
 <h1 class="ha-login-title" id="sign-in-title"><?= $escaper->escapeHtml(__('Two-step verification')) ?></h1>
 <p class="ha-login-sub"><?= $escaper->escapeHtml(__('How do you want to verify it’s you?')) ?></p>
@@ -27,18 +27,18 @@ $icon = new LoginIcon($escaper);
         <?php foreach ($providers as $provider): ?>
             <li>
                 <a class="ha-login-alt" href="<?= $escaper->escapeUrl($provider['url']) ?>">
-                    <span class="ha-login-alt-icon"><?= /* @noEscape */ $icon('fingerprint') ?></span>
+                    <span class="ha-login-alt-icon"><?= $hyvaAdminIcons->renderHtml('login/fingerprint', 'ha-login-icon') ?></span>
                     <span><b><?= $escaper->escapeHtml($provider['name']) ?></b></span>
-                    <?= /* @noEscape */ $icon('chevron', 'ha-login-alt-end') ?>
+                    <?= $hyvaAdminIcons->renderHtml('login/chevron-right', 'ha-login-alt-end') ?>
                 </a>
             </li>
         <?php endforeach; ?>
         <li>
             <a class="ha-login-alt" href="<?= $escaper->escapeUrl($viewModel->getActionUrl()) ?>">
-                <span class="ha-login-alt-icon"><?= /* @noEscape */ $icon('mail') ?></span>
+                <span class="ha-login-alt-icon"><?= $hyvaAdminIcons->renderHtml('login/mail', 'ha-login-icon') ?></span>
                 <span><b><?= $escaper->escapeHtml(__('Send me a link via email')) ?></b>
                     <small><?= $escaper->escapeHtml(__('Set up a method from the link we send you')) ?></small></span>
-                <?= /* @noEscape */ $icon('chevron', 'ha-login-alt-end') ?>
+                <?= $hyvaAdminIcons->renderHtml('login/chevron-right', 'ha-login-alt-end') ?>
             </a>
         </li>
     </ul>

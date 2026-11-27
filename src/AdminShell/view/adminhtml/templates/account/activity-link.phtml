@@ -5,14 +5,15 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var Icons $hyvaAdminIcons */
 ?>
 <li><a class="ha-side-menu-item" href="<?= $escaper->escapeUrl($block->getUrl('security/session/activity')) ?>" data-admin-account-activity-link>
-    <svg class="ha-side-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
-         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
+    <?= $hyvaAdminIcons->renderHtml('shell/activity', 'ha-side-menu-icon') ?>
     <?= $escaper->escapeHtml(__('Account Activity')) ?>
 </a></li>

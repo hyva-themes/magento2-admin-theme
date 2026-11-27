@@ -9,6 +9,7 @@ use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
+/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Template $block */
 /** @var Escaper $escaper */
 $editor = $block->getData('inline_edit');
@@ -27,8 +28,5 @@ $buttonId = str_replace('.', '-', $block->getNameInLayout()) . '-' . $id;
         data-admin-tooltip data-grid-inline-open data-grid-inline-id="<?= $escaper->escapeHtmlAttr($id) ?>"
         data-grid-inline-label="<?= $escaper->escapeHtmlAttr($label) ?>"
         data-grid-inline-values="<?= $escaper->escapeHtmlAttr(json_encode($values, JSON_THROW_ON_ERROR)) ?>" hidden>
-    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
-         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M11 6h9M4 6h3m10 6h3M4 12h9M9 18h11M4 18h1M7 4v4m10 2v4m-8 2v4"/>
-    </svg>
+    <?= $hyvaAdminIcons->renderHtml('compatibility/sliders-horizontal', 'size-4') ?>
 </button>

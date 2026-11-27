@@ -8,6 +8,7 @@
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 
+/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Escaper $escaper */
 ?>
 <dialog id="hyva-theme-assets" data-theme-assets aria-labelledby="hyva-theme-assets-title"
@@ -22,9 +23,7 @@ use Magento\Framework\Escaper;
             <h2 id="hyva-theme-assets-title" class="text-lg font-semibold" data-asset-title></h2>
             <button type="button" data-asset-close data-admin-tooltip class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
                     aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" autofocus>
-                <svg class="size-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                    <path d="m5 5 10 10M15 5 5 15" stroke-linecap="round"/>
-                </svg>
+                <?= $hyvaAdminIcons->renderHtml('compatibility/x-small', 'size-4') ?>
             </button>
         </div>
         <nav aria-label="<?= $escaper->escapeHtmlAttr(__('Theme asset folders')) ?>">
@@ -66,9 +65,7 @@ use Magento\Framework\Escaper;
     <template data-asset-folder-template>
         <li class="min-w-0">
             <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::MENU_ITEM) ?> w-full justify-start text-start wrap-anywhere" data-asset-folder>
-                <svg class="size-4 shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                    <path d="M2.5 5.5h6l1.5 2h7.5v8h-15z" stroke-linejoin="round"/>
-                </svg>
+                <?= $hyvaAdminIcons->renderHtml('compatibility/folder-small', 'size-4 shrink-0') ?>
                 <span data-asset-name></span>
             </button>
         </li>

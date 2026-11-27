@@ -59,9 +59,7 @@ $data['labels'] = [
                 </div>
                 <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
                         data-source-remove data-admin-tooltip>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                        <path stroke-linecap="round" d="m6 6 12 12M18 6 6 18"/>
-                    </svg>
+                    <?= $hyvaAdminIcons->renderHtml('x', '', ['width' => '16', 'height' => '16']) ?>
                 </button>
             </div>
             <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">

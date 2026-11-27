@@ -79,6 +79,9 @@ Change the shell’s layout utilities through the `classes` array argument on `h
 
 Use `Hyva\AdminShell\Ui\ControlClasses` for reusable Tailwind class lists for buttons, inputs, labels, and other controls. The list includes the semantic hooks that shared behaviors use.
 
+Render icons in admin templates with `$hyvaAdminIcons->renderHtml('chevron-down', 'size-4')`. Shared SVGs live under
+`AdminFoundation/view/adminhtml/web/svg/` and follow Magento’s theme fallback. Controls created in JavaScript can clone rendered icons from a template element.
+
 The layout collector rewrites selected stock layout files for themes that inherit the reset. It preserves their handles and writes fingerprinted XML under `var/hyva-admin/layout`. Magento’s server-side session timeout continues to apply.
 
 Enabled modules can register source and compiled styles through a manifest. The shipped styles work immediately after static deployment. Build the optional aggregate after deploying static content. [Style registration and build guide](view/adminhtml/tailwind/README.md)

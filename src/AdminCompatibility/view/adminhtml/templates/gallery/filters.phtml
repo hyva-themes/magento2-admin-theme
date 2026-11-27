@@ -9,6 +9,7 @@ use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
+/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Template $block */
 /** @var Escaper $escaper */
 $gallery = $block->getData('gallery');
@@ -35,10 +36,7 @@ $clear = array_replace($state, ['search' => '', 'filters' => array_intersect_key
     <div class="flex min-w-0 flex-wrap items-center gap-2">
         <label class="relative min-w-0 flex-1 basis-24 sm:max-w-md">
             <span class="sr-only"><?= $escaper->escapeHtml($searchLabel) ?></span>
-            <svg class="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted"
-                 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                <circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4" stroke-linecap="round"/>
-            </svg>
+            <?= $hyvaAdminIcons->renderHtml('compatibility/search', 'pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted') ?>
             <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> ps-9!" type="search" name="search" maxlength="200"
                    value="<?= $escaper->escapeHtmlAttr($query['search']) ?>" placeholder="<?= $escaper->escapeHtmlAttr($searchLabel) ?>">
         </label>
@@ -46,9 +44,11 @@ $clear = array_replace($state, ['search' => '', 'filters' => array_intersect_key
         <details class="relative" data-grid-sort>
             <summary class="<?= /* @noEscape */ $secondary ?> list-none [&::-webkit-details-marker]:hidden">
                 <?= $escaper->escapeHtml(__('Sort by')) ?>
-                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                    <path d="m6 9 6 6 6-6"/>
-                </svg>
+                <?= $hyvaAdminIcons->renderHtml(
+                    'compatibility/chevron-down',
+                    'size-4',
+                    ['stroke-width' => '1.75', 'stroke-linecap' => null, 'stroke-linejoin' => null]
+                ) ?>
             </summary>
             <ul class="absolute end-0 z-30 mt-2 grid max-h-72 w-max max-w-[calc(100vw-2rem)] overflow-auto
                        rounded-panel border border-line bg-surface p-1.5 text-sm shadow-overlay">
@@ -69,8 +69,7 @@ $clear = array_replace($state, ['search' => '', 'filters' => array_intersect_key
     <?php if ($filters): ?>
         <details class="min-w-0" data-grid-filter-panel>
             <summary class="<?= /* @noEscape */ $secondary ?> w-fit list-none [&::-webkit-details-marker]:hidden">
-                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
-                     stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M7 12h10m-7 5h4"/></svg>
+                <?= $hyvaAdminIcons->renderHtml('compatibility/list-filter', 'size-4') ?>
                 <?= $escaper->escapeHtml(__('Filters')) ?>
                 <?php if ($count): ?>
                     <span class="min-w-5 rounded-control bg-accent-subtle px-1 text-center text-ink">

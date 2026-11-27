@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminImprovements\ViewModel\ConfigurationSearch;
 use Hyva\AdminShell\Ui\ControlClasses as Classes;
 use Magento\Framework\Escaper;
@@ -12,6 +13,7 @@ use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var Icons $hyvaAdminIcons */
 /** @var ConfigurationSearch $search */
 $search = $block->getData('view_model');
 $url = $search->getUrl();
@@ -28,7 +30,7 @@ if ($url === null) {
      data-search-error="<?= $escaper->escapeHtmlAttr(__('Configuration search is unavailable.')) ?>">
     <label class="relative mb-1.5 block" x-cloak>
         <span class="sr-only"><?= $escaper->escapeHtml(__('Search configuration')) ?></span>
-        <span class="ha-config-search-icon" aria-hidden="true"></span>
+        <?= $hyvaAdminIcons->renderHtml('search/search', 'ha-config-search-icon') ?>
         <input class="<?= $escaper->escapeHtmlAttr(Classes::INPUT) ?> ps-8! text-[.8125rem]" type="search" data-setting-search-input autocomplete="off" maxlength="120"
                placeholder="<?= $escaper->escapeHtmlAttr(__('Search configuration')) ?>">
     </label>

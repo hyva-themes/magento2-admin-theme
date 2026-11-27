@@ -9,6 +9,7 @@ use Hyva\AdminCompatibility\Block\Adminhtml\Category\Editor;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 
+/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Escaper $escaper */
 /** @var Editor $editor */
 $editor = $block->getParentBlock();
@@ -106,10 +107,10 @@ $message = $form['assignmentsReadonly'] ? __('Product assignments are read-only 
                     <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
                             data-assignment-page="<?= $escaper->escapeHtmlAttr($direction) ?>"
                             aria-label="<?= $escaper->escapeHtmlAttr($label) ?>" data-admin-tooltip>
-                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="<?= $direction === 'previous' ? 'm15 6-6 6 6 6' : 'm9 6 6 6-6 6' ?>"/>
-                        </svg>
+                        <?= $hyvaAdminIcons->renderHtml(
+                            $direction === 'previous' ? 'compatibility/chevron-left' : 'compatibility/chevron-right',
+                            'size-4'
+                        ) ?>
                     </button>
                 <?php endforeach; ?>
             </div>

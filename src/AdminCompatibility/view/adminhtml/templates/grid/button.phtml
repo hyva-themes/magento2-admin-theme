@@ -9,6 +9,7 @@ use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
+/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Template $block */
 /** @var Escaper $escaper */
 $button = $block->getData('button');
@@ -20,10 +21,7 @@ $classes = $button['primary'] ? ControlClasses::PRIMARY_BUTTON : ControlClasses:
     <details class="relative">
         <summary class="<?= $escaper->escapeHtmlAttr($classes) ?> list-none [&::-webkit-details-marker]:hidden">
             <?= $escaper->escapeHtml($button['label']) ?>
-            <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
-                 stroke-linecap="round" aria-hidden="true">
-                <path d="m6 9 6 6 6-6"/>
-            </svg>
+            <?= $hyvaAdminIcons->renderHtml('compatibility/chevron-down', 'size-4 shrink-0', ['stroke-width' => '1.75', 'stroke-linejoin' => null]) ?>
         </summary>
         <ul class="absolute end-0 z-40 mt-2 grid max-h-[min(24rem,60dvh)] w-max max-w-[calc(100vw-2rem)] gap-1
                    overflow-auto rounded-control border border-line bg-surface p-1.5 shadow-overlay">

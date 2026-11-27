@@ -25,11 +25,11 @@ $kind = match (mb_strtoupper(trim($label, '[] '))) {
     default => 'info',
 };
 [$colour, $icon] = match ($kind) {
-    'global' => ['text-scope-global', 'M9 16a7 7 0 1 0 0-14 7 7 0 0 0 0 14Zm-7-7h14M9 2a12 12 0 0 1 0 14M9 2a12 12 0 0 0 0 14'],
-    'website' => ['text-scope-website', 'M2.5 4h13v10h-13zM2.5 7.5h13M5 5.75h.01M7.5 5.75h.01'],
-    'store' => ['text-scope-store', 'M3 8v7h12V8M2 8l1.5-4.5h11L16 8M2 8h14M7 15v-4h4v4'],
-    'view' => ['text-scope-view', 'M1.5 9s2.8-5 7.5-5 7.5 5 7.5 5-2.8 5-7.5 5-7.5-5-7.5-5ZM11 9a2 2 0 1 0-4 0 2 2 0 0 0 4 0Z'],
-    default => ['text-muted', 'M9 16a7 7 0 1 0 0-14 7 7 0 0 0 0 14Zm0-7v3m0-6h.01'],
+    'global' => ['text-scope-global', 'records/scope-global'],
+    'website' => ['text-scope-website', 'records/scope-website'],
+    'store' => ['text-scope-store', 'records/scope-store'],
+    'view' => ['text-scope-view', 'records/scope-view'],
+    default => ['text-muted', 'records/scope-info'],
 };
 ?>
 <div class="inline-flex min-w-0 items-center" data-admin-scope-hint>
@@ -39,10 +39,7 @@ $kind = match (mb_strtoupper(trim($label, '[] '))) {
         aria-label="<?= $escaper->escapeHtmlAttr($label !== '' ? __('Scope %1', trim($label, '[] ')) : __('Scope details')) ?>"
         aria-expanded="false" aria-controls="<?= $escaper->escapeHtmlAttr($id) ?>" data-scope-trigger
     >
-        <svg viewBox="0 0 18 18" class="size-4 <?= $escaper->escapeHtmlAttr($colour) ?>" aria-hidden="true" fill="none"
-             stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="<?= $escaper->escapeHtmlAttr($icon) ?>"/>
-        </svg>
+        <?= $hyvaAdminIcons->renderHtml($icon, 'size-4 ' . $colour) ?>
     </button>
     <div id="<?= $escaper->escapeHtmlAttr($id) ?>" hidden popover="manual"
          class="fixed inset-auto z-100 m-0 w-max overflow-auto rounded-control border border-line bg-surface p-3 text-ink shadow-overlay"

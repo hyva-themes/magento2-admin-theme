@@ -12,6 +12,7 @@ $file = $field['current'];
 $config = array_intersect_key($field, array_flip([
     'name', 'current', 'default', 'extensions', 'maxSize', 'uploadUrl', 'listingUrl', 'insertUrl', 'mediaUrl', 'store',
 ]));
+/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 ?>
 <div class="grid min-w-0 gap-2 col-span-full" data-design-image="<?= $escaper->escapeHtmlAttr(json_encode($config, JSON_THROW_ON_ERROR)) ?>"
      data-uploading="<?= $escaper->escapeHtmlAttr(__('Uploading image…')) ?>"
@@ -52,8 +53,7 @@ $config = array_intersect_key($field, array_flip([
             <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'quiet', true)) ?>"
                     data-design-image-remove data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Remove %1', $field['label'])) ?>"
                     <?= $file ? '' : 'hidden' ?>>
-                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
-                     stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+                <?= $hyvaAdminIcons->renderHtml('x', 'size-4') ?>
             </button>
             <?php if ($field['reset']): ?>
                 <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?>"

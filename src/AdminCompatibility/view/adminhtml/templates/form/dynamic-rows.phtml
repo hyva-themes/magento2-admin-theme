@@ -9,6 +9,7 @@ use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
+/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Template $block */
 /** @var Escaper $escaper */
 $field = $block->getData('field');
@@ -28,7 +29,8 @@ $renderRow = static function (
     $id,
     $button,
     $up,
-    $down
+    $down,
+    $hyvaAdminIcons
 ): void {
     $inputName = static fn (string $column): string => $name . '[' . $index . '][' . $column . ']';
     $hidden = $removed ? $values : array_diff_key($values, $field['columns']);
@@ -56,20 +58,17 @@ $renderRow = static function (
             <?php if ($field['reorder']): ?>
                 <button type="button" class="<?= $escaper->escapeHtmlAttr($button) ?>" data-ui-row-action="up"
                         aria-label="<?= $escaper->escapeHtmlAttr($up) ?>" data-admin-tooltip="<?= $escaper->escapeHtmlAttr($up) ?>">
-                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
-                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>
+                    <?= $hyvaAdminIcons->renderHtml('chevron-up', 'size-4') ?>
                 </button>
                 <button type="button" class="<?= $escaper->escapeHtmlAttr($button) ?>" data-ui-row-action="down"
                         aria-label="<?= $escaper->escapeHtmlAttr($down) ?>" data-admin-tooltip="<?= $escaper->escapeHtmlAttr($down) ?>">
-                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
-                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                    <?= $hyvaAdminIcons->renderHtml('compatibility/chevron-down', 'size-4', ['stroke-width' => '1.75']) ?>
                 </button>
             <?php endif; ?>
             <button type="button" class="<?= $escaper->escapeHtmlAttr($button) ?>" data-ui-row-action="remove"
                     aria-label="<?= $escaper->escapeHtmlAttr($field['remove']) ?>"
                     data-admin-tooltip="<?= $escaper->escapeHtmlAttr($field['remove']) ?>">
-                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
-                     stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+                <?= $hyvaAdminIcons->renderHtml('x', 'size-4') ?>
             </button>
         <?php endif; ?>
     </div>

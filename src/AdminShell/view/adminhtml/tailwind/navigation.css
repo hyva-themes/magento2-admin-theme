@@ -14,46 +14,7 @@
     }
 
     .ha-drawer-close-icon {
-        @apply relative inline-block size-3.5 flex-none;
-    }
-
-    .ha-drawer-close-icon::before,
-    .ha-drawer-close-icon::after {
-        position: absolute;
-        inset-block-start: 50%;
-        inset-inline: 0;
-        border-block-start: 1.5px solid currentColor;
-        content: "";
-    }
-
-    .ha-drawer-close-icon::before {
-        rotate: 45deg;
-    }
-
-    .ha-drawer-close-icon::after {
-        rotate: -45deg;
-    }
-
-    .ha-bell-icon {
-        position: relative;
-        inline-size: 0.75rem;
-        block-size: 0.6875rem;
-        margin-block-end: 0.1875rem;
-        border: 1.5px solid currentColor;
-        border-end-start-radius: 0.125rem;
-        border-end-end-radius: 0.125rem;
-        border-start-start-radius: 0.375rem;
-        border-start-end-radius: 0.375rem;
-    }
-
-    .ha-bell-icon::after {
-        position: absolute;
-        inset-block-start: calc(100% + 0.125rem);
-        inset-inline: 30%;
-        block-size: 0.125rem;
-        border-radius: 0 0 100% 100%;
-        background: currentColor;
-        content: '';
+        @apply inline-block size-3.5 flex-none;
     }
 
     /* Direction E navigation: a labelled list of menus with the open menu docked beside it as a panel.
@@ -1097,8 +1058,7 @@
         block-size: 0.4375rem;
         flex: none;
         margin-inline: auto 0.25rem;
-        border-block-end: 1.5px solid var(--color-navigation-muted);
-        border-inline-end: 1.5px solid var(--color-navigation-muted);
+        color: var(--color-navigation-muted);
         rotate: -45deg;
         transition: rotate 160ms var(--ease-admin);
     }

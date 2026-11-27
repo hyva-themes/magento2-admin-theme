@@ -9,6 +9,7 @@ use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
+/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Template $block */
 /** @var Escaper $escaper */
 $key = $block->getData('column')['key'];
@@ -41,10 +42,7 @@ $inline = $block->getChildBlock('inline_edit_button');
            <?= ($action['target'] ?? '') === '_blank' ? 'target="_blank" rel="noopener noreferrer"' : '' ?>
            <?= $edit ? 'data-admin-tooltip' : '' ?>>
             <?php if ($edit): ?>
-                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
-                     stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
-                    <path d="m14 6 4 4M4 20l4.6-.9L20 7.7a2.8 2.8 0 0 0-3.9-3.9L4.9 15.4 4 20Z"/>
-                </svg>
+                <?= $hyvaAdminIcons->renderHtml('compatibility/pencil', 'size-4') ?>
             <?php else: ?>
                 <?= $escaper->escapeHtml($label) ?>
             <?php endif; ?>
@@ -59,9 +57,7 @@ $inline = $block->getChildBlock('inline_edit_button');
         <button type="button" class="<?= $escaper->escapeHtmlAttr($button) ?>"
                 aria-label="<?= $escaper->escapeHtmlAttr($moreLabel) ?>"
                 popovertarget="<?= $escaper->escapeHtmlAttr($menu) ?>" data-grid-actions-trigger data-admin-tooltip>
-            <svg class="size-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <circle cx="5" cy="12" r="1.75"/><circle cx="12" cy="12" r="1.75"/><circle cx="19" cy="12" r="1.75"/>
-            </svg>
+            <?= $hyvaAdminIcons->renderHtml('ellipsis', 'size-4') ?>
         </button>
         <div id="<?= $escaper->escapeHtmlAttr($menu) ?>" popover="auto" data-grid-actions-menu
              class="fixed inset-auto m-0 max-h-[calc(100dvh-1rem)] w-48 max-w-[calc(100vw-1rem)]

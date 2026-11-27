@@ -10,6 +10,7 @@ use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
+/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var MediaGalleryActions $viewModel */
@@ -74,9 +75,7 @@ $urls = array_intersect_key($urls, $labels);
                         aria-haspopup="dialog" aria-controls="hyva-gallery-<?= $escaper->escapeHtmlAttr($action) ?>"
                         <?= $requiresSelection ? 'disabled hidden' : '' ?>>
                     <?php if ($action === 'upload'): ?>
-                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                            <path d="M12 16V3m-5 5 5-5 5 5M4 16v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" stroke-linecap="round" stroke-linejoin="round"/>
-                        </svg>
+                        <?= $hyvaAdminIcons->renderHtml('compatibility/upload', 'size-4') ?>
                     <?php endif; ?>
                     <?= $escaper->escapeHtml($labels[$action]) ?>
                     <?php if ($requiresSelection): ?>

@@ -28,8 +28,7 @@ $tone = match ($document['state']) {
         <div class="min-w-0">
             <a class="inline-flex min-h-8 items-center gap-1.5 rounded-control text-sm font-medium text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-focus"
                href="<?= $escaper->escapeUrl($document['back']['url']) ?>">
-                <svg class="size-4 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
-                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m6-6-6 6 6 6"/></svg>
+                <?= $hyvaAdminIcons->renderHtml('arrow-left', 'size-4 rtl:rotate-180') ?>
                 <?= $escaper->escapeHtml($document['back']['label']) ?>
             </a>
             <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">

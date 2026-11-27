@@ -9,6 +9,7 @@ use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
+/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Template $block */
 /** @var Escaper $escaper */
 $bookmark = $block->getData('bookmark');
@@ -29,8 +30,7 @@ $button = $escaper->escapeHtmlAttr(ControlClasses::BUTTON);
         <h2 id="<?= $escaper->escapeHtmlAttr($id) ?>" class="text-lg font-semibold"><?= $escaper->escapeHtml(__('Saved views')) ?></h2>
         <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>" type="button"
                 data-grid-settings-close data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
-            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                 stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+            <?= $hyvaAdminIcons->renderHtml('x', 'size-4', ['stroke-width' => '2']) ?>
         </button>
     </div>
     <ul class="my-4 grid max-h-56 gap-1 overflow-y-auto">

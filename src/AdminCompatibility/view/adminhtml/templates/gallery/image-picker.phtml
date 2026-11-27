@@ -9,6 +9,7 @@ use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
+/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Template $block */
 /** @var Escaper $escaper */
 $dialogId = $block->getData('dialog_id');
@@ -73,8 +74,7 @@ if ($upload) {
             </h2>
             <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
                     data-media-picker-close data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
-                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
-                     stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+                <?= $hyvaAdminIcons->renderHtml('x', 'size-4') ?>
             </button>
         </header>
         <?php if ($library): ?>
@@ -176,19 +176,14 @@ if ($upload) {
                         <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'secondary', true)) ?>"
                                 aria-haspopup="dialog" aria-controls="<?= $escaper->escapeHtmlAttr($detailsId) ?>"
                                 aria-label="<?= $escaper->escapeHtmlAttr(__('Asset details')) ?>" data-media-picker-details data-admin-tooltip>
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="size-4" aria-hidden="true">
-                                <circle cx="12" cy="12" r="9"/>
-                                <path d="M12 11v5m0-8h.01" stroke-linecap="round"/>
-                            </svg>
+                            <?= $hyvaAdminIcons->renderHtml('compatibility/circle-info', 'size-4') ?>
                         </button>
                     <?php endif; ?>
                     <?php if ($delete): ?>
                         <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'secondary', true)) ?>"
                                 aria-haspopup="dialog" aria-controls="<?= $escaper->escapeHtmlAttr($deleteId) ?>"
                                 aria-label="<?= $escaper->escapeHtmlAttr(__('Delete image')) ?>" data-media-picker-delete data-admin-tooltip>
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="size-4" aria-hidden="true">
-                                <path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5" stroke-linecap="round" stroke-linejoin="round"/>
-                            </svg>
+                            <?= $hyvaAdminIcons->renderHtml('compatibility/trash', 'size-4') ?>
                         </button>
                     <?php endif; ?>
                 </div>

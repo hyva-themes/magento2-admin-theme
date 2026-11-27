@@ -29,11 +29,8 @@
         @apply cursor-not-allowed;
     }
 
-    .ha-picker-trigger::after {
+    .ha-picker-chevron {
         @apply me-[.15rem] mb-[.2rem] size-[.4rem] shrink-0;
-        border-block-end: 1px solid currentColor;
-        border-inline-end: 1px solid currentColor;
-        content: "";
         rotate: 45deg;
     }
 
@@ -145,18 +142,7 @@
     }
 
     .ha-picker-dismiss {
-        @apply relative size-3.5 shrink-0;
-    }
-
-    .ha-picker-dismiss::before,
-    .ha-picker-dismiss::after {
-        @apply absolute inset-x-0 top-1/2 h-px bg-current;
-        content: "";
-        rotate: 45deg;
-    }
-
-    .ha-picker-dismiss::after {
-        rotate: -45deg;
+        @apply size-3.5 shrink-0;
     }
 
     .ha-picker-choices {
@@ -189,12 +175,13 @@
         @apply bg-accent-subtle font-semibold;
     }
 
-    .ha-picker-option[aria-selected="true"]::after {
+    .ha-picker-selected {
         @apply me-[.2rem] h-[.65rem] w-[.35rem] shrink-0;
-        border-block-end: 2px solid currentColor;
-        border-inline-end: 2px solid currentColor;
-        content: "";
         rotate: 45deg;
+    }
+
+    .ha-picker-option:not([aria-selected="true"]) > .ha-picker-selected {
+        display: none;
     }
 
     .ha-picker-empty {

@@ -9,6 +9,7 @@ use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
+/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Template $block */
 /** @var Escaper $escaper */
 $grid = $block->getData('grid');
@@ -117,7 +118,12 @@ $openHref = static function (array $row) use ($actions, $openLabels): ?string {
                                 <a class="min-w-0 items-center gap-1.5 rounded-control hover:text-accent"
                                    href="<?= $escaper->escapeUrl($sortUrl($key)) ?>" data-grid-request data-grid-sort-link>
                                     <span data-grid-clip data-admin-tooltip-text><?= $escaper->escapeHtml($column['label']) ?></span>
-                                    <?php if ($active): ?><span aria-hidden="true"><?= $ascending ? '↑' : '↓' ?></span><?php endif; ?>
+                                    <?php if ($active): ?>
+                                        <?= $hyvaAdminIcons->renderHtml(
+                                            $ascending ? 'controls/sort-up' : 'controls/sort-down',
+                                            'inline-block size-3'
+                                        ) ?>
+                                    <?php endif; ?>
                                 </a>
                                 <span data-grid-sort-label><?= $escaper->escapeHtml($column['label']) ?></span>
                             <?php elseif (isset($actions[$key])): ?>
@@ -130,11 +136,7 @@ $openHref = static function (array $row) use ($actions, $openLabels): ?string {
                                         draggable="true" data-grid-column-move
                                         aria-label="<?= $escaper->escapeHtmlAttr(__('Reorder %1', $column['label'])) ?>"
                                         aria-description="<?= $escaper->escapeHtmlAttr(__('Use the left and right arrow keys.')) ?>">
-                                    <svg class="mx-auto size-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                                        <path d="M9 6a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Zm9 0a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Z
-                                                 m-9 6a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Zm9 0a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Z
-                                                 m-9 6a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Zm9 0a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Z"/>
-                                    </svg>
+                                    <?= $hyvaAdminIcons->renderHtml('compatibility/grip-grid-solid', 'mx-auto size-4') ?>
                                 </button>
                             <?php endif; ?>
                         </div>
@@ -212,10 +214,10 @@ $openHref = static function (array $row) use ($actions, $openLabels): ?string {
                                             aria-controls="<?= $escaper->escapeHtmlAttr(implode(' ', $detailIds)) ?>"
                                             hidden>
                                         <?= $escaper->escapeHtml(__('Details')) ?>
-                                        <svg class="size-3.5 group-data-[grid-expanded]/row:rotate-180"
-                                             viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                            <path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/>
-                                        </svg>
+                                        <?= $hyvaAdminIcons->renderHtml(
+                                            'compatibility/chevron-down',
+                                            'size-3.5 group-data-[grid-expanded]/row:rotate-180'
+                                        ) ?>
                                     </button><?php endif; ?>
                                 </div>
                             <?php else: ?>

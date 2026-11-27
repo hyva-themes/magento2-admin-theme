@@ -21,8 +21,7 @@ use Magento\Framework\Escaper;
             data-order-batch-configuration-title></h2>
         <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>" data-order-batch-configuration-close
                 data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Close configuration')) ?>">
-            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
-                 stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+            <?= $hyvaAdminIcons->renderHtml('x', 'size-4') ?>
         </button>
     </header>
     <p class="my-2 text-sm text-muted empty:sr-only" role="status" data-order-batch-configuration-status></p>

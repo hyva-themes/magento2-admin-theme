@@ -5,18 +5,17 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Magento\Framework\Escaper;
 
 /** @var Escaper $escaper */
+/** @var Icons $hyvaAdminIcons */
 ?>
 <button type="button" class="ha-side-row ha-side-collapse" @click="toggleCompact"
         data-label-collapse="<?= $escaper->escapeHtmlAttr(__('Collapse menu')) ?>"
         data-label-expand="<?= $escaper->escapeHtmlAttr(__('Expand menu')) ?>"
         x-bind:aria-expanded="navigationExpanded" aria-controls="hyva-admin-sidebar"
         x-bind:aria-label="collapseLabel" data-admin-tooltip>
-    <svg class="ha-side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
-         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-        <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/>
-    </svg>
+    <?= $hyvaAdminIcons->renderHtml('shell/panel-left', 'ha-side-icon') ?>
     <span class="ha-side-label" x-text="collapseLabel"><?= $escaper->escapeHtml(__('Collapse menu')) ?></span>
 </button>

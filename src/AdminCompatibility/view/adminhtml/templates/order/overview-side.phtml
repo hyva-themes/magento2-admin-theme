@@ -22,9 +22,9 @@ $order['billing'] = $address((string) $order['billing']);
 $order['shipping'] = $address((string) $order['shipping']);
 $billingSame = !$order['virtual'] && $order['billing'] !== '' && $order['billing'] === $order['shipping'];
 $icons = [
-    'invoice' => '<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h4"/>',
-    'shipment' => '<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="1.75"/><circle cx="17" cy="18" r="1.75"/>',
-    'creditmemo' => '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
+    'invoice' => 'records/file-text',
+    'shipment' => 'records/truck',
+    'creditmemo' => 'records/refund',
 ];
 ?>
 <aside class="grid min-w-0 content-start gap-4" aria-label="<?= $escaper->escapeHtmlAttr(__('Order information')) ?>">
@@ -128,8 +128,7 @@ $icons = [
             <ul class="m-0 grid list-none gap-0.5 px-4.5 pt-2 pb-3.5 text-[.8125rem]" data-order-documents>
                 <?php foreach ($order['overviewDocuments'] as $document): ?>
                     <li class="flex min-w-0 items-center gap-2.5 py-1">
-                        <svg class="size-4 flex-none text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
-                             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><?= /* @noEscape */ $icons[$document['kind']] ?></svg>
+                        <?= $hyvaAdminIcons->renderHtml($icons[$document['kind']], 'size-4 flex-none text-muted') ?>
                         <a class="<?= /* @noEscape */ $link ?> min-w-0 truncate" href="<?= $escaper->escapeUrl($document['url']) ?>"
                            title="<?= $escaper->escapeHtmlAttr($document['date']) ?>"><?= $escaper->escapeHtml($document['label']) ?></a>
                         <span class="ms-auto flex-none text-muted tabular-nums"><?= $escaper->escapeHtml($document['detail']) ?></span>

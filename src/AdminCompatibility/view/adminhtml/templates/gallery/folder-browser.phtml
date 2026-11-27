@@ -8,6 +8,7 @@
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 
+/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Escaper $escaper */
 ?>
 <div class="grid min-w-0 gap-2" data-media-folder-browser hidden>
@@ -30,10 +31,7 @@ use Magento\Framework\Escaper;
                     class="flex min-h-9 w-full min-w-0 items-center justify-between gap-2 rounded-control border
                            border-transparent px-2 text-start text-sm hover:border-line hover:bg-control-hover">
                 <span class="min-w-0 wrap-anywhere"></span>
-                <svg class="size-4 shrink-0 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                     stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="m9 6 6 6-6 6"/>
-                </svg>
+                <?= $hyvaAdminIcons->renderHtml('compatibility/chevron-right', 'size-4 shrink-0 text-muted', ['stroke-width' => '1.7']) ?>
             </button>
         </li>
     </template>

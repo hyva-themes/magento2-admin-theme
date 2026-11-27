@@ -5,16 +5,16 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\LoginIcon;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Model\LoginPage;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var Icons $hyvaAdminIcons */
 /** @var LoginPage $login */
 $login = $block->getData('hyva_login');
-$icon = new LoginIcon($escaper);
 $store = $login->getStoreName();
 $forgot = $block->getUrl('adminhtml/auth/forgotpassword', ['_nosecret' => true]);
 $inputClass = 'sign-in-input h-10 w-full rounded-[10px] bg-sign-in-surface px-3 text-sm'
@@ -51,8 +51,8 @@ $inputClass = 'sign-in-input h-10 w-full rounded-[10px] bg-sign-in-surface px-3 
                     aria-controls="login" aria-pressed="false"
                     aria-label="<?= $escaper->escapeHtmlAttr(__('Show password')) ?>"
                     data-hide-label="<?= $escaper->escapeHtmlAttr(__('Hide password')) ?>" data-password-reveal hidden>
-                <?= /* @noEscape */ $icon('eye', 'size-[18px] group-aria-pressed/reveal:hidden') ?>
-                <?= /* @noEscape */ $icon('eye-off', 'hidden size-[18px] group-aria-pressed/reveal:block') ?>
+                <?= $hyvaAdminIcons->renderHtml('login/eye', 'size-[18px] group-aria-pressed/reveal:hidden') ?>
+                <?= $hyvaAdminIcons->renderHtml('login/eye-off', 'hidden size-[18px] group-aria-pressed/reveal:block') ?>
             </button>
         </div>
     </div>

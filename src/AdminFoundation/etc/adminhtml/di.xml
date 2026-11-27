@@ -15,6 +15,9 @@
     <type name="Magento\Framework\View\Layout">
         <plugin name="hyva_admin_preflight_cacheability" type="Hyva\AdminFoundation\Plugin\SelectTheme"/>
     </type>
+    <type name="Magento\Framework\View\TemplateEngine\Php">
+        <plugin name="hyva_admin_template_icons" type="Hyva\AdminFoundation\Plugin\AdminTemplateIcons"/>
+    </type>
     <type name="Hyva\AdminFoundation\Plugin\SelectTheme">
         <arguments>
             <argument name="session" xsi:type="object">Magento\Backend\Model\Auth\Session\Proxy</argument>

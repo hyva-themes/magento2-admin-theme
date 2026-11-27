@@ -13,8 +13,8 @@ use Magento\Framework\View\Element\Template;
 /** @var Escaper $escaper */
 $sources = $block->getParentBlock()->getData('view_model')->getPrepared()['sources'];
 $labels = ['up' => __('Move %1 up'), 'down' => __('Move %1 down'), 'remove' => __('Unassign %1')];
-$icons = ['up' => 'm6 15 6-6 6 6', 'down' => 'm6 9 6 6 6-6', 'remove' => 'm6 6 12 12m0-12L6 18'];
-$row = static function (array $source, int $index) use ($sources, $labels, $icons, $escaper): void {
+$icons = ['up' => 'chevron-up', 'down' => 'chevron-down', 'remove' => 'x'];
+$row = static function (array $source, int $index) use ($sources, $labels, $icons, $escaper, $hyvaAdminIcons): void {
     ?>
     <li class="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-line py-2.5 last:border-0
                data-[drop-target]:bg-control-hover" data-stock-source>
@@ -29,15 +29,12 @@ $row = static function (array $source, int $index) use ($sources, $labels, $icon
         <?php endforeach; ?>
         <?php if ($sources['editable']): ?>
             <div class="flex shrink-0 gap-0.5" data-stock-source-actions hidden>
-                <?php foreach ($icons as $action => $path): ?>
+                <?php foreach ($icons as $action => $icon): ?>
                     <button type="button" data-stock-source-action="<?= $escaper->escapeHtmlAttr($action) ?>"
                             class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>" data-admin-tooltip
                             data-stock-source-label="<?= $escaper->escapeHtmlAttr($labels[$action]) ?>"
                             aria-label="<?= $escaper->escapeHtmlAttr(str_replace('%1', $source['name'], (string) $labels[$action])) ?>">
-                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
-                             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="<?= $escaper->escapeHtmlAttr($path) ?>"/>
-                        </svg>
+                        <?= $hyvaAdminIcons->renderHtml($icon, 'size-4', ['stroke-linejoin' => 'round']) ?>
                     </button>
                 <?php endforeach; ?>
             </div>
@@ -83,9 +80,7 @@ $row = static function (array $source, int $index) use ($sources, $labels, $icon
                     </h3>
                     <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
                             aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-insert-listing-close data-admin-tooltip>
-                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                            <path stroke-linecap="round" d="m6 6 12 12M18 6 6 18"/>
-                        </svg>
+                        <?= $hyvaAdminIcons->renderHtml('x', 'size-4') ?>
                     </button>
                 </div>
                 <div class="grid min-w-0 gap-2 sm:grid-cols-3">
@@ -110,12 +105,13 @@ $row = static function (array $source, int $index) use ($sources, $labels, $icon
                 <div class="grid gap-2" data-insert-listing-results></div>
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div class="flex flex-wrap items-center gap-1">
-                        <?php foreach (['previous' => [__('Previous page'), 'm14 6-6 6 6 6'], 'next' => [__('Next page'), 'm10 6 6 6-6 6']] as $direction => [$label, $path]): ?>
+                        <?php foreach ([
+                            'previous' => [__('Previous page'), 'records/pagination-previous'],
+                            'next' => [__('Next page'), 'records/pagination-next'],
+                        ] as $direction => [$label, $icon]): ?>
                             <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
                                     aria-label="<?= $escaper->escapeHtmlAttr($label) ?>" data-insert-listing-page="<?= $escaper->escapeHtmlAttr($direction) ?>" disabled>
-                                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="<?= $escaper->escapeHtmlAttr($path) ?>"/>
-                                </svg>
+                                <?= $hyvaAdminIcons->renderHtml($icon, 'size-4') ?>
                             </button>
                         <?php endforeach; ?>
                     </div>

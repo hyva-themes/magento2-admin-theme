@@ -53,8 +53,7 @@ $button = ControlClasses::button('small', 'quiet', true);
         <div class="flex items-center gap-1">
             <button type="button" class="<?= $escaper->escapeHtmlAttr($button) ?>" data-role-page="<?= $page - 1 ?>"
                     aria-label="<?= $escaper->escapeHtmlAttr(__('Previous page')) ?>" data-admin-tooltip <?= $page <= 1 ? 'disabled' : '' ?>>
-                <svg class="size-4 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                     stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+                <?= $hyvaAdminIcons->renderHtml('records/chevron-left', 'size-4 rtl:rotate-180', ['stroke-width' => '2']) ?>
             </button>
             <?php if ($pages > 1): ?>
                 <label class="flex items-center gap-1.5 text-xs whitespace-nowrap text-muted">
@@ -68,8 +67,7 @@ $button = ControlClasses::button('small', 'quiet', true);
             <?php endif; ?>
             <button type="button" class="<?= $escaper->escapeHtmlAttr($button) ?>" data-role-page="<?= $page + 1 ?>"
                     aria-label="<?= $escaper->escapeHtmlAttr(__('Next page')) ?>" data-admin-tooltip <?= $page >= $pages ? 'disabled' : '' ?>>
-                <svg class="size-4 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                     stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                <?= $hyvaAdminIcons->renderHtml('records/chevron-right', 'size-4 rtl:rotate-180', ['stroke-width' => '2']) ?>
             </button>
         </div>
     </nav>

@@ -46,9 +46,7 @@ $hidden = $draft['type'] === 'invoice' && !$draft['forcedShipment'] && empty($dr
             </label>
             <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>" type="button" data-draft-remove-track
                     data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Remove tracking number')) ?>">
-                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                    <path d="m6 6 12 12M18 6 6 18" stroke-linecap="round"/>
-                </svg>
+                <?= $hyvaAdminIcons->renderHtml('x', 'size-4') ?>
             </button>
         </div>
     </template>

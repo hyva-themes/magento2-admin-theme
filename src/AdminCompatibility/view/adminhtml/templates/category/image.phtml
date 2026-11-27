@@ -9,6 +9,7 @@ use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
+/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Template $block */
 /** @var Escaper $escaper */
 $field = $block->getData('field');
@@ -77,8 +78,7 @@ if (!empty($media['filesystem'])) {
         <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'quiet', true)) ?>"
                 data-category-image-remove data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Remove category image')) ?>"
                 <?= $field['value'] === '' && empty($field['draftFields']) ? 'hidden' : '' ?>>
-            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
-                 stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+            <?= $hyvaAdminIcons->renderHtml('x', 'size-4') ?>
         </button>
     </fieldset>
     <?php if (!$field['readOnly']): ?>

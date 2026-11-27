@@ -38,23 +38,6 @@
         element.addEventListener('click', callback);
         return element;
     };
-    const icon = path => {
-        const namespace = 'http://www.w3.org/2000/svg';
-        const svg = document.createElementNS(namespace, 'svg');
-        const shape = document.createElementNS(namespace, 'path');
-        svg.setAttribute('viewBox', '0 0 24 24');
-        svg.setAttribute('width', '16');
-        svg.setAttribute('height', '16');
-        svg.setAttribute('fill', 'none');
-        svg.setAttribute('stroke', 'currentColor');
-        svg.setAttribute('stroke-width', '1.75');
-        svg.setAttribute('stroke-linecap', 'round');
-        svg.setAttribute('stroke-linejoin', 'round');
-        svg.setAttribute('aria-hidden', 'true');
-        shape.setAttribute('d', path);
-        svg.append(shape);
-        return svg;
-    };
     const appendPayload = (output, name, value) => {
         if (value !== null && typeof value === 'object') {
             for (const [key, child] of Object.entries(value)) {
@@ -76,6 +59,9 @@
         const config = JSON.parse(root.dataset.collectionSpec);
         const classes = JSON.parse(root.dataset.collectionClasses);
         const labels = JSON.parse(root.dataset.collectionLabels);
+        const icons = new Map([...root.querySelectorAll('template[data-collection-icon]')]
+            .map(template => [template.dataset.collectionIcon, template.content.firstElementChild]));
+        const icon = name => icons.get(name)?.cloneNode(true) ?? make('span');
         const target = root.querySelector('[data-collection-controls]');
         const payload = root.querySelector('[data-collection-payload]');
         const error = root.querySelector('[data-collection-error]');
@@ -360,7 +346,7 @@
             const preview = make('span', classes.thumbnail + (dragClass ? ' ' + dragClass : ''));
             preview.setAttribute('aria-hidden', 'true');
             if (draggable) preview.dataset.collectionThumbnailDrag = '';
-            const placeholder = icon('M4 4h16v16H4z M4 16l4-4 4 4 3-3 5 5 M15 8h.01');
+            const placeholder = icon('image');
             preview.append(placeholder);
             if (typeof value !== 'string' || !value.trim()) return preview;
 
@@ -575,7 +561,7 @@
                 };
                 const grip = make('button', classes.icon + ' ' + classes.productDrag);
                 grip.type = 'button';
-                grip.append(icon('M9 5h.01m0 7h.01m0 7h.01M15 5h.01m0 7h.01m0 7h.01'));
+                grip.append(icon('grip'));
                 grip.dataset.collectionHandle = '';
                 grip.dataset.adminTooltip = '';
                 grip.setAttribute('aria-label', labels.reorder.replace('%1', name));
@@ -587,9 +573,9 @@
                     const previous = event.key === 'ArrowUp' || event.key === (rtl ? 'ArrowRight' : 'ArrowLeft');
                     move(previous ? -1 : 1);
                 });
-                const arrow = (direction, label, key, path) => {
+                const arrow = (direction, label, key, iconName) => {
                     const control = button('', classes.icon, () => move(direction, '[' + key + ']'));
-                    control.append(icon(path));
+                    control.append(icon(iconName));
                     control.setAttribute(key, '');
                     control.setAttribute('aria-label', label);
                     control.dataset.adminTooltip = '';
@@ -597,8 +583,8 @@
                 };
                 controls.append(
                     grip,
-                    arrow(-1, labels.up, 'data-collection-up', 'm6 15 6-6 6 6'),
-                    arrow(1, labels.down, 'data-collection-down', 'm6 9 6 6 6-6')
+                    arrow(-1, labels.up, 'data-collection-up', 'chevron-up'),
+                    arrow(1, labels.down, 'data-collection-down', 'chevron-down')
                 );
                 return controls;
             }
@@ -687,7 +673,7 @@
                         (target?.querySelector('[data-collection-remove]') || fallback)?.focus();
                         listStatus.textContent = labels.removed?.replace('%1', name) ?? '';
                     });
-                    remove.append(icon('m6 6 12 12m-12 0L18 6'));
+                    remove.append(icon('remove'));
                     remove.setAttribute('aria-label', labels.removeProduct.replace('%1', name));
                     remove.dataset.adminTooltip = '';
                     remove.dataset.collectionRemove = '';
@@ -800,8 +786,10 @@
                                     direction < 0 ? '[data-collection-up]' : '[data-collection-down]'
                                 )?.focus();
                             };
-                            const up = button('↑', classes.icon, () => move(-1));
-                            const down = button('↓', classes.icon, () => move(1));
+                            const up = button('', classes.icon, () => move(-1));
+                            up.append(icon('sort-up'));
+                            const down = button('', classes.icon, () => move(1));
+                            down.append(icon('sort-down'));
                             up.setAttribute('aria-label', labels.up);
                             down.setAttribute('aria-label', labels.down);
                             up.dataset.collectionUp = '';

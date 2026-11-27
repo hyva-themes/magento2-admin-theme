@@ -9,6 +9,7 @@ use Hyva\AdminCompatibility\Block\Adminhtml\Category\Editor;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 
+/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Escaper $escaper */
 /** @var Editor $editor */
 $editor = $block->getParentBlock();
@@ -20,10 +21,7 @@ if (!$form['deleteUrl']) {
 <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
         aria-label="<?= $escaper->escapeHtmlAttr(__('Delete category')) ?>"
         aria-haspopup="dialog" aria-controls="hyva-admin-category-delete" data-category-delete data-admin-tooltip>
-    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
-         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M4 7h16m-14 0 1 13h10l1-13M9 7V4h6v3m-5 4v5m4-5v5"/>
-    </svg>
+    <?= $hyvaAdminIcons->renderHtml('compatibility/trash', 'size-4') ?>
 </button>
 <dialog id="hyva-admin-category-delete" class="m-auto w-[min(26rem,calc(100%-2rem))] backdrop:bg-black/45"
         aria-labelledby="hyva-admin-category-delete-title" aria-describedby="hyva-admin-category-delete-note">

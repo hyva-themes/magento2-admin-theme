@@ -9,6 +9,7 @@ use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
+/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Template $block */
 /** @var Escaper $escaper */
 $notice = $block->getData('notice');
@@ -29,8 +30,7 @@ $notice = $block->getData('notice');
                     </h2>
                     <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
                             aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-release-close>
-                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                             stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+                        <?= $hyvaAdminIcons->renderHtml('x', 'size-4', ['stroke-width' => '2']) ?>
                     </button>
                 </div>
                 <div class="ha-rich-text mt-3 grid gap-3 text-sm text-muted">

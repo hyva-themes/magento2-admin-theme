@@ -24,8 +24,7 @@ $actions = $block->getData('view_model')->getActions();
             <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'secondary', true)) ?>
                             list-none [&::-webkit-details-marker]:hidden"
                      aria-label="<?= $escaper->escapeHtmlAttr(__('Choose product type')) ?>" data-admin-tooltip>
-                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
-                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                <?= $hyvaAdminIcons->renderHtml('chevron-down', 'size-4') ?>
             </summary>
             <ul class="absolute end-0 z-30 mt-2 grid w-max min-w-44 max-w-[calc(100vw-2rem)] gap-0.5
                        rounded-panel border border-line bg-surface p-1.5 text-sm shadow-overlay">

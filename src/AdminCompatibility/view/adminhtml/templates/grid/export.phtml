@@ -9,14 +9,14 @@ use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
+/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Template $block */
 /** @var Escaper $escaper */
 ?>
 <details class="relative" data-navigation-progress="off">
     <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'tinted')) ?> list-none [&::-webkit-details-marker]:hidden"
              aria-haspopup="menu">
-        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
-             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19h14"/></svg>
+        <?= $hyvaAdminIcons->renderHtml('compatibility/download', 'size-4') ?>
         <?= $escaper->escapeHtml(__('Export')) ?>
     </summary>
     <ul class="absolute end-0 top-full z-30 mt-1 grid min-w-32 rounded-panel border border-line bg-surface p-1 shadow-overlay">

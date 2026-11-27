@@ -56,8 +56,7 @@ $input = ControlClasses::INPUT;
         </h3>
         <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
                 aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-generation-close>
-            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
-                 stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+            <?= $hyvaAdminIcons->renderHtml('x', 'size-4') ?>
         </button>
     </header>
     <div class="grid gap-4 p-4 sm:p-5" data-generation-choices>
@@ -175,9 +174,7 @@ $input = ControlClasses::INPUT;
                 <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
                         data-generation-source-remove data-admin-tooltip hidden
                         data-label="<?= $escaper->escapeHtmlAttr(__('Remove %1')) ?>">
-                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
-                        <path d="m6 6 12 12M18 6 6 18" stroke-linecap="round"/>
-                    </svg>
+                    <?= $hyvaAdminIcons->renderHtml('x', 'size-4', ['stroke-width' => null]) ?>
                 </button>
             </div>
         </template>
@@ -241,8 +238,7 @@ $input = ControlClasses::INPUT;
                                 <img class="size-10 shrink-0 rounded-control object-cover" alt="" referrerpolicy="no-referrer">
                                 <span class="min-w-0 flex-1 truncate text-sm"></span>
                                 <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>" data-admin-tooltip>
-                                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
-                                         stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+                                    <?= $hyvaAdminIcons->renderHtml('x', 'size-4') ?>
                                 </button>
                             </li>
                         </template>
@@ -294,8 +290,7 @@ $input = ControlClasses::INPUT;
                         <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
                                 aria-label="<?= $escaper->escapeHtmlAttr(__('Remove variation image')) ?>"
                                 data-admin-tooltip data-generation-remove-image hidden>
-                            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
-                                 stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+                            <?= $hyvaAdminIcons->renderHtml('x', 'size-4') ?>
                         </button>
                     </div>
                     <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> justify-self-start"

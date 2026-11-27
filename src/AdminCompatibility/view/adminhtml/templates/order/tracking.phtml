@@ -57,9 +57,7 @@ $trackDetails = fn (string $kind, array $params): string => $block->getUrl(Track
                                     data-shipment-track-remove="<?= $escaper->escapeUrl($track['removeUrl']) ?>"
                                     aria-label="<?= $escaper->escapeHtmlAttr(__('Remove tracking number %1', $track['number'])) ?>"
                                     data-admin-tooltip hidden>
-                                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                                    <path d="m6 6 12 12M18 6 6 18" stroke-linecap="round"/>
-                                </svg>
+                                <?= $hyvaAdminIcons->renderHtml('x', 'size-4') ?>
                             </button>
                         <?php endif; ?>
                     </li>

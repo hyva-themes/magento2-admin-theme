@@ -5,10 +5,12 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 
 /** @var Escaper $escaper */
+/** @var Icons $hyvaAdminIcons */
 ?>
 <button type="button"
         class="ha-appearance-button <?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
@@ -18,5 +20,5 @@ use Magento\Framework\Escaper;
         aria-controls="hyva-admin-appearance"
         @click="openAppearance"
         x-cloak>
-    <span class="ha-line-icon" data-icon="appearance" aria-hidden="true"></span>
+    <?= $hyvaAdminIcons->renderHtml('controls/appearance', 'ha-line-icon') ?>
 </button>

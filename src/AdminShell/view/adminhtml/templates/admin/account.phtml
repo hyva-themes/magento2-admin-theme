@@ -5,11 +5,13 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Magento\Backend\Block\Page\Header;
 use Magento\Framework\Escaper;
 
 /** @var Header $block */
 /** @var Escaper $escaper */
+/** @var Icons $hyvaAdminIcons */
 $user = $block->getUser();
 if (!$user) {
     return;
@@ -17,19 +19,13 @@ if (!$user) {
 $name = trim($user->getFirstName() . ' ' . $user->getLastName()) ?: $user->getUserName();
 $role = $user->getRole()?->getRoleName();
 $initial = mb_strtoupper(mb_substr($user->getUserName(), 0, 1));
-$icon = static fn (string $paths): string => '<svg class="ha-side-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"'
-    . ' stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' . $paths . '</svg>';
 ?>
 <details class="ha-side-menu ha-account" data-side-pop data-side-pop-align="end">
     <summary class="ha-side-row ha-account-button" aria-label="<?= $escaper->escapeHtmlAttr(__('Account: %1', $user->getUserName())) ?>"
              data-admin-tooltip="<?= $escaper->escapeHtmlAttr($user->getUserName()) ?>">
-        <svg class="ha-side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
-             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-            <circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>
-        </svg>
+        <?= $hyvaAdminIcons->renderHtml('shell/user', 'ha-side-icon') ?>
         <span class="ha-side-label"><?= $escaper->escapeHtml($user->getUserName()) ?></span>
-        <svg class="ha-side-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
-             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 15 6-6 6 6"/></svg>
+        <?= $hyvaAdminIcons->renderHtml('shell/chevron-up', 'ha-side-chevron') ?>
     </summary>
     <div class="ha-side-pop ha-account-menu" popover="manual">
         <div class="ha-account-head">
@@ -42,24 +38,24 @@ $icon = static fn (string $paths): string => '<svg class="ha-side-menu-icon" vie
         <ul class="ha-side-menu-list">
             <?php if ($block->getAuthorization()->isAllowed('Magento_Backend::myaccount')): ?>
                 <li><a class="ha-side-menu-item" href="<?= $escaper->escapeUrl($block->getUrl('adminhtml/system_account/index')) ?>">
-                    <?= /* @noEscape */ $icon('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>') ?>
+                    <?= $hyvaAdminIcons->renderHtml('shell/user', 'ha-side-menu-icon') ?>
                     <?= $escaper->escapeHtml(__('Account settings')) ?>
                 </a></li>
             <?php endif; ?>
             <li><button type="button" class="ha-side-menu-item" aria-haspopup="dialog" aria-controls="hyva-admin-appearance"
                         @click="openAppearance">
-                <?= /* @noEscape */ $icon('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/>') ?>
+                <?= $hyvaAdminIcons->renderHtml('shell/circle-half', 'ha-side-menu-icon') ?>
                 <?= $escaper->escapeHtml(__('Appearance')) ?>
             </button></li>
             <?= $block->getChildHtml('account_activity') ?>
             <li><a class="ha-side-menu-item" href="<?= $escaper->escapeUrl($block->getBaseUrl()) ?>" target="_blank" rel="noopener">
-                <?= /* @noEscape */ $icon('<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>') ?>
+                <?= $hyvaAdminIcons->renderHtml('shell/external-link', 'ha-side-menu-icon') ?>
                 <?= $escaper->escapeHtml(__('View storefront')) ?>
             </a></li>
         </ul>
         <ul class="ha-side-menu-list ha-side-menu-end">
             <li><a class="ha-side-menu-item ha-side-menu-danger" href="<?= $escaper->escapeUrl($block->getLogoutLink()) ?>">
-                <?= /* @noEscape */ $icon('<path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5M15 8l4 4-4 4M19 12H9"/>') ?>
+                <?= $hyvaAdminIcons->renderHtml('shell/log-out', 'ha-side-menu-icon') ?>
                 <?= $escaper->escapeHtml(__('Sign out')) ?>
             </a></li>
         </ul>

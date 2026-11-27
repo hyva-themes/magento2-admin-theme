@@ -43,8 +43,7 @@ $create = $data['create'] ?? null;
             <h2 id="hyva-admin-product-attributes-title" class="text-base font-semibold"><?= $escaper->escapeHtml(__('Add Attribute')) ?></h2>
             <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
                     aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-attribute-close>
-                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
-                     stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+                <?= $hyvaAdminIcons->renderHtml('x', 'size-4') ?>
             </button>
         </header>
         <label class="block px-4 pt-3 sm:px-5">

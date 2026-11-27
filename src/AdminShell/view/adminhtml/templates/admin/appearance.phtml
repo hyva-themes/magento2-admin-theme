@@ -5,14 +5,16 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 
 /** @var Escaper $escaper */
+/** @var Icons $hyvaAdminIcons */
 $schemes = [
-    'system' => [__('System'), '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>'],
-    'light' => [__('Light'), '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'],
-    'dark' => [__('Dark'), '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/>'],
+    'system' => [__('System'), 'shell/monitor'],
+    'light' => [__('Light'), 'shell/sun'],
+    'dark' => [__('Dark'), 'shell/moon'],
 ];
 $navigation = [
     'tree' => [__('Tree'), __('Pages unfold in the menu')],
@@ -29,8 +31,6 @@ $stockColours = [
     'stockBetween' => [__('Between'), __('between the two')],
     'stockHigh' => [__('High'), __('above the high level')],
 ];
-$svg = static fn (string $paths): string => '<svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"'
-    . ' stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' . $paths . '</svg>';
 ?>
 <dialog class="ha-appearance-dialog" id="hyva-admin-appearance" aria-labelledby="hyva-admin-appearance-title" x-ref="appearanceDialog">
     <form method="dialog" @input="changeAppearanceColour" @change="changeAppearanceSetting">
@@ -41,7 +41,7 @@ $svg = static fn (string $paths): string => '<svg class="size-3.5" viewBox="0 0 
             </div>
             <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
                     aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip>
-                <?= /* @noEscape */ $svg('<path d="M6 6l12 12M18 6 6 18"/>') ?>
+                <?= $hyvaAdminIcons->renderHtml('shell/x', 'size-3.5') ?>
             </button>
         </header>
         <div class="ha-appearance-body">
@@ -54,7 +54,7 @@ $svg = static fn (string $paths): string => '<svg class="size-3.5" viewBox="0 0 
                             <span class="ha-appearance-preview" data-preview="<?= $escaper->escapeHtmlAttr($value) ?>" aria-hidden="true">
                                 <i></i><i></i>
                             </span>
-                            <span class="ha-appearance-choice-label"><?= /* @noEscape */ $svg($icon) ?><?= $escaper->escapeHtml($label) ?></span>
+                            <span class="ha-appearance-choice-label"><?= $hyvaAdminIcons->renderHtml($icon, 'size-3.5') ?><?= $escaper->escapeHtml($label) ?></span>
                         </label>
                     <?php endforeach; ?>
                 </div>

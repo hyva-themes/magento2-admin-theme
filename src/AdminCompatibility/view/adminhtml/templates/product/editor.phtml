@@ -138,8 +138,7 @@ foreach ($stores as $options) {
     <?php if ($native): ?>
         <div class="hidden min-w-0 items-center gap-2 rounded-panel bg-ink py-1.5 ps-3.5 pe-1.5 text-[.84375rem] text-surface
                     group-data-[product-dirty]/editor:flex group-data-[product-saving]/editor:hidden" data-product-savebar>
-            <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
-                 stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4m0 4h.01"/></svg>
+            <?= $hyvaAdminIcons->renderHtml('records/circle-alert', 'size-4 shrink-0') ?>
             <p class="m-0 min-w-0 truncate">
                 <b class="font-semibold"><?= $escaper->escapeHtml(__('Unsaved changes')) ?></b>
                 <?php if ($storeLabel !== ''): ?>
@@ -161,11 +160,10 @@ foreach ($stores as $options) {
                 <div data-product-search-wrap hidden>
                     <label class="relative block text-sm">
                         <span class="sr-only"><?= $escaper->escapeHtml(__('Find a field or value')) ?></span>
-                        <svg class="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted"
-                             viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
-                             stroke-linecap="round" aria-hidden="true">
-                            <circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 5 5"/>
-                        </svg>
+                        <?= $hyvaAdminIcons->renderHtml(
+                            'records/search',
+                            'pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted'
+                        ) ?>
                         <input type="search" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> ps-9!"
                                placeholder="<?= $escaper->escapeHtmlAttr(__('Find a field or value')) ?>"
                                data-product-search aria-describedby="hyva-admin-product-search-status" autocomplete="off">

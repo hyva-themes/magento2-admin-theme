@@ -105,16 +105,13 @@
         display: none;
     }
 
-    .ha-config :is(.ha-config-directory, .ha-config-tab, .ha-config-section) > summary::after {
+    .ha-config :is(.ha-config-directory, .ha-config-tab, .ha-config-section) > summary > .ha-config-disclosure {
         @apply size-1.5 shrink-0 text-muted;
-        border-inline-end: 1.5px solid;
-        border-block-end: 1.5px solid;
-        content: '';
         rotate: 45deg;
         translate: 0 -0.09375rem;
     }
 
-    .ha-config :is(.ha-config-directory, .ha-config-tab, .ha-config-section)[open] > summary::after {
+    .ha-config :is(.ha-config-directory, .ha-config-tab, .ha-config-section)[open] > summary > .ha-config-disclosure {
         rotate: 225deg;
         translate: 0 0.09375rem;
     }
@@ -209,7 +206,7 @@
     }
 
     @media (prefers-reduced-motion: no-preference) {
-        .ha-config-tab > summary::after {
+        .ha-config-tab > summary > .ha-config-disclosure {
             transition: rotate 180ms var(--ease-admin), translate 180ms var(--ease-admin);
         }
     }

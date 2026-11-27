@@ -66,18 +66,15 @@ $buttonClass = $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet',
         </label>
         <?php if ($editable): ?>
             <?php foreach ([
-                'up' => [__('Move option up'), 'm6 15 6-6 6 6'],
-                'down' => [__('Move option down'), 'm6 9 6 6 6-6'],
-                'remove' => [__('Remove option'), 'm6 6 12 12M18 6 6 18'],
-            ] as $action => [$label, $path]): ?>
+                'up' => [__('Move option up'), 'chevron-up'],
+                'down' => [__('Move option down'), 'chevron-down'],
+                'remove' => [__('Remove option'), 'x'],
+            ] as $action => [$label, $icon]): ?>
                 <button class="<?= /* @noEscape */ $buttonClass ?>" type="button"
                         data-option-action="<?= $escaper->escapeHtmlAttr($action) ?>" data-admin-tooltip
                         <?= $action === 'up' ? 'draggable="true"' : '' ?>
                         aria-label="<?= $escaper->escapeHtmlAttr($label) ?>">
-                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
-                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="<?= $escaper->escapeHtmlAttr($path) ?>"/>
-                    </svg>
+                    <?= $hyvaAdminIcons->renderHtml($icon, 'size-4', ['stroke-linejoin' => 'round']) ?>
                 </button>
             <?php endforeach; ?>
         <?php endif; ?>

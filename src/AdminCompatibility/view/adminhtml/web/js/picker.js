@@ -30,12 +30,12 @@
             this.title = element('h2', 'ha-picker-title');
             this.title.id = 'hyva-admin-picker-title';
             this.dialog.setAttribute('aria-labelledby', this.title.id);
-            const close = element('button', classes.icon);
-            const icon = element('span', 'ha-picker-dismiss');
-            icon.setAttribute('aria-hidden', 'true');
+            this.icons = document.querySelector('template[data-hyva-admin-picker-icons]')?.content;
+            const icon = this.icon('close');
+            const close = icon ? element('button', classes.icon) : element('button', classes.quiet, labels.close);
             close.setAttribute('aria-label', labels.close);
             close.setAttribute('data-admin-tooltip', '');
-            close.append(icon);
+            if (icon) close.append(icon);
             const header = element('header', 'ha-picker-header');
             header.append(this.title, close);
 
@@ -129,8 +129,14 @@
             }
         }
 
+        icon(name) {
+            return this.icons?.querySelector('[data-picker-icon="' + name + '"]')?.cloneNode(true);
+        }
+
         addOption(option, container, groupLabel = '') {
             const button = element('button', 'ha-picker-option', option.label);
+            const icon = this.icon('selected');
+            if (icon) button.append(icon);
             button.setAttribute('role', 'option');
             button.setAttribute('aria-selected', String(option.selected));
             button.disabled = !isSelectable(option);
@@ -301,6 +307,10 @@
                 this.trigger.setAttribute('aria-label', this.label);
             }
             if (!inlineChoices) this.trigger.append(this.value);
+            if (!inlineChoices && !this.switch) {
+                const chevron = dialog.icon('chevron');
+                if (chevron) this.trigger.append(chevron);
+            }
             select.before(wrapper);
             wrapper.append(select, this.trigger, this.error);
             select.classList.add('ha-picker-source');

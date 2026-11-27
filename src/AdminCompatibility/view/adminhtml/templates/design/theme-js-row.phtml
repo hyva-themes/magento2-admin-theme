@@ -9,6 +9,7 @@ use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
+/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Template $block */
 /** @var Escaper $escaper */
 $file = $block->getData('file');
@@ -16,10 +17,7 @@ $id = $file['id'] ?? '';
 ?>
 <li class="flex min-w-0 flex-wrap items-center gap-2 py-2" data-theme-js-row="<?= $escaper->escapeHtmlAttr($id) ?>">
     <span draggable="true" data-theme-js-drag class="cursor-grab px-1 text-muted" aria-hidden="true">
-        <svg class="size-4" fill="currentColor" viewBox="0 0 16 16">
-            <path d="M5 3a1 1 0 1 0 0 2 1 1 0 0 0 0-2m6 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2
-                     M5 7a1 1 0 1 0 0 2 1 1 0 0 0 0-2m6 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2m-6 4a1 1 0 1 0 0 2 1 1 0 0 0 0-2m6 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2"/>
-        </svg>
+        <?= $hyvaAdminIcons->renderHtml('compatibility/grip-vertical-solid', 'size-4') ?>
     </span>
     <span class="min-w-0 flex-1 wrap-anywhere text-sm font-medium" data-theme-js-name><?= $escaper->escapeHtml($file['name'] ?? '') ?></span>
     <input type="hidden" name="js_order[<?= $escaper->escapeHtmlAttr($id) ?>]" value="1" data-theme-js-order>
@@ -27,15 +25,11 @@ $id = $file['id'] ?? '';
     <div class="flex items-center gap-1">
         <button type="button" data-theme-js-move="up" data-admin-tooltip disabled class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
                 aria-label="<?= $escaper->escapeHtmlAttr(__('Move up')) ?>">
-            <svg class="size-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                <path d="m5 12 5-5 5 5" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
+            <?= $hyvaAdminIcons->renderHtml('compatibility/chevron-up-small', 'size-4') ?>
         </button>
         <button type="button" data-theme-js-move="down" data-admin-tooltip disabled class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
                 aria-label="<?= $escaper->escapeHtmlAttr(__('Move down')) ?>">
-            <svg class="size-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                <path d="m5 8 5 5 5-5" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
+            <?= $hyvaAdminIcons->renderHtml('compatibility/chevron-down-small', 'size-4') ?>
         </button>
         <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?> px-2 text-sm">
             <input type="checkbox" name="js_removed_files[]" value="<?= $escaper->escapeHtmlAttr($id) ?>"

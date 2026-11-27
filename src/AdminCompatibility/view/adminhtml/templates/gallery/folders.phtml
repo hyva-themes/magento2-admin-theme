@@ -8,6 +8,7 @@
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
+/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Template $block */
 /** @var Escaper $escaper */
 $folders = $block->getData('folders');
@@ -21,7 +22,7 @@ $linkClass = 'flex min-h-9 min-w-0 items-center gap-2 rounded-control px-2 py-1 
     . ' hover:bg-control-hover hover:text-ink aria-[current=location]:bg-accent-subtle aria-[current=location]:font-semibold'
     . ' aria-[current=location]:text-accent data-[gallery-drop-active]:bg-accent-subtle'
     . ' data-[gallery-drop-active]:outline-2 data-[gallery-drop-active]:outline-accent';
-$render = static function (array $nodes) use (&$render, $url, $escaper, $current, $linkClass, $canDrop, $canMoveFolder, $roots): void {
+$render = static function (array $nodes) use (&$render, $url, $escaper, $current, $linkClass, $canDrop, $canMoveFolder, $roots, $hyvaAdminIcons): void {
     foreach ($nodes as $node) {
         $path = $node['path'];
         ?>
@@ -35,10 +36,7 @@ $render = static function (array $nodes) use (&$render, $url, $escaper, $current
                    draggable="true" data-gallery-drag-folder
                <?php else: ?>draggable="false"<?php endif; ?>
                <?= $path === $current ? 'aria-current="location"' : '' ?>>
-                <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
-                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/>
-                </svg>
+                <?= $hyvaAdminIcons->renderHtml('compatibility/folder', 'size-4 shrink-0') ?>
                 <span class="min-w-0 wrap-anywhere"><?= $escaper->escapeHtml($node['text']) ?></span>
             </a>
             <?php if (!empty($node['children'])): ?>
@@ -58,16 +56,16 @@ $render = static function (array $nodes) use (&$render, $url, $escaper, $current
                     text-ink [&::-webkit-details-marker]:hidden lg:hidden">
         <?php $segments = explode('/', rtrim($current, '/')); ?>
         <span class="min-w-0 truncate"><?= $escaper->escapeHtml($current === '' ? __('Folders') : end($segments)) ?></span>
-        <svg class="size-4 shrink-0 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-             aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        <?= $hyvaAdminIcons->renderHtml(
+            'compatibility/chevron-down',
+            'size-4 shrink-0 text-muted',
+            ['stroke-linecap' => null, 'stroke-linejoin' => null]
+        ) ?>
     </summary>
     <nav class="grid min-w-0 gap-1" aria-label="<?= $escaper->escapeHtmlAttr(__('Media folders')) ?>">
         <a class="<?= $escaper->escapeHtmlAttr($linkClass) ?>" href="<?= $escaper->escapeUrl($url('')) ?>" id="ha-gallery-all-folders"
            data-grid-request data-gallery-folder-link="" <?= $current === '' ? 'aria-current="location"' : '' ?>>
-            <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
-                 stroke-linejoin="round" aria-hidden="true">
-                <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m3 17 5-5 4 4 4-4 5 5"/>
-            </svg>
+            <?= $hyvaAdminIcons->renderHtml('compatibility/image', 'size-4 shrink-0', ['stroke-width' => '1.7', 'stroke-linejoin' => 'round']) ?>
             <?= $escaper->escapeHtml(__('All assets')) ?>
         </a>
         <?php if ($settings): ?>

@@ -5,23 +5,23 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\LoginIcon;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Magento\Framework\Escaper;
 use Magento\TwoFactorAuth\Block\Configure;
 
 /** @var Configure $block */
 /** @var Escaper $escaper */
+/** @var Icons $hyvaAdminIcons */
 $providers = $block->getProvidersList();
-$icon = new LoginIcon($escaper);
 ?>
 <a class="ha-login-back" href="<?= $escaper->escapeUrl($block->getUrl('adminhtml/auth/logout')) ?>">
-    <?= /* @noEscape */ $icon('back') ?><?= $escaper->escapeHtml(__('Back to sign in')) ?>
+    <?= $hyvaAdminIcons->renderHtml('login/arrow-left', 'ha-login-icon') ?><?= $escaper->escapeHtml(__('Back to sign in')) ?>
 </a>
 <h1 class="ha-login-title" id="sign-in-title"><?= $escaper->escapeHtml(__('Set up two-step verification')) ?></h1>
 <?php if (!$providers): ?>
     <div class="ha-login-form">
         <p class="ha-login-alert" role="alert">
-            <?= /* @noEscape */ $icon('alert') ?>
+            <?= $hyvaAdminIcons->renderHtml('login/circle-alert', 'ha-login-icon') ?>
             <span><?= $escaper->escapeHtml(__('No verification methods are available yet. Configure the required 2FA providers on the server with the CLI.')) ?></span>
         </p>
     </div>
@@ -35,7 +35,7 @@ $icon = new LoginIcon($escaper);
                 <?php foreach ($providers as $provider): ?>
                     <li>
                         <label class="ha-login-alt">
-                            <span class="ha-login-alt-icon"><?= /* @noEscape */ $icon('fingerprint') ?></span>
+                            <span class="ha-login-alt-icon"><?= $hyvaAdminIcons->renderHtml('login/fingerprint', 'ha-login-icon') ?></span>
                             <span><b><?= $escaper->escapeHtml($provider['name']) ?></b></span>
                             <input type="checkbox" class="ha-login-check ha-login-alt-end"
                                    name="tfa_selected[<?= $escaper->escapeHtmlAttr($provider['code']) ?>]">

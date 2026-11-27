@@ -67,10 +67,7 @@ $details = [
                     <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
                        href="<?= $escaper->escapeUrl($order['editAddresses'][$kind]) ?>"
                        aria-label="<?= $escaper->escapeHtmlAttr($edit) ?>" data-admin-tooltip>
-                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
-                             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="m14 6 4 4m-8 8-5 1 1-5L16 4a2.83 2.83 0 0 1 4 4Z"/>
-                        </svg>
+                        <?= $hyvaAdminIcons->renderHtml('records/pencil', 'size-4') ?>
                     </a>
                 <?php endif; ?>
             </div>

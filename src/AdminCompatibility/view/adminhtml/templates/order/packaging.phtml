@@ -45,10 +45,10 @@ $columns = [
                     <summary class="flex min-h-9 cursor-pointer list-none items-center justify-between rounded-control px-1 text-sm font-semibold
                                     focus-visible:outline-2 focus-visible:outline-focus [&::-webkit-details-marker]:hidden">
                         <?= $escaper->escapeHtml(__('Package %1', $index + 1)) ?>
-                        <svg class="size-4 shrink-0 text-muted transition-transform group-open:rotate-180 motion-reduce:transition-none"
-                             viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                            <path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/>
-                        </svg>
+                        <?= $hyvaAdminIcons->renderHtml(
+                            'chevron-down',
+                            'size-4 shrink-0 text-muted transition-transform group-open:rotate-180 motion-reduce:transition-none'
+                        ) ?>
                     </summary>
                     <dl class="flex flex-wrap gap-x-6 gap-y-2 px-1 py-3 text-sm">
                         <?php foreach ($package['fields'] as [$label, $value]): ?>

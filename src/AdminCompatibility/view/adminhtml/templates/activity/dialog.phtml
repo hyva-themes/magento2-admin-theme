@@ -8,6 +8,7 @@
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 
+/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Escaper $escaper */
 ?>
 <dialog data-activity-dialog aria-labelledby="hyva-admin-activity-title"
@@ -20,9 +21,7 @@ use Magento\Framework\Escaper;
         <form method="dialog">
             <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
                     aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" autofocus>
-                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                    <path d="m6 6 12 12M18 6 6 18" stroke-linecap="round"/>
-                </svg>
+                <?= $hyvaAdminIcons->renderHtml('x', 'size-4') ?>
             </button>
         </form>
     </header>

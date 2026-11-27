@@ -38,9 +38,10 @@ $options = $form['saveOptions'];
                             group-open/save:brightness-110 [&::-webkit-details-marker]:hidden"
                      aria-label="<?= $escaper->escapeHtmlAttr(__('Save options')) ?>"
                      aria-controls="hyva-admin-product-save-options" data-admin-tooltip>
-                <svg class="size-4 group-open/save:rotate-180 motion-safe:transition-transform motion-safe:duration-150"
-                     viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
-                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                <?= $hyvaAdminIcons->renderHtml(
+                    'chevron-down',
+                    'size-4 group-open/save:rotate-180 motion-safe:transition-transform motion-safe:duration-150'
+                ) ?>
             </summary>
             <ul class="absolute end-0 top-full z-1 mt-1.5 grid w-44 gap-0.5 rounded-control border border-line bg-surface p-1.5 shadow-overlay"
                 id="hyva-admin-product-save-options">

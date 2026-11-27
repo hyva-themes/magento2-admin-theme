@@ -26,18 +26,16 @@ $navigation = array_column($data['navigation'] ?? [], null, 'direction');
     <?php endforeach; ?>
 <?php elseif ($navigation): ?>
     <span class="flex items-center gap-0.5">
-        <?php foreach (['previous' => 'm15 6-6 6 6 6', 'next' => 'm9 6 6 6-6 6'] as $direction => $path): ?>
-            <?php $icon = '<svg class="size-4 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"'
-                . ' stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' . $path . '"/></svg>'; ?>
+        <?php foreach (['previous' => 'records/chevron-left', 'next' => 'records/chevron-right'] as $direction => $icon): ?>
             <?php if (isset($navigation[$direction])): ?>
                 <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
                    href="<?= $escaper->escapeUrl($navigation[$direction]['url']) ?>"
                    aria-label="<?= $escaper->escapeHtmlAttr($navigation[$direction]['label']) ?>" data-admin-tooltip>
-                    <?= /* @noEscape */ $icon ?>
+                    <?= $hyvaAdminIcons->renderHtml($icon, 'size-4 rtl:rotate-180') ?>
                 </a>
             <?php else: ?>
                 <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?> opacity-40" aria-hidden="true">
-                    <?= /* @noEscape */ $icon ?>
+                    <?= $hyvaAdminIcons->renderHtml($icon, 'size-4 rtl:rotate-180') ?>
                 </span>
             <?php endif; ?>
         <?php endforeach; ?>

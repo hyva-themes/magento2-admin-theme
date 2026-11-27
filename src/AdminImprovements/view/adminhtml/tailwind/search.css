@@ -6,15 +6,7 @@
 
 @layer components {
     .ha-config-search-icon {
-        @apply pointer-events-none absolute start-[.6875rem] top-[calc(50%-.375rem)] size-[.65625rem] rounded-full text-muted;
-        border: 1.5px solid currentColor;
-    }
-
-    .ha-config-search-icon::after {
-        @apply absolute -end-[.1875rem] -bottom-0.5 w-1.25;
-        border-block-start: 1.5px solid currentColor;
-        content: '';
-        rotate: 45deg;
+        @apply pointer-events-none absolute start-2.25 top-1/2 size-4.5 -translate-y-1/2 text-muted;
     }
 
     .ha-setting-search-results h2 {

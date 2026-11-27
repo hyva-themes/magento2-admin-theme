@@ -9,6 +9,7 @@ use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
+/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Template $block */
 /** @var Escaper $escaper */
 $actions = $block->getData('actions');
@@ -19,9 +20,7 @@ $assistance = null;
     <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"
             popovertarget="hyva-admin-customer-record-actions" data-grid-actions-trigger>
         <?= $escaper->escapeHtml(__('Actions')) ?>
-        <svg class="size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
+        <?= $hyvaAdminIcons->renderHtml('compatibility/chevron-down', 'size-3') ?>
     </button>
     <div id="hyva-admin-customer-record-actions" popover="auto" data-grid-actions-menu
          class="fixed inset-auto m-0 max-h-[calc(100dvh-1rem)] w-48 max-w-[calc(100vw-1rem)]

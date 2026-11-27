@@ -48,8 +48,7 @@ $color = preg_match('/^#(?:[\da-fA-F]{3}|[\da-fA-F]{6})$/D', $value) ? $value : 
             <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
                     aria-label="<?= $escaper->escapeHtmlAttr(__('Clear swatch')) ?>" data-admin-tooltip data-swatch-clear
                     <?= $value === '' ? 'disabled' : '' ?>>
-                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
-                     stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+                <?= $hyvaAdminIcons->renderHtml('x', 'size-4') ?>
             </button>
         <?php endif; ?>
     </div>

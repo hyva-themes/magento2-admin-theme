@@ -5,12 +5,14 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var Icons $hyvaAdminIcons */
 $classes = (array) $block->getData('classes');
 ?>
 <div class="ha-shell <?= $escaper->escapeHtmlAttr($classes['root'] ?? '') ?>" x-data="hyvaAdminShell"
@@ -47,10 +49,7 @@ $classes = (array) $block->getData('classes');
                 x-bind:aria-label="navigationToggleLabel"
                 @click="toggleNavigation"
                 x-cloak>
-            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
-                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/>
-            </svg>
+            <?= $hyvaAdminIcons->renderHtml('shell/panel-left', 'size-4') ?>
         </button>
         <?= $block->getChildHtml('topbar') ?>
     </header>
@@ -64,4 +63,9 @@ $classes = (array) $block->getData('classes');
     </div>
     <?= $block->getChildHtml('appearance') ?>
     <?= $block->getChildHtml('session_warning') ?>
+    <template data-hyva-admin-picker-icons>
+        <?= $hyvaAdminIcons->renderHtml('controls/close', 'ha-picker-dismiss', ['data-picker-icon' => 'close', 'stroke-width' => 1]) ?>
+        <?= $hyvaAdminIcons->renderHtml('controls/disclosure', 'ha-picker-chevron', ['data-picker-icon' => 'chevron', 'stroke-width' => 1]) ?>
+        <?= $hyvaAdminIcons->renderHtml('controls/check', 'ha-picker-selected', ['data-picker-icon' => 'selected']) ?>
+    </template>
 </div>

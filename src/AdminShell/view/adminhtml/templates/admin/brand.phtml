@@ -5,12 +5,14 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Magento\Backend\Block\Page\Header;
 use Magento\Backend\Controller\Adminhtml\Dashboard;
 use Magento\Framework\Escaper;
 
 /** @var Header $block */
 /** @var Escaper $escaper */
+/** @var Icons $hyvaAdminIcons */
 $classes = (array) $block->getData('classes');
 $homeRoute = $block->getData('home_route');
 if (!$homeRoute && $block->getAuthorization()->isAllowed(Dashboard::ADMIN_RESOURCE)) {
@@ -21,27 +23,9 @@ $label = $block->getData('brand_label');
 <a class="ha-brand <?= $escaper->escapeHtmlAttr($classes['link'] ?? '') ?>"
    href="<?= $escaper->escapeUrl($homeRoute ? $block->getUrl($homeRoute) : $block->getHomeLink()) ?>"
    aria-label="<?= $escaper->escapeHtmlAttr($label ?: __('Hyvä Admin home')) ?>">
-    <?php // Two cards, drawn together on hover; each is masked by the other so the cut-out moves with them. ?>
-    <?php $maskId = 'hb-' . substr(hash('sha256', $block->getNameInLayout() . spl_object_id($block)), 0, 8); ?>
-    <svg class="ha-brand-mark <?= $escaper->escapeHtmlAttr($classes['mark'] ?? '') ?>" width="28" height="28"
-         viewBox="0 0 28 28" fill="none" aria-hidden="true" focusable="false">
-        <defs>
-            <mask id="<?= $escaper->escapeHtmlAttr($maskId) ?>-a" maskUnits="userSpaceOnUse" x="-4" y="-4" width="36" height="36">
-                <rect x="-4" y="-4" width="36" height="36" fill="#fff"/>
-                <path class="ha-brand-solid" d="M26 10L10.0597 10L6 22H21.9189L26 10Z" fill="#000"/>
-            </mask>
-            <mask id="<?= $escaper->escapeHtmlAttr($maskId) ?>-b" maskUnits="userSpaceOnUse" x="-4" y="-4" width="36" height="36">
-                <rect x="-4" y="-4" width="36" height="36" fill="#fff"/>
-                <path class="ha-brand-outline" fill-rule="evenodd" fill="#000"
-                      d="M22 6L17.9189 18H2L6.05957 6H22ZM4.78809 16H16.4863L19.207 8H7.49414L4.78809 16Z"/>
-            </mask>
-        </defs>
-        <g mask="url(#<?= $escaper->escapeHtmlAttr($maskId) ?>-a)">
-            <path class="ha-brand-outline" fill-rule="evenodd" fill="currentColor"
-                  d="M22 6L17.9189 18H2L6.05957 6H22ZM4.78809 16H16.4863L19.207 8H7.49414L4.78809 16Z"/>
-        </g>
-        <g mask="url(#<?= $escaper->escapeHtmlAttr($maskId) ?>-b)">
-            <path class="ha-brand-solid" d="M26 10L10.0597 10L6 22H21.9189L26 10Z" fill="currentColor"/>
-        </g>
-    </svg>
+    <?= $hyvaAdminIcons->renderHtml(
+        'shell/hyva-mark',
+        'ha-brand-mark ' . ($classes['mark'] ?? ''),
+        ['width' => 28, 'height' => 28]
+    ) ?>
 </a>

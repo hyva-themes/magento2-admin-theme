@@ -9,11 +9,21 @@ use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
+/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Template $block */
 /** @var Escaper $escaper */
 $quiet = ControlClasses::button('small', 'quiet', true);
-$arrow = 'm6 15 6-6 6 6';
-$drag = 'M9 5.5h.01M15 5.5h.01M9 12h.01M15 12h.01M9 18.5h.01M15 18.5h.01';
+$groupIcons = [
+    'group-up' => 'chevron-up',
+    'group-down' => 'chevron-up',
+    'rename' => 'compatibility/square-pen',
+    'remove' => 'compatibility/x-inset',
+];
+$attributeIcons = [
+    'attribute-up' => 'chevron-up',
+    'attribute-down' => 'chevron-up',
+    'move' => 'compatibility/arrow-right-left',
+];
 ?>
 <div class="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]" data-set-tree hidden>
     <section class="min-w-0 rounded-panel border border-line bg-surface" aria-labelledby="hyva-set-groups-label">
@@ -49,23 +59,22 @@ $drag = 'M9 5.5h.01M15 5.5h.01M9 12h.01M15 12h.01M9 18.5h.01M15 18.5h.01';
         <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-2 py-1" data-set-heading>
             <button type="button" class="group flex min-w-0 flex-1 items-center gap-2 rounded-control p-2 text-start hover:bg-control-hover"
                     data-set-command="toggle" aria-expanded="false">
-                <svg class="size-4 shrink-0 group-aria-expanded:rotate-180" viewBox="0 0 24 24" fill="none"
-                     stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                <?= $hyvaAdminIcons->renderHtml(
+                    'compatibility/chevron-down',
+                    'size-4 shrink-0 group-aria-expanded:rotate-180',
+                    ['stroke-width' => '1.75', 'stroke-linecap' => null, 'stroke-linejoin' => null]
+                ) ?>
                 <span class="min-w-0 flex-1 text-sm font-semibold wrap-anywhere text-ink" data-set-name></span>
                 <span class="shrink-0 text-xs text-muted" data-set-count></span>
             </button>
             <div class="flex items-center gap-1" data-set-tools>
                 <span class="grid size-7 shrink-0 cursor-grab place-items-center text-muted max-sm:hidden" draggable="true"
                       data-set-drag="group" aria-hidden="true">
-                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                         stroke-width="3" stroke-linecap="round"><path d="<?= $escaper->escapeHtmlAttr($drag) ?>"/></svg>
+                    <?= $hyvaAdminIcons->renderHtml('compatibility/grip-vertical-handle', 'size-4') ?>
                 </span>
-                <?php foreach (['group-up' => $arrow, 'group-down' => $arrow, 'rename' => 'M5 19h4l10-10-4-4L5 15z', 'remove' => 'm7 7 10 10M17 7 7 17'] as $command => $path): ?>
+                <?php foreach ($groupIcons as $command => $icon): ?>
                     <button type="button" class="<?= $escaper->escapeHtmlAttr($quiet) ?>" data-set-command="<?= $escaper->escapeHtmlAttr($command) ?>">
-                        <svg class="size-4<?= $command === 'group-down' ? ' rotate-180' : '' ?>" viewBox="0 0 24 24" fill="none"
-                             stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="<?= $escaper->escapeHtmlAttr($path) ?>"/>
-                        </svg>
+                        <?= $hyvaAdminIcons->renderHtml($icon, 'size-4' . ($command === 'group-down' ? ' rotate-180' : '')) ?>
                     </button>
                 <?php endforeach; ?>
             </div>
@@ -78,25 +87,18 @@ $drag = 'M9 5.5h.01M15 5.5h.01M9 12h.01M15 12h.01M9 18.5h.01M15 18.5h.01';
                hover:bg-control-hover data-[drop]:bg-accent/10" data-set-attribute>
         <span class="flex min-w-0 items-center gap-2">
             <span class="cursor-grab text-muted max-sm:hidden" draggable="true" data-set-drag="attribute" aria-hidden="true">
-                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                     stroke-width="3" stroke-linecap="round"><path d="<?= $escaper->escapeHtmlAttr($drag) ?>"/></svg>
+                <?= $hyvaAdminIcons->renderHtml('compatibility/grip-vertical-handle', 'size-4') ?>
             </span>
             <span class="min-w-0 wrap-anywhere text-ink" data-set-name></span>
             <span class="shrink-0 text-muted" data-set-locked hidden>
-                <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
-                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M6 11h12v9H6zm2 0V8a4 4 0 0 1 8 0v3"/>
-                </svg>
+                <?= $hyvaAdminIcons->renderHtml('compatibility/lock', 'size-3.5') ?>
                 <span class="sr-only"><?= $escaper->escapeHtml(__('Required attribute')) ?></span>
             </span>
         </span>
         <div class="flex items-center gap-1" data-set-tools>
-            <?php foreach (['attribute-up' => $arrow, 'attribute-down' => $arrow, 'move' => 'M3 8h16m-4-4 4 4-4 4M21 16H5m4-4-4 4 4 4'] as $command => $path): ?>
+            <?php foreach ($attributeIcons as $command => $icon): ?>
                 <button type="button" class="<?= $escaper->escapeHtmlAttr($quiet) ?>" data-set-command="<?= $escaper->escapeHtmlAttr($command) ?>">
-                    <svg class="size-4<?= $command === 'attribute-down' ? ' rotate-180' : '' ?>" viewBox="0 0 24 24" fill="none"
-                         stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="<?= $escaper->escapeHtmlAttr($path) ?>"/>
-                    </svg>
+                    <?= $hyvaAdminIcons->renderHtml($icon, 'size-4' . ($command === 'attribute-down' ? ' rotate-180' : '')) ?>
                 </button>
             <?php endforeach; ?>
         </div>

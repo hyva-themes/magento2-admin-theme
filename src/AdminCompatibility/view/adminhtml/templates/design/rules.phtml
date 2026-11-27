@@ -8,9 +8,10 @@
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminShell\Ui\ControlClasses;
 
+/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 $field = $block->getData('field');
 $groups = PickerConfig::optionGroups($field['options']);
-$renderRow = static function (?int $index, array $row) use ($escaper, $field, $groups): void {
+$renderRow = static function (?int $index, array $row) use ($escaper, $field, $groups, $hyvaAdminIcons): void {
     $prefix = $index === null ? null : $field['name'] . '[' . $index . ']';
     $themeId = $index === null ? null : 'design-config-rule-theme-' . $index;
     ?>
@@ -46,8 +47,7 @@ $renderRow = static function (?int $index, array $row) use ($escaper, $field, $g
         </div>
         <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'quiet', true)) ?> justify-self-end"
                 data-design-rule-remove data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr($field['removeLabel']) ?>">
-            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
-                 stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+            <?= $hyvaAdminIcons->renderHtml('x', 'size-4') ?>
         </button>
         <?php if (isset($row['regexp'])): ?>
             <input type="hidden" data-design-rule-key="regexp" name="<?= $escaper->escapeHtmlAttr($prefix . '[regexp]') ?>"

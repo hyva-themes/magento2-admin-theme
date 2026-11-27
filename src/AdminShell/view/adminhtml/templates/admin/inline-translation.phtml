@@ -5,12 +5,14 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses as Classes;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var Icons $hyvaAdminIcons */
 if (!$block->getViewModel()->isAllowed()) {
     return;
 }
@@ -19,10 +21,7 @@ if (!$block->getViewModel()->isAllowed()) {
     <button type="button" class="<?= $escaper->escapeHtmlAttr(Classes::ICON_BUTTON) ?>" hidden
             data-inline-translation-open data-admin-tooltip aria-haspopup="dialog"
             aria-label="<?= $escaper->escapeHtmlAttr(__('Translate page labels')) ?>">
-        <svg class="size-4.5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-             stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-            <path d="m4 5 7 7M2 5h12M7 2v3m5 0c0 5-4 9-9 12m9 5 5-10 5 10m-8.5-3h7"/>
-        </svg>
+        <?= $hyvaAdminIcons->renderHtml('shell/languages', 'size-4.5') ?>
     </button>
     <dialog class="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[min(34rem,calc(100%-2rem))]
                    overflow-auto rounded-panel border border-line bg-surface text-ink shadow-overlay backdrop:bg-overlay"
@@ -37,8 +36,7 @@ if (!$block->getViewModel()->isAllowed()) {
                 </h2>
                 <button type="button" class="<?= $escaper->escapeHtmlAttr(Classes::ICON_BUTTON) ?>"
                         data-inline-translation-close aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
-                    <svg class="size-4.5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                         stroke-linecap="round" stroke-width="1.6"><path d="m6 6 12 12M18 6 6 18"/></svg>
+                    <?= $hyvaAdminIcons->renderHtml('shell/x', 'size-4.5', ['stroke-width' => '1.6', 'stroke-linejoin' => null, 'focusable' => null]) ?>
                 </button>
             </header>
             <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">

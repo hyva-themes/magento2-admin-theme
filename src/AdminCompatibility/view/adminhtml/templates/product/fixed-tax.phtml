@@ -83,9 +83,7 @@ $row = static function (array $value, ?int $index) use ($field, $disabled, $opti
         <?php if (!$disabled): ?>
             <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'quiet', true)) ?>"
                     aria-label="<?= $escaper->escapeHtmlAttr(__('Remove tax row')) ?>" data-fixed-tax-remove data-admin-tooltip>
-                <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                    <path stroke-linecap="round" d="m6 6 12 12M18 6 6 18"/>
-                </svg>
+                <?= $hyvaAdminIcons->renderHtml('x', 'size-4') ?>
             </button>
         <?php endif; ?>
     </div>

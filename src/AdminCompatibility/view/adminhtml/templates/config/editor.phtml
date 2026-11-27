@@ -7,11 +7,13 @@
 
 use Hyva\AdminCompatibility\Block\Adminhtml\Config\Editor;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses as Classes;
 use Magento\Framework\Escaper;
 
 /** @var Editor $block */
 /** @var Escaper $escaper */
+/** @var Icons $hyvaAdminIcons */
 $section = $block->getSectionForm();
 $tabs = $block->getSections();
 $sectionLabel = $section['label'] ?? $block->getSectionLabel();
@@ -56,6 +58,7 @@ $renderGroup = static function (array $group) use (
     $block,
     $fieldBlock,
     $escaper,
+    $hyvaAdminIcons,
     $activationLinks,
     $groupStateUrl
 ): void {
@@ -69,6 +72,7 @@ $renderGroup = static function (array $group) use (
         <?= $isOpen ? ' open' : '' ?>>
         <summary<?php if ($groupStateUrl !== '' && $block->canPersistGroupState($id)): ?> @click="groupDisclosure"<?php endif; ?>>
             <?= $escaper->escapeHtml($group['label']) ?>
+            <?= $hyvaAdminIcons->renderHtml('controls/disclosure', 'ha-config-disclosure') ?>
         </summary>
         <input type="hidden" data-config-state name="config_state[<?= $escaper->escapeHtmlAttr($id) ?>]"
                value="<?= $isOpen ? '1' : '0' ?>">
@@ -106,14 +110,20 @@ $renderGroup = static function (array $group) use (
      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>"
      data-validation-messages="<?= $escaper->escapeHtmlAttr(json_encode($messages, JSON_THROW_ON_ERROR)) ?>">
     <details class="ha-config-directory min-w-0" x-ref="directory" open>
-        <summary><?= $escaper->escapeHtml(__('Configuration sections')) ?></summary>
+        <summary>
+            <?= $escaper->escapeHtml(__('Configuration sections')) ?>
+            <?= $hyvaAdminIcons->renderHtml('controls/disclosure', 'ha-config-disclosure') ?>
+        </summary>
         <nav class="ha-config-navigation"
              aria-label="<?= $escaper->escapeHtmlAttr(__('Configuration sections')) ?>">
             <?= $block->getChildHtml('search') ?>
             <div class="grid gap-[.1875rem]" data-setting-search-directory>
                 <?php foreach ($tabs as $tab): ?>
                     <details class="ha-config-tab"<?= $tab['current'] ? ' open' : '' ?>>
-                        <summary><?= $escaper->escapeHtml($tab['label']) ?></summary>
+                        <summary>
+                            <?= $escaper->escapeHtml($tab['label']) ?>
+                            <?= $hyvaAdminIcons->renderHtml('controls/disclosure', 'ha-config-disclosure') ?>
+                        </summary>
                         <ul>
                             <?php foreach ($tab['links'] as $link): ?>
                                 <li>

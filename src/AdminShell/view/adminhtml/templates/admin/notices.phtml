@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Hyva\AdminShell\ViewModel\SystemMessages;
 use Magento\Backend\Block\Template;
@@ -13,6 +14,7 @@ use Magento\Framework\Notification\MessageInterface;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var Icons $hyvaAdminIcons */
 /** @var SystemMessages $viewModel */
 $viewModel = $block->getData('system_messages');
 $messages = $viewModel->getMessages();
@@ -30,11 +32,7 @@ $urgent = array_filter($messages, static fn (array $message): bool => in_array(
          <?= $messages || $globalNotices !== '' ? '' : 'hidden' ?>>
     <summary class="ha-attention-card" aria-label="<?= $escaper->escapeHtmlAttr($label) ?>" aria-controls="hyva-admin-notices-panel">
         <span class="ha-attention-icon" aria-hidden="true">
-            <svg class="size-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
-                 stroke-linecap="round" stroke-linejoin="round" focusable="false">
-                <path d="M10.4 4.9 2.9 18a1.8 1.8 0 0 0 1.6 2.7h15a1.8 1.8 0 0 0 1.6-2.7L13.6 4.9a1.8 1.8 0 0 0-3.2 0Z"/>
-                <path d="M12 9v4m0 3.5v.1"/>
-            </svg>
+            <?= $hyvaAdminIcons->renderHtml('shell/triangle-alert', 'size-4.5') ?>
         </span>
         <span class="ha-attention-copy">
             <b><?= $escaper->escapeHtml($label) ?></b>

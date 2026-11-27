@@ -5,12 +5,14 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var Icons $hyvaAdminIcons */
 $section = $block->getData('section');
 $data = $section['data'];
 $payload = $data['preserved'];
@@ -92,6 +94,15 @@ if (in_array($section['id'], ['related', 'linked'], true)) {
     $classes['productOrder'] .= ' max-sm:col-span-full max-sm:row-start-3 max-sm:flex-nowrap max-sm:justify-between max-sm:gap-0';
 }
 $encode = static fn (array $value): string => json_encode($value, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
+$icons = [
+    'image' => 'collections/image',
+    'grip' => 'collections/grip',
+    'chevron-up' => 'chevron-up',
+    'chevron-down' => 'chevron-down',
+    'remove' => 'collections/remove',
+    'sort-up' => 'controls/sort-up',
+    'sort-down' => 'controls/sort-down',
+];
 ?>
 <div class="grid min-w-0 gap-4 col-span-full" data-product-collection
      data-collection-id="<?= $escaper->escapeHtmlAttr($section['id']) ?>"
@@ -103,6 +114,11 @@ $encode = static fn (array $value): string => json_encode($value, JSON_THROW_ON_
             <input type="hidden" name="<?= $escaper->escapeHtmlAttr($name) ?>" value="<?= $escaper->escapeHtmlAttr($value) ?>">
         <?php endforeach; ?>
     </div>
+    <?php foreach ($icons as $name => $icon): ?>
+        <template data-collection-icon="<?= $escaper->escapeHtmlAttr($name) ?>">
+            <?= $hyvaAdminIcons->renderHtml($icon, '', ['width' => 16, 'height' => 16]) ?>
+        </template>
+    <?php endforeach; ?>
     <div data-collection-controls class="grid min-w-0 gap-5"></div>
     <p data-collection-error class="text-sm font-medium text-danger" tabindex="-1" role="alert" hidden></p>
     <noscript><?= $escaper->escapeHtml(__('Enable JavaScript to edit this section. Existing values will be kept.')) ?></noscript>

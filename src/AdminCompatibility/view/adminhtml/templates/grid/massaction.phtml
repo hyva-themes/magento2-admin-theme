@@ -9,6 +9,7 @@ use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
+/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Template $block */
 /** @var Escaper $escaper */
 $bulk = $block->getData('bulk');
@@ -18,19 +19,18 @@ $total = (int) $block->getData('total');
 $excludedSelection = !empty($bulk['excludedSelection']);
 // A small icon for actions whose label says what they do; anything else stays text only.
 $icons = [
-    'print' => '<path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>',
-    'unhold' => '<path d="m8 5 11 7-11 7z"/>',
-    'hold' => '<path d="M9 5v14M15 5v14"/>',
-    'cancel' => '<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/>',
-    'delete' => '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
-    'remove' => '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+    'print' => 'compatibility/printer',
+    'unhold' => 'compatibility/play',
+    'hold' => 'compatibility/pause',
+    'cancel' => 'compatibility/circle-x',
+    'delete' => 'compatibility/trash-outline',
+    'remove' => 'compatibility/trash-outline',
 ];
-$iconFor = static function (string $label) use ($icons): string {
+$iconFor = static function (string $label) use ($icons, $hyvaAdminIcons): string {
     $text = mb_strtolower($label);
-    foreach ($icons as $word => $paths) {
+    foreach ($icons as $word => $icon) {
         if (preg_match('/\b' . $word . '\b/u', $text)) {
-            return '<svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"'
-                . ' stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $paths . '</svg>';
+            return $hyvaAdminIcons->renderHtml($icon, 'size-3.5 shrink-0');
         }
     }
 

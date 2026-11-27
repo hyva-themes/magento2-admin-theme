@@ -5,41 +5,30 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Block\Menu;
 use Hyva\AdminShell\ViewModel\RecentPages;
 use Magento\Framework\Escaper;
 
 /** @var Menu $block */
 /** @var Escaper $escaper */
+/** @var Icons $hyvaAdminIcons */
 // Navigation: a labelled list of top-level menus. Adaptive docks the open menu in a panel beside the list;
 // Tree unfolds each menu in place (shell.js moves the panels into the list). Pinned destinations and recently
 // opened pages share one menu at the top of the list.
 $icons = [
-    'Magento_Backend::dashboard' => '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/>'
-        . '<rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
-    'Magento_Sales::sales' => '<path d="M5 3h14v18l-2.5-1.5L14 21l-2-1.5-2 1.5-2.5-1.5L5 21z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
-    'Magento_Catalog::catalog' => '<path d="m21 8-9-5-9 5 9 5 9-5Z"/><path d="M3 8v8l9 5 9-5V8M12 13v8"/>',
-    'Magento_Customer::customer' => '<circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0"/>'
-        . '<path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.5a6 6 0 0 1 3 5.5"/>',
-    'Magento_Backend::marketing' => '<path d="M3 10v4h4l7 4V6l-7 4z"/><path d="M18 9a4 4 0 0 1 0 6M7 14l1 6h2l-1-6"/>',
-    'Magento_Backend::content' => '<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',
-    'Magento_Reports::report' => '<path d="M4 20h16"/><path d="M7 16v-5M12 16V6M17 16v-8"/>',
-    'Magento_Backend::stores' => '<path d="M4 9 5.5 4h13L20 9z"/><path d="M4 9v1.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0V9"/>'
-        . '<path d="M5 13v7h14v-7M10 20v-4h4v4"/>',
-    'Magento_Backend::system' => '<circle cx="12" cy="12" r="3"/>'
-        . '<path d="M12 3v2.5M12 18.5V21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M3 12h2.5M18.5 12H21M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/>',
-    'recent' => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-    'pinned' => '<path d="M12 17v5M9 10.8a2 2 0 0 1-1.1 1.8l-1.8.9A2 2 0 0 0 5 15.2V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.8'
-        . 'a2 2 0 0 0-1.1-1.8l-1.8-.9a2 2 0 0 1-1.1-1.8V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>',
+    'Magento_Backend::dashboard' => 'shell/layout-dashboard',
+    'Magento_Sales::sales' => 'shell/receipt',
+    'Magento_Catalog::catalog' => 'shell/package',
+    'Magento_Customer::customer' => 'shell/users',
+    'Magento_Backend::marketing' => 'shell/megaphone',
+    'Magento_Backend::content' => 'shell/file-text',
+    'Magento_Reports::report' => 'shell/chart-bars',
+    'Magento_Backend::stores' => 'shell/store',
+    'Magento_Backend::system' => 'shell/settings',
+    'recent' => 'shell/clock',
+    'pinned' => 'shell/pin',
 ];
-$fallbackIcon = '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/>'
-    . '<rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>';
-$svg = static fn (string $paths, string $class): string => '<svg class="' . $class . '" viewBox="0 0 24 24" fill="none"'
-    . ' stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'
-    . $paths . '</svg>';
-$icon = static fn (string $id, string $class): string => $svg($icons[$id] ?? $fallbackIcon, $class);
-$pinIcon = '<path d="M12 17v5M9 10.8a2 2 0 0 1-1.1 1.8l-1.8.9A2 2 0 0 0 5 15.2V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.8'
-    . 'a2 2 0 0 0-1.1-1.8l-1.8-.9a2 2 0 0 1-1.1-1.8V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>';
 $label = static fn (array $entry): string => (string) __($entry['item']->getTitle());
 $link = static function (array $entry, string $class) use ($escaper, $label): string {
     $item = $entry['item'];
@@ -56,7 +45,7 @@ $pinButton = static fn (string $text): string => '<button type="button" class="h
     . ' aria-label="' . $escaper->escapeHtmlAttr(__('Pin %1', $text)) . '"'
     . ' data-label-pin="' . $escaper->escapeHtmlAttr(__('Pin %1', $text)) . '"'
     . ' data-label-unpin="' . $escaper->escapeHtmlAttr(__('Unpin %1', $text)) . '">'
-    . $svg($pinIcon, 'size-3.5') . '</button>';
+    . $hyvaAdminIcons->renderHtml('shell/pin', 'size-3.5') . '</button>';
 // Flatten a menu's children into titled groups; deeper sections become groups of their own.
 $collect = static function (array $entries, ?array $heading, array &$groups) use (&$collect): void {
     $index = count($groups);
@@ -76,9 +65,9 @@ $collect = static function (array $entries, ?array $heading, array &$groups) use
 $closeButton = '<div class="ha-nav-panel-actions">'
     . '<button type="button" class="ha-nav-close ha-nav-keep" data-nav-keep aria-pressed="true"'
     . ' aria-label="' . $escaper->escapeHtmlAttr(__('Keep menu open')) . '" data-admin-tooltip>'
-    . $svg($pinIcon, 'size-4') . '</button>'
+    . $hyvaAdminIcons->renderHtml('shell/pin', 'size-4') . '</button>'
     . '<button type="button" class="ha-nav-close" data-nav-close aria-label="' . $escaper->escapeHtmlAttr(__('Close menu')) . '"'
-    . ' data-admin-tooltip>' . $svg('<path d="M6 6l12 12M18 6 6 18"/>', 'size-4') . '</button></div>';
+    . ' data-admin-tooltip>' . $hyvaAdminIcons->renderHtml('shell/x', 'size-4') . '</button></div>';
 $root = 'hyva-admin-nav-root';
 $shortcuts = 'hyva-admin-nav-shortcuts';
 $navigation = $block->getNavigation();
@@ -95,9 +84,9 @@ $recent = $recentPages->getHistory($block);
                 <button type="button" class="ha-rail-item" data-nav-forward="<?= $escaper->escapeHtmlAttr($shortcuts) ?>"
                         aria-controls="<?= $escaper->escapeHtmlAttr($shortcuts) ?>" aria-expanded="false"
                         data-admin-tooltip="<?= $escaper->escapeHtmlAttr(__('Pinned and recent')) ?>">
-                    <?= /* @noEscape */ $icon('pinned', 'ha-rail-icon') ?>
+                    <?= $hyvaAdminIcons->renderHtml('shell/pin', 'ha-rail-icon') ?>
                     <span class="ha-menu-label"><?= $escaper->escapeHtml(__('Pinned')) ?></span>
-                    <span class="ha-rail-chevron" aria-hidden="true"></span>
+                    <?= $hyvaAdminIcons->renderHtml('controls/rail-chevron', 'ha-rail-chevron') ?>
                 </button>
             </li>
             <li class="ha-rail-separator" aria-hidden="true"></li>
@@ -113,9 +102,9 @@ $recent = $recentPages->getHistory($block);
                                 aria-controls="<?= $escaper->escapeHtmlAttr($target) ?>" aria-expanded="false"
                                 data-admin-tooltip="<?= $escaper->escapeHtmlAttr($text) ?>"
                                 <?= $entry['active'] ? 'data-current-ancestor' : '' ?>>
-                            <?= /* @noEscape */ $icon($id, 'ha-rail-icon') ?>
+                            <?= $hyvaAdminIcons->renderHtml($icons[$id] ?? 'shell/grid-2x2', 'ha-rail-icon') ?>
                             <span class="ha-menu-label"><?= $escaper->escapeHtml($text) ?></span>
-                            <span class="ha-rail-chevron" aria-hidden="true"></span>
+                            <?= $hyvaAdminIcons->renderHtml('controls/rail-chevron', 'ha-rail-chevron') ?>
                         </button>
                     <?php else: ?>
                         <a class="ha-rail-item" href="<?= $escaper->escapeUrl($entry['url']) ?>"
@@ -123,7 +112,7 @@ $recent = $recentPages->getHistory($block);
                            data-admin-tooltip="<?= $escaper->escapeHtmlAttr($text) ?>"
                            <?= $entry['item']->getTarget() ? 'target="' . $escaper->escapeHtmlAttr($entry['item']->getTarget()) . '" rel="noopener"' : '' ?>
                            <?= $entry['current'] ? 'aria-current="page"' : '' ?>>
-                            <?= /* @noEscape */ $icon($id, 'ha-rail-icon') ?>
+                            <?= $hyvaAdminIcons->renderHtml($icons[$id] ?? 'shell/grid-2x2', 'ha-rail-icon') ?>
                             <span class="ha-menu-label"><?= $escaper->escapeHtml($text) ?></span>
                         </a>
                     <?php endif; ?>
@@ -136,7 +125,7 @@ $recent = $recentPages->getHistory($block);
                  aria-label="<?= $escaper->escapeHtmlAttr(__('Pinned and recent')) ?>" data-nav-shortcuts>
             <div class="ha-nav-panel-head">
                 <h2 class="ha-nav-panel-title">
-                    <span class="ha-nav-panel-icon"><?= /* @noEscape */ $icon('pinned', 'size-4') ?></span>
+                    <span class="ha-nav-panel-icon"><?= $hyvaAdminIcons->renderHtml('shell/pin', 'size-4') ?></span>
                     <span class="min-w-0 truncate"><?= $escaper->escapeHtml(__('Pinned and recent')) ?></span>
                 </h2>
                 <?= /* @noEscape */ $closeButton ?>
@@ -166,7 +155,7 @@ $recent = $recentPages->getHistory($block);
                      aria-label="<?= $escaper->escapeHtmlAttr($label($entry)) ?>">
                 <div class="ha-nav-panel-head">
                     <h2 class="ha-nav-panel-title">
-                        <span class="ha-nav-panel-icon"><?= /* @noEscape */ $icon($id, 'size-4') ?></span>
+                        <span class="ha-nav-panel-icon"><?= $hyvaAdminIcons->renderHtml($icons[$id] ?? 'shell/grid-2x2', 'size-4') ?></span>
                         <?php if ($entry['url'] !== '#'): ?>
                             <?= /* @noEscape */ $link($entry, 'ha-nav-panel-link') ?>
                         <?php else: ?>

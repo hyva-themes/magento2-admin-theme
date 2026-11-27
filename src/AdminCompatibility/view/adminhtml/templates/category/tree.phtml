@@ -9,6 +9,7 @@ use Hyva\AdminCompatibility\Block\Adminhtml\Category\Tree;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 
+/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Tree $block */
 /** @var Escaper $escaper */
 $nodes = $block->getNavigation();
@@ -44,9 +45,10 @@ $hasBranches = (bool) array_filter(
                         border border-line bg-accent-subtle px-2.5 text-start text-[.8125rem] font-semibold text-ink
                         hover:text-accent pointer-coarse:min-h-11 @min-[56rem]/category:hidden [&::-webkit-details-marker]:hidden">
             <span class="min-w-0 truncate"><?= $escaper->escapeHtml(__('Browse categories')) ?></span>
-            <svg class="size-3.5 shrink-0 text-accent group-open/category-tree:rotate-180 motion-safe:transition-transform"
-                 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                 stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            <?= $hyvaAdminIcons->renderHtml(
+                'compatibility/chevron-down',
+                'size-3.5 shrink-0 text-accent group-open/category-tree:rotate-180 motion-safe:transition-transform'
+            ) ?>
         </summary>
         <div class="absolute end-0 top-full mt-1 max-h-[min(60dvh,28rem)] w-[min(20rem,calc(100vw-2rem))]
                     overflow-y-auto overscroll-contain rounded-panel border border-line bg-surface px-2.5 py-2 shadow-overlay

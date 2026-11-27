@@ -29,9 +29,7 @@ $picker = $block->getData('picker');
         <h3 id="hyva-variation-picker-title" class="font-semibold"><?= $escaper->escapeHtml($picker['title']) ?></h3>
         <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
                 type="button" data-variation-picker-close data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
-            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                <path d="m6 6 12 12M18 6 6 18"/>
-            </svg>
+            <?= $hyvaAdminIcons->renderHtml('x', 'size-4', ['stroke-width' => '1.5', 'stroke-linecap' => null]) ?>
         </button>
     </header>
     <div class="grid gap-3 sm:grid-cols-[1fr_10rem]">

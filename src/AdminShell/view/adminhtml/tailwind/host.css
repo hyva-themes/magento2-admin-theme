@@ -336,121 +336,17 @@
         outline-color: var(--color-focus);
     }
 
-    .ha-menu-find-icon {
-        position: relative;
-        inline-size: 0.75rem;
-        block-size: 0.75rem;
-        border: 1.5px solid currentColor;
-        border-radius: 50%;
-    }
-
-    .ha-menu-find-icon::after {
-        position: absolute;
-        inset-inline-end: -0.25rem;
-        inset-block-end: -0.125rem;
-        inline-size: 0.3125rem;
-        border-block-start: 1.5px solid currentColor;
-        rotate: 45deg;
-        content: "";
-    }
-
     .ha-account > summary::-webkit-details-marker {
         display: none;
     }
 
 
     .ha-line-icon {
-        position: relative;
         display: inline-block;
         flex: 0 0 1em;
         inline-size: 1em;
         block-size: 1em;
-        border: 1.5px solid currentColor;
-        border-radius: 0.1875rem;
         font-size: 0.9375rem;
-    }
-
-    .ha-line-icon::before,
-    .ha-line-icon::after {
-        position: absolute;
-        content: '';
-    }
-
-    .ha-line-icon[data-icon='layout']::before,
-    .ha-line-icon[data-icon='catalog']::before,
-    .ha-line-icon[data-icon='stores']::before {
-        inset: 34% 0 auto;
-        border-block-start: 1px solid currentColor;
-    }
-
-    .ha-line-icon[data-icon='layout']::after,
-    .ha-line-icon[data-icon='stores']::after {
-        inset: 34% auto 0 40%;
-        border-inline-start: 1px solid currentColor;
-    }
-
-    .ha-line-icon[data-icon='sales'] {
-        block-size: 0.76em;
-        margin-block-start: 0.24em;
-    }
-
-    .ha-line-icon[data-icon='sales']::before,
-    .ha-line-icon[data-icon='customer']::before {
-        inset: auto 24% 85%;
-        block-size: 0.43em;
-        border: 1.5px solid currentColor;
-        border-radius: 1em 1em 0 0;
-    }
-
-    .ha-line-icon[data-icon='customer'] {
-        block-size: 0.49em;
-        margin-block-start: 0.51em;
-        border-start-start-radius: 0.45em;
-        border-start-end-radius: 0.45em;
-    }
-
-    .ha-line-icon[data-icon='customer']::before {
-        inset-block-end: calc(100% + 0.13em);
-        border-radius: 50%;
-    }
-
-    .ha-line-icon[data-icon='content']::before {
-        inset: 30% 20% 28%;
-        border-block: 1px solid currentColor;
-    }
-
-    .ha-line-icon[data-icon='reports']::before {
-        inset: 50% auto 17% 25%;
-        border-inline-start: 1.5px solid currentColor;
-    }
-
-    .ha-line-icon[data-icon='reports']::after {
-        inset: 24% auto 17% 60%;
-        border-inline-start: 1.5px solid currentColor;
-    }
-
-    .ha-line-icon[data-icon='marketing'],
-    .ha-line-icon[data-icon='system'],
-    .ha-line-icon[data-icon='appearance'] {
-        border-radius: 50%;
-    }
-
-    .ha-line-icon[data-icon='appearance']::before {
-        inset: 0;
-        border-radius: inherit;
-        background: linear-gradient(90deg, currentColor 50%, transparent 50%);
-    }
-
-    .ha-line-icon[data-icon='marketing']::before,
-    .ha-line-icon[data-icon='system']::before {
-        inset: 25%;
-        border: 1px solid currentColor;
-        border-radius: 50%;
-    }
-
-    .ha-line-icon[data-icon='system']::after {
-        inset: -0.1875rem 40%;
-        border-block: 1.5px solid currentColor;
     }
 
     .ha-actions:not(:empty),

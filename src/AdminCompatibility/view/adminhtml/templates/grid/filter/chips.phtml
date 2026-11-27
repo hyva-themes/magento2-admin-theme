@@ -9,6 +9,7 @@ use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
+/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Template $block */
 /** @var Escaper $escaper */
 $query = $block->getData('query');
@@ -52,8 +53,7 @@ foreach ($query['filters'] as $key => $value) {
        aria-label="<?= $escaper->escapeHtmlAttr(__('Remove filter %1: %2', $label, $value)) ?>">
         <span class="min-w-0 truncate"><?= $escaper->escapeHtml(__('%1: %2', $label, $value)) ?></span>
         <span class="ha-grid-chip-remove" aria-hidden="true">
-            <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                 stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg>
+            <?= $hyvaAdminIcons->renderHtml('x', 'size-3.5', ['stroke-width' => '2', 'aria-hidden' => null]) ?>
         </span>
     </a>
 <?php endforeach; ?>
