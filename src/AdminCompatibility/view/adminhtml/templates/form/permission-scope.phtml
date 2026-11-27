@@ -1,0 +1,77 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$scope = $block->getData('scope');
+if (!$scope) {
+    return;
+}
+$id = str_replace('.', '-', $block->getNameInLayout());
+?>
+<fieldset class="m-0 grid min-w-0 gap-4 rounded-panel border border-line bg-surface px-4 pt-3 pb-5 sm:px-6" data-permission-scope>
+    <legend class="px-2 text-base font-semibold text-ink"><?= $escaper->escapeHtml($scope['title']) ?></legend>
+    <input type="hidden" name="<?= $escaper->escapeHtmlAttr($scope['submittedName']) ?>" value="1">
+    <?php if ($scope['intro']): ?>
+        <p class="text-sm text-muted"><?= $escaper->escapeHtml($scope['intro']) ?></p>
+    <?php endif; ?>
+    <div class="grid max-w-sm gap-1.5">
+        <label class="font-semibold" for="<?= $escaper->escapeHtmlAttr($id . '-mode') ?>">
+            <?= $escaper->escapeHtml(__('Restrict access to')) ?>
+        </label>
+        <select id="<?= $escaper->escapeHtmlAttr($id . '-mode') ?>"
+                name="<?= $escaper->escapeHtmlAttr($scope['modeName']) ?>"
+                class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" data-config-picker data-permission-scope-mode>
+            <?php foreach ($scope['optionLabels'] as $value => $label): ?>
+                <option value="<?= $escaper->escapeHtmlAttr($value) ?>" <?= $value === $scope['mode'] ? 'selected' : '' ?>>
+                    <?= $escaper->escapeHtml($label) ?>
+                </option>
+            <?php endforeach; ?>
+        </select>
+    </div>
+    <fieldset class="grid gap-1" data-permission-scope-panel="<?= $escaper->escapeHtmlAttr($scope['websiteMode']) ?>"
+              <?= $scope['mode'] !== $scope['websiteMode'] ? 'hidden' : '' ?>>
+        <legend class="mb-1 font-semibold"><?= $escaper->escapeHtml(__('Allowed Websites')) ?></legend>
+        <?php foreach ($scope['websites'] as $website): ?>
+            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?>">
+                <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>"
+                       name="<?= $escaper->escapeHtmlAttr($scope['websiteName']) ?>" value="<?= (int) $website['id'] ?>"
+                       <?= in_array((int) $website['id'], $scope['selectedWebsites'], true) ? 'checked' : '' ?>>
+                <span><?= $escaper->escapeHtml($website['name']) ?></span>
+            </label>
+        <?php endforeach; ?>
+    </fieldset>
+    <fieldset class="grid gap-2" data-permission-scope-panel="<?= $escaper->escapeHtmlAttr($scope['storeMode']) ?>"
+              <?= $scope['mode'] !== $scope['storeMode'] ? 'hidden' : '' ?>>
+        <legend class="mb-1 font-semibold"><?= $escaper->escapeHtml(__('Allowed Store Views')) ?></legend>
+        <?php foreach ($scope['websites'] as $website): ?>
+            <div class="grid gap-2 rounded-control border border-line p-3">
+                <div class="font-semibold"><?= $escaper->escapeHtml($website['name']) ?></div>
+                <?php foreach ($website['groups'] as $group): ?>
+                    <div class="grid gap-1 border-s border-line ps-3">
+                        <div class="text-sm text-muted"><?= $escaper->escapeHtml($group['name']) ?></div>
+                        <?php foreach ($group['stores'] as $store): ?>
+                            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?>">
+                                <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>"
+                                       name="<?= $escaper->escapeHtmlAttr($scope['storeName']) ?>" value="<?= (int) $store['id'] ?>"
+                                       <?= in_array((int) $store['id'], $scope['selectedStores'], true) ? 'checked' : '' ?>>
+                                <span><?= $escaper->escapeHtml($store['name']) ?></span>
+                            </label>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        <?php endforeach; ?>
+    </fieldset>
+    <?php if ($scope['summary']): ?>
+        <p class="text-sm text-muted"><?= $escaper->escapeHtml($scope['summary']) ?></p>
+    <?php endif; ?>
+</fieldset>

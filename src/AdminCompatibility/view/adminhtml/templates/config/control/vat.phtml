@@ -1,0 +1,21 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses as Classes;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$field = $block->getData('field');
+$disabled = $field['disabled'] || $field['readonly'];
+?>
+<button class="<?= $escaper->escapeHtmlAttr(Classes::BUTTON) ?>" type="button" data-config-vat-action
+        id="<?= $escaper->escapeHtmlAttr($field['id']) ?>"<?= $disabled ? ' disabled data-config-locked' : '' ?>>
+    <?= $escaper->escapeHtml($field['label']) ?>
+</button>
+<p class="<?= $escaper->escapeHtmlAttr(Classes::HELP . ' basis-full empty:hidden') ?>" data-config-vat-status role="status"></p>

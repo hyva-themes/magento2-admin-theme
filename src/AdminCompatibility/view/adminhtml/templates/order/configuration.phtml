@@ -1,0 +1,75 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Model\Sales\OrderCustomerActivityConfigurationAction;
+use Hyva\AdminCompatibility\Model\Sales\OrderQuoteProducts;
+use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$page = $block->getData('view_model')->getPrepared();
+if (($page['stage'] ?? null) !== 'configure') {
+    return;
+}
+$adding = $page['operation'] !== 'configure_update';
+?>
+<section class="mx-auto grid w-full max-w-3xl min-w-0 gap-5 pb-8" aria-labelledby="hyva-order-configuration-title">
+    <header class="border-b border-line pb-4">
+        <a class="inline-flex min-h-8 items-center gap-2 text-sm font-medium text-muted hover:text-ink"
+           href="<?= $escaper->escapeUrl($page['back']) ?>">
+            <?= $hyvaAdminIcons->renderHtml(
+                'arrow-left',
+                'size-4 rtl:rotate-180',
+                ['stroke-linecap' => null, 'stroke-linejoin' => null]
+            ) ?>
+            <?= $escaper->escapeHtml(__('Products')) ?>
+        </a>
+        <h1 id="hyva-order-configuration-title" class="m-0 wrap-anywhere text-3xl font-semibold tracking-tight text-ink">
+            <?= $escaper->escapeHtml($page['name']) ?>
+        </h1>
+        <?= $block->getChildHtml('source') ?>
+    </header>
+    <form class="grid min-w-0 gap-4 rounded-panel border border-line bg-surface p-4 sm:p-5"
+          method="post" action="<?= $escaper->escapeUrl($page['action']) ?>" data-order-configuration
+          <?= $page['hasFiles'] ? 'enctype="multipart/form-data"' : '' ?>
+          data-back="<?= $escaper->escapeUrl($page['back']) ?>"
+          data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
+          data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>"
+          data-working="<?= $escaper->escapeHtmlAttr(__('Updating the order…')) ?>"
+          data-error="<?= $escaper->escapeHtmlAttr(__('The configuration could not be saved. Check the choices and try again.')) ?>">
+        <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($page['formKey']) ?>">
+        <input type="hidden" name="<?= $escaper->escapeHtmlAttr(OrderQuoteProducts::TOKEN) ?>" value="<?= $escaper->escapeHtmlAttr($page['token']) ?>">
+        <input type="hidden" name="operation" value="<?= $escaper->escapeHtmlAttr($page['operation']) ?>">
+        <input type="hidden" name="item_id" value="<?= (int) $page['id'] ?>">
+        <?php if ($page['activityGroup']): ?>
+            <input type="hidden" name="activity_group" value="<?= $escaper->escapeHtmlAttr($page['activityGroup']) ?>">
+        <?php endif; ?>
+        <?php if ($page['fileRevision'] ?? null): ?>
+            <input type="hidden" name="<?= $escaper->escapeHtmlAttr(OrderCustomerActivityConfigurationAction::FILE_REVISION) ?>"
+                   value="<?= $escaper->escapeHtmlAttr($page['fileRevision']) ?>">
+        <?php endif; ?>
+        <?php if ($page['activityGroup'] === 'wishlist'): ?>
+            <p class="m-0 text-sm text-muted">
+                <?= $escaper->escapeHtml(__('Adding this product removes the original item from the customer’s wish list. It stays removed if you cancel the order draft.')) ?>
+            </p>
+        <?php endif; ?>
+        <?= $block->getChildBlock('fields')->addData([
+            'configuration' => $page, 'file_item_id' => $adding ? null : $page['id'],
+        ])->toHtml() ?>
+        <div class="flex flex-wrap items-center gap-3 border-t border-line pt-4">
+            <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" disabled>
+                <?= $escaper->escapeHtml($adding ? __('Add to Order') : __('Save Configuration')) ?>
+            </button>
+            <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>"
+               href="<?= $escaper->escapeUrl($page['back']) ?>" data-order-configuration-cancel><?= $escaper->escapeHtml(__('Cancel')) ?></a>
+        </div>
+        <p class="m-0 text-sm text-muted empty:sr-only" role="status" data-order-configuration-status></p>
+    </form>
+</section>

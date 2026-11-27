@@ -1,0 +1,24 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$id = 'hyva-admin-widget-directive';
+$params = ['widget_target_id' => $id];
+$skipped = $block->getRequest()->getParam('skip_widgets');
+if (is_string($skipped) && preg_match('/\A[a-zA-Z0-9_,\-]{1,8192}\z/', $skipped)) {
+    $params['skip_widgets'] = $skipped;
+}
+$init = ['Hyva_AdminCompatibility/js/widget-chooser' => [
+    'url' => $block->getUrl('adminhtml/widget/index', $params),
+]];
+?>
+<textarea id="<?= $escaper->escapeHtmlAttr($id) ?>" hidden aria-hidden="true" tabindex="-1"
+          data-mage-init="<?= $escaper->escapeHtmlAttr(json_encode($init, JSON_THROW_ON_ERROR)) ?>"></textarea>

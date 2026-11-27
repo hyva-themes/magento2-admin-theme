@@ -1,0 +1,21 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+if ($listing = $block->getChildBlock('listing')):
+    ?>
+    <?= $listing->setData('listing', $block->getData('section')['data'] + [
+        'reviews' => true,
+        'title' => __('Product reviews'),
+        'filter' => __('Filter reviews'),
+        'loading' => __('Loading product reviews…'),
+        'error' => __('Product reviews could not load.'),
+        'empty' => __('No product reviews match.'),
+    ])->toHtml() ?>
+<?php endif; ?>

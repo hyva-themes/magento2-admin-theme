@@ -1,0 +1,304 @@
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+@import "./picker.css";
+@import "./rich-text.css";
+@import "./grid.css";
+
+@layer utilities {
+    .ha-main-content:has(:is([data-product-editor], [data-editor-toolbar])) {
+        @apply pt-0;
+    }
+}
+
+@layer components {
+    .ha-main:has(:is([data-product-toolbar], [data-editor-toolbar])) {
+        container-type: inline-size;
+    }
+
+    .ha-main:has([data-category-toolbar]) {
+        container-name: category;
+    }
+
+    .ha-main[data-product-following-section] {
+        overflow-anchor: none;
+    }
+
+    .ha-main-content:has(:is([data-product-editor], [data-editor-toolbar])) .ha-notices:has(.message) {
+        @apply pt-4;
+    }
+
+    :is([data-product-section], [data-product-form] :focus-visible) {
+        scroll-margin-block-start: calc(var(--ha-product-toolbar-height, var(--ha-product-toolbar-initial, 4rem)) + .75rem);
+    }
+
+    :is(.ha-product-toolbar, .ha-editor-toolbar) {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: "identity save";
+    }
+
+    :is(.ha-product-toolbar, .ha-editor-toolbar)[data-has-context] {
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        grid-template-areas: "identity context save";
+    }
+
+    /* Products: the name and image get a row of their own, with scope and saving underneath. */
+    .ha-product-toolbar[data-has-context] {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: "identity identity" "context save";
+        row-gap: 0.75rem;
+    }
+
+    [data-product-editor]:has(> .ha-product-toolbar[data-has-context]) {
+        --ha-product-toolbar-initial: 8rem;
+    }
+
+    @container (width < 43rem) {
+        [data-product-editor]:has(> [data-has-context]) {
+            --ha-product-toolbar-initial: 8rem;
+        }
+
+        :is(.ha-product-toolbar, .ha-editor-toolbar)[data-has-context] {
+            grid-template-columns: minmax(0, 1fr) auto;
+            grid-template-areas: "identity save" "context context";
+            row-gap: 0.25rem;
+        }
+    }
+
+    :is(.ha-product-toolbar, .ha-editor-toolbar)::before {
+        @apply pointer-events-none absolute inset-y-0 left-1/2 -z-1 w-[100cqw] -translate-x-1/2
+            border-b border-line bg-surface motion-safe:transition-shadow motion-safe:duration-180;
+        content: '';
+    }
+
+    :is(.ha-product-toolbar, .ha-editor-toolbar)[data-scrolled]::before {
+        box-shadow: 0 .5rem 1rem -.75rem color-mix(in oklab, var(--color-ink) 30%, transparent);
+    }
+
+    @media (width >= 64rem) {
+        .ha-product-sidebar {
+            max-block-size: max(8rem, calc(100dvh - var(--size-topbar) - var(--ha-product-toolbar-height, 3.5rem)
+                - var(--ha-product-workspace-end, 0px) - 1rem));
+        }
+    }
+
+    .ha-config {
+        @apply grid max-w-[92rem] grid-cols-1 items-start gap-[1.375rem];
+    }
+
+    .ha-config-directory {
+        @apply rounded-[var(--radius-control)] border border-line bg-surface text-ink;
+    }
+
+    .ha-config-navigation {
+        @apply grid gap-[.1875rem] p-2;
+    }
+
+    .ha-config :is(.ha-config-directory, .ha-config-tab, .ha-config-section) > summary {
+        @apply flex cursor-pointer list-none items-center justify-between gap-2.5 rounded-[var(--radius-control)];
+    }
+
+    .ha-config summary::-webkit-details-marker {
+        display: none;
+    }
+
+    .ha-config :is(.ha-config-directory, .ha-config-tab, .ha-config-section) > summary > .ha-config-disclosure {
+        @apply size-1.5 shrink-0 text-muted;
+        rotate: 45deg;
+        translate: 0 -0.09375rem;
+    }
+
+    .ha-config :is(.ha-config-directory, .ha-config-tab, .ha-config-section)[open] > summary > .ha-config-disclosure {
+        rotate: 225deg;
+        translate: 0 0.09375rem;
+    }
+
+    .ha-config-directory > summary {
+        @apply min-h-[var(--size-control)] px-[.8125rem] font-semibold;
+    }
+
+    .ha-config-tab > summary {
+        @apply min-h-[var(--size-control)] px-2.5 py-1.5 text-[.8125rem] font-medium text-muted;
+    }
+
+    .ha-config-tab > ul {
+        @apply mt-0.5 mb-1.5 ms-3.5 grid gap-0.5 border-s border-line ps-1.5;
+    }
+
+    .ha-config-tab > summary:hover,
+    .ha-config-section > summary:hover {
+        @apply bg-control-hover text-ink;
+    }
+
+    .ha-config-editor {
+        container: configuration / inline-size;
+    }
+
+    .ha-config-header h2 {
+        @apply text-[clamp(2.125rem,3.5vw,2.6875rem)] leading-[1.08] font-semibold tracking-[-.06em] text-canvas-ink [overflow-wrap:anywhere];
+    }
+
+    .ha-config-scope :is(select, .ha-picker-inline) {
+        @apply max-w-[min(76vw,17rem)];
+    }
+
+    .ha-config-form {
+        @apply border-b border-line text-canvas-ink;
+    }
+
+    .ha-config-form > .ha-config-section,
+    .ha-config-fields > .ha-config-section,
+    .ha-config-field ~ .ha-config-field {
+        @apply border-t border-line;
+    }
+
+    .ha-config-form :is([data-config-group], [data-config-field], [data-config-input], [id$="-trigger"]) {
+        scroll-margin-block-start: calc(var(--size-control) + 2rem);
+    }
+
+    .ha-config-section > summary {
+        @apply min-h-12 px-4 py-[1.0625rem] text-base font-semibold tracking-[-.023em];
+    }
+
+    .ha-config-fields > .ha-config-section {
+        @apply my-3;
+    }
+
+    .ha-config-group-help {
+        @apply pt-2.5 pb-4;
+    }
+
+    .ha-config-field[data-config-hidden-field] {
+        @apply hidden;
+    }
+
+    .ha-config-field-label .ha-label {
+        @apply [overflow-wrap:anywhere];
+    }
+
+    .ha-config-control > .ha-help,
+    .ha-config-group-help {
+        @apply max-w-[64ch] leading-[1.55] [overflow-wrap:anywhere];
+    }
+
+    .ha-config-control a,
+    .ha-config-group-help a {
+        @apply underline underline-offset-2;
+    }
+
+    .ha-config-value > :is(.ha-input, .ha-picker) {
+        @apply w-0 flex-[1_1_12rem];
+    }
+
+    .ha-config-inherit .ha-check {
+        @apply mt-0;
+    }
+
+    .ha-config :is(.ha-config-form, .ha-config-directory, .ha-config-toolbar) :focus-visible {
+        outline-color: var(--color-focus);
+    }
+
+    .ha-config-frame {
+        block-size: clamp(24rem, 72dvh, 54rem);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .ha-config-tab > summary > .ha-config-disclosure {
+            transition: rotate 180ms var(--ease-admin), translate 180ms var(--ease-admin);
+        }
+    }
+
+    @supports selector(details::details-content) and (interpolate-size: allow-keywords) {
+        @media (prefers-reduced-motion: no-preference) {
+            .ha-config-tab::details-content {
+                interpolate-size: allow-keywords;
+                block-size: 0;
+                overflow: clip;
+                transition: block-size 220ms var(--ease-admin), content-visibility 220ms allow-discrete;
+            }
+
+            .ha-config-tab[open]::details-content {
+                block-size: auto;
+            }
+        }
+    }
+
+    @container configuration (min-width: 34rem) {
+        .ha-config-field {
+            @apply grid-cols-[minmax(9rem,1fr)_minmax(12rem,min(49%,34rem))] items-start;
+        }
+
+        .ha-config-field-label {
+            @apply pt-1.75;
+        }
+    }
+
+    @media (min-width: 68rem) {
+        .ha-config {
+            @apply grid-cols-[16rem_minmax(0,1fr)] gap-[clamp(1.5rem,3vw,3rem)];
+        }
+
+        .ha-config-directory {
+            @apply border-0 bg-transparent;
+        }
+
+        .ha-config-navigation {
+            @apply p-[.1875rem];
+        }
+
+        .ha-config .ha-config-directory > summary {
+            @apply hidden;
+        }
+    }
+}
+
+/* Unlayered: other module fragments load later and ship their own `.hidden` utility. */
+[data-product-save-long] {
+    display: none;
+}
+
+@media (width >= 40rem) {
+    [data-product-save-short] {
+        display: none;
+    }
+
+    [data-product-save-long] {
+        display: inline;
+    }
+}
+
+/* Product edit side column (Direction B). The sections must stay direct children of the form for
+   attribute-set refreshes, so the column floats beside them instead of using a wrapper grid. */
+@media (width >= 80rem) {
+    [data-product-form]:has(> [data-product-aside]) {
+        display: block;
+    }
+
+    [data-product-form] > [data-product-aside] {
+        float: inline-end;
+        inline-size: 18rem;
+        margin-block-end: 1.25rem;
+    }
+
+    [data-product-form]:has(> [data-product-aside]) > :is([data-product-section], [data-product-no-results]) {
+        margin-block-end: 1.25rem;
+        margin-inline-end: 19.25rem;
+    }
+}
+
+@media (width < 80rem) {
+    [data-product-form] > [data-product-aside] {
+        order: 1;
+    }
+}
+
+/* Product toolbar, second row: pills on the left, lined up with the image; store view and attribute set keep
+   their own width on the right. Unlayered, so it wins over the fields' flex-1 utility. */
+@container (width >= 43rem) {
+    .ha-product-toolbar[data-has-context] > .\[grid-area\:context\] > [data-product-badges] ~ * {
+        flex: none;
+    }
+}

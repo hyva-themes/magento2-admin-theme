@@ -1,0 +1,59 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$dashboard = $block->getData('view_model')->getPrepared();
+?>
+<section class="ha-card" aria-labelledby="hyva-dashboard-chart" data-dashboard-summary
+         data-period="<?= $escaper->escapeHtmlAttr($dashboard['period']) ?>"
+         data-metric="<?= $escaper->escapeHtmlAttr($dashboard['metric']) ?>">
+    <div class="ha-card-head">
+        <h2 class="ha-card-title" id="hyva-dashboard-chart"><?= $escaper->escapeHtml(__('Sales')) ?></h2>
+        <?php if ($dashboard['charts']): ?>
+            <nav class="ha-segmented" aria-label="<?= $escaper->escapeHtmlAttr(__('Sales metric')) ?>">
+                <?php foreach (['orders' => __('Orders'), 'amounts' => __('Revenue')] as $key => $label): ?>
+                    <a data-dashboard-metric="<?= $escaper->escapeHtmlAttr($key) ?>"
+                       href="<?= $escaper->escapeUrl($dashboard['chartUrls'][$key]) ?>"<?= $key === $dashboard['metric'] ? ' aria-current="page"' : '' ?>>
+                        <?= $escaper->escapeHtml($label) ?>
+                    </a>
+                <?php endforeach; ?>
+            </nav>
+        <?php endif; ?>
+    </div>
+    <div class="ha-card-body">
+        <dl class="m-0 grid min-w-0 grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-x-5 gap-y-4"
+            aria-label="<?= $escaper->escapeHtmlAttr(__('Sales totals')) ?>">
+            <?php foreach ($dashboard['metrics'] as $total): ?>
+                <?php
+                // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Magento's currency formatting returns HTML entities.
+                $value = html_entity_decode(strip_tags($total['value'] . $total['decimals']), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                ?>
+                <div class="grid min-w-0 content-start">
+                    <dt class="text-[.8125rem] text-muted"><?= $escaper->escapeHtml($total['label']) ?></dt>
+                    <dd class="m-0 wrap-anywhere text-xl/7 font-semibold tracking-[-.01em] tabular-nums text-ink">
+                        <?= $escaper->escapeHtml($value) ?>
+                    </dd>
+                </div>
+            <?php endforeach; ?>
+        </dl>
+
+        <?php if ($dashboard['charts']): ?>
+            <?= $block->getChildBlock('chart')->setData('dashboard', $dashboard)->toHtml() ?>
+        <?php elseif ($dashboard['chartConfigUrl']): ?>
+            <p class="flex flex-wrap items-center gap-x-2 rounded-control bg-subtle px-3 py-2.5 text-[.8125rem] text-muted">
+                <?= $escaper->escapeHtml(__('Sales charts are disabled.')) ?>
+                <a class="ha-card-link" href="<?= $escaper->escapeUrl($dashboard['chartConfigUrl']) ?>">
+                    <?= $escaper->escapeHtml(__('Enable charts')) ?>
+                </a>
+            </p>
+        <?php endif; ?>
+    </div>
+</section>

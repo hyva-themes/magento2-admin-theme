@@ -1,0 +1,89 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
+/** @var Template $block */
+/** @var Escaper $escaper */
+$items = $block->getData('items');
+$selectable = $block->getData('can_select');
+$canMove = $block->getData('can_move');
+?>
+<?php if (!$items): ?>
+    <p class="border-y border-line px-2 py-12 text-center text-sm text-muted">
+        <?= $escaper->escapeHtml(__('No media match this view.')) ?>
+    </p>
+<?php else: ?>
+    <ul class="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,9rem),1fr))] gap-3 data-[gallery-selection-surface]:pb-9
+               sm:grid-cols-[repeat(auto-fill,minmax(min(100%,11rem),1fr))] sm:gap-4
+               group-data-[gallery-view=list]/gallery:grid-cols-1 group-data-[gallery-view=list]/gallery:gap-1"
+        <?php if ($selectable): ?>data-gallery-selection-surface<?php endif; ?>>
+        <?php foreach ($items as $item): ?>
+            <?php
+            $path = $item['path'];
+            $segments = explode('/', rtrim($path, '/'));
+            $filename = end($segments);
+            $title = trim((string) ($item['title'] ?? '')) ?: $filename;
+            ?>
+            <li class="group relative min-w-0 rounded-control border border-line bg-surface transition-colors
+                       hover:border-focus focus-within:border-focus has-checked:border-focus has-checked:bg-accent-subtle"
+                data-gallery-card>
+                <button class="grid w-full min-w-0 cursor-pointer gap-2 rounded-control p-2 text-start focus-visible:outline-offset-2
+                               group-data-[gallery-view=list]/gallery:grid-cols-[3rem_minmax(0,1fr)]
+                               group-data-[gallery-view=list]/gallery:items-center
+                               <?= $selectable ? 'group-data-[gallery-view=list]/gallery:pe-14' : '' ?>"
+                        type="button" id="ha-media-gallery-asset-<?= (int) $item['id'] ?>"
+                        data-gallery-details="<?= (int) $item['id'] ?>"
+                        <?php if ($canMove): ?>draggable="true" data-gallery-drag-asset<?php endif; ?>
+                        aria-label="<?= $escaper->escapeHtmlAttr(__('View details for %1', $title)) ?>"
+                        aria-haspopup="dialog" aria-controls="ha-media-gallery-details">
+                    <span class="grid aspect-[4/3] min-w-0 place-items-center overflow-hidden rounded-control bg-canvas
+                                 group-data-[gallery-view=list]/gallery:aspect-square">
+                        <?php if (!empty($item['thumbnail_url'])): ?>
+                            <img class="size-full object-contain" src="<?= $escaper->escapeUrl($item['thumbnail_url']) ?>"
+                                 loading="lazy" decoding="async" draggable="false" alt="">
+                        <?php else: ?>
+                            <?= $hyvaAdminIcons->renderHtml('compatibility/image', 'size-8 text-muted') ?>
+                        <?php endif; ?>
+                    </span>
+                    <span class="block min-w-0 px-0.5 py-0.5" data-admin-tooltip-overflow>
+                        <span class="block truncate text-sm font-medium text-ink" data-admin-tooltip-text>
+                            <?= $escaper->escapeHtml($title) ?>
+                        </span>
+                        <?php if ($filename !== $title): ?>
+                            <span class="block truncate text-xs text-muted group-data-[gallery-view=list]/gallery:hidden">
+                                <?= $escaper->escapeHtml($filename) ?>
+                            </span>
+                        <?php endif; ?>
+                        <span class="hidden truncate text-xs text-muted group-data-[gallery-view=list]/gallery:block">
+                            <?= $escaper->escapeHtml($path) ?>
+                        </span>
+                    </span>
+                </button>
+                <?php if ($selectable): ?>
+                    <label class="absolute start-2 top-2 grid size-8 cursor-pointer place-items-center rounded-control
+                                  border border-line bg-surface shadow-panel pointer-coarse:size-11
+                                  group-data-[gallery-view=list]/gallery:start-auto group-data-[gallery-view=list]/gallery:end-2
+                                  group-data-[gallery-view=list]/gallery:top-1/2 group-data-[gallery-view=list]/gallery:-translate-y-1/2">
+                        <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0 cursor-pointer"
+                               type="checkbox" value="<?= (int) $item['id'] ?>" data-gallery-select
+                               aria-label="<?= $escaper->escapeHtmlAttr(__('Select %1', $title)) ?>"
+                               data-gallery-encoded-id="<?= $escaper->escapeHtmlAttr($item['encoded_id'] ?? '') ?>"
+                               data-gallery-path="<?= $escaper->escapeHtmlAttr($path) ?>">
+                    </label>
+                <?php endif; ?>
+            </li>
+        <?php endforeach; ?>
+    </ul>
+    <?php if ($selectable): ?>
+        <div class="pointer-events-none fixed z-20 border border-accent bg-accent/15"
+             data-gallery-marquee aria-hidden="true" hidden></div>
+    <?php endif; ?>
+<?php endif; ?>

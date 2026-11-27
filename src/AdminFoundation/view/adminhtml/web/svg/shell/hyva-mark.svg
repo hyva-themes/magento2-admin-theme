@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" fill="none" aria-hidden="true" focusable="false">
+    <defs>
+        <mask id="ha-login-mark-solid" maskUnits="userSpaceOnUse" x="-4" y="-4" width="36" height="36">
+            <rect x="-4" y="-4" width="36" height="36" fill="#fff"/>
+            <path class="hb-s ha-brand-solid" d="M26 10L10.0597 10L6 22H21.9189L26 10Z" fill="#000"/>
+        </mask>
+        <mask id="ha-login-mark-outline" maskUnits="userSpaceOnUse" x="-4" y="-4" width="36" height="36">
+            <rect x="-4" y="-4" width="36" height="36" fill="#fff"/>
+            <path class="hb-o ha-brand-outline" d="M22 6L17.9189 18H2L6.05957 6H22ZM4.78809 16H16.4863L19.207 8H7.49414L4.78809 16Z"
+                  fill="#000" fill-rule="evenodd"/>
+        </mask>
+    </defs>
+    <g mask="url(#ha-login-mark-solid)">
+        <path class="hb-o ha-brand-outline" d="M22 6L17.9189 18H2L6.05957 6H22ZM4.78809 16H16.4863L19.207 8H7.49414L4.78809 16Z"
+              fill="currentColor" fill-rule="evenodd"/>
+    </g>
+    <g mask="url(#ha-login-mark-outline)">
+        <path class="hb-s ha-brand-solid" d="M26 10L10.0597 10L6 22H21.9189L26 10Z" fill="currentColor"/>
+    </g>
+</svg>

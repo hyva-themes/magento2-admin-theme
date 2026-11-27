@@ -1,0 +1,47 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$data = $block->getData('effective');
+if ($data === null) {
+    return;
+}
+?>
+<details class="min-w-0 rounded-panel border border-line bg-surface px-4 py-3 sm:px-6" id="integration-effective-permissions">
+    <summary class="cursor-pointer font-semibold"><?= $escaper->escapeHtml(__('Effective Permissions')) ?></summary>
+    <p class="mt-3 text-sm text-muted"><?= $escaper->escapeHtml(__('This view reflects saved permissions. A deny overrides a grant.')) ?></p>
+    <?php if (!$data['roles']): ?>
+        <p class="mt-2 text-sm"><?= $escaper->escapeHtml(__('This integration has no resources or roles.')) ?></p>
+    <?php else: ?>
+        <ul class="mt-3 flex flex-wrap gap-2 text-sm" aria-label="<?= $escaper->escapeHtmlAttr(__('Permission sources')) ?>">
+            <?php foreach ($data['roles'] as $id => $role): ?>
+                <?php $label = in_array($id, $data['inactive_roles'] ?? [], true) ? __('%1 (inactive)', $role)
+                    : (in_array($id, $data['negative_roles'] ?? [], true) ? __('%1 (denies access)', $role) : $role); ?>
+                <li class="rounded-control bg-control-hover px-2 py-1"><?= $escaper->escapeHtml($label) ?></li>
+            <?php endforeach; ?>
+        </ul>
+        <ul class="mt-3 grid max-h-96 gap-2 overflow-y-auto text-sm" aria-label="<?= $escaper->escapeHtmlAttr(__('Resources')) ?>">
+            <?php foreach ($data['resources'] as $resource): ?>
+                <?php $denied = $resource['denied_by'] ?? []; ?>
+                <?php $responsible = array_map(static fn (int $id): string => (string) ($data['roles'][$id] ?? $id), $denied ?: $resource['granted_by']); ?>
+                <li class="flex min-w-0 flex-wrap items-start gap-x-3 border-b border-line pb-2">
+                    <span class="font-semibold"><?= $escaper->escapeHtml($resource['title']) ?></span>
+                    <span class="<?= $resource['allowed'] ? 'text-success' : 'text-danger' ?>">
+                        <?= $escaper->escapeHtml($resource['allowed'] ? __('Allowed') : __('Denied')) ?>
+                    </span>
+                    <?php if ($responsible): ?>
+                        <span class="text-muted"><?= $escaper->escapeHtml(implode(', ', $responsible)) ?></span>
+                    <?php endif; ?>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    <?php endif; ?>
+</details>

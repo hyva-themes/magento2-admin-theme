@@ -1,0 +1,200 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Block\Adminhtml\Config\Editor;
+use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\Ui\ControlClasses as Classes;
+use Magento\Framework\Escaper;
+
+/** @var Editor $block */
+/** @var Escaper $escaper */
+/** @var Icons $hyvaAdminIcons */
+$section = $block->getSectionForm();
+$tabs = $block->getSections();
+$sectionLabel = $section['label'] ?? $block->getSectionLabel();
+$hasNativeForm = $section && $section['groups'];
+$groupStateUrl = $hasNativeForm ? $block->getGroupStateUrl() : '';
+$frameUrl = $section === null ? $block->getFrameUrl() : '';
+$scope = $block->getChildHtml('scope');
+$fieldBlock = $block->getChildBlock('field');
+$activationLinks = $section['paypalActivationLinks'] ?? [];
+$messages = [
+    'required-entry' => (string) __('This is a required field.'),
+    'required-number' => (string) __('Please enter a valid number in this field.'),
+    'digits' => (string) __('Please enter only digits.'),
+    'integer' => (string) __('A positive or negative non-decimal number please'),
+    'no-whitespace' => (string) __('No white space please'),
+    'validate-number' => (string) __('Please enter a valid number in this field.'),
+    'validate-digits' => (string) __('Please enter a valid number in this field.'),
+    'validate-number-range' => (string) __('The value is not within the specified range.'),
+    'validate-digits-range' => (string) __('The value is not within the specified range.'),
+    'validate-range' => (string) __('The value is not within the specified range.'),
+    'minimum-length' => (string) __('Please enter more or equal than %1 symbols.'),
+    'maximum-length' => (string) __('Please enter less or equal than %1 symbols.'),
+    'validate-zero-or-greater' => (string) __('Please enter a number 0 or greater in this field.'),
+    'validate-greater-than-zero' => (string) __('Please enter a number greater than 0 in this field.'),
+    'validate-greater-than-one' => (string) __('Please enter a number 2 or greater in this field.'),
+    'validate-email' => (string) __('Please enter a valid email address.'),
+    'validate-emails' => (string) __('Please enter valid email addresses, separated by commas.'),
+    'validate-emailSender' => (string) __('Please use only visible characters and spaces. The colon character is not allowed.'),
+    'validate-url' => (string) __('Please enter a valid URL. Protocol is required (http://, https:// or ftp://).'),
+    'validate-no-html-tags' => (string) __('HTML tags are not allowed.'),
+    'validate-alphanum' => (string) __('Please use only letters (a-z or A-Z) or numbers (0-9) in this field. No spaces or other characters are allowed.'),
+    'positive-numeric' => (string) __('Please enter a number greater than 0 in this field.'),
+    'validate-hex-colors' => (string) __('Please enter valid hex color(s).'),
+    'single-hex-color-validator' => (string) __('Please enter valid hex color(s).'),
+    'validate-per-page-value-list' => (string) __('Please enter a valid value, ex: 10,20,30'),
+    'validate-per-page-value' => (string) __('Please enter a valid value from list'),
+    'validate-google-map-style' => (string) __('Google Maps Style JSON is invalid. Please paste the valid JSON style.'),
+    'validate-default-grid-size' => (string) __('Default grid size must be less than the maximum grid size.'),
+];
+$renderGroup = static function (array $group) use (
+    &$renderGroup,
+    $block,
+    $fieldBlock,
+    $escaper,
+    $hyvaAdminIcons,
+    $activationLinks,
+    $groupStateUrl
+): void {
+    $isOpen = $block->isGroupOpen($group);
+    $id = $group['id'];
+    ?>
+    <details class="ha-config-section" data-config-group id="<?= $escaper->escapeHtmlAttr($id) ?>"
+        <?php if ($group['depends']): ?>
+            data-config-depends="<?= $escaper->escapeHtmlAttr(json_encode($group['depends'], JSON_THROW_ON_ERROR)) ?>"
+        <?php endif; ?>
+        <?= $isOpen ? ' open' : '' ?>>
+        <summary<?php if ($groupStateUrl !== '' && $block->canPersistGroupState($id)): ?> @click="groupDisclosure"<?php endif; ?>>
+            <?= $escaper->escapeHtml($group['label']) ?>
+            <?= $hyvaAdminIcons->renderHtml('controls/disclosure', 'ha-config-disclosure') ?>
+        </summary>
+        <input type="hidden" data-config-state name="config_state[<?= $escaper->escapeHtmlAttr($id) ?>]"
+               value="<?= $isOpen ? '1' : '0' ?>">
+        <div class="ha-config-fields px-4 pb-3.5">
+            <?php if ($group['comment'] !== ''): ?>
+                <div class="<?= $escaper->escapeHtmlAttr(Classes::HELP) ?> ha-config-group-help"><?= /* @noEscape */ $block->getHelpHtml($group['comment']) ?></div>
+            <?php endif; ?>
+            <?php foreach ($group['items'] as $item): ?>
+                <?php if ($item['kind'] === 'group'): ?>
+                    <?php $renderGroup($item); ?>
+                <?php else: ?>
+                    <?php $fieldBlock->setData('field', $item); ?>
+                    <?= $block->getChildHtml('field', false) ?>
+                <?php endif; ?>
+            <?php endforeach; ?>
+            <?php if (isset($activationLinks[$id])): ?>
+                <p class="<?= $escaper->escapeHtmlAttr(Classes::HELP) ?>">
+                    <a class="text-accent underline" @click="openPayflowActivation"
+                       data-confirm="<?= $escaper->escapeHtmlAttr(__('Discard unsaved changes and open gateway activation?')) ?>"
+                       href="<?= $escaper->escapeUrl($block->getPayflowActivationUrl($activationLinks[$id])) ?>">
+                        <?= $escaper->escapeHtml(__('Configure gateway activation')) ?>
+                    </a>
+                </p>
+            <?php endif; ?>
+        </div>
+    </details>
+    <?php
+};
+?>
+<div class="ha-config"
+     x-data="hyvaAdminConfig" @hashchange.window="openLinkedGroup" @pageshow.window="resetSaving"
+     @resize.window.debounce="syncDirectoryMode"
+     @hyva-admin-config-control-replaced="refreshFields" @hyva-admin-config-field-state="refreshFields"
+     data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
+     data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>"
+     data-validation-messages="<?= $escaper->escapeHtmlAttr(json_encode($messages, JSON_THROW_ON_ERROR)) ?>">
+    <details class="ha-config-directory min-w-0" x-ref="directory" open>
+        <summary>
+            <?= $escaper->escapeHtml(__('Configuration sections')) ?>
+            <?= $hyvaAdminIcons->renderHtml('controls/disclosure', 'ha-config-disclosure') ?>
+        </summary>
+        <nav class="ha-config-navigation"
+             aria-label="<?= $escaper->escapeHtmlAttr(__('Configuration sections')) ?>">
+            <?= $block->getChildHtml('search') ?>
+            <div class="grid gap-[.1875rem]" data-setting-search-directory>
+                <?php foreach ($tabs as $tab): ?>
+                    <details class="ha-config-tab"<?= $tab['current'] ? ' open' : '' ?>>
+                        <summary>
+                            <?= $escaper->escapeHtml($tab['label']) ?>
+                            <?= $hyvaAdminIcons->renderHtml('controls/disclosure', 'ha-config-disclosure') ?>
+                        </summary>
+                        <ul>
+                            <?php foreach ($tab['links'] as $link): ?>
+                                <li>
+                                    <a class="ha-nav-item after:content-none pointer-coarse:min-h-11" href="<?= $escaper->escapeUrl($link['url']) ?>"
+                                        <?= $link['current'] ? 'aria-current="page"' : '' ?>>
+                                        <span class="ha-menu-label"><?= $escaper->escapeHtml($link['label']) ?></span>
+                                    </a>
+                                </li>
+                            <?php endforeach; ?>
+                        </ul>
+                    </details>
+                <?php endforeach; ?>
+            </div>
+        </nav>
+    </details>
+    <div class="ha-config-editor min-w-0 self-stretch">
+        <?php if ($scope !== '' || $hasNativeForm || $frameUrl !== ''): ?>
+            <div class="ha-config-toolbar sticky top-0 z-1 mb-6 flex flex-wrap items-center gap-x-[.8125rem] gap-y-2.5 border-b border-line bg-canvas px-3.5 py-2.5">
+                <?= /* @noEscape */ $scope ?>
+                <div class="ms-auto flex items-center gap-x-[.8125rem]">
+                    <?php if ($hasNativeForm): ?>
+                        <?php if (isset($section['discardQuery'])): ?>
+                            <a class="<?= $escaper->escapeHtmlAttr(Classes::BUTTON) ?>"
+                               href="<?= $escaper->escapeUrl($block->getDraftDiscardUrl($section['discardQuery'])) ?>">
+                                <?= $escaper->escapeHtml(__('Discard draft')) ?>
+                            </a>
+                        <?php endif; ?>
+                        <button type="submit" form="config-edit-form" class="<?= $escaper->escapeHtmlAttr(Classes::PRIMARY_BUTTON) ?>"
+                                id="save" x-bind:disabled="saving">
+                            <?= $escaper->escapeHtml(__('Save Config')) ?>
+                        </button>
+                    <?php elseif ($frameUrl !== ''): ?>
+                        <button type="button" class="<?= $escaper->escapeHtmlAttr(Classes::PRIMARY_BUTTON) ?>" data-config-frame-save disabled>
+                            <?= $escaper->escapeHtml(__('Save Config')) ?>
+                        </button>
+                    <?php endif; ?>
+                </div>
+            </div>
+        <?php endif; ?>
+        <?php if ($sectionLabel !== ''): ?>
+            <header class="ha-config-header mb-5">
+                <h2><?= $escaper->escapeHtml($sectionLabel) ?></h2>
+            </header>
+        <?php endif; ?>
+        <?php if ($hasNativeForm): ?>
+            <?php if (!empty($section['partial'])): ?>
+                <p class="mb-4 text-sm text-muted">
+                    <?= $escaper->escapeHtml(__('Use Original Magento page in the footer for additional gateway settings.')) ?>
+                </p>
+            <?php endif; ?>
+            <form action="<?= $escaper->escapeUrl($block->getSaveUrl($section['draftQuery'] ?? [])) ?>" method="post" id="config-edit-form"
+                  enctype="multipart/form-data" class="ha-config-form" x-ref="form"
+                  data-section-id="<?= $escaper->escapeHtmlAttr($section['id']) ?>"
+                  data-prepared-section-id="<?= $escaper->escapeHtmlAttr($section['preparedId']) ?>"
+                  <?php if ($groupStateUrl !== ''): ?>
+                      data-config-state-url="<?= $escaper->escapeUrl($groupStateUrl) ?>"
+                  <?php endif; ?>
+                  <?php if (!empty($section['paypalActivation'])): ?>
+                      data-paypal-activation="<?= $escaper->escapeHtmlAttr(json_encode($section['paypalActivation'], JSON_THROW_ON_ERROR)) ?>"
+                  <?php endif; ?>
+                  @input="fieldChanged" @change="fieldChanged" @click="rowAction" @toggle.capture="groupToggled"
+                  @invalid.capture="openInvalidGroup" @submit="submitConfig">
+                <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+                <?php foreach ($section['groups'] as $group): ?>
+                    <?php $renderGroup($group); ?>
+                <?php endforeach; ?>
+            </form>
+        <?php elseif ($frameUrl !== ''): ?>
+            <iframe class="ha-config-frame block w-full bg-canvas" data-config-frame
+                    src="<?= $escaper->escapeUrl($frameUrl) ?>"
+                    title="<?= $escaper->escapeHtmlAttr(__('Configuration: %1', $sectionLabel)) ?>"></iframe>
+        <?php endif; ?>
+    </div>
+</div>

@@ -1,0 +1,28 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Magento\Backend\Block\Page;
+use Magento\Email\ViewModel\Template\Preview\Form;
+use Magento\Framework\Escaper;
+
+/** @var Page $block */
+/** @var Escaper $escaper */
+/** @var Form $viewModel */
+$viewModel = $block->getData('preview_form_view_model');
+?>
+<main class="flex h-dvh min-w-0 flex-col bg-canvas text-ink" data-email-preview>
+    <header class="border-b border-line px-4 py-3">
+        <h1 class="text-xl font-semibold tracking-tight"><?= $escaper->escapeHtml(__('Email Preview')) ?></h1>
+    </header>
+    <?= $block->getChildHtml('preview_frame') ?>
+    <form id="preview_form" action="<?= $escaper->escapeUrl($block->getUrl('*/*/popup')) ?>" method="post" hidden>
+        <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+        <?php foreach ($viewModel->getFormFields() as $name => $value): ?>
+            <input type="hidden" name="<?= $escaper->escapeHtmlAttr($name) ?>" value="<?= $escaper->escapeHtmlAttr($value) ?>">
+        <?php endforeach; ?>
+    </form>
+</main>

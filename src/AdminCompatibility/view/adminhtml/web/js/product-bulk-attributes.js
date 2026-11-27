@@ -1,0 +1,112 @@
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+(() => {
+    const form = document.querySelector('[data-bulk-attribute-form]');
+    if (!form) return;
+
+    const save = form.querySelector('[data-bulk-save]');
+    const errors = form.querySelector('[data-bulk-error]');
+    const scope = form.querySelector('[data-bulk-scope]');
+    const discardLinks = form.querySelectorAll('[data-bulk-discard]');
+    const originalScope = scope?.value;
+    const changes = [...form.querySelectorAll('[data-bulk-change]')];
+    const websites = [...form.querySelectorAll('[data-bulk-website-operation]')];
+    let saving = false;
+
+    const hasChanges = () => changes.some(control => control.checked && !control.disabled)
+        || websites.some(control => control.value && !control.disabled);
+    const serialized = () => new URLSearchParams(new FormData(form)).toString();
+
+    function sync() {
+        for (const change of changes) {
+            const row = change.closest('[data-bulk-row]');
+            row.querySelector('[data-bulk-control]').disabled = !change.checked;
+            const useConfig = row.querySelector('[data-bulk-use-config]');
+            if (useConfig) row.querySelector('[data-bulk-value]').disabled = useConfig.checked;
+        }
+        for (const operation of websites) {
+            for (const value of operation.closest('[data-bulk-website]').querySelectorAll('[data-bulk-website-value]')) {
+                value.disabled = operation.disabled || value.dataset.bulkWebsiteValue !== operation.value;
+            }
+        }
+        for (const timestamp of form.querySelectorAll('[data-bulk-timestamp]')) {
+            const value = document.getElementById(timestamp.dataset.bulkTimestamp).value;
+            timestamp.value = value.length === 16 ? `${value.replace('T', ' ')}:00` : value.replace('T', ' ');
+        }
+        save.disabled = saving || !hasChanges();
+        save.setAttribute('aria-busy', String(saving));
+        if (scope) scope.disabled = saving;
+        for (const link of discardLinks) link.setAttribute('aria-disabled', String(saving));
+    }
+
+    function notify(message) {
+        errors.textContent = message;
+        errors.hidden = false;
+        errors.focus();
+    }
+
+    form.addEventListener('change', sync);
+    form.addEventListener('input', sync);
+    scope?.addEventListener('change', () => {
+        if (scope.value === originalScope) return;
+        if (saving || (hasChanges() && !window.confirm(form.dataset.discard))) {
+            scope.value = originalScope;
+            scope.dispatchEvent(new Event('change', { bubbles: true }));
+            return;
+        }
+        location.assign(scope.value);
+    });
+    for (const link of discardLinks) {
+        link.addEventListener('click', event => {
+            if (saving || (hasChanges() && !window.confirm(form.dataset.discard))) event.preventDefault();
+        });
+    }
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (saving || !hasChanges()) return;
+        sync();
+        const body = serialized();
+        saving = true;
+        sync();
+        errors.hidden = true;
+        let submitted = false;
+        try {
+            const response = await fetch(form.dataset.validateUrl, {
+                method: 'POST',
+                credentials: 'same-origin',
+                redirect: 'error',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                body: new URLSearchParams(body),
+            });
+            if (!response.ok) throw new Error('Attribute validation failed');
+            const result = await response.json();
+            if (result.error !== false) {
+                notify(typeof result.message === 'string' ? result.message : form.dataset.validationError);
+                return;
+            }
+            if (body !== serialized()) {
+                notify(form.dataset.changesError);
+                return;
+            }
+            if (!form.reportValidity()) return;
+            HTMLFormElement.prototype.submit.call(form);
+            submitted = true;
+        } catch {
+            notify(form.dataset.validationError);
+        } finally {
+            if (!submitted) {
+                saving = false;
+                sync();
+            }
+        }
+    });
+    window.addEventListener('pageshow', () => {
+        saving = false;
+        sync();
+    });
+    sync();
+})();

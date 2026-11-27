@@ -1,0 +1,79 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Hyva\AdminShell\Ui\ControlClasses;
+
+/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
+$field = $block->getData('field');
+$groups = PickerConfig::optionGroups($field['options']);
+$renderRow = static function (?int $index, array $row) use ($escaper, $field, $groups, $hyvaAdminIcons): void {
+    $prefix = $index === null ? null : $field['name'] . '[' . $index . ']';
+    $themeId = $index === null ? null : 'design-config-rule-theme-' . $index;
+    ?>
+    <div class="grid min-w-0 items-end gap-2 rounded-control border border-line p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
+         data-design-rule-row>
+        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+            <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml($field['searchLabel']) ?></span>
+            <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" type="text" data-design-rule-key="search" required
+                   <?php if ($prefix): ?>name="<?= $escaper->escapeHtmlAttr($prefix . '[search]') ?>"<?php endif; ?>
+                   value="<?= $escaper->escapeHtmlAttr($row['search'] ?? '') ?>">
+        </label>
+        <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>" data-design-rule-theme-label
+                <?php if ($themeId): ?>for="<?= $escaper->escapeHtmlAttr($themeId) ?>"<?php endif; ?>>
+                <?= $escaper->escapeHtml($field['themeLabel']) ?>
+            </label>
+            <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" data-config-picker data-design-rule-key="value" required
+                <?php if ($prefix): ?>name="<?= $escaper->escapeHtmlAttr($prefix . '[value]') ?>"
+                    id="<?= $escaper->escapeHtmlAttr($themeId) ?>"<?php endif; ?>>
+                <?php foreach ($groups as $label => $options): ?>
+                    <?php if ($label !== ''): ?><optgroup label="<?= $escaper->escapeHtmlAttr($label) ?>"><?php endif; ?>
+                    <?php foreach ($options as $option): ?>
+                        <?php $value = (string) $option['value']; ?>
+                        <option value="<?= $escaper->escapeHtmlAttr($value === '0' ? '' : $value) ?>"
+                            <?= $value === '0' || !empty($option['disabled']) ? 'disabled' : '' ?>
+                            <?= $value === (string) ($row['value'] ?? '0') ? 'selected' : '' ?>>
+                            <?= $escaper->escapeHtml($option['label']) ?>
+                        </option>
+                    <?php endforeach; ?>
+                    <?php if ($label !== ''): ?></optgroup><?php endif; ?>
+                <?php endforeach; ?>
+            </select>
+        </div>
+        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'quiet', true)) ?> justify-self-end"
+                data-design-rule-remove data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr($field['removeLabel']) ?>">
+            <?= $hyvaAdminIcons->renderHtml('x', 'size-4') ?>
+        </button>
+        <?php if (isset($row['regexp'])): ?>
+            <input type="hidden" data-design-rule-key="regexp" name="<?= $escaper->escapeHtmlAttr($prefix . '[regexp]') ?>"
+                   value="<?= $escaper->escapeHtmlAttr($row['regexp']) ?>">
+        <?php endif; ?>
+    </div>
+    <?php
+};
+?>
+<div class="grid min-w-0 gap-3 col-span-full" data-design-rules="<?= $escaper->escapeHtmlAttr($field['name']) ?>">
+    <div class="grid min-w-0 gap-2" data-design-rule-list>
+        <?php foreach ($field['rows'] as $index => $row): ?>
+            <?php $renderRow($index, $row); ?>
+        <?php endforeach; ?>
+    </div>
+    <div class="flex flex-wrap gap-2">
+        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-design-rule-add>
+            <?= $escaper->escapeHtml($field['addLabel']) ?>
+        </button>
+        <?php if ($field['default'] !== null): ?>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>"
+                    data-design-rule-reset="<?= $escaper->escapeHtmlAttr(json_encode($field['default'], JSON_THROW_ON_ERROR)) ?>"
+                    <?= $field['default'] === $field['rows'] ? 'hidden' : '' ?>>
+                <?= $escaper->escapeHtml(__('Use Default Value')) ?>
+            </button>
+        <?php endif; ?>
+    </div>
+    <template data-design-rule-template><?php $renderRow(null, []); ?></template>
+</div>

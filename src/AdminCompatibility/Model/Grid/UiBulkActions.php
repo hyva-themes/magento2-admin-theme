@@ -1,0 +1,100 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+declare(strict_types=1);
+
+namespace Hyva\AdminCompatibility\Model\Grid;
+
+use Magento\Backend\Model\UrlInterface;
+use Magento\Framework\AuthorizationInterface;
+use Magento\Framework\Phrase;
+use Magento\Framework\Serialize\Serializer\Serialize;
+use Magento\Framework\View\Element\UiComponentInterface;
+use Magento\Ui\Component\Listing\Columns;
+use Magento\Ui\Component\MassAction;
+use Magento\Ui\Component\MassAction\Columns\Column as Selection;
+
+class UiBulkActions
+{
+    public function __construct(
+        protected readonly AuthorizationInterface $authorization,
+        protected readonly UrlInterface $urls
+    ) {
+    }
+
+    public function translate(?UiComponentInterface $component, Columns $columns, string $namespace, array $contract): ?array
+    {
+        $id = $contract['id'];
+        if (!$component instanceof MassAction || !$this->supports($component, $columns, $id)) {
+            return null;
+        }
+
+        $filterFields = !empty($contract['filteredSelection']) ? ListingInput::postFields($component, $namespace) : null;
+        $fields = $filterFields ?? ['namespace' => $namespace];
+        $actions = [];
+        foreach ($component->getConfiguration()['actions'] ?? [] as $config) {
+            $name = $config['type'] ?? '';
+            $definition = $contract['actions'][$name] ?? null;
+            $message = $config['confirm']['message'] ?? $definition['message'] ?? null;
+            // Magento's default mass-action callback submits a form even when isAjax is set.
+            if (!$definition || ($config['url'] ?? null) !== $this->urls->getUrl($definition['route'])
+                || ($config['component'] ?? null) !== 'uiComponent'
+                || !$this->isText($config['label'] ?? null)
+                || !$this->isText($message)
+                || !is_bool($config['isAjax'] ?? false)
+                || array_diff_key($config, array_flip([
+                    'type', 'url', 'label', 'confirm', 'actionDisable', 'component', 'isAjax',
+                ]))
+            ) {
+                return null;
+            }
+            if (empty($config['actionDisable']) && $this->authorization->isAllowed($definition['resource'])) {
+                $actions[$name] = [
+                    'url' => $config['url'],
+                    'label' => $config['label'],
+                    'message' => $message,
+                    'option' => [],
+                    'fields' => $fields,
+                ];
+            }
+        }
+
+        return $actions ? self::selection($id, $actions, $filterFields) : [];
+    }
+
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Shared bulk selection descriptor.
+    public static function selection(string $id, array $actions, ?array $fields = null): array
+    {
+        $selection = [
+            'id' => $id,
+            'field' => 'selected',
+            'selectionFormat' => 'array',
+            'actions' => $actions,
+        ];
+        if ($fields !== null) {
+            $selection['excludedSelection'] = true;
+            $serialized = (new Serialize())->serialize($fields);
+            $selection['selectionScope'] = hash('sha256', $serialized);
+        }
+
+        return $selection;
+    }
+
+    protected function supports(UiComponentInterface $component, Columns $columns, string $id): bool
+    {
+        $selections = array_filter($columns->getChildComponents(), static fn ($column): bool => $column instanceof Selection);
+        return in_array($component->getData('config/component'), [
+            'Magento_Ui/js/grid/tree-massactions', 'Magento_Ui/js/grid/massactions',
+        ], true)
+            && count($selections) === 1 && reset($selections)->getData('config/indexField') === $id;
+    }
+
+    protected function isText(mixed $value): bool
+    {
+        return is_string($value) || $value instanceof Phrase;
+    }
+}

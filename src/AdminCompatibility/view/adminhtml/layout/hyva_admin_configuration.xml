@@ -1,0 +1,70 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_original_page"/>
+    <head>
+        <remove src="Magento_Paypal::styles.css"/>
+        <script src="Hyva_AdminCompatibility::js/picker.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/config.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/scope-hint.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/config-address.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/config-shipping.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/config-daemon.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/config-catalog.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/config-system.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/config-integrations.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/config-frame.js" defer="defer"/>
+    </head>
+    <body>
+        <referenceBlock name="system.config.edit" remove="true"/>
+        <referenceBlock name="adminhtml.system.config.tabs" remove="true"/>
+        <referenceBlock name="adminhtml.system.config.switcher" template="Hyva_AdminCompatibility::config/scope.phtml"/>
+        <referenceContainer name="js" remove="true"/>
+        <referenceContainer name="content">
+            <block class="Hyva\AdminCompatibility\Block\Adminhtml\Config\Editor" name="hyva.admin.config.editor"
+                   template="Hyva_AdminCompatibility::config/editor.phtml">
+                <block name="hyva.admin.config.field" as="field" template="Hyva_AdminCompatibility::config/field.phtml">
+                    <block name="hyva.admin.config.field.scope" as="scopeHint" template="Hyva_AdminCompatibility::scope/hint.phtml"/>
+                    <block name="hyva.admin.config.field.vat" as="vat" template="Hyva_AdminCompatibility::config/control/vat.phtml"/>
+                    <block name="hyva.admin.config.field.recaptcha.notice" as="recaptchaNotice"
+                           template="Hyva_AdminCompatibility::config/control/recaptcha-notice.phtml"/>
+                    <block name="hyva.admin.config.field.time" as="time" template="Hyva_AdminCompatibility::config/control/time.phtml"/>
+                    <block name="hyva.admin.config.field.rows" as="rows" template="Hyva_AdminCompatibility::config/control/rows.phtml"/>
+                    <block name="hyva.admin.config.field.image" as="image"
+                           template="Hyva_AdminCompatibility::config/control/image.phtml"/>
+                    <block name="hyva.admin.config.field.private.file" as="privateFile"
+                           template="Hyva_AdminCompatibility::config/control/private-file.phtml"/>
+                    <block name="hyva.admin.config.field.sequence" as="sequence"
+                           template="Hyva_AdminCompatibility::config/control/sequence.phtml"/>
+                    <block name="hyva.admin.config.field.search.connection" as="searchConnection"
+                           template="Hyva_AdminCompatibility::config/control/search-connection.phtml"/>
+                    <block name="hyva.admin.config.field.form.action" as="formAction"
+                           template="Hyva_AdminCompatibility::config/control/search-connection.phtml"/>
+                    <block name="hyva.admin.config.field.pagebuilder.maps.key" as="googleMapsKey"
+                           template="Hyva_AdminCompatibility::config/control/google-maps-key.phtml"/>
+                    <block name="hyva.admin.config.field.table.rates.export" as="tableRatesExport"
+                           template="Hyva_AdminCompatibility::config/control/table-rates-export.phtml"/>
+                    <block name="hyva.admin.config.field.table.rates.import" as="tableRatesImport"
+                           template="Hyva_AdminCompatibility::config/control/table-rates-import.phtml"/>
+                    <block name="hyva.admin.config.field.session.size" as="sessionSize"
+                           template="Hyva_AdminCompatibility::config/control/session-size.phtml"/>
+                    <block name="hyva.admin.config.field.display.value" as="displayValue"
+                           template="Hyva_AdminCompatibility::config/control/display-value.phtml"/>
+                    <block name="hyva.admin.config.field.action.link" as="actionLink"
+                           template="Hyva_AdminCompatibility::config/control/action-link.phtml"/>
+                    <block name="hyva.admin.config.field.media.sync" as="mediaSynchronization"
+                           template="Hyva_AdminCompatibility::config/control/media-synchronization.phtml"/>
+                </block>
+            </block>
+        </referenceContainer>
+        <move element="adminhtml.system.config.switcher" destination="hyva.admin.config.editor" as="scope"/>
+    </body>
+</page>

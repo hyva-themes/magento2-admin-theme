@@ -1,0 +1,446 @@
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+@layer components {
+    [data-grid-actions-menu]:popover-open:not([data-positioned]) {
+        visibility: hidden;
+    }
+
+    @supports not selector(:popover-open) {
+        [data-grid-actions-menu],
+        [data-grid-actions-trigger] {
+            display: none;
+        }
+    }
+
+    [data-grid-row] {
+        --ha-grid-row-color: var(--color-surface);
+        background-color: var(--ha-grid-row-color);
+    }
+
+    @media (hover: hover) {
+        [data-grid-row]:hover {
+            --ha-grid-row-color: var(--color-subtle);
+        }
+    }
+
+    [data-grid-row]:has([data-grid-select-row]:checked) {
+        --ha-grid-row-color: var(--color-accent-subtle);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        [data-grid-row],
+        [data-grid-cell][data-grid-pin] {
+            transition: background-color 140ms ease-out;
+        }
+    }
+
+    /* Status badge: a soft pill with a leading dot, toned by status. */
+    .ha-grid-pill {
+        --ha-grid-pill-color: var(--color-secondary);
+        --ha-grid-pill-bg: color-mix(in srgb, var(--ha-grid-pill-color) 9%, var(--color-surface));
+        --ha-grid-pill-line: color-mix(in srgb, var(--ha-grid-pill-color) 16%, var(--color-surface));
+        display: inline-flex;
+        align-items: center;
+        gap: .375rem;
+        max-inline-size: 100%;
+        min-block-size: 1.375rem;
+        padding: .125rem .5rem;
+        border-radius: var(--radius-pill);
+        font-size: .75rem;
+        font-weight: 500;
+        line-height: 1rem;
+        color: var(--ha-grid-pill-color);
+        background-color: var(--ha-grid-pill-bg);
+        box-shadow: inset 0 0 0 1px var(--ha-grid-pill-line);
+    }
+
+    .ha-grid-pill::before {
+        flex: none;
+        inline-size: .375rem;
+        block-size: .375rem;
+        border-radius: 50%;
+        background-color: currentColor;
+        content: "";
+    }
+
+    [data-grid-tone="danger"] {
+        --ha-grid-pill-color: var(--color-danger);
+        --ha-grid-pill-bg: var(--color-danger-subtle);
+        --ha-grid-pill-line: var(--color-danger-line);
+    }
+
+    [data-grid-tone="warning"] {
+        --ha-grid-pill-color: var(--color-warning);
+        --ha-grid-pill-bg: var(--color-warning-subtle);
+        --ha-grid-pill-line: var(--color-warning-line);
+    }
+
+    [data-grid-tone="success"] {
+        --ha-grid-pill-color: var(--color-success);
+        --ha-grid-pill-bg: var(--color-success-subtle);
+        --ha-grid-pill-line: var(--color-success-line);
+    }
+
+    [data-grid-tone="info"] {
+        --ha-grid-pill-color: var(--color-info);
+        --ha-grid-pill-bg: var(--color-info-subtle);
+        --ha-grid-pill-line: var(--color-info-line);
+    }
+
+    [data-grid-stock-level="low"] {
+        --ha-grid-pill-color: var(--color-stock-low, var(--color-danger));
+    }
+
+    [data-grid-stock-level="between"] {
+        --ha-grid-pill-color: var(--color-stock-between, var(--color-warning));
+    }
+
+    [data-grid-stock-level="high"] {
+        --ha-grid-pill-color: var(--color-stock-high, var(--color-success));
+    }
+
+    .ha-grid-column-grip,
+    .ha-grid-column-resizer {
+        display: none;
+    }
+
+    @media (width >= 64rem) {
+        [data-grid-table] {
+            table-layout: fixed;
+        }
+
+        [data-grid-col] {
+            width: var(--ha-grid-column-width, 12rem);
+        }
+
+        [data-grid-size="primary"] {
+            width: var(--ha-grid-column-width, 15.5rem);
+        }
+
+        [data-grid-size="image"] {
+            width: var(--ha-grid-column-width, 7rem);
+        }
+
+        /* The table counts the icon buttons in its busiest row: 1.75rem each plus .125rem gaps,
+           .75rem before and 1.125rem after. Text actions keep the fixed fallbacks. */
+        [data-grid-size="actions"] {
+            width: 7rem;
+            --ha-grid-action-button: 1.75rem;
+        }
+
+        [data-grid-size="actions-wide"] {
+            width: 8rem;
+            --ha-grid-action-button: 1.75rem;
+        }
+
+        [data-grid-actions-slots="1"] {
+            width: calc(var(--ha-grid-action-button) + 1.875rem);
+        }
+
+        [data-grid-actions-slots="2"] {
+            width: calc(var(--ha-grid-action-button) * 2 + 2rem);
+        }
+
+        [data-grid-actions-slots="3"] {
+            width: calc(var(--ha-grid-action-button) * 3 + 2.125rem);
+        }
+
+        @media (pointer: coarse) {
+            [data-grid-size^="actions"] {
+                --ha-grid-action-button: 2.75rem;
+            }
+
+            [data-grid-size="actions-wide"]:not([data-grid-actions-slots]) {
+                width: 11rem;
+            }
+        }
+
+        [data-grid-size="compact"] {
+            width: var(--ha-grid-column-width, 8.75rem);
+        }
+
+        [data-grid-size="identifier"] {
+            width: var(--ha-grid-column-width, 6.25rem);
+        }
+
+        [data-grid-pin="start"] {
+            inset-inline-start: 0;
+            border-inline-end-width: 1px;
+        }
+
+        [data-grid-pin="end"] {
+            inset-inline-end: var(--ha-grid-sticky-end, 0px);
+            border-inline-start-width: 1px;
+        }
+
+        [data-grid-header][data-grid-pin] {
+            z-index: 30;
+        }
+
+        [data-grid-cell][data-grid-pin] {
+            position: sticky;
+            z-index: 10;
+            background-color: var(--ha-grid-row-color);
+        }
+
+        [data-grid-clip] {
+            display: block;
+            min-inline-size: 0;
+            overflow: hidden;
+            max-inline-size: 100%;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        [data-grid-columns-ready] :is(.ha-grid-column-grip, .ha-grid-column-resizer) {
+            display: block;
+            opacity: .42;
+        }
+
+        [data-grid-header]:is(:hover, :focus-within) :is(.ha-grid-column-grip, .ha-grid-column-resizer) {
+            opacity: 1;
+        }
+
+        .ha-grid-column-resizer {
+            touch-action: none;
+        }
+
+        [data-grid-pin="end"] .ha-grid-column-resizer {
+            inset-inline: 0 auto;
+        }
+
+        [data-grid-column-drop] {
+            box-shadow: inset 2px 0 var(--color-accent);
+        }
+    }
+}
+
+/* Unlayered so separately built module stylesheets (and third-party utility builds such as a global
+   `.hidden`) cannot reorder these desktop/mobile swaps. */
+[data-grid-sort-link],
+[data-grid-footer-summary] {
+    display: none;
+}
+
+@media (width >= 64rem) {
+    [data-grid-sort-link] {
+        display: inline-flex;
+    }
+
+    [data-grid-footer-summary] {
+        display: block;
+    }
+
+    [data-grid-sort-label],
+    [data-grid-summary-row] {
+        display: none;
+    }
+}
+
+/* Selection toolbar (Direction E): the bulk bar turns into a tinted strip of actions while rows are selected. */
+.ha-grid-bulk[data-selection-active] {
+    border-color: transparent;
+    background-color: var(--color-accent-subtle);
+}
+
+/* Direction E list: the grid sits on a soft grey surface without a border, rows share it and tint on hover. */
+@media (width >= 64rem) {
+    .ha-grid-card {
+        border-radius: 0.875rem;
+        background-color: var(--color-subtle);
+    }
+
+    .ha-grid-card [data-grid-row] {
+        --ha-grid-row-color: var(--color-subtle);
+    }
+
+    .ha-grid-card [data-grid-row]:hover {
+        --ha-grid-row-color: color-mix(in srgb, var(--color-ink) 4%, var(--color-subtle));
+    }
+
+    .ha-grid-card [data-grid-row]:has([data-grid-select-row]:checked) {
+        --ha-grid-row-color: var(--color-accent-subtle);
+    }
+
+    /* The header checkbox selects the page, so the bulk bar only appears once something is selected. */
+    .ha-grid-bulk:not([data-selection-active]),
+    [data-grid-select-page-label] {
+        display: none;
+    }
+}
+
+/* Active filters: white chips with a remove control. */
+.ha-grid-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    max-inline-size: 100%;
+    block-size: 1.75rem;
+    padding-inline: 0.625rem 0.25rem;
+    border: 1px solid transparent;
+    border-radius: 0.5rem;
+    background: var(--color-surface);
+    color: var(--color-secondary);
+    font: 500 0.78125rem/1rem var(--font-sans);
+    text-decoration: none;
+    box-shadow: var(--shadow-control);
+}
+
+.ha-grid-chip:hover {
+    color: var(--color-ink);
+}
+
+.ha-grid-chip-remove {
+    display: grid;
+    place-items: center;
+    inline-size: 1.375rem;
+    block-size: 1.375rem;
+    flex: none;
+    border-radius: 0.375rem;
+    color: var(--color-muted);
+}
+
+.ha-grid-chip:hover .ha-grid-chip-remove {
+    background: var(--color-control-hover);
+    color: var(--color-ink);
+}
+
+/* Status pills keep their leading dot when the text cell clips long values. */
+.ha-grid-pill[data-grid-clip] {
+    display: inline-flex;
+    overflow: hidden;
+}
+
+/* Store view scope beside a listing's count. */
+.ha-scope-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    max-width: 18rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: none;
+    color: var(--color-accent);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.ha-scope-trigger:hover {
+    color: var(--color-accent-strong);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.ha-scope-group {
+    display: block;
+    padding: 0.5rem 0.625rem 0.25rem;
+    color: var(--color-muted);
+    font: 600 0.75rem/1rem var(--font-sans);
+    overflow-wrap: anywhere;
+}
+
+.ha-scope-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.4375rem 0.625rem;
+    border-radius: var(--radius-control);
+    color: var(--color-ink);
+    font-size: 0.8125rem;
+    text-decoration: none;
+}
+
+.ha-scope-option:hover {
+    background: var(--color-accent-subtle);
+    color: var(--color-accent-strong);
+}
+
+.ha-scope-option[aria-checked='true'] {
+    color: var(--color-accent-strong);
+    font-weight: 600;
+}
+
+.ha-scope-option[aria-checked='true']::after {
+    width: 0.375rem;
+    height: 0.375rem;
+    flex: none;
+    border-radius: 50%;
+    background: var(--color-action);
+    content: '';
+}
+
+/* Order page Activity: the note composer and one timeline; "Notes" hides everything but written notes. */
+.ha-order-compose {
+    display: grid;
+    gap: 0.625rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--color-line);
+}
+
+.ha-order-timeline {
+    display: grid;
+    gap: 0.875rem;
+    margin: 0;
+    padding: 0;
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+    list-style: none;
+}
+
+.ha-order-timeline > li {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1.25rem minmax(0, 1fr);
+    gap: 0.625rem;
+}
+
+.ha-order-timeline > li:not(:last-child)::before {
+    position: absolute;
+    top: 1.375rem;
+    bottom: -0.75rem;
+    left: 0.59375rem;
+    width: 1px;
+    background: var(--color-line);
+    content: '';
+}
+
+.ha-order-timeline-dot {
+    display: grid;
+    place-items: center;
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
+.ha-order-timeline > li:not([data-note]) .ha-order-timeline-dot::before {
+    width: 0.4375rem;
+    height: 0.4375rem;
+    border-radius: 50%;
+    background: var(--color-line-strong);
+    content: '';
+}
+
+.ha-order-timeline > li[data-note] .ha-order-timeline-dot {
+    border-radius: 0.375rem;
+    background: var(--color-accent-subtle);
+    color: var(--color-accent);
+}
+
+.ha-order-activity:has([data-order-activity-notes]:checked) .ha-order-timeline > li:not([data-note]) {
+    display: none;
+}
+
+.ha-order-timeline-empty {
+    display: none;
+}
+
+.ha-order-activity:has([data-order-activity-notes]:checked):not(:has(.ha-order-timeline > li[data-note])) .ha-order-timeline-empty {
+    display: block;
+}
+

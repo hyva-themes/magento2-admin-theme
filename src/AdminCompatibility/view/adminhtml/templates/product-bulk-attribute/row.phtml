@@ -1,0 +1,42 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$field = $block->getData('field');
+$attribute = $block->getData('attribute');
+$useConfig = $field['useConfigName'] ?? null;
+$timestamp = $field['type'] === 'datetime-local';
+$changed = !empty($field['changed']);
+$control = $timestamp ? array_replace($field, ['name' => '']) : $field;
+?>
+<div class="grid min-w-0 gap-3 border-b border-line px-2 py-3 sm:grid-cols-[minmax(0,1fr)_auto]" data-bulk-row>
+    <fieldset class="m-0 grid min-w-0 gap-2 border-0 p-0 disabled:opacity-65" data-bulk-control<?= $changed ? '' : ' disabled' ?>>
+        <fieldset class="m-0 min-w-0 border-0 p-0 disabled:opacity-65" data-bulk-value<?= $useConfig ? ' disabled' : '' ?>>
+            <?= $block->getParentBlock()->getChildBlock('field')->setData('field', $control)->toHtml() ?>
+            <?php if ($timestamp): ?>
+                <input type="hidden" name="<?= $escaper->escapeHtmlAttr($field['name']) ?>" data-bulk-timestamp="<?= $escaper->escapeHtmlAttr($field['id']) ?>">
+            <?php endif; ?>
+        </fieldset>
+        <?php if ($useConfig): ?>
+            <label class="inline-flex w-fit items-center gap-2 text-sm text-muted">
+                <input type="checkbox" name="<?= $escaper->escapeHtmlAttr($useConfig) ?>" value="1" class="size-4 accent-action" data-bulk-use-config checked>
+                <?= $escaper->escapeHtml(__('Use Config Settings')) ?>
+            </label>
+        <?php endif; ?>
+    </fieldset>
+    <label class="inline-flex h-fit w-fit items-center gap-2 pt-1 text-sm font-medium">
+        <input type="checkbox" class="size-4 accent-action" data-bulk-change value="1"
+               aria-label="<?= $escaper->escapeHtmlAttr(__('Change %1', $field['label'])) ?>"
+            <?= $attribute ? 'name="' . $escaper->escapeHtmlAttr('toggle_' . $field['scope']) . '"' : '' ?>
+            <?= $field['disabled'] ? 'disabled' : '' ?><?= $changed ? ' checked' : '' ?>>
+        <?= $escaper->escapeHtml(__('Change')) ?>
+    </label>
+</div>

@@ -1,0 +1,144 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+declare(strict_types=1);
+
+namespace Hyva\AdminCompatibility\Model\Form;
+
+use Hyva\AdminCompatibility\Model\Grid\PreparedAdminAction;
+use Magento\Framework\AuthorizationInterface;
+use Magento\Framework\Phrase;
+use Magento\Framework\View\Element\UiComponent\Control\ButtonProviderFactory;
+
+class UiFormButtons
+{
+    public function __construct(
+        private readonly ButtonProviderFactory $providers,
+        private readonly AuthorizationInterface $authorization,
+        private readonly PreparedAdminAction $actions
+    ) {
+    }
+
+    public function translate(array $buttons, string $namespace, string $saveUrl): ?array
+    {
+        $result = ['continueUrl' => '', 'reset' => false, 'deletePost' => null];
+        foreach ($buttons as $name => $declaration) {
+            if (!is_array($declaration) && !is_string($declaration)) {
+                return null;
+            }
+            $button = is_string($declaration) ? $this->providers->create($declaration)->getButtonData() : $declaration;
+            if (!$button) {
+                continue;
+            }
+            $resource = $button['aclResource'] ?? null;
+            if ($resource !== null && (!is_string($resource) || $resource === '')) {
+                return null;
+            }
+            if ($resource !== null && !$this->authorization->isAllowed($resource)) {
+                continue;
+            }
+            $translation = $this->translateButton($name, $button, $namespace, $saveUrl);
+            if ($translation === null) {
+                return null;
+            }
+            $result = array_replace($result, $translation);
+        }
+
+        return isset($result['saveLabel']) ? $result : null;
+    }
+
+    private function translateButton(string|int $name, array $button, string $namespace, string $saveUrl): ?array
+    {
+        $label = $button['label'] ?? null;
+        if ((!is_string($label) && !$label instanceof Phrase) || (string) $label === ''
+            || array_diff(array_keys($button), ['label', 'on_click', 'url', 'class', 'sort_order', 'data_attribute', 'aclResource'])
+        ) {
+            return null;
+        }
+        $label = (string) $label;
+        $click = $button['on_click'] ?? null;
+        $data = $button['data_attribute'] ?? [];
+        $url = $button['url'] ?? null;
+
+        if ($name === 'back' && !$data && ($url === null || $click === null)) {
+            $url ??= $this->actions->getNavigationUrl($click);
+            return is_string($url) && $this->isAllowedAction($url, 'GET')
+                ? ['backUrl' => $url, 'backLabel' => $label] : null;
+        }
+        if ($url !== null) {
+            return null;
+        }
+        if ($name === 'reset' && (($click === 'location.reload();' && !$data)
+            || ($click === null && $data === ['mage-init' => ['button' => ['event' => 'reset']]]))
+        ) {
+            return ['reset' => true];
+        }
+        if ($name === 'delete' && !$data) {
+            return $this->translateDelete($label, $click);
+        }
+        if ($click !== null || !is_array($data)) {
+            return null;
+        }
+        if ($name === 'save' && $this->isSaveAction($data, $namespace, true)) {
+            return ['saveLabel' => $label];
+        }
+        if ($name === 'save_and_continue' && $this->isSaveAction($data, $namespace, false)) {
+            $url = rtrim($saveUrl, '/') . '/back/edit/';
+            return $this->isAllowedAction($url, 'POST') ? ['continueUrl' => $url, 'continueLabel' => $label] : null;
+        }
+
+        return null;
+    }
+
+    private function isSaveAction(array $data, string $namespace, bool $redirect): bool
+    {
+        if (($data['form-role'] ?? 'save') !== 'save') {
+            return false;
+        }
+        unset($data['form-role']);
+        foreach ($redirect ? ['save'] : ['saveAndContinueEdit', 'saveAndContinue'] as $event) {
+            if ($data === ['mage-init' => ['button' => ['event' => $event]]]) {
+                return true;
+            }
+        }
+        return $data === ['mage-init' => ['buttonAdapter' => ['actions' => [[
+            'targetName' => $namespace . '.' . $namespace,
+            'actionName' => 'save',
+            'params' => [$redirect],
+        ]]]]];
+    }
+
+    private function translateDelete(string $label, mixed $handler): ?array
+    {
+        if (!is_string($handler) || !preg_match(
+            '~\AdeleteConfirm\(\s*\'((?:[^\'\x22\x5c\x00-\x1f]|\x5cu[0-9a-fA-F]{4})+)\'\s*,\s*\'([^\'\x5c]+)\'\s*,'
+            . '\s*\{(?:"data"|data):\s*\{\}\}\s*\);?\z~D',
+            $handler,
+            $matches
+        )) {
+            return null;
+        }
+        [, $prompt, $url] = $matches;
+        $prompt = json_decode('"' . $prompt . '"', true);
+        if (!is_string($prompt) || !$this->isAllowedAction($url, 'POST')) {
+            return null;
+        }
+
+        return ['deletePost' => [
+            'label' => $label,
+            // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Decode Magento markup before rendering it as plain text.
+            'prompt' => html_entity_decode($prompt, ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+            'url' => $url,
+        ]];
+    }
+
+    private function isAllowedAction(string $url, string $method): bool
+    {
+        $resource = $this->actions->getResource($url, $method);
+        return $resource !== null && $this->authorization->isAllowed($resource);
+    }
+}

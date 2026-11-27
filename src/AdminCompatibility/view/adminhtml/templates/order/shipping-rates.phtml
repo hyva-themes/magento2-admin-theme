@@ -1,0 +1,96 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Model\Sales\OrderQuotePickup;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$page = $block->getData('page');
+$selectable = false;
+?>
+<section class="min-w-0 rounded-panel border border-line bg-surface" aria-labelledby="hyva-order-methods-title">
+    <div class="flex flex-wrap items-start justify-between gap-3 px-4 py-4">
+        <div class="min-w-0">
+            <h2 id="hyva-order-methods-title" class="m-0 text-base font-semibold"><?= $escaper->escapeHtml(__('Shipping Methods')) ?></h2>
+            <p class="m-0 mt-1 wrap-anywhere text-sm text-muted">
+                <?php if ($page['pickupName']): ?>
+                    <strong class="font-medium text-ink"><?= $escaper->escapeHtml($page['pickupName']) ?></strong> ·
+                <?php endif; ?>
+                <?= $escaper->escapeHtml(implode(' · ', $page['destination'])) ?>
+            </p>
+        </div>
+        <form method="post" action="<?= $escaper->escapeUrl($page['action']) ?>" data-order-shipping-form>
+            <input type="hidden" name="operation" value="collect_shipping">
+            <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" type="submit" disabled>
+                <?= $escaper->escapeHtml($page['groups'] ? __('Refresh Rates') : __('Get Shipping Rates')) ?>
+            </button>
+        </form>
+    </div>
+    <?php if ($page['groups']): ?>
+        <form class="grid gap-4 border-t border-line p-4" method="post"
+              action="<?= $escaper->escapeUrl($page['action']) ?>" data-order-shipping-form data-order-shipping-rates>
+            <input type="hidden" name="operation" value="select_shipping">
+            <?php foreach ($page['groups'] as $group): ?>
+                <fieldset class="m-0 grid min-w-0 gap-1 border-0 p-0">
+                    <legend class="mb-1 text-sm font-semibold"><?= $escaper->escapeHtml($group['label']) ?></legend>
+                    <?php foreach ($group['rates'] as $rate): ?>
+                        <?php if ($rate['error']): ?>
+                            <p class="m-0 px-3 py-2 text-sm text-danger"><?= $escaper->escapeHtml($rate['error']) ?></p>
+                        <?php elseif ($rate['pickup'] && !$page['pickupLocations']): ?>
+                            <p class="m-0 px-3 py-2 text-sm text-muted">
+                                <?= $escaper->escapeHtml(__('No pickup locations are available for this store.')) ?>
+                            </p>
+                        <?php else: ?>
+                            <?php
+                            $selectable = true;
+                            $showPickup = $rate['pickup'] && $rate['selected'];
+                            ?>
+                            <label class="flex cursor-pointer items-start gap-3 rounded-control px-3 py-2
+                                          hover:bg-control-hover has-checked:bg-accent-subtle">
+                                <input class="mt-0.5 size-4 shrink-0 accent-action" type="radio" name="shipping_method"
+                                       value="<?= $escaper->escapeHtmlAttr($rate['code']) ?>"
+                                       required <?= $rate['selected'] ? 'checked' : '' ?>
+                                       <?= $rate['pickup'] ? 'data-order-pickup-method' : '' ?>>
+                                <span class="min-w-0 grow wrap-anywhere text-sm font-medium"><?= $escaper->escapeHtml($rate['label']) ?></span>
+                                <span class="text-end text-sm">
+                                    <?= $escaper->escapeHtml($rate['price']) ?>
+                                    <?php if ($rate['incl']): ?>
+                                        <span class="block text-xs text-muted">
+                                            <?= $escaper->escapeHtml(__('%1 incl. tax', $rate['incl'])) ?>
+                                        </span>
+                                    <?php endif; ?>
+                                </span>
+                            </label>
+                            <?php if ($rate['pickup']): ?>
+                                <div class="grid max-w-sm gap-1.5 px-3 pb-2 ps-10" data-order-pickup-panel <?= $showPickup ? '' : 'hidden' ?>>
+                                    <label class="text-sm font-medium" for="hyva-order-pickup-location"><?= $escaper->escapeHtml(__('Pickup Location')) ?></label>
+                                    <select id="hyva-order-pickup-location" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+                                            name="<?= $escaper->escapeHtmlAttr(OrderQuotePickup::PARAM) ?>" data-config-picker
+                                            data-order-pickup-location required <?= $showPickup ? '' : 'disabled' ?>>
+                                        <option value=""><?= $escaper->escapeHtml(__('Select a pickup location')) ?></option>
+                                        <?php foreach ($page['pickupLocations'] as $code => $name): ?>
+                                            <option value="<?= $escaper->escapeHtmlAttr($code) ?>" <?= (string) $code === $page['pickupCode'] ? 'selected' : '' ?>>
+                                                <?= $escaper->escapeHtml($name) ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                            <?php endif; ?>
+                        <?php endif; ?>
+                    <?php endforeach; ?>
+                </fieldset>
+            <?php endforeach; ?>
+            <?php if ($selectable): ?>
+                <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> justify-self-start"
+                        type="submit" disabled><?= $escaper->escapeHtml(__('Save Shipping Method')) ?></button>
+            <?php endif; ?>
+        </form>
+    <?php endif; ?>
+</section>

@@ -1,0 +1,85 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Model\Customer\Assistance;
+use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$data = $block->getData('assistance');
+$allowed = $data['allowed'];
+$manual = $allowed && $data['manual'];
+?>
+<?php if ($block->getData('standalone')): ?>
+    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-customer-assistance-open
+            aria-haspopup="dialog" aria-controls="hyva-admin-customer-assistance">
+        <?= $escaper->escapeHtml($data['label']) ?>
+    </button>
+<?php endif; ?>
+<dialog id="hyva-admin-customer-assistance" class="m-auto w-[min(27rem,calc(100%-2rem))] overflow-auto
+               rounded-panel border border-line bg-surface p-5 text-ink shadow-overlay backdrop:bg-overlay"
+        aria-labelledby="hyva-admin-customer-assistance-title" aria-describedby="hyva-admin-customer-assistance-description"
+        data-customer-assistance data-request-error="<?= $escaper->escapeHtmlAttr(__('Could not enter the storefront. Reload the customer before trying again.')) ?>"
+        data-popup-error="<?= $escaper->escapeHtmlAttr(__('Allow pop-ups to open the storefront in a new tab.')) ?>"
+        <?php if ($manual): ?>
+            data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
+            data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>"
+        <?php endif; ?>>
+    <h2 id="hyva-admin-customer-assistance-title" class="text-lg font-semibold"><?= $escaper->escapeHtml($data['label']) ?></h2>
+    <p id="hyva-admin-customer-assistance-description" class="mt-2 text-sm text-muted">
+        <?= $escaper->escapeHtml($allowed
+            ? __('Actions taken while in "Login as Customer" will affect actual customer data.')
+            : __('The customer has not enabled remote shopping assistance. They can enable it in their account.')) ?>
+    </p>
+    <?php if ($allowed): ?>
+        <form class="mt-4 grid gap-4" method="post" action="<?= $escaper->escapeUrl($data['url']) ?>" data-customer-assistance-form>
+            <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+            <input type="hidden" name="<?= $escaper->escapeHtmlAttr(Assistance::TOKEN) ?>" value="<?= $escaper->escapeHtmlAttr($data['token']) ?>">
+            <?php if ($manual): ?>
+                <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>" for="hyva-customer-assistance-store">
+                    <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Store')) ?></span>
+                    <select id="hyva-customer-assistance-store" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+                            name="store_id" required data-config-picker>
+                        <option value=""><?= $escaper->escapeHtml(__('Select a store')) ?></option>
+                        <?php foreach ($data['stores'] as $group): ?>
+                            <?php
+                            // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Magento supplies entity-encoded store labels.
+                            $groupLabel = html_entity_decode($group['label'], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                            ?>
+                            <optgroup label="<?= $escaper->escapeHtmlAttr($groupLabel) ?>">
+                                <?php foreach ($group['value'] as $store): ?>
+                                    <?php
+                                    // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Magento supplies entity-encoded store labels.
+                                    $storeLabel = html_entity_decode($store['label'], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                                    ?>
+                                    <option value="<?= (int) $store['value'] ?>" <?= $store['disabled'] ? 'disabled' : '' ?>
+                                        <?= $store['selected'] && !$store['disabled'] ? 'selected' : '' ?>>
+                                        <?= $escaper->escapeHtml(trim($storeLabel)) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </optgroup>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
+            <?php endif; ?>
+            <p class="text-sm text-danger" data-customer-assistance-error role="alert" hidden></p>
+            <div class="flex flex-wrap justify-end gap-2">
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"
+                        data-customer-assistance-close autofocus><?= $escaper->escapeHtml(__('Cancel')) ?></button>
+                <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" disabled>
+                    <?= $escaper->escapeHtml($data['label']) ?>
+                </button>
+            </div>
+        </form>
+    <?php else: ?>
+        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> mt-4"
+                data-customer-assistance-close autofocus><?= $escaper->escapeHtml(__('Close')) ?></button>
+    <?php endif; ?>
+</dialog>

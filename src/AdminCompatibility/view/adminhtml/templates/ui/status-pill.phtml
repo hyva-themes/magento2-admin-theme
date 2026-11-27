@@ -1,0 +1,18 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Magento\Framework\Escaper;
+
+/** @var Escaper $escaper */
+/** @var array $hyvaAdminStatusPill */
+$pill = $hyvaAdminStatusPill;
+$classes = $pill['classes'] === '' ? 'ha-grid-pill' : 'ha-grid-pill ' . $pill['classes'];
+?>
+<span class="<?= $escaper->escapeHtmlAttr($classes) ?>" data-grid-tone="<?= $escaper->escapeHtmlAttr($pill['tone']) ?>"
+    <?php foreach ($pill['data'] as $name => $value): ?>
+        data-<?= $escaper->escapeHtmlAttr($name) ?><?= $value !== null ? '="' . $escaper->escapeHtmlAttr($value) . '"' : '' ?>
+    <?php endforeach; ?>><?= $escaper->escapeHtml($pill['label']) ?></span>

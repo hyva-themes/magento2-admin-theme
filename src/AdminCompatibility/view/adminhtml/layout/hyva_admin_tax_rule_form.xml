@@ -1,0 +1,52 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_original_page"/>
+    <update handle="hyva_admin_tax_rule_assets"/>
+    <head>
+        <script src="Hyva_AdminCompatibility::js/picker.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/legacy-form.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/tax-rule-form.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/tax-rate-form.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/tax-rule-rates.js" defer="defer"/>
+    </head>
+    <body>
+        <referenceBlock name="content.tax_rule_edit" remove="true"/>
+        <referenceBlock name="tax-rule-edit" remove="true"/>
+        <referenceBlock name="tax-rate-form" remove="true"/>
+        <referenceBlock name="tax-rate-importExport" remove="true"/>
+        <referenceContainer name="content">
+            <block class="Magento\Backend\Block\Template" name="hyva.admin.tax.rule.editor" template="Hyva_AdminCompatibility::form/legacy.phtml">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\TaxRulePage</argument>
+                    <argument name="form_id" xsi:type="string">hyva-admin-tax-rule-form</argument>
+                    <argument name="back_route" xsi:type="string">tax/rule/index</argument>
+                    <argument name="back_label" xsi:type="string">Tax Rules</argument>
+                    <argument name="save_label" xsi:type="string">Save Rule</argument>
+                </arguments>
+                <block class="Magento\Backend\Block\Template" name="hyva.admin.tax.rule.field" as="field" template="Hyva_AdminCompatibility::form/tax-rule-field.phtml">
+                    <block name="hyva.admin.tax.rule.standard.field" as="input" template="Hyva_AdminCompatibility::product/field.phtml"/>
+                </block>
+                <block name="hyva.admin.tax.rule.continue" as="additional_save" template="Hyva_AdminCompatibility::form/tax-rule-continue.phtml"/>
+                <block class="Magento\Backend\Block\Template" name="hyva.admin.tax.rule.class.manager" as="after_form"
+                       template="Hyva_AdminCompatibility::form/tax-rule-class-manager.phtml">
+                    <block class="Magento\Backend\Block\Template" name="hyva.admin.tax.rule.rate.manager" as="rates"
+                           template="Hyva_AdminCompatibility::form/tax-rule-rate-manager.phtml">
+                        <arguments>
+                            <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\TaxRulePage</argument>
+                        </arguments>
+                        <block name="hyva.admin.tax.rule.rate.field" as="field" template="Hyva_AdminCompatibility::product/field.phtml"/>
+                    </block>
+                </block>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

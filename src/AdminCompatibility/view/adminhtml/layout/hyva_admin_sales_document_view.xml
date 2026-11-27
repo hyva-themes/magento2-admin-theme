@@ -1,0 +1,54 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_original_page"/>
+    <head>
+        <script src="Hyva_AdminCompatibility::js/grid-actions.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/document-comments.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/customer-assistance.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/picker.js" defer="defer"/>
+    </head>
+    <body>
+        <referenceBlock name="lac.confirmation.popup" remove="true"/>
+        <referenceBlock name="lac.not.allowed.popup" remove="true"/>
+        <referenceContainer name="content">
+            <block class="Magento\Backend\Block\Template" name="hyva.admin.sales.document.view"
+                   template="Hyva_AdminCompatibility::order/document.phtml">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\DocumentPage</argument>
+                </arguments>
+                <block class="Magento\Backend\Block\Template" name="hyva.admin.document.confirm" as="confirm"
+                       template="Hyva_AdminCompatibility::grid/action-confirm.phtml">
+                    <arguments>
+                        <argument name="grid_id" xsi:type="string">hyva-admin-document</argument>
+                    </arguments>
+                </block>
+                <block name="hyva.admin.document.context" as="context" template="Hyva_AdminCompatibility::order/context.phtml"/>
+                <block name="hyva.admin.document.assistance" as="assistance" template="Hyva_AdminCompatibility::customer/assistance.phtml">
+                    <arguments>
+                        <argument name="standalone" xsi:type="boolean">true</argument>
+                    </arguments>
+                </block>
+                <block class="Magento\Backend\Block\Template" name="hyva.admin.document.tracking" as="tracking"
+                       template="Hyva_AdminCompatibility::order/tracking.phtml"/>
+                <block name="hyva.admin.document.items" as="items" template="Hyva_AdminCompatibility::order/items.phtml">
+                    <block name="hyva.admin.document.items.options" as="item_options"
+                           template="Hyva_AdminCompatibility::order/item-options.phtml"/>
+                </block>
+                <block name="hyva.admin.document.comments" as="history" template="Hyva_AdminCompatibility::order/history.phtml">
+                    <block class="Magento\Backend\Block\Template" name="hyva.admin.document.comments.form" as="comment"
+                           template="Hyva_AdminCompatibility::order/document-comment.phtml"/>
+                </block>
+                <block name="hyva.admin.document.totals" as="totals" template="Hyva_AdminCompatibility::order/totals.phtml"/>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

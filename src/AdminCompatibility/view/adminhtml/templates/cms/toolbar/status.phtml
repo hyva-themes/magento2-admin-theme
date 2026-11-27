@@ -1,0 +1,28 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Block\Adminhtml\Form\Toolbar;
+use Hyva\AdminCompatibility\Ui\StatusPill;
+use Magento\Framework\Escaper;
+
+/** @var Escaper $escaper */
+/** @var Toolbar $toolbar */
+$toolbar = $block->getParentBlock()->getParentBlock();
+$presentation = $toolbar->getPresentation();
+$form = $presentation['form'];
+$isEnabled = $presentation['isEnabled'];
+?>
+<?php if ($isEnabled !== null): ?>
+    <?= /* @noEscape */ StatusPill::render($block, $isEnabled ? __('Enabled') : __('Disabled'), $isEnabled ? 'success' : 'neutral', 'shrink-0', [
+        'cms-state' => null, 'enabled' => __('Enabled'), 'disabled' => __('Disabled'),
+    ]) ?>
+<?php endif; ?>
+<p class="sr-only" role="status" id="hyva-admin-cms-status" data-cms-dirty
+   data-message="<?= $escaper->escapeHtmlAttr(__('Unsaved changes')) ?>"
+   data-saving="<?= $escaper->escapeHtmlAttr(__('Saving…')) ?>">
+    <?= $form['draft'] ? $escaper->escapeHtml(__('Unsaved changes')) : '' ?>
+</p>

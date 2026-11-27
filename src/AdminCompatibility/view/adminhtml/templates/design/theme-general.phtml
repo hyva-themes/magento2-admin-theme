@@ -1,0 +1,58 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$fields = $block->getData('fields');
+$title = $fields['title'];
+$preview = $fields['preview'];
+?>
+<fieldset class="grid min-w-0 gap-4 rounded-panel border border-line bg-surface p-4 sm:p-6">
+    <legend class="px-2 text-base font-semibold text-ink"><?= $escaper->escapeHtml($fields['heading']) ?></legend>
+    <?php if ($fields['fields']): ?>
+        <dl class="grid gap-2 text-sm sm:grid-cols-2">
+            <?php foreach ($fields['fields'] as $field): ?>
+                <div>
+                    <dt class="font-medium text-muted"><?= $escaper->escapeHtml($field['label']) ?></dt>
+                    <dd class="m-0 wrap-anywhere"><?= $escaper->escapeHtml($field['value']) ?></dd>
+                </div>
+            <?php endforeach; ?>
+        </dl>
+    <?php endif; ?>
+    <div class="grid gap-1.5">
+        <label for="hyva-theme-title" class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml($title['label']) ?></label>
+        <input type="text" id="hyva-theme-title" name="theme[theme_title]" value="<?= $escaper->escapeHtmlAttr($title['value']) ?>"
+               class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"<?= $title['required'] ? ' required' : '' ?>>
+    </div>
+    <div class="grid gap-2">
+        <label for="hyva-theme-preview" class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml($preview['label']) ?></label>
+        <?php if ($preview['url']): ?>
+            <a href="<?= $escaper->escapeUrl($preview['url']) ?>" target="_blank" rel="noopener noreferrer" class="justify-self-start">
+                <img src="<?= $escaper->escapeUrl($preview['url']) ?>" alt="<?= $escaper->escapeHtmlAttr($preview['label']) ?>"
+                     class="max-w-full rounded-control border border-line object-contain">
+            </a>
+            <input type="hidden" name="theme[preview][value]" value="<?= $escaper->escapeHtmlAttr($preview['value']) ?>">
+            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?>">
+                <input type="checkbox" name="theme[preview][delete]" value="1" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>"
+                    <?= !empty($preview['remove']) ? 'checked' : '' ?>>
+                <?= $escaper->escapeHtml(__('Delete Image')) ?>
+            </label>
+        <?php endif; ?>
+        <input type="file" id="hyva-theme-preview" name="preview" accept="image/jpeg,image/png,image/gif"
+               aria-describedby="hyva-theme-preview-hint" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>">
+        <div id="hyva-theme-preview-hint" class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>">
+            <?= $escaper->escapeHtml($preview['hint'], ['br']) ?>
+            <?php if (!empty($preview['reselect'])): ?>
+                <p><?= $escaper->escapeHtml(__('Select the preview image again to upload it.')) ?></p>
+            <?php endif; ?>
+        </div>
+    </div>
+</fieldset>

@@ -1,0 +1,85 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Catalog\Block\Adminhtml\Product\Attribute\Set\Main;
+use Magento\Framework\Escaper;
+
+/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
+/** @var Main $block */
+/** @var Escaper $escaper */
+$data = $block->getData('view_model')->getPrepared();
+if ($data === null) {
+    return;
+}
+$readOnly = (bool) $block->getIsReadOnly();
+$field = array_replace($data['nameField'], ['disabled' => $readOnly]);
+$labels = [
+    'addGroup' => (string) __('Add Group'),
+    'renameGroup' => (string) __('Rename %1'),
+    'moveUp' => (string) __('Move %1 up'),
+    'moveDown' => (string) __('Move %1 down'),
+    'deleteGroup' => (string) __('Remove %1'),
+    'groupBlocked' => (string) __('Move required attributes out of %1 before removing the group.'),
+    'groupExists' => (string) __('A group with this name already exists.'),
+    'newGroup' => (string) __('%1 added.'),
+    'renamedGroup' => (string) __('Group renamed to %1.'),
+    'groupRemoved' => (string) __('%1 removed.'),
+    'attributeCount' => (string) __('%1 attributes'),
+    'moveAttribute' => (string) __('Move %1'),
+    'assignAttribute' => (string) __('Assign %1'),
+    'unassigned' => (string) __('Unassigned Attributes'),
+    'moved' => (string) __('%1 moved.'),
+    'moveTo' => (string) __('%1 moved to %2.'),
+    'requestFailed' => (string) __('Magento could not save this attribute set.'),
+];
+?>
+<div class="mx-auto grid w-full min-w-0 max-w-5xl gap-5" data-attribute-set
+     data-labels="<?= $escaper->escapeHtmlAttr(json_encode($labels, JSON_THROW_ON_ERROR)) ?>"
+     data-tree="<?= $escaper->escapeHtmlAttr(json_encode($data['tree'], JSON_THROW_ON_ERROR)) ?>"
+     <?= $readOnly ? 'data-readonly' : '' ?>>
+    <form method="post" action="<?= $escaper->escapeUrl($data['action']) ?>" data-set-form
+          class="grid min-w-0 gap-5">
+        <div class="sticky top-0 z-4 flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-line
+                    bg-surface/95 px-2 py-2 backdrop-blur-sm sm:px-3">
+            <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" href="<?= $escaper->escapeUrl($data['backUrl']) ?>">
+                <?= $hyvaAdminIcons->renderHtml('arrow-left', 'size-4 rtl:rotate-180') ?>
+                <?= $escaper->escapeHtml(__('Attribute Sets')) ?>
+            </a>
+            <?php if (!$readOnly): ?>
+                <div class="flex flex-wrap items-center gap-2">
+                    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" href="<?= $escaper->escapeUrl($data['reset']) ?>">
+                        <?= $escaper->escapeHtml(__('Reset')) ?>
+                    </a>
+                    <?php if ($data['deleteUrl']): ?>
+                        <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> text-danger" type="button"
+                                aria-haspopup="dialog" aria-controls="hyva-attribute-set-delete" data-set-delete>
+                            <?= $escaper->escapeHtml(__('Delete')) ?>
+                        </button>
+                    <?php endif; ?>
+                    <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" type="submit" data-set-save disabled>
+                        <?= $escaper->escapeHtml(__('Save Attribute Set')) ?>
+                    </button>
+                </div>
+            <?php endif; ?>
+        </div>
+        <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+        <p class="scroll-mt-20 rounded-control border border-danger/30 bg-danger/10 p-3 text-sm text-danger"
+           role="alert" tabindex="-1" hidden data-set-error></p>
+        <fieldset class="m-0 grid min-w-0 rounded-panel border border-line bg-surface px-4 pt-2 pb-5 sm:px-6">
+            <legend class="px-2 text-base font-semibold text-ink"><?= $escaper->escapeHtml($data['groups'][0]['label']) ?></legend>
+            <div class="grid min-w-0 max-w-xl gap-2 pt-2">
+                <?= $block->getChildBlock('field')->setData('field', $field)->toHtml() ?>
+            </div>
+        </fieldset>
+        <?= $block->getChildHtml('tree') ?>
+    </form>
+    <div class="sr-only" aria-live="polite" data-set-status></div>
+    <?php if (!$readOnly): ?>
+        <?= $block->getChildBlock('dialogs')->setData('delete_url', $data['deleteUrl'])->toHtml() ?>
+    <?php endif; ?>
+</div>

@@ -1,0 +1,51 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Magento\Framework\Escaper;
+use Magento\TwoFactorAuth\Block\Configure;
+
+/** @var Configure $block */
+/** @var Escaper $escaper */
+/** @var Icons $hyvaAdminIcons */
+$providers = $block->getProvidersList();
+?>
+<a class="ha-login-back" href="<?= $escaper->escapeUrl($block->getUrl('adminhtml/auth/logout')) ?>">
+    <?= $hyvaAdminIcons->renderHtml('login/arrow-left', 'ha-login-icon') ?><?= $escaper->escapeHtml(__('Back to sign in')) ?>
+</a>
+<h1 class="ha-login-title" id="sign-in-title"><?= $escaper->escapeHtml(__('Set up two-step verification')) ?></h1>
+<?php if (!$providers): ?>
+    <div class="ha-login-form">
+        <p class="ha-login-alert" role="alert">
+            <?= $hyvaAdminIcons->renderHtml('login/circle-alert', 'ha-login-icon') ?>
+            <span><?= $escaper->escapeHtml(__('No verification methods are available yet. Configure the required 2FA providers on the server with the CLI.')) ?></span>
+        </p>
+    </div>
+<?php else: ?>
+    <p class="ha-login-sub"><?= $escaper->escapeHtml(__('Choose the methods administrators must use when they sign in.')) ?></p>
+    <form method="post" action="<?= $escaper->escapeUrl($block->getActionUrl()) ?>" data-admin-authenticator-configuration
+          aria-labelledby="sign-in-title">
+        <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+        <div class="ha-login-alts">
+            <ul>
+                <?php foreach ($providers as $provider): ?>
+                    <li>
+                        <label class="ha-login-alt">
+                            <span class="ha-login-alt-icon"><?= $hyvaAdminIcons->renderHtml('login/fingerprint', 'ha-login-icon') ?></span>
+                            <span><b><?= $escaper->escapeHtml($provider['name']) ?></b></span>
+                            <input type="checkbox" class="ha-login-check ha-login-alt-end"
+                                   name="tfa_selected[<?= $escaper->escapeHtmlAttr($provider['code']) ?>]">
+                        </label>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        </div>
+        <div class="ha-login-form">
+            <button type="submit" class="ha-login-button"><?= $escaper->escapeHtml(__('Continue')) ?></button>
+        </div>
+    </form>
+<?php endif; ?>

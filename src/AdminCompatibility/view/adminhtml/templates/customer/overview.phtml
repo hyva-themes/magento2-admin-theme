@@ -1,0 +1,61 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Magento\Customer\Block\Adminhtml\Edit\Tab\View\PersonalInfo;
+use Magento\Framework\Escaper;
+
+/** @var PersonalInfo $block */
+/** @var Escaper $escaper */
+$id = (int) $block->getData('customer_id');
+if ($id < 1 || (int) $block->getCustomerId() !== $id || (int) $block->getCustomer()->getId() !== $id) {
+    return;
+}
+
+$login = (string) $block->getLastLoginDate();
+$storeLogin = (string) $block->getStoreLastLoginDate();
+$status = $block->getCurrentStatus();
+$created = (string) $block->getCreateDate();
+$storeCreated = (string) $block->getStoreCreateDate();
+$details = [
+    'login' => [__('Last Logged In'), __('%1 (%2)', $login, $status)],
+    'store-login' => $login === $storeLogin ? null : [
+        __('Last Logged In (%1)', $block->getStoreLastLoginDateTimezone()), __('%1 (%2)', $storeLogin, $status),
+    ],
+    'lock' => [__('Account Lock'), $block->getAccountLock()],
+    'confirmation' => [__('Confirmed email'), $block->getIsConfirmedStatus()],
+    'created' => [__('Account Created'), $created],
+    'store-created' => $created === $storeCreated ? null : [
+        __('Account Created on (%1)', $block->getStoreCreateDateTimezone()), $storeCreated,
+    ],
+    'created-in' => [__('Account Created in'), $block->getCreatedInStore()],
+    'group' => [__('Customer Group'), $block->getGroupName()],
+];
+?>
+<div class="grid min-w-0 items-start gap-x-10 gap-y-5 lg:grid-cols-[minmax(0,1fr)_minmax(15rem,20rem)]" data-customer-overview>
+    <section class="grid min-w-0 gap-2" aria-labelledby="hyva-customer-overview-details">
+        <h2 id="hyva-customer-overview-details" class="border-b border-line pb-3 text-base font-semibold">
+            <?= $escaper->escapeHtml(__('Personal Information')) ?>
+        </h2>
+        <dl class="divide-y divide-line">
+            <?php foreach (array_filter($details) as $key => [$label, $value]): ?>
+                <div class="grid min-w-0 gap-1 py-3 sm:grid-cols-2 sm:gap-4" data-customer-overview-field="<?= $escaper->escapeHtmlAttr($key) ?>">
+                    <dt class="text-sm text-muted"><?= $escaper->escapeHtml($label) ?></dt>
+                    <dd class="m-0 wrap-anywhere text-sm font-medium text-ink"><?= $escaper->escapeHtml($value) ?></dd>
+                </div>
+            <?php endforeach; ?>
+        </dl>
+    </section>
+    <section class="grid min-w-0 gap-3" aria-labelledby="hyva-customer-overview-billing">
+        <h2 id="hyva-customer-overview-billing" class="border-b border-line pb-3 text-base font-semibold">
+            <?= $escaper->escapeHtml(__('Default Billing Address')) ?>
+        </h2>
+        <address class="wrap-anywhere text-sm not-italic text-muted">
+            <?= $escaper->escapeHtml($block->getBillingAddressHtml(), ['b', 'br', 'em', 'i', 'li', 'ol', 'p', 'strong', 'sub', 'sup', 'ul']) ?>
+        </address>
+    </section>
+    <?= $block->getChildHtml() ?>
+</div>

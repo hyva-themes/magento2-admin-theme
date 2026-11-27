@@ -1,0 +1,54 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
+/** @var Template $block */
+/** @var Escaper $escaper */
+$actions = $block->getData('actions');
+$item = 'block w-full rounded-control px-2.5 py-2 text-start text-sm wrap-anywhere hover:bg-control-hover';
+$assistance = null;
+?>
+<div data-grid-action-scope>
+    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"
+            popovertarget="hyva-admin-customer-record-actions" data-grid-actions-trigger>
+        <?= $escaper->escapeHtml(__('Actions')) ?>
+        <?= $hyvaAdminIcons->renderHtml('compatibility/chevron-down', 'size-3') ?>
+    </button>
+    <div id="hyva-admin-customer-record-actions" popover="auto" data-grid-actions-menu
+         class="fixed inset-auto m-0 max-h-[calc(100dvh-1rem)] w-48 max-w-[calc(100vw-1rem)]
+                overflow-auto rounded-control border border-line bg-surface p-1 text-ink shadow-overlay">
+        <?php foreach ($actions as $action): ?>
+            <?php if (isset($action['assistance'])): ?>
+                <?php $assistance = $action['assistance']; ?>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($item) ?>" data-customer-assistance-open
+                        aria-haspopup="dialog" aria-controls="hyva-admin-customer-assistance">
+                    <?= $escaper->escapeHtml($action['label']) ?>
+                </button>
+            <?php elseif (isset($action['message'])): ?>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($item . (!empty($action['post']) ? ' text-danger' : '')) ?>"
+                        <?= empty($action['post']) ? 'data-grid-action-get' : 'data-grid-action-post' ?>="<?= $escaper->escapeUrl($action['url']) ?>"
+                        <?= empty($action['post']) ? 'data-grid-action-neutral' : '' ?>
+                        data-grid-action-title="<?= $escaper->escapeHtmlAttr($action['label']) ?>"
+                        data-grid-action-message="<?= $escaper->escapeHtmlAttr($action['message']) ?>">
+                    <?= $escaper->escapeHtml($action['label']) ?>
+                </button>
+            <?php else: ?>
+                <a class="<?= $escaper->escapeHtmlAttr($item) ?>" href="<?= $escaper->escapeUrl($action['url']) ?>">
+                    <?= $escaper->escapeHtml($action['label']) ?>
+                </a>
+            <?php endif; ?>
+        <?php endforeach; ?>
+    </div>
+    <?= $block->getChildHtml('confirm') ?>
+    <?php if ($assistance): ?>
+        <?= $block->getChildBlock('assistance')->setData('assistance', $assistance)->toHtml() ?>
+    <?php endif; ?>
+</div>

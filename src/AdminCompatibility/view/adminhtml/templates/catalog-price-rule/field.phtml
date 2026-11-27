@@ -1,0 +1,17 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+$field = $block->getData('field');
+if ($field['type'] === 'catalog_rule_conditions') {
+    $data = $block->getParentBlock()->getData('view_model')->getPrepared();
+    echo $block->getChildBlock('conditions')->setData('editor', $data)->toHtml();
+} else {
+    echo $block->getChildBlock('control')->setData('field', $field)->toHtml();
+}

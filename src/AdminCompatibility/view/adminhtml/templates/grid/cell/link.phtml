@@ -1,0 +1,35 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$column = $block->getData('column');
+$link = $block->getData('row')[$column['key']] ?? [];
+?>
+<?php if ($link): ?>
+    <div class="grid min-w-0 justify-items-start gap-0.5" data-admin-tooltip-overflow>
+        <?php if ($link['url'] !== ''): ?>
+            <a class="block max-w-full min-w-0 rounded-control font-semibold text-accent underline-offset-4 hover:underline
+                      focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+               href="<?= $escaper->escapeUrl($link['url']) ?>" data-grid-clip data-admin-tooltip-text>
+                <?= $escaper->escapeHtml($link['label']) ?>
+            </a>
+        <?php else: ?>
+            <span class="block max-w-full min-w-0" data-grid-clip data-admin-tooltip-text>
+                <?= $escaper->escapeHtml($link['label']) ?>
+            </span>
+        <?php endif; ?>
+        <?php if ($link['code'] !== ''): ?>
+            <code class="max-w-full min-w-0 text-xs font-normal text-muted" data-grid-clip data-admin-tooltip-text>
+                <?= $escaper->escapeHtml($link['code']) ?>
+            </code>
+        <?php endif; ?>
+    </div>
+<?php endif; ?>

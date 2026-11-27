@@ -1,0 +1,121 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$page = $block->getData('configuration');
+$fileItemId = $block->getData('file_item_id');
+$input = $escaper->escapeHtmlAttr(ControlClasses::INPUT);
+$label = 'grid min-w-0 gap-1.5 text-sm font-medium';
+?>
+<?php if ($page['composite'] && ($composite = $block->getChildBlock($page['type']))): ?>
+    <?= $composite->setData('configuration', $page['composite'])->toHtml() ?>
+<?php endif; ?>
+<?php if ($page['variants'] && !empty($page['variantAttributes'])): ?>
+    <?php
+    $selected = array_filter($page['variants'], static fn (array $variant): bool => $variant['selected']);
+    $initial = reset($selected) ?: [];
+    $variants = array_map(static fn (array $variant): array => [
+        'attributes' => $variant['attributes'], 'sku' => $variant['sku'],
+    ], $page['variants']);
+    ?>
+    <fieldset class="grid min-w-0 gap-3" data-order-variant-choices="<?= $escaper->escapeHtmlAttr(json_encode($variants)) ?>">
+        <legend class="mb-2 text-sm font-semibold"><?= $escaper->escapeHtml(__('Variant')) ?></legend>
+        <input type="hidden" name="variation_id" value="<?= $initial ? (int) key($selected) : '' ?>">
+        <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_GROUP) ?>">
+            <?php foreach ($page['variantAttributes'] as $id => $attribute): ?>
+                <div class="grid min-w-0 gap-1.5">
+                    <label class="text-sm font-medium" for="hyva-order-attribute-<?= (int) $id ?>">
+                        <?= $escaper->escapeHtml($attribute['label']) ?>
+                    </label>
+                    <select class="<?= /* @noEscape */ $input ?>" id="hyva-order-attribute-<?= (int) $id ?>"
+                            data-order-variant-attribute="<?= (int) $id ?>" data-config-picker required>
+                        <option value=""><?= $escaper->escapeHtml(__('Choose an Option')) ?></option>
+                        <?php foreach ($attribute['options'] as $value => $title): ?>
+                            <option value="<?= (int) $value ?>" <?= ($initial['attributes'][$id] ?? '') === (string) $value ? 'selected' : '' ?>>
+                                <?= $escaper->escapeHtml($title) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+            <?php endforeach; ?>
+        </div>
+        <p class="m-0 wrap-anywhere text-sm text-muted empty:sr-only" role="status" data-order-variant-sku
+           data-sku-label="<?= $escaper->escapeHtmlAttr(__('Selected SKU %1')) ?>"></p>
+    </fieldset>
+<?php elseif ($page['variants']): ?>
+    <label class="<?= $escaper->escapeHtmlAttr($label) ?>">
+        <?= $escaper->escapeHtml(__('Variant')) ?>
+        <select class="<?= /* @noEscape */ $input ?>" id="hyva-order-variant" name="variation_id" data-config-picker required>
+            <option value=""><?= $escaper->escapeHtml(__('Choose a Variant')) ?></option>
+            <?php foreach ($page['variants'] as $id => $variant): ?>
+                <option value="<?= (int) $id ?>" <?= $variant['selected'] ? 'selected' : '' ?>>
+                    <?= $escaper->escapeHtml($variant['label']) ?>
+                </option>
+            <?php endforeach; ?>
+        </select>
+    </label>
+<?php endif; ?>
+<?php foreach ($page['options'] as $id => $option): ?>
+    <?php if (isset($option['date'])): ?>
+        <?= $block->getChildBlock('date')->addData(['option' => $option, 'option_id' => $id])->toHtml() ?>
+        <?php continue; ?>
+    <?php endif; ?>
+    <?php if (isset($option['file'])): ?>
+        <?= $block->getChildBlock('file')->addData([
+            'option' => $option, 'option_id' => $id, 'item_id' => $fileItemId,
+        ])->toHtml() ?>
+        <?php continue; ?>
+    <?php endif; ?>
+    <?php $multiple = in_array($option['type'], ['checkbox', 'multiselect'], true); ?>
+    <?php $name = 'options[' . $id . ']' . ($multiple ? '[]' : ''); ?>
+    <label class="<?= $escaper->escapeHtmlAttr($label) ?>">
+        <span class="wrap-anywhere">
+            <?= $escaper->escapeHtml($option['label']) ?>
+            <span class="font-normal text-muted"><?= $escaper->escapeHtml($option['fee']) ?></span>
+        </span>
+        <?php if ($option['type'] === 'textarea'): ?>
+            <textarea class="<?= $escaper->escapeHtmlAttr(ControlClasses::TEXTAREA) ?>"
+                      name="<?= $escaper->escapeHtmlAttr($name) ?>" rows="3"
+                      <?= $option['required'] ? 'required' : '' ?>
+                      <?php if ($option['limit']): ?> maxlength="<?= (int) $option['limit'] ?>"<?php endif; ?>><?= $escaper->escapeHtml($option['selected']) ?></textarea>
+        <?php elseif ($option['type'] === 'text'): ?>
+            <input class="<?= /* @noEscape */ $input ?>" name="<?= $escaper->escapeHtmlAttr($name) ?>" type="text"
+                   value="<?= $escaper->escapeHtmlAttr($option['selected']) ?>"
+                   <?= $option['required'] ? 'required' : '' ?>
+                   <?php if ($option['limit']): ?> maxlength="<?= (int) $option['limit'] ?>"<?php endif; ?>>
+        <?php else: ?>
+            <select class="<?= $escaper->escapeHtmlAttr($multiple ? ControlClasses::MULTISELECT : ControlClasses::INPUT) ?>"
+                    id="hyva-order-option-<?= (int) $id ?>"
+                    name="<?= $escaper->escapeHtmlAttr($name) ?>" data-config-picker
+                    <?= $multiple ? 'multiple' : '' ?> <?= $option['required'] ? 'required' : '' ?>>
+                <?php if (!$multiple): ?>
+                    <option value=""><?= $escaper->escapeHtml(__('Choose an Option')) ?></option>
+                <?php endif; ?>
+                <?php foreach ($option['values'] as $value => $title): ?>
+                    <option value="<?= (int) $value ?>"
+                        <?= in_array((string) $value, array_map('strval', (array) $option['selected']), true) ? 'selected' : '' ?>>
+                        <?= $escaper->escapeHtml($title) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        <?php endif; ?>
+    </label>
+<?php endforeach; ?>
+<?php if ($page['type'] === 'grouped'): ?>
+    <input type="hidden" name="qty" value="<?= $escaper->escapeHtmlAttr(!empty($page['composite']['wishlist']) ? $page['qty'] : 1) ?>">
+<?php else: ?>
+    <label class="<?= $escaper->escapeHtmlAttr($label) ?> max-w-28">
+        <?= $escaper->escapeHtml(__('Quantity')) ?>
+        <input class="<?= /* @noEscape */ $input ?>" type="number" min="0.0001" step="any" name="qty" required
+               value="<?= $escaper->escapeHtmlAttr($page['qty']) ?>">
+    </label>
+<?php endif; ?>

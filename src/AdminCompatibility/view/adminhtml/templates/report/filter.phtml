@@ -1,0 +1,82 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$fields = $block->getData('fields');
+$scope = $block->getData('scope');
+$input = ControlClasses::INPUT;
+?>
+<form method="get" action="<?= $escaper->escapeUrl($block->getData('action')) ?>" aria-label="<?= $escaper->escapeHtmlAttr(__('Report filters')) ?>"
+      class="grid min-w-0 items-end gap-4 sm:grid-cols-2 xl:grid-cols-4" data-report-filter>
+    <?php if (count($scope['options']) > 1 || ($scope['required'] && $scope['options'])): ?>
+        <label for="report-scope" class="grid min-w-0 gap-1.5">
+            <span class="text-sm font-medium text-ink" id="report-scope-label"><?= $escaper->escapeHtml(__('Scope')) ?></span>
+            <select name="report_scope" id="report-scope" class="<?= $escaper->escapeHtmlAttr($input) ?>"
+                    aria-labelledby="report-scope-label" <?= $scope['required'] ? 'required' : '' ?> data-config-picker>
+                <?php if ($scope['required'] && $scope['value'] === ''): ?>
+                    <option value="" selected disabled><?= $escaper->escapeHtml(__('Choose a scope')) ?></option>
+                <?php endif; ?>
+                <?php foreach ($scope['options'] as $value => $label): ?>
+                    <option value="<?= $escaper->escapeHtmlAttr($value) ?>" <?= $value === $scope['value'] ? 'selected' : '' ?>>
+                        <?= $escaper->escapeHtml($label) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        </label>
+    <?php endif; ?>
+    <?php foreach ($fields as $name => $field): ?>
+        <?php
+        $id = 'report-' . $name;
+        $inputName = 'report[' . $name . ']';
+        $multiple = $field['type'] === 'multiselect';
+        $selected = array_map('strval', (array) $field['value']);
+        $yesNo = in_array($name, ['show_empty_rows', 'show_actual_columns'], true);
+        ?>
+        <div class="grid min-w-0 gap-1.5"
+             <?php if ($field['dependsOn']): ?>
+                 data-report-depends-on="<?= $escaper->escapeHtmlAttr('report-' . $field['dependsOn']) ?>"
+             <?php endif; ?>>
+            <label for="<?= $escaper->escapeHtmlAttr($id) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-label') ?>"
+                   class="text-sm font-medium text-ink"><?= $escaper->escapeHtml($field['label']) ?></label>
+            <?php if ($field['type'] === 'date'): ?>
+                <input type="date" id="<?= $escaper->escapeHtmlAttr($id) ?>" name="<?= $escaper->escapeHtmlAttr($inputName) ?>"
+                       class="<?= $escaper->escapeHtmlAttr($input) ?>"
+                       value="<?= $escaper->escapeHtmlAttr($field['value']) ?>" <?= $field['required'] ? 'required' : '' ?>>
+            <?php else: ?>
+                <select id="<?= $escaper->escapeHtmlAttr($id) ?>" name="<?= $escaper->escapeHtmlAttr($inputName . ($multiple ? '[]' : '')) ?>"
+                        class="<?= $escaper->escapeHtmlAttr($input) ?>" data-config-picker
+                        <?= $multiple ? 'multiple' : '' ?> <?= $yesNo ? 'data-config-yesno' : '' ?>
+                        <?= $field['note'] !== '' ? 'aria-describedby="' . $escaper->escapeHtmlAttr($id . '-note') . '"' : '' ?>>
+                    <?php foreach ($field['options'] as $value => $label): ?>
+                        <option value="<?= $escaper->escapeHtmlAttr($value) ?>" <?= in_array((string) $value, $selected, true) ? 'selected' : '' ?>>
+                            <?= $escaper->escapeHtml($label) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            <?php endif; ?>
+            <?php if ($field['note'] !== ''): ?>
+                <p class="text-xs text-muted" id="<?= $escaper->escapeHtmlAttr($id . '-note') ?>">
+                    <?= $escaper->escapeHtml($field['note']) ?>
+                </p>
+            <?php endif; ?>
+        </div>
+    <?php endforeach; ?>
+    <p id="report-date-range-error" class="text-sm font-medium text-danger sm:col-span-2 xl:col-span-4"
+       role="alert" data-report-range-error hidden>
+        <?= $escaper->escapeHtml(__('The end date must be on or after the start date.')) ?>
+    </p>
+    <div class="flex min-w-0 justify-end sm:col-span-2 xl:col-span-4">
+        <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>">
+            <?= $escaper->escapeHtml(__('Show Report')) ?>
+        </button>
+    </div>
+</form>

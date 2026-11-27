@@ -1,0 +1,187 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+declare(strict_types=1);
+
+namespace Hyva\AdminCompatibility\Model\Config;
+
+use Hyva\AdminCompatibility\Model\Config\Renderer\FieldRendererInterface;
+use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
+use Magento\Config\Block\System\Config\Form\Field as FieldRenderer;
+use Magento\Config\Block\System\Config\Form\Fieldset;
+use Magento\Config\Model\Config\Structure\Element\AbstractComposite;
+use Magento\Config\Model\Config\Structure\Element\Field;
+use Magento\Config\Model\Config\Structure\Element\Group;
+
+class RendererRegistry
+{
+    private const FIELD_KEYS = [
+        '_elementType', 'id', 'path', 'translate', 'type', 'sortOrder', 'showInDefault', 'showInWebsite',
+        'showInStore', 'canRestore', 'advanced', 'extends', 'label', 'comment', 'tooltip', 'hint',
+        'frontend_class', 'frontend_model', 'backend_model', 'source_model', 'config_path', 'validate',
+        'can_be_empty', 'if_module_enabled', 'hide_in_single_store_mode', 'options', 'depends', 'path_hint',
+    ];
+
+    private const VALIDATORS = [
+        'required-entry', 'required-number', 'digits', 'integer', 'no-whitespace', 'validate-number',
+        'validate-digits', 'validate-digits-range', 'validate-number-range', 'validate-range', 'validate-length',
+        'validate-zero-or-greater', 'validate-greater-than-zero', 'validate-greater-than-one', 'validate-email',
+        'validate-emails', 'validate-emailSender', 'validate-url', 'validate-no-html-tags', 'validate-alphanum',
+        'positive-numeric', 'validate-hex-colors', 'single-hex-color-validator',
+        'validate-per-page-value-list', 'validate-per-page-value',
+        'validate-google-map-style', 'validate-default-grid-size',
+    ];
+
+    private const VALIDATOR_ALIASES = [
+        'validate-no-empty' => 'required-entry',
+        'validate-not-negative-number' => 'validate-zero-or-greater',
+    ];
+
+    public function __construct(
+        private readonly FallbackDiagnostics $diagnostics,
+        private readonly array $types = [],
+        private readonly array $frontendModels = [],
+        private readonly array $frontendClasses = [],
+        private readonly array $paths = [],
+        private readonly array $cloneModels = []
+    ) {
+    }
+
+    public function supportsChildren(AbstractComposite $element): bool
+    {
+        $model = ltrim($element->getFrontendModel(), '\\');
+        if ($model !== '' && !($element instanceof Group && $model === Fieldset::class)) {
+            $this->diagnostics->record('config-unsupported-frontend-model', [
+                'path' => $element->getPath(), 'frontendModel' => $model,
+            ]);
+            return false;
+        }
+        if ($element instanceof Group && $element->shouldCloneFields()) {
+            $cloneModel = ltrim($element->getData()['clone_model'] ?? '', '\\');
+            if (!isset($this->cloneModels[$cloneModel])) {
+                $this->diagnostics->record('config-unsupported-clone-model', [
+                    'path' => $element->getPath(), 'cloneModel' => $cloneModel,
+                ]);
+                return false;
+            }
+        }
+
+        foreach ($element->getChildren() as $child) {
+            if ($child instanceof Group && $this->supportsChildren($child)) {
+                continue;
+            }
+            if ($child instanceof Field && $this->resolve($child->getData()) !== null) {
+                continue;
+            }
+
+            return false;
+        }
+
+        return true;
+    }
+
+    public function resolve(array $configuration): ?FieldRendererInterface
+    {
+        $model = ltrim($configuration['frontend_model'] ?? '', '\\');
+        $type = $configuration['type'] ?? 'text';
+        $path = $this->getPath($configuration);
+        $validator = $this->getUnsupportedValidator($configuration);
+        if ($validator !== null) {
+            $this->diagnostics->record('config-unsupported-validator', ['path' => $path, 'validator' => $validator]);
+            return null;
+        }
+        if (PaypalActivation::supports($configuration)) {
+            return $this->types[$type] ?? $this->unsupportedFieldType($path, $type);
+        }
+        if ($model !== '' && ($model !== FieldRenderer::class || isset($this->frontendModels[$model]))) {
+            if (isset($this->frontendModels[$model])) {
+                return $this->frontendModels[$model];
+            }
+            $this->diagnostics->record('config-unsupported-frontend-model', ['path' => $path, 'frontendModel' => $model]);
+            return null;
+        }
+        $keys = $type === 'image' ? [...self::FIELD_KEYS, 'base_url', 'upload_dir'] : self::FIELD_KEYS;
+        $credential = PaymentSection::supportsSharedCredentialField($configuration);
+        if ($credential || PayflowCredentials::supports($configuration)
+            || PaymentSection::supportsSharedExpressField($configuration) || PaymentSection::supportsSharedGatewayField($configuration)
+            || PaymentSection::supportsSharedSettlementField($configuration)
+        ) {
+            $keys[] = 'shared';
+        }
+        $extra = array_diff(array_keys($configuration), $keys);
+        if ($extra) {
+            $this->diagnostics->record('config-unsupported-field-metadata', [
+                'path' => $path, 'metadata' => (string) reset($extra),
+            ]);
+            return null;
+        }
+        if ($credential && $type === 'file') {
+            $type = 'paypal_certificate';
+        }
+        return $this->getClassRenderer($configuration) ?? $this->paths[$path] ?? $this->types[$type]
+            ?? $this->unsupportedFieldType($path, $type);
+    }
+
+    public function getValidationRules(array $configuration): array
+    {
+        $class = trim($configuration['frontend_class'] ?? '');
+        if ($class === 'not-required'
+            && (PaymentSection::supportsSharedCredentialField($configuration) || PayflowCredentials::supports($configuration))
+        ) {
+            $class = '';
+        }
+        if (in_array($class, ['paypal-enabler paypal-ec-separate', 'paypal-enabler paypal-ec-pe'], true)
+            && PaypalActivation::supports($configuration)
+        ) {
+            $class = '';
+        }
+        $validation = trim(($configuration['validate'] ?? '') . ' ' . ($this->getClassRenderer($configuration) ? '' : $class));
+
+        $rules = array_unique(array_map(
+            static fn (string $rule): string => self::VALIDATOR_ALIASES[$rule] ?? $rule,
+            preg_split('/\s+/', $validation, -1, PREG_SPLIT_NO_EMPTY)
+        ));
+        if ($this->getPath($configuration) === 'magento_securitytxt_securitytxt/other_information/preferred_languages') {
+            // Security.txt declares this marker without registering a Magento validator.
+            $rules = array_diff($rules, ['validate-text']);
+        }
+
+        return array_values($rules);
+    }
+
+    private function getUnsupportedValidator(array $configuration): ?string
+    {
+        foreach (array_diff($this->getValidationRules($configuration), self::VALIDATORS) as $rule) {
+            if (!preg_match('/\A(?:(?:digits-range|range)-(-?\d+)?-(-?\d+)?'
+                . '|number-range-(-?[\d.,]+)?-(-?[\d.,]+)?|(?:minimum|maximum)-length-\d+)\z/', $rule)
+            ) {
+                return $rule;
+            }
+        }
+
+        return null;
+    }
+
+    private function unsupportedFieldType(string $path, string $type): ?FieldRendererInterface
+    {
+        $this->diagnostics->record('config-unsupported-field-type', ['path' => $path, 'fieldType' => $type]);
+        return null;
+    }
+
+    private function getClassRenderer(array $configuration): ?FieldRendererInterface
+    {
+        $class = trim($configuration['frontend_class'] ?? '');
+
+        return $this->frontendClasses[$this->getPath($configuration) . ':' . $class]
+            ?? $this->frontendClasses[$class] ?? null;
+    }
+
+    private function getPath(array $configuration): string
+    {
+        return ltrim(($configuration['path'] ?? '') . '/' . ($configuration['id'] ?? ''), '/');
+    }
+}

@@ -1,0 +1,142 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Block\Adminhtml\Form\Toolbar;
+use Hyva\AdminCompatibility\Ui\EditorToolbar;
+use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+use Magento\Theme\Block\Html\Title;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$data = $block->getData('view_model')->getPrepared();
+if ($data === null) {
+    return;
+}
+$fieldBlock = $block->getChildBlock('field');
+$dateBlock = $block->getChildBlock('localized_date');
+$back = $data['backUrl'] ?? ($block->hasData('back_route') ? $block->getUrl($block->getData('back_route')) : '');
+$confirmation = $data['confirmation'] ?? null;
+$confirmationTitle = str_replace('.', '-', $block->getNameInLayout()) . '-confirm-title';
+$delete = $data['deletePost'] ?? null;
+$deleteId = str_replace('.', '-', $block->getNameInLayout()) . '-delete';
+$pageTitle = $block->getLayout()->getBlock('page.title');
+$heading = $pageTitle instanceof Title ? $pageTitle->getPageHeading() : '';
+$optional = $block->getData('optional_content');
+$sidebar = $optional?->render($block, 'optional_sidebar') ?? '';
+$actions = $optional?->render($block, 'optional_actions') ?? '';
+?>
+<?php if ($actions !== ''): ?>
+    <div class="mb-5 flex flex-wrap justify-end gap-2"><?= /* @noEscape */ $actions ?></div>
+<?php endif; ?>
+<?php if ($sidebar !== ''): ?>
+<div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(14rem,20rem)]">
+<?php endif; ?>
+<form action="<?= $escaper->escapeUrl($data['action']) ?>" method="post" data-legacy-form
+    <?php if ($block->getData('form_id')): ?>id="<?= $escaper->escapeHtmlAttr($block->getData('form_id')) ?>"<?php endif; ?>
+      class="mx-auto grid w-full min-w-0 max-w-3xl gap-5"
+    <?php if (!empty($data['switchers'])): ?>
+        data-ui-switchers="<?= $escaper->escapeHtmlAttr(json_encode($data['switchers'], JSON_THROW_ON_ERROR)) ?>"
+    <?php endif; ?>
+    <?php if ($confirmation): ?>
+        data-legacy-confirmation="<?= $escaper->escapeHtmlAttr(json_encode($confirmation, JSON_THROW_ON_ERROR)) ?>"
+    <?php endif; ?>
+    <?php if ($block->getData('reject_blank_text')): ?>
+        data-legacy-reject-blank-text="<?= $escaper->escapeHtmlAttr(__('This is a required field.')) ?>"
+    <?php endif; ?>
+      data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
+      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
+    <?php Toolbar::forLegacyEditor($block)->setData('presentation', [
+        'frameClass' => EditorToolbar::FRAME . " @max-[36rem]:grid-cols-1 @max-[36rem]:[grid-template-areas:'identity'_'save']",
+        'actionClass' => ' flex-wrap @min-[36rem]:max-w-[54cqw]',
+        'label' => __('Editor controls'),
+        'title' => $heading,
+        'heading' => 'p',
+        'stacked' => true,
+        'back' => $back !== '' ? [
+            'url' => $back,
+            'label' => $data['backLabel'] ?? __($block->getData('back_label') ?: 'Back'),
+        ] : null,
+        'form' => $data,
+        'deleteId' => $deleteId,
+    ]); ?>
+    <?= $block->getChildHtml('toolbar') ?>
+    <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+    <?php foreach ($data['hidden'] as $field): ?>
+        <?= $fieldBlock->setData('field', $field)->toHtml() ?>
+    <?php endforeach; ?>
+    <?= $block->getChildHtml('before_fields') ?>
+    <?php foreach ($data['groups'] as $group): ?>
+        <fieldset class="m-0 min-w-0 rounded-panel border border-line bg-surface px-4 pt-2 pb-5 sm:px-6">
+            <legend class="px-2 text-base font-semibold text-ink"><?= $escaper->escapeHtml($group['label']) ?></legend>
+            <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_GROUP) ?> pt-2">
+                <?php foreach ($group['fields'] as $field): ?>
+                    <?php if ($field['type'] === 'dynamic_rows'): ?>
+                        <?= $block->getChildBlock('dynamic_rows')->setData('field', $field)->toHtml() ?>
+                    <?php elseif ($field['type'] !== 'scope_heading'): ?>
+                        <?= ($dateBlock && isset($field['localizedDate']) ? $dateBlock : $fieldBlock)->setData('field', $field)->toHtml() ?>
+                    <?php elseif ($field['scope'] === 'website'): ?>
+                        <h3 class="text-sm font-semibold text-ink"><?= $escaper->escapeHtml($field['label']) ?></h3>
+                    <?php else: ?>
+                        <h4 class="text-sm font-semibold text-muted"><?= $escaper->escapeHtml($field['label']) ?></h4>
+                    <?php endif; ?>
+                <?php endforeach; ?>
+            </div>
+        </fieldset>
+    <?php endforeach; ?>
+    <?= $block->getChildHtml('after_fields') ?>
+    <?php if ($confirmation): ?>
+        <dialog class="m-auto w-[min(26rem,calc(100%-2rem))] rounded-panel border border-line bg-surface p-5 text-ink
+                       shadow-overlay backdrop:bg-black/45" data-legacy-confirm-dialog
+                aria-labelledby="<?= $escaper->escapeHtmlAttr($confirmationTitle) ?>">
+            <h2 id="<?= $escaper->escapeHtmlAttr($confirmationTitle) ?>" class="font-semibold">
+                <?= $escaper->escapeHtml(__('Confirm store change')) ?>
+            </h2>
+            <p class="mt-2 text-sm text-muted">
+                <?= $escaper->escapeHtml(__('Updating the store structure can take a long time.')) ?>
+            </p>
+            <div class="mt-5 flex justify-end gap-2">
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"
+                        data-legacy-confirm-cancel autofocus><?= $escaper->escapeHtml(__('Cancel')) ?></button>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"
+                        data-legacy-confirm-accept><?= $escaper->escapeHtml(__('Continue')) ?></button>
+            </div>
+        </dialog>
+    <?php endif; ?>
+</form>
+<?php if ($sidebar !== ''): ?>
+    <aside class="grid min-w-0 gap-4" aria-label="<?= $escaper->escapeHtmlAttr(__('Additional tools')) ?>">
+        <?= /* @noEscape */ $sidebar ?>
+    </aside>
+</div>
+<?php endif; ?>
+<?php if ($delete): ?>
+    <dialog id="<?= $escaper->escapeHtmlAttr($deleteId) ?>"
+            class="m-auto w-[min(26rem,calc(100%-2rem))] rounded-panel border border-line bg-surface p-5 text-ink
+                   shadow-overlay backdrop:bg-black/45"
+            aria-labelledby="<?= $escaper->escapeHtmlAttr($deleteId . '-title') ?>">
+        <h2 id="<?= $escaper->escapeHtmlAttr($deleteId . '-title') ?>" class="font-semibold">
+            <?= $escaper->escapeHtml($delete['prompt']) ?>
+        </h2>
+        <form action="<?= $escaper->escapeUrl($delete['url']) ?>" method="post" class="mt-5 flex justify-end gap-2">
+            <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+            <?php foreach ($delete['fields'] ?? [] as $name => $value): ?>
+                <input type="hidden" name="<?= $escaper->escapeHtmlAttr($name) ?>" value="<?= $escaper->escapeHtmlAttr($value) ?>">
+            <?php endforeach; ?>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-legacy-cancel-delete autofocus>
+                <?= $escaper->escapeHtml(__('Cancel')) ?>
+            </button>
+            <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> text-danger">
+                <?= $escaper->escapeHtml($delete['label']) ?>
+            </button>
+        </form>
+    </dialog>
+<?php endif; ?>
+<?= $block->getChildHtml('after_form') ?>
+<?= /* @noEscape */ $optional?->render($block, 'optional_after') ?? '' ?>

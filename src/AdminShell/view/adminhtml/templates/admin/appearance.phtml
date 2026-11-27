@@ -1,0 +1,141 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+
+/** @var Escaper $escaper */
+/** @var Icons $hyvaAdminIcons */
+$schemes = [
+    'system' => [__('System'), 'shell/monitor'],
+    'light' => [__('Light'), 'shell/sun'],
+    'dark' => [__('Dark'), 'shell/moon'],
+];
+$navigation = [
+    'tree' => [__('Tree'), __('Pages unfold in the menu')],
+    'adaptive' => [__('Adaptive'), __('Pages in a panel beside the menu')],
+];
+$colours = [
+    'accent' => [__('Accent'), __('Buttons, links and highlights')],
+    'navigation' => [__('Navigation'), __('Frame and menu')],
+    'canvas' => [__('Page background'), __('Behind the page content')],
+    'surface' => [__('Panels'), __('Cards and lists')],
+];
+$stockColours = [
+    'stockLow' => [__('Low'), __('below the low level')],
+    'stockBetween' => [__('Between'), __('between the two')],
+    'stockHigh' => [__('High'), __('above the high level')],
+];
+?>
+<dialog class="ha-appearance-dialog" id="hyva-admin-appearance" aria-labelledby="hyva-admin-appearance-title" x-ref="appearanceDialog">
+    <form method="dialog" @input="changeAppearanceColour" @change="changeAppearanceSetting">
+        <header class="ha-appearance-head">
+            <div class="grid gap-0.5">
+                <h2 class="ha-appearance-title" id="hyva-admin-appearance-title" tabindex="-1" autofocus><?= $escaper->escapeHtml(__('Appearance')) ?></h2>
+                <p class="ha-appearance-help"><?= $escaper->escapeHtml(__('Saved for your account in this browser.')) ?></p>
+            </div>
+            <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
+                    aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip>
+                <?= $hyvaAdminIcons->renderHtml('shell/x', 'size-3.5') ?>
+            </button>
+        </header>
+        <div class="ha-appearance-body">
+            <fieldset class="ha-appearance-section">
+                <legend class="ha-appearance-legend"><?= $escaper->escapeHtml(__('Colour mode')) ?></legend>
+                <div class="grid grid-cols-3 gap-2.5">
+                    <?php foreach ($schemes as $value => [$label, $icon]): ?>
+                        <label class="ha-appearance-choice">
+                            <input class="sr-only" type="radio" name="scheme" value="<?= $escaper->escapeHtmlAttr($value) ?>">
+                            <span class="ha-appearance-preview" data-preview="<?= $escaper->escapeHtmlAttr($value) ?>" aria-hidden="true">
+                                <i></i><i></i>
+                            </span>
+                            <span class="ha-appearance-choice-label"><?= $hyvaAdminIcons->renderHtml($icon, 'size-3.5') ?><?= $escaper->escapeHtml($label) ?></span>
+                        </label>
+                    <?php endforeach; ?>
+                </div>
+            </fieldset>
+            <fieldset class="ha-appearance-section">
+                <legend class="ha-appearance-legend"><?= $escaper->escapeHtml(__('Navigation')) ?></legend>
+                <p class="ha-appearance-help"><?= $escaper->escapeHtml(__('How the menu shows sections and their pages.')) ?></p>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <?php foreach ($navigation as $value => [$label, $help]): ?>
+                        <label class="ha-appearance-choice">
+                            <input class="sr-only" type="radio" name="navigation" value="<?= $escaper->escapeHtmlAttr($value) ?>">
+                            <span class="ha-appearance-preview" data-preview="<?= $escaper->escapeHtmlAttr($value) ?>" aria-hidden="true">
+                                <i></i><i></i><b></b>
+                            </span>
+                            <span class="ha-appearance-choice-label grid! gap-0!">
+                                <span><?= $escaper->escapeHtml($label) ?></span>
+                                <small><?= $escaper->escapeHtml($help) ?></small>
+                            </span>
+                        </label>
+                    <?php endforeach; ?>
+                </div>
+            </fieldset>
+            <fieldset class="ha-appearance-section">
+                <legend class="ha-appearance-legend"><?= $escaper->escapeHtml(__('Colours')) ?></legend>
+                <p class="ha-appearance-help"><?= $escaper->escapeHtml(__('Light and Dark each keep their own colours.')) ?></p>
+                <div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-2">
+                    <?php foreach ($colours as $value => [$label, $help]): ?>
+                        <label class="ha-appearance-swatch">
+                            <span class="grid min-w-0">
+                                <span class="font-medium text-ink"><?= $escaper->escapeHtml($label) ?></span>
+                                <small><?= $escaper->escapeHtml($help) ?></small>
+                            </span>
+                            <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::COLOR_INPUT) ?>" type="color" name="<?= $escaper->escapeHtmlAttr($value) ?>">
+                        </label>
+                    <?php endforeach; ?>
+                </div>
+            </fieldset>
+            <fieldset class="ha-appearance-section">
+                <legend class="ha-appearance-legend"><?= $escaper->escapeHtml(__('Stock levels')) ?></legend>
+                <p class="ha-appearance-help"><?= $escaper->escapeHtml(__('How quantities are coloured in product lists.')) ?></p>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <?php foreach (['low' => __('Low below'), 'high' => __('High above')] as $key => $label): ?>
+                        <label class="grid min-w-0 gap-1.5 text-[.8125rem] font-medium text-ink">
+                            <span><?= $escaper->escapeHtml($label) ?></span>
+                            <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" name="<?= $escaper->escapeHtmlAttr($key) ?>"
+                                   data-stock-threshold type="number" min="0" step="any" required>
+                        </label>
+                    <?php endforeach; ?>
+                </div>
+                <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP_ERROR) ?>" data-stock-error hidden role="status"
+                   data-message="<?= $escaper->escapeHtmlAttr(__('High stock must be greater than low stock.')) ?>"></p>
+                <div class="grid grid-cols-3 gap-2">
+                    <?php foreach ($stockColours as $value => [$label, $help]): ?>
+                        <label class="ha-appearance-swatch ha-appearance-swatch-compact">
+                            <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::COLOR_INPUT) ?>" type="color" name="<?= $escaper->escapeHtmlAttr($value) ?>">
+                            <span class="grid min-w-0">
+                                <span class="font-medium text-ink"><?= $escaper->escapeHtml($label) ?></span>
+                                <small><?= $escaper->escapeHtml($help) ?></small>
+                            </span>
+                        </label>
+                    <?php endforeach; ?>
+                </div>
+            </fieldset>
+            <div class="ha-appearance-toggle">
+                <span class="grid min-w-0 gap-0.5">
+                    <label class="font-semibold text-ink" for="hyva-admin-appearance-compatibility"><?= $escaper->escapeHtml(__('Compatibility styles')) ?></label>
+                    <small id="hyva-admin-appearance-compatibility-help">
+                        <?= $escaper->escapeHtml(__('Pages that haven’t been redesigned yet get the admin’s styling. Turn off to see them in Magento’s original style.')) ?>
+                    </small>
+                </span>
+                <input class="ha-switch" id="hyva-admin-appearance-compatibility" type="checkbox" role="switch"
+                       name="compatibilityStyles" aria-describedby="hyva-admin-appearance-compatibility-help" checked>
+            </div>
+        </div>
+        <footer class="ha-appearance-foot">
+            <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" type="button" @click="resetAppearance">
+                <?= $escaper->escapeHtml(__('Reset to defaults')) ?>
+            </button>
+            <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" type="submit">
+                <?= $escaper->escapeHtml(__('Done')) ?>
+            </button>
+        </footer>
+    </form>
+</dialog>

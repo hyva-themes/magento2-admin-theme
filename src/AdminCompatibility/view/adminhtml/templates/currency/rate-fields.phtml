@@ -1,0 +1,32 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$from = $block->getData('source');
+?>
+<fieldset class="m-0 min-w-0 rounded-panel border border-line bg-surface px-4 pt-2 pb-5 sm:px-6">
+    <legend class="px-2 text-base font-semibold text-ink"><?= $escaper->escapeHtml(__('From %1', $from)) ?></legend>
+    <div class="grid gap-x-6 gap-y-4 pt-2 sm:grid-cols-2 xl:grid-cols-3">
+        <?php foreach ($block->getData('rates') as $rate): ?>
+            <?php $to = $rate['to']; ?>
+            <label class="grid min-w-0 content-start gap-1.5 text-sm">
+                <span class="font-medium"><?= $escaper->escapeHtml(__('To %1', $to)) ?></span>
+                <input type="text" inputmode="decimal" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+                       name="rate[<?= $escaper->escapeHtmlAttr($from) ?>][<?= $escaper->escapeHtmlAttr($to) ?>]"
+                       value="<?= $escaper->escapeHtmlAttr($rate['value']) ?>" <?= $from === $to ? 'disabled' : '' ?>>
+                <?php if ($rate['previous'] !== null): ?>
+                    <span class="text-xs text-muted"><?= $escaper->escapeHtml(__('Previous rate %1', $rate['previous'])) ?></span>
+                <?php endif; ?>
+            </label>
+        <?php endforeach; ?>
+    </div>
+</fieldset>

@@ -1,0 +1,41 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses as Classes;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$field = $block->getData('field');
+$locked = $field['disabled'] || $field['readonly'];
+$disabled = $locked || $field['inherit'];
+?>
+<div class="grid min-w-0 flex-1 gap-2">
+    <?php if ($field['imageUrl'] !== ''): ?>
+        <a class="inline-flex w-fit items-center gap-2 text-sm text-accent" target="_blank" rel="noopener"
+           href="<?= $escaper->escapeUrl($field['imageUrl']) ?>">
+            <img class="size-10 rounded-control object-contain" alt=""
+                 src="<?= $escaper->escapeUrl($field['imageUrl']) ?>">
+            <span class="[overflow-wrap:anywhere]"><?= $escaper->escapeHtml((string) $field['value']) ?></span>
+        </a>
+    <?php endif; ?>
+    <input type="file" class="<?= $escaper->escapeHtmlAttr(Classes::INPUT) ?>"
+        <?= /* @noEscape */ $block->getData('control_attributes') ?>>
+    <?php if ($field['imageUrl'] !== ''): ?>
+        <label class="<?= $escaper->escapeHtmlAttr(Classes::CHOICE . ' items-center text-sm') ?>">
+            <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(Classes::CHECK) ?>"
+                   name="<?= $escaper->escapeHtmlAttr($field['name'] . '[delete]') ?>" value="1"
+                   data-config-input data-validation=""
+                <?= $locked ? 'data-config-locked' : '' ?> <?= $disabled ? 'disabled' : '' ?>>
+            <?= $escaper->escapeHtml(__('Delete Image')) ?>
+        </label>
+        <input type="hidden" name="<?= $escaper->escapeHtmlAttr($field['name'] . '[value]') ?>"
+               value="<?= $escaper->escapeHtmlAttr((string) $field['value']) ?>" data-config-input data-validation=""
+            <?= $locked ? 'data-config-locked' : '' ?> <?= $disabled ? 'disabled' : '' ?>>
+    <?php endif; ?>
+</div>

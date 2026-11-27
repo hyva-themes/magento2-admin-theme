@@ -1,0 +1,26 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$data = $block->getData('view_model')->getPrepared();
+if ($data === null) {
+    return;
+}
+?>
+<form method="post" action="<?= $escaper->escapeUrl($data['original']) ?>">
+    <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+    <?php foreach ($data['originalFields'] as [$name, $value]): ?>
+        <input type="hidden" name="<?= $escaper->escapeHtmlAttr($name) ?>" value="<?= $escaper->escapeHtmlAttr($value) ?>">
+    <?php endforeach; ?>
+    <button type="submit" class="font-medium text-secondary underline-offset-3 hover:text-accent hover:underline" data-admin-original-page>
+        <?= $escaper->escapeHtml(__('Original Magento page')) ?>
+    </button>
+</form>

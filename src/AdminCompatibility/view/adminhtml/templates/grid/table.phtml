@@ -1,0 +1,241 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
+/** @var Template $block */
+/** @var Escaper $escaper */
+$grid = $block->getData('grid');
+$id = $block->getData('grid_id');
+$columns = $grid['columns'];
+$inlineEdit = $grid['inlineEdit'] ?? null;
+$classes = (array) $block->getData('classes');
+$sortUrl = $block->getData('sort_url');
+$listing = $block->getParentBlock();
+$label = __($listing->getData('listing_label'));
+$primary = $block->getData('primary');
+$actions = array_filter($columns, static fn (array $column): bool => $column['cell'] === 'actions');
+$images = array_filter($columns, static fn (array $column): bool => $column['cell'] === 'image');
+$photo = array_key_first($images);
+$ordered = [$primary => $columns[$primary]] + array_diff_key($columns, $actions) + $actions;
+$compact = array_fill_keys((array) $listing->getData('compact_columns'), true);
+$identifiers = (array) ($listing->getData('identifier_columns') ?? ['id', 'entity_id']);
+$quantities = array_fill_keys((array) $listing->getData('quantity_columns'), true);
+$statuses = (array) $listing->getData('status_tones');
+$extra = array_diff_key($ordered, array_fill_keys(array_filter([$primary, $photo]), true), $compact, $actions);
+$sortField = $grid['query']['sorting']['field'] ?? null;
+$ascending = ($grid['query']['sorting']['direction'] ?? null) === 'asc';
+$position = 0;
+// Count the icon buttons in the busiest row so the actions column is only as wide as it needs to be.
+// A text action (anything but Edit or View) keeps the default width. CSP blocks inline styles, so CSS maps the count.
+$actionSlots = 0;
+foreach ($actions as $key => $column) {
+    foreach ($grid['items'] as $row) {
+        $choices = array_filter($row[$key] ?? [], static fn ($action): bool =>
+            is_array($action) && !empty($action['href']) && empty($action['hidden']));
+        $first = isset($choices['edit']) ? 'edit' : array_key_first($choices);
+        $slots = 0;
+        if ($first !== null && empty($choices[$first]['confirm'])) {
+            $text = (string) ($choices[$first]['label'] ?? __('Open'));
+            if (!in_array($text, [(string) __('Edit'), (string) __('View')], true)) {
+                $actionSlots = null;
+                break 2;
+            }
+            $slots++;
+            unset($choices[$first]);
+        }
+        $slots += ($choices ? 1 : 0) + ($inlineEdit ? 1 : 0);
+        $actionSlots = max($actionSlots, $slots);
+    }
+}
+$actionSlots = $actionSlots >= 1 && $actionSlots <= 3 ? $actionSlots : null;
+// The record's own page (the pencil's Edit or View link), so the ID and primary cells can open it directly.
+$openLabels = [(string) __('Edit'), (string) __('View')];
+$openHref = static function (array $row) use ($actions, $openLabels): ?string {
+    foreach (array_keys($actions) as $key) {
+        $choices = array_filter($row[$key] ?? [], static fn ($action): bool =>
+            is_array($action) && !empty($action['href']) && empty($action['hidden']));
+        $first = isset($choices['edit']) ? 'edit' : array_key_first($choices);
+        $action = $first === null ? null : $choices[$first];
+        if ($action && empty($action['confirm']) && empty($action['post']) && ($action['target'] ?? '') !== '_blank'
+            && in_array((string) ($action['label'] ?? ''), $openLabels, true)) {
+            return (string) $action['href'];
+        }
+    }
+
+    return null;
+};
+?>
+<div class="<?= $escaper->escapeHtmlAttr($classes['viewport'] ?? '') ?>"
+     tabindex="0" role="region" aria-label="<?= $escaper->escapeHtmlAttr(__('%1 results', $label)) ?>" data-grid-viewport>
+    <table class="<?= $escaper->escapeHtmlAttr($classes['table'] ?? '') ?>" role="table"
+           id="<?= $escaper->escapeHtmlAttr($id . '-table') ?>" data-grid-table>
+        <caption class="sr-only"><?= $escaper->escapeHtml($label) ?></caption>
+        <colgroup>
+            <?php foreach ($ordered as $key => $column): ?>
+                <?php $size = match (true) {
+                    $key === $primary => 'primary',
+                    isset($actions[$key]) => $inlineEdit ? 'actions-wide' : 'actions',
+                    $column['cell'] === 'image' => 'image',
+                    in_array($key, $identifiers, true) => 'identifier',
+                    isset($quantities[$key]) || in_array($column['filter']['type'] ?? '', ['textRange', 'dateRange'], true) => 'compact',
+                    default => 'text',
+                }; ?>
+                <col data-grid-col="<?= $escaper->escapeHtmlAttr($key) ?>" data-grid-size="<?= $escaper->escapeHtmlAttr($size) ?>"
+                    <?php if (isset($actions[$key]) && $actionSlots): ?>data-grid-actions-slots="<?= (int) $actionSlots ?>"<?php endif; ?>>
+            <?php endforeach; ?>
+        </colgroup>
+        <thead class="max-lg:sr-only" role="rowgroup">
+            <tr role="row">
+                <?php foreach ($ordered as $key => $column): ?>
+                    <?php
+                    $active = $sortField === $key;
+                    $pinned = match (true) {
+                        $key === $primary => 'start',
+                        isset($actions[$key]) => 'end',
+                        default => null,
+                    }; ?>
+                    <th scope="col" role="columnheader" id="<?= $escaper->escapeHtmlAttr($id . '-column-' . $key) ?>"
+                        class="<?= $escaper->escapeHtmlAttr($classes['heading'] ?? '') ?>"
+                        data-grid-header="<?= $escaper->escapeHtmlAttr($key) ?>"
+                        <?php if ($pinned): ?>data-grid-pin="<?= $escaper->escapeHtmlAttr($pinned) ?>"<?php endif; ?>
+                        <?= $active ? 'aria-sort="' . ($ascending ? 'ascending' : 'descending') . '"' : '' ?>>
+                        <div class="flex min-w-0 items-center gap-1.5" data-admin-tooltip-overflow>
+                            <?php if ($key === $primary && !empty($grid['bulk']) && $grid['items']): ?>
+                                <label class="me-0.5 grid size-7 shrink-0 place-items-center">
+                                    <input type="checkbox" class="size-4 accent-action" data-grid-select-page hidden
+                                           aria-label="<?= $escaper->escapeHtmlAttr(__('Select all on this page')) ?>">
+                                </label>
+                            <?php endif; ?>
+                            <?php if ($column['sortable']): ?>
+                                <a class="min-w-0 items-center gap-1.5 rounded-control hover:text-accent"
+                                   href="<?= $escaper->escapeUrl($sortUrl($key)) ?>" data-grid-request data-grid-sort-link>
+                                    <span data-grid-clip data-admin-tooltip-text><?= $escaper->escapeHtml($column['label']) ?></span>
+                                    <?php if ($active): ?>
+                                        <?= $hyvaAdminIcons->renderHtml(
+                                            $ascending ? 'controls/sort-up' : 'controls/sort-down',
+                                            'inline-block size-3'
+                                        ) ?>
+                                    <?php endif; ?>
+                                </a>
+                                <span data-grid-sort-label><?= $escaper->escapeHtml($column['label']) ?></span>
+                            <?php elseif (isset($actions[$key])): ?>
+                                <span class="sr-only"><?= $escaper->escapeHtml($column['label']) ?></span>
+                            <?php else: ?>
+                                <span data-grid-clip data-admin-tooltip-text><?= $escaper->escapeHtml($column['label']) ?></span>
+                            <?php endif; ?>
+                            <?php if (!$pinned): ?>
+                                <button type="button" class="ha-grid-column-grip ms-auto size-6 shrink-0 cursor-grab rounded-control text-muted hover:bg-surface"
+                                        draggable="true" data-grid-column-move
+                                        aria-label="<?= $escaper->escapeHtmlAttr(__('Reorder %1', $column['label'])) ?>"
+                                        aria-description="<?= $escaper->escapeHtmlAttr(__('Use the left and right arrow keys.')) ?>">
+                                    <?= $hyvaAdminIcons->renderHtml('compatibility/grip-grid-solid', 'mx-auto size-4') ?>
+                                </button>
+                            <?php endif; ?>
+                        </div>
+                        <?php if (!isset($actions[$key])): ?>
+                            <div class="ha-grid-column-resizer absolute inset-y-0 end-0 w-2 cursor-col-resize rounded-control hover:bg-accent/35"
+                                 role="separator" tabindex="0" aria-orientation="vertical"
+                                 aria-label="<?= $escaper->escapeHtmlAttr(__('Resize %1', $column['label'])) ?>"
+                                 aria-description="<?= $escaper->escapeHtmlAttr(__('Use the left and right arrow keys.')) ?>"
+                                 data-grid-column-resize></div>
+                        <?php endif; ?>
+                    </th>
+                <?php endforeach; ?>
+            </tr>
+        </thead>
+        <tbody class="max-lg:grid max-lg:gap-2.5" role="rowgroup">
+            <?php foreach ($grid['items'] as $row): ?>
+                <?php
+                $rowId = $id . '-row-' . ++$position;
+                $primaryValue = $row[$primary] ?? '';
+                $rowLabel = is_array($primaryValue) ? ($primaryValue['label'] ?? '') : $primaryValue;
+                $hasPhoto = $photo !== null && !empty($row[$photo . '_src']);
+                $detailIds = array_map(static fn ($key): string => $rowId . '-' . $key, array_keys($extra));
+                $rowHref = $actions ? $openHref($row) : null;
+                ?>
+                <tr class="group/row relative max-lg:grid max-lg:grid-cols-2
+                           max-lg:gap-2.5 max-lg:rounded-panel max-lg:border max-lg:border-line max-lg:p-3"
+                    role="row" data-grid-row>
+                    <?php foreach ($ordered as $key => $column): ?>
+                        <?php
+                        $cell = $block->getChildBlock($column['cell']);
+                        if ($cell) {
+                            $cell->setData('column', $column)->setData('row', $row)->setData('cell_id', $rowId . '-' . $key)
+                                ->setData('is_quantity', isset($quantities[$key]))
+                                ->setData('status_tones', $statuses[$key] ?? [])
+                                ->setData('inline_edit', $inlineEdit)
+                                ->setData('row_label', $rowLabel)
+                                ->setData('row_href', $key === $primary || in_array($key, $identifiers, true) ? $rowHref : null);
+                        }
+                        $detail = isset($extra[$key]);
+                        $cellClass = ($classes['cell'] ?? '') . match (true) {
+                            $key === $primary => ' col-span-full min-w-0 text-start font-medium'
+                                . ($hasPhoto ? ' max-lg:min-h-10 max-lg:ps-13' : ''),
+                            $key === $photo => ' max-lg:absolute max-lg:start-3 max-lg:top-3' . ($hasPhoto ? '' : ' max-lg:hidden'),
+                            isset($actions[$key]) => ' col-span-full min-w-0',
+                            $detail => ' col-span-full min-w-0 max-lg:group-data-[grid-ready]/table:group-not-data-[grid-expanded]/row:hidden',
+                            default => ' min-w-0',
+                        };
+                        $pinned = $key === $primary ? 'start' : (isset($actions[$key]) ? 'end' : null);
+                        $tag = $key === $primary ? 'th' : 'td'; ?>
+                        <<?= /* @noEscape */ $tag ?> class="<?= $escaper->escapeHtmlAttr($cellClass) ?>"
+                            headers="<?= $escaper->escapeHtmlAttr($id . '-column-' . $key) ?>"
+                            data-grid-cell="<?= $escaper->escapeHtmlAttr($key) ?>"
+                            <?php if ($pinned): ?>data-grid-pin="<?= $escaper->escapeHtmlAttr($pinned) ?>"<?php endif; ?>
+                            <?= $column['cell'] === 'text' ? 'data-admin-tooltip-overflow' : '' ?>
+                            <?= $key === $primary ? 'scope="row" role="rowheader"' : 'role="cell"' ?>
+                            <?php if ($detail): ?>id="<?= $escaper->escapeHtmlAttr($rowId . '-' . $key) ?>"<?php endif; ?>>
+                            <?php if ($key !== $primary && $key !== $photo && !isset($actions[$key])): ?>
+                                <span class="block text-xs font-medium text-muted lg:hidden" aria-hidden="true">
+                                    <?= $escaper->escapeHtml($column['label']) ?>
+                                </span>
+                            <?php endif; ?>
+                            <?php if ($key === $primary && ($extra || isset($row['massaction_id']))): ?>
+                                <div class="flex min-w-0 items-start justify-between gap-2">
+                                    <?php if (isset($row['massaction_id'])): ?>
+                                        <label class="grid size-7 shrink-0 place-items-center pointer-coarse:size-11"
+                                               data-grid-row-selection hidden>
+                                            <input type="checkbox" class="size-4 accent-action" data-grid-select-row
+                                                   aria-label="<?= $escaper->escapeHtmlAttr(__('Select %1', $rowLabel === '' ? $row['massaction_id'] : $rowLabel)) ?>"
+                                                   value="<?= $escaper->escapeHtmlAttr($row['massaction_id']) ?>">
+                                        </label>
+                                    <?php endif; ?>
+                                    <div class="min-w-0 grow wrap-anywhere"><?= $cell ? $block->getChildHtml($column['cell'], false) : '' ?></div>
+                                    <?php if ($extra): ?><button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> shrink-0 lg:hidden"
+                                            data-grid-row-toggle aria-expanded="false"
+                                            aria-controls="<?= $escaper->escapeHtmlAttr(implode(' ', $detailIds)) ?>"
+                                            hidden>
+                                        <?= $escaper->escapeHtml(__('Details')) ?>
+                                        <?= $hyvaAdminIcons->renderHtml(
+                                            'compatibility/chevron-down',
+                                            'size-3.5 group-data-[grid-expanded]/row:rotate-180'
+                                        ) ?>
+                                    </button><?php endif; ?>
+                                </div>
+                            <?php else: ?>
+                                <?= $cell ? $block->getChildHtml($column['cell'], false) : '' ?>
+                            <?php endif; ?>
+                        </<?= /* @noEscape */ $tag ?>>
+                    <?php endforeach; ?>
+                </tr>
+            <?php endforeach; ?>
+            <?php if (!$grid['items']): ?>
+                <tr role="row">
+                    <td class="rounded-panel border-line p-8 text-center text-muted max-lg:block max-lg:border"
+                        colspan="<?= count($columns) ?>" role="cell">
+                        <?= $escaper->escapeHtml($grid['query']['filters'] || $grid['query']['search'] !== ''
+                            ? __('No results match these filters.') : __('No records found.')) ?>
+                    </td>
+                </tr>
+            <?php endif; ?>
+        </tbody>
+    </table>
+</div>

@@ -1,0 +1,165 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminImprovements\ViewModel\QuickSearch;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var Icons $hyvaAdminIcons */
+/** @var QuickSearch $search */
+$search = $block->getData('view_model');
+$categories = $search->getCategories();
+$stores = $search->getStoreGroups();
+$defaultStore = $search->getDefaultStoreId();
+$icons = [
+    'orders' => 'shell/receipt',
+    'products' => 'shell/package',
+    'customers' => 'search/user',
+    'content' => 'shell/file-text',
+    'settings' => 'search/settings',
+    'actions' => 'search/zap',
+    'navigation' => 'search/arrow-right',
+    'record' => 'search/record',
+    'review' => 'search/triangle-alert',
+    'enter' => 'search/corner-down-left',
+    'star' => 'search/star',
+];
+$kbd = static fn (string $text): string => '<kbd>' . $text . '</kbd>';
+?>
+<button type="button" class="ha-side-row ha-menu-find" data-admin-menu-find hidden
+        aria-label="<?= $escaper->escapeHtmlAttr(__('Search or jump to')) ?>"
+        aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k">
+    <?= $hyvaAdminIcons->renderHtml('search/search', 'ha-side-icon') ?>
+    <span class="ha-side-label"><?= $escaper->escapeHtml(__('Search…')) ?></span>
+    <kbd class="ha-side-kbd" data-admin-menu-find-key aria-hidden="true">Ctrl K</kbd>
+</button>
+<template data-quick-search-template>
+    <dialog class="ha-menu-dialog ha-quick-search" data-quick-search
+            aria-label="<?= $escaper->escapeHtmlAttr(__('Search or jump to')) ?>"
+            data-search-url="<?= $escaper->escapeUrl($search->getSearchUrl()) ?>"
+            data-action-url="<?= $escaper->escapeUrl($search->getActionUrl()) ?>"
+            data-pins-url="<?= $escaper->escapeUrl($search->getPinsUrl()) ?>"
+            data-loading="<?= $escaper->escapeHtmlAttr(__('Searching…')) ?>"
+            data-idle="<?= $escaper->escapeHtmlAttr(__('Enter at least two characters to search.')) ?>"
+            data-empty="<?= $escaper->escapeHtmlAttr(__('No matching results.')) ?>"
+            data-no-suggestions="<?= $escaper->escapeHtmlAttr(__('Enter a search term to find results.')) ?>"
+            data-error="<?= $escaper->escapeHtmlAttr(__('Quick Search is unavailable.')) ?>"
+            data-partial="<?= $escaper->escapeHtmlAttr(__('Some search results are unavailable.')) ?>"
+            data-ready="<?= $escaper->escapeHtmlAttr(__('Search results are available.')) ?>"
+            data-action-running="<?= $escaper->escapeHtmlAttr(__('Running action…')) ?>"
+            data-action-error="<?= $escaper->escapeHtmlAttr(__('Could not run the action.')) ?>"
+            data-action-complete="<?= $escaper->escapeHtmlAttr(__('Action completed.')) ?>"
+            data-action-kind="<?= $escaper->escapeHtmlAttr(__('Needs review')) ?>"
+            data-review-scope="<?= $escaper->escapeHtmlAttr(__('Scope: %1', '%1')) ?>"
+            data-label-pin="<?= $escaper->escapeHtmlAttr(__('Add %1 to favourites', '%1')) ?>"
+            data-label-unpin="<?= $escaper->escapeHtmlAttr(__('Remove %1 from favourites', '%1')) ?>"
+            data-pinned="<?= $escaper->escapeHtmlAttr(__('Added %1 to favourites', '%1')) ?>"
+            data-unpinned="<?= $escaper->escapeHtmlAttr(__('Removed %1 from favourites', '%1')) ?>"
+            data-suggestions="<?= $escaper->escapeHtmlAttr(__('Suggested')) ?>"
+            data-destination="<?= $escaper->escapeHtmlAttr(__('Go to')) ?>"
+            data-results-heading="<?= $escaper->escapeHtmlAttr(__('Results')) ?>">
+        <div class="ha-quick-search-header">
+            <label class="ha-quick-search-field">
+                <?= $hyvaAdminIcons->renderHtml('search/search', 'ha-quick-search-field-icon') ?>
+                <span class="sr-only"><?= $escaper->escapeHtml(__('Search admin')) ?></span>
+                <input type="search" data-quick-search-input autofocus autocomplete="off" spellcheck="false" maxlength="120"
+                       role="combobox" aria-expanded="true" aria-controls="hyva-quick-search-results" aria-autocomplete="list"
+                       placeholder="<?= $escaper->escapeHtmlAttr(__('Search, jump to or run an action…')) ?>">
+            </label>
+            <label class="ha-quick-search-scope" title="<?= $escaper->escapeHtmlAttr(__('Select a store view to search')) ?>"
+                   <?= !$stores ? 'hidden' : '' ?>>
+                <?= $hyvaAdminIcons->renderHtml('shell/store', 'ha-quick-search-icon') ?>
+                <span class="sr-only"><?= $escaper->escapeHtml(__('Store view')) ?></span>
+                <span class="ha-quick-search-scope-label" data-quick-search-store-label aria-hidden="true"></span>
+                <?= $hyvaAdminIcons->renderHtml('search/chevron-down', 'ha-quick-search-icon ha-quick-search-scope-chevron') ?>
+                <select data-quick-search-store>
+                    <option value=""><?= $escaper->escapeHtml(__('All store views')) ?></option>
+                    <?php foreach ($stores as $group): ?>
+                        <optgroup label="<?= $escaper->escapeHtmlAttr($group['label']) ?>">
+                            <?php foreach ($group['stores'] as $store): ?>
+                                <option value="<?= (int) $store['id'] ?>" <?= (int) $store['id'] === $defaultStore ? 'selected' : '' ?>>
+                                    <?= $escaper->escapeHtml($store['label']) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </optgroup>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <button type="button" class="ha-quick-search-close" data-quick-search-close
+                    aria-label="<?= $escaper->escapeHtmlAttr(__('Close search')) ?>">esc</button>
+        </div>
+        <?php if ($categories): ?>
+            <div class="ha-quick-search-categories" role="group" aria-label="<?= $escaper->escapeHtmlAttr(__('Search in')) ?>">
+                <button type="button" data-quick-search-category="all" aria-pressed="true">
+                    <?= $escaper->escapeHtml(__('Everything')) ?>
+                </button>
+                <?php foreach ($categories as $category): ?>
+                    <button type="button" data-quick-search-category="<?= $escaper->escapeHtmlAttr($category['id']) ?>" aria-pressed="false">
+                        <?= $escaper->escapeHtml($category['label']) ?>
+                    </button>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+        <div class="ha-quick-search-results" id="hyva-quick-search-results" role="listbox"
+             aria-label="<?= $escaper->escapeHtmlAttr(__('Results')) ?>" data-quick-search-results>
+            <section class="ha-quick-search-group" data-quick-search-shortcuts="pinned" role="group" aria-labelledby="hyva-quick-search-pinned" hidden>
+                <h2 id="hyva-quick-search-pinned"><?= $escaper->escapeHtml(__('Favourites')) ?>
+                    <span><?= $escaper->escapeHtml(__('Star any result to keep it here')) ?></span></h2>
+                <ul role="none"></ul>
+            </section>
+            <section class="ha-quick-search-group" data-quick-search-shortcuts="recent" role="group" aria-labelledby="hyva-quick-search-recent" hidden>
+                <h2 id="hyva-quick-search-recent"><?= $escaper->escapeHtml(__('Recent')) ?></h2>
+                <ul role="none"></ul>
+            </section>
+            <section class="ha-quick-search-group" data-quick-search-matches role="group" aria-labelledby="hyva-quick-search-matches" hidden>
+                <h2 id="hyva-quick-search-matches"></h2>
+                <ul role="none"></ul>
+            </section>
+            <p class="ha-quick-search-status sr-only" data-quick-search-status role="status"></p>
+            <div class="ha-quick-search-review" data-quick-search-review role="alertdialog" hidden
+                 aria-labelledby="hyva-quick-search-action-title" aria-describedby="hyva-quick-search-action-message">
+                <span class="ha-quick-search-review-icon"><?= $hyvaAdminIcons->renderHtml('search/triangle-alert', 'ha-quick-search-icon') ?></span>
+                <div class="min-w-0">
+                    <h2 id="hyva-quick-search-action-title"></h2>
+                    <p id="hyva-quick-search-action-message"></p>
+                    <p class="ha-quick-search-review-scope">
+                        <?= $hyvaAdminIcons->renderHtml('shell/store', 'ha-quick-search-icon') ?>
+                        <span data-quick-search-review-scope></span>
+                    </p>
+                    <p class="ha-quick-search-review-status" data-quick-search-action-status role="status" hidden></p>
+                </div>
+                <form class="ha-quick-search-review-actions" method="dialog">
+                    <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-quick-search-review-back>
+                        <?= $escaper->escapeHtml(__('Back')) ?>
+                    </button>
+                    <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-quick-search-review-run>
+                        <?= $escaper->escapeHtml(__('Run action')) ?>
+                    </button>
+                </form>
+            </div>
+        </div>
+        <footer class="ha-quick-search-footer" aria-hidden="true">
+            <span><?= /* @noEscape */ $kbd('↑') . $kbd('↓') ?> <?= $escaper->escapeHtml(__('move')) ?></span>
+            <span><?= /* @noEscape */ $kbd('↵') ?> <?= $escaper->escapeHtml(__('open')) ?></span>
+            <span><?= /* @noEscape */ $kbd('<span data-quick-search-alt-key>Alt</span>') . $kbd('S') ?> <?= $escaper->escapeHtml(__('star')) ?></span>
+            <span><?= /* @noEscape */ $kbd('esc') ?> <?= $escaper->escapeHtml(__('close')) ?></span>
+            <span class="ha-quick-search-footer-note"><?= $escaper->escapeHtml(__('Respects your role and store scope')) ?></span>
+        </footer>
+        <template data-quick-search-icons>
+            <?php foreach ($icons as $key => $icon): ?>
+                <span class="ha-quick-search-result-icon" data-icon="<?= $escaper->escapeHtmlAttr($key) ?>">
+                    <?= $hyvaAdminIcons->renderHtml($icon, 'ha-quick-search-icon') ?>
+                </span>
+            <?php endforeach; ?>
+        </template>
+    </dialog>
+</template>

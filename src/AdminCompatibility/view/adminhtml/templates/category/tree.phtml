@@ -1,0 +1,117 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Block\Adminhtml\Category\Tree;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+
+/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
+/** @var Tree $block */
+/** @var Escaper $escaper */
+$nodes = $block->getNavigation();
+$nodeBlock = $block->getChildBlock('node');
+$defaultStore = (int) $block->getStore()->getId() === 0;
+$canAdd = $defaultStore && (int) $block->getCategoryId() > 0;
+$canAddChild = $canAdd && $block->canAddSubCategory();
+$canAddRoot = $canAdd && $block->canAddRootCategory();
+$move = $block->canMoveNodes();
+$hasEditableTree = (bool) array_filter(
+    $nodes,
+    static fn (array $node): bool => !empty($node['allowDrag']) || !empty($node['children'])
+);
+$hasBranches = (bool) array_filter(
+    $nodes,
+    static fn (array $node): bool => !empty($node['children']) || isset($node['childrenUrl'])
+);
+?>
+<aside class="sticky top-[calc(var(--ha-category-toolbar-height,4rem)+.5rem)] z-3 col-start-2 row-start-1 min-w-0
+              @min-[56rem]/category:top-[calc(var(--ha-category-toolbar-height,4rem)+.75rem)]
+              @min-[56rem]/category:col-start-3"
+       aria-label="<?= $escaper->escapeHtmlAttr(__('Category navigation')) ?>"
+       data-category-branch-error="<?= $escaper->escapeHtmlAttr(__('Subcategories could not be loaded. Try again.')) ?>"
+    <?php if ($move): ?>
+       data-category-move-url="<?= $escaper->escapeUrl($block->getMoveUrl()) ?>"
+       data-category-move-error="<?= $escaper->escapeHtmlAttr(__('The category could not be moved.')) ?>"
+       data-category-move-reload="<?= $escaper->escapeHtmlAttr(__('The tree could not be refreshed. Reload this page before moving another category.')) ?>"
+       data-category-move-success="<?= $escaper->escapeHtmlAttr(__('You moved the category.')) ?>"
+       data-category-move-invalid="<?= $escaper->escapeHtmlAttr(__('Choose another target position.')) ?>"
+    <?php endif; ?>>
+    <details class="group/category-tree relative" data-category-navigation open>
+        <summary class="flex min-h-(--size-control) cursor-pointer items-center justify-between gap-2 rounded-control
+                        border border-line bg-accent-subtle px-2.5 text-start text-[.8125rem] font-semibold text-ink
+                        hover:text-accent pointer-coarse:min-h-11 @min-[56rem]/category:hidden [&::-webkit-details-marker]:hidden">
+            <span class="min-w-0 truncate"><?= $escaper->escapeHtml(__('Browse categories')) ?></span>
+            <?= $hyvaAdminIcons->renderHtml(
+                'compatibility/chevron-down',
+                'size-3.5 shrink-0 text-accent group-open/category-tree:rotate-180 motion-safe:transition-transform'
+            ) ?>
+        </summary>
+        <div class="absolute end-0 top-full mt-1 max-h-[min(60dvh,28rem)] w-[min(20rem,calc(100vw-2rem))]
+                    overflow-y-auto overscroll-contain rounded-panel border border-line bg-surface px-2.5 py-2 shadow-overlay
+                    @min-[56rem]/category:static @min-[56rem]/category:mt-0
+                    @min-[56rem]/category:max-h-[calc(100dvh-var(--size-topbar)-var(--ha-category-toolbar-height,4rem)-1.5rem)]
+                    @min-[56rem]/category:w-full @min-[56rem]/category:shadow-none">
+            <h2 id="hyva-admin-category-tree-label" class="px-2 py-1.5 text-sm font-semibold text-ink">
+                <?= $escaper->escapeHtml(__('Categories')) ?>
+            </h2>
+            <?php if ($nodes): ?>
+                <?php if ($hasBranches): ?>
+                    <div class="flex flex-wrap items-center gap-1 border-b border-line pb-2" data-category-tree-actions hidden>
+                        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?>"
+                                aria-controls="hyva-admin-category-navigation-tree" data-category-expand-all>
+                            <?= $escaper->escapeHtml(__('Expand all')) ?>
+                        </button>
+                        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?>"
+                                aria-controls="hyva-admin-category-navigation-tree" data-category-collapse-all>
+                            <?= $escaper->escapeHtml(__('Collapse all')) ?>
+                        </button>
+                    </div>
+                <?php endif; ?>
+                <nav id="hyva-admin-category-navigation-tree" aria-labelledby="hyva-admin-category-tree-label"
+                     class="pt-0.5 pb-2" data-category-tree
+                     data-category-tree-url="<?= $escaper->escapeUrl($block->getFullTreeUrl()) ?>">
+                    <ul class="grid gap-0.5">
+                        <?php foreach ($nodes as $node): ?>
+                            <?= $nodeBlock->setData('node', $node)->toHtml() ?>
+                        <?php endforeach; ?>
+                    </ul>
+                </nav>
+                <?php if (!$hasEditableTree): ?>
+                    <p class="px-2 pb-3 text-sm text-muted">
+                        <?= $escaper->escapeHtml($canAddChild
+                            ? __('Add a subcategory to build your category tree.')
+                            : __('No subcategories are available in this store view.')) ?>
+                    </p>
+                <?php endif; ?>
+            <?php else: ?>
+                <p class="px-2 py-2 text-sm text-muted">
+                    <?= $escaper->escapeHtml(__('No categories are available in this store view.')) ?>
+                </p>
+            <?php endif; ?>
+            <p class="px-2 pb-2 text-sm text-danger empty:hidden" role="status" data-category-branch-status></p>
+            <?php if ($canAddChild || $canAddRoot): ?>
+                <div class="grid gap-1 border-t border-line pt-2">
+                    <?php if ($canAddChild): ?>
+                        <a href="<?= $escaper->escapeUrl($block->getAddUrl(false)) ?>"
+                           class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?> justify-start">
+                            <?= $escaper->escapeHtml(__('Add subcategory')) ?>
+                        </a>
+                    <?php endif; ?>
+                    <?php if ($canAddRoot): ?>
+                        <a href="<?= $escaper->escapeUrl($block->getAddUrl(true)) ?>"
+                           class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?> justify-start">
+                            <?= $escaper->escapeHtml(__('Add root category')) ?>
+                        </a>
+                    <?php endif; ?>
+                </div>
+            <?php endif; ?>
+        </div>
+    </details>
+    <?php if ($move): ?>
+        <?= $block->getChildHtml('move') ?>
+    <?php endif; ?>
+</aside>

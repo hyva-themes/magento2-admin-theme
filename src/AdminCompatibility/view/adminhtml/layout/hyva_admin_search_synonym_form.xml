@@ -1,0 +1,40 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_original_page"/>
+    <head>
+        <script src="Hyva_AdminCompatibility::js/picker.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/legacy-form.js" defer="defer"/>
+    </head>
+    <body>
+        <referenceBlock name="search_synonyms_form" remove="true"/>
+        <referenceBlock name="page.title">
+            <action method="setPageTitle">
+                <argument name="pageTitle" xsi:type="string" translate="true">Synonym Group</argument>
+            </action>
+        </referenceBlock>
+        <referenceContainer name="content">
+            <block class="Magento\Backend\Block\Template" name="hyva.admin.search.synonym.editor"
+                   template="Hyva_AdminCompatibility::form/legacy.phtml">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\SearchSynonymPage</argument>
+                    <argument name="back_route" xsi:type="string">search/synonyms/index</argument>
+                    <argument name="back_label" xsi:type="string" translate="true">Search Synonyms</argument>
+                    <argument name="save_label" xsi:type="string" translate="true">Save Synonym Group</argument>
+                    <argument name="reject_blank_text" xsi:type="boolean">true</argument>
+                </arguments>
+                <block name="hyva.admin.search.synonym.field" as="field" template="Hyva_AdminCompatibility::product/field.phtml"/>
+                <block name="hyva.admin.search.synonym.continue" as="additional_save"
+                       template="Hyva_AdminCompatibility::form/tax-rule-continue.phtml"/>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

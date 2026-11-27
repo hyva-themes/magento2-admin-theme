@@ -1,0 +1,66 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$options = $block->getData('configuration');
+if (!$options) {
+    return;
+}
+?>
+<section class="grid gap-3" aria-labelledby="hyva-order-bundle-title">
+    <h2 id="hyva-order-bundle-title" class="m-0 text-base font-semibold"><?= $escaper->escapeHtml(__('Bundle Items')) ?></h2>
+    <?php foreach ($options as $id => $option): ?>
+        <?php
+        $name = 'bundle_option[' . $id . ']';
+        $inputId = 'hyva-order-bundle-' . $id;
+        $selected = current(array_filter($option['choices'], static fn (array $choice): bool => $choice['selected']));
+        ?>
+        <div class="grid min-w-0 gap-2 border-t border-line pt-3" data-order-bundle-option>
+            <?php if ($option['fixed']): ?>
+                <?php $fixed = reset($option['choices']); ?>
+                <p class="m-0 text-sm font-medium"><?= $escaper->escapeHtml($option['label']) ?></p>
+                <p class="m-0 wrap-anywhere text-sm text-muted"><?= $escaper->escapeHtml($fixed['label']) ?></p>
+                <input type="hidden" name="<?= $escaper->escapeHtmlAttr($name) ?>" value="<?= (int) array_key_first($option['choices']) ?>">
+            <?php else: ?>
+                <label class="text-sm font-medium" for="<?= $escaper->escapeHtmlAttr($inputId) ?>">
+                    <?= $escaper->escapeHtml($option['label']) ?>
+                </label>
+                <select id="<?= $escaper->escapeHtmlAttr($inputId) ?>"
+                        class="<?= $escaper->escapeHtmlAttr($option['multiple'] ? ControlClasses::MULTISELECT : ControlClasses::INPUT) ?>"
+                        name="<?= $escaper->escapeHtmlAttr($name . ($option['multiple'] ? '[]' : '')) ?>"
+                        data-config-picker <?= $option['multiple'] ? 'multiple' : 'data-order-bundle-choice' ?>
+                        <?= $option['required'] ? 'required' : '' ?>>
+                    <?php if (!$option['multiple']): ?>
+                        <option value=""><?= $escaper->escapeHtml(__('Choose an Item')) ?></option>
+                    <?php endif; ?>
+                    <?php foreach ($option['choices'] as $selectionId => $choice): ?>
+                        <option value="<?= (int) $selectionId ?>" <?= $choice['selected'] ? 'selected' : '' ?>
+                                data-bundle-default="<?= $escaper->escapeHtmlAttr($choice['default']) ?>"
+                                data-bundle-editable="<?= $choice['editable'] ? 'true' : 'false' ?>">
+                            <?= $escaper->escapeHtml($choice['label']) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            <?php endif; ?>
+            <?php if (!$option['multiple']): ?>
+                <label class="grid max-w-40 gap-1.5 text-sm text-muted" <?= $selected ? '' : 'hidden' ?> data-order-bundle-quantity>
+                    <?= $escaper->escapeHtml(__('Units per Bundle')) ?>
+                    <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INLINE_INPUT) ?>" type="number"
+                           min="0.0001" step="any" name="bundle_option_qty[<?= (int) $id ?>]"
+                           aria-label="<?= $escaper->escapeHtmlAttr(__('Units per Bundle for %1', $option['label'])) ?>"
+                           value="<?= $escaper->escapeHtmlAttr($selected['qty'] ?? '') ?>"
+                           <?= empty($selected['editable']) ? 'disabled' : 'required' ?>>
+                </label>
+            <?php endif; ?>
+        </div>
+    <?php endforeach; ?>
+</section>

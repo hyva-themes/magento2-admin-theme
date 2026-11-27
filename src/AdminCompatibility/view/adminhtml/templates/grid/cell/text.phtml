@@ -1,0 +1,61 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Ui\StatusPill;
+use Magento\Framework\Escaper;
+use Magento\Framework\Phrase;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$column = $block->getData('column');
+$row = $block->getData('row');
+$value = $row[$column['key']] ?? '';
+$statusTones = (array) $block->getData('status_tones');
+$tone = $statusTones !== [] && is_scalar($value) && $value !== ''
+    ? ($statusTones[(string) $value] ?? 'neutral')
+    : null;
+if ($tone !== null && !in_array($tone, ['neutral', 'success', 'warning', 'danger'], true)) {
+    $tone = 'neutral';
+}
+if ($block->getData('is_quantity') && ($quantity = $block->getChildBlock('quantity'))) {
+    $quantity->setData('quantity', $value);
+    echo $block->getChildHtml('quantity', false);
+    return;
+}
+if (!empty($column['choices']) && $value !== '') {
+    $labels = [];
+    foreach ($column['choices'] as $option) {
+        if (is_scalar($option['value'] ?? null)) {
+            $labels[(string) $option['value']] = (string) $option['label'];
+        }
+    }
+    $selected = is_array($value) ? $value : explode(',', (string) $value);
+    $value = implode(', ', array_map(static fn ($item) => $labels[(string) $item] ?? (string) $item, $selected));
+}
+$annotation = !empty($column['scopeHint']) ? ($row['__scopehint_' . $column['key']] ?? '') : '';
+$path = trim(preg_replace('/\s+/', ' ', strip_tags($annotation)));
+$text = is_scalar($value) || $value instanceof Phrase ? (string) $value : '';
+$href = $tone === null && $text !== '' ? $block->getData('row_href') : null;
+?>
+<div class="flex min-w-0 max-w-full items-center gap-1">
+    <?php if ($href): ?>
+        <a class="min-w-0 wrap-anywhere rounded-control underline-offset-3 hover:text-accent hover:underline
+                  focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+           href="<?= $escaper->escapeUrl($href) ?>" data-grid-clip data-admin-tooltip-text data-grid-open><?= $escaper->escapeHtml($text) ?></a>
+    <?php elseif ($tone): ?>
+        <?= /* @noEscape */ StatusPill::render($block, $text, $tone, 'min-w-0 wrap-anywhere', [
+            'grid-clip' => null, 'admin-tooltip-text' => null,
+        ]) ?>
+    <?php else: ?>
+        <span class="min-w-0 wrap-anywhere" data-grid-clip data-admin-tooltip-text><?= $escaper->escapeHtml($text) ?></span>
+    <?php endif; ?>
+    <?php if ($path !== '' && ($hint = $block->getChildBlock('scope_hint'))): ?>
+        <?php $hint->setData('id', $block->getData('cell_id') . '-scope')->setData('path', $path); ?>
+        <?= $block->getChildHtml('scope_hint', false) ?>
+    <?php endif; ?>
+</div>

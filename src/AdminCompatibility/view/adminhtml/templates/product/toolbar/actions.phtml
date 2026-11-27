@@ -1,0 +1,42 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Block\Adminhtml\Form\Toolbar;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+
+/** @var Escaper $escaper */
+/** @var Toolbar $toolbar */
+$toolbar = $block->getParentBlock();
+$presentation = $toolbar->getPresentation();
+if (!$presentation['native']) {
+    return;
+}
+$editor = $toolbar->getEditor();
+$form = $presentation['form'];
+$attributeAssignment = $presentation['attributeAssignment'];
+?>
+<?php $storefront = $block->getData('header')?->getStorefrontUrl(); ?>
+<?php if ($storefront): ?>
+    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'tinted')) ?> max-[43rem]:hidden" href="<?= $escaper->escapeUrl($storefront) ?>"
+       target="_blank" rel="noopener">
+        <?= $escaper->escapeHtml(__('View on storefront')) ?>
+    </a>
+<?php endif; ?>
+<?php if ($attributeAssignment): ?>
+    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?> max-[29rem]:hidden"
+            aria-label="<?= $escaper->escapeHtmlAttr(__('Add Attribute')) ?>" data-admin-tooltip
+            aria-haspopup="dialog" aria-controls="hyva-admin-product-attributes" data-product-attributes-open>
+        <?= $hyvaAdminIcons->renderHtml('plus', 'size-4') ?>
+    </button>
+<?php endif; ?>
+<span class="sr-only" role="status" id="hyva-admin-product-status" data-product-status
+      data-unsaved="<?= $escaper->escapeHtmlAttr(__('Unsaved changes')) ?>"
+      data-saving="<?= $escaper->escapeHtmlAttr(__('Saving product')) ?>">
+    <?= !empty($form['restoredDraft']) ? $escaper->escapeHtml(__('Unsaved changes')) : '' ?>
+</span>
+<?= $editor->getChildBlock('saveActions')->setData('form', $form)->toHtml() ?>

@@ -1,0 +1,27 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$data = $block->getParentBlock()->getData('view_model')->getPrepared();
+?>
+<?php if ($data['invalidate']): ?>
+    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>"
+            aria-haspopup="dialog" aria-controls="hyva-user-invalidate" data-admin-user-open>
+        <?= $escaper->escapeHtml(__('Force Sign-In')) ?>
+    </button>
+<?php endif; ?>
+<?php if ($data['delete']): ?>
+    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> text-danger"
+            aria-haspopup="dialog" aria-controls="hyva-user-delete" data-admin-user-open>
+        <?= $escaper->escapeHtml(__('Delete User')) ?>
+    </button>
+<?php endif; ?>

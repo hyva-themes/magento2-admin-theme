@@ -1,0 +1,22 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Magento\Framework\Escaper;
+use Magento\Theme\Block\Html\Title;
+
+/** @var Title $block */
+/** @var Escaper $escaper */
+?>
+<h1 class="sr-only"<?php if ($block->getTitleId()): ?> id="<?= $escaper->escapeHtmlAttr($block->getTitleId()) ?>"<?php endif; ?>>
+    <?= $escaper->escapeHtml($block->getPageHeading()) ?>
+</h1>
+<div class="flex items-center gap-2 text-xs sm:text-sm">
+    <span class="hidden text-muted sm:inline"><?= $escaper->escapeHtml(__('Catalog')) ?></span>
+    <span class="hidden text-muted sm:inline" aria-hidden="true">/</span>
+    <span class="truncate font-semibold text-ink"><?= $escaper->escapeHtml(__('Products')) ?></span>
+</div>
+<?= $block->getChildHtml() ?>

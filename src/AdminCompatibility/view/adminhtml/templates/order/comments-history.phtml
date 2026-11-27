@@ -1,0 +1,46 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Magento\Framework\Escaper;
+use Magento\Sales\Block\Adminhtml\Order\View\Tab\History;
+
+/** @var History $block */
+/** @var Escaper $escaper */
+$events = $block->getFullHistory();
+?>
+<div data-order-history-result="<?= (int) $block->getOrder()->getEntityId() ?>">
+    <?php if (!$events): ?>
+        <p class="text-sm text-muted"><?= $escaper->escapeHtml(__('No order history.')) ?></p>
+    <?php else: ?>
+        <ol class="divide-y divide-line text-sm">
+            <?php foreach ($events as $event): ?>
+                <li class="grid gap-1.5 py-3">
+                    <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                        <span class="wrap-anywhere font-medium text-ink"><?= /* @noEscape */ $block->getItemTitle($event) ?></span>
+                        <span class="text-xs text-muted">
+                            <?= $escaper->escapeHtml($block->getItemCreatedAt($event) . ' ' . $block->getItemCreatedAt($event, 'time')) ?>
+                        </span>
+                    </div>
+                    <?php if ($comment = $block->getItemComment($event)): ?>
+                        <p class="wrap-anywhere whitespace-pre-line text-muted [&_a]:text-accent [&_a]:underline">
+                            <?= /* @noEscape */ $comment ?>
+                        </p>
+                    <?php endif; ?>
+                    <?php if ($block->isItemNotified($event, false)): ?>
+                        <p class="text-xs text-muted">
+                            <?php if ($block->isCustomerNotificationNotApplicable($event)): ?>
+                                <?= $escaper->escapeHtml(__('Customer notification not applicable')) ?>
+                            <?php else: ?>
+                                <?= $escaper->escapeHtml($block->isItemNotified($event) ? __('Customer notified') : __('Customer not notified')) ?>
+                            <?php endif; ?>
+                        </p>
+                    <?php endif; ?>
+                </li>
+            <?php endforeach; ?>
+        </ol>
+    <?php endif; ?>
+</div>

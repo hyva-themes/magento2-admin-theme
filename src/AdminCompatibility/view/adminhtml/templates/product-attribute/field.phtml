@@ -1,0 +1,36 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$field = $block->getData('field');
+if ($field['type'] === 'attribute_options') {
+    echo $block->getChildBlock('options')->setData('field', $field)->toHtml();
+    return;
+}
+$apply = $field['apply'] ?? null;
+?>
+<?php if ($apply): ?>
+    <div class="grid min-w-0 gap-2">
+        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+            <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Apply To')) ?></span>
+            <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" data-attribute-apply
+                    <?= $field['disabled'] ? 'disabled' : '' ?>>
+                <option value="0"><?= $escaper->escapeHtml($apply['all']) ?></option>
+                <option value="1" <?= $field['value'] ? 'selected' : '' ?>><?= $escaper->escapeHtml($apply['custom']) ?></option>
+            </select>
+        </label>
+        <?php $field['label'] = (string) __('Product Types'); ?>
+<?php endif; ?>
+<?php if (!empty($field['plainLabel'])): ?><div data-attribute-plain-label><?php endif; ?>
+<?= $block->getChildBlock('control')->setData('field', $field)->toHtml() ?>
+<?php if (!empty($field['plainLabel'])): ?></div><?php endif; ?>
+<?php if ($apply): ?></div><?php endif; ?>

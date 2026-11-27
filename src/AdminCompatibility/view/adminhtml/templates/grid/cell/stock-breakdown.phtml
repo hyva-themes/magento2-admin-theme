@@ -1,0 +1,45 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$stock = $block->getData('stock');
+$metrics = ['physical' => __('On hand'), 'reserved' => __('Reserved'), 'salable' => __('Salable')];
+if (empty($stock['source_reservations_enabled'])) {
+    unset($metrics['reserved']);
+}
+?>
+<details class="text-xs text-muted">
+    <summary class="cursor-pointer hover:text-accent"
+             aria-label="<?= $escaper->escapeHtmlAttr(__('Source breakdown for %1, %2', $block->getData('product_name'), $stock['stock_name'] ?? '')) ?>">
+        <?= $escaper->escapeHtml(__('Source breakdown')) ?>
+    </summary>
+    <ul class="mt-1.5 grid gap-1.5 border-s border-line ps-2" role="list">
+        <?php foreach (array_filter((array) $stock['sources'], 'is_array') as $source): ?>
+            <li>
+                <span class="font-medium text-ink"><?= $escaper->escapeHtml($source['source_name'] ?? $source['source_code'] ?? '') ?></span>
+                <?php if (($source['source_enabled'] ?? true) === false): ?>
+                    <span><?= $escaper->escapeHtml(__('Disabled')) ?></span>
+                <?php endif; ?>
+                <?php if (!empty($source['source_item_out_of_stock'])): ?>
+                    <span><?= $escaper->escapeHtml(__('Out of Stock')) ?></span>
+                <?php endif; ?>
+                <dl class="flex flex-wrap gap-x-3 gap-y-1 tabular-nums">
+                    <?php foreach ($metrics as $key => $label): ?>
+                        <div class="flex gap-1">
+                            <dt><?= $escaper->escapeHtml($label) ?></dt>
+                            <dd class="text-ink"><?= $escaper->escapeHtml($source[$key] ?? '—') ?></dd>
+                        </div>
+                    <?php endforeach; ?>
+                </dl>
+            </li>
+        <?php endforeach; ?>
+    </ul>
+</details>

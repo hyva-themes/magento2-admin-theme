@@ -1,0 +1,44 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Plugin\OrderGiftMessageSave;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$order = $block->getData('order');
+$fields = $block->getChildBlock('fields');
+?>
+<section id="hyva-order-gifts" class="min-w-0 scroll-mt-18 rounded-panel border border-line bg-surface"
+         aria-labelledby="hyva-order-gifts-title" tabindex="-1">
+    <h2 id="hyva-order-gifts-title" class="m-0 px-4 py-3 text-base font-semibold text-ink">
+        <?= $escaper->escapeHtml(__('Gift Messages')) ?>
+    </h2>
+    <div class="divide-y divide-line border-t border-line">
+        <?php foreach ($order['gifts'] as $gift): ?>
+            <details class="px-4 py-3" <?= $gift['message'] !== '' ? 'open' : '' ?>>
+                <summary class="cursor-pointer wrap-anywhere text-sm font-medium">
+                    <?= $escaper->escapeHtml($gift['label']) ?>
+                </summary>
+                <form method="post" action="<?= $escaper->escapeUrl($gift['url']) ?>" class="grid gap-3 pt-3" data-order-gift-form>
+                    <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+                    <input type="hidden" name="<?= $escaper->escapeHtmlAttr(OrderGiftMessageSave::ORDER) ?>" value="<?= (int) $order['id'] ?>">
+                    <input type="hidden" name="<?= $escaper->escapeHtmlAttr(OrderGiftMessageSave::PREVIOUS) ?>" value="<?= (int) $gift['messageId'] ?>">
+                    <?= $fields->setData('gift', $gift)->toHtml() ?>
+                    <?php if ($gift['messageId']): ?>
+                        <p class="text-sm text-muted"><?= $escaper->escapeHtml(__('Clear the message and save to remove it.')) ?></p>
+                    <?php endif; ?>
+                    <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> justify-self-start">
+                        <?= $escaper->escapeHtml(__('Save gift message')) ?>
+                    </button>
+                </form>
+            </details>
+        <?php endforeach; ?>
+    </div>
+</section>

@@ -1,0 +1,132 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$field = $block->getData('field');
+$disabled = $field['disabled'];
+$regions = [];
+foreach ($field['regions'] as $country => $options) {
+    foreach ($options as $key => $label) {
+        $regions[$country][] = [(string) $key, $label];
+    }
+}
+$options = static function (array $choices, string $selected) use ($escaper): void {
+    foreach ($choices as $value => $label) {
+        ?>
+        <option value="<?= $escaper->escapeHtmlAttr($value) ?>"<?= (string) $value === $selected ? ' selected' : '' ?>>
+            <?= $escaper->escapeHtml($label) ?>
+        </option>
+        <?php
+    }
+};
+$row = static function (array $value, ?int $index) use ($field, $disabled, $options, $escaper): void {
+    $id = static fn (string $key): string => $field['id'] . '-' . $index . '-' . $key;
+    $labelFor = static fn (string $key): string => $index === null ? '' : ' for="' . $escaper->escapeHtmlAttr($id($key)) . '"';
+    $attributes = static fn (string $key): string => $index === null ? '' : ' id="' . $escaper->escapeHtmlAttr($id($key))
+        . '" name="' . $escaper->escapeHtmlAttr($field['name'] . '[' . $index . '][' . $key . ']') . '"';
+    $country = $value['country'];
+    $regions = $field['regions'][$country] ?? [];
+    ?>
+    <div class="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-end gap-3 border-b border-line py-3 last:border-0"
+         data-fixed-tax-row>
+        <div class="grid min-w-0 items-end gap-3 sm:grid-cols-2 xl:grid-cols-[repeat(auto-fit,minmax(8rem,1fr))]">
+            <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+                <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?> text-xs" data-fixed-tax-label="country"
+                    <?= /* @noEscape */ $labelFor('country') ?>><?= $escaper->escapeHtml(__('Country')) ?></label>
+                <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+                    <?= /* @noEscape */ $attributes('country') ?> data-fixed-tax-input="country"
+                    <?= $disabled ? 'disabled' : 'data-config-picker required' ?>>
+                    <?php $options($field['countries'], $country); ?>
+                </select>
+            </div>
+            <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>" data-fixed-tax-region<?= !$regions ? ' hidden' : '' ?>>
+                <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?> text-xs" data-fixed-tax-label="state"
+                    <?= /* @noEscape */ $labelFor('state') ?>><?= $escaper->escapeHtml(__('State / Province')) ?></label>
+                <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+                    <?= /* @noEscape */ $attributes('state') ?> data-fixed-tax-input="state"
+                    <?= $disabled ? 'disabled' : 'data-config-picker' ?>>
+                    <?php $options([0 => $field['regionCaption']] + $regions, $value['state']); ?>
+                </select>
+            </div>
+            <?php if ($field['showWebsite']): ?>
+                <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+                    <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?> text-xs" data-fixed-tax-label="website_id"
+                        <?= /* @noEscape */ $labelFor('website_id') ?>><?= $escaper->escapeHtml(__('Website')) ?></label>
+                    <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+                        <?= /* @noEscape */ $attributes('website_id') ?> data-fixed-tax-input="website_id"
+                        <?= $disabled ? 'disabled' : 'data-config-picker' ?>>
+                        <?php $options($field['websites'], $value['website_id']); ?>
+                    </select>
+                </div>
+            <?php else: ?>
+                <input type="hidden"<?= /* @noEscape */ $attributes('website_id') ?> value="<?= $escaper->escapeHtmlAttr($value['website_id']) ?>"
+                       <?= $disabled ? 'disabled' : '' ?> data-fixed-tax-input="website_id">
+            <?php endif; ?>
+            <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+                <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?> text-xs" data-fixed-tax-label="value"
+                    <?= /* @noEscape */ $labelFor('value') ?>><?= $escaper->escapeHtml($field['amountLabel']) ?></label>
+                <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+                       type="number" step="any" inputmode="decimal" <?= /* @noEscape */ $attributes('value') ?>
+                       value="<?= $escaper->escapeHtmlAttr($value['value']) ?>" data-fixed-tax-input="value"
+                       <?= $disabled ? 'disabled' : 'required' ?>>
+            </div>
+        </div>
+        <?php if (!$disabled): ?>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'quiet', true)) ?>"
+                    aria-label="<?= $escaper->escapeHtmlAttr(__('Remove tax row')) ?>" data-fixed-tax-remove data-admin-tooltip>
+                <?= $hyvaAdminIcons->renderHtml('x', 'size-4') ?>
+            </button>
+        <?php endif; ?>
+    </div>
+    <?php
+};
+?>
+<div class="grid min-w-0 gap-2 col-span-full" data-product-field
+     data-product-field-code="<?= $escaper->escapeHtmlAttr($field['scope']) ?>" data-fixed-tax
+     data-fixed-tax-name="<?= $escaper->escapeHtmlAttr($field['name']) ?>"
+     data-fixed-tax-id="<?= $escaper->escapeHtmlAttr($field['id']) ?>"
+     data-fixed-tax-regions="<?= $escaper->escapeHtmlAttr(json_encode($disabled ? [] : $regions, JSON_THROW_ON_ERROR)) ?>"
+     data-fixed-tax-region-caption="<?= $escaper->escapeHtmlAttr($field['regionCaption']) ?>"
+     data-fixed-tax-duplicate="<?= $escaper->escapeHtmlAttr(__('Choose a unique country and state for this website.')) ?>">
+    <div class="flex items-center gap-1.5">
+        <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?> text-sm" id="<?= $escaper->escapeHtmlAttr($field['id']) ?>" data-product-readout>
+            <?= $escaper->escapeHtml($field['label']) ?>
+        </span>
+        <?php if ($field['scopeLabel'] && ($hint = $block->getChildBlock('scopeHint'))): ?>
+            <?= $hint->addData(['scope_label' => $field['scopeLabel'], 'path' => $field['scope'], 'id' => $field['id'] . '-scope'])->toHtml() ?>
+        <?php endif; ?>
+    </div>
+    <?php if ($disabled): ?>
+        <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>">
+            <?= $escaper->escapeHtml(__('Manage fixed product tax in Default Config.')) ?>
+        </p>
+    <?php elseif ($field['notice'] !== ''): ?>
+        <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>"><?= $escaper->escapeHtml($field['notice']) ?></p>
+    <?php endif; ?>
+    <div data-fixed-tax-rows role="group" aria-labelledby="<?= $escaper->escapeHtmlAttr($field['id']) ?>">
+        <?php foreach ($field['value'] as $index => $value): ?>
+            <?php $row($value, $index); ?>
+        <?php endforeach; ?>
+    </div>
+    <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>" data-fixed-tax-empty<?= $field['value'] ? ' hidden' : '' ?>>
+        <?= $escaper->escapeHtml(__('No tax rates configured.')) ?>
+    </p>
+    <?php if (!$disabled): ?>
+        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small')) ?> w-fit"
+                data-fixed-tax-add>
+            <?= $escaper->escapeHtml(__('Add Tax Rate')) ?>
+        </button>
+        <template data-fixed-tax-template>
+            <?php $row(['country' => '', 'state' => '0', 'website_id' => '0', 'value' => ''], null); ?>
+        </template>
+    <?php endif; ?>
+</div>

@@ -1,0 +1,100 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$form = $block->getData('form');
+$data = $form['attributeAssignment'];
+$create = $data['create'] ?? null;
+?>
+<dialog id="hyva-admin-product-attributes" aria-labelledby="hyva-admin-product-attributes-title"
+        class="m-auto max-h-[min(42rem,calc(100dvh-2rem))] w-[min(36rem,calc(100%-2rem))] rounded-panel
+               border border-line bg-surface p-0 text-ink shadow-overlay backdrop:bg-black/45"
+        data-product-attributes
+        data-listing-url="<?= $escaper->escapeUrl($data['render_url']) ?>"
+        data-save-url="<?= $escaper->escapeUrl($data['addAttributeUrl']) ?>"
+        data-set="<?= (int) $form['set'] ?>" data-product="<?= (int) $form['id'] ?>"
+        data-group-code="<?= $escaper->escapeHtmlAttr($data['groupCode']) ?>"
+        data-group-name="<?= $escaper->escapeHtmlAttr($data['groupName']) ?>"
+        data-group-sort-order="<?= (int) $data['groupSortOrder'] ?>"
+        <?php if ($create): ?>
+            data-create-url="<?= $escaper->escapeUrl($block->getUrl('catalog/product_attribute/new')) ?>"
+            data-create-save="<?= $escaper->escapeUrl($create['save']) ?>"
+            data-create-validate="<?= $escaper->escapeUrl($create['validate']) ?>"
+            data-create-error="<?= $escaper->escapeHtmlAttr(__('The new attribute editor could not be loaded.')) ?>"
+        <?php endif; ?>
+        data-loading="<?= $escaper->escapeHtmlAttr(__('Loading attributes…')) ?>"
+        data-load-error="<?= $escaper->escapeHtmlAttr(__('The available attributes could not be loaded.')) ?>"
+        data-saving="<?= $escaper->escapeHtmlAttr(__('Adding selected attributes…')) ?>"
+        data-save-error="<?= $escaper->escapeHtmlAttr(__('Magento could not add the selected attributes.')) ?>"
+        data-refresh="<?= $escaper->escapeHtmlAttr(__('Attributes were added. Reload the product editor to see all the new fields.')) ?>"
+        data-empty="<?= $escaper->escapeHtmlAttr(__('No matching attributes.')) ?>"
+        data-selected="<?= $escaper->escapeHtmlAttr(__('%1 selected')) ?>">
+    <div class="grid max-h-[min(42rem,calc(100dvh-2rem))] min-h-0 grid-rows-[auto_auto_minmax(0,1fr)_auto]" data-attribute-select-view>
+        <header class="flex items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-5">
+            <h2 id="hyva-admin-product-attributes-title" class="text-base font-semibold"><?= $escaper->escapeHtml(__('Add Attribute')) ?></h2>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
+                    aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-attribute-close>
+                <?= $hyvaAdminIcons->renderHtml('x', 'size-4') ?>
+            </button>
+        </header>
+        <label class="block px-4 pt-3 sm:px-5">
+            <span class="sr-only"><?= $escaper->escapeHtml(__('Find an attribute')) ?></span>
+            <input type="search" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" autocomplete="off"
+                   placeholder="<?= $escaper->escapeHtmlAttr(__('Find an attribute')) ?>" data-attribute-search autofocus>
+        </label>
+        <div class="min-h-0 overflow-y-auto overscroll-contain px-4 py-3 sm:px-5">
+            <p class="text-sm text-muted data-[error]:text-danger" role="status" data-attribute-message hidden></p>
+            <ul class="divide-y divide-line" data-attribute-results></ul>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> mt-3"
+                    data-attribute-more hidden><?= $escaper->escapeHtml(__('Show more')) ?></button>
+        </div>
+        <footer class="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3 sm:px-5">
+            <p class="text-sm text-muted" aria-live="polite" data-attribute-count></p>
+            <div class="flex flex-wrap gap-2">
+                <?php if ($create): ?>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-attribute-create>
+                        <?= $escaper->escapeHtml(__('Create attribute')) ?>
+                    </button>
+                <?php endif; ?>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-attribute-save disabled>
+                    <?= $escaper->escapeHtml(__('Add selected')) ?>
+                </button>
+            </div>
+        </footer>
+    </div>
+    <?php if ($create): ?>
+        <div class="grid max-h-[min(42rem,calc(100dvh-2rem))] min-h-0 grid-rows-[auto_minmax(0,1fr)]" data-attribute-create-view hidden>
+            <header class="flex min-w-0 flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-5">
+                <h2 id="hyva-admin-product-attribute-create-title" class="text-base font-semibold">
+                    <?= $escaper->escapeHtml(__('New Attribute')) ?>
+                </h2>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" data-attribute-create-back>
+                    <?= $escaper->escapeHtml(__('Back to attributes')) ?>
+                </button>
+            </header>
+            <div class="min-h-0 overflow-y-auto overscroll-contain px-4 py-3 sm:px-5" data-attribute-create-content>
+                <p class="text-sm text-muted data-[error]:text-danger" role="status" data-attribute-create-status></p>
+            </div>
+        </div>
+    <?php endif; ?>
+    <template data-attribute-row>
+        <li>
+            <label class="flex min-w-0 cursor-pointer items-center gap-3 rounded-control px-2.5 py-2 hover:bg-control-hover">
+                <input type="checkbox" class="size-4 shrink-0 accent-action" data-attribute-check>
+                <span class="min-w-0 grow">
+                    <span class="block wrap-anywhere text-sm text-ink" data-attribute-label></span>
+                    <span class="block wrap-anywhere text-xs text-muted" data-attribute-code></span>
+                </span>
+            </label>
+        </li>
+    </template>
+</dialog>

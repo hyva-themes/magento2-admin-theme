@@ -1,0 +1,95 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Ui\StatusPill;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$transaction = $block->getData('view_model')->getPrepared();
+if (!$transaction) {
+    return;
+}
+$title = __('Transaction #%1', $transaction['number']);
+$fields = [
+    'type' => __('Transaction Type'),
+    'order' => __('Order ID'),
+    'parent' => __('Parent Transaction ID'),
+    'created' => __('Created At'),
+];
+$detailClass = 'rounded-panel border border-line bg-surface p-4 sm:p-5';
+?>
+<article class="mx-auto grid min-w-0 max-w-[96rem] gap-5 sm:gap-6"
+         aria-labelledby="hyva-transaction-title" data-sales-transaction>
+    <header class="flex min-w-0 flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
+        <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+            <h1 id="hyva-transaction-title" class="wrap-anywhere text-3xl font-semibold tracking-tight">
+                <?php if ($transaction['numberUrl'] ?? ''): ?>
+                    <a class="text-accent underline decoration-accent/40 underline-offset-2 hover:decoration-accent"
+                       href="<?= $escaper->escapeUrl($transaction['numberUrl']) ?>"
+                       target="_blank" rel="noopener noreferrer"><?= $escaper->escapeHtml($title) ?></a>
+                <?php else: ?>
+                    <?= $escaper->escapeHtml($title) ?>
+                <?php endif; ?>
+            </h1>
+            <?= /* @noEscape */ StatusPill::render($block, $transaction['closed'] ? __('Closed') : __('Open'), $transaction['closed'] ? 'neutral' : 'success') ?>
+        </div>
+        <?php if ($transaction['actions']): ?>
+            <nav class="flex flex-wrap gap-2" aria-label="<?= $escaper->escapeHtmlAttr(__('Transaction actions')) ?>" data-grid-action-scope>
+                <?php foreach ($transaction['actions'] as $action): ?>
+                    <?php if (isset($action['message'])): ?>
+                        <?= $block->getChildBlock('fetch')->addData($action)->toHtml() ?>
+                    <?php else: ?>
+                        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" href="<?= $escaper->escapeUrl($action['url']) ?>">
+                            <?= $escaper->escapeHtml($action['label']) ?>
+                        </a>
+                    <?php endif; ?>
+                <?php endforeach; ?>
+                <?php if (array_filter($transaction['actions'], static fn (array $action): bool => isset($action['message']))): ?>
+                    <?= $block->getChildHtml('confirm') ?>
+                <?php endif; ?>
+            </nav>
+        <?php endif; ?>
+    </header>
+    <dl class="flex min-w-0 flex-wrap gap-x-8 gap-y-3 text-sm" data-transaction-summary>
+        <?php foreach ($fields as $key => $label): ?>
+            <?php $url = $transaction[$key . 'Url'] ?? ''; ?>
+            <div class="min-w-0">
+                <dt class="text-xs font-medium text-muted"><?= $escaper->escapeHtml($label) ?></dt>
+                <dd class="mt-0.5 wrap-anywhere">
+                    <?php if ($url && $transaction[$key] !== ''): ?>
+                        <a class="text-accent underline decoration-accent/40 underline-offset-2 hover:decoration-accent"
+                           href="<?= $escaper->escapeUrl($url) ?>"><?= $escaper->escapeHtml($transaction[$key]) ?></a>
+                    <?php else: ?>
+                        <?= $escaper->escapeHtml($transaction[$key] === '' ? __('N/A') : $transaction[$key]) ?>
+                    <?php endif; ?>
+                </dd>
+            </div>
+        <?php endforeach; ?>
+    </dl>
+    <section class="grid min-w-0 gap-3" aria-labelledby="hyva-transaction-children">
+        <h2 id="hyva-transaction-children" class="text-base font-semibold"><?= $escaper->escapeHtml(__('Child Transactions')) ?></h2>
+        <?= $block->getChildHtml('children') ?>
+    </section>
+    <section class="<?= $escaper->escapeHtmlAttr($detailClass) ?> min-w-0" aria-labelledby="hyva-transaction-details" data-transaction-details>
+        <h2 id="hyva-transaction-details" class="text-base font-semibold"><?= $escaper->escapeHtml(__('Transaction Details')) ?></h2>
+        <?php if ($transaction['details']): ?>
+            <dl class="mt-3 divide-y divide-line text-sm">
+                <?php foreach ($transaction['details'] as $key => $value): ?>
+                    <div class="grid min-w-0 gap-1.5 py-2.5 sm:grid-cols-[minmax(9rem,1fr)_minmax(0,2fr)] sm:gap-4">
+                        <dt class="wrap-anywhere font-medium"><?= $escaper->escapeHtml((string) $key) ?></dt>
+                        <dd class="wrap-anywhere whitespace-pre-wrap text-muted"><?= $escaper->escapeHtml((string) $value) ?></dd>
+                    </div>
+                <?php endforeach; ?>
+            </dl>
+        <?php else: ?>
+            <p class="mt-3 text-sm text-muted"><?= $escaper->escapeHtml(__('No additional transaction details.')) ?></p>
+        <?php endif; ?>
+    </section>
+</article>

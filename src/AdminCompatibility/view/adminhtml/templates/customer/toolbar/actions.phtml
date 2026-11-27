@@ -1,0 +1,19 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Block\Adminhtml\Form\Toolbar;
+
+/** @var Toolbar $toolbar */
+$toolbar = $block->getParentBlock();
+$editor = $toolbar->getEditor();
+$presentation = $toolbar->getPresentation();
+$form = $presentation['form'];
+?>
+<?php if ($form['actions']['record']): ?>
+    <?= $editor->getChildBlock('record_actions')->setData('actions', $form['actions']['record'])->toHtml() ?>
+<?php endif; ?>
+<div class="contents" data-customer-toolbar-actions></div>

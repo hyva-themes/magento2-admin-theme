@@ -1,0 +1,56 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_grid"/>
+    <body>
+        <referenceBlock name="adminhtml.promo.catalog.grid.container" remove="true"/>
+        <referenceBlock name="promo.catalog.grid" remove="true"/>
+        <referenceBlock name="hyva.admin.grid">
+            <arguments>
+                <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\CatalogPriceRules</argument>
+                <argument name="page_route" xsi:type="string">catalog_rule/promo_catalog/index</argument>
+                <argument name="listing_label" xsi:type="string">Catalog Price Rules</argument>
+                <argument name="primary_column" xsi:type="string">name</argument>
+                <argument name="confirm_toolbar_actions" xsi:type="boolean">true</argument>
+                <argument name="identifier_columns" xsi:type="array">
+                    <item name="rule_id" xsi:type="string">rule_id</item>
+                </argument>
+                <argument name="compact_columns" xsi:type="array">
+                    <item name="is_active" xsi:type="string">is_active</item>
+                    <item name="rule_website" xsi:type="string">rule_website</item>
+                </argument>
+                <argument name="status_tones" xsi:type="array">
+                    <item name="is_active" xsi:type="array">
+                        <item name="0" xsi:type="string">neutral</item>
+                        <item name="1" xsi:type="string">success</item>
+                    </item>
+                </argument>
+            </arguments>
+        </referenceBlock>
+        <referenceContainer name="hyva.admin.grid.actions">
+            <block name="hyva.admin.catalog.price.rules.apply" template="Hyva_AdminCompatibility::grid/post-action.phtml"
+                   aclResource="Magento_CatalogRule::promo_catalog" before="hyva.admin.catalog.price.rules.add">
+                <arguments>
+                    <argument name="route" xsi:type="string">catalog_rule/promo_catalog/applyRules</argument>
+                    <argument name="label" xsi:type="string">Apply Rules</argument>
+                    <argument name="message" xsi:type="string">Apply all active catalog price rules now?</argument>
+                </arguments>
+            </block>
+            <block name="hyva.admin.catalog.price.rules.add" template="Hyva_AdminCompatibility::grid/action.phtml"
+                   aclResource="Magento_CatalogRule::promo_catalog">
+                <arguments>
+                    <argument name="route" xsi:type="string">catalog_rule/promo_catalog/new</argument>
+                    <argument name="label" xsi:type="string">Add New Rule</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

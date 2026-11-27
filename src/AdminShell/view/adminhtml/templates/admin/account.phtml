@@ -1,0 +1,63 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Magento\Backend\Block\Page\Header;
+use Magento\Framework\Escaper;
+
+/** @var Header $block */
+/** @var Escaper $escaper */
+/** @var Icons $hyvaAdminIcons */
+$user = $block->getUser();
+if (!$user) {
+    return;
+}
+$name = trim($user->getFirstName() . ' ' . $user->getLastName()) ?: $user->getUserName();
+$role = $user->getRole()?->getRoleName();
+$initial = mb_strtoupper(mb_substr($user->getUserName(), 0, 1));
+?>
+<details class="ha-side-menu ha-account" data-side-pop data-side-pop-align="end">
+    <summary class="ha-side-row ha-account-button" aria-label="<?= $escaper->escapeHtmlAttr(__('Account: %1', $user->getUserName())) ?>"
+             data-admin-tooltip="<?= $escaper->escapeHtmlAttr($user->getUserName()) ?>">
+        <?= $hyvaAdminIcons->renderHtml('shell/user', 'ha-side-icon') ?>
+        <span class="ha-side-label"><?= $escaper->escapeHtml($user->getUserName()) ?></span>
+        <?= $hyvaAdminIcons->renderHtml('shell/chevron-up', 'ha-side-chevron') ?>
+    </summary>
+    <div class="ha-side-pop ha-account-menu" popover="manual">
+        <div class="ha-account-head">
+            <span class="ha-avatar ha-avatar-large" aria-hidden="true"><?= $escaper->escapeHtml($initial) ?></span>
+            <span class="grid min-w-0">
+                <b class="truncate"><?= $escaper->escapeHtml($name) ?></b>
+                <small class="truncate"><?= $escaper->escapeHtml(implode(' · ', array_filter([$role, $user->getUserName()]))) ?></small>
+            </span>
+        </div>
+        <ul class="ha-side-menu-list">
+            <?php if ($block->getAuthorization()->isAllowed('Magento_Backend::myaccount')): ?>
+                <li><a class="ha-side-menu-item" href="<?= $escaper->escapeUrl($block->getUrl('adminhtml/system_account/index')) ?>">
+                    <?= $hyvaAdminIcons->renderHtml('shell/user', 'ha-side-menu-icon') ?>
+                    <?= $escaper->escapeHtml(__('Account settings')) ?>
+                </a></li>
+            <?php endif; ?>
+            <li><button type="button" class="ha-side-menu-item" aria-haspopup="dialog" aria-controls="hyva-admin-appearance"
+                        @click="openAppearance">
+                <?= $hyvaAdminIcons->renderHtml('shell/circle-half', 'ha-side-menu-icon') ?>
+                <?= $escaper->escapeHtml(__('Appearance')) ?>
+            </button></li>
+            <?= $block->getChildHtml('account_activity') ?>
+            <li><a class="ha-side-menu-item" href="<?= $escaper->escapeUrl($block->getBaseUrl()) ?>" target="_blank" rel="noopener">
+                <?= $hyvaAdminIcons->renderHtml('shell/external-link', 'ha-side-menu-icon') ?>
+                <?= $escaper->escapeHtml(__('View storefront')) ?>
+            </a></li>
+        </ul>
+        <ul class="ha-side-menu-list ha-side-menu-end">
+            <li><a class="ha-side-menu-item ha-side-menu-danger" href="<?= $escaper->escapeUrl($block->getLogoutLink()) ?>">
+                <?= $hyvaAdminIcons->renderHtml('shell/log-out', 'ha-side-menu-icon') ?>
+                <?= $escaper->escapeHtml(__('Sign out')) ?>
+            </a></li>
+        </ul>
+    </div>
+</details>

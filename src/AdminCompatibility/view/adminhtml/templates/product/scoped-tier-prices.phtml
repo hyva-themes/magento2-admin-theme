@@ -1,0 +1,43 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$section = $block->getData('section');
+$rows = $section['pricingRows'];
+$headings = [__('Website'), __('Customer Group'), __('Quantity'), __('Price'), __('Price Type')];
+?>
+<?php if ($rows): ?>
+<div class="min-w-0 overflow-x-auto col-span-full">
+    <table class="w-full min-w-max border-collapse text-start text-sm">
+        <caption class="sr-only"><?= $escaper->escapeHtml(__('Customer Group Prices')) ?></caption>
+        <thead class="border-b border-line text-muted">
+            <tr>
+                <?php foreach ($headings as $heading): ?>
+                    <th scope="col" class="px-3 py-2 text-start font-medium"><?= $escaper->escapeHtml($heading) ?></th>
+                <?php endforeach; ?>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-line">
+            <?php foreach ($rows as $row): ?>
+                <tr class="even:bg-control-hover/40">
+                    <?php foreach ($row as $value): ?>
+                        <td class="px-3 py-2.5 text-ink"><?= $escaper->escapeHtml($value) ?></td>
+                    <?php endforeach; ?>
+                </tr>
+            <?php endforeach; ?>
+        </tbody>
+    </table>
+</div>
+<?php endif; ?>
+<?php if (isset($section['websiteEditor']) && ($editor = $block->getChildBlock('websiteTierEditor'))): ?>
+    <p class="text-sm font-medium text-muted col-span-full"><?= $escaper->escapeHtml($section['websiteLabel']) ?></p>
+    <?= $editor->setData('section', $section['websiteEditor'] + ['id' => $section['id']])->toHtml() ?>
+<?php endif; ?>

@@ -1,0 +1,17 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$data = $block->getData('section')['data'];
+$data['positiveMessage'] = (string) __('Enter a quantity greater than zero.');
+?>
+<div hidden data-product-stock-inventory="<?= $escaper->escapeHtmlAttr(json_encode($data, JSON_THROW_ON_ERROR)) ?>"></div>
+<noscript><?= $escaper->escapeHtml(__('Enable JavaScript to edit these inventory settings.')) ?></noscript>

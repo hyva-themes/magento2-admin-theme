@@ -1,0 +1,62 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_grid"/>
+    <body>
+        <referenceBlock name="sales_order_grid" remove="true"/>
+        <referenceBlock name="hyva.admin.grid">
+            <arguments>
+                <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\Orders</argument>
+                <argument name="page_route" xsi:type="string">sales/order/index</argument>
+                <argument name="listing_label" xsi:type="string">Orders</argument>
+                <argument name="search_placeholder" xsi:type="string" translate="true">Search by order, email or name</argument>
+                <argument name="primary_column" xsi:type="string">increment_id</argument>
+                <argument name="compact_columns" xsi:type="array">
+                    <item name="created_at" xsi:type="string">created_at</item>
+                    <item name="status" xsi:type="string">status</item>
+                </argument>
+                <argument name="status_tones" xsi:type="array">
+                    <item name="status" xsi:type="array">
+                        <item name="complete" xsi:type="string">success</item>
+                        <item name="processing" xsi:type="string">success</item>
+                        <item name="pending" xsi:type="string">warning</item>
+                        <item name="pending_payment" xsi:type="string">warning</item>
+                        <item name="holded" xsi:type="string">warning</item>
+                        <item name="canceled" xsi:type="string">danger</item>
+                        <item name="fraud" xsi:type="string">danger</item>
+                    </item>
+                </argument>
+                <argument name="filter_priority" xsi:type="array">
+                    <item name="status" xsi:type="string">status</item>
+                    <item name="store_id" xsi:type="string">store_id</item>
+                    <item name="created_at" xsi:type="string">created_at</item>
+                </argument>
+            </arguments>
+        </referenceBlock>
+        <referenceBlock name="hyva.admin.grid">
+            <block name="hyva.admin.orders.grid.tabs" as="tabs" template="Hyva_AdminCompatibility::grid/status-tabs.phtml"
+                   aclResource="Magento_Sales::sales_order">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\OrderStatusTabs</argument>
+                </arguments>
+            </block>
+        </referenceBlock>
+        <referenceContainer name="hyva.admin.grid.actions">
+            <block name="hyva.admin.orders.grid.create" template="Hyva_AdminCompatibility::grid/action.phtml"
+                   aclResource="Magento_Sales::create">
+                <arguments>
+                    <argument name="route" xsi:type="string">sales/order_create/start</argument>
+                    <argument name="label" xsi:type="string">Create New Order</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

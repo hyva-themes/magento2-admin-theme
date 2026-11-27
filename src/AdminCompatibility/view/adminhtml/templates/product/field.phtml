@@ -1,0 +1,243 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Model\Product\Translator\FixedProductTax;
+use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$field = $block->getData('field');
+$type = $field['type'];
+if ($type === FixedProductTax::TYPE) {
+    echo $block->getChildBlock('fixedTax')->setData('field', $field)->toHtml();
+    return;
+}
+$id = $field['id'];
+$name = $field['name'];
+$value = $field['value'];
+$notice = $field['notice'];
+$rules = $field['validation'];
+$url = isset($rules['validate-url']);
+$inherit = $field['inherit'] ?? null;
+$inventory = !empty($field['inventory']);
+$disabled = $field['disabled'] ? ' disabled' : '';
+$omission = $field['omitUntouched'] ? ' data-product-unset' : '';
+$attrs = ' id="' . $escaper->escapeHtmlAttr($id) . '"' . $disabled . $omission;
+$attrs .= $field['required'] ? ' required' : '';
+$attrs .= $notice !== '' ? ' aria-describedby="' . $escaper->escapeHtmlAttr($id . '-help') . '"' : '';
+if (isset($field['disabledBy'])) {
+    $attrs .= ' data-product-disabled-by="' . $escaper->escapeHtmlAttr($field['disabledBy']) . '"';
+    if (!$field['disabled'] && $field['initiallyDisabledBy']) {
+        $attrs .= ' disabled';
+    }
+    if ($field['disabled']) {
+        $attrs .= ' data-product-always-disabled';
+    }
+}
+if (!empty($field['mask'])) {
+    $attrs .= ' data-product-mask="' . $escaper->escapeHtmlAttr($field['mask']) . '"';
+    $attrs .= empty($field['autoImportIfEmpty']) ? '' : ' data-product-mask-refill';
+}
+if (isset($field['nativePattern'])) {
+    $attrs .= ' pattern="' . $escaper->escapeHtmlAttr($field['nativePattern']) . '"';
+    $attrs .= ' title="' . $escaper->escapeHtmlAttr(__($field['nativePatternMessage'])) . '"';
+}
+$renderOptions = static function (array $options, array $selected) use ($escaper): void {
+    foreach ($options as $option) {
+        if (!is_array($option) || !isset($option['value'], $option['label']) || !is_scalar($option['value'])) {
+            continue;
+        }
+        $value = (string) $option['value'];
+        ?>
+        <option value="<?= $escaper->escapeHtmlAttr($value) ?>"<?= in_array($value, $selected, true) ? ' selected' : '' ?>
+            <?= empty($option['disabled']) ? '' : 'disabled' ?>>
+            <?= $escaper->escapeHtml($option['label']) ?>
+        </option>
+        <?php
+    }
+};
+?>
+<?php if ($type === 'hidden'): ?>
+    <input type="hidden" name="<?= $escaper->escapeHtmlAttr($name) ?>"
+           value="<?= $escaper->escapeHtmlAttr($value) ?>"<?= /* @noEscape */ $disabled . $omission ?>
+        <?php if (isset($field['condition'])): ?>
+            data-product-condition="<?= $escaper->escapeHtmlAttr($field['condition']) ?>"
+        <?php endif; ?>>
+    <?php if (!empty($field['rootField']) && $notice !== ''): ?>
+        <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?> col-span-full">
+            <?= $escaper->escapeHtml($notice) ?>
+        </p>
+    <?php endif; ?>
+    <?php return; ?>
+<?php endif; ?>
+<div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD . (in_array($type, ['textarea', 'wysiwyg'], true) ? ' col-span-full' : '')) ?>"
+     data-product-field
+     data-product-field-code="<?= $escaper->escapeHtmlAttr($field['scope']) ?>"<?= !empty($field['redirectWhenChanged']) ? ' data-product-url-redirect' : '' ?>
+    <?php if (isset($field['condition'])): ?>
+        data-product-condition="<?= $escaper->escapeHtmlAttr($field['condition']) ?>"
+    <?php endif; ?><?= isset($field['condition']) || !empty($field['hidden']) ? ' hidden' : '' ?>>
+    <?php if ($inherit): ?>
+        <fieldset class="m-0 grid min-w-0 gap-1.5 border-0 p-0" data-product-scope-values<?= $inherit['checked'] ? ' disabled' : '' ?>>
+    <?php endif; ?>
+    <div class="flex min-w-0 items-center gap-1.5">
+        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?> text-sm" id="<?= $escaper->escapeHtmlAttr($id . '-label') ?>"
+               for="<?= $escaper->escapeHtmlAttr($id) ?>">
+            <?= $escaper->escapeHtml($field['label']) ?>
+        </label>
+        <?php if ($field['scopeLabel'] && ($hint = $block->getChildBlock('scopeHint'))): ?>
+            <?= $hint->addData(['scope_label' => $field['scopeLabel'], 'path' => $field['scope'], 'id' => $id . '-scope'])->toHtml() ?>
+        <?php endif; ?>
+        <?php if (!empty($field['categoryCreation'])): ?>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?> ms-auto"
+                    aria-haspopup="dialog" aria-controls="hyva-admin-product-category" data-product-category-open>
+                <?= $escaper->escapeHtml(__('New Category')) ?>
+            </button>
+        <?php endif; ?>
+    </div>
+    <?php if (isset($field['nativeTemplate'])): ?>
+        <?php $block->setData('input_attributes', $attrs); ?>
+        <?= /* @noEscape */ $block->fetchView($block->getTemplateFile($field['nativeTemplate'])) ?>
+        <?php $block->unsetData('input_attributes'); ?>
+    <?php elseif ($type === 'select' || $type === 'multiselect'): ?>
+        <?php $selected = array_map('strval', is_array($value) ? $value : ($type === 'multiselect' ? explode(',', (string) $value) : [$value])); ?>
+        <?php
+        $options = PickerConfig::optionGroups($field['options']);
+        $yesNo = ['1' => (string) __('Yes'), '0' => (string) __('No')];
+        foreach ($options[''] ?? [] as $option) {
+            $optionValue = (string) $option['value'];
+            if (empty($option['disabled']) && isset($yesNo[$optionValue]) && $yesNo[$optionValue] === (string) $option['label']) {
+                unset($yesNo[$optionValue]);
+            }
+        }
+        $flatOptionCount = count($options) === 1 ? count($options[''] ?? []) : 0;
+        $switch = $type === 'select' && $flatOptionCount === 2 && $yesNo === [];
+        $choices = $type === 'select' && $flatOptionCount >= 2 && $flatOptionCount <= 3;
+        ?>
+        <?php if ($type === 'multiselect' && empty($field['omitEmptySentinel'])): ?>
+            <input type="hidden" name="<?= $escaper->escapeHtmlAttr($name) ?>" value=""<?= /* @noEscape */ $disabled ?>>
+        <?php endif; ?>
+        <select class="<?= $escaper->escapeHtmlAttr($type === 'multiselect' ? ControlClasses::MULTISELECT : ControlClasses::INPUT) ?>"
+                <?php if (!$inventory): ?>
+                    name="<?= $escaper->escapeHtmlAttr($type === 'multiselect' ? $name . '[]' : $name) ?>"
+                <?php endif; ?>
+                data-config-picker<?= $switch ? ' data-config-yesno' : ($choices ? ' data-config-choices' : '') ?>
+                <?php if (!empty($field['preserveMultiselectOrder'])): ?>
+                    data-ui-multiselect-order="<?= $escaper->escapeHtmlAttr(json_encode($selected, JSON_THROW_ON_ERROR)) ?>"
+                <?php endif; ?>
+                <?php if (isset($field['useConfig'])): ?>
+                    data-product-use-config="<?= $escaper->escapeHtmlAttr($field['useConfig']['name']) ?>"
+                    data-product-config-value="<?= $escaper->escapeHtmlAttr($field['useConfig']['value']) ?>"
+                <?php endif; ?>
+            <?= /* @noEscape */ $attrs . ($type === 'multiselect' ? ' multiple' : '') ?>>
+            <?php foreach ($options as $group => $choices): ?>
+                <?php if ($group !== ''): ?><optgroup label="<?= $escaper->escapeHtmlAttr($group) ?>"><?php endif; ?>
+                <?php $renderOptions($choices, $selected); ?>
+                <?php if ($group !== ''): ?></optgroup><?php endif; ?>
+            <?php endforeach; ?>
+        </select>
+    <?php elseif ($type === 'checkbox'): ?>
+        <?php if (!$inventory && empty($field['omitUnchecked'])): ?>
+            <input type="hidden" name="<?= $escaper->escapeHtmlAttr($name) ?>"
+                   value="<?= $escaper->escapeHtmlAttr($field['valueMap']['false']) ?>"<?= /* @noEscape */ $disabled ?>>
+        <?php endif; ?>
+        <label class="ha-picker-switch relative w-fit has-disabled:cursor-not-allowed has-disabled:opacity-65">
+            <input class="peer absolute inset-0 z-1 m-0 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
+                   type="checkbox" role="switch" aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-label') ?>"
+                   <?php if (!$inventory): ?>name="<?= $escaper->escapeHtmlAttr($name) ?>"<?php endif; ?>
+                   value="<?= $escaper->escapeHtmlAttr($field['valueMap']['true']) ?>"
+                <?= /* @noEscape */ $attrs . ((string) $value === (string) $field['valueMap']['true'] ? ' checked' : '') ?>>
+            <span class="ha-picker-track peer-checked:bg-action peer-checked:ha-accent-fill peer-checked:after:start-[calc(100%_-_1.025rem)] peer-checked:after:bg-accent-ink
+                         peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus"
+                  aria-hidden="true"></span>
+        </label>
+    <?php elseif ($type === 'wysiwyg'): ?>
+        <?php $editor = !empty($field['pageBuilder']) ? $block->getChildBlock('pageBuilder') : null; ?>
+        <?= ($editor ?: $block->getChildBlock('richText'))->addData(['field' => $field, 'attributes' => $attrs])->toHtml() ?>
+    <?php elseif ($type === 'textarea'): ?>
+        <textarea class="<?= $escaper->escapeHtmlAttr(ControlClasses::TEXTAREA) ?>"
+                  name="<?= $escaper->escapeHtmlAttr($name) ?>" rows="4"<?= /* @noEscape */ $attrs ?>
+            <?= isset($rules['min_text_length']) ? 'minlength="' . (int) $rules['min_text_length'] . '"' : '' ?>
+            <?= isset($rules['max_text_length']) ? 'maxlength="' . (int) $rules['max_text_length'] . '"' : '' ?>><?= $escaper->escapeHtml($value) ?></textarea>
+    <?php else: ?>
+        <?php $digitText = isset($rules['validate-digits'], $rules['max_text_length']); ?>
+        <?php $inputMode = $field['inputMode'] ?? ($digitText ? 'numeric' : null); ?>
+        <?php $number = !$digitText && (isset($rules['validate-number']) || isset($rules['validate-zero-or-greater'])
+            || isset($rules['validate-digits']) || isset($rules['validate-integer'])); ?>
+        <?php $inputType = in_array($type, ['date', 'datetime-local', 'email', 'password'], true)
+            ? $type
+            : ($number ? 'number' : ($url ? 'url' : 'text')); ?>
+        <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+               type="<?= $escaper->escapeHtmlAttr($inputType) ?>"
+               <?php if (!$inventory): ?>name="<?= $escaper->escapeHtmlAttr($name) ?>"<?php endif; ?>
+               <?= $type === 'password' ? '' : 'value="' . $escaper->escapeHtmlAttr($value) . '"' ?><?= /* @noEscape */ $attrs ?>
+            <?= isset($field['autocomplete']) ? 'autocomplete="' . $escaper->escapeHtmlAttr($field['autocomplete']) . '"' : '' ?>
+            <?= $inputMode === null ? '' : 'inputmode="' . $escaper->escapeHtmlAttr($inputMode) . '"' ?>
+            <?= $type === 'datetime-local' ? 'step="1"' : '' ?>
+            <?= $number ? ('step="' . (isset($rules['validate-digits']) || isset($rules['validate-integer']) ? '1' : 'any') . '"') : '' ?>
+            <?= !$digitText && (isset($rules['validate-zero-or-greater']) || isset($rules['validate-digits'])) ? 'min="0"' : '' ?>
+            <?= $digitText ? 'pattern="[0-9]+"' : '' ?>
+            <?php if ($type === 'date' && !empty($field['dateMax'])): ?>
+                max="<?= $escaper->escapeHtmlAttr($field['dateMax']) ?>"
+            <?php endif; ?>
+            <?php if ($number && isset($rules['less-than-equals-to'])): ?>
+                max="<?= $escaper->escapeHtmlAttr($rules['less-than-equals-to']) ?>"
+            <?php endif; ?>
+            <?php if (isset($field['pattern'])): ?>
+                pattern="<?= $escaper->escapeHtmlAttr($field['pattern']) ?>"
+            <?php elseif ($url): ?>
+                pattern="(?:[Hh][Tt][Tt][Pp][Ss]?|[Ff][Tt][Pp])://.+" title="<?= $escaper->escapeHtmlAttr(__('Use an http://, https://, or ftp:// URL.')) ?>"
+            <?php elseif (isset($rules['validate-code'])): ?>
+                pattern="[a-zA-Z][a-zA-Z0-9_]+" title="<?= $escaper->escapeHtmlAttr(__('Start with a letter and use only letters, numbers, or underscores.')) ?>"
+            <?php elseif (isset($rules['validate-trailing-hyphen'])): ?>
+                pattern="(?!-)(?!.*-$).+" title="<?= $escaper->escapeHtmlAttr(__('The URL key cannot start or end with a hyphen.')) ?>"
+            <?php endif; ?>
+            <?= isset($rules['min_text_length']) ? 'minlength="' . (int) $rules['min_text_length'] . '"' : '' ?>
+            <?= isset($rules['max_text_length']) ? 'maxlength="' . (int) $rules['max_text_length'] . '"' : '' ?>
+            <?= isset($rules['no-marginal-whitespace']) ? 'data-product-no-marginal-whitespace' : '' ?>>
+    <?php endif; ?>
+    <?php if ($notice !== ''): ?>
+        <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-help') ?>">
+            <?= $escaper->escapeHtml($notice) ?>
+        </p>
+    <?php endif; ?>
+    <?php if ($inherit): ?>
+        <?php if ($inventory && $inherit['groups']): ?>
+            <dl class="grid gap-1 text-xs text-muted" data-product-stock-groups<?= $inherit['checked'] ? '' : ' hidden' ?>>
+                <?php foreach ($inherit['groups'] as $group): ?>
+                    <div class="flex justify-between gap-3">
+                        <dt><?= $escaper->escapeHtml($group['label']) ?></dt>
+                        <dd><?= $escaper->escapeHtml($group['value']) ?></dd>
+                    </div>
+                <?php endforeach; ?>
+            </dl>
+        <?php endif; ?>
+        </fieldset>
+        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?> text-xs text-muted">
+            <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" type="checkbox"
+                   <?php if ($inventory): ?>
+                       data-product-stock-inherit="<?= $escaper->escapeHtmlAttr($id) ?>" disabled
+                   <?php else: ?>
+                       name="<?= $escaper->escapeHtmlAttr($inherit['name']) ?>"
+                       data-product-inherit="<?= $escaper->escapeHtmlAttr($id) ?>"
+                       <?php if (isset($inherit['defaultValue'])): ?>
+                           data-product-inherit-default="<?= $escaper->escapeHtmlAttr($inherit['defaultValue']) ?>"
+                       <?php endif; ?>
+                       <?php if (array_key_exists('originalChecked', $inherit)): ?>
+                           data-product-inherit-original="<?= $inherit['originalChecked'] ? '1' : '0' ?>"
+                           data-product-inherit-initial="<?= $escaper->escapeHtmlAttr($inherit['originalValue']) ?>"
+                       <?php endif; ?>
+                   <?php endif; ?>
+                   value="<?= $escaper->escapeHtmlAttr($inherit['value']) ?>"
+                   aria-describedby="<?= $escaper->escapeHtmlAttr($id . '-label') ?>"
+                   <?= $inherit['checked'] ? 'checked' : '' ?>>
+            <span><?= $escaper->escapeHtml($inherit['label']) ?></span>
+        </label>
+    <?php endif; ?>
+</div>

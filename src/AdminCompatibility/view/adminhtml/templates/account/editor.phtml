@@ -1,0 +1,96 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Block\Adminhtml\Account\Editor;
+use Hyva\AdminCompatibility\Model\Form\AccountDraft;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+
+/** @var Editor $block */
+/** @var Escaper $escaper */
+$form = $block->getPreparedForm();
+if ($form === null) {
+    return;
+}
+
+$autocomplete = [
+    'username' => 'username',
+    'firstname' => 'given-name',
+    'lastname' => 'family-name',
+    'email' => 'email',
+    'password' => 'new-password',
+    'confirmation' => 'new-password',
+    'current_password' => 'current-password',
+];
+$minimum = $block->getMinimumPasswordLength();
+?>
+<form id="edit_form" class="mx-auto grid max-w-4xl gap-6" action="<?= $escaper->escapeUrl($form->getAction()) ?>" method="post"
+      data-admin-account data-password-minimum="<?= $escaper->escapeHtmlAttr((string) $minimum) ?>"
+      data-password-message="<?= $escaper->escapeHtmlAttr(__('Please enter %1 or more characters, using both numeric and alphabetic.', $minimum)) ?>"
+      data-confirmation-message="<?= $escaper->escapeHtmlAttr(__('Please make sure your passwords match.')) ?>">
+    <?= $block->getBlockHtml('formkey') ?>
+    <input type="hidden" name="<?= $escaper->escapeHtmlAttr(AccountDraft::PROOF) ?>"
+           value="<?= $escaper->escapeHtmlAttr($block->getDraftProof()) ?>">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+        <h2 class="text-2xl font-semibold tracking-tight text-canvas-ink"><?= $escaper->escapeHtml(__('My Account')) ?></h2>
+        <div class="flex flex-wrap gap-2">
+            <?php if ($resetUrl = $block->getResetUrl()): ?>
+                <a href="<?= $escaper->escapeUrl($resetUrl) ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"><?= $escaper->escapeHtml(__('Reset')) ?></a>
+            <?php else: ?>
+                <button type="reset" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"><?= $escaper->escapeHtml(__('Reset')) ?></button>
+            <?php endif; ?>
+            <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"><?= $escaper->escapeHtml(__('Save Account')) ?></button>
+        </div>
+    </div>
+    <?php foreach ($form->getElements() as $fieldset): ?>
+        <fieldset class="min-w-0 rounded-panel border border-line bg-surface px-5 pt-3 pb-5">
+            <legend class="px-2 text-base font-semibold text-ink"><?= $escaper->escapeHtml($fieldset->getLegend()) ?></legend>
+            <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_GROUP) ?>">
+                <?php foreach ($fieldset->getElements() as $field): ?>
+                    <?php
+                    $id = (string) $field->getId();
+                    $type = $field->getType();
+                    $name = (string) $field->getName();
+                    $value = $type === 'password' ? '' : (string) $field->getValue();
+                    ?>
+                    <?php if ($type === 'hidden'): ?>
+                        <input type="hidden" name="<?= $escaper->escapeHtmlAttr($name) ?>" value="<?= $escaper->escapeHtmlAttr($value) ?>"<?= $field->getDisabled() ? ' disabled' : '' ?>>
+                        <?php continue; ?>
+                    <?php endif; ?>
+                    <?php
+                    $attributes = 'id="' . $escaper->escapeHtmlAttr($field->getHtmlId()) . '" name="' . $escaper->escapeHtmlAttr($name) . '"'
+                        . ($field->getRequired() ? ' required' : '') . ($field->getDisabled() ? ' disabled' : '')
+                        . ($field->getReadonly() ? ' readonly' : '');
+                    ?>
+                    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+                        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>" for="<?= $escaper->escapeHtmlAttr($field->getHtmlId()) ?>">
+                            <?= $escaper->escapeHtml($field->getLabel()) ?>
+                            <?php if ($field->getRequired()): ?><span class="text-danger" aria-hidden="true">*</span><?php endif; ?>
+                        </label>
+                        <?php if ($type === 'select'): ?>
+                            <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" <?= /* @noEscape */ $attributes ?>>
+                                <?php foreach ($field->getValues() as $option): ?>
+                                    <option value="<?= $escaper->escapeHtmlAttr((string) $option['value']) ?>"<?= (string) $option['value'] === $value ? ' selected' : '' ?>>
+                                        <?= $escaper->escapeHtml($option['label']) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        <?php else: ?>
+                            <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" <?= /* @noEscape */ $attributes ?>
+                                   type="<?= $escaper->escapeHtmlAttr($type) ?>" autocomplete="<?= $escaper->escapeHtmlAttr($autocomplete[$id] ?? 'off') ?>"
+                                <?php if ($id === 'email'): ?> inputmode="email"<?php endif; ?>
+                                <?php if ($type !== 'password'): ?> value="<?= $escaper->escapeHtmlAttr($value) ?>"<?php endif; ?>>
+                        <?php endif; ?>
+                        <?php if ($field->getNote()): ?>
+                            <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>"><?= $escaper->escapeHtml($field->getNote()) ?></p>
+                        <?php endif; ?>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        </fieldset>
+    <?php endforeach; ?>
+</form>

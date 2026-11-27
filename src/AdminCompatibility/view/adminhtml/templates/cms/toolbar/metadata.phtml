@@ -1,0 +1,31 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Block\Adminhtml\Form\Toolbar;
+use Hyva\AdminCompatibility\Ui\EditorToolbar;
+use Magento\Framework\Escaper;
+
+/** @var Escaper $escaper */
+/** @var Toolbar $toolbar */
+$toolbar = $block->getParentBlock()->getParentBlock();
+$presentation = $toolbar->getPresentation();
+$navigation = $presentation['mobileNavigation'];
+$firstSection = $presentation['firstSection'];
+?>
+<div class="<?= $escaper->escapeHtmlAttr(EditorToolbar::META) ?>">
+    <?php if ($navigation): ?>
+        <span class="hidden text-muted @min-[68rem]:inline" aria-hidden="true">/</span>
+        <span class="truncate font-medium text-muted" data-cms-active-section data-admin-tooltip-overflow>
+            <?= $escaper->escapeHtml($firstSection) ?>
+        </span>
+    <?php endif; ?>
+    <span class="hidden shrink-0 items-center gap-1.5 text-accent group-data-[cms-edited]/editor:flex
+                 group-data-[cms-submitting]/editor:hidden" aria-hidden="true">
+        <span class="size-1.5 rounded-full bg-accent"></span>
+        <span class="hidden @min-[60rem]:inline"><?= $escaper->escapeHtml(__('Unsaved changes')) ?></span>
+    </span>
+</div>

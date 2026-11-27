@@ -1,0 +1,95 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$order = $block->getData('order');
+?>
+<div class="grid min-w-0 content-start gap-5" <?= isset($order['documentId']) ? '' : 'data-order-history-sidebar' ?>>
+    <?php if (!empty($order['documents'])): ?>
+        <section class="ha-card px-4.5 py-4" aria-labelledby="hyva-order-documents">
+            <h2 id="hyva-order-documents" class="ha-card-title"><?= $escaper->escapeHtml(__('Documents')) ?></h2>
+            <ul class="mt-2 grid gap-0.5 text-[.84375rem]" data-order-documents>
+                <?php foreach ($order['documents'] as $document): ?>
+                    <li class="flex flex-wrap items-center justify-between gap-2 py-1.5">
+                        <a class="wrap-anywhere font-medium text-ink underline-offset-3 hover:text-accent hover:underline focus-visible:outline-2 focus-visible:outline-focus"
+                           href="<?= $escaper->escapeUrl($document['url']) ?>"><?= $escaper->escapeHtml($document['label']) ?></a>
+                        <span class="text-xs text-muted"><?= $escaper->escapeHtml($document['date']) ?></span>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        </section>
+    <?php endif; ?>
+    <section class="ha-card px-4.5 py-4" aria-labelledby="hyva-order-history">
+        <h2 id="hyva-order-history" class="ha-card-title" tabindex="-1"><?= $escaper->escapeHtml($order['historyLabel'] ?? __('Status history')) ?></h2>
+        <?php if (!isset($order['documentId'])): ?>
+            <p class="mt-2 text-sm text-muted empty:sr-only" role="status" data-order-history-status></p>
+        <?php endif; ?>
+        <?php if (!empty($order['comment'])): ?>
+            <?= $block->getChildBlock('comment')->setData('comment', $order['comment'])->toHtml() ?>
+        <?php endif; ?>
+        <?php if (!$order['history']): ?>
+            <p class="mt-3 text-sm text-muted" <?= isset($order['documentId']) ? 'data-document-comment-list' : '' ?>>
+                <?= $escaper->escapeHtml($order['historyEmpty'] ?? __('No status history.')) ?>
+            </p>
+        <?php else: ?>
+            <ol class="mt-4 grid gap-3.5 text-[.84375rem]" data-order-history <?= isset($order['documentId']) ? 'data-document-comment-list' : '' ?>>
+                <?php foreach ($order['history'] as $entry): ?>
+                    <li class="relative grid gap-0.5 ps-6 before:absolute before:start-0.5 before:top-1.5 before:size-2.5 before:rounded-full before:bg-line-strong before:content-['']">
+                        <div class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+                            <?php if (!empty($entry['status'])): ?>
+                                <span class="font-medium text-ink"><?= $escaper->escapeHtml($entry['status']) ?></span>
+                            <?php endif; ?>
+                            <span class="text-xs text-muted"><?= $escaper->escapeHtml($entry['date']) ?></span>
+                            <?php if (!empty($entry['editId'])): ?>
+                                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
+                                        aria-label="<?= $escaper->escapeHtmlAttr(__('Edit comment')) ?>" data-admin-tooltip hidden
+                                        data-document-comment-edit="<?= (int) $entry['editId'] ?>"
+                                        data-document-comment-text="<?= $escaper->escapeHtmlAttr($entry['editValue']) ?>">
+                                    <?= $hyvaAdminIcons->renderHtml('records/note-edit', 'size-4') ?>
+                                </button>
+                            <?php endif; ?>
+                        </div>
+                        <?php if ($entry['note'] !== ''): ?>
+                            <p class="wrap-anywhere whitespace-pre-line text-muted"><?= $escaper->escapeHtml($entry['note']) ?></p>
+                        <?php endif; ?>
+                        <?php if ($entry['notified'] !== null): ?>
+                            <p class="text-xs text-muted">
+                                <?= $escaper->escapeHtml($entry['notified'] ? __('Customer notified') : __('Customer not notified')) ?>
+                            </p>
+                        <?php endif; ?>
+                        <?php if (!empty($entry['visible'])): ?>
+                            <p class="text-xs text-muted"><?= $escaper->escapeHtml(__('Visible on storefront')) ?></p>
+                        <?php endif; ?>
+                    </li>
+                <?php endforeach; ?>
+            </ol>
+        <?php endif; ?>
+    </section>
+    <?php if (!empty($order['timeline'])): ?>
+        <details class="ha-card" data-order-timeline
+                 data-order-id="<?= (int) $order['id'] ?>"
+                 data-timeline-url="<?= $escaper->escapeUrl($order['timeline']) ?>"
+                 data-timeline-loading="<?= $escaper->escapeHtmlAttr(__('Loading order history…')) ?>"
+                 data-timeline-error="<?= $escaper->escapeHtmlAttr(__('Could not load order history.')) ?>">
+            <summary class="cursor-pointer px-4.5 py-3.5 text-sm font-semibold text-ink">
+                <?= $escaper->escapeHtml(__('Comments History')) ?>
+            </summary>
+            <div class="border-t border-line px-4.5 py-2">
+                <p class="text-sm text-muted empty:sr-only" role="status" data-order-timeline-status></p>
+                <div data-order-timeline-content></div>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'secondary')) ?> mt-2"
+                        data-order-timeline-retry hidden><?= $escaper->escapeHtml(__('Retry')) ?></button>
+                <noscript><p class="text-sm text-muted"><?= $escaper->escapeHtml(__('Open the original Magento page for the full order history.')) ?></p></noscript>
+            </div>
+        </details>
+    <?php endif; ?>
+</div>

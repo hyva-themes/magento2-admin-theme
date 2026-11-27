@@ -1,0 +1,91 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\ViewModel\SystemMessages;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+use Magento\Framework\Notification\MessageInterface;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var Icons $hyvaAdminIcons */
+/** @var SystemMessages $viewModel */
+$viewModel = $block->getData('system_messages');
+$messages = $viewModel->getMessages();
+$globalNotices = trim($block->getChildHtml('persistent_notices'));
+$label = __('Needs attention');
+$urgent = array_filter($messages, static fn (array $message): bool => in_array(
+    $message['severity'],
+    [MessageInterface::SEVERITY_CRITICAL, MessageInterface::SEVERITY_MAJOR],
+    true
+));
+?>
+<details class="ha-side-menu ha-attention" data-side-pop data-side-pop-align="end" data-admin-notices
+         data-tone="<?= $urgent ? 'urgent' : 'notice' ?>" data-session="<?= $escaper->escapeHtmlAttr(hash('sha256', $block->getFormKey())) ?>"
+         data-count-label="<?= $escaper->escapeHtmlAttr(__('Needs attention (%1)', '%count%')) ?>"
+         <?= $messages || $globalNotices !== '' ? '' : 'hidden' ?>>
+    <summary class="ha-attention-card" aria-label="<?= $escaper->escapeHtmlAttr($label) ?>" aria-controls="hyva-admin-notices-panel">
+        <span class="ha-attention-icon" aria-hidden="true">
+            <?= $hyvaAdminIcons->renderHtml('shell/triangle-alert', 'size-4.5') ?>
+        </span>
+        <span class="ha-attention-copy">
+            <b><?= $escaper->escapeHtml($label) ?></b>
+            <small data-admin-notices-preview></small>
+        </span>
+        <span class="ha-side-count" data-admin-notices-count aria-hidden="true" hidden></span>
+    </summary>
+    <section id="hyva-admin-notices-panel" aria-labelledby="hyva-admin-notices-title" class="ha-side-pop" popover="manual">
+        <div class="ha-side-pop-head">
+            <h2 class="ha-side-pop-title" id="hyva-admin-notices-title"><?= $escaper->escapeHtml($label) ?></h2>
+            <?php if ($urgent): ?>
+                <span class="ha-side-pop-meta text-danger"><?= $escaper->escapeHtml(__('%1 urgent', count($urgent))) ?></span>
+            <?php endif; ?>
+        </div>
+        <?php if ($messages): ?>
+            <ul class="ha-side-pop-list">
+                <?php foreach ($messages as $message): ?>
+                    <?php [$severity, $tone] = match ($message['severity']) {
+                        MessageInterface::SEVERITY_CRITICAL => [__('Critical'), 'danger'],
+                        MessageInterface::SEVERITY_MAJOR => [__('Warning'), 'warning'],
+                        default => [__('Notice'), 'neutral'],
+                    }; ?>
+                    <li class="ha-side-pop-item" data-tone="<?= $escaper->escapeHtmlAttr($tone) ?>">
+                        <span class="ha-side-pop-dot" aria-hidden="true"></span>
+                        <div class="ha-side-pop-copy">
+                        <p class="ha-side-pop-severity"><?= $escaper->escapeHtml($severity) ?></p>
+                        <div class="ha-side-pop-text wrap-anywhere [&_a]:text-accent [&_a]:underline [&_a]:underline-offset-3"
+                             data-admin-notice-preview="<?= $escaper->escapeHtmlAttr($message['text']) ?>">
+                            <?= /* @noEscape */ $message['html'] ?>
+                        </div>
+                        </div>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        <?php endif; ?>
+        <?php if ($globalNotices !== ''): ?>
+            <div class="ha-notices px-3.5 py-3 text-sm [&_.message]:mb-0" data-admin-global-notices>
+                <?= /* @noEscape */ $globalNotices ?>
+            </div>
+        <?php endif; ?>
+        <div data-admin-notice-history hidden>
+            <h3 class="ha-side-pop-section"><?= $escaper->escapeHtml(__('Recent messages')) ?></h3>
+            <ul class="ha-side-pop-list"></ul>
+            <template>
+                <li class="ha-side-pop-item grid! gap-1">
+                    <span class="ha-side-pop-severity data-[type=error]:text-danger data-[type=warning]:text-warning"
+                          data-error="<?= $escaper->escapeHtmlAttr(__('Error')) ?>"
+                          data-warning="<?= $escaper->escapeHtmlAttr(__('Warning')) ?>"
+                          data-notice="<?= $escaper->escapeHtmlAttr(__('Notice')) ?>"
+                          data-success="<?= $escaper->escapeHtmlAttr(__('Success')) ?>"></span>
+                    <p class="ha-side-pop-text wrap-anywhere"></p>
+                </li>
+            </template>
+        </div>
+    </section>
+</details>

@@ -1,0 +1,70 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+
+$field = $block->getData('field');
+$file = $field['current'];
+$config = array_intersect_key($field, array_flip([
+    'name', 'current', 'default', 'extensions', 'maxSize', 'uploadUrl', 'listingUrl', 'insertUrl', 'mediaUrl', 'store',
+]));
+/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
+?>
+<div class="grid min-w-0 gap-2 col-span-full" data-design-image="<?= $escaper->escapeHtmlAttr(json_encode($config, JSON_THROW_ON_ERROR)) ?>"
+     data-uploading="<?= $escaper->escapeHtmlAttr(__('Uploading image…')) ?>"
+     data-upload-error="<?= $escaper->escapeHtmlAttr(__('The image could not be uploaded.')) ?>"
+     data-file-type-error="<?= $escaper->escapeHtmlAttr(__('Choose a supported image file.')) ?>"
+     data-file-size-error="<?= $escaper->escapeHtmlAttr(__('The image is larger than the upload limit.')) ?>">
+    <div data-design-image-payload hidden>
+        <?php foreach ($file ?? [] as $key => $value): ?>
+            <input type="hidden" name="<?= $escaper->escapeHtmlAttr($field['name'] . '[0][' . $key . ']') ?>"
+                   value="<?= $escaper->escapeHtmlAttr($value) ?>">
+        <?php endforeach; ?>
+    </div>
+    <h3 class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>" id="<?= $escaper->escapeHtmlAttr($field['id']) ?>">
+        <?= $escaper->escapeHtml($field['label']) ?>
+    </h3>
+    <div class="flex flex-wrap items-center gap-3" data-design-image-preview <?= $file ? '' : 'hidden' ?>>
+        <div class="grid size-20 shrink-0 overflow-hidden rounded-control border border-line bg-control-hover">
+            <img class="size-full object-contain" alt="" data-design-image-thumbnail
+                <?php if ($file): ?>src="<?= $escaper->escapeUrl($file['url']) ?>"<?php endif; ?>>
+        </div>
+        <span class="min-w-0 wrap-anywhere text-sm text-muted" data-design-image-name><?= $escaper->escapeHtml($file['name'] ?? '') ?></span>
+    </div>
+    <p class="text-sm text-muted" data-design-image-empty <?= $file ? 'hidden' : '' ?>><?= $escaper->escapeHtml(__('No image selected')) ?></p>
+    <?php if (!$field['disabled']): ?>
+        <div class="flex flex-wrap items-center gap-2" role="group" aria-labelledby="<?= $escaper->escapeHtmlAttr($field['id']) ?>">
+            <?php if ($field['uploadUrl']): ?>
+                <input type="file" accept="<?= $escaper->escapeHtmlAttr('.' . implode(',.', $field['extensions'])) ?>" data-design-image-file hidden>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-design-image-upload>
+                    <?= $escaper->escapeHtml(__('Upload image')) ?>
+                </button>
+            <?php endif; ?>
+            <?php if ($field['listingUrl']): ?>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-design-image-browse
+                        aria-haspopup="dialog" aria-controls="design-config-media-gallery">
+                    <?= $escaper->escapeHtml(__('Choose from Media Gallery')) ?>
+                </button>
+            <?php endif; ?>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'quiet', true)) ?>"
+                    data-design-image-remove data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Remove %1', $field['label'])) ?>"
+                    <?= $file ? '' : 'hidden' ?>>
+                <?= $hyvaAdminIcons->renderHtml('x', 'size-4') ?>
+            </button>
+            <?php if ($field['reset']): ?>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?>"
+                        data-design-image-reset <?= $file === $field['default'] ? 'hidden' : '' ?>>
+                    <?= $escaper->escapeHtml(__('Use Default Value')) ?>
+                </button>
+            <?php endif; ?>
+        </div>
+        <p class="text-sm text-muted data-[error]:text-danger" data-design-image-status role="status" hidden></p>
+    <?php endif; ?>
+    <?php if ($field['notice'] !== ''): ?>
+        <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>"><?= $escaper->escapeHtml($field['notice']) ?></p>
+    <?php endif; ?>
+</div>

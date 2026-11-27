@@ -1,0 +1,47 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$data = $block->getData('view_model')->getPrepared();
+if ($data === null) {
+    return;
+}
+$group = $block->getChildBlock('group');
+?>
+<form method="post" enctype="multipart/form-data" action="<?= $escaper->escapeUrl($data['validate']) ?>"
+      class="mx-auto grid w-full min-w-0 max-w-5xl gap-4" data-import-form
+      data-import-start="<?= $escaper->escapeUrl($data['start']) ?>"
+      data-import-entities="<?= $escaper->escapeHtmlAttr(json_encode($data['entities'], JSON_THROW_ON_ERROR)) ?>"
+      data-import-checking="<?= $escaper->escapeHtmlAttr(__('Checking data…')) ?>"
+      data-import-working="<?= $escaper->escapeHtmlAttr(__('Importing…')) ?>"
+      data-import-validation-error="<?= $escaper->escapeHtmlAttr(__('The file could not be checked. Review your settings or open the original Magento page.')) ?>"
+      data-import-recheck="<?= $escaper->escapeHtmlAttr(__('The checked data has expired. Click Check Data again to use the same file and settings.')) ?>"
+      data-import-error="<?= $escaper->escapeHtmlAttr(__('The import response could not be read. Check Import History before trying again.')) ?>"
+      data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
+      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
+    <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+    <?= $group->addData(['group' => $data['settings'], 'role' => 'settings'])->toHtml() ?>
+    <?php foreach ($data['behaviors'] as $code => $behavior): ?>
+        <?= $group->addData(['group' => $behavior, 'role' => 'behavior', 'code' => $code])->toHtml() ?>
+    <?php endforeach; ?>
+    <?= $group->addData(['group' => $data['upload'], 'role' => 'upload'])->toHtml() ?>
+    <div class="flex flex-wrap items-center justify-end gap-2">
+        <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-import-check hidden><?= $escaper->escapeHtml(__('Check Data')) ?></button>
+        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-import-commit hidden><?= $escaper->escapeHtml(__('Import')) ?></button>
+    </div>
+    <div class="grid min-w-0 gap-2 text-sm" role="status" aria-live="polite" data-import-result>
+        <p class="m-0" data-import-status hidden></p>
+        <ul class="m-0 grid list-none gap-1 p-0" data-import-messages></ul>
+        <a class="w-fit underline underline-offset-4" data-import-report hidden><?= $escaper->escapeHtml(__('Download full report')) ?></a>
+    </div>
+</form>

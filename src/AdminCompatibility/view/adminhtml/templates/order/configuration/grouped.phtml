@@ -1,0 +1,46 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$configuration = $block->getData('configuration');
+?>
+<fieldset class="m-0 grid min-w-0 gap-2 border-0 p-0" data-order-grouped-configuration>
+    <legend class="mb-2 font-semibold text-ink"><?= $escaper->escapeHtml(__('Grouped products')) ?></legend>
+    <?php if (empty($configuration['wishlist'])): ?>
+        <p class="m-0 text-sm text-muted"><?= $escaper->escapeHtml(__('Each selected product is added as its own order item.')) ?></p>
+    <?php endif; ?>
+    <ul class="m-0 list-none divide-y divide-line p-0">
+        <?php foreach ($configuration['items'] as $id => $item): ?>
+            <li class="grid min-w-0 grid-cols-[minmax(0,1fr)_5rem] items-center gap-3 py-3 sm:grid-cols-[minmax(0,1fr)_7rem]">
+                <div class="grid min-w-0 gap-0.5 text-sm">
+                    <span class="wrap-anywhere font-medium text-ink"><?= $escaper->escapeHtml($item['name']) ?></span>
+                    <span class="wrap-anywhere text-muted"><?= $escaper->escapeHtml($item['sku']) ?></span>
+                    <span class="text-muted"><?= $escaper->escapeHtml($item['price']) ?></span>
+                </div>
+                <?php if ($item['available']): ?>
+                    <label class="grid gap-1 text-xs font-medium text-muted">
+                        <span aria-hidden="true"><?= $escaper->escapeHtml(__('Quantity')) ?></span>
+                        <input type="number" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+                               name="super_group[<?= (int) $id ?>]" min="0"
+                               max="<?= $item['decimal'] ? '99999999.9999' : '99999999' ?>"
+                               step="<?= $item['decimal'] ? '0.0001' : '1' ?>"
+                               data-order-configuration-item="<?= $escaper->escapeHtmlAttr($item['name']) ?>"
+                               aria-label="<?= $escaper->escapeHtmlAttr(__('Quantity for %1', $item['name'])) ?>"
+                               value="<?= $escaper->escapeHtmlAttr($item['qty']) ?>">
+                    </label>
+                <?php else: ?>
+                    <span class="text-xs text-muted"><?= $escaper->escapeHtml(__('Out of stock')) ?></span>
+                <?php endif; ?>
+            </li>
+        <?php endforeach; ?>
+    </ul>
+</fieldset>

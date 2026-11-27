@@ -1,0 +1,16 @@
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+@media (prefers-reduced-motion: no-preference) {
+    .ha-main {
+        animation: hyva-admin-reveal 150ms ease-out;
+    }
+}
+
+@keyframes hyva-admin-reveal {
+    from { opacity: 0.94; }
+    to { opacity: 1; }
+}

@@ -1,0 +1,95 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
+/** @var Template $block */
+/** @var Escaper $escaper */
+$data = $block->getData('grid_pagination');
+$getPageUrl = $data['url'];
+$pages = $data['page_count'];
+$current = $data['current'];
+$size = $data['size'];
+$top = $data['top'];
+$position = $top ? 'top' : 'bottom';
+$button = ControlClasses::button('small');
+$iconButton = ControlClasses::button('small', 'quiet', true);
+$carry = $data['query'];
+unset($carry['paging']['current']);
+?>
+<nav class="flex min-w-0 flex-wrap items-center gap-2.5 text-sm text-muted<?= $top ? ' ms-auto' : ' justify-between max-lg:w-full max-lg:border-t max-lg:border-line max-lg:pt-3 lg:ms-auto' ?>"
+     data-grid-pagination="<?= /* @noEscape */ $position ?>"
+     aria-label="<?= $escaper->escapeHtmlAttr($top ? __('Grid pagination, top') : __('Grid pagination, bottom')) ?>">
+    <details class="relative max-w-full" data-grid-page-sizes>
+        <summary class="<?= $escaper->escapeHtmlAttr($button) ?> list-none [&::-webkit-details-marker]:hidden">
+            <?= $escaper->escapeHtml(__('%1 per page', $size)) ?>
+        </summary>
+        <ul class="absolute end-0 z-40 grid w-max gap-0.5 rounded-panel border border-line bg-surface p-1.5 text-sm shadow-overlay<?= $top ? ' mt-2' : ' bottom-full mb-2' ?>"
+            aria-label="<?= $escaper->escapeHtmlAttr(__('Rows per page')) ?>">
+            <?php foreach ($data['sizes'] as $pageSize): ?>
+                <li>
+                    <a class="flex min-h-(--size-control) items-center rounded-control px-2 py-1.5 hover:bg-control-hover
+                              aria-[current=true]:bg-accent-subtle aria-[current=true]:text-ink"
+                       href="<?= $escaper->escapeUrl($getPageUrl(1, $pageSize)) ?>" data-grid-request
+                       <?= $pageSize === $size ? 'aria-current="true"' : '' ?>>
+                        <?= $escaper->escapeHtml(__('%1 per page', $pageSize)) ?>
+                    </a>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    </details>
+    <div class="flex min-w-0 flex-wrap items-center gap-1">
+        <?php if ($current > 1): ?>
+            <a class="<?= $escaper->escapeHtmlAttr($iconButton) ?>"
+               href="<?= $escaper->escapeUrl($getPageUrl(min($pages, $current - 1), $size)) ?>"
+               data-grid-request data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Previous page')) ?>">
+                <?= $hyvaAdminIcons->renderHtml('compatibility/chevron-left', 'size-4 rtl:rotate-180') ?>
+            </a>
+        <?php else: ?>
+            <span class="<?= $escaper->escapeHtmlAttr($iconButton) ?> opacity-45" aria-hidden="true">
+                <?= $hyvaAdminIcons->renderHtml('compatibility/chevron-left', 'size-4 rtl:rotate-180', ['aria-hidden' => null]) ?>
+            </span>
+        <?php endif; ?>
+        <?php if ($pages > 1): ?>
+            <form class="flex min-w-0 items-center gap-1.5" action="<?= $escaper->escapeUrl($data['base']) ?>" method="get" data-grid-request>
+                <?php foreach (explode('&', http_build_query($carry)) as $pair): ?>
+                    <?php
+                    if ($pair === '') {
+                        continue;
+                    }
+                    [$name, $value] = array_map('urldecode', explode('=', $pair, 2));
+                    ?>
+                    <input type="hidden" name="<?= $escaper->escapeHtmlAttr($name) ?>" value="<?= $escaper->escapeHtmlAttr($value) ?>">
+                <?php endforeach; ?>
+                <label class="flex items-center gap-1.5 text-xs whitespace-nowrap">
+                    <span class="sr-only"><?= $escaper->escapeHtml(__('Page')) ?></span>
+                    <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INLINE_INPUT) ?> w-16 py-0 ps-2 pe-0 text-sm tabular-nums"
+                           type="number" name="paging[current]" min="1" max="<?= (int) $pages ?>" inputmode="numeric"
+                           data-grid-page-number required
+                           value="<?= (int) min($pages, $current) ?>">
+                    <?= $escaper->escapeHtml(__('of %1', $pages)) ?>
+                </label>
+            </form>
+        <?php else: ?>
+            <span class="px-1 text-xs whitespace-nowrap tabular-nums"><?= $escaper->escapeHtml(__('Page 1 of 1')) ?></span>
+        <?php endif; ?>
+        <?php if ($current < $pages): ?>
+            <a class="<?= $escaper->escapeHtmlAttr($iconButton) ?>"
+               href="<?= $escaper->escapeUrl($getPageUrl($current + 1, $size)) ?>"
+               data-grid-request data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Next page')) ?>">
+                <?= $hyvaAdminIcons->renderHtml('compatibility/chevron-right', 'size-4 rtl:rotate-180') ?>
+            </a>
+        <?php else: ?>
+            <span class="<?= $escaper->escapeHtmlAttr($iconButton) ?> opacity-45" aria-hidden="true">
+                <?= $hyvaAdminIcons->renderHtml('compatibility/chevron-right', 'size-4 rtl:rotate-180', ['aria-hidden' => null]) ?>
+            </span>
+        <?php endif; ?>
+    </div>
+</nav>

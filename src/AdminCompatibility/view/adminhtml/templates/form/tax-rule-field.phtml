@@ -1,0 +1,69 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$field = $block->getData('field');
+$name = $field['name'];
+$data = $block->getParentBlock()->getData('view_model')->getPrepared();
+$classActions = $data['classActions'][$name] ?? null;
+$rates = $name === 'tax_rate' && $data['ratesEditable'];
+$input = $block->getChildBlock('input')->setData('field', $field);
+if (!$classActions && !$rates) {
+    echo $input->toHtml();
+    return;
+}
+?>
+<div class="grid min-w-0 gap-2" data-tax-rule-field="<?= $escaper->escapeHtmlAttr($name) ?>">
+    <?= $input->toHtml() ?>
+    <?php if ($rates): ?>
+        <?php if ($data['rateEditor']): ?>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?> justify-self-start"
+                    aria-haspopup="dialog" aria-controls="hyva-admin-tax-rate-manager" data-tax-rate-manage>
+                <?= $escaper->escapeHtml(__('Manage Tax Rates')) ?>
+            </button>
+        <?php endif; ?>
+        <details data-tax-rule-rates="<?= $escaper->escapeUrl($block->getUrl('hyva_admin_config/tax/rates')) ?>"
+                 data-error="<?= $escaper->escapeHtmlAttr(__('Tax rates could not be loaded.')) ?>"
+                 data-count="<?= $escaper->escapeHtmlAttr(__('%1 tax rates found.', '{count}')) ?>">
+            <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'menu')) ?> w-fit cursor-pointer">
+                <?= $escaper->escapeHtml(__('Find or refresh rates')) ?>
+            </summary>
+            <div class="mt-2 flex flex-wrap items-center gap-2">
+                <input type="search" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> w-full sm:w-auto"
+                       data-tax-rate-query maxlength="100" aria-label="<?= $escaper->escapeHtmlAttr(__('Search tax rates')) ?>"
+                       placeholder="<?= $escaper->escapeHtmlAttr(__('Search tax rates')) ?>">
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-tax-rate-search>
+                    <?= $escaper->escapeHtml(__('Search')) ?>
+                </button>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-tax-rate-more hidden>
+                    <?= $escaper->escapeHtml(__('Load more')) ?>
+                </button>
+                <a href="<?= $escaper->escapeUrl($block->getUrl('tax/rate/index')) ?>" target="_blank" rel="noopener"
+                   class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>">
+                    <?= $escaper->escapeHtml(__('Manage Rates')) ?>
+                </a>
+                <?php if ($data['importExport']): ?>
+                    <a href="<?= $escaper->escapeUrl($data['importExport']) ?>" target="_blank" rel="noopener"
+                       class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>">
+                        <?= $escaper->escapeHtml(__('Import or Export Rates')) ?>
+                    </a>
+                <?php endif; ?>
+            </div>
+            <p class="mt-1 text-sm text-muted" role="status" data-tax-rate-status></p>
+        </details>
+    <?php else: ?>
+        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?> justify-self-start"
+                aria-haspopup="dialog" data-tax-class-actions="<?= $escaper->escapeHtmlAttr(json_encode($classActions, JSON_THROW_ON_ERROR)) ?>">
+            <?= $escaper->escapeHtml($name === 'tax_customer_class' ? __('Manage Customer Tax Classes') : __('Manage Product Tax Classes')) ?>
+        </button>
+    <?php endif; ?>
+</div>

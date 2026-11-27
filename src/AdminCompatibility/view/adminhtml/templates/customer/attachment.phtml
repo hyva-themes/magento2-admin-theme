@@ -1,0 +1,56 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses as Classes;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$field = $block->getData('field');
+$attachment = $field['attachment'];
+$file = $attachment['file'];
+$extensions = $attachment['extensions'];
+$id = $field['id'];
+?>
+<div class="grid min-w-0 gap-2" data-customer-attachment
+     data-upload-url="<?= $escaper->escapeUrl($attachment['upload']) ?>"
+     data-attachment-view-path="<?= $escaper->escapeHtmlAttr($attachment['viewPath']) ?>"
+     data-attachment-name="<?= $escaper->escapeHtmlAttr($field['name']) ?>"
+     data-attachment-extensions="<?= $escaper->escapeHtmlAttr(implode(' ', $extensions)) ?>"
+     data-attachment-limit="<?= (int) $attachment['size'] ?>"
+     data-attachment-uploading="<?= $escaper->escapeHtmlAttr(__('Uploading…')) ?>"
+     data-attachment-uploaded="<?= $escaper->escapeHtmlAttr(__('Ready to save.')) ?>"
+     data-attachment-size-error="<?= $escaper->escapeHtmlAttr(__('The file exceeds the upload size limit.')) ?>"
+     data-attachment-type-error="<?= $escaper->escapeHtmlAttr(__('Choose a file with one of the allowed extensions.')) ?>"
+     data-attachment-upload-error="<?= $escaper->escapeHtmlAttr(__('The attachment could not be uploaded. Try again.')) ?>"
+     <?= $field['required'] ? 'data-attachment-required' : '' ?>>
+    <label class="<?= $escaper->escapeHtmlAttr(Classes::LABEL) ?> text-sm" for="<?= $escaper->escapeHtmlAttr($id) ?>">
+        <?= $escaper->escapeHtml($field['label']) ?>
+    </label>
+    <div class="flex min-w-0 flex-wrap items-center gap-2" data-attachment-current <?= $file ? '' : 'hidden' ?>>
+        <a class="text-sm wrap-anywhere text-accent underline" data-attachment-link
+            <?= $file ? 'href="' . $escaper->escapeUrl($file['url']) . '"' : '' ?>><?= $escaper->escapeHtml($file['name'] ?? '') ?></a>
+        <button type="button" class="<?= $escaper->escapeHtmlAttr(Classes::button('small', 'quiet')) ?>"
+                aria-label="<?= $escaper->escapeHtmlAttr(__('Remove %1', $field['label'])) ?>" data-attachment-remove>
+            <?= $escaper->escapeHtml(__('Remove')) ?>
+        </button>
+    </div>
+    <input type="hidden" data-attachment-value
+           name="<?= $escaper->escapeHtmlAttr($field['name'] . ($file ? '[0][file]' : '')) ?>"
+           value="<?= $escaper->escapeHtmlAttr($file['file'] ?? '') ?>">
+    <input type="file" id="<?= $escaper->escapeHtmlAttr($id) ?>" data-attachment-input
+           class="<?= $escaper->escapeHtmlAttr(Classes::INPUT) ?> cursor-pointer file:me-2 file:cursor-pointer file:rounded-control
+                  file:border-0 file:bg-control-hover file:px-2 file:py-1 file:text-ink"
+           aria-describedby="<?= $escaper->escapeHtmlAttr($id . '-status') ?>"
+           <?= $extensions ? 'accept="' . $escaper->escapeHtmlAttr('.' . implode(',.', $extensions)) . '"' : '' ?>
+           <?= $field['required'] && !$file ? 'required' : '' ?>>
+    <p class="text-sm wrap-anywhere text-muted data-[error]:text-danger" role="status" data-attachment-status
+       id="<?= $escaper->escapeHtmlAttr($id . '-status') ?>">
+        <?= $attachment['reselect'] ? $escaper->escapeHtml(__('Choose the replacement attachment again before saving it.')) : '' ?>
+    </p>
+</div>

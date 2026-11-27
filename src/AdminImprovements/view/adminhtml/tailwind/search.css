@@ -1,0 +1,586 @@
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+@layer components {
+    .ha-config-search-icon {
+        @apply pointer-events-none absolute start-2.25 top-1/2 size-4.5 -translate-y-1/2 text-muted;
+    }
+
+    .ha-setting-search-results h2 {
+        @apply mx-2.5 mt-2.5 mb-1 text-xs font-semibold text-muted;
+    }
+
+    .ha-setting-search-results ul {
+        @apply grid gap-0.5;
+    }
+
+    .ha-setting-search-results a {
+        @apply grid gap-0.5 rounded-[var(--radius-control)] px-2.5 py-1.75 text-ink no-underline [overflow-wrap:anywhere];
+    }
+
+    .ha-setting-search-results a:is(:hover, :focus-visible) {
+        @apply bg-control-hover;
+    }
+
+    .ha-setting-search-results a strong {
+        @apply text-[.8125rem] font-semibold;
+    }
+
+    .ha-setting-search-results a span,
+    .ha-setting-search-status {
+        @apply text-xs text-muted;
+    }
+
+    .ha-setting-search-status:not(.sr-only) {
+        @apply px-2.5 py-1.75;
+    }
+
+    [data-setting-match]:focus-within .ha-label,
+    [data-setting-match]:focus .ha-label {
+        @apply text-action;
+    }
+
+    [data-setting-jump]::details-content {
+        @apply transition-none;
+    }
+
+    /* Search or jump to (⌘K): a level 3 dialog with one borderless field, grouped results and key hints. */
+    .ha-quick-search {
+        flex-direction: column;
+        inline-size: min(42.5rem, calc(100% - 1.5rem));
+        max-inline-size: none;
+        max-block-size: min(35rem, 76dvh);
+        margin: clamp(0.75rem, 12dvh, 8rem) auto auto;
+        padding: 0;
+        overflow: hidden;
+        border: 0;
+        border-radius: 1.125rem;
+        background: var(--color-surface);
+        color: var(--color-ink);
+        box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-frame-ink) 9%, transparent),
+            0 24px 64px -16px color-mix(in srgb, var(--color-frame-ink) 38%, transparent);
+        font: var(--text-sm) / 1.5 var(--font-sans);
+    }
+
+    .ha-quick-search[open] {
+        display: flex;
+    }
+
+    .ha-quick-search::backdrop {
+        background: color-mix(in srgb, var(--color-frame-ink) 18%, transparent);
+        -webkit-backdrop-filter: blur(3px);
+        backdrop-filter: blur(3px);
+    }
+
+    :root[data-appearance='dark'] .ha-quick-search::backdrop {
+        background: rgb(0 0 0 / 0.5);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .ha-quick-search,
+        .ha-quick-search::backdrop {
+            transition: opacity 160ms var(--ease-admin), transform 200ms var(--ease-admin),
+                overlay 200ms allow-discrete, display 200ms allow-discrete;
+        }
+
+        @starting-style {
+            .ha-quick-search[open] {
+                opacity: 0;
+                transform: translateY(-6px) scale(0.985);
+            }
+
+            .ha-quick-search[open]::backdrop {
+                opacity: 0;
+            }
+        }
+    }
+
+    .ha-quick-search-header {
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: 0.75rem;
+        min-block-size: 3.75rem;
+        padding: 0 0.75rem 0 1.25rem;
+        border-block-end: 1px solid color-mix(in srgb, var(--color-frame-ink) 8%, transparent);
+    }
+
+    .ha-quick-search-field {
+        display: flex;
+        flex: 1;
+        align-items: center;
+        gap: 0.75rem;
+        min-inline-size: 0;
+    }
+
+    .ha-quick-search-field-icon {
+        flex: none;
+        inline-size: 1.25rem;
+        block-size: 1.25rem;
+        color: var(--color-hint);
+    }
+
+    .ha-quick-search-field input {
+        flex: 1;
+        min-inline-size: 0;
+        padding: 0;
+        border: 0;
+        background: none;
+        outline: none;
+        box-shadow: none;
+        color: var(--color-ink);
+        font: 400 1.0625rem / 1.5rem var(--font-sans);
+        -webkit-appearance: none;
+        appearance: none;
+    }
+
+    .ha-quick-search-field input::-webkit-search-cancel-button {
+        display: none;
+    }
+
+    .ha-quick-search-field input::placeholder {
+        color: var(--color-hint);
+    }
+
+    .ha-quick-search-icon {
+        flex: none;
+        inline-size: 1rem;
+        block-size: 1rem;
+    }
+
+    /* The store view is a chip; the native select sits invisibly on top of it so it stays a real select. */
+    .ha-quick-search-scope:not([hidden]) {
+        position: relative;
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        gap: 0.375rem;
+        max-inline-size: min(15rem, 40vw);
+        block-size: 1.75rem;
+        padding: 0 0.5rem 0 0.625rem;
+        border-radius: 0.5rem;
+        background: color-mix(in srgb, var(--color-accent-subtle) 80%, var(--color-frame));
+        color: var(--color-accent-strong);
+        font: 500 0.78125rem / 1rem var(--font-sans);
+        white-space: nowrap;
+    }
+
+    .ha-quick-search-scope .ha-quick-search-icon {
+        inline-size: 0.875rem;
+        block-size: 0.875rem;
+    }
+
+    .ha-quick-search-scope-label {
+        min-inline-size: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .ha-quick-search-scope-chevron {
+        opacity: 0.7;
+    }
+
+    .ha-quick-search-scope select {
+        position: absolute;
+        inset: 0;
+        inline-size: 100%;
+        opacity: 0;
+        cursor: pointer;
+    }
+
+    .ha-quick-search-scope:has(select:focus-visible) {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 2px;
+    }
+
+    .ha-quick-search-scope :is(option, optgroup) {
+        background: var(--color-surface);
+        color: var(--color-ink);
+    }
+
+    .ha-quick-search-close,
+    .ha-quick-search-footer kbd {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-inline-size: 1.25rem;
+        block-size: 1.25rem;
+        padding: 0 0.3125rem;
+        border-radius: 0.3125rem;
+        background: var(--color-surface);
+        box-shadow: 0 0 0 1px var(--color-line-strong), 0 1px 0 var(--color-line-strong);
+        color: var(--color-muted);
+        font: 500 0.6875rem / 1 var(--font-sans);
+    }
+
+    .ha-quick-search-close {
+        flex: none;
+        block-size: 1.5rem;
+        padding: 0 0.4375rem;
+        border: 0;
+        cursor: pointer;
+    }
+
+    .ha-quick-search-close:hover {
+        color: var(--color-ink);
+    }
+
+    /* Narrower searches go deeper (more fields, more rows), so they are separate requests the person picks. */
+    .ha-quick-search-categories {
+        display: flex;
+        flex: none;
+        gap: 0.25rem;
+        padding: 0.5rem 0.75rem;
+        border-block-end: 1px solid color-mix(in srgb, var(--color-frame-ink) 8%, transparent);
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .ha-quick-search-categories button {
+        flex: none;
+        block-size: 1.75rem;
+        padding: 0 0.625rem;
+        border: 0;
+        border-radius: 0.5rem;
+        background: none;
+        color: var(--color-muted);
+        font: 500 0.78125rem / 1rem var(--font-sans);
+        white-space: nowrap;
+        cursor: pointer;
+    }
+
+    .ha-quick-search-categories button:hover {
+        background: color-mix(in srgb, var(--color-frame-ink) 5%, transparent);
+        color: var(--color-ink);
+    }
+
+    .ha-quick-search-categories button:focus-visible {
+        outline-offset: -2px;
+    }
+
+    .ha-quick-search-categories button[aria-pressed='true'] {
+        background: color-mix(in srgb, var(--color-accent-subtle) 80%, var(--color-frame));
+        color: var(--color-accent-strong);
+    }
+
+    .ha-quick-search-results {
+        flex: 1;
+        min-block-size: 5rem;
+        padding: 0.5rem;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scroll-padding: 2rem 0.5rem 0.5rem;
+    }
+
+    .ha-quick-search-group + .ha-quick-search-group {
+        margin-block-start: 0.5rem;
+    }
+
+    .ha-quick-search-group h2 {
+        margin: 0;
+        padding: 0.5rem 0.75rem 0.25rem;
+        color: var(--color-muted);
+        font: 600 0.75rem / 1rem var(--font-sans);
+    }
+
+    .ha-quick-search-group li {
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+        padding-inline-end: 0.375rem;
+        border-radius: 0.625rem;
+    }
+
+    .ha-quick-search-group li:has(> [aria-selected='true']) {
+        background: color-mix(in srgb, var(--color-accent) 9%, var(--color-surface));
+    }
+
+    .ha-quick-search-row {
+        flex: 1;
+        min-inline-size: 0;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        inline-size: 100%;
+        min-block-size: 2.75rem;
+        padding: 0.375rem 0.5rem 0.375rem 0.75rem;
+        border: 0;
+        border-radius: 0.625rem;
+        background: none;
+        color: inherit;
+        font: inherit;
+        text-align: start;
+        text-decoration: none;
+        cursor: pointer;
+    }
+
+    .ha-quick-search-row:focus-visible {
+        outline-offset: -2px;
+    }
+
+    .ha-quick-search-group h2 span {
+        margin-inline-start: 0.5rem;
+        font-weight: 400;
+        color: var(--color-hint);
+    }
+
+    .ha-quick-search-pin {
+        display: grid;
+        flex: none;
+        place-items: center;
+        inline-size: 1.625rem;
+        block-size: 1.625rem;
+        padding: 0;
+        border: 0;
+        border-radius: 0.375rem;
+        background: none;
+        color: var(--color-hint);
+        cursor: pointer;
+        opacity: 0;
+    }
+
+    .ha-quick-search-pin .ha-quick-search-icon {
+        inline-size: 0.875rem;
+        block-size: 0.875rem;
+    }
+
+    .ha-quick-search-group li:has(> [aria-selected='true']) .ha-quick-search-pin,
+    .ha-quick-search-pin[aria-pressed='true'],
+    .ha-quick-search-pin:focus-visible {
+        opacity: 1;
+    }
+
+    .ha-quick-search-pin:hover {
+        background: var(--color-surface);
+        color: var(--color-accent-strong);
+        box-shadow: 0 0 0 1px var(--color-line), var(--shadow-control);
+    }
+
+    /* Favourites use the design's amber star. */
+    .ha-quick-search-pin[aria-pressed='true'] {
+        color: #dc6803;
+    }
+
+    :root[data-appearance='dark'] .ha-quick-search-pin[aria-pressed='true'] {
+        color: #fdb022;
+    }
+
+    .ha-quick-search-pin[aria-pressed='true'] svg {
+        fill: currentColor;
+    }
+
+    @media (hover: none) {
+        .ha-quick-search-pin {
+            opacity: 1;
+        }
+    }
+
+    .ha-quick-search-result-icon {
+        display: grid;
+        flex: none;
+        place-items: center;
+        inline-size: 1.875rem;
+        block-size: 1.875rem;
+        border-radius: 0.5rem;
+        background: color-mix(in srgb, var(--color-accent) 7%, var(--color-subtle));
+        color: var(--color-accent-strong);
+    }
+
+    .ha-quick-search-row.is-action .ha-quick-search-result-icon {
+        background: var(--color-warning-subtle);
+        color: var(--color-warning);
+    }
+
+    .ha-quick-search-row[aria-selected='true'] :is(.ha-quick-search-result-icon, .ha-quick-search-row-go) {
+        background: var(--color-surface);
+        box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-accent) 18%, var(--color-line)), var(--shadow-control);
+    }
+
+    .ha-quick-search-row-copy {
+        display: grid;
+        flex: 1;
+        gap: 1px;
+        min-inline-size: 0;
+    }
+
+    .ha-quick-search-row-title,
+    .ha-quick-search-row-context {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .ha-quick-search-row-title {
+        color: var(--color-ink);
+        font: 500 0.875rem / 1.25rem var(--font-sans);
+    }
+
+    .ha-quick-search-row-title mark {
+        background: none;
+        color: var(--color-accent-strong);
+        font-weight: 600;
+    }
+
+    .ha-quick-search-row-context {
+        color: var(--color-muted);
+        font: 400 0.78125rem / 1rem var(--font-sans);
+    }
+
+    .ha-quick-search-row-type {
+        flex: none;
+        color: var(--color-hint);
+        font: 500 0.75rem / 1rem var(--font-sans);
+    }
+
+    .ha-quick-search-row.is-action .ha-quick-search-row-type {
+        color: var(--color-warning);
+    }
+
+    .ha-quick-search-row-go {
+        display: grid;
+        flex: none;
+        place-items: center;
+        inline-size: 1.5rem;
+        block-size: 1.5rem;
+        border-radius: 0.375rem;
+        background: none;
+        color: var(--color-accent-strong);
+        opacity: 0;
+    }
+
+    .ha-quick-search-row-go .ha-quick-search-icon {
+        inline-size: 0.875rem;
+        block-size: 0.875rem;
+    }
+
+    .ha-quick-search-row[aria-selected='true'] .ha-quick-search-row-go {
+        opacity: 1;
+    }
+
+    .ha-quick-search-status:not(.sr-only) {
+        margin: 0;
+        padding: 0.5rem 0.75rem;
+        color: var(--color-muted);
+        font: 400 0.84375rem / 1.25rem var(--font-sans);
+    }
+
+    .ha-quick-search-status.is-success:not(.sr-only) {
+        color: var(--color-success, var(--color-ink));
+    }
+
+    .ha-quick-search-review:not([hidden]) {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 0.75rem 1rem;
+        margin: 0.5rem;
+        padding: 1.25rem;
+        border-radius: 0.875rem;
+        background: color-mix(in srgb, var(--color-warning-subtle) 70%, var(--color-surface));
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-warning) 16%, transparent);
+    }
+
+    .ha-quick-search-review-icon {
+        display: grid;
+        place-items: center;
+        inline-size: 2.25rem;
+        block-size: 2.25rem;
+        border-radius: 0.625rem;
+        background: var(--color-surface);
+        color: var(--color-warning);
+        box-shadow: 0 0 0 1px var(--color-line), var(--shadow-control);
+    }
+
+    .ha-quick-search-review h2 {
+        margin: 0;
+        font: 600 0.9375rem / 1.375rem var(--font-sans);
+    }
+
+    .ha-quick-search-review p {
+        margin: 0.25rem 0 0;
+        color: var(--color-muted);
+        font: 400 0.84375rem / 1.25rem var(--font-sans);
+        overflow-wrap: anywhere;
+    }
+
+    .ha-quick-search-review .ha-quick-search-review-scope {
+        display: flex;
+        align-items: center;
+        gap: 0.375rem;
+        margin-block-start: 0.75rem;
+        font-size: 0.78125rem;
+    }
+
+    .ha-quick-search-review .ha-quick-search-review-status {
+        color: var(--color-ink);
+    }
+
+    .ha-quick-search-review-actions {
+        grid-column: 2;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    .ha-quick-search-footer {
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: 1rem;
+        min-block-size: 2.5rem;
+        padding: 0 1.25rem;
+        border-block-start: 1px solid color-mix(in srgb, var(--color-frame-ink) 8%, transparent);
+        background: color-mix(in srgb, var(--color-frame) 60%, var(--color-surface));
+        color: var(--color-muted);
+        font: 400 0.75rem / 1rem var(--font-sans);
+    }
+
+    .ha-quick-search-footer > span {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+    }
+
+    .ha-quick-search-footer-note {
+        margin-inline-start: auto;
+        color: var(--color-hint);
+    }
+
+    .ha-quick-search[data-reviewing] .ha-quick-search-footer > span:not(:last-child, :nth-child(4)) {
+        visibility: hidden;
+    }
+
+    @media (width < 40rem) {
+        .ha-quick-search {
+            margin-block-start: 0.75rem;
+            max-block-size: calc(100dvh - 1.5rem);
+        }
+
+        .ha-quick-search-header {
+            flex-wrap: wrap;
+            row-gap: 0;
+            padding-block-end: 0.625rem;
+        }
+
+        .ha-quick-search-field {
+            flex-basis: calc(100% - 3rem);
+            min-block-size: 3.25rem;
+        }
+
+        .ha-quick-search-scope:not([hidden]) {
+            order: 3;
+            max-inline-size: 100%;
+        }
+
+        .ha-quick-search-footer,
+        .ha-quick-search-row-type {
+            display: none;
+        }
+
+        .ha-quick-search-review-actions {
+            grid-column: 1 / -1;
+        }
+    }
+}

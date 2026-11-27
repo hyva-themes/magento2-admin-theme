@@ -1,0 +1,91 @@
+<!--
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+
+# Hyvä Admin
+
+Activate Hyvä Admin after installing the modules. Open **Dashboard** from the sidebar or select the logo to return to your workspace dashboard.
+
+Ordinary authenticated admin pages use the Hyvä Admin shell. Pages that require their original controls keep Magento’s original layout and assets inside the shell. The footer’s **Original Magento page** link opens the configured legacy theme. Standalone editors with their own page layout and popup and partial requests keep their normal rendering.
+
+Enable `Hyva_AdminCompatibility` to translate standard UI listing pages and load the other prepared form and grid adapters.
+
+The Operations dashboard uses Magento’s reports and sales totals. When Commerce dashboard widgets are enabled, the same route opens Widget Dashboard for roles with its permission. The Content workspace has its own dashboard.
+
+Sign in, Password Help, and Reset a Password use responsive Hyvä Admin forms on Magento’s login layout. Magento still handles authentication, validation, CAPTCHA, email delivery, reset tokens, and messages. Disabling Hyvä Admin restores the original forms.
+
+Google Authenticator setup, sign-in, and identity verification use responsive Hyvä Admin forms. When adding a method, the identity verification screen shows Magento’s configured providers and email option. Magento prepares the setup QR code and signed verification actions and controls access, provider choice, and logout.
+
+```sh
+bin/magento module:enable Hyva_AdminFoundation Hyva_AdminShell
+bin/magento setup:upgrade
+bin/magento cache:clean config
+bin/magento setup:di:compile
+bin/magento setup:static-content:deploy -f --area adminhtml en_US
+bin/magento hyva:admin:layout:prewarm
+bin/magento config:set admin/hyva_admin/enabled 1
+bin/magento cache:clean config layout block_html
+```
+
+Set **Dashboard** as Magento’s startup page to open it after signing in. Set the Commerce widget flag to `0` to test the Magento dashboard. Changing it to `1` restores the widget dashboard and its saved views.
+
+```sh
+bin/magento config:set admin/startup/menu_item_id Magento_Backend::dashboard
+bin/magento config:set hyva_admin_dashboard/general/enable 0
+bin/magento cache:clean config
+```
+
+To disable Hyvä Admin and use the configured Magento theme, set `admin/hyva_admin/enabled` to `0` and clean the same cache types.
+
+## Appearance
+
+The sidebar opens each menu level in place. The control beside the brand collapses it to an icon rail on desktop. On narrow screens it opens as a drawer. The navigation and main workspace scroll independently beneath the top bar. Use the top bar search or press **Ctrl+K** or **⌘K** to find a destination in your Magento menu. With **Global Search** permission, the same dialog searches records and settings through Magento’s signed action and preserves each provider’s permissions.
+
+The notification bell shows Magento’s latest unread messages and links to the inbox. Authorized administrators can mark a message as read and update the count from the panel. On the first page after sign-in, Magento’s latest unread critical notification opens after any Dashboard notices. Read Details follows the notification link, and closing the dialog keeps the message unread.
+
+The warning icon previews the first notice on hover or keyboard focus. Open it to see the demo-store notice, authorized system messages, and recent page feedback. Magento shows action feedback on the page that receives it and Hyvä Admin keeps a short history in the current browser tab.
+
+When Magento allows admin account sharing, the account menu opens **Account Activity**. It lists the current administrator’s active sessions using Magento’s session lifetime. Confirm **Log out all other sessions** to end the account’s other sessions through the original signed action.
+
+When Aligent PCI 4 Compatibility is installed, Hyvä Admin warns before the Magento session expires. The warning follows authenticated activity across tabs. **Extend Session** uses the package’s original signed action.
+
+When Magento’s admin inline translation is enabled, **Translate page labels** opens a searchable list of phrases prepared for the current page. Administrators with Content translation permission can save through Magento’s signed action. Reload the page to see the saved labels.
+
+Open **Appearance** to choose **System**, **Light**, or **Dark** mode. Set the accent, navigation, page background, and panel colours independently for light and dark. Preferences are saved for your account in the current browser.
+
+In **Fallback pages**, turn off **Use compatibility styles** to show Magento's original controls with their original palette. The preference also applies to embedded Configuration forms.
+
+The default palettes use neutral surfaces with a quiet blurple and pink gradient on the workspace and controls. The CSS custom properties in `view/adminhtml/tailwind/theme.css` define the defaults. Appearance overrides these properties and calculates readable foreground colours for custom backgrounds. Control animation follows the browser’s reduced-motion setting.
+
+[Roboto](https://github.com/google/fonts/tree/main/ofl/roboto) is bundled locally from [Fontsource 5.3.0](https://www.npmjs.com/package/@fontsource-variable/roboto/v/5.3.0) under the [SIL Open Font License](view/adminhtml/web/fonts/OFL.txt).
+
+## Extending the shell
+
+Register an admin child theme with `Hyva/admin` as its parent. Select the child in **Admin Design** or set `admin/hyva_admin/theme` to the child path when the active admin theme is a legacy theme.
+
+Use `hyva.admin.sidebar`, `hyva.admin.sidebar.tools` (search and notifications above the menu), `hyva.admin.sidebar.footer` (Needs attention, the account menu and the collapse button), `hyva.admin.topbar.title`, `hyva.admin.topbar.controls`, and `hyva.admin.main` to place blocks with layout XML. On wide screens there is no top bar: the top bar containers only show on narrow screens, and the page title heads the content unless the page renders its own heading. The shell also exposes Magento’s `content`, `page.messages`, and `page.main.actions` containers and the `messages` and `formkey` blocks. Templates under `Magento_Backend/templates/admin` can be overridden through normal theme inheritance.
+
+Blocks added to Magento’s `global.notices` container appear in the header warning panel. The `hyva.admin.footer` container spans the main workspace and stays visible below the scrolling content. Add footer links to `hyva.admin.footer.links`.
+
+Add `view/adminhtml/layout/hyva_<handle>.xml` to extend a page under Hyvä Admin. These overrides load after the regular page layout. Use `hyva_default.xml` for shared admin changes. The original Content → Menus handle is `hyva_menu_builder_menu_index`, so its override is `hyva_hyva_menu_builder_menu_index.xml`. **Original Magento page** uses the regular page handles.
+
+Use an optional Magento module to package support for an installed extension. [Admin compatibility modules](docs/compatibility-modules.md)
+
+Change the shell’s layout utilities through the `classes` array argument on `hyva.admin.shell`. Its `root`, `skip`, `sidebar`, `topbar`, `workspace`, `main`, and `content` items each contain a complete Tailwind class list. The `menu` and `hyva.admin.brand` blocks have their own `classes` arrays. Use `htmlClass` for the named containers that render wrappers. Declare your child theme’s XML and PHTML in a style manifest when you add utility classes that the shipped styles do not contain.
+
+Use `Hyva\AdminShell\Ui\ControlClasses` for reusable Tailwind class lists for buttons, inputs, labels, and other controls. The list includes the semantic hooks that shared behaviors use.
+
+Render icons in admin templates with `$hyvaAdminIcons->renderHtml('chevron-down', 'size-4')`. Shared SVGs live under
+`AdminFoundation/view/adminhtml/web/svg/` and follow Magento’s theme fallback. Controls created in JavaScript can clone rendered icons from a template element.
+
+The layout collector rewrites selected stock layout files for themes that inherit the reset. It preserves their handles and writes fingerprinted XML under `var/hyva-admin/layout`. Magento’s server-side session timeout continues to apply.
+
+Enabled modules can register source and compiled styles through a manifest. The shipped styles work immediately after static deployment. Build the optional aggregate after deploying static content. [Style registration and build guide](view/adminhtml/tailwind/README.md)
+
+## Phase 2 reference
+
+The [stock baseline](docs/baseline/README.md) records the catalog workflows and the two original save payloads on this installation.

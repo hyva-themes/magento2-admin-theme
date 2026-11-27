@@ -1,0 +1,24 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses as Classes;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$field = $block->getData('field');
+$id = $field['id'];
+?>
+<div class="grid gap-2">
+    <button type="button" class="<?= $escaper->escapeHtmlAttr(Classes::BUTTON) ?> justify-self-start"
+            id="<?= $escaper->escapeHtmlAttr($id) ?>" data-config-media-sync disabled
+            aria-describedby="<?= $escaper->escapeHtmlAttr($id . '-help') ?>">
+        <?= $escaper->escapeHtml(__('Synchronize')) ?>
+    </button>
+    <p class="text-sm text-muted empty:hidden" tabindex="-1" role="status" data-config-media-status></p>
+</div>

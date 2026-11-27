@@ -1,0 +1,88 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+declare(strict_types=1);
+
+namespace Hyva\AdminCompatibility\Model\Grid;
+
+use Magento\Catalog\Model\Product\Attribute\Source\Status;
+use Magento\Catalog\Ui\Component\Product\MassAction;
+use Magento\Framework\View\Element\UiComponentInterface;
+use Magento\Ui\Component\Listing\Columns;
+
+class ProductBulkActions extends UiBulkActions
+{
+    public function translate(?UiComponentInterface $component, Columns $columns, string $namespace, array $contract): ?array
+    {
+        $id = $contract['id'];
+        if (!$component instanceof MassAction || !$this->supports($component, $columns, $id)) {
+            return [];
+        }
+
+        $fields = ListingInput::postFields($component, $namespace);
+        $actions = [];
+        foreach ($component->getConfiguration()['actions'] ?? [] as $config) {
+            if (($config['component'] ?? null) !== 'uiComponent' || !empty($config['actionDisable'])) {
+                continue;
+            }
+            $type = $config['type'] ?? '';
+            if ($type === 'status') {
+                foreach ($config['actions'] ?? [] as $option) {
+                    $this->addAction($actions, $option, $fields);
+                }
+            } else {
+                $this->addAction($actions, $config, $fields);
+            }
+        }
+
+        return $actions ? self::selection($id, $actions, $fields) : [];
+    }
+
+    private function addAction(array &$actions, array $config, array $fields): void
+    {
+        $name = $config['type'] ?? '';
+        $status = match ($name) {
+            'enable' => Status::STATUS_ENABLED,
+            'disable' => Status::STATUS_DISABLED,
+            default => null,
+        };
+        $route = match ($name) {
+            'delete' => 'catalog/product/massDelete',
+            'enable', 'disable' => 'catalog/product/massStatus',
+            'attributes' => 'catalog/product_action_attribute/edit',
+            'assign-sources' => 'inventorycatalog/source/bulkAssign',
+            'unassign-sources' => 'inventorycatalog/source/bulkUnassign',
+            'inventory-transfer' => 'inventorycatalog/inventory/bulkTransfer',
+            default => null,
+        };
+        $resource = $name === 'attributes' ? 'Magento_Catalog::update_attributes' : 'Magento_Catalog::products';
+        if (!$route || !empty($config['actionDisable']) || !$this->authorization->isAllowed($resource)
+            || !$this->isText($config['label'] ?? null)
+            || ($config['url'] ?? null) !== $this->urls->getUrl($route, $status === null ? [] : ['status' => $status])
+            || array_diff_key($config, array_flip(['type', 'url', 'label', 'confirm', 'actionDisable', 'component']))
+        ) {
+            return;
+        }
+
+        $message = $config['confirm']['message'] ?? match ($name) {
+            'enable' => __('Enable the selected products?'),
+            'disable' => __('Disable the selected products?'),
+            'attributes' => __('Open the attribute editor for the selected products?'),
+            default => null,
+        };
+        if (!$this->isText($message)) {
+            return;
+        }
+        $actions[$name] = [
+            'url' => $config['url'],
+            'label' => $config['label'],
+            'message' => $message,
+            'option' => [],
+            'fields' => $fields,
+        ];
+    }
+}

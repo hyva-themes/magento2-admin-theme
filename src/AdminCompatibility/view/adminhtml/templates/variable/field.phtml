@@ -1,0 +1,45 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$data = $block->getParentBlock()->getData('view_model')->getPrepared();
+$field = $block->getData('field');
+$xmlCode = $data['xmlIdentifier'] && $field['name'] === 'variable[code]';
+$textarea = $field['type'] === 'textarea' && in_array($field['name'], ['variable[html_value]', 'variable[plain_value]'], true);
+if (!$xmlCode && !$textarea) {
+    echo $block->getChildBlock('shared')->setData('field', $field)->toHtml();
+    return;
+}
+$help = $field['notice'] ?: ($xmlCode ? __('Start with a letter. Use letters, numbers, underscores, slashes, or hyphens.') : '');
+$id = $escaper->escapeHtmlAttr($field['id']);
+$attrs = ' id="' . $id . '" name="' . $escaper->escapeHtmlAttr($field['name']) . '"';
+$attrs .= $field['required'] ? ' required' : '';
+$attrs .= $field['disabled'] ? ' disabled' : '';
+$attrs .= $help !== '' ? ' aria-describedby="' . $id . '-help"' : '';
+$maxlength = $field['validation']['max_text_length'] ?? null;
+$attrs .= $maxlength === null ? '' : ' maxlength="' . (int) $maxlength . '"';
+?>
+<div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+    <label for="<?= /* @noEscape */ $id ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?> text-sm">
+        <?= $escaper->escapeHtml($field['label']) ?>
+    </label>
+    <?php if ($textarea): ?>
+        <textarea class="<?= $escaper->escapeHtmlAttr(ControlClasses::TEXTAREA) ?>" rows="4"<?= /* @noEscape */ $attrs ?>><?=
+            "\n" . $escaper->escapeHtml(str_replace('&', '&amp;', (string) $field['value'])) ?></textarea>
+    <?php else: ?>
+        <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" type="text"
+               value="<?= $escaper->escapeHtmlAttr($field['value']) ?>" pattern="[A-Za-z][A-Za-z0-9_\/\-]*"<?= /* @noEscape */ $attrs ?>>
+    <?php endif; ?>
+    <?php if ($help !== ''): ?>
+        <p id="<?= /* @noEscape */ $id ?>-help" class="text-sm text-muted"><?= $escaper->escapeHtml($help) ?></p>
+    <?php endif; ?>
+</div>

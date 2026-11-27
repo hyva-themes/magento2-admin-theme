@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_original_page"/>
+    <head>
+        <script src="Hyva_AdminCompatibility::js/picker.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/legacy-form.js" defer="defer"/>
+    </head>
+    <body>
+        <referenceContainer name="content">
+            <block class="Magento\Backend\Block\Template" name="hyva.admin.sitemap.form"
+                   template="Hyva_AdminCompatibility::form/legacy.phtml">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\SitemapPage</argument>
+                    <argument name="form_id" xsi:type="string">hyva-admin-sitemap</argument>
+                    <argument name="back_route" xsi:type="string">adminhtml/sitemap/index</argument>
+                    <argument name="back_label" xsi:type="string">Site Map</argument>
+                    <argument name="save_label" xsi:type="string">Save Sitemap</argument>
+                </arguments>
+                <block name="hyva.admin.sitemap.field" as="field" template="Hyva_AdminCompatibility::product/field.phtml"/>
+                <block name="hyva.admin.sitemap.generate" as="additional_save" template="Hyva_AdminCompatibility::sitemap/generate.phtml"/>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

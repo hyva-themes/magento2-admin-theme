@@ -1,0 +1,257 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+declare(strict_types=1);
+
+namespace Hyva\AdminCompatibility\Model\Grid;
+
+use Magento\Backend\Block\Widget\Grid;
+use Magento\Backend\Model\Session;
+use Magento\Framework\App\Request\Http;
+use Magento\Framework\Data\Collection;
+use Magento\Framework\Event\ManagerInterface;
+use Magento\Framework\Interception\InterceptorInterface;
+
+class LegacyGrid
+{
+    public function __construct(
+        private readonly LegacyColumns $columns,
+        private readonly LegacyGridInput $input,
+        private readonly RowActions $rowActions,
+        private readonly LegacyMassActions $massActions,
+        private readonly ManagerInterface $events,
+        private readonly Session $session,
+        private readonly ?LegacyExports $exports = null,
+        private readonly array $additionalChildren = [],
+        private readonly array $rowClickCallbacks = []
+    ) {
+    }
+
+    public function prepare(Grid $grid, Http $request, array $routeParams = []): ?array
+    {
+        $extended = $grid instanceof Grid\Extended;
+        $saved = $this->sessionParams($grid);
+        $prepared = null;
+        $original = [];
+        try {
+            if ($extended && !$this->prepareExtended($grid)) {
+                return null;
+            }
+            $metadata = $this->metadata($grid);
+            $exports = $this->exports ? $this->exports->prepare($grid) : ($extended && $grid->getExportTypes() ? null : []);
+            if ($metadata === null || $exports === null) {
+                return null;
+            }
+            $changes = $this->input->requestParams($grid, $request, $metadata['columns'], $metadata['filters']);
+            if ($changes === null) {
+                return null;
+            }
+            $original = array_intersect_key($request->getUserParams(), $changes) + array_fill_keys(array_keys($changes), null);
+            $request->setParams($changes);
+            $loaded = $extended && $changes === [];
+            if ($extended && array_key_exists($grid->getVarNameFilter(), $changes)) {
+                foreach (array_keys($metadata['filters']) as $name) {
+                    $grid->getColumn($name)->getFilter()->setValue(null);
+                }
+            }
+            if (!$extended) {
+                $this->events->dispatch(
+                    'backend_block_widget_grid_prepare_grid_before',
+                    ['grid' => $grid, 'collection' => $grid->getCollection()]
+                );
+                $metadata = $this->metadata($grid);
+            }
+            if ($metadata !== null) {
+                $prepared = $this->readGrid($grid, $metadata + ['exports' => $exports], $loaded, $routeParams);
+            }
+        } finally {
+            $request->setParams($original);
+            if ($prepared === null) {
+                foreach ($saved as $name => $value) {
+                    if ($value === null) {
+                        $this->session->unsetData($name);
+                    } else {
+                        $this->session->setData($name, $value);
+                    }
+                }
+            }
+        }
+
+        return $prepared;
+    }
+
+    private function prepareExtended(Grid\Extended $grid): bool
+    {
+        $template = $grid->getTemplate();
+        if ($template !== 'Magento_Backend::widget/grid/extended.phtml' || $grid->getUseAjax()
+            || $grid->getCountSubTotals() || $grid->getCountTotals()
+        ) {
+            return false;
+        }
+        try {
+            $grid->setTemplate('')->toHtml();
+        } finally {
+            $grid->setTemplate($template);
+        }
+        $grid->sortColumnsByOrder();
+
+        return (bool) $grid->getMassactionBlock();
+    }
+
+    private function metadata(Grid $grid): ?array
+    {
+        $extended = $grid instanceof Grid\Extended;
+        $columnSet = $grid->getColumnSet();
+        $class = $grid instanceof InterceptorInterface ? get_parent_class($grid) : $grid::class;
+        if (!$columnSet instanceof Grid\ColumnSet || !$grid->getCollection() instanceof Collection
+            || (!$extended && $grid->getTemplate() !== 'Magento_Backend::widget/grid.phtml')
+            || $grid->getCountTotals() || $columnSet->getCountSubTotals()
+            || $grid->getRowClickCallback() !== ($this->rowClickCallbacks[$class] ?? 'openGridRow')
+            || $grid->hasColumnRenderers() || $grid->hasColumnFilters()
+        ) {
+            return null;
+        }
+
+        $expected = [$columnSet->getNameInLayout()];
+        $bulk = $this->massActions->prepare($grid);
+        if ($bulk === null) {
+            return null;
+        }
+        if ($extended) {
+            foreach (['export_button', 'reset_filter_button', 'search_button', 'massaction'] as $alias) {
+                if ($child = $grid->getChildBlock($alias)) {
+                    $expected[] = $child->getNameInLayout();
+                }
+            }
+        } elseif ($massaction = $grid->getMassactionBlock()) {
+            $expected[] = $massaction->getNameInLayout();
+        }
+        if ($export = $grid->getChildBlock('grid.export')) {
+            $expected[] = $export->getNameInLayout();
+        }
+        foreach ($this->additionalChildren[$class] ?? [] as $child) {
+            $expected[] = $grid->getLayout()->getChildName($grid->getNameInLayout(), $child) ?: $child;
+        }
+        if (array_diff($grid->getLayout()->getChildNames($grid->getNameInLayout()), $expected)) {
+            return null;
+        }
+
+        $columns = $this->columns->translate($grid, $extended && (bool) $grid->getMassactionBlock()->getItems());
+
+        return $columns === null ? null : $columns + ['bulk' => $bulk];
+    }
+
+    private function readGrid(Grid $grid, array $metadata, bool $loaded, array $routeParams): ?array
+    {
+        $collection = $loaded ? $grid->getCollection() : $grid->getPreparedCollection();
+        $columns = $metadata['columns'];
+        $actions = $metadata['actions'];
+        $bulk = $metadata['bulk'];
+        $items = $collection->getItems();
+        $total = (int) $collection->getSize();
+        $paged = (bool) $grid->getPagerVisibility();
+        if (!$paged && $total !== count($items)) {
+            return null;
+        }
+        $extended = $grid instanceof Grid\Extended;
+        $rowLinks = !$actions && !$metadata['rowLinkHandled'] && ($extended || $grid->getColumnSet()->getData('rowUrl'));
+        $hasRowLinks = false;
+        $rowLinkLabel = $grid->getData('row_link_label') ?: __('Edit');
+        $mapRowUrl = $grid->getData('row_url_mapper');
+        $rows = [];
+        foreach ($items as $item) {
+            $row = [];
+            foreach ($columns as $key => $column) {
+                $block = $grid->getColumn($key);
+                $value = isset($actions[$key])
+                    ? $this->columns->rowActions($block, $item, $actions[$key])
+                    : $this->columns->value($block, $item, $column);
+                if ($value === null) {
+                    return null;
+                }
+                $row[$key] = $value;
+            }
+            $url = $rowLinks ? ($extended ? $grid->getRowUrl($item) : $grid->getColumnSet()->getRowUrl($item)) : null;
+            if ($url && $url !== '#' && $mapRowUrl instanceof \Closure) {
+                $url = $mapRowUrl($url, $item);
+            }
+            if ($url && $url !== '#') {
+                $row['native_actions'] = ['edit' => ['href' => $url, 'label' => $rowLinkLabel]];
+                $hasRowLinks = true;
+            }
+            if ($bulk) {
+                $id = $item->getData($bulk['id']);
+                if (!$this->validMassId($id)) {
+                    return null;
+                }
+                $row['massaction_id'] = (string) $id;
+            }
+            $rows[] = $row;
+        }
+        if ($rowLinks && (!$extended || $hasRowLinks)) {
+            $columns['native_actions'] = [
+                'key' => 'native_actions',
+                'label' => (string) __('Actions'),
+                'cell' => 'actions',
+                'sortable' => false,
+            ];
+        }
+        $prepared = $this->rowActions->prepare($columns, $rows);
+        if ($prepared === null) {
+            return null;
+        }
+
+        if ($bulk && $bulk['selectAll'] && count($rows) < $total) {
+            $ids = explode(',', (string) $grid->getMassactionBlock()->getGridIdsJson());
+            if (count($ids) !== $total || array_filter($ids, fn (mixed $id): bool => !$this->validMassId($id))) {
+                return null;
+            }
+            $bulk['allIds'] = implode(',', $ids);
+        }
+        $query = $this->input->getState($grid, $columns, $metadata['filters']);
+        if (!$paged) {
+            $query['paging'] = ['current' => 1, 'pageSize' => max(1, $total)];
+        }
+
+        return [
+            'columns' => $columns,
+            'items' => $prepared['items'],
+            'total' => $total,
+            'filters' => $metadata['filters'],
+            'searchable' => false,
+            'pageSizes' => $paged ? ListingInput::PAGE_SIZES : [],
+            'clearQuery' => ['grid_reset' => 1],
+            'query' => $query,
+            'bulk' => $bulk,
+            'hasPostActions' => $prepared['hasPostActions'],
+            'hasConfirmedLinks' => $prepared['hasConfirmedLinks'],
+            'exports' => $this->exports?->withLinks($grid, $metadata['exports'], $routeParams) ?? [],
+        ];
+    }
+
+    private function validMassId(mixed $id): bool
+    {
+        return (is_int($id) || is_string($id)) && preg_match('/\A[a-zA-Z0-9_-]+\z/', (string) $id);
+    }
+
+    private function sessionParams(Grid $grid): array
+    {
+        $values = [];
+        foreach ([
+            $grid->getVarNameFilter(),
+            $grid->getVarNameSort(),
+            $grid->getVarNameDir(),
+            $grid->getVarNamePage(),
+            $grid->getVarNameLimit(),
+        ] as $param) {
+            $key = $grid->getId() . $param;
+            $values[$key] = $this->session->getData($key);
+        }
+
+        return $values;
+    }
+}

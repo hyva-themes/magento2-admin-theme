@@ -1,0 +1,48 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="Hyva\AdminImprovements\Model\QuickSearch\Search">
+        <arguments>
+            <argument name="providers" xsi:type="array">
+                <item name="navigation" xsi:type="object">Hyva\AdminImprovements\Model\QuickSearch\Provider\Navigation</item>
+                <item name="settings" xsi:type="object">Hyva\AdminImprovements\Model\QuickSearch\Provider\SettingsSearch</item>
+                <item name="orders_to_ship" xsi:type="object">Hyva\AdminImprovements\Model\QuickSearch\Provider\OrdersToShip</item>
+                <item name="orders" xsi:type="object">Hyva\AdminImprovements\Model\QuickSearch\Provider\OrderSearch</item>
+                <item name="products" xsi:type="object">Hyva\AdminImprovements\Model\QuickSearch\Provider\ProductSearch</item>
+                <item name="customers" xsi:type="object">Hyva\AdminImprovements\Model\QuickSearch\Provider\CustomerSearch</item>
+                <item name="cms_pages" xsi:type="object">Hyva\AdminImprovements\Model\QuickSearch\Provider\CmsPageSearch</item>
+                <item name="cms_blocks" xsi:type="object">Hyva\AdminImprovements\Model\QuickSearch\Provider\CmsBlockSearch</item>
+                <item name="cache_actions" xsi:type="object">Hyva\AdminImprovements\Model\QuickSearch\Provider\CacheActions</item>
+                <item name="workflow_actions" xsi:type="object">Hyva\AdminImprovements\Model\QuickSearch\Provider\WorkflowActions</item>
+            </argument>
+            <argument name="hiddenCategories" xsi:type="array">
+                <item name="navigation" xsi:type="string">navigation</item>
+                <item name="settings" xsi:type="string">settings</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminImprovements\Model\QuickSearch\Provider\SettingsSearch">
+        <arguments>
+            <argument name="settings" xsi:type="object">Hyva\AdminImprovements\Model\Config\SettingSearch\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminImprovements\Model\QuickSearch\Actions">
+        <arguments>
+            <argument name="actions" xsi:type="array">
+                <item name="flush_cache" xsi:type="object">Hyva\AdminImprovements\Model\QuickSearch\Action\FlushCache</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Magento\Sales\Model\ResourceModel\Order\Grid\Collection">
+        <plugin name="hyva_admin_improvements_order_grid_shipping_filter"
+                type="Hyva\AdminImprovements\Plugin\OrderGridShippingFilter"/>
+    </type>
+</config>

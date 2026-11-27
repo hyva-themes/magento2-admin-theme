@@ -1,0 +1,68 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$fields = $block->getData('fields');
+?>
+<fieldset class="grid min-w-0 gap-4 rounded-panel border border-line bg-surface p-4 sm:p-6" data-theme-css
+          data-upload-url="<?= $escaper->escapeUrl($fields['upload']) ?>"
+          data-uploading="<?= $escaper->escapeHtmlAttr(__('Uploading CSS file.')) ?>"
+          data-loaded="<?= $escaper->escapeHtmlAttr(__('CSS loaded in the editor. Save the theme to apply it.')) ?>"
+          data-upload-error="<?= $escaper->escapeHtmlAttr(__('The CSS file could not be uploaded.')) ?>"
+          data-edited="<?= $escaper->escapeHtmlAttr(__('The editor changed during upload. Upload the file again to replace your edits.')) ?>">
+    <legend class="px-2 text-base font-semibold text-ink"><?= $escaper->escapeHtml($fields['heading']) ?></legend>
+    <?php if ($fields['assets']): ?>
+        <div class="grid gap-1.5 text-sm">
+            <h3 class="font-medium text-muted"><?= $escaper->escapeHtml($fields['assetLabel']) ?></h3>
+            <ul class="grid gap-1">
+                <?php foreach ($fields['assets'] as $asset): ?>
+                    <li><a href="<?= $escaper->escapeUrl($asset['href']) ?>" title="<?= $escaper->escapeHtmlAttr($asset['title']) ?>"
+                           class="wrap-anywhere text-accent underline"><?= $escaper->escapeHtml($asset['label']) ?></a></li>
+                <?php endforeach; ?>
+            </ul>
+        </div>
+    <?php endif; ?>
+    <div class="grid gap-1.5">
+        <label for="hyva-theme-css-file" class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml($fields['uploadLabel']) ?></label>
+        <div class="flex flex-wrap items-center gap-2">
+            <input type="file" id="hyva-theme-css-file" data-theme-css-file accept="text/css,.css"
+                   aria-describedby="hyva-theme-css-hint" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>">
+            <button type="button" data-theme-css-upload disabled class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>">
+                <?= $escaper->escapeHtml(__('Upload CSS File')) ?>
+            </button>
+            <?php if ($fields['download']): ?>
+                <a href="<?= $escaper->escapeUrl($fields['download']) ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>">
+                    <?= $escaper->escapeHtml(__('Download CSS File')) ?>
+                </a>
+            <?php endif; ?>
+        </div>
+        <div id="hyva-theme-css-hint" class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>">
+            <?= $escaper->escapeHtml($fields['uploadHint'], ['br']) ?>
+        </div>
+        <p data-theme-css-status role="status" class="text-sm text-muted" hidden></p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+        <?php foreach ($fields['browsers'] as $browser): ?>
+            <button type="button" aria-haspopup="dialog" aria-controls="hyva-theme-assets"
+                    data-theme-asset-browser="<?= $escaper->escapeHtmlAttr(json_encode($browser, JSON_THROW_ON_ERROR)) ?>"
+                    class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>">
+                <?= $escaper->escapeHtml($browser['label']) ?>
+            </button>
+        <?php endforeach; ?>
+    </div>
+    <div class="grid gap-1.5">
+        <label for="hyva-theme-css" class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml($fields['label']) ?></label>
+        <textarea id="hyva-theme-css" name="custom_css_content" rows="12" spellcheck="false"
+                  class="<?= $escaper->escapeHtmlAttr(ControlClasses::TEXTAREA) ?> font-mono">
+<?= $escaper->escapeHtml($fields['content']) ?></textarea>
+    </div>
+</fieldset>

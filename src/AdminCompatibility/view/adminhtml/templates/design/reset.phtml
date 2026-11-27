@@ -1,0 +1,18 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+
+$field = $block->getData('field');
+?>
+<div class="grid min-w-0 gap-1.5 col-span-full">
+    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> justify-self-start"
+            data-design-reset-value="<?= $escaper->escapeHtmlAttr($field['value']) ?>"
+            data-design-reset-target="<?= $escaper->escapeHtmlAttr($field['target']) ?>" data-design-robots-reset
+            <?= $field['disabled'] ? 'disabled' : '' ?>><?= $escaper->escapeHtml($field['label']) ?></button>
+    <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>"><?= $escaper->escapeHtml($field['notice']) ?></p>
+</div>

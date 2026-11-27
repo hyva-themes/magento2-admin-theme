@@ -1,0 +1,54 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_grid"/>
+    <body>
+        <referenceBlock name="adminhtml.cache.container" remove="true"/>
+        <referenceBlock name="hyva.admin.grid">
+            <arguments>
+                <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\CacheManagement</argument>
+                <argument name="page_route" xsi:type="string">adminhtml/cache/index</argument>
+                <argument name="listing_label" xsi:type="string">Cache Management</argument>
+                <argument name="primary_column" xsi:type="string">cache_type</argument>
+                <argument name="confirm_toolbar_actions" xsi:type="boolean">true</argument>
+                <argument name="compact_columns" xsi:type="array">
+                    <item name="status" xsi:type="string">status</item>
+                </argument>
+            </arguments>
+        </referenceBlock>
+        <referenceBlock name="hyva.admin.grid.table">
+            <block name="hyva.admin.cache.status" as="status" template="Hyva_AdminCompatibility::grid/cell/status.phtml"/>
+        </referenceBlock>
+        <referenceContainer name="hyva.admin.grid.actions">
+            <block name="hyva.admin.cache.flush.magento" template="Hyva_AdminCompatibility::grid/get-action.phtml"
+                   aclResource="Magento_Backend::flush_magento_cache">
+                <arguments>
+                    <argument name="route" xsi:type="string">adminhtml/cache/flushSystem</argument>
+                    <argument name="label" xsi:type="string">Flush Magento Cache</argument>
+                    <argument name="message" xsi:type="string">Flush Magento-generated cache?</argument>
+                    <argument name="variant" xsi:type="string">primary</argument>
+                </arguments>
+            </block>
+            <block name="hyva.admin.cache.flush.storage" template="Hyva_AdminCompatibility::grid/get-action.phtml"
+                   aclResource="Magento_Backend::flush_cache_storage">
+                <arguments>
+                    <argument name="route" xsi:type="string">adminhtml/cache/flushAll</argument>
+                    <argument name="label" xsi:type="string">Flush Cache Storage</argument>
+                    <argument name="message" xsi:type="string">The cache storage may contain additional data. Are you sure that you want to flush it?</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+        <referenceBlock name="cache.additional" template="Hyva_AdminCompatibility::cache/additional.phtml">
+            <block name="hyva.admin.cache.additional.action" as="confirm_action" template="Hyva_AdminCompatibility::grid/get-action.phtml"/>
+        </referenceBlock>
+        <move element="cache.additional" destination="hyva.admin.grid" as="after_grid"/>
+    </body>
+</page>

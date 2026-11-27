@@ -1,0 +1,21 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+$data = $block->getData('editor');
+?>
+<?php if (!empty($data['widgets']) && ($widgets = $block->getChildBlock('widget'))): ?>
+    <?= $widgets->addData($data['widgets'])->toHtml() ?>
+<?php endif; ?>
+<?php if (!empty($data['media']) && ($media = $block->getChildBlock('media'))): ?>
+    <?= $media->addData(['dialog_id' => 'ha-newsletter-media', 'media_config' => $data['media']])->toHtml() ?>
+<?php endif; ?>
+<?php if (!empty($data['variableUrl']) && ($variables = $block->getChildBlock('variables'))): ?>
+    <?= $variables->addData(['dialog_id' => 'ha-newsletter-variables', 'variable_url' => $data['variableUrl']])->toHtml() ?>
+<?php endif; ?>

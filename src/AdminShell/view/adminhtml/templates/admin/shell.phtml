@@ -1,0 +1,71 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var Icons $hyvaAdminIcons */
+$classes = (array) $block->getData('classes');
+?>
+<div class="ha-shell <?= $escaper->escapeHtmlAttr($classes['root'] ?? '') ?>" x-data="hyvaAdminShell"
+     @keydown.escape="handleEscape" @keydown.tab="keepNavigationFocus"
+     x-bind:data-navigation-viewport="navigationViewport"
+     x-bind:data-sidebar-collapsed="sidebarCollapsed" x-bind:data-sidebar-compact="sidebarCompact"
+     x-bind:data-sidebar-used="sidebarUsed" x-bind:data-navigation-layout="navigationLayout"
+     @hyva-admin-appearance-change.window="syncAppearance">
+    <a class="ha-skip-link <?= $escaper->escapeHtmlAttr($classes['skip'] ?? '') ?>" href="#hyva-admin-main" x-ref="skipLink">
+        <?= $escaper->escapeHtml(__('Skip to main content')) ?>
+    </a>
+    <div class="ha-navigation-scrim" aria-hidden="true"
+         x-bind:data-navigation-open="drawerState" @click="closeNavigation" x-cloak></div>
+    <aside class="ha-sidebar <?= $escaper->escapeHtmlAttr($classes['sidebar'] ?? '') ?>"
+           id="hyva-admin-sidebar"
+           aria-label="<?= $escaper->escapeHtmlAttr(__('Admin navigation')) ?>"
+           x-ref="sidebar"
+           x-bind:role="navigationRole"
+           x-bind:aria-modal="navigationModal"
+           x-bind:data-navigation-open="drawerState" @click="handleNavigationClick">
+        <?= $block->getChildHtml('sidebar') ?>
+    </aside>
+    <?= $block->getChildHtml('navigation_state') ?>
+    <header class="ha-topbar <?= $escaper->escapeHtmlAttr($classes['topbar'] ?? '') ?>" x-ref="pageHeader">
+        <button type="button"
+                class="ha-shell-nav-toggle me-1 border-line-strong! bg-surface! shadow-control <?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
+                aria-label="<?= $escaper->escapeHtmlAttr(__('Open navigation')) ?>"
+                aria-controls="hyva-admin-sidebar"
+                data-label-open="<?= $escaper->escapeHtmlAttr(__('Open navigation')) ?>"
+                data-label-close="<?= $escaper->escapeHtmlAttr(__('Close navigation')) ?>"
+                data-admin-tooltip
+                x-ref="navigationToggle"
+                x-bind:aria-expanded="navigationExpanded"
+                x-bind:aria-label="navigationToggleLabel"
+                @click="toggleNavigation"
+                x-cloak>
+            <?= $hyvaAdminIcons->renderHtml('shell/panel-left', 'size-4') ?>
+        </button>
+        <?= $block->getChildHtml('topbar') ?>
+    </header>
+    <div class="ha-workspace <?= $escaper->escapeHtmlAttr($classes['workspace'] ?? '') ?>" x-ref="pageContent">
+        <main class="ha-main <?= $escaper->escapeHtmlAttr($classes['main'] ?? '') ?>" id="hyva-admin-main" tabindex="-1">
+            <div class="ha-main-content min-w-0 <?= $escaper->escapeHtmlAttr($classes['content'] ?? '') ?>">
+                <?= $block->getChildHtml('main') ?>
+            </div>
+            <?= $block->getChildHtml('footer') ?>
+        </main>
+    </div>
+    <?= $block->getChildHtml('appearance') ?>
+    <?= $block->getChildHtml('session_warning') ?>
+    <template data-hyva-admin-picker-icons>
+        <?= $hyvaAdminIcons->renderHtml('controls/close', 'ha-picker-dismiss', ['data-picker-icon' => 'close', 'stroke-width' => 1]) ?>
+        <?= $hyvaAdminIcons->renderHtml('controls/disclosure', 'ha-picker-chevron', ['data-picker-icon' => 'chevron', 'stroke-width' => 1]) ?>
+        <?= $hyvaAdminIcons->renderHtml('controls/check', 'ha-picker-selected', ['data-picker-icon' => 'selected']) ?>
+    </template>
+</div>

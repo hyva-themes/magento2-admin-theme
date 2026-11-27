@@ -1,0 +1,63 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$label = (string) $block->getData('scope_label');
+$path = (string) $block->getData('path');
+if ($label === '' && $path === '') {
+    return;
+}
+$id = 'hyva-scope-' . $block->getData('id');
+$kind = match (mb_strtoupper(trim($label, '[] '))) {
+    'GLOBAL', mb_strtoupper(trim((string) __('[GLOBAL]'), '[] ')) => 'global',
+    'WEBSITE', mb_strtoupper(trim((string) __('[WEBSITE]'), '[] ')) => 'website',
+    'STORE', mb_strtoupper(trim((string) __('[STORE]'), '[] ')) => 'store',
+    'STORE VIEW', mb_strtoupper(trim((string) __('[STORE VIEW]'), '[] ')) => 'view',
+    default => 'info',
+};
+[$colour, $icon] = match ($kind) {
+    'global' => ['text-scope-global', 'records/scope-global'],
+    'website' => ['text-scope-website', 'records/scope-website'],
+    'store' => ['text-scope-store', 'records/scope-store'],
+    'view' => ['text-scope-view', 'records/scope-view'],
+    default => ['text-muted', 'records/scope-info'],
+};
+?>
+<div class="inline-flex min-w-0 items-center" data-admin-scope-hint>
+    <button
+        type="button"
+        class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
+        aria-label="<?= $escaper->escapeHtmlAttr($label !== '' ? __('Scope %1', trim($label, '[] ')) : __('Scope details')) ?>"
+        aria-expanded="false" aria-controls="<?= $escaper->escapeHtmlAttr($id) ?>" data-scope-trigger
+    >
+        <?= $hyvaAdminIcons->renderHtml($icon, 'size-4 ' . $colour) ?>
+    </button>
+    <div id="<?= $escaper->escapeHtmlAttr($id) ?>" hidden popover="manual"
+         class="fixed inset-auto z-100 m-0 w-max overflow-auto rounded-control border border-line bg-surface p-3 text-ink shadow-overlay"
+         data-scope-panel>
+        <?php if ($label !== ''): ?>
+            <p class="text-xs font-semibold <?= $escaper->escapeHtmlAttr($colour) ?>">
+                <?= $escaper->escapeHtml(trim($label, '[] ')) ?>
+            </p>
+        <?php endif; ?>
+        <?php if ($path !== ''): ?>
+            <div class="mt-1 flex flex-wrap items-center gap-2">
+                <code class="min-w-0 text-xs wrap-anywhere" data-scope-path><?= $escaper->escapeHtml($path) ?></code>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small')) ?>"
+                        data-scope-copy data-scope-copied="<?= $escaper->escapeHtmlAttr(__('Copied')) ?>">
+                    <?= $escaper->escapeHtml(__('Copy')) ?>
+                </button>
+            </div>
+            <span class="sr-only" role="status" data-scope-copy-status></span>
+        <?php endif; ?>
+    </div>
+</div>

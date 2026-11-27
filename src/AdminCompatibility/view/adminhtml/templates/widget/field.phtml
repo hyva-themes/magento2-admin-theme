@@ -1,0 +1,23 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+$field = $block->getData('field');
+if ($field['type'] === 'widget_conditions'): ?>
+    <div class="col-span-full min-w-0">
+        <?= $block->getChildBlock('conditions')->setData('editor', $field['editor'])->toHtml() ?>
+    </div>
+    <?php return;
+endif;
+$child = $field['type'] === 'widget_entity' ? 'entity' : 'shared';
+$control = $block->getChildBlock($child)->setData('field', $field);
+if (empty($field['widgetDepends'])): ?>
+    <?= $control->toHtml() ?>
+<?php else: ?>
+    <div data-widget-dependency="<?= $escaper->escapeHtmlAttr(json_encode($field['widgetDepends'], JSON_THROW_ON_ERROR)) ?>">
+        <?= $control->toHtml() ?>
+    </div>
+<?php endif; ?>

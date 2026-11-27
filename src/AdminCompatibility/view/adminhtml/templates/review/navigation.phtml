@@ -1,0 +1,43 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+// Previous/next review: chevrons in the toolbar, like order pages. With "save", the Save and Previous/Next
+// entries for the toolbar's More menu instead.
+$data = $block->getParentBlock()->getData('view_model')->getPrepared();
+$submit = (bool) $block->getData('save');
+$navigation = array_column($data['navigation'] ?? [], null, 'direction');
+?>
+<?php if ($submit): ?>
+    <?php foreach ($navigation as $action): ?>
+        <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::MENU_ITEM) ?> w-full justify-start px-2.5 font-medium"
+                name="next_item" value="<?= (int) $action['id'] ?>" role="menuitem">
+            <?= $escaper->escapeHtml($action['saveLabel']) ?>
+        </button>
+    <?php endforeach; ?>
+<?php elseif ($navigation): ?>
+    <span class="flex items-center gap-0.5">
+        <?php foreach (['previous' => 'records/chevron-left', 'next' => 'records/chevron-right'] as $direction => $icon): ?>
+            <?php if (isset($navigation[$direction])): ?>
+                <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
+                   href="<?= $escaper->escapeUrl($navigation[$direction]['url']) ?>"
+                   aria-label="<?= $escaper->escapeHtmlAttr($navigation[$direction]['label']) ?>" data-admin-tooltip>
+                    <?= $hyvaAdminIcons->renderHtml($icon, 'size-4 rtl:rotate-180') ?>
+                </a>
+            <?php else: ?>
+                <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?> opacity-40" aria-hidden="true">
+                    <?= $hyvaAdminIcons->renderHtml($icon, 'size-4 rtl:rotate-180') ?>
+                </span>
+            <?php endif; ?>
+        <?php endforeach; ?>
+    </span>
+<?php endif; ?>

@@ -1,0 +1,195 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\Block\Menu;
+use Hyva\AdminShell\ViewModel\RecentPages;
+use Magento\Framework\Escaper;
+
+/** @var Menu $block */
+/** @var Escaper $escaper */
+/** @var Icons $hyvaAdminIcons */
+// Navigation: a labelled list of top-level menus. Adaptive docks the open menu in a panel beside the list;
+// Tree unfolds each menu in place (shell.js moves the panels into the list). Pinned destinations and recently
+// opened pages share one menu at the top of the list.
+$icons = [
+    'Magento_Backend::dashboard' => 'shell/layout-dashboard',
+    'Magento_Sales::sales' => 'shell/receipt',
+    'Magento_Catalog::catalog' => 'shell/package',
+    'Magento_Customer::customer' => 'shell/users',
+    'Magento_Backend::marketing' => 'shell/megaphone',
+    'Magento_Backend::content' => 'shell/file-text',
+    'Magento_Reports::report' => 'shell/chart-bars',
+    'Magento_Backend::stores' => 'shell/store',
+    'Magento_Backend::system' => 'shell/settings',
+    'recent' => 'shell/clock',
+    'pinned' => 'shell/pin',
+];
+$label = static fn (array $entry): string => (string) __($entry['item']->getTitle());
+$link = static function (array $entry, string $class) use ($escaper, $label): string {
+    $item = $entry['item'];
+    $tooltip = $item->hasTooltip() ? (string) __($item->getTooltip()) : '';
+
+    return '<a class="' . $escaper->escapeHtmlAttr($class) . '" href="' . $escaper->escapeUrl($entry['url']) . '"'
+        . ' data-nav-item="' . $escaper->escapeHtmlAttr((string) $item->getId()) . '"'
+        . ($item->getTarget() ? ' target="' . $escaper->escapeHtmlAttr($item->getTarget()) . '" rel="noopener"' : '')
+        . ($tooltip !== '' ? ' title="' . $escaper->escapeHtmlAttr($tooltip) . '"' : '')
+        . ($entry['current'] ? ' aria-current="page"' : '') . '>'
+        . '<span class="ha-menu-label">' . $escaper->escapeHtml($label($entry)) . '</span></a>';
+};
+$pinButton = static fn (string $text): string => '<button type="button" class="ha-nav-pin" data-nav-pin aria-pressed="false"'
+    . ' aria-label="' . $escaper->escapeHtmlAttr(__('Pin %1', $text)) . '"'
+    . ' data-label-pin="' . $escaper->escapeHtmlAttr(__('Pin %1', $text)) . '"'
+    . ' data-label-unpin="' . $escaper->escapeHtmlAttr(__('Unpin %1', $text)) . '">'
+    . $hyvaAdminIcons->renderHtml('shell/pin', 'size-3.5') . '</button>';
+// Flatten a menu's children into titled groups; deeper sections become groups of their own.
+$collect = static function (array $entries, ?array $heading, array &$groups) use (&$collect): void {
+    $index = count($groups);
+    $groups[$index] = ['heading' => $heading, 'items' => []];
+    foreach ($entries as $entry) {
+        if ($entry['children']) {
+            $collect($entry['children'], $entry, $groups);
+        } else {
+            $groups[$index]['items'][] = $entry;
+        }
+    }
+    if (!$groups[$index]['items'] && $heading === null) {
+        unset($groups[$index]);
+    }
+};
+// Pinned keeps the panel open on the next page; unpinned, it closes once you go to a page.
+$closeButton = '<div class="ha-nav-panel-actions">'
+    . '<button type="button" class="ha-nav-close ha-nav-keep" data-nav-keep aria-pressed="true"'
+    . ' aria-label="' . $escaper->escapeHtmlAttr(__('Keep menu open')) . '" data-admin-tooltip>'
+    . $hyvaAdminIcons->renderHtml('shell/pin', 'size-4') . '</button>'
+    . '<button type="button" class="ha-nav-close" data-nav-close aria-label="' . $escaper->escapeHtmlAttr(__('Close menu')) . '"'
+    . ' data-admin-tooltip>' . $hyvaAdminIcons->renderHtml('shell/x', 'size-4') . '</button></div>';
+$root = 'hyva-admin-nav-root';
+$shortcuts = 'hyva-admin-nav-shortcuts';
+$navigation = $block->getNavigation();
+/** @var RecentPages $recentPages */
+$recentPages = $block->getData('recent_pages');
+$recent = $recentPages->getHistory($block);
+?>
+<nav class="ha-navigation" x-ref="menu" aria-label="<?= $escaper->escapeHtmlAttr(__('Admin navigation')) ?>"
+     data-nav-recent="<?= $escaper->escapeHtmlAttr(json_encode($recent, JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR)) ?>"
+     data-nav-recent-limit="<?= /* @noEscape */ RecentPages::LIMIT ?>">
+    <div class="ha-rail" id="<?= $escaper->escapeHtmlAttr($root) ?>" data-nav-pane="<?= $escaper->escapeHtmlAttr($root) ?>">
+        <ul class="ha-rail-list">
+            <li class="min-w-0">
+                <button type="button" class="ha-rail-item" data-nav-forward="<?= $escaper->escapeHtmlAttr($shortcuts) ?>"
+                        aria-controls="<?= $escaper->escapeHtmlAttr($shortcuts) ?>" aria-expanded="false"
+                        data-admin-tooltip="<?= $escaper->escapeHtmlAttr(__('Pinned and recent')) ?>">
+                    <?= $hyvaAdminIcons->renderHtml('shell/pin', 'ha-rail-icon') ?>
+                    <span class="ha-menu-label"><?= $escaper->escapeHtml(__('Pinned')) ?></span>
+                    <?= $hyvaAdminIcons->renderHtml('controls/rail-chevron', 'ha-rail-chevron') ?>
+                </button>
+            </li>
+            <li class="ha-rail-separator" aria-hidden="true"></li>
+            <?php foreach ($navigation as $entry): ?>
+                <?php
+                $id = (string) $entry['item']->getId();
+                $target = 'hyva-admin-nav-' . substr(hash('sha256', $id), 0, 16);
+                $text = $label($entry);
+                ?>
+                <li class="min-w-0">
+                    <?php if ($entry['children']): ?>
+                        <button type="button" class="ha-rail-item" data-nav-forward="<?= $escaper->escapeHtmlAttr($target) ?>"
+                                aria-controls="<?= $escaper->escapeHtmlAttr($target) ?>" aria-expanded="false"
+                                data-admin-tooltip="<?= $escaper->escapeHtmlAttr($text) ?>"
+                                <?= $entry['active'] ? 'data-current-ancestor' : '' ?>>
+                            <?= $hyvaAdminIcons->renderHtml($icons[$id] ?? 'shell/grid-2x2', 'ha-rail-icon') ?>
+                            <span class="ha-menu-label"><?= $escaper->escapeHtml($text) ?></span>
+                            <?= $hyvaAdminIcons->renderHtml('controls/rail-chevron', 'ha-rail-chevron') ?>
+                        </button>
+                    <?php else: ?>
+                        <a class="ha-rail-item" href="<?= $escaper->escapeUrl($entry['url']) ?>"
+                           data-nav-item="<?= $escaper->escapeHtmlAttr($id) ?>"
+                           data-admin-tooltip="<?= $escaper->escapeHtmlAttr($text) ?>"
+                           <?= $entry['item']->getTarget() ? 'target="' . $escaper->escapeHtmlAttr($entry['item']->getTarget()) . '" rel="noopener"' : '' ?>
+                           <?= $entry['current'] ? 'aria-current="page"' : '' ?>>
+                            <?= $hyvaAdminIcons->renderHtml($icons[$id] ?? 'shell/grid-2x2', 'ha-rail-icon') ?>
+                            <span class="ha-menu-label"><?= $escaper->escapeHtml($text) ?></span>
+                        </a>
+                    <?php endif; ?>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    </div>
+    <div class="ha-nav-panels">
+        <section class="ha-nav-panel" id="<?= $escaper->escapeHtmlAttr($shortcuts) ?>" data-nav-pane="<?= $escaper->escapeHtmlAttr($shortcuts) ?>"
+                 aria-label="<?= $escaper->escapeHtmlAttr(__('Pinned and recent')) ?>" data-nav-shortcuts>
+            <div class="ha-nav-panel-head">
+                <h2 class="ha-nav-panel-title">
+                    <span class="ha-nav-panel-icon"><?= $hyvaAdminIcons->renderHtml('shell/pin', 'size-4') ?></span>
+                    <span class="min-w-0 truncate"><?= $escaper->escapeHtml(__('Pinned and recent')) ?></span>
+                </h2>
+                <?= /* @noEscape */ $closeButton ?>
+            </div>
+            <div class="ha-nav-groups">
+                <div class="ha-nav-group">
+                    <h3 class="ha-nav-group-title"><?= $escaper->escapeHtml(__('Pinned')) ?></h3>
+                    <ul class="ha-nav-list" data-nav-pin-list></ul>
+                    <p class="ha-nav-empty" data-nav-pin-empty><?= $escaper->escapeHtml(__('Hover a page in the menu and select its pin to keep it here.')) ?></p>
+                </div>
+                <div class="ha-nav-group">
+                    <h3 class="ha-nav-group-title"><?= $escaper->escapeHtml(__('Recent')) ?></h3>
+                    <ul class="ha-nav-list" data-nav-recent-list></ul>
+                    <p class="ha-nav-empty" data-nav-recent-empty><?= $escaper->escapeHtml(__('Recently opened admin pages and records appear here.')) ?></p>
+                </div>
+            </div>
+        </section>
+        <?php foreach ($navigation as $entry): ?>
+            <?php if (!$entry['children']) { continue; } ?>
+            <?php
+            $id = (string) $entry['item']->getId();
+            $target = 'hyva-admin-nav-' . substr(hash('sha256', $id), 0, 16);
+            $groups = [];
+            $collect($entry['children'], null, $groups);
+            ?>
+            <section class="ha-nav-panel" id="<?= $escaper->escapeHtmlAttr($target) ?>" data-nav-pane="<?= $escaper->escapeHtmlAttr($target) ?>"
+                     aria-label="<?= $escaper->escapeHtmlAttr($label($entry)) ?>">
+                <div class="ha-nav-panel-head">
+                    <h2 class="ha-nav-panel-title">
+                        <span class="ha-nav-panel-icon"><?= $hyvaAdminIcons->renderHtml($icons[$id] ?? 'shell/grid-2x2', 'size-4') ?></span>
+                        <?php if ($entry['url'] !== '#'): ?>
+                            <?= /* @noEscape */ $link($entry, 'ha-nav-panel-link') ?>
+                        <?php else: ?>
+                            <span class="min-w-0 truncate"><?= $escaper->escapeHtml($label($entry)) ?></span>
+                        <?php endif; ?>
+                    </h2>
+                    <?= /* @noEscape */ $closeButton ?>
+                </div>
+                <div class="ha-nav-groups">
+                    <?php foreach ($groups as $group): ?>
+                        <div class="ha-nav-group">
+                            <?php if ($group['heading'] !== null): ?>
+                                <h3 class="ha-nav-group-title" data-nav-heading>
+                                    <?php if ($group['heading']['url'] !== '#'): ?>
+                                        <?= /* @noEscape */ $link($group['heading'], 'ha-nav-heading-link') ?>
+                                    <?php else: ?>
+                                        <?= $escaper->escapeHtml($label($group['heading'])) ?>
+                                    <?php endif; ?>
+                                </h3>
+                            <?php endif; ?>
+                            <?php if ($group['items']): ?>
+                                <ul class="ha-nav-list">
+                                    <?php foreach ($group['items'] as $item): ?>
+                                        <li class="ha-nav-entry">
+                                            <?= /* @noEscape */ $link($item, 'ha-nav-item') ?>
+                                            <?= /* @noEscape */ $pinButton($label($item)) ?>
+                                        </li>
+                                    <?php endforeach; ?>
+                                </ul>
+                            <?php endif; ?>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            </section>
+        <?php endforeach; ?>
+    </div>
+</nav>

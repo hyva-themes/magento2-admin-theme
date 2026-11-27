@@ -1,0 +1,73 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Block\Adminhtml\Customer\Editor;
+use Hyva\AdminCompatibility\Ui\EditorToolbar;
+use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Magento\Framework\Escaper;
+
+/** @var Editor $block */
+/** @var Escaper $escaper */
+$form = $block->getFormData();
+if ($form === null) {
+    return;
+}
+$creating = $form['id'] === 0;
+?>
+<div class="mx-auto grid w-full max-w-[80rem] min-w-0 gap-5" data-customer-editor
+     data-customer-section-error="<?= $escaper->escapeHtmlAttr(__('Could not load customer information. Try again.')) ?>"
+     data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
+     data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
+    <?php if ($toolbar = $block->getChildBlock('toolbar')): ?>
+        <?php $toolbar->setData('presentation', [
+            'frameClass' => EditorToolbar::FRAME . " @max-[36rem]:grid-cols-1 @max-[36rem]:[grid-template-areas:'identity'_'save']",
+            'actionClass' => ' flex-wrap @min-[36rem]:max-w-[54cqw]',
+            'label' => __('Customer editor controls'),
+            'title' => $form['title'],
+            'stacked' => true,
+            'back' => ['url' => $form['backUrl'], 'label' => __('Back to Customers')],
+            'form' => $form,
+            'creating' => $creating,
+        ]); ?>
+        <?= $block->getChildHtml('toolbar') ?>
+    <?php endif; ?>
+
+    <?php
+    $sectionLink = 'block rounded-control px-2.5 py-1.5 text-[.8125rem] text-start font-medium wrap-anywhere text-muted'
+        . ' whitespace-nowrap hover:bg-control-hover hover:text-ink lg:whitespace-normal'
+        . ' aria-selected:bg-accent-subtle aria-selected:font-semibold'
+        . ' aria-selected:text-ink aria-selected:shadow-navigation-selected';
+    ?>
+    <div class="<?= $form['tabs'] ? 'grid min-w-0 items-start gap-x-6 gap-y-4 lg:grid-cols-[minmax(10.5rem,13rem)_minmax(0,1fr)]' : 'contents' ?>">
+        <?php if ($form['tabs']): ?>
+            <div class="flex min-w-0 gap-0.5 overflow-x-auto pb-1 lg:sticky lg:top-[calc(var(--ha-customer-toolbar-height,4.5rem)+.75rem)] lg:grid lg:overflow-visible lg:pb-0"
+                 role="tablist" aria-label="<?= $escaper->escapeHtmlAttr(__('Customer sections')) ?>" data-customer-sections>
+                <?php foreach ($form['tabs'] as $section => $tab): ?>
+                    <?php $active = $section === $form['view']; ?>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr($sectionLink) ?>" role="tab"
+                            id="hyva-customer-tab-<?= $escaper->escapeHtmlAttr($section) ?>"
+                            aria-controls="hyva-customer-panel-<?= $escaper->escapeHtmlAttr($section) ?>"
+                            aria-selected="<?= $active ? 'true' : 'false' ?>" tabindex="<?= $active ? '0' : '-1' ?>"
+                            data-customer-section-target="<?= $escaper->escapeHtmlAttr($section) ?>"
+                            data-section-url="<?= $escaper->escapeUrl($tab['url']) ?>"><?= $escaper->escapeHtml($tab['label']) ?></button>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+        <div class="@container grid min-w-0 gap-5" data-customer-panels>
+            <?php if ($form['tabs']): ?>
+                <p class="text-sm text-danger" role="alert" data-customer-section-alert hidden></p>
+                <?php foreach ($form['tabs'] as $section => $tab): ?>
+                    <?php if ($section !== $form['view']): ?>
+                        <div id="hyva-customer-panel-<?= $escaper->escapeHtmlAttr($section) ?>" role="tabpanel"
+                             aria-labelledby="hyva-customer-tab-<?= $escaper->escapeHtmlAttr($section) ?>" hidden></div>
+                    <?php endif; ?>
+                <?php endforeach; ?>
+            <?php endif; ?>
+            <?= $block->getChildHtml('section') ?>
+        </div>
+    </div>
+</div>

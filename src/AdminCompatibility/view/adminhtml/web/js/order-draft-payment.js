@@ -1,0 +1,98 @@
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+(() => {
+    const root = document.querySelector('[data-order-payment]');
+    if (!root) return;
+
+    const status = root.querySelector('[data-order-payment-status]');
+    let pending = false;
+
+    function announce(message, error = false) {
+        status.textContent = message;
+        status.classList.toggle('text-danger', error);
+        status.classList.toggle('text-muted', !error);
+    }
+
+    function sync(form) {
+        const method = form.querySelector('input[type="radio"]:checked')?.value;
+        let field;
+        for (const details of form.querySelectorAll('[data-payment-details]')) {
+            details.hidden = details.dataset.paymentDetails !== method;
+            const control = details.querySelector('[data-payment-saved-value]');
+            if (!control) continue;
+            control.disabled = details.hidden;
+            if (!details.hidden) field = control;
+        }
+        form.querySelector('button[type="submit"]').disabled = !method || pending;
+        form.querySelector('fieldset').disabled = pending;
+        const ready = Boolean(method && method === form.dataset.savedMethod
+            && (!field || (field.value.trim() && field.value === field.dataset.paymentSavedValue)));
+        root.querySelector('[data-order-payment-next]').hidden = !ready;
+    }
+
+    root.addEventListener('input', event => {
+        const form = event.target.closest('[data-order-payment-form]');
+        if (form) sync(form);
+    });
+
+    root.addEventListener('submit', async event => {
+        const form = event.target.closest('[data-order-payment-form]');
+        if (!form) return;
+        event.preventDefault();
+        if (pending) return;
+
+        const data = new URLSearchParams(new FormData(form));
+        pending = true;
+        root.setAttribute('aria-busy', 'true');
+        sync(form);
+        announce(root.dataset.working);
+        try {
+            const response = await fetch(form.action, {
+                method: 'POST', body: data, cache: 'no-store', mode: 'same-origin', redirect: 'error',
+            });
+            const result = await response.json();
+            if (!response.ok || typeof result.message !== 'string') {
+                announce(typeof result.error === 'string' ? result.error : root.dataset.error, true);
+                return;
+            }
+            const parser = new DOMParser();
+            const message = parser.parseFromString(result.message, 'text/html').querySelector('.message-error, .message-warning, .error');
+            if (message) {
+                announce(message.textContent.trim() || root.dataset.error, true);
+                return;
+            }
+            const page = await fetch(location.href, { cache: 'no-store', mode: 'same-origin', redirect: 'error' });
+            if (!page.ok) throw new Error('Payment refresh failed');
+            const next = parser.parseFromString(await page.text(), 'text/html').querySelector('[data-order-payment]');
+            if (!next || next.dataset.quoteToken !== root.dataset.quoteToken) {
+                location.reload();
+                return;
+            }
+            const panelSelector = '[data-order-payment-panel]';
+            const previous = root.querySelector(panelSelector);
+            const panel = next.querySelector(panelSelector);
+            previous.dispatchEvent(new CustomEvent('hyva:admin-picker:unmounting', { bubbles: true }));
+            previous.replaceWith(panel);
+            panel.dispatchEvent(new CustomEvent('hyva:admin-picker:mounted', { bubbles: true }));
+            const nextSelector = '[data-order-payment-next]';
+            root.querySelector(nextSelector).replaceWith(next.querySelector(nextSelector));
+            const saved = root.querySelector('[data-order-payment-next]:not([hidden])');
+            announce(saved ? root.dataset.saved : root.dataset.error, !saved);
+            saved?.focus({ preventScroll: true });
+        } catch {
+            announce(root.dataset.error, true);
+        } finally {
+            pending = false;
+            root.removeAttribute('aria-busy');
+            const current = root.querySelector('[data-order-payment-form]');
+            if (current) sync(current);
+        }
+    });
+
+    const form = root.querySelector('[data-order-payment-form]');
+    if (form) sync(form);
+})();

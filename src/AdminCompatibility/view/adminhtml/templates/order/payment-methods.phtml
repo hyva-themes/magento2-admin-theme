@@ -1,0 +1,90 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Model\Sales\OrderQuoteProducts;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$page = $block->getData('page');
+$checked = $page['selected'] ?: $page['suggested'];
+?>
+<section class="min-w-0 rounded-panel border border-line bg-surface" aria-labelledby="hyva-order-payment-methods-title">
+    <h2 id="hyva-order-payment-methods-title" class="m-0 px-4 py-3 text-base font-semibold">
+        <?= $escaper->escapeHtml(__('Payment Methods')) ?>
+    </h2>
+    <?php if (!$page['methods']): ?>
+        <p class="m-0 border-t border-line p-4 text-sm text-muted">
+            <?= $escaper->escapeHtml(__('No payment methods are available for this order.')) ?>
+        </p>
+    <?php else: ?>
+        <form class="grid gap-4 border-t border-line p-4" method="post" action="<?= $escaper->escapeUrl($page['action']) ?>"
+              data-order-payment-form data-saved-method="<?= $escaper->escapeHtmlAttr($page['selected']) ?>">
+            <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($page['formKey']) ?>">
+            <input type="hidden" name="<?= $escaper->escapeHtmlAttr(OrderQuoteProducts::TOKEN) ?>"
+                   value="<?= $escaper->escapeHtmlAttr($page['token']) ?>">
+            <input type="hidden" name="operation" value="select_payment">
+            <fieldset class="m-0 grid min-w-0 gap-1 border-0 p-0">
+                <legend class="sr-only"><?= $escaper->escapeHtml(__('Select a payment method')) ?></legend>
+                <?php foreach ($page['methods'] as $code => $method): ?>
+                    <?php
+                    $selected = $checked === $code;
+                    $field = $method['field'];
+                    ?>
+                    <div class="rounded-control has-checked:bg-accent-subtle">
+                        <label class="flex cursor-pointer items-start gap-3 rounded-control px-3 py-2 hover:bg-control-hover">
+                            <input class="mt-0.5 size-4 shrink-0 accent-action" type="radio" name="payment[method]"
+                                   value="<?= $escaper->escapeHtmlAttr($code) ?>" required <?= $selected ? 'checked' : '' ?>>
+                            <span class="wrap-anywhere text-sm font-medium"><?= $escaper->escapeHtml($method['label']) ?></span>
+                        </label>
+                        <?php if ($method['instructions'] || $field): ?>
+                            <div class="grid gap-3 px-3 pb-3 ps-10" data-payment-details="<?= $escaper->escapeHtmlAttr($code) ?>"
+                                 <?= $selected ? '' : 'hidden' ?>>
+                                <?php foreach ($method['instructions'] as $instruction): ?>
+                                    <p class="m-0 whitespace-pre-line wrap-anywhere text-sm text-muted"><?php if ($instruction['label']): ?>
+                                        <strong class="font-semibold"><?= $escaper->escapeHtml($instruction['label']) ?></strong>
+                                    <?php endif; ?><?= $escaper->escapeHtml($instruction['text']) ?></p>
+                                <?php endforeach; ?>
+                                <?php if ($field): ?>
+                                    <label class="grid max-w-sm gap-1.5 text-sm font-medium">
+                                        <?= $escaper->escapeHtml($field['label']) ?>
+                                        <?php $name = $escaper->escapeHtmlAttr('payment[' . $field['name'] . ']'); ?>
+                                        <?php $value = $escaper->escapeHtmlAttr($field['value']); ?>
+                                        <?php if (isset($field['options'])): ?>
+                                            <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+                                                    id="hyva-order-payment-agreement" name="<?= /* @noEscape */ $name ?>" data-config-picker
+                                                    data-payment-saved-value="<?= /* @noEscape */ $value ?>"
+                                                    required <?= $selected ? '' : 'disabled' ?>>
+                                                <option value=""><?= $escaper->escapeHtml($field['options']
+                                                    ? __('Select a billing agreement') : __('No active billing agreements')) ?></option>
+                                                <?php foreach ($field['options'] as $id => $label): ?>
+                                                    <option value="<?= $escaper->escapeHtmlAttr($id) ?>"
+                                                        <?= (string) $id === $field['value'] ? 'selected' : '' ?>>
+                                                        <?= $escaper->escapeHtml($label) ?>
+                                                    </option>
+                                                <?php endforeach; ?>
+                                            </select>
+                                        <?php else: ?>
+                                            <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" type="text"
+                                                   name="<?= /* @noEscape */ $name ?>" maxlength="<?= (int) $field['maxlength'] ?>"
+                                                   value="<?= /* @noEscape */ $value ?>" data-payment-saved-value="<?= /* @noEscape */ $value ?>"
+                                                   required <?= $selected ? '' : 'disabled' ?>>
+                                        <?php endif; ?>
+                                    </label>
+                                <?php endif; ?>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+                <?php endforeach; ?>
+            </fieldset>
+            <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> justify-self-start"
+                    type="submit" disabled><?= $escaper->escapeHtml(__('Save Payment Method')) ?></button>
+        </form>
+    <?php endif; ?>
+</section>

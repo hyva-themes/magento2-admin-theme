@@ -1,0 +1,41 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_grid"/>
+    <body>
+        <referenceBlock name="hyva.admin.grid">
+            <arguments>
+                <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\AgreementPage</argument>
+                <argument name="page_route" xsi:type="string">checkout/agreement/index</argument>
+                <argument name="listing_label" xsi:type="string">Terms and Conditions</argument>
+                <argument name="primary_column" xsi:type="string">name</argument>
+                <argument name="identifier_columns" xsi:type="array">
+                    <item name="agreement_id" xsi:type="string">agreement_id</item>
+                </argument>
+                <argument name="status_tones" xsi:type="array">
+                    <item name="is_active" xsi:type="array">
+                        <item name="0" xsi:type="string">neutral</item>
+                        <item name="1" xsi:type="string">success</item>
+                    </item>
+                </argument>
+            </arguments>
+        </referenceBlock>
+        <referenceContainer name="hyva.admin.grid.actions">
+            <block name="hyva.admin.agreement.create" template="Hyva_AdminCompatibility::grid/action.phtml"
+                   aclResource="Magento_CheckoutAgreements::checkoutagreement">
+                <arguments>
+                    <argument name="route" xsi:type="string">checkout/agreement/edit</argument>
+                    <argument name="label" xsi:type="string">Add New Condition</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

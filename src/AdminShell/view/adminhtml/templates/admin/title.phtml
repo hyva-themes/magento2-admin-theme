@@ -1,0 +1,17 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Magento\Framework\Escaper;
+use Magento\Theme\Block\Html\Title;
+
+/** @var Title $block */
+/** @var Escaper $escaper */
+?>
+<h1 class="ha-page-title <?= $escaper->escapeHtmlAttr($block->getData('classes')) ?>"<?php if ($block->getTitleId()): ?> id="<?= $escaper->escapeHtmlAttr($block->getTitleId()) ?>"<?php endif; ?>>
+    <?= $escaper->escapeHtml($block->getPageHeading()) ?>
+</h1>
+<?= $block->getChildHtml() ?>

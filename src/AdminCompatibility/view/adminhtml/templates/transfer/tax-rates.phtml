@@ -1,0 +1,40 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$formKey = $escaper->escapeHtmlAttr($block->getFormKey());
+?>
+<div class="mx-auto grid w-full min-w-0 max-w-5xl gap-4">
+    <?php if (!$block->getIsReadonly()): ?>
+        <form method="post" enctype="multipart/form-data"
+              action="<?= $escaper->escapeUrl($block->getUrl('tax/rate/importPost')) ?>"
+              class="<?= $escaper->escapeHtmlAttr(ControlClasses::PANEL) ?> grid gap-4">
+            <input type="hidden" name="form_key" value="<?= /* @noEscape */ $formKey ?>">
+            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>" for="import_rates_file">
+                <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Tax rates CSV file')) ?></span>
+                <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+                       id="import_rates_file" type="file" name="import_rates_file" accept=".csv,text/csv" required>
+            </label>
+            <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?> justify-self-start" type="submit">
+                <?= $escaper->escapeHtml(__('Import Tax Rates')) ?>
+            </button>
+        </form>
+    <?php endif; ?>
+    <form method="post" action="<?= $escaper->escapeUrl($block->getUrl('tax/rate/exportPost')) ?>"
+          class="<?= $escaper->escapeHtmlAttr(ControlClasses::PANEL) ?> grid gap-2">
+        <input type="hidden" name="form_key" value="<?= /* @noEscape */ $formKey ?>">
+        <p class="m-0 text-sm text-muted"><?= $escaper->escapeHtml(__('Download the current tax rates as a CSV file.')) ?></p>
+        <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> justify-self-start" type="submit">
+            <?= $escaper->escapeHtml(__('Export Tax Rates')) ?>
+        </button>
+    </form>
+</div>

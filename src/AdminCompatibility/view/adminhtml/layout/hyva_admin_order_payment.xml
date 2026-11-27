@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_order_entry"/>
+    <update handle="hyva_admin_original_page"/>
+    <head>
+        <script src="Hyva_AdminCompatibility::js/picker.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/order-draft-payment.js" defer="defer"/>
+    </head>
+    <body>
+        <referenceBlock name="hyva.admin.grid" remove="true"/>
+        <referenceBlock name="hyva.admin.sales.order.entry" template="Hyva_AdminCompatibility::order/draft-payment.phtml">
+            <block name="hyva.admin.sales.order.draft.payment.methods" as="methods"
+                   template="Hyva_AdminCompatibility::order/payment-methods.phtml"/>
+            <block name="hyva.admin.sales.order.draft.payment.totals" as="totals"
+                   template="Hyva_AdminCompatibility::order/shipping-totals.phtml"/>
+        </referenceBlock>
+    </body>
+</page>

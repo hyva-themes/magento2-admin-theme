@@ -1,0 +1,21 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$quantity = $block->getData('quantity');
+$numeric = is_numeric($quantity) && is_finite((float) $quantity);
+$level = $numeric ? ((float) $quantity < 10 ? 'low' : ((float) $quantity > 100 ? 'high' : 'between')) : null;
+?>
+<span class="tabular-nums <?= $level ? 'ha-grid-pill' : 'text-muted' ?>"
+      <?php if ($level): ?>data-grid-stock-qty="<?= $escaper->escapeHtmlAttr($quantity) ?>"
+      data-grid-stock-level="<?= $escaper->escapeHtmlAttr($level) ?>"<?php endif; ?>>
+    <?= $escaper->escapeHtml($numeric ? (string) $quantity : '—') ?>
+</span>

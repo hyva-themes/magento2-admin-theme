@@ -1,0 +1,22 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses as Classes;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$field = $block->getData('field');
+?>
+<button type="button" class="<?= $escaper->escapeHtmlAttr(Classes::BUTTON) ?>"
+        id="<?= $escaper->escapeHtmlAttr($field['id']) ?>" data-config-form-action
+        <?= ($field['widget']['kind'] ?? null) === 'searchConnection' ? 'data-config-test-connection' : '' ?>
+        <?= !$field['allowed'] ? ' disabled' : '' ?>>
+    <?= $escaper->escapeHtml($field['label']) ?>
+</button>
+<p class="<?= $escaper->escapeHtmlAttr(Classes::HELP . ' basis-full empty:hidden') ?>" data-config-test-result role="status"></p>

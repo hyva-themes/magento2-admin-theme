@@ -1,0 +1,78 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_original_page"/>
+    <update handle="hyva_admin_inline_widget"/>
+    <head>
+        <remove src="Magento_Backend::js/bootstrap/editor.js"/>
+        <remove src="prototype/windows/themes/default.css"/>
+        <script src="Hyva_AdminCompatibility::js/picker.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/rich-text.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/product-page-builder.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/cms-form.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/cms-navigation.js" defer="defer"/>
+    </head>
+    <body>
+        <referenceBlock name="google.maps.api" remove="true"/>
+        <referenceBlock name="wysiwyg.setup" remove="true"/>
+        <referenceBlock name="pagebuilder.babel.polyfill" remove="true"/>
+        <referenceBlock name="pagebuilder_modal_form" remove="true"/>
+        <referenceBlock name="pagebuilder_stage_template" remove="true"/>
+        <referenceBlock name="liveview.bridge" remove="true"/>
+        <referenceContainer name="content">
+            <block class="Hyva\AdminCompatibility\Block\Adminhtml\Cms\Editor" name="hyva.admin.cms.editor"
+                   template="Hyva_AdminCompatibility::cms/editor.phtml">
+                <block class="Hyva\AdminCompatibility\Block\Adminhtml\Form\Toolbar" name="hyva.admin.cms.toolbar" as="toolbar"
+                       template="Hyva_AdminCompatibility::toolbar/frame.phtml">
+                    <arguments>
+                        <argument name="hook" xsi:type="string">cms</argument>
+                    </arguments>
+                    <block name="hyva.admin.cms.toolbar.identity" as="identity" template="Hyva_AdminCompatibility::toolbar/identity.phtml">
+                        <block name="hyva.admin.cms.toolbar.metadata" as="metadata" template="Hyva_AdminCompatibility::cms/toolbar/metadata.phtml"/>
+                        <block name="hyva.admin.cms.toolbar.navigation" as="navigation" template="Hyva_AdminCompatibility::cms/toolbar/navigation.phtml"/>
+                        <block name="hyva.admin.cms.toolbar.status" as="status" template="Hyva_AdminCompatibility::cms/toolbar/status.phtml"/>
+                    </block>
+                    <block name="hyva.admin.cms.toolbar.actions" as="actions" template="Hyva_AdminCompatibility::cms/toolbar/actions.phtml"/>
+                    <block name="hyva.admin.cms.toolbar.after" as="after" template="Hyva_AdminCompatibility::cms/toolbar/after.phtml"/>
+                </block>
+                <block name="hyva.admin.cms.navigation" as="navigation"
+                       template="Hyva_AdminCompatibility::cms/navigation.phtml"/>
+                <block name="hyva.admin.cms.delete" as="delete" template="Hyva_AdminCompatibility::cms/delete.phtml"/>
+                <block name="hyva.admin.cms.field" as="field" template="Hyva_AdminCompatibility::product/field.phtml">
+                    <block name="hyva.admin.cms.rich-text" as="richText" template="Hyva_AdminCompatibility::product/rich-text.phtml">
+                        <arguments>
+                            <argument name="widgetBrowser" xsi:type="object">Hyva\AdminCompatibility\ViewModel\WidgetBrowser</argument>
+                            <argument name="mediaPicker" xsi:type="object">Hyva\AdminCompatibility\ViewModel\MediaPicker</argument>
+                            <argument name="variablePicker" xsi:type="object">Hyva\AdminCompatibility\ViewModel\VariablePicker</argument>
+                        </arguments>
+                        <block name="hyva.admin.cms.media-picker" as="mediaPicker" template="Hyva_AdminCompatibility::gallery/image-picker.phtml">
+                            <arguments>
+                                <argument name="upload" xsi:type="object">Hyva\AdminCompatibility\ViewModel\MediaPickerUpload</argument>
+                            </arguments>
+                            <block name="hyva.admin.cms.media-picker.upload" as="upload" template="Hyva_AdminCompatibility::gallery/picker-upload.phtml"/>
+                            <block class="Magento\Backend\Block\Template" name="hyva.admin.cms.media-picker.details" as="details"
+                                   template="Hyva_AdminCompatibility::gallery/details.phtml">
+                            </block>
+                        </block>
+                        <block name="hyva.admin.cms.variable-picker" as="variablePicker" template="Hyva_AdminCompatibility::cms/variable-picker.phtml"/>
+                        <block name="hyva.admin.cms.table" as="tableDialog" template="Hyva_AdminCompatibility::cms/table-dialog.phtml"/>
+                    </block>
+                    <block name="hyva.admin.cms.page-builder" as="pageBuilder" template="Hyva_AdminCompatibility::product/widgets/page-builder.phtml">
+                        <arguments>
+                            <argument name="pageBuilderFrame" xsi:type="object">Hyva\AdminCompatibility\ViewModel\PageBuilderField</argument>
+                        </arguments>
+                    </block>
+                </block>
+            </block>
+        </referenceContainer>
+        <move element="hyva.admin.inline.widget.picker" destination="hyva.admin.cms.editor" as="widgetPicker"/>
+    </body>
+</page>

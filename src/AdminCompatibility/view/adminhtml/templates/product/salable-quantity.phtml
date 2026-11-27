@@ -1,0 +1,56 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+?>
+<div class="min-w-0 col-span-full" data-product-field data-product-field-code="salable_quantity">
+    <dl class="grid divide-y divide-line tabular-nums" data-product-readout tabindex="-1">
+        <?php foreach ($block->getData('rows') as $row): ?>
+            <div class="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1 py-2.5 first:pt-0 last:pb-0">
+                <dt class="font-medium text-ink"><?= $escaper->escapeHtml($row['label']) ?></dt>
+                <dd class="min-w-0 font-semibold text-ink">
+                    <?= $escaper->escapeHtml($row['quantity'] ?? __('Stock management disabled')) ?>
+                </dd>
+                <?php if (!empty($row['sources'])): ?>
+                    <dd class="basis-full">
+                        <details class="text-sm text-muted">
+                            <summary class="cursor-pointer"><?= $escaper->escapeHtml(__('Source breakdown')) ?></summary>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left text-xs tabular-nums">
+                                    <thead class="border-b border-line">
+                                        <tr>
+                                            <th scope="col" class="px-2 py-2"><?= $escaper->escapeHtml(__('Source')) ?></th>
+                                            <th scope="col" class="px-2 py-2 text-right"><?= $escaper->escapeHtml(__('Physical')) ?></th>
+                                            <th scope="col" class="px-2 py-2 text-right"><?= $escaper->escapeHtml(__('Reserved')) ?></th>
+                                            <th scope="col" class="px-2 py-2 text-right"><?= $escaper->escapeHtml(__('Salable')) ?></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php foreach ($row['sources'] as $source): ?>
+                                            <tr>
+                                                <th scope="row" class="px-2 py-2 font-medium">
+                                                    <?= $escaper->escapeHtml($source['source_name']) ?>
+                                                </th>
+                                                <?php foreach (['physical', 'reserved', 'salable'] as $metric): ?>
+                                                    <td class="px-2 py-2 text-right"><?= $escaper->escapeHtml($source[$metric]) ?></td>
+                                                <?php endforeach; ?>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </details>
+                    </dd>
+                <?php endif; ?>
+            </div>
+        <?php endforeach; ?>
+    </dl>
+</div>

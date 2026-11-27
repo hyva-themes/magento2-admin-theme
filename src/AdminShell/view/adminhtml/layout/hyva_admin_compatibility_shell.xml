@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_shell"/>
+    <update handle="hyva_admin_original_page"/>
+    <body>
+        <attribute name="class" value="ha-compatibility-shell"/>
+        <referenceBlock name="hyva.admin.assets">
+            <arguments>
+                <argument name="compatibility" xsi:type="boolean">true</argument>
+            </arguments>
+        </referenceBlock>
+        <referenceBlock name="logo" remove="true"/>
+        <referenceBlock name="global.search" remove="true"/>
+        <referenceBlock name="notification_area" remove="true"/>
+        <referenceBlock name="unread_system_messages" remove="true"/>
+        <referenceBlock name="notification_window" remove="true"/>
+        <referenceBlock name="notification.messages" remove="true"/>
+        <referenceBlock name="page.actions.toolbar" template="Magento_Backend::pageactions.phtml"/>
+        <referenceContainer name="page.main.actions" htmlClass="page-main-actions"/>
+        <referenceContainer name="page.content" htmlClass="page-content hyva-admin-original-content"/>
+        <move element="header" destination="hyva.admin.main" before="page.content"/>
+        <move element="copyright" destination="hyva.admin.footer.metadata" as="attribution"/>
+    </body>
+</page>

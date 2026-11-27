@@ -1,0 +1,56 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$assets = ['area' => 'adminhtml', 'theme' => 'Hyva/admin'];
+$view = $block->getData('view');
+$scripts = match ($view) {
+    'sign-in' => ['js/sign-in.js'],
+    'resetforgottenpassword' => ['js/reset-password.js'],
+    'authenticator' => ['js/authenticator.js'],
+    'security-key' => ['js/security-key.js'],
+    default => $block->getData('verification_scripts') ?? [],
+};
+foreach (['captcha', 'recaptcha'] as $challenge) {
+    if ($block->getData($challenge)) {
+        $scripts[] = 'js/' . $challenge . '.js';
+    }
+}
+$title = match ($view) {
+    'forgotpassword' => __('Reset your password'),
+    'resetforgottenpassword' => __('Choose a new password'),
+    'sign-in' => __('Sign in to Hyvä Admin'),
+    default => __('Two-step verification'),
+};
+?>
+<!doctype html>
+<html lang="<?= $escaper->escapeHtmlAttr($block->getData('language')) ?>"
+    <?php if ($direction = $block->getData('direction')): ?>dir="<?= $escaper->escapeHtmlAttr($direction) ?>"<?php endif; ?>>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <meta name="robots" content="noindex,nofollow">
+    <title><?= $escaper->escapeHtml($title) ?></title>
+    <link rel="preload" as="font" type="font/woff2" crossorigin
+          href="<?= $escaper->escapeUrl($block->getViewFileUrl('fonts/inter-hum-latin.woff2', $assets)) ?>">
+    <link rel="stylesheet" href="<?= $escaper->escapeUrl($block->getViewFileUrl('css/sign-in.css', $assets)) ?>">
+    <?php if ($block->getData('verification')): ?>
+        <link rel="stylesheet" href="<?= $escaper->escapeUrl($block->getViewFileUrl('css/verification.css', $assets)) ?>">
+    <?php endif; ?>
+    <?php foreach ($scripts as $script): ?>
+        <script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl($script, $assets)) ?>"></script>
+    <?php endforeach; ?>
+</head>
+<body>
+    <?= $block->getChildHtml('card') ?>
+</body>
+</html>

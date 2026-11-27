@@ -1,0 +1,38 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+declare(strict_types=1);
+
+namespace Hyva\AdminCompatibility\Observer;
+
+use Hyva\AdminCompatibility\Model\Form\DiscoveredForm;
+use Hyva\AdminCompatibility\Model\Grid\DiscoveredListing;
+use Magento\Framework\Event\Observer;
+use Magento\Framework\Event\ObserverInterface;
+use Magento\Framework\View\Layout;
+
+class ReplaceDiscoveredComponents implements ObserverInterface
+{
+    public function __construct(
+        private readonly DiscoveredListing $listing,
+        private readonly DiscoveredForm $form
+    ) {
+    }
+
+    public function execute(Observer $observer): void
+    {
+        $layout = $observer->getData('layout');
+        if (!$layout instanceof Layout) {
+            return;
+        }
+        foreach ([...$this->listing->getReplacedElements($layout), ...$this->form->getReplacedElements($layout)] as $name) {
+            $reference = $layout->getNode()->addChild('referenceBlock');
+            $reference->addAttribute('name', $name);
+            $reference->addAttribute('remove', 'true');
+        }
+    }
+}

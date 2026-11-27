@@ -1,0 +1,59 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
+/** @var Template $block */
+/** @var Escaper $escaper */
+$query = $block->getData('query');
+$definitions = $block->getData('filters');
+$changeFilters = $block->getData('change_filters');
+$applied = [];
+if ($query['search'] !== '' && !$block->getData('without_search')) {
+    $applied[] = [__('Search'), $query['search'], $changeFilters('', $query['filters'])];
+}
+foreach ($query['filters'] as $key => $value) {
+    $filter = $definitions[$key];
+    $caption = $value;
+    if ($filter['type'] === 'remoteSelect') {
+        $caption = implode(', ', array_column($filter['options'], 'label'));
+    } elseif (is_array($value)) {
+        $bounds = [];
+        if (isset($value['from'])) {
+            $bounds[] = __('From %1', $value['from']);
+        }
+        if (isset($value['to'])) {
+            $bounds[] = __('To %1', $value['to']);
+        }
+        $caption = implode(' · ', $bounds);
+    } elseif ($filter['type'] === 'select') {
+        foreach (PickerConfig::optionGroups($filter['options']) as $options) {
+            foreach ($options as $option) {
+                if ((string) ($option['value'] ?? '') === (string) $value) {
+                    $caption = $option['label'] ?? $value;
+                    break 2;
+                }
+            }
+        }
+    }
+    $without = $query['filters'];
+    unset($without[$key]);
+    $applied[] = [$filter['label'], $caption, $changeFilters($query['search'], $without)];
+}
+?>
+<?php foreach ($applied as [$label, $value, $url]): ?>
+    <a class="ha-grid-chip" href="<?= $escaper->escapeUrl($url) ?>" data-grid-request
+       aria-label="<?= $escaper->escapeHtmlAttr(__('Remove filter %1: %2', $label, $value)) ?>">
+        <span class="min-w-0 truncate"><?= $escaper->escapeHtml(__('%1: %2', $label, $value)) ?></span>
+        <span class="ha-grid-chip-remove" aria-hidden="true">
+            <?= $hyvaAdminIcons->renderHtml('x', 'size-3.5', ['stroke-width' => '2', 'aria-hidden' => null]) ?>
+        </span>
+    </a>
+<?php endforeach; ?>

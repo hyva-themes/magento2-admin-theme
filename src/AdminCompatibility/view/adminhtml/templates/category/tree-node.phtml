@@ -1,0 +1,76 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Block\Adminhtml\Category\Tree;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var Tree $tree */
+$tree = $block->getParentBlock();
+$node = $block->getData('node');
+$id = (int) $node['id'];
+$name = $node['text'];
+$children = $node['children'] ?? [];
+$childrenUrl = $node['childrenUrl'] ?? '';
+$hasBranch = $children || $childrenUrl;
+$open = $children && !empty($node['expanded']);
+$current = $id === (int) $tree->getCategoryId();
+$active = ($node['a_attr']['class'] ?? '') === 'active-category';
+$branchId = 'hyva-category-branch-' . $id;
+$arrowTitle = __('Show or hide subcategories of %1', $name);
+$canMove = $tree->canMoveNodes() && !empty($node['allowDrag']);
+?>
+<li class="grid min-w-0 grid-cols-[1.75rem_minmax(0,1fr)_auto] items-start pointer-coarse:grid-cols-[2.75rem_minmax(0,1fr)_auto]
+           data-[category-dragging]:opacity-55"
+    data-category-node="<?= $escaper->escapeHtmlAttr($id) ?>"
+    data-category-node-name="<?= $escaper->escapeHtmlAttr($name) ?>"
+    data-category-path="<?= $escaper->escapeHtmlAttr($node['path'] ?? '') ?>"
+    <?= !empty($node['allowDrop']) ? 'data-category-drop' : '' ?>>
+    <?php if ($hasBranch): ?>
+        <button type="button" class="group grid min-h-8 place-items-center rounded-control text-muted hover:bg-control-hover hover:text-ink pointer-coarse:min-h-11"
+                aria-label="<?= $escaper->escapeHtmlAttr($arrowTitle) ?>"
+                aria-expanded="<?= $open ? 'true' : 'false' ?>" aria-controls="<?= $escaper->escapeHtmlAttr($branchId) ?>"
+                <?php if ($childrenUrl): ?>data-category-branch-url="<?= $escaper->escapeUrl($childrenUrl) ?>"<?php endif; ?>
+                data-category-branch data-admin-tooltip>
+            <?= $hyvaAdminIcons->renderHtml(
+                'compatibility/chevron-right',
+                'size-3 shrink-0 transition-transform group-aria-expanded:rotate-90 motion-reduce:transition-none rtl:rotate-180 rtl:group-aria-expanded:rotate-90'
+            ) ?>
+        </button>
+    <?php endif; ?>
+    <a href="<?= $escaper->escapeUrl($tree->getNodeUrl($id)) ?>" title="<?= $escaper->escapeHtmlAttr($name) ?>"
+       class="ha-nav-item col-start-2 min-h-8 min-w-0 gap-1.5 px-2 after:content-none pointer-coarse:min-h-11
+              data-[category-drop-active=before]:inset-shadow-[0_2px_var(--color-accent)] data-[category-drop-active=after]:inset-shadow-[0_-2px_var(--color-accent)]
+              data-[category-drop-active=inside]:bg-accent-subtle"
+       <?= $current ? 'aria-current="page"' : '' ?>>
+        <span class="min-w-0 truncate"><?= $escaper->escapeHtml($name) ?></span>
+        <?php if (!$active): ?>
+            <span class="size-1.5 shrink-0 rounded-full bg-muted" aria-hidden="true"></span>
+            <span class="sr-only"><?= $escaper->escapeHtml(__('Disabled')) ?></span>
+        <?php endif; ?>
+    </a>
+    <?php if ($canMove): ?>
+        <button type="button"
+                class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?> touch-none cursor-grab! active:cursor-grabbing!"
+                aria-label="<?= $escaper->escapeHtmlAttr(__('Move %1', $name)) ?>"
+                aria-haspopup="dialog" data-category-move-handle data-admin-tooltip>
+            <?= $hyvaAdminIcons->renderHtml('compatibility/grip-vertical', 'size-4') ?>
+        </button>
+    <?php endif; ?>
+    <?php if ($hasBranch): ?>
+        <ul class="col-span-full ms-3.5 min-w-0 border-s border-line" id="<?= $escaper->escapeHtmlAttr($branchId) ?>"
+            <?= $open ? '' : 'hidden' ?>>
+            <?php foreach ($children as $child): ?>
+                <?= $block->setData('node', $child)->toHtml() ?>
+            <?php endforeach; ?>
+        </ul>
+    <?php endif; ?>
+</li>

@@ -1,0 +1,29 @@
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+@font-face {
+    font-family: "Inter Hum";
+    src: url("../fonts/inter-hum-latin.woff2") format("woff2");
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+    unicode-range: U+0020-007E, U+00A0-00AC, U+00AE-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+        U+0300-0304, U+0308, U+030A, U+0327, U+2000-200B, U+2010-2027, U+202F-2055, U+2057, U+205F, U+20AC, U+2122,
+        U+2190-2193, U+2212, U+FEFF;
+}
+
+@font-face {
+    font-family: "Inter Hum";
+    src: url("../fonts/inter-hum-latin-ext.woff2") format("woff2");
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+    unicode-range: U+0000, U+0100-0130, U+0132-0148, U+014A-0151, U+0154-01C3, U+01C5-024F, U+0259, U+0306-0307,
+        U+0309, U+030C, U+030F, U+0313, U+0315, U+031B, U+0323, U+0326, U+0328, U+032C, U+0337-0338,
+        U+0342-0343, U+0346-036F, U+1E00-1E9B, U+1E9D-1EFF, U+20A0-20AB, U+20AD-20AF, U+20B1-20B5, U+20B8-20BA,
+        U+20BC-20C0, U+2113, U+2194-2199, U+21A9-21AA, U+21B0-21B1, U+21B3-21B5, U+21BA-21BB, U+21D0, U+21D2,
+        U+21D4, U+21DE-21DF, U+21E4-21E5, U+21E7, U+21EA, U+2260, U+2264-2265;
+}

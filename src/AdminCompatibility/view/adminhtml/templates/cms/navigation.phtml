@@ -1,0 +1,47 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
+/** @var Template $block */
+/** @var Escaper $escaper */
+$groups = (array) $block->getData('groups');
+$label = $block->getData('label') ?: __('Sections');
+$link = 'block rounded-control px-2.5 py-1.5 text-[.8125rem] font-medium wrap-anywhere text-muted'
+    . ' hover:bg-control-hover hover:text-ink'
+    . ' aria-[current=location]:bg-accent-subtle aria-[current=location]:font-semibold'
+    . ' aria-[current=location]:text-ink aria-[current=location]:shadow-navigation-selected';
+$search = __('Find a field or value');
+?>
+<aside class="min-w-0 lg:sticky lg:top-[calc(var(--ha-cms-toolbar-height,4rem)+1rem)]
+              lg:max-h-[calc(100dvh-var(--size-topbar)-var(--ha-cms-toolbar-height,4rem)-2rem)] lg:overflow-y-auto lg:overscroll-contain"
+       data-cms-sidebar>
+    <div class="grid min-w-0 gap-2" data-cms-navigation>
+        <label class="relative min-w-0" data-cms-search-wrap hidden>
+            <span class="sr-only"><?= $escaper->escapeHtml($search) ?></span>
+            <?= $hyvaAdminIcons->renderHtml(
+                'compatibility/search',
+                'pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted'
+            ) ?>
+            <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> ps-8.5" type="search"
+                   placeholder="<?= $escaper->escapeHtmlAttr($search) ?>" data-cms-search autocomplete="off">
+        </label>
+        <p class="sr-only" role="status" data-cms-search-status
+           data-matches="<?= $escaper->escapeHtmlAttr(__('%1 matching fields', '%1')) ?>"></p>
+        <nav class="grid gap-0.5" aria-label="<?= $escaper->escapeHtmlAttr($label) ?>">
+            <?php foreach ($groups as $group): ?>
+                <a class="<?= $escaper->escapeHtmlAttr($link) ?> pointer-coarse:min-h-11"
+                   href="#<?= $escaper->escapeHtmlAttr($group['id']) ?>" data-cms-section-link>
+                    <?= $escaper->escapeHtml($group['label']) ?>
+                </a>
+            <?php endforeach; ?>
+        </nav>
+    </div>
+</aside>

@@ -1,0 +1,45 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_grid"/>
+    <head>
+        <script src="Hyva_AdminCompatibility::js/legacy-form.js" defer="defer"/>
+    </head>
+    <body>
+        <referenceBlock name="bulk_details_form" remove="true"/>
+        <referenceContainer name="content">
+            <block class="Magento\Backend\Block\Template" name="hyva.admin.bulk.details"
+                   template="Hyva_AdminCompatibility::bulk/details.phtml">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Bulk\DetailsPage</argument>
+                </arguments>
+                <block class="Magento\Backend\Block\Template" name="hyva.admin.bulk.retry" as="retry"
+                       template="Hyva_AdminCompatibility::bulk/retry.phtml"/>
+            </block>
+        </referenceContainer>
+        <move element="hyva.admin.grid" destination="hyva.admin.bulk.details" as="failed"/>
+        <referenceBlock name="hyva.admin.grid">
+            <arguments>
+                <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Bulk\DetailsPage</argument>
+                <argument name="page_route" xsi:type="string">bulk/bulk/details</argument>
+                <argument name="listing_label" xsi:type="string" translate="true">Items That Can’t Be Updated</argument>
+                <argument name="primary_column" xsi:type="string">id</argument>
+                <argument name="compact_columns" xsi:type="array">
+                    <item name="meta_information" xsi:type="string">meta_information</item>
+                    <item name="result_message" xsi:type="string">result_message</item>
+                </argument>
+            </arguments>
+        </referenceBlock>
+        <referenceBlock name="hyva.admin.grid.table">
+            <block name="hyva.admin.bulk.operation.link" as="link" template="Hyva_AdminCompatibility::grid/cell/link.phtml"/>
+        </referenceBlock>
+    </body>
+</page>

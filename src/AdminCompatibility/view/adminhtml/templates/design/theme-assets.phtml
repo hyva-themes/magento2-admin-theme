@@ -1,0 +1,90 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+
+/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
+/** @var Escaper $escaper */
+?>
+<dialog id="hyva-theme-assets" data-theme-assets aria-labelledby="hyva-theme-assets-title"
+        data-loading="<?= $escaper->escapeHtmlAttr(__('Loading theme assets.')) ?>"
+        data-saved="<?= $escaper->escapeHtmlAttr(__('Theme assets updated.')) ?>"
+        data-failed="<?= $escaper->escapeHtmlAttr(__('The asset request could not be completed. Refresh the folder before retrying.')) ?>"
+        data-delete-file="<?= $escaper->escapeHtmlAttr(__('Delete this file from the theme?')) ?>"
+        data-delete-folder="<?= $escaper->escapeHtmlAttr(__('Delete this folder and its contents from the theme?')) ?>"
+        class="m-auto max-h-[calc(100dvh-2rem)] w-[min(56rem,calc(100%-2rem))] overflow-auto rounded-panel border border-line bg-surface text-ink shadow-overlay backdrop:bg-overlay">
+    <div class="grid min-w-0 gap-4 p-4 sm:p-6">
+        <div class="flex items-center justify-between gap-3">
+            <h2 id="hyva-theme-assets-title" class="text-lg font-semibold" data-asset-title></h2>
+            <button type="button" data-asset-close data-admin-tooltip class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
+                    aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" autofocus>
+                <?= $hyvaAdminIcons->renderHtml('compatibility/x-small', 'size-4') ?>
+            </button>
+        </div>
+        <nav aria-label="<?= $escaper->escapeHtmlAttr(__('Theme asset folders')) ?>">
+            <ol class="flex flex-wrap gap-1" data-asset-breadcrumbs></ol>
+        </nav>
+        <div class="grid min-w-0 gap-3 border-y border-line py-3 sm:grid-cols-2">
+            <form class="grid min-w-0 gap-1.5" data-asset-new-folder>
+                <label for="hyva-theme-asset-folder" class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Folder name')) ?></label>
+                <div class="flex flex-wrap items-center gap-2">
+                    <input id="hyva-theme-asset-folder" type="text" name="name" required autocomplete="off" pattern="[a-zA-Z0-9_\-]+"
+                           class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> min-w-0 flex-1">
+                    <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"><?= $escaper->escapeHtml(__('Create Folder')) ?></button>
+                </div>
+            </form>
+            <form class="grid min-w-0 gap-1.5" data-asset-upload>
+                <label for="hyva-theme-asset-files" class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Files')) ?></label>
+                <div class="flex flex-wrap items-center gap-2">
+                    <input id="hyva-theme-asset-files" type="file" name="file" required multiple
+                           class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> min-w-0 flex-1">
+                    <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"><?= $escaper->escapeHtml(__('Upload')) ?></button>
+                </div>
+            </form>
+        </div>
+        <p class="text-sm text-muted" role="status" data-asset-status hidden></p>
+        <p class="text-sm text-muted" data-asset-empty hidden><?= $escaper->escapeHtml(__('This folder is empty.')) ?></p>
+        <ul class="grid min-w-0 gap-1.5 sm:grid-cols-2" data-asset-folders></ul>
+        <ul class="grid min-w-0 gap-1.5 sm:grid-cols-2" data-asset-files></ul>
+        <div class="flex flex-wrap items-center gap-2 border-t border-line pt-3">
+            <button type="button" data-asset-refresh class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> mr-auto"><?= $escaper->escapeHtml(__('Refresh')) ?></button>
+            <button type="button" data-asset-delete-folder disabled class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> text-danger">
+                <?= $escaper->escapeHtml(__('Delete Folder')) ?>
+            </button>
+            <button type="button" data-asset-delete-file disabled class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> text-danger">
+                <?= $escaper->escapeHtml(__('Delete File')) ?>
+            </button>
+            <button type="button" data-asset-insert disabled class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"><?= $escaper->escapeHtml(__('Insert File')) ?></button>
+        </div>
+    </div>
+    <template data-asset-folder-template>
+        <li class="min-w-0">
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::MENU_ITEM) ?> w-full justify-start text-start wrap-anywhere" data-asset-folder>
+                <?= $hyvaAdminIcons->renderHtml('compatibility/folder-small', 'size-4 shrink-0') ?>
+                <span data-asset-name></span>
+            </button>
+        </li>
+    </template>
+    <template data-asset-file-template>
+        <li class="min-w-0">
+            <label class="flex min-h-11 cursor-pointer items-center gap-2 rounded-control border border-line px-2 py-1.5 hover:bg-control-hover has-checked:bg-accent-subtle">
+                <input type="radio" name="hyva-theme-asset-selection" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" data-asset-select>
+                <img alt="" loading="lazy" class="size-10 rounded-control object-contain" data-asset-preview hidden>
+                <span class="min-w-0 wrap-anywhere text-sm font-medium" data-asset-name></span>
+            </label>
+        </li>
+    </template>
+</dialog>
+<dialog id="hyva-theme-asset-confirm" role="alertdialog" aria-labelledby="hyva-theme-asset-confirm-title"
+        class="m-auto w-[min(30rem,calc(100%-2rem))] rounded-panel border border-line bg-surface p-5 text-ink shadow-overlay backdrop:bg-overlay">
+    <h2 id="hyva-theme-asset-confirm-title" class="text-lg font-semibold" data-asset-confirm-message></h2>
+    <form method="dialog" class="mt-5 flex justify-end gap-2">
+        <button type="submit" value="cancel" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" autofocus><?= $escaper->escapeHtml(__('Cancel')) ?></button>
+        <button type="submit" value="delete" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"><?= $escaper->escapeHtml(__('Delete')) ?></button>
+    </form>
+</dialog>

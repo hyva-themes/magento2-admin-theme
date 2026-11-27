@@ -1,0 +1,103 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$packaging = $block->getData('packaging');
+$columns = [
+    'weight' => __('Unit Weight'),
+    'customs' => __('Customs Value'),
+    'ordered' => __('Quantity Ordered'),
+    'qty' => __('Quantity Packed'),
+];
+?>
+<section class="min-w-0 rounded-panel border border-line bg-surface p-4 sm:p-5"
+         aria-labelledby="hyva-document-packaging" data-shipment-packaging>
+    <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="hyva-document-packaging" class="font-semibold text-ink"><?= $escaper->escapeHtml(__('Packages and shipping labels')) ?></h2>
+        <div class="flex flex-wrap gap-2">
+            <?php foreach (['labelUrl' => __('Print Shipping Label'), 'printUrl' => __('Print Packages')] as $key => $label): ?>
+                <?php if ($packaging[$key]): ?>
+                    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" href="<?= $escaper->escapeUrl($packaging[$key]) ?>">
+                        <?= $escaper->escapeHtml($label) ?>
+                    </a>
+                <?php endif; ?>
+            <?php endforeach; ?>
+            <?php if ($packaging['create']): ?>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" hidden data-packaging-open>
+                    <?= $escaper->escapeHtml($packaging['labelUrl'] ? __('Create New Shipping Label') : __('Create Shipping Label')) ?>
+                </button>
+            <?php endif; ?>
+        </div>
+    </div>
+    <?php if ($packaging['packages']): ?>
+        <div class="mt-3 divide-y divide-line">
+            <?php foreach ($packaging['packages'] as $index => $package): ?>
+                <details class="group py-2" <?= $index === 0 ? 'open' : '' ?>>
+                    <summary class="flex min-h-9 cursor-pointer list-none items-center justify-between rounded-control px-1 text-sm font-semibold
+                                    focus-visible:outline-2 focus-visible:outline-focus [&::-webkit-details-marker]:hidden">
+                        <?= $escaper->escapeHtml(__('Package %1', $index + 1)) ?>
+                        <?= $hyvaAdminIcons->renderHtml(
+                            'chevron-down',
+                            'size-4 shrink-0 text-muted transition-transform group-open:rotate-180 motion-reduce:transition-none'
+                        ) ?>
+                    </summary>
+                    <dl class="flex flex-wrap gap-x-6 gap-y-2 px-1 py-3 text-sm">
+                        <?php foreach ($package['fields'] as [$label, $value]): ?>
+                            <?php if ((string) $value === ''): ?>
+                                <?php continue; ?>
+                            <?php endif; ?>
+                            <div class="min-w-0 wrap-anywhere">
+                                <dt class="text-xs text-muted"><?= $escaper->escapeHtml($label) ?></dt>
+                                <dd class="mt-0.5 tabular-nums"><?= $escaper->escapeHtml($value) ?></dd>
+                            </div>
+                        <?php endforeach; ?>
+                    </dl>
+                    <?php if ($package['items']): ?>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm">
+                                <thead class="border-b border-line text-xs text-muted">
+                                    <tr>
+                                        <th scope="col" class="px-2 py-2 font-medium"><?= $escaper->escapeHtml(__('Product')) ?></th>
+                                        <?php foreach ($columns as $key => $label): ?>
+                                            <?php if ($key === 'customs' && !$package['customs']): ?>
+                                                <?php continue; ?>
+                                            <?php endif; ?>
+                                            <th scope="col" class="px-2 py-2 text-end font-medium"><?= $escaper->escapeHtml($label) ?></th>
+                                        <?php endforeach; ?>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-line">
+                                    <?php foreach ($package['items'] as $item): ?>
+                                        <tr class="even:bg-control-hover">
+                                            <td class="px-2 py-2 wrap-anywhere"><?= $escaper->escapeHtml($item['name']) ?></td>
+                                            <?php foreach (['weight', 'customs', 'ordered', 'qty'] as $key): ?>
+                                                <?php if ($key === 'customs' && !$package['customs']): ?>
+                                                    <?php continue; ?>
+                                                <?php endif; ?>
+                                                <td class="px-2 py-2 text-end tabular-nums"><?= $escaper->escapeHtml($item[$key]) ?></td>
+                                            <?php endforeach; ?>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    <?php endif; ?>
+                </details>
+            <?php endforeach; ?>
+        </div>
+    <?php elseif ($packaging['create']): ?>
+        <p class="mt-2 text-sm text-muted"><?= $escaper->escapeHtml(__('No packages saved yet.')) ?></p>
+    <?php endif; ?>
+    <?php if ($packaging['create']): ?>
+        <?= $block->getChildBlock('form')->setData('packaging', $packaging)->toHtml() ?>
+    <?php endif; ?>
+</section>

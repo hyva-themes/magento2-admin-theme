@@ -1,0 +1,34 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_inline_widget"/>
+    <head>
+        <script src="Hyva_AdminCompatibility::js/newsletter-source.js" defer="defer"/>
+    </head>
+    <body>
+        <move element="hyva.admin.inline.widget.picker" destination="hyva.admin.newsletter.source.dialogs" as="widget"/>
+        <referenceContainer name="content">
+            <block name="hyva.admin.newsletter.source.dialogs" template="Hyva_AdminCompatibility::newsletter/source-dialogs.phtml">
+                <block name="hyva.admin.newsletter.template.variables" as="variables"
+                       template="Hyva_AdminCompatibility::cms/variable-picker.phtml"/>
+                <block name="hyva.admin.newsletter.template.media" as="media" template="Hyva_AdminCompatibility::gallery/image-picker.phtml">
+                    <arguments>
+                        <argument name="upload" xsi:type="object">Hyva\AdminCompatibility\ViewModel\MediaPickerUpload</argument>
+                    </arguments>
+                    <block name="hyva.admin.newsletter.template.media.upload" as="upload" template="Hyva_AdminCompatibility::gallery/picker-upload.phtml"/>
+                    <block class="Magento\Backend\Block\Template" name="hyva.admin.newsletter.template.media.details" as="details"
+                           template="Hyva_AdminCompatibility::gallery/details.phtml">
+                    </block>
+                </block>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

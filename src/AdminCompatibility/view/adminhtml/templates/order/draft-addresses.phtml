@@ -1,0 +1,89 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Model\Sales\OrderDraftVat;
+use Hyva\AdminCompatibility\Model\Sales\OrderQuoteProducts;
+use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$page = $block->getData('view_model')->getPrepared();
+if (($page['stage'] ?? null) !== 'addresses') {
+    return;
+}
+?>
+<form class="mx-auto grid w-full max-w-5xl min-w-0 gap-5 pb-8" method="post" action="<?= $escaper->escapeUrl($page['action']) ?>"
+      data-order-draft-addresses data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
+      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>"
+      <?php if ($page['vat']): ?>
+          data-order-vat="<?= $escaper->escapeHtmlAttr(json_encode($page['vat'] + [
+              'operation' => OrderDraftVat::UPDATE_GROUP,
+              'missing' => (string) __('Enter a VAT number to validate.'),
+              'checking' => (string) __('Checking the VAT number…'),
+              'valid' => (string) __('The VAT number is valid.'),
+              'invalid' => (string) __('The VAT number is invalid.'),
+              'failed' => (string) __('Magento could not validate the VAT number.'),
+              'group' => (string) __('Magento suggests %1 for this order.'),
+              'current' => (string) __('The current customer group will be used.'),
+              'unavailable' => (string) __('Magento’s suggested customer group is unavailable for this order.'),
+              'changing' => (string) __('Updating the customer group…'),
+              'changed' => (string) __('Customer group updated to %1 for this order.'),
+          ], JSON_THROW_ON_ERROR)) ?>"
+      <?php endif; ?>
+      data-working="<?= $escaper->escapeHtmlAttr(__('Saving addresses…')) ?>"
+      data-saved="<?= $escaper->escapeHtmlAttr(__('Addresses saved.')) ?>"
+      data-error="<?= $escaper->escapeHtmlAttr(__('Check your session and the saved addresses before trying again.')) ?>">
+    <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($page['formKey']) ?>">
+    <input type="hidden" name="<?= $escaper->escapeHtmlAttr(OrderQuoteProducts::TOKEN) ?>"
+           value="<?= $escaper->escapeHtmlAttr($page['token']) ?>" data-order-draft-token>
+    <input type="hidden" name="operation" value="addresses">
+    <header class="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-4">
+        <div>
+            <a class="inline-flex min-h-8 items-center gap-2 text-sm font-medium text-muted hover:text-ink"
+               href="<?= $escaper->escapeUrl($page['back']) ?>">
+                <?= $hyvaAdminIcons->renderHtml(
+                    'arrow-left',
+                    'size-4 rtl:rotate-180',
+                    ['stroke-linecap' => null, 'stroke-linejoin' => null]
+                ) ?>
+                <?= $escaper->escapeHtml(__('Products')) ?>
+            </a>
+            <h1 class="m-0 text-3xl font-semibold tracking-tight text-ink"><?= $escaper->escapeHtml(__('Order Addresses')) ?></h1>
+            <?= $block->getChildHtml('source') ?>
+        </div>
+        <div class="flex flex-wrap gap-2">
+            <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" disabled>
+                <?= $escaper->escapeHtml(__('Save Addresses')) ?>
+            </button>
+            <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-order-continue
+                    data-continue="<?= $escaper->escapeUrl($page['next']) ?>" disabled>
+                <?= $escaper->escapeHtml(__('Save and Continue')) ?>
+            </button>
+        </div>
+    </header>
+    <p class="m-0 text-sm text-muted empty:sr-only" role="status" data-order-address-status></p>
+
+    <?php if (!$page['virtual']): ?>
+        <input type="hidden" name="shipping_as_billing" value="<?= $page['same'] ? '1' : '0' ?>" data-order-shipping-value>
+        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?> my-1 flex-wrap items-center font-medium">
+            <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>"
+                   <?= $page['same'] ? 'checked' : '' ?> data-order-same-address>
+            <?= $escaper->escapeHtml(__('Use the billing address for shipping')) ?>
+        </label>
+    <?php endif; ?>
+    <div class="grid min-w-0 items-start gap-4 <?= !$page['virtual'] ? 'lg:grid-cols-2' : '' ?>">
+        <?php if ($address = $block->getChildBlock('address')): ?>
+            <?php foreach ($page['forms'] as $form): ?>
+                <?= $address->setData('form', $form)->setData('vatEnabled', (bool) $page['vat'])
+                    ->setData('hidden', $form['key'] === 'shipping_address' && $page['same'])->toHtml() ?>
+            <?php endforeach; ?>
+        <?php endif; ?>
+    </div>
+</form>

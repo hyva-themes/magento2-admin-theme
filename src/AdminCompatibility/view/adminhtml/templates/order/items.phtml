@@ -1,0 +1,83 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$order = $block->getData('order');
+$embedded = (bool) $block->getData('embedded');
+$cell = 'lg:px-3 lg:first:ps-4.5 lg:last:pe-4.5';
+?>
+<section class="min-w-0" aria-labelledby="hyva-order-items" data-order-items>
+    <div class="<?= $embedded ? 'ha-card-head pb-3' : 'mb-3' ?>">
+        <h2 id="hyva-order-items" class="<?= $embedded ? 'ha-card-title' : 'text-base font-semibold text-ink' ?>"><?= $escaper->escapeHtml($order['itemsLabel'] ?? __('Items ordered')) ?></h2>
+    </div>
+    <div class="min-w-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus lg:overflow-x-auto
+                <?= $embedded ? 'max-lg:px-4.5 max-lg:pb-4' : 'rounded-panel lg:border lg:border-line lg:bg-surface lg:shadow-panel' ?>"
+         role="region" aria-labelledby="hyva-order-items" tabindex="0">
+        <table class="w-full text-start text-sm text-ink max-lg:block" role="table" aria-labelledby="hyva-order-items">
+            <thead class="border-y border-line bg-subtle text-[.78125rem] text-muted max-lg:sr-only" role="rowgroup">
+                <tr role="row">
+                    <?php foreach ($order['columns'] as $label): ?>
+                        <th scope="col" role="columnheader" class="h-9 px-3 text-start font-medium whitespace-nowrap first:ps-4.5 last:pe-4.5">
+                            <?= $escaper->escapeHtml($label) ?>
+                        </th>
+                    <?php endforeach; ?>
+                </tr>
+            </thead>
+            <tbody class="max-lg:grid max-lg:gap-3" role="rowgroup">
+                <?php foreach ($order['items'] as $item): ?>
+                    <?php $selection = isset($item['bundleOption']); ?>
+                    <tr class="align-top max-lg:grid max-lg:grid-cols-2 max-lg:gap-3 max-lg:rounded-panel max-lg:border max-lg:border-line max-lg:p-3
+                               lg:border-b lg:border-line lg:last:border-b-0<?= $selection ? ' max-lg:ms-3' : '' ?>"
+                        role="row" data-order-item<?= $selection ? ' data-order-bundle-selection' : '' ?>>
+                        <th class="col-span-full min-w-0 text-start font-normal lg:min-w-48 lg:py-3 <?= /* @noEscape */ $cell ?>" scope="row" role="rowheader">
+                            <?php if ($selection): ?>
+                                <span class="<?= $item['showBundleOption'] ? 'mb-1 block text-xs font-medium text-muted' : 'sr-only' ?>"
+                                      data-order-bundle-option><?= $escaper->escapeHtml($item['bundleOption']) ?></span>
+                            <?php endif; ?>
+                            <span class="block wrap-anywhere font-medium"><?= $escaper->escapeHtml($item['name']) ?></span>
+                            <?php if ($item['sku'] !== ''): ?>
+                                <span class="mt-1 block wrap-anywhere text-xs font-normal text-muted"><?= $escaper->escapeHtml($item['sku']) ?></span>
+                            <?php endif; ?>
+                            <?php if ($item['options']): ?>
+                                <?= $block->getChildBlock('item_options')->setData('options', $item['options'])->toHtml() ?>
+                            <?php endif; ?>
+                            <?php if (!empty($item['downloads'])): ?>
+                                <dl class="mt-2 grid gap-1 text-xs font-normal" data-order-item-downloads>
+                                    <dt class="text-muted"><?= $escaper->escapeHtml($item['downloads']['label']) ?></dt>
+                                    <?php foreach ($item['downloads']['items'] as $download): ?>
+                                        <dd class="wrap-anywhere">
+                                            <?= $escaper->escapeHtml(isset($download['usage'])
+                                                ? __('%1 (%2)', $download['title'], $download['usage']) : $download['title']) ?>
+                                        </dd>
+                                    <?php endforeach; ?>
+                                </dl>
+                            <?php endif; ?>
+                            <?php if (($item['description'] ?? '') !== ''): ?>
+                                <p class="mt-2 wrap-anywhere text-xs font-normal text-muted">
+                                    <?= $escaper->escapeHtml($item['description']) ?>
+                                </p>
+                            <?php endif; ?>
+                        </th>
+                        <?php foreach (array_diff_key($order['columns'], ['product' => true]) as $key => $label): ?>
+                            <td class="min-w-0 text-secondary lg:py-3 <?= /* @noEscape */ $cell ?><?= $item[$key] === '' ? ' max-lg:hidden' : '' ?>" role="cell">
+                                <span class="mb-1 block text-xs font-medium text-muted lg:hidden" aria-hidden="true">
+                                    <?= $escaper->escapeHtml($label) ?>
+                                </span>
+                                <span class="wrap-anywhere whitespace-pre-line tabular-nums"
+                                      data-order-item-column="<?= $escaper->escapeHtmlAttr($key) ?>"><?= $escaper->escapeHtml($item[$key]) ?></span>
+                            </td>
+                        <?php endforeach; ?>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+</section>

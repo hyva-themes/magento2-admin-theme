@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "source": "view/adminhtml/tailwind/search.css",
+  "asset": "css/search.css",
+  "scan": ["view/adminhtml/templates"],
+  "inputs": []
+}

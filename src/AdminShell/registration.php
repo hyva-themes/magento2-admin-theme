@@ -1,0 +1,14 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+declare(strict_types=1);
+
+use Magento\Framework\Component\ComponentRegistrar;
+
+ComponentRegistrar::register(ComponentRegistrar::MODULE, 'Hyva_AdminShell', __DIR__);
+ComponentRegistrar::register(ComponentRegistrar::THEME, 'adminhtml/Hyva/admin-reset', __DIR__ . '/theme/reset');
+ComponentRegistrar::register(ComponentRegistrar::THEME, 'adminhtml/Hyva/admin', __DIR__ . '/theme/admin');

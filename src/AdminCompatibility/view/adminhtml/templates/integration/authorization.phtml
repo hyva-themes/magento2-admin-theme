@@ -1,0 +1,72 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$data = $block->getParentBlock()->getData('view_model')->getPrepared();
+$activation = $data['activation'];
+?>
+<p role="alert" data-integration-error class="rounded-control border border-danger p-3 text-sm text-danger" hidden>
+    <?= $escaper->escapeHtml(__('The response could not be read. Check the integration status before trying again.')) ?>
+</p>
+<?php if ($activation): ?>
+    <section aria-labelledby="integration-authorization-heading"
+             class="grid min-w-0 gap-3 rounded-panel border border-line bg-surface px-4 py-4 sm:px-6">
+        <h2 id="integration-authorization-heading" class="font-semibold"><?= $escaper->escapeHtml(__('Authorization')) ?></h2>
+        <?php if ($activation['review']): ?>
+            <?php $exchange = $activation['exchange'] ?? null; ?>
+            <p class="text-sm text-muted"><?= $escaper->escapeHtml($activation['warning']) ?></p>
+            <p class="text-sm text-muted">
+                <?= $escaper->escapeHtml(__('Review API Resources and any effective permissions below before you allow access.')) ?>
+            </p>
+            <div class="flex flex-wrap gap-2">
+                <a href="#integration-api-resources" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>">
+                    <?= $escaper->escapeHtml(__('Review API Resources')) ?>
+                </a>
+                <?php if ($data['effective'] !== null): ?>
+                    <a href="#integration-effective-permissions" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>">
+                        <?= $escaper->escapeHtml(__('Effective Permissions')) ?>
+                    </a>
+                <?php endif; ?>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"
+                        data-integration-authorize="<?= $escaper->escapeUrl($activation['url']) ?>"
+                        <?php if ($exchange): ?>
+                            data-integration-exchange="<?= $escaper->escapeHtmlAttr($exchange['confirmation']) ?>"
+                            data-integration-identity="<?= $escaper->escapeHtmlAttr($exchange['identity']) ?>"
+                            data-integration-callback="<?= $escaper->escapeUrl($exchange['callback']) ?>"
+                            data-integration-return="<?= $escaper->escapeUrl($activation['cancel']) ?>"
+                        <?php endif; ?>>
+                    <?= $escaper->escapeHtml($exchange && $activation['reauthorize'] ? __('Reauthorize') : __('Allow')) ?>
+                </button>
+                <a href="<?= $escaper->escapeUrl($activation['cancel']) ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>">
+                    <?= $escaper->escapeHtml(__('Cancel')) ?>
+                </a>
+            </div>
+            <?php if ($exchange): ?>
+                <p class="text-sm text-muted" role="status" data-integration-exchange-status
+                   data-popup-blocked="<?= $escaper->escapeHtmlAttr(__('Allow pop-ups to continue signing in.')) ?>"
+                   data-pending="<?= $escaper->escapeHtmlAttr(__('Preparing integration authorization…')) ?>"
+                   data-sign-in="<?= $escaper->escapeHtmlAttr(__('Finish signing in to the integration in the new window.')) ?>"></p>
+            <?php endif; ?>
+        <?php else: ?>
+            <div class="flex flex-wrap gap-2">
+                <a href="<?= $escaper->escapeUrl($activation['reviewUrl']) ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>">
+                    <?= $escaper->escapeHtml($activation['label']) ?>
+                </a>
+                <?php if ($data['credentialsUrl']): ?>
+                    <a href="<?= $escaper->escapeUrl($data['credentialsUrl']) ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>">
+                        <?= $escaper->escapeHtml(__('View Credentials')) ?>
+                    </a>
+                <?php endif; ?>
+            </div>
+        <?php endif; ?>
+    </section>
+<?php endif; ?>

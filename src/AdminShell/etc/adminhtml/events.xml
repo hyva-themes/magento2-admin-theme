@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Event/etc/events.xsd">
+    <event name="layout_load_before">
+        <observer name="hyva_admin_compatibility_shell" instance="Hyva\AdminShell\Observer\AddCompatibilityShell"/>
+    </event>
+    <event name="layout_generate_blocks_after">
+        <observer name="hyva_admin_authenticator" instance="Hyva\AdminShell\Observer\Authenticator"/>
+        <observer name="hyva_admin_password_recovery" instance="Hyva\AdminShell\Observer\PasswordRecovery"/>
+    </event>
+</config>

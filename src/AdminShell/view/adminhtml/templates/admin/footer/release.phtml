@@ -1,0 +1,25 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Magento\Backend\Block\Page\Footer;
+use Magento\Framework\Escaper;
+
+/** @var Footer $block */
+/** @var Escaper $escaper */
+if (!method_exists($block, 'isUpdateAvailable') || !$block->isUpdateAvailable()) {
+    return;
+}
+$version = $block->getLatestVersion();
+$url = $block->getReleasesUrl();
+if (!$version || !$url) {
+    return;
+}
+?>
+<a class="text-accent underline underline-offset-3 hover:text-ink"
+   href="<?= $escaper->escapeUrl($url) ?>" target="_blank" rel="noopener noreferrer">
+    <?= $escaper->escapeHtml(__('Update available: %1', $version)) ?>
+</a>

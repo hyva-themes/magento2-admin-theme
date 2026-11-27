@@ -1,0 +1,20 @@
+{
+    "hyva_admin_order_activity_return": {
+        "column": {
+            "quote_id": true,
+            "source_group": true,
+            "source_item_id": true,
+            "draft_item_id": true,
+            "customer_id": true,
+            "store_id": true,
+            "generation": true,
+            "origin_generation": true,
+            "units": true,
+            "configuration": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "HYVA_ADMIN_ORDER_ACTIVITY_RETURN_QUOTE_ID_QUOTE_ENTITY_ID": true
+        }
+    }
+}

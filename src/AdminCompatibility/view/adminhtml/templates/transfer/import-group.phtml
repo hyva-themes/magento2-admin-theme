@@ -1,0 +1,43 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$group = $block->getData('group');
+$role = $block->getData('role');
+$fieldBlock = $block->getChildBlock('field');
+?>
+<fieldset class="m-0 min-w-0 rounded-panel border border-line bg-surface px-4 pt-2 pb-5 sm:px-6"
+          <?php if ($role === 'behavior'): ?>data-import-behavior="<?= $escaper->escapeHtmlAttr($block->getData('code')) ?>"<?php endif; ?>
+          <?php if ($role === 'upload'): ?>data-import-upload<?php endif; ?>
+          <?= $role !== 'settings' ? 'hidden disabled' : '' ?>>
+    <legend class="px-2 text-base font-semibold"><?= $escaper->escapeHtml($group['label']) ?></legend>
+    <div class="grid min-w-0 gap-4 pt-2 sm:grid-cols-2">
+        <?php foreach ($group['fields'] as $field): ?>
+            <?php if ($field['type'] === 'file'): ?>
+                <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+                    <span class="text-sm font-medium"><?= $escaper->escapeHtml($field['label']) ?></span>
+                    <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+                           type="file" name="<?= $escaper->escapeHtmlAttr($field['name']) ?>"
+                           <?= $field['required'] ? 'required' : '' ?> <?= $field['disabled'] ? 'disabled' : '' ?>>
+                    <?php if ($field['notice'] !== ''): ?><span class="text-xs text-muted"><?= $escaper->escapeHtml($field['notice']) ?></span><?php endif; ?>
+                </label>
+            <?php else: ?>
+                <?= $fieldBlock->setData('field', $field)->toHtml() ?>
+            <?php endif; ?>
+        <?php endforeach; ?>
+    </div>
+    <?php if ($role === 'settings'): ?>
+        <a class="mt-3 w-fit text-sm underline underline-offset-4" data-import-sample hidden><?= $escaper->escapeHtml(__('Download Sample File')) ?></a>
+    <?php elseif ($role === 'behavior'): ?>
+        <p class="mt-3 text-sm text-muted" data-import-behavior-note hidden></p>
+    <?php endif; ?>
+</fieldset>

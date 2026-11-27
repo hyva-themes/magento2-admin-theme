@@ -1,0 +1,22 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Block\Adminhtml\Category\Tree;
+use Magento\Framework\Escaper;
+
+/** @var Tree $block */
+/** @var Escaper $escaper */
+$all = $block->isFullTreeRequest();
+$nodes = $all ? $block->getNavigation() : $block->getNavigationBranch();
+$nodeBlock = $block->getChildBlock('node');
+?>
+<ul <?php if ($all): ?>class="grid gap-0.5" data-category-tree-response
+    <?php else: ?>data-category-branch-response="<?= $escaper->escapeHtmlAttr($block->getCategoryId()) ?>"<?php endif; ?>>
+    <?php foreach ($nodes as $node): ?>
+        <?= $nodeBlock->setData('node', $node)->toHtml() ?>
+    <?php endforeach; ?>
+</ul>

@@ -1,0 +1,60 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$key = $block->getData('column')['key'];
+$quantities = array_filter((array) ($block->getData('row')[$key] ?? []), 'is_array');
+$sourceQuantities = $block->getData('source_quantities');
+$labelKey = $sourceQuantities ? 'source_name' : 'stock_name';
+$breakdown = $block->getChildBlock('breakdown');
+$summary = static function (array $items) use ($block, $escaper, $labelKey, $breakdown): void {
+    ?>
+    <ul class="grid min-w-24 gap-1.5" role="list">
+        <?php foreach ($items as $item): ?>
+            <li class="grid gap-1">
+                <?php if (!empty($item['message'])): ?>
+                    <span class="text-xs text-muted"><?= $escaper->escapeHtml($item['message']) ?></span>
+                <?php endif; ?>
+                <?php if (isset($item[$labelKey])): ?>
+                    <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                        <span class="text-xs text-muted"><?= $escaper->escapeHtml($item[$labelKey]) ?></span>
+                        <?php if (($item['manage_stock'] ?? true) === false): ?>
+                            <span class="text-xs text-muted"><?= $escaper->escapeHtml(__('Stock management disabled')) ?></span>
+                        <?php else: ?>
+                            <?php $block->getChildBlock('quantity')->setData('quantity', $item['qty'] ?? null); ?>
+                            <?= $block->getChildHtml('quantity', false) ?>
+                        <?php endif; ?>
+                    </div>
+                <?php endif; ?>
+                <?php if ($breakdown && !empty($item['sources'])): ?>
+                    <?php $breakdown->setData('stock', $item)->setData('product_name', $block->getData('row_label')); ?>
+                    <?= $block->getChildHtml('breakdown', false) ?>
+                <?php endif; ?>
+            </li>
+        <?php endforeach; ?>
+    </ul>
+    <?php
+};
+?>
+<?php if ($quantities): ?>
+    <?php /* @noEscape */ $summary($sourceQuantities ? array_slice($quantities, 0, 5) : $quantities); ?>
+    <?php if ($sourceQuantities && count($quantities) > 5): ?>
+        <details class="mt-1.5 space-y-1.5 text-xs text-muted">
+            <summary class="cursor-pointer hover:text-accent"
+                     aria-label="<?= $escaper->escapeHtmlAttr(__('More sources for %1', $block->getData('row_label'))) ?>">
+                <?= $escaper->escapeHtml(__('More sources')) ?>
+            </summary>
+            <?php /* @noEscape */ $summary(array_slice($quantities, 5)); ?>
+        </details>
+    <?php endif; ?>
+<?php else: ?>
+    <span class="text-muted">—</span>
+<?php endif; ?>

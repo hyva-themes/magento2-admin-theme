@@ -1,0 +1,35 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$column = $block->getData('column');
+$key = $column['key'];
+$row = $block->getData('row');
+$src = $row[$key . '_src'] ?? '';
+if (!$src) {
+    return;
+}
+$alt = $row[$key . '_alt'] ?? '';
+$title = $alt !== '' ? $alt : (string) __('Image preview');
+$preview = !empty($column['imagePreview']) ? ($row[$key . '_orig_src'] ?? '') : '';
+?>
+<?php if ($preview): ?>
+    <button type="button" class="inline-flex cursor-pointer rounded-control focus-visible:outline-2 focus-visible:outline-focus"
+            aria-haspopup="dialog" aria-label="<?= $escaper->escapeHtmlAttr($alt !== '' ? __('Preview image for %1', $alt) : $title) ?>"
+            data-admin-tooltip data-grid-image-open="<?= $escaper->escapeHtmlAttr($preview) ?>"
+            data-grid-image-title="<?= $escaper->escapeHtmlAttr($title) ?>"
+            data-grid-image-link="<?= $escaper->escapeHtmlAttr($row[$key . '_link'] ?? '') ?>">
+<?php endif; ?>
+<img class="size-10 max-w-none rounded-control border border-line object-cover" loading="lazy" width="40" height="40"
+     src="<?= $escaper->escapeUrl($src) ?>" alt="<?= $escaper->escapeHtmlAttr($alt) ?>">
+<?php if ($preview): ?>
+    </button>
+<?php endif; ?>

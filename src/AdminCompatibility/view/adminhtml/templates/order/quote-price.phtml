@@ -1,0 +1,54 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$item = $block->getData('item');
+$price = $item['customPrice'];
+$action = $block->getData('action');
+$priceId = 'hyva-order-price-' . $item['id'];
+?>
+<details class="w-full rounded-control border border-line bg-canvas">
+    <summary class="cursor-pointer rounded-control px-3 py-2 text-sm font-medium hover:bg-control-hover" data-order-price-summary>
+        <?= $escaper->escapeHtml($price['active'] ? __('Custom Price') : __('Set Custom Price')) ?>
+    </summary>
+    <div class="flex flex-wrap items-end gap-2.5 border-t border-line px-3 py-3">
+        <form class="flex min-w-0 flex-wrap items-end gap-2.5" method="post" data-order-product-operation
+              action="<?= $escaper->escapeUrl($action) ?>">
+            <input type="hidden" name="operation" value="set_price">
+            <input type="hidden" name="item_id" value="<?= (int) $item['id'] ?>">
+            <label class="grid gap-1.5 text-sm font-medium" for="<?= $escaper->escapeHtmlAttr($priceId) ?>">
+                <span><?= $escaper->escapeHtml(__('Unit Price')) ?></span>
+                <span id="<?= $escaper->escapeHtmlAttr($priceId . '-tax') ?>" class="text-xs font-normal text-muted">
+                    <?= $escaper->escapeHtml(
+                        $price['includesTax'] ? __('%1 including tax', $price['currency']) : __('%1 excluding tax', $price['currency'])
+                    ) ?>
+                </span>
+                <input id="<?= $escaper->escapeHtmlAttr($priceId) ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> max-w-36"
+                       name="custom_price" type="number" min="0" step="0.0001" inputmode="decimal" required
+                       aria-describedby="<?= $escaper->escapeHtmlAttr($priceId . '-tax') ?>"
+                       value="<?= $escaper->escapeHtmlAttr($price['value']) ?>">
+            </label>
+            <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" disabled>
+                <?= $escaper->escapeHtml(__('Apply Price')) ?>
+            </button>
+        </form>
+        <?php if ($price['active']): ?>
+            <form method="post" data-order-product-operation action="<?= $escaper->escapeUrl($action) ?>">
+                <input type="hidden" name="operation" value="clear_price">
+                <input type="hidden" name="item_id" value="<?= (int) $item['id'] ?>">
+                <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" disabled>
+                    <?= $escaper->escapeHtml(__('Use Catalog Price')) ?>
+                </button>
+            </form>
+        <?php endif; ?>
+    </div>
+</details>

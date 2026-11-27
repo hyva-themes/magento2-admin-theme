@@ -1,0 +1,26 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$field = $block->getData('field');
+?>
+<?php if (isset($field['items'])): ?>
+    <ul class="space-y-1 text-sm text-ink" id="<?= $escaper->escapeHtmlAttr($field['id']) ?>"
+        aria-labelledby="<?= $escaper->escapeHtmlAttr($field['id'] . '-label') ?>">
+        <?php foreach ($field['items'] as $item): ?>
+            <li><?= $escaper->escapeHtml($item) ?></li>
+        <?php endforeach; ?>
+    </ul>
+<?php else: ?>
+    <p class="text-sm text-ink" id="<?= $escaper->escapeHtmlAttr($field['id']) ?>">
+        <?= $escaper->escapeHtml($field['value']) ?>
+    </p>
+<?php endif; ?>

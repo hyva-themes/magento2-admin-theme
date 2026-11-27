@@ -1,0 +1,37 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$options = $block->getData('options');
+if (!$options) {
+    return;
+}
+?>
+<dl class="mt-2 grid gap-1 text-xs font-normal">
+    <?php foreach ($options as $option): ?>
+        <div>
+            <dt class="inline text-muted"><?= $escaper->escapeHtml($option['label']) ?></dt>
+            <dd class="ms-1 inline wrap-anywhere">
+                <?php if (isset($option['url'])): ?>
+                    <a class="text-accent underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-focus"
+                       href="<?= $escaper->escapeUrl($option['url']) ?>" target="_blank" rel="noopener noreferrer">
+                        <?= $escaper->escapeHtml($option['value']) ?>
+                    </a>
+                    <?php if ($option['dimensions'] !== ''): ?>
+                        <span class="text-muted"><?= $escaper->escapeHtml($option['dimensions']) ?></span>
+                    <?php endif; ?>
+                <?php else: ?>
+                    <?= $escaper->escapeHtml($option['value']) ?>
+                <?php endif; ?>
+            </dd>
+        </div>
+    <?php endforeach; ?>
+</dl>

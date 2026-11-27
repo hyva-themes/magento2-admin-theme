@@ -1,0 +1,108 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Model\BulkInventory\Selection;
+use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
+/** @var Template $block */
+/** @var Escaper $escaper */
+$data = $block->getData('view_model')->getPrepared();
+if ($data === null) {
+    return;
+}
+$mode = $data['mode'];
+$transfer = $mode === 'transfer';
+$unassign = $mode === 'unassign';
+$input = ControlClasses::INPUT;
+$notice = match ($mode) {
+    'unassign' => __('Products are removed from the selected sources along with any quantities at those sources.'),
+    'transfer' => __('Transfer all quantities and settings to the destination. The origin quantity becomes zero.'),
+    default => __('Products are added to new sources with zero quantity.'),
+};
+?>
+<form action="<?= $escaper->escapeUrl($data['action']) ?>" method="post" class="mx-auto grid w-full max-w-3xl gap-6" data-bulk-inventory
+      data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
+      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
+    <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+    <input type="hidden" name="<?= $escaper->escapeHtmlAttr(Selection::PARAM) ?>" value="<?= $escaper->escapeHtmlAttr($data['intent']) ?>">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
+        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" href="<?= $escaper->escapeUrl($data['back']) ?>">
+            <?= $hyvaAdminIcons->renderHtml('arrow-left', 'size-4 rtl:rotate-180') ?>
+            <?= $escaper->escapeHtml(__('Products')) ?>
+        </a>
+        <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-bulk-inventory-save disabled>
+            <?= $escaper->escapeHtml($data['label']) ?>
+        </button>
+    </div>
+    <div class="grid gap-1.5 text-sm">
+        <p class="font-medium"><?= $escaper->escapeHtml(__('%1 selected products', $data['productCount'])) ?></p>
+        <p class="<?= $unassign ? 'text-danger' : 'text-muted' ?>"><?= $escaper->escapeHtml($notice) ?></p>
+    </div>
+    <?php if (!$data['canProceed']): ?>
+        <p class="rounded-control border border-line bg-surface px-3 py-2 text-sm text-muted">
+            <?= $escaper->escapeHtml($transfer ? __('A transfer requires two different sources.') : __('No eligible sources are available.')) ?>
+        </p>
+    <?php elseif ($transfer): ?>
+        <div class="grid min-w-0 gap-4 sm:grid-cols-2">
+            <?php foreach (['origin' => __('Origin source'), 'destination' => __('Destination source')] as $type => $label): ?>
+                <div class="grid min-w-0 gap-1.5">
+                    <label class="text-sm font-medium" for="bulk-<?= $escaper->escapeHtmlAttr($type) ?>-source">
+                        <?= $escaper->escapeHtml($label) ?>
+                    </label>
+                    <select class="<?= $escaper->escapeHtmlAttr($input) ?>" name="<?= $escaper->escapeHtmlAttr($type . '_source') ?>"
+                            id="bulk-<?= $escaper->escapeHtmlAttr($type) ?>-source" data-config-picker required>
+                        <option value=""><?= $escaper->escapeHtml(__('Choose a source')) ?></option>
+                        <?php foreach ($data['choices'][$type] as $source): ?>
+                            <option value="<?= $escaper->escapeHtmlAttr($source['value']) ?>"><?= $escaper->escapeHtml($source['label']) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+            <?php endforeach; ?>
+        </div>
+        <?= $block->getChildBlock('field')->setData('field', [
+            'id' => 'bulk-unassign-origin',
+            'name' => 'unassign_origin_source',
+            'scope' => '',
+            'scopeLabel' => '',
+            'label' => __('Unassign the origin source after transfer'),
+            'type' => 'checkbox',
+            'valueMap' => ['true' => '1', 'false' => ''],
+            'omitUnchecked' => true,
+            'notice' => '',
+            'required' => false,
+            'disabled' => false,
+            'omitUntouched' => false,
+            'validation' => [],
+            'value' => '',
+        ])->toHtml() ?>
+    <?php else: ?>
+        <div class="grid min-w-0 gap-1.5">
+            <label class="text-sm font-medium" for="bulk-inventory-sources"><?= $escaper->escapeHtml(__('Select one or more sources')) ?></label>
+            <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::MULTISELECT) ?>" name="sources[]"
+                    id="bulk-inventory-sources" data-config-picker multiple required>
+                <?php foreach ($data['choices']['sources'] as $source): ?>
+                    <option value="<?= $escaper->escapeHtmlAttr($source['value']) ?>"><?= $escaper->escapeHtml($source['label']) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+    <?php endif; ?>
+    <?php if ($data['canProceed'] && ($unassign || $transfer)): ?>
+        <dialog class="m-auto w-[min(27rem,calc(100%-2rem))] rounded-panel border border-line bg-surface p-5 text-ink shadow-overlay backdrop:bg-overlay"
+                data-bulk-inventory-confirm aria-labelledby="bulk-inventory-confirm-title">
+            <h2 id="bulk-inventory-confirm-title" class="font-semibold"><?= $escaper->escapeHtml(__('%1 for %2 products?', $data['label'], $data['productCount'])) ?></h2>
+            <p class="mt-2 text-sm text-muted"><?= $escaper->escapeHtml($notice) ?></p>
+            <div class="mt-5 flex flex-wrap justify-end gap-2">
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-bulk-inventory-cancel autofocus><?= $escaper->escapeHtml(__('Cancel')) ?></button>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-bulk-inventory-accept><?= $escaper->escapeHtml($data['label']) ?></button>
+            </div>
+        </dialog>
+    <?php endif; ?>
+</form>

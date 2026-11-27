@@ -1,0 +1,104 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$page = $block->getData('view_model')->getPrepared();
+if (($page['stage'] ?? null) !== 'products') {
+    return;
+}
+?>
+<section class="grid min-w-0 gap-4 pb-5" aria-labelledby="hyva-order-products-title" data-order-products
+         data-quote-token="<?= $escaper->escapeHtmlAttr($page['token']) ?>"
+         data-form-key="<?= $escaper->escapeHtmlAttr($page['formKey']) ?>"
+         data-order-batch-revision="<?= $escaper->escapeHtmlAttr($page['batchRevision'] ?? '') ?>"
+         data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
+         data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>"
+         data-working-message="<?= $escaper->escapeHtmlAttr(__('Updating the order…')) ?>"
+         data-success-message="<?= $escaper->escapeHtmlAttr(__('Products updated.')) ?>"
+         data-quantity-message="<?= $escaper->escapeHtmlAttr(__('Magento adjusted or kept some quantities. Review the selected products.')) ?>"
+         data-error-message="<?= $escaper->escapeHtmlAttr(__('Refresh the order to check its current products before trying again.')) ?>">
+    <header class="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+        <div>
+            <h1 id="hyva-order-products-title" class="text-3xl font-semibold tracking-tight text-ink">
+                <?= $escaper->escapeHtml($page['mode'] === 'replace' ? __('Edit Order') : __('Create New Order')) ?>
+            </h1>
+            <?= $block->getChildHtml('source') ?>
+        </div>
+        <div class="flex min-w-0 flex-wrap items-end gap-3">
+            <?= $block->getChildHtml('currency') ?>
+            <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"
+               href="<?= $escaper->escapeUrl($page['items'] ? $page['addresses'] : $page['original']) ?>" data-order-products-next>
+                <?= $escaper->escapeHtml($page['items'] ? __('Continue to Addresses') : __('Continue in Magento')) ?>
+            </a>
+        </div>
+    </header>
+    <p id="hyva-order-products-status" class="m-0 text-sm text-muted empty:sr-only" role="status" data-order-products-status></p>
+    <?= $block->getChildHtml('activity') ?>
+    <?= $block->getChildHtml('coupon') ?>
+    <?php if ($items = $block->getChildBlock('items')): ?>
+        <?= $items->setData('page', $page)->toHtml() ?>
+    <?php endif; ?>
+    <?php if (!empty($page['batchRevision'])): ?>
+        <section class="min-w-0 rounded-panel border border-line bg-surface p-4" aria-labelledby="hyva-order-selection-title"
+                 data-order-selection data-limit="<?= (int) $page['batchLimit'] ?>"
+                 data-count-label="<?= $escaper->escapeHtmlAttr(__('%1 selected')) ?>"
+                 data-limit-message="<?= $escaper->escapeHtmlAttr(__('Select up to %1 products at a time.', $page['batchLimit'])) ?>"
+                 data-unadded-message="<?= $escaper->escapeHtmlAttr(__('Some products were not added. Review the remaining selection.')) ?>"
+                 data-review-message="<?= $escaper->escapeHtmlAttr(__('Check the order items, then remove any selections with an unconfirmed result.')) ?>">
+            <h2 class="m-0 text-lg font-semibold" id="hyva-order-selection-title" tabindex="-1" data-order-selection-title>
+                <?= $escaper->escapeHtml(__('Selected products')) ?>
+            </h2>
+            <p class="my-2 text-sm text-muted" data-order-selection-empty>
+                <?= $escaper->escapeHtml(__('Select products in the grid to add them together.')) ?>
+            </p>
+            <form class="grid gap-3" method="post" enctype="multipart/form-data" data-order-product-operation
+                  data-order-selection-form action="<?= $escaper->escapeUrl($page['action']) ?>">
+                <input type="hidden" name="operation" value="batch_add">
+                <ul class="m-0 grid list-none gap-2 p-0" data-order-selection-list hidden></ul>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" type="submit" disabled>
+                        <?= $escaper->escapeHtml(__('Add selected products')) ?>
+                    </button>
+                    <p class="m-0 text-sm text-muted empty:sr-only" role="status" data-order-selection-count></p>
+                </div>
+            </form>
+            <template data-order-selection-row>
+                <li class="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-line pb-2">
+                    <div class="min-w-0">
+                        <p class="m-0 wrap-anywhere text-sm font-semibold" data-order-selection-name></p>
+                        <p class="m-0 wrap-anywhere text-sm text-muted empty:hidden" data-order-selection-sku></p>
+                        <p class="m-0 wrap-anywhere text-sm text-muted empty:hidden" data-order-selection-summary></p>
+                        <p class="m-0 text-sm text-danger" data-order-selection-review hidden>
+                            <?= $escaper->escapeHtml(__('Check whether this product was added.')) ?>
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INLINE_INPUT) ?> max-w-20" type="number"
+                               min="0.0001" step="any" required data-order-selection-qty
+                               data-label="<?= $escaper->escapeHtmlAttr(__('Quantity for %1')) ?>">
+                        <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" type="button" hidden
+                                data-order-selection-edit data-label="<?= $escaper->escapeHtmlAttr(__('Edit configuration for %1')) ?>">
+                            <?= $escaper->escapeHtml(__('Edit configuration')) ?>
+                        </button>
+                        <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" type="button"
+                                data-order-selection-remove data-label="<?= $escaper->escapeHtmlAttr(__('Remove %1 from selection')) ?>">
+                            <?= $escaper->escapeHtml(__('Remove')) ?>
+                        </button>
+                    </div>
+                </li>
+            </template>
+        </section>
+    <?php endif; ?>
+    <?= $block->getChildHtml('configure.selection') ?>
+    <?= $block->getChildHtml('confirm') ?>
+</section>

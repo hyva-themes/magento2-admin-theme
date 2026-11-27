@@ -1,0 +1,21 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Magento\Framework\Escaper;
+
+/** @var Escaper $escaper */
+/** @var Icons $hyvaAdminIcons */
+?>
+<button type="button" class="ha-side-row ha-side-collapse" @click="toggleCompact"
+        data-label-collapse="<?= $escaper->escapeHtmlAttr(__('Collapse menu')) ?>"
+        data-label-expand="<?= $escaper->escapeHtmlAttr(__('Expand menu')) ?>"
+        x-bind:aria-expanded="navigationExpanded" aria-controls="hyva-admin-sidebar"
+        x-bind:aria-label="collapseLabel" data-admin-tooltip>
+    <?= $hyvaAdminIcons->renderHtml('shell/panel-left', 'ha-side-icon') ?>
+    <span class="ha-side-label" x-text="collapseLabel"><?= $escaper->escapeHtml(__('Collapse menu')) ?></span>
+</button>

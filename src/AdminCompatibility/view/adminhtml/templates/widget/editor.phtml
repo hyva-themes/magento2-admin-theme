@@ -1,0 +1,23 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Magento\Backend\Block\Template;
+
+/** @var Template $block */
+$data = $block->getData('view_model')->getPrepared();
+if ($data === null) {
+    return;
+}
+if (isset($data['setup'])) {
+    echo $block->getChildBlock('setup')->setData('widget', $data)->toHtml();
+    return;
+}
+?>
+<fieldset class="m-0 min-w-0 border-0 p-0" data-widget-editor disabled>
+    <legend class="sr-only"><?= $escaper->escapeHtml(__('Widget editor')) ?></legend>
+    <?= $block->getChildHtml('details') ?>
+</fieldset>

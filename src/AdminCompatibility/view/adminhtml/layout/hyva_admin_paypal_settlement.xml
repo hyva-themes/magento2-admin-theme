@@ -1,0 +1,40 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_grid"/>
+    <body>
+        <referenceBlock name="adminhtml.paypal.report.grid.container" remove="true"/>
+        <referenceBlock name="hyva.admin.grid">
+            <arguments>
+                <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\PaypalSettlement</argument>
+                <argument name="page_route" xsi:type="string">paypal/paypal_reports/index</argument>
+                <argument name="listing_label" xsi:type="string" translate="true">PayPal Settlement Reports</argument>
+                <argument name="primary_column" xsi:type="string">transaction_id</argument>
+                <argument name="confirm_toolbar_actions" xsi:type="boolean">true</argument>
+                <argument name="filter_priority" xsi:type="array">
+                    <item name="transaction_id" xsi:type="string">transaction_id</item>
+                    <item name="account_id" xsi:type="string">account_id</item>
+                    <item name="report_date" xsi:type="string">report_date</item>
+                </argument>
+            </arguments>
+        </referenceBlock>
+        <referenceContainer name="hyva.admin.grid.actions">
+            <block name="hyva.admin.paypal.fetch" template="Hyva_AdminCompatibility::grid/get-action.phtml"
+                   aclResource="Magento_Paypal::fetch">
+                <arguments>
+                    <argument name="route" xsi:type="string">paypal/paypal_reports/fetch</argument>
+                    <argument name="label" xsi:type="string" translate="true">Fetch Updates</argument>
+                    <argument name="message" xsi:type="string" translate="true">We are connecting to the PayPal SFTP server to retrieve new reports. Are you sure you want to continue?</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

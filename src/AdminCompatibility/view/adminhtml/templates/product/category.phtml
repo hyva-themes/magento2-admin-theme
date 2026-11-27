@@ -1,0 +1,81 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$popup = $block->getData('popup');
+?>
+<dialog id="hyva-admin-product-category" aria-labelledby="hyva-admin-product-category-title" data-product-category-dialog
+        data-target="<?= $escaper->escapeHtmlAttr($popup['target']) ?>"
+        data-defaults="<?= $escaper->escapeHtmlAttr(json_encode($popup['defaults'], JSON_THROW_ON_ERROR)) ?>"
+        data-error="<?= $escaper->escapeHtmlAttr(__('Magento could not create this category.')) ?>"
+        data-saving="<?= $escaper->escapeHtmlAttr(__('Creating category…')) ?>"
+        class="m-auto max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100%-2rem))] rounded-panel
+               border border-line bg-surface p-0 text-ink shadow-overlay backdrop:bg-black/45">
+    <form action="<?= $escaper->escapeUrl($popup['action']) ?>" method="post"
+          class="grid max-h-[calc(100dvh-2rem)] min-h-0 grid-rows-[auto_minmax(0,1fr)_auto]" data-product-category-form>
+        <header class="flex items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-5">
+            <h2 id="hyva-admin-product-category-title" class="text-base font-semibold"><?= $escaper->escapeHtml(__('New Category')) ?></h2>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
+                    aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-product-category-close>
+                <?= $hyvaAdminIcons->renderHtml('x', 'size-4') ?>
+            </button>
+        </header>
+        <div class="grid min-h-0 gap-4 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
+            <label class="grid min-w-0 gap-1.5 text-sm font-medium">
+                <?= $escaper->escapeHtml($popup['nameLabel']) ?>
+                <input name="name" type="text" required autofocus class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>">
+            </label>
+            <div class="grid min-w-0 gap-1.5">
+                <label for="hyva-admin-new-category-parent" class="text-sm font-medium">
+                    <?= $escaper->escapeHtml($popup['parentLabel']) ?>
+                </label>
+                <select id="hyva-admin-new-category-parent" name="parent" required data-config-picker
+                        class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>">
+                    <option value=""><?= $escaper->escapeHtml(__('Choose a parent category')) ?></option>
+                    <?php foreach ($popup['parents'] as $id => $label): ?>
+                        <option value="<?= (int) $id ?>"><?= $escaper->escapeHtml($label) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <?php if ($popup['additional']): ?>
+                <details class="min-w-0 border-t border-line pt-2">
+                    <summary class="cursor-pointer rounded-control py-1 text-sm text-muted hover:text-ink">
+                        <?= $escaper->escapeHtml(__('Additional settings')) ?>
+                    </summary>
+                    <div class="grid min-w-0 gap-3 pt-2">
+                        <?php foreach ($popup['additional'] as $name => $field): ?>
+                            <label class="grid min-w-0 gap-1.5 text-sm font-medium">
+                                <?= $escaper->escapeHtml($field['label']) ?>
+                                <?php if ($field['type'] === 'textarea'): ?>
+                                    <textarea name="<?= $escaper->escapeHtmlAttr($name) ?>"
+                                              class="<?= $escaper->escapeHtmlAttr(ControlClasses::TEXTAREA) ?>" rows="3"
+                                        <?= $field['required'] ? 'required' : '' ?> <?= $field['disabled'] ? 'disabled' : '' ?>><?= $escaper->escapeHtml($field['value']) ?></textarea>
+                                <?php else: ?>
+                                    <input type="text" name="<?= $escaper->escapeHtmlAttr($name) ?>"
+                                           value="<?= $escaper->escapeHtmlAttr($field['value']) ?>"
+                                           class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+                                        <?= $field['required'] ? 'required' : '' ?> <?= $field['disabled'] ? 'disabled' : '' ?>>
+                                <?php endif; ?>
+                            </label>
+                        <?php endforeach; ?>
+                    </div>
+                </details>
+            <?php endif; ?>
+            <p class="text-sm text-muted data-[error]:text-danger" role="status" data-product-category-status hidden></p>
+        </div>
+        <footer class="flex justify-end gap-2 border-t border-line px-4 py-3 sm:px-5">
+            <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>">
+                <?= $escaper->escapeHtml(__('Create category')) ?>
+            </button>
+        </footer>
+    </form>
+</dialog>

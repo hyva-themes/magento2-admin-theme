@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <table name="hyva_admin_order_activity_return" resource="checkout" engine="innodb" comment="Completed Admin Order Activity Returns">
+        <column xsi:type="int" name="quote_id" unsigned="true" nullable="false" comment="Order Draft Quote ID"/>
+        <column xsi:type="smallint" name="source_group" unsigned="true" nullable="false" comment="Activity Source Group"/>
+        <column xsi:type="int" name="source_item_id" unsigned="true" nullable="false" comment="Activity Source Item ID"/>
+        <column xsi:type="int" name="draft_item_id" unsigned="true" nullable="false" comment="Returned Draft Item ID"/>
+        <column xsi:type="int" name="customer_id" unsigned="true" nullable="false" comment="Draft Customer ID"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Draft Store ID"/>
+        <column xsi:type="varchar" name="generation" length="32" nullable="true" comment="Transfer Generation"/>
+        <column xsi:type="varchar" name="origin_generation" length="32" nullable="true" comment="Original Transfer Generation"/>
+        <column xsi:type="bigint" name="units" unsigned="true" nullable="true" comment="Accumulated Transfer Quantity Units"/>
+        <column xsi:type="varchar" name="configuration" length="64" nullable="true" comment="Draft Item Configuration Hash"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="quote_id"/>
+            <column name="source_group"/>
+            <column name="source_item_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="HYVA_ADMIN_ORDER_ACTIVITY_RETURN_QUOTE_ID_QUOTE_ENTITY_ID"
+                    table="hyva_admin_order_activity_return" column="quote_id"
+                    referenceTable="quote" referenceColumn="entity_id" onDelete="CASCADE"/>
+    </table>
+</schema>

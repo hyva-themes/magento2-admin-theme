@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "source": "view/adminhtml/tailwind/host.css",
+  "asset": "css/admin.css",
+  "scan": ["theme/admin", "Ui/ControlClasses.php", "view/adminhtml/layout", "view/adminhtml/templates/admin", "view/adminhtml/web/js/shell.js", "view/adminhtml/web/js/tooltips.js"],
+  "inputs": [
+    "view/adminhtml/tailwind/build.mjs",
+    "view/adminhtml/tailwind/motion.css",
+    "view/adminhtml/tailwind/navigation.css",
+    "view/adminhtml/tailwind/theme.css",
+    "view/adminhtml/tailwind/package.json",
+    "view/adminhtml/tailwind/package-lock.json"
+  ]
+}

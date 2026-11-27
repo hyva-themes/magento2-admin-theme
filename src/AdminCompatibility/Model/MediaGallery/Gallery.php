@@ -1,0 +1,247 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+declare(strict_types=1);
+
+namespace Hyva\AdminCompatibility\Model\MediaGallery;
+
+use Hyva\AdminFoundation\Model\Routing\RouteCapabilityInterface;
+use Magento\Backend\Model\UrlInterface;
+use Magento\Framework\Api\FilterBuilder;
+use Magento\Framework\App\Request\Http;
+use Magento\Framework\App\RequestInterface;
+use Magento\Framework\AuthorizationInterface;
+use Magento\Framework\UrlInterface as FrameworkUrl;
+use Magento\Framework\View\Element\Block\ArgumentInterface;
+use Magento\Framework\View\Element\UiComponentFactory;
+use Magento\Framework\View\Element\UiComponentInterface;
+use Magento\MediaContentApi\Model\Config;
+use Magento\MediaGalleryUi\Controller\Adminhtml\Media\Index;
+use Magento\MediaGalleryUi\Model\Directories\GetDirectoryTree;
+use Magento\MediaGalleryUi\Model\Listing\DataProvider;
+use Magento\MediaGalleryUi\Ui\Component\Control;
+use Magento\MediaGalleryUi\Ui\Component\Listing\Columns\Url;
+use Magento\Store\Model\StoreManagerInterface;
+use Magento\Ui\Component\Listing;
+use Magento\Ui\Component\Listing\Columns;
+use Magento\Ui\Component\Paging;
+use Psr\Log\LoggerInterface;
+
+class Gallery implements RouteCapabilityInterface, ArgumentInterface
+{
+    private const LISTING = 'standalone_media_gallery_listing';
+    private const ROUTE = 'media_gallery/media/index';
+    private const BUTTONS = [
+        'upload_image' => Control\UploadAssets::class,
+        'delete_folder' => Control\DeleteFolder::class,
+        'create_folder' => Control\CreateFolder::class,
+        'delete_massaction' => Control\DeleteAssets::class,
+    ];
+
+    private array $gallery = [];
+
+    public function __construct(
+        private readonly UiComponentFactory $factory,
+        private readonly AuthorizationInterface $authorization,
+        private readonly Config $config,
+        private readonly GetDirectoryTree $directories,
+        private readonly GalleryQuery $query,
+        private readonly FilterBuilder $filterBuilder,
+        private readonly StoreManagerInterface $stores,
+        private readonly UrlInterface $urls,
+        private readonly LoggerInterface $logger
+    ) {
+    }
+
+    public function prepare(RequestInterface $request): bool
+    {
+        if ($this->gallery) {
+            return true;
+        }
+        if (!$request instanceof Http || !$request->isGet() || !$this->config->isEnabled()
+            || !$this->authorization->isAllowed(Index::ADMIN_RESOURCE)
+        ) {
+            return false;
+        }
+
+        $original = [];
+        $input = [];
+        foreach (['search', 'filters', 'sorting', 'paging'] as $name) {
+            $original[$name] = $request->getUserParam($request->getAlias($name) ?? $name);
+            $input[$name] = $request->getParam($name);
+        }
+        try {
+            $params = $this->query->normalise($input);
+            return $params !== null && !$request->getParam('filters_modifier') && $this->load($request, $params);
+        } catch (\Exception $exception) {
+            $this->logger->debug('Cannot translate the standalone media gallery', ['exception' => $exception]);
+            return false;
+        } finally {
+            $request->setParams($original);
+        }
+    }
+
+    public function getGallery(): array
+    {
+        return $this->gallery;
+    }
+
+    private function load(Http $request, array $params): bool
+    {
+        $folder = $params['filters']['path'] ?? '';
+        $roots = $this->directories->execute(null, false);
+        $folders = $this->expandFolders($roots, $folder);
+        if ($folders === null) {
+            return false;
+        }
+
+        $filters = $params['filters'];
+        unset($filters['path']);
+        $request->setParams(array_replace($params, ['filters' => $filters]));
+
+        $listing = $this->factory->create(self::LISTING);
+        $provider = $listing->getContext()->getDataProvider();
+        $resource = $provider?->getConfigData()['aclResource'] ?? Index::ADMIN_RESOURCE;
+        if (!$listing instanceof Listing || !$provider instanceof DataProvider
+            || !$this->authorization->isAllowed($resource)
+        ) {
+            return false;
+        }
+
+        $children = $listing->getChildComponents();
+        $toolbar = ($children['listing_top'] ?? null)?->getChildComponents() ?? [];
+        $paging = $toolbar['listing_paging'] ?? null;
+        $columns = $children['media_gallery_columns'] ?? null;
+        if (!$paging instanceof Paging || !$columns instanceof Columns
+            || !$this->supports($listing, $children, $toolbar, $columns)
+        ) {
+            return false;
+        }
+        $filterComponents = $toolbar['listing_filters']->getChildComponents();
+        if (!$this->query->supportsInput($filters, $filterComponents)) {
+            return false;
+        }
+
+        $sortOptions = $this->query->sortOptions($columns);
+        $pageSizes = array_map('intval', array_column((array) $paging->getData('config/options'), 'value'));
+        if (!$sortOptions || !$pageSizes) {
+            return false;
+        }
+        $defaultSort = array_intersect_key($sortOptions[0], ['field' => true, 'direction' => true]);
+        $params['sorting'] = $params['sorting'] ?: $defaultSort;
+        $params['paging']['pageSize'] ??= (int) $paging->getData('config/pageSize');
+        if (!$this->query->supportsSort($params['sorting'], $sortOptions)
+            || !in_array($params['paging']['pageSize'], $pageSizes, true)
+        ) {
+            return false;
+        }
+        $request->setParams(['sorting' => $params['sorting'], 'paging' => $params['paging']]);
+        if ($folder !== '') {
+            $provider->addFilter($this->filterBuilder->setField('path')
+                ->setConditionType('like')
+                ->setValue(str_replace('%', '\\x{25}', preg_quote($folder)))
+                ->create());
+        }
+
+        $this->prepareComponent($listing);
+        $filters = $this->query->filters($toolbar['listing_filters']->getChildComponents());
+        if ($filters === null || !$this->query->supportsFilters($params['filters'], $filters)) {
+            return false;
+        }
+        $data = $listing->getContext()->getDataSourceData($listing)[$provider->getName()]['config']['data'] ?? [];
+        if (!isset($data['items'], $data['totalRecords']) || isset($data['errorMessage'])) {
+            return false;
+        }
+
+        $this->gallery = [
+            'items' => $this->prepareItems($data['items']),
+            'total' => (int) $data['totalRecords'],
+            'query' => $params,
+            'filters' => $this->query->withSelectedOptions($filters, $params['filters']),
+            'sortOptions' => $sortOptions,
+            'pageSizes' => $pageSizes,
+            'folder' => $folder,
+            'folders' => $folders,
+            'folderRoots' => array_column($roots, 'path'),
+            'pageUrl' => $this->urls->getUrl(self::ROUTE),
+        ];
+        return true;
+    }
+
+    private function supports(Listing $listing, array $children, array $toolbar, Columns $columns): bool
+    {
+        if (array_diff(array_keys($children), [
+            'listing_top', 'media_gallery_listing_data_source', 'messages', 'media_gallery_directories',
+            'media_gallery_columns', 'media_gallery_image_uploader',
+        ]) || array_diff(array_keys($toolbar), [
+            'listing_filters', 'bookmarks', 'fulltext', 'listing_paging', 'sorting', 'media_gallery_massactions',
+        ]) || !isset($toolbar['listing_filters'], $toolbar['fulltext'])) {
+            return false;
+        }
+        $buttons = (array) $listing->getData('buttons');
+        if (count($buttons) !== count(self::BUTTONS)) {
+            return false;
+        }
+        foreach (self::BUTTONS as $name => $class) {
+            if (($buttons[$name] ?? null) !== $class) {
+                return false;
+            }
+        }
+
+        $fields = $columns->getChildComponents();
+        if (!(($fields['thumbnail_url'] ?? null) instanceof Url)) {
+            return false;
+        }
+        foreach ($fields as $name => $column) {
+            if ($name !== 'thumbnail_url' && $column->getData('config/visible') !== false) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private function prepareComponent(UiComponentInterface $component): void
+    {
+        foreach ($component->getChildComponents() as $child) {
+            $this->prepareComponent($child);
+        }
+        $component->prepare();
+    }
+
+    private function expandFolders(array $nodes, string $folder): ?array
+    {
+        $items = [];
+        $found = $folder === '';
+        foreach ($nodes as $node) {
+            $path = $node['path'];
+            $item = ['text' => $node['text'], 'path' => $path, 'hasChildren' => (bool) $node['children']];
+            if ($path === $folder || str_starts_with($folder, $path . '/')) {
+                $item['children'] = $this->expandFolders(
+                    $node['children'] ? $this->directories->execute($path, false) : [],
+                    $path === $folder ? '' : $folder
+                );
+                $found = $found || $item['children'] !== null;
+            }
+            $items[] = $item;
+        }
+        return $found ? $items : null;
+    }
+
+    private function prepareItems(array $items): array
+    {
+        $mediaUrl = $this->stores->getStore()->getBaseUrl(FrameworkUrl::URL_TYPE_MEDIA);
+        $keys = array_fill_keys([
+            'id', 'path', 'title', 'description', 'source', 'content_type', 'width', 'height', 'size',
+            'created_at', 'updated_at', 'keywords', 'thumbnail_url', 'preview_url', 'encoded_id',
+        ], true);
+        foreach ($items as &$item) {
+            $item = array_intersect_key($item, $keys);
+            $item['media_url'] = $mediaUrl . implode('/', array_map('rawurlencode', explode('/', $item['path'])));
+        }
+        return $items;
+    }
+}

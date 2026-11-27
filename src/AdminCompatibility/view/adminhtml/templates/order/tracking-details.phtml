@@ -1,0 +1,91 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Magento\Framework\Escaper;
+use Magento\Shipping\Block\Tracking\Popup;
+
+/** @var Popup $block */
+/** @var Escaper $escaper */
+$groups = $block->getData('groups');
+$formatted = static function (callable $formatter, string $fallback): string {
+    try {
+        return (string) $formatter();
+    } catch (\Exception | \TypeError) {
+        return $fallback;
+    }
+};
+?>
+<div class="grid min-w-0 gap-4" data-tracking-details-content>
+    <?php if (!$groups): ?>
+        <p class="text-sm text-muted"><?= $escaper->escapeHtml(__('There is no tracking available.')) ?></p>
+    <?php endif; ?>
+    <?php foreach ($groups as $group): ?>
+        <section class="grid min-w-0 gap-3">
+            <?php if ($group['shipment'] !== ''): ?>
+                <h3 class="text-sm font-semibold"><?= $escaper->escapeHtml(__('Shipment #%1', $group['shipment'])) ?></h3>
+            <?php endif; ?>
+            <?php if (!$group['tracks']): ?>
+                <p class="text-sm text-muted"><?= $escaper->escapeHtml(__('There is no tracking available for this shipment.')) ?></p>
+            <?php endif; ?>
+            <?php foreach ($group['tracks'] as $track): ?>
+                <div class="grid min-w-0 gap-2 border-t border-line pt-3 text-sm">
+                    <?php if ($track['number'] !== '' || $track['carrier'] !== ''): ?>
+                        <p class="wrap-anywhere font-semibold tabular-nums">
+                            <span class="sr-only"><?= $escaper->escapeHtml(__('Tracking number')) ?></span>
+                            <?= $escaper->escapeHtml($track['number']) ?>
+                            <?php if ($track['carrier'] !== ''): ?>
+                                <span class="ms-2 font-normal text-muted"><?= $escaper->escapeHtml($track['carrier']) ?></span>
+                            <?php endif; ?>
+                        </p>
+                    <?php endif; ?>
+                    <?php if ($track['error'] !== '' || $track['summary'] !== ''): ?>
+                        <p class="wrap-anywhere text-muted"><?= $escaper->escapeHtml($track['error'] ?: $track['summary']) ?></p>
+                    <?php endif; ?>
+                    <?php if ($track['url'] !== ''): ?>
+                        <a class="w-fit text-accent underline underline-offset-4" href="<?= $escaper->escapeUrl($track['url']) ?>"
+                           target="_blank" rel="noopener noreferrer"><?= $escaper->escapeHtml(__('Track with carrier')) ?></a>
+                    <?php endif; ?>
+                    <?php if ($track['fields'] || $track['date'] !== ''): ?>
+                        <dl class="grid gap-2 sm:grid-cols-2">
+                            <?php foreach ($track['fields'] as [$label, $value]): ?>
+                                <div>
+                                    <dt class="text-xs text-muted"><?= $escaper->escapeHtml($label) ?></dt>
+                                    <dd class="wrap-anywhere"><?= $escaper->escapeHtml($value) ?></dd>
+                                </div>
+                            <?php endforeach; ?>
+                            <?php if ($track['date'] !== ''): ?>
+                                <?php $delivered = $formatted(
+                                    fn () => $block->formatDeliveryDateTime($track['date'], $track['time']),
+                                    trim($track['date'] . ' ' . $track['time'])
+                                ); ?>
+                                <div>
+                                    <dt class="text-xs text-muted"><?= $escaper->escapeHtml($track['dateLabel'] ?: __('Delivered on')) ?></dt>
+                                    <dd class="wrap-anywhere"><?= $escaper->escapeHtml($delivered) ?></dd>
+                                </div>
+                            <?php endif; ?>
+                        </dl>
+                    <?php endif; ?>
+                    <?php if ($track['progress']): ?>
+                        <h4 class="font-semibold"><?= $escaper->escapeHtml(__('Tracking history')) ?></h4>
+                        <ol class="divide-y divide-line">
+                            <?php foreach ($track['progress'] as [$location, $date, $time, $activity]): ?>
+                                <?php
+                                $localDate = $date !== '' ? $formatted(fn () => $block->formatDeliveryDate(trim($date . ' ' . $time)), $date) : '';
+                                $localTime = $time !== '' ? $formatted(fn () => $block->formatDeliveryTime($time, $date), $time) : '';
+                                ?>
+                                <li class="grid min-w-0 gap-0.5 py-2 wrap-anywhere">
+                                    <?php if ($activity !== ''): ?><span><?= $escaper->escapeHtml($activity) ?></span><?php endif; ?>
+                                    <span class="text-xs text-muted"><?= $escaper->escapeHtml(implode(' · ', array_filter([$location, $localDate, $localTime]))) ?></span>
+                                </li>
+                            <?php endforeach; ?>
+                        </ol>
+                    <?php endif; ?>
+                </div>
+            <?php endforeach; ?>
+        </section>
+    <?php endforeach; ?>
+</div>

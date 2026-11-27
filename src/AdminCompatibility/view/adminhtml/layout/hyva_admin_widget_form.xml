@@ -1,0 +1,57 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_original_page"/>
+    <head>
+        <remove src="prototype/windows/themes/default.css"/>
+        <script src="Hyva_AdminCompatibility::js/picker.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/catalog-price-rule.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/widget-entity.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/widget-form.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/legacy-form.js" defer="defer"/>
+    </head>
+    <body>
+        <referenceBlock name="widget_instance_edit" remove="true"/>
+        <referenceBlock name="widget_instance_edit_tabs" remove="true"/>
+        <referenceBlock name="widget_instance_js" remove="true"/>
+        <referenceContainer name="content">
+            <block class="Magento\Backend\Block\Template" name="hyva.admin.widget.form" template="Hyva_AdminCompatibility::widget/editor.phtml">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\WidgetPage</argument>
+                </arguments>
+                <block name="hyva.admin.widget.setup" as="setup" template="Hyva_AdminCompatibility::widget/setup.phtml">
+                    <block name="hyva.admin.widget.setup.field" as="field" template="Hyva_AdminCompatibility::product/field.phtml"/>
+                </block>
+                <block class="Magento\Backend\Block\Template" name="hyva.admin.widget.details" as="details" template="Hyva_AdminCompatibility::form/legacy.phtml">
+                    <arguments>
+                        <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\WidgetPage</argument>
+                        <argument name="form_id" xsi:type="string">hyva-admin-widget-form</argument>
+                        <argument name="back_label" xsi:type="string">Widgets</argument>
+                        <argument name="save_label" xsi:type="string">Save Widget</argument>
+                    </arguments>
+                    <block name="hyva.admin.widget.field" as="field" template="Hyva_AdminCompatibility::widget/field.phtml">
+                        <block name="hyva.admin.widget.shared.field" as="shared" template="Hyva_AdminCompatibility::product/field.phtml"/>
+                        <block name="hyva.admin.widget.conditions" as="conditions"
+                               template="Hyva_AdminCompatibility::catalog-price-rule/conditions.phtml"/>
+                        <block name="hyva.admin.widget.entity.field" as="entity" template="Hyva_AdminCompatibility::widget/entity.phtml">
+                            <block name="hyva.admin.widget.entity.category.filter" as="categoryFilter"
+                                   template="Hyva_AdminCompatibility::widget/entity.phtml"/>
+                        </block>
+                    </block>
+                    <block name="hyva.admin.widget.placements" as="after_fields" template="Hyva_AdminCompatibility::widget/placements.phtml">
+                        <block name="hyva.admin.widget.placement.entity" as="entity" template="Hyva_AdminCompatibility::widget/entity.phtml"/>
+                    </block>
+                    <block name="hyva.admin.widget.continue" as="additional_save" template="Hyva_AdminCompatibility::form/tax-rule-continue.phtml"/>
+                </block>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

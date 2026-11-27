@@ -1,0 +1,91 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$data = $block->getData('section')['data'];
+$sourcePicker = $block->getChildBlock('sourcePicker');
+$data['labels'] = [
+    'enabled' => (string) __('Enabled'),
+    'disabled' => (string) __('Disabled'),
+    'unassign' => (string) __('Unassign %1'),
+    'loading' => (string) __('Loading sources…'),
+    'failed' => (string) __('Could not load sources. Try again.'),
+    'noResults' => (string) __('No matching sources.'),
+];
+?>
+<div class="grid min-w-0 gap-4 col-span-full"
+     data-product-source-assignments="<?= $escaper->escapeHtmlAttr(json_encode($data, JSON_THROW_ON_ERROR)) ?>">
+    <div data-source-assignments-payload hidden>
+        <?php foreach ($data['rows'] as $index => $row): ?>
+            <?php foreach ($row['values'] as $key => $value): ?>
+                <input type="hidden"
+                       name="<?= $escaper->escapeHtmlAttr($data['prefix'] . '[' . $index . '][' . $key . ']') ?>"
+                       value="<?= $escaper->escapeHtmlAttr($value) ?>">
+            <?php endforeach; ?>
+        <?php endforeach; ?>
+    </div>
+    <div class="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-3" data-source-assignments-list></div>
+    <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>" data-product-field data-product-field-code="source_code"
+       tabindex="-1" data-source-assignments-empty hidden>
+        <?= $escaper->escapeHtml(__('No sources are assigned.')) ?>
+    </p>
+    <?php if ($data['picker'] && $sourcePicker): ?>
+        <div class="flex">
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small')) ?>" data-source-picker-open hidden>
+                <?= $escaper->escapeHtml($data['picker']['label']) ?>
+            </button>
+        </div>
+        <?= $sourcePicker->addData([
+            'picker' => $data['picker'], 'title_id' => 'product-source-picker-title',
+        ])->toHtml() ?>
+    <?php endif; ?>
+    <template data-product-source-row>
+        <article class="grid min-w-0 content-start gap-3 rounded-panel border border-line bg-surface p-4"
+                 data-product-field data-product-field-code="source_code">
+            <div class="flex min-w-0 items-start justify-between gap-2">
+                <div class="grid min-w-0 gap-1" data-product-readout tabindex="-1">
+                    <h3 class="wrap-anywhere text-sm font-semibold text-ink" data-source-name></h3>
+                    <span class="wrap-anywhere text-xs text-muted" data-source-code></span>
+                    <span class="text-xs font-medium text-muted data-[enabled=true]:text-ink" data-source-enabled></span>
+                </div>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
+                        data-source-remove data-admin-tooltip>
+                    <?= $hyvaAdminIcons->renderHtml('x', '', ['width' => '16', 'height' => '16']) ?>
+                </button>
+            </div>
+            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+                <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Quantity')) ?></span>
+                <input type="number" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" data-source-value="quantity" required>
+            </label>
+            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+                <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Source Item Status')) ?></span>
+                <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" data-source-value="status"
+                        data-config-picker data-config-choices>
+                    <?php foreach ($data['status'] as $status): ?>
+                        <option value="<?= $escaper->escapeHtmlAttr($status['value']) ?>"><?= $escaper->escapeHtml($status['label']) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <?php if ($data['notification']): ?>
+                <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+                    <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Notify for Quantity Below')) ?></span>
+                    <input type="number" step="any" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" data-source-value="notify_stock_qty">
+                </label>
+                <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?> text-xs text-muted">
+                    <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" data-source-value="notify_stock_qty_use_default">
+                    <span><?= $escaper->escapeHtml(__('Use system value')) ?></span>
+                </label>
+            <?php endif; ?>
+        </article>
+    </template>
+    <noscript><?= $escaper->escapeHtml(__('Enable JavaScript to edit source assignments. Existing assignments will be kept.')) ?></noscript>
+</div>

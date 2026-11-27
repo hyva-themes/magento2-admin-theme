@@ -1,0 +1,54 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Aligent\Pci4Compatibility\ViewModel\Modal;
+use Hyva\AdminShell\Model\SessionDeadline;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$source = $block->getViewModel();
+if (!$source instanceof Modal) {
+    return;
+}
+$lifetime = $source->getSessionLifetime();
+$deadline = $block->getData('deadline')->get($lifetime);
+if (!$deadline) {
+    return;
+}
+?>
+<dialog id="ha-session-warning" data-admin-session-warning aria-labelledby="ha-session-warning-title"
+        data-cookie="<?= $escaper->escapeHtmlAttr(SessionDeadline::COOKIE) ?>"
+        data-scope="<?= $escaper->escapeHtmlAttr($deadline['scope']) ?>" data-expires="<?= (int) $deadline['expires'] ?>"
+        data-lifetime="<?= (int) $lifetime ?>"
+        data-countdown="<?= $escaper->escapeHtmlAttr(__('Your session will expire in %1 seconds. Save your changes or extend your session to continue.')) ?>"
+        data-expired-title="<?= $escaper->escapeHtmlAttr(__('Session Expired')) ?>"
+        data-expired-message="<?= $escaper->escapeHtmlAttr(__('Your session has expired. Please log in again to continue.')) ?>"
+        data-extension-error="<?= $escaper->escapeHtmlAttr(__('Could not extend your session. Please try again.')) ?>"
+        class="m-auto max-h-[calc(100dvh-2rem)] w-[min(28rem,calc(100%-2rem))] overflow-auto rounded-panel border border-line bg-surface p-5 text-ink shadow-overlay backdrop:bg-overlay">
+    <h2 id="ha-session-warning-title" class="text-lg font-semibold" data-session-title>
+        <?= $escaper->escapeHtml(__('Session Expiring Soon')) ?>
+    </h2>
+    <p class="mt-2 text-sm text-muted" data-session-countdown></p>
+    <p class="mt-2 text-sm text-danger" data-session-status role="alert" hidden></p>
+    <form class="mt-5 flex flex-wrap justify-end gap-2" data-session-extend method="post"
+          action="<?= $escaper->escapeUrl($source->getExtendSessionUrl()) ?>">
+        <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+        <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" type="button" data-session-close autofocus>
+            <?= $escaper->escapeHtml(__('Close')) ?>
+        </button>
+        <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" type="submit">
+            <?= $escaper->escapeHtml(__('Extend Session')) ?>
+        </button>
+    </form>
+    <div class="mt-5 flex justify-end" data-session-expired hidden>
+        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"
+           href="<?= $escaper->escapeUrl($source->getLoginUrl()) ?>"><?= $escaper->escapeHtml(__('Go to Login')) ?></a>
+    </div>
+</dialog>

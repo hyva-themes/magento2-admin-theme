@@ -1,0 +1,169 @@
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+@theme static {
+    /* Direction B, "Soft structure": graphite neutrals with the Cosmos accent. */
+    --font-sans: "Inter Hum", Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    --color-frame: #f4f4f5;
+    --color-frame-ink: #18191b;
+    --color-canvas: #fff;
+    --color-surface: #fff;
+    --color-subtle: #fafafb;
+    --color-ink: #18191b;
+    --color-canvas-ink: #18191b;
+    --color-secondary: #414245;
+    --color-muted: color-mix(in srgb, var(--color-ink) 72%, var(--color-surface));
+    --color-hint: #727377;
+    --color-line: #e6e6e8;
+    --color-line-strong: #d4d5d7;
+    --color-line-hover: #a2a3a6;
+    --color-control-hover: color-mix(in srgb, var(--color-ink) 5%, var(--color-surface));
+    --color-accent: #063efe;
+    --color-accent-ink: #fff;
+    --color-accent-subtle: color-mix(in srgb, var(--color-accent) 8%, var(--color-surface));
+    --color-accent-muted: color-mix(in srgb, var(--color-accent) 16%, var(--color-surface));
+    --color-accent-strong: color-mix(in srgb, var(--color-accent) 80%, var(--color-ink));
+    --color-action: #063efe;
+    --color-action-highlight: #0126da;
+    --color-brand-mark: #0404ac;
+    --background-image-admin-wash: none;
+    --color-navigation: var(--color-frame);
+    --color-navigation-text: #414245;
+    --color-navigation-muted: color-mix(in srgb, var(--color-navigation-text) 82%, var(--color-navigation));
+    --color-navigation-hover: color-mix(in srgb, #18191b 5%, var(--color-navigation));
+    --color-navigation-selected: var(--color-surface);
+    --color-navigation-accent: var(--color-ink);
+    --color-navigation-icon: var(--color-accent);
+    --color-navigation-line: #d4d5d7;
+    --color-focus: var(--color-accent);
+    --color-danger: #a2000f;
+    --color-danger-subtle: #fff0ee;
+    --color-danger-line: #ffdfda;
+    --color-warning: #824700;
+    --color-warning-subtle: #fff5e8;
+    --color-warning-line: #ffe8cd;
+    --color-success: #00671d;
+    --color-success-subtle: #edfbef;
+    --color-success-line: #d9f6dd;
+    --color-info: #005f7c;
+    --color-info-subtle: #ecfafe;
+    --color-info-line: #d6f3fc;
+    --color-stock-low: #a2000f;
+    --color-stock-between: #824700;
+    --color-stock-high: #00671d;
+    --color-scope-global: #4f47bd;
+    --color-scope-website: #036c8c;
+    --color-scope-store: #1a7252;
+    --color-scope-view: #9b4877;
+    --color-overlay: rgb(11 11 13 / 0.45);
+    --size-control: 2.25rem;
+    --size-topbar: 3.5rem;
+    --radius-control: 0.5rem;
+    --radius-panel: 0.75rem;
+    --radius-workspace: 1rem;
+    --radius-pill: 999px;
+    --shadow-control: 0 1px 2px 0 rgb(24 25 27 / 0.05);
+    --shadow-panel: 0 1px 2px rgb(24 25 27 / 0.05), 0 1px 3px rgb(24 25 27 / 0.05);
+    --shadow-workspace: 0 0 0 1px rgb(24 25 27 / 0.06), 0 2px 6px -2px rgb(24 25 27 / 0.08), 0 12px 32px -12px rgb(24 25 27 / 0.1);
+    --shadow-navigation-selected: 0 1px 2px 0 rgb(24 25 27 / 0.05), 0 0 0 1px var(--color-line);
+    --shadow-overlay: 0 0 0 1px rgb(24 25 27 / 0.08), 0 12px 24px -6px rgb(24 25 27 / 0.14), 0 4px 8px -4px rgb(24 25 27 / 0.06);
+    --ease-admin: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer theme {
+    :root {
+        color-scheme: light;
+    }
+
+    @media (width < 48rem) {
+        :root {
+            --size-control: 2.75rem;
+        }
+    }
+
+    /* Dark keeps the same structure: a deep frame, a raised workspace and lifted cards. */
+    :root[data-appearance="dark"] {
+        color-scheme: dark;
+        --color-frame: #0b0b0d;
+        --color-frame-ink: #f4f4f5;
+        --color-canvas: #161719;
+        --color-surface: #1c1d20;
+        --color-subtle: #1a1b1e;
+        --color-ink: #f4f4f5;
+        --color-canvas-ink: #f4f4f5;
+        --color-secondary: #d4d5d7;
+        --color-hint: #a2a3a6;
+        --color-line: #2c2d31;
+        --color-line-strong: #3b3c40;
+        --color-line-hover: #57585c;
+        --color-navigation: var(--color-frame);
+        --color-navigation-text: #d4d5d7;
+        --color-navigation-hover: color-mix(in srgb, #fff 6%, var(--color-navigation));
+        --color-navigation-selected: #1c1d20;
+        --color-navigation-accent: #fff;
+        --color-navigation-icon: #7cb7fe;
+        --color-navigation-line: #2c2d31;
+        --color-accent: #7cb7fe;
+        --color-accent-strong: #aed5fe;
+        --color-accent-subtle: color-mix(in srgb, var(--color-accent) 12%, var(--color-surface));
+        --color-accent-muted: color-mix(in srgb, var(--color-accent) 22%, var(--color-surface));
+        --color-action: #1b53fe;
+        --color-action-highlight: #063efe;
+        --color-brand-mark: #0cf292;
+        --color-focus: #7cb7fe;
+        --color-danger: #ffbab1;
+        --color-danger-subtle: color-mix(in srgb, #e24947 16%, var(--color-surface));
+        --color-danger-line: color-mix(in srgb, #e24947 30%, var(--color-surface));
+        --color-warning: #fece96;
+        --color-warning-subtle: color-mix(in srgb, #be7200 16%, var(--color-surface));
+        --color-warning-line: color-mix(in srgb, #be7200 30%, var(--color-surface));
+        --color-success: #ade9b8;
+        --color-success-subtle: color-mix(in srgb, #2e9e52 16%, var(--color-surface));
+        --color-success-line: color-mix(in srgb, #2e9e52 30%, var(--color-surface));
+        --color-info: #a7e2f6;
+        --color-info-subtle: color-mix(in srgb, #1195b4 16%, var(--color-surface));
+        --color-info-line: color-mix(in srgb, #1195b4 30%, var(--color-surface));
+        --color-stock-low: #ffbab1;
+        --color-stock-between: #fece96;
+        --color-stock-high: #ade9b8;
+        --color-scope-global: #b6abff;
+        --color-scope-website: #78d0ee;
+        --color-scope-store: #80d8ac;
+        --color-scope-view: #e8a4cf;
+        --color-overlay: rgb(0 0 0 / 0.62);
+        --shadow-control: 0 1px 2px 0 rgb(0 0 0 / 0.3);
+        --shadow-panel: 0 0 0 1px rgb(255 255 255 / 0.02), 0 1px 3px rgb(0 0 0 / 0.4);
+        --shadow-workspace: 0 0 0 1px rgb(255 255 255 / 0.06), 0 12px 32px -12px rgb(0 0 0 / 0.6);
+        --shadow-navigation-selected: 0 0 0 1px rgb(255 255 255 / 0.07), 0 1px 2px rgb(0 0 0 / 0.4);
+        --shadow-overlay: 0 0 0 1px rgb(255 255 255 / 0.08), 0 16px 32px -8px rgb(0 0 0 / 0.7);
+    }
+}
+
+@utility ha-accent-fill {
+    background-color: var(--color-action);
+    background-image: none;
+    box-shadow: var(--shadow-control);
+
+    @media (prefers-reduced-motion: no-preference) {
+        transition: background-color 120ms var(--ease-admin), border-color 120ms var(--ease-admin);
+    }
+
+    &:is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) {
+        background-color: var(--color-action-highlight);
+        border-color: var(--color-action-highlight);
+    }
+}
+
+@utility ha-accent-hover {
+    &:is(:focus-visible, :hover):not(:disabled, [aria-disabled="true"]) {
+        background-color: var(--color-control-hover);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        transition: background-color 120ms var(--ease-admin), border-color 120ms var(--ease-admin), color 120ms var(--ease-admin);
+    }
+}

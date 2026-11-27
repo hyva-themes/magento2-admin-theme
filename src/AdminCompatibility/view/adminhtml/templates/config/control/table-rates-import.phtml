@@ -1,0 +1,20 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses as Classes;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$field = $block->getData('field');
+?>
+<input type="hidden" name="<?= $escaper->escapeHtmlAttr($field['name']) ?>"
+       value="<?= $escaper->escapeHtmlAttr($field['importVersion']) ?>" data-config-empty
+    <?= $field['disabled'] || $field['readonly'] ? ' disabled' : '' ?>>
+<input type="file" accept=".csv,text/csv" class="<?= $escaper->escapeHtmlAttr(Classes::INPUT) ?>"
+    <?= /* @noEscape */ $block->getData('control_attributes') ?>>

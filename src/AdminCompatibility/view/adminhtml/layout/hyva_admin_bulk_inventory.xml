@@ -1,0 +1,38 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <script src="Hyva_AdminCompatibility::js/picker.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/bulk-inventory.js" defer="defer"/>
+    </head>
+    <body>
+        <referenceBlock name="inventory-bulk-source-assignment-selection" remove="true"/>
+        <referenceBlock name="inventory-bulk-source-unassignment-selection" remove="true"/>
+        <referenceBlock name="inventory-bulk-inventory-transfer" remove="true"/>
+        <referenceContainer name="content">
+            <block class="Magento\Backend\Block\Template" name="hyva.admin.bulk.inventory"
+                   template="Hyva_AdminCompatibility::bulk-inventory/editor.phtml">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\BulkInventoryPage</argument>
+                </arguments>
+                <block name="hyva.admin.bulk.inventory.field" as="field" template="Hyva_AdminCompatibility::product/field.phtml"/>
+            </block>
+        </referenceContainer>
+        <referenceContainer name="hyva.admin.footer.links">
+            <block class="Magento\Backend\Block\Template" name="hyva.admin.original.page"
+                   template="Hyva_AdminCompatibility::bulk-inventory/original.phtml">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\BulkInventoryPage</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

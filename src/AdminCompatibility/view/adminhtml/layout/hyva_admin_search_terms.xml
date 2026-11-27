@@ -1,0 +1,38 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_grid"/>
+    <body>
+        <referenceBlock name="adminhtml.search.term.grid.container" remove="true"/>
+        <referenceBlock name="hyva.admin.grid">
+            <arguments>
+                <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\SearchTerms</argument>
+                <argument name="page_route" xsi:type="string">search/term/index</argument>
+                <argument name="listing_label" xsi:type="string">Search Terms</argument>
+                <argument name="primary_column" xsi:type="string">search_query</argument>
+                <argument name="compact_columns" xsi:type="array">
+                    <item name="num_results" xsi:type="string">num_results</item>
+                    <item name="popularity" xsi:type="string">popularity</item>
+                    <item name="display_in_terms" xsi:type="string">display_in_terms</item>
+                </argument>
+            </arguments>
+        </referenceBlock>
+        <referenceContainer name="hyva.admin.grid.actions">
+            <block name="hyva.admin.search.term.add" template="Hyva_AdminCompatibility::grid/action.phtml"
+                   aclResource="Magento_Search::search">
+                <arguments>
+                    <argument name="route" xsi:type="string">search/term/new</argument>
+                    <argument name="label" xsi:type="string">Add New Search Term</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

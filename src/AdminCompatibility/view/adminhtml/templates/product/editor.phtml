@@ -1,0 +1,289 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Block\Adminhtml\Product\Editor;
+use Hyva\AdminCompatibility\Model\Product\Translator\FixedProductTax;
+use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Backend\Block\Store\Switcher;
+use Magento\Catalog\Controller\Adminhtml\Product\Attribute as AttributeAction;
+use Magento\Framework\Escaper;
+
+/** @var Editor $block */
+/** @var Escaper $escaper */
+$form = $block->getFormData();
+if ($form === null) {
+    return;
+}
+$switcher = $block->getChildBlock('store_switcher');
+$stores = $form['id'] && $switcher instanceof Switcher ? $block->getStoreOptions($switcher, $form) : [];
+$attributeSets = $form['attributeSets'] ?? [];
+$hasContext = $stores || $attributeSets;
+$fieldBlock = $block->getChildBlock('field');
+$classes = (array) $block->getData('classes');
+$native = $form['native'];
+$attributeAssignment = $native && $block->getAuthorization()->isAllowed(AttributeAction::ADMIN_RESOURCE)
+    ? ($form['attributeAssignment'] ?? null) : null;
+$productName = ($form['name'] ?? '') ?: __('Product #%1', $form['id']);
+$productsUrl = $block->getUrl('catalog/product/index');
+$formGroups = $form['groups'] ?? [];
+$firstSection = $formGroups[0]['label'] ?? __('Product details');
+$sectionLink = 'block rounded-control px-2.5 py-1.5 text-[.8125rem] font-medium wrap-anywhere text-muted'
+    . ' hover:bg-control-hover hover:text-ink'
+    . ' aria-[current=location]:bg-accent-subtle aria-[current=location]:font-semibold'
+    . ' aria-[current=location]:text-ink aria-[current=location]:shadow-navigation-selected';
+$fieldsByName = [];
+foreach ($formGroups as $group) {
+    foreach ($group['fields'] ?? [] as $field) {
+        if (is_string($field['name'] ?? null)) {
+            $fieldsByName[$field['name']] = $field;
+        }
+    }
+}
+$optionLabel = static function (?array $field): string {
+    foreach ($field['options'] ?? [] as $option) {
+        if (is_array($option) && (string) ($option['value'] ?? '') === (string) ($field['value'] ?? '') && ($option['value'] ?? '') !== '') {
+            return (string) ($option['label'] ?? '');
+        }
+    }
+
+    return '';
+};
+$badges = [];
+if (isset($fieldsByName['product[status]'])) {
+    $enabled = (string) $fieldsByName['product[status]']['value'] === '1';
+    $badges[] = [$enabled ? __('Enabled') : __('Disabled'), $enabled ? 'success' : 'neutral'];
+}
+if ($visibility = $optionLabel($fieldsByName['product[visibility]'] ?? null)) {
+    $badges[] = [$visibility, 'neutral'];
+}
+// Direction B keeps availability, stock and categories beside the form instead of inside their sections.
+$asideCards = $native ? [
+    'availability' => ['label' => __('Availability'), 'names' => ['product[status]'], 'groups' => ['websites'], 'fields' => []],
+    'inventory' => ['label' => __('Inventory'), 'names' => [
+        'product[quantity_and_stock_status][qty]', 'product[quantity_and_stock_status][is_in_stock]',
+    ], 'groups' => [], 'fields' => []],
+    'categories' => ['label' => __('Categories'), 'names' => ['product[category_ids]'], 'groups' => [], 'fields' => []],
+] : [];
+$groups = [];
+foreach ($formGroups as $group) {
+    $kept = [];
+    foreach ($group['fields'] ?? [] as $field) {
+        $name = preg_replace('/\[\]\z/', '', (string) ($field['name'] ?? ''));
+        $target = null;
+        foreach ($asideCards as $key => $card) {
+            if (in_array($name, $card['names'], true) || in_array($group['id'], $card['groups'], true)) {
+                $target = $key;
+                break;
+            }
+        }
+        if ($target !== null && ($field['type'] ?? '') !== FixedProductTax::TYPE) {
+            $asideCards[$target]['fields'][] = $field;
+        } else {
+            $kept[] = $field;
+        }
+    }
+    $group['fields'] = $kept;
+    if ($kept || isset($group['template']) || isset($group['salableQuantities'])) {
+        $groups[] = $group;
+    }
+}
+$asideCards = array_filter($asideCards, static fn (array $card): bool => $card['fields'] !== []);
+$storeLabel = '';
+foreach ($stores as $options) {
+    foreach ($options as $store) {
+        if ($store['id'] === $form['store']) {
+            $storeLabel = (string) $store['label'];
+        }
+    }
+}
+?>
+<div class="<?= $escaper->escapeHtmlAttr($classes['wrapper'] ?? '') ?>" data-product-editor
+     <?= !empty($form['restoredDraft']) ? 'data-product-dirty' : '' ?>
+     data-confirm-leave="<?= $escaper->escapeHtmlAttr(__('Leave this editor and discard unsaved changes?')) ?>"
+     data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
+     data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
+    <?php if ($toolbar = $block->getChildBlock('toolbar')): ?>
+        <?php $toolbar->setData('presentation', [
+            'frameClass' => $classes['toolbar'] ?? '',
+            'label' => __('Product editor controls'),
+            'title' => $productName,
+            'heading' => 'span',
+            'grow' => true,
+            'stacked' => !$native,
+            'mobileNavigation' => $native,
+            'back' => [
+                'url' => $productsUrl,
+                'label' => __('Back to Products'),
+                'class' => $native ? ' max-[29rem]:hidden' : '',
+                'marker' => 'data-product-leave',
+            ],
+            'hasContext' => $hasContext,
+            'stores' => $stores,
+            'attributeSets' => $attributeSets,
+            'attributeAssignment' => $attributeAssignment,
+            'native' => $native,
+            'form' => $form,
+            'firstSection' => $firstSection,
+            'groups' => $groups,
+            'sectionLink' => $sectionLink,
+            'badges' => $badges,
+        ]); ?>
+        <?= $block->getChildHtml('toolbar') ?>
+    <?php endif; ?>
+    <?php if ($native): ?>
+        <div class="hidden min-w-0 items-center gap-2 rounded-panel bg-ink py-1.5 ps-3.5 pe-1.5 text-[.84375rem] text-surface
+                    group-data-[product-dirty]/editor:flex group-data-[product-saving]/editor:hidden" data-product-savebar>
+            <?= $hyvaAdminIcons->renderHtml('records/circle-alert', 'size-4 shrink-0') ?>
+            <p class="m-0 min-w-0 truncate">
+                <b class="font-semibold"><?= $escaper->escapeHtml(__('Unsaved changes')) ?></b>
+                <?php if ($storeLabel !== ''): ?>
+                    <span class="opacity-75"> · <?= $escaper->escapeHtml($storeLabel) ?></span>
+                <?php endif; ?>
+            </p>
+            <a class="ms-auto inline-flex h-8 shrink-0 items-center rounded-control px-3 font-medium hover:bg-surface/15"
+               href="" data-product-leave><?= $escaper->escapeHtml(__('Discard')) ?></a>
+        </div>
+    <?php endif; ?>
+    <?php if (!empty($form['scoped'])): ?>
+        <p class="text-sm text-muted">
+            <?= $escaper->escapeHtml(__('These fields apply to the selected store view.')) ?>
+        </p>
+    <?php endif; ?>
+    <div class="<?= $escaper->escapeHtmlAttr($classes['workspace'] ?? '') ?>" data-product-workspace>
+        <aside class="<?= $escaper->escapeHtmlAttr($classes['sidebar'] ?? '') ?> <?= $native ? 'max-lg:hidden' : '' ?>">
+            <div data-product-sidebar-search>
+                <div data-product-search-wrap hidden>
+                    <label class="relative block text-sm">
+                        <span class="sr-only"><?= $escaper->escapeHtml(__('Find a field or value')) ?></span>
+                        <?= $hyvaAdminIcons->renderHtml(
+                            'records/search',
+                            'pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted'
+                        ) ?>
+                        <input type="search" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> ps-9!"
+                               placeholder="<?= $escaper->escapeHtmlAttr(__('Find a field or value')) ?>"
+                               data-product-search aria-describedby="hyva-admin-product-search-status" autocomplete="off">
+                    </label>
+                    <p id="hyva-admin-product-search-status" class="px-2 pt-1.5 text-xs text-muted empty:sr-only"
+                       role="status" data-product-search-status
+                       data-matches="<?= $escaper->escapeHtmlAttr(__('%1 matches')) ?>"></p>
+                </div>
+            </div>
+            <details class="lg:overflow-y-auto lg:overscroll-contain <?= $native ? 'max-lg:hidden' : '' ?>" data-product-section-nav open>
+                <summary class="cursor-pointer rounded-control bg-accent-subtle px-3 py-2 text-sm font-semibold hover:text-accent lg:hidden">
+                    <?= $escaper->escapeHtml(__('Product sections')) ?>
+                </summary>
+                <nav class="<?= $escaper->escapeHtmlAttr($classes['navigation'] ?? '') ?>" aria-label="<?= $escaper->escapeHtmlAttr(__('Product sections')) ?>"
+                     data-product-navigation>
+                    <?php if ($native): ?>
+                        <?php foreach ($groups as $group): ?>
+                            <a class="<?= $escaper->escapeHtmlAttr($sectionLink) ?>"
+                               href="#<?= $escaper->escapeHtmlAttr('product-section-' . $group['id']) ?>" data-product-section-link>
+                                <?= $escaper->escapeHtml($group['label']) ?>
+                            </a>
+                        <?php endforeach; ?>
+                    <?php else: ?>
+                        <div class="grid gap-0.5" data-product-frame-navigation
+                             data-link-class="<?= $escaper->escapeHtmlAttr($sectionLink) ?> text-start"
+                             data-empty-class="px-3 py-2 text-sm text-muted"
+                             data-product-details="<?= $escaper->escapeHtmlAttr(__('Product Details')) ?>"
+                             data-no-results="<?= $escaper->escapeHtmlAttr(__('No fields match your search.')) ?>"></div>
+                    <?php endif; ?>
+                </nav>
+            </details>
+        </aside>
+        <?php if ($native): ?>
+            <form id="hyva-admin-product-edit" action="<?= $escaper->escapeUrl($block->getSaveUrl($form)) ?>"
+                  method="post" enctype="multipart/form-data" class="<?= $escaper->escapeHtmlAttr($classes['form'] ?? '') ?>" data-product-form
+                  <?= !empty($form['contentDraft']) ? 'data-content-draft="1"' : '' ?>
+                  <?= !empty($form['stylesCleared']) ? 'data-product-styles-cleared' : '' ?>
+                  data-product-input-limit="<?= (int) $form['inputLimit'] ?>"
+                  <?php if ($form['id'] && $attributeSets): ?>
+                      data-product-set-preview="<?= $escaper->escapeUrl($block->getAttributeSetPreviewUrl($form)) ?>"
+                      data-product-set-unavailable="<?= $escaper->escapeHtmlAttr(__('This attribute set could not open here. Use Original Magento page to change it.')) ?>"
+                  <?php endif; ?>
+                  <?php if (!$form['id'] || $attributeSets): ?>
+                      data-product-validate-url="<?= $escaper->escapeUrl($block->getValidationUrl($form)) ?>"
+                      data-product-validation-failed="<?= $escaper->escapeHtmlAttr(__('Magento could not validate the product. Check the current values and try again.')) ?>"
+                  <?php endif; ?>
+                  data-limit-message="<?= $escaper->escapeHtmlAttr(__('There are too many values to save at once. Remove some selections or rows and retry.')) ?>"
+                  data-invalid-whitespace="<?= $escaper->escapeHtmlAttr(__('Remove spaces from the beginning and end of the value.')) ?>">
+                <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+                <input type="hidden" name="<?= $escaper->escapeHtmlAttr(FixedProductTax::START) ?>" value="1">
+                <?php foreach ($form['hidden'] as $name => $value): ?>
+                    <input type="hidden" name="<?= $escaper->escapeHtmlAttr($name) ?>" value="<?= $escaper->escapeHtmlAttr($value) ?>">
+                <?php endforeach; ?>
+                <?php $asideAdditions = $block->getChildHtml('asideCards'); ?>
+                <?php if ($asideCards || $asideAdditions !== ''): ?>
+                    <aside class="grid min-w-0 content-start gap-5" data-product-aside
+                           aria-label="<?= $escaper->escapeHtmlAttr(__('Additional product information')) ?>">
+                        <?php foreach ($asideCards as $key => $card): ?>
+                            <?php $cardId = 'product-section-aside-' . $key; ?>
+                            <section class="<?= $escaper->escapeHtmlAttr($classes['section'] ?? '') ?>" id="<?= $escaper->escapeHtmlAttr($cardId) ?>"
+                                     aria-labelledby="<?= $escaper->escapeHtmlAttr($cardId . '-title') ?>" data-product-section>
+                                <h2 id="<?= $escaper->escapeHtmlAttr($cardId . '-title') ?>" tabindex="-1" data-product-section-title
+                                    class="<?= $escaper->escapeHtmlAttr($classes['heading'] ?? '') ?>"><?= $escaper->escapeHtml($card['label']) ?></h2>
+                                <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_GROUP . ' ' . ($classes['fields'] ?? '')) ?>" data-product-section-fields>
+                                    <?php foreach ($card['fields'] as $field): ?>
+                                        <?php $fieldBlock->setData('field', $field); ?>
+                                        <?= $block->getChildHtml('field', false) ?>
+                                    <?php endforeach; ?>
+                                </div>
+                            </section>
+                        <?php endforeach; ?>
+                        <?php if ($asideAdditions !== ''): ?>
+                            <div class="grid min-w-0 gap-5" data-product-aside-additions>
+                                <?= /* @noEscape */ $asideAdditions ?>
+                            </div>
+                        <?php endif; ?>
+                    </aside>
+                <?php endif; ?>
+                <?php foreach ($groups as $group): ?>
+                    <?php $sectionId = 'product-section-' . $group['id']; ?>
+                    <section class="<?= $escaper->escapeHtmlAttr($classes['section'] ?? '') ?>"
+                             id="<?= $escaper->escapeHtmlAttr($sectionId) ?>" aria-labelledby="<?= $escaper->escapeHtmlAttr($sectionId . '-title') ?>"
+                             data-product-section>
+                        <h2 id="<?= $escaper->escapeHtmlAttr($sectionId . '-title') ?>"
+                            class="<?= $escaper->escapeHtmlAttr($classes['heading'] ?? '') ?>" data-product-section-title tabindex="-1">
+                            <?= $escaper->escapeHtml($group['label']) ?>
+                        </h2>
+                        <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_GROUP . ' ' . ($classes['fields'] ?? '')) ?>" data-product-section-fields>
+                            <?php if (isset($group['salableQuantities']) && ($readout = $block->getChildBlock('salableQuantity'))): ?>
+                                <?= $readout->setData('rows', $group['salableQuantities'])->toHtml() ?>
+                            <?php endif; ?>
+                            <?php if (isset($group['template']) && ($content = $block->getChildBlock('section'))): ?>
+                                <?= $content->setTemplate($group['template'])->addData(['section' => $group, 'form' => $form])->toHtml() ?>
+                            <?php endif; ?>
+                            <?php foreach ($group['fields'] as $field): ?>
+                                <?php $fieldBlock->setData('field', $field); ?>
+                                <?= $block->getChildHtml('field', false) ?>
+                            <?php endforeach; ?>
+                        </div>
+                    </section>
+                <?php endforeach; ?>
+                <p class="rounded-panel border border-line px-4 py-5 text-sm text-muted" data-product-no-results hidden>
+                    <?= $escaper->escapeHtml(__('No fields match your search.')) ?>
+                </p>
+                <input type="hidden" name="<?= $escaper->escapeHtmlAttr(FixedProductTax::END) ?>" value="1" data-product-payload-end>
+            </form>
+        <?php else: ?>
+            <iframe class="block h-[max(30rem,calc(100svh-11rem))] min-w-0 w-full rounded-panel border border-line bg-surface"
+                    src="<?= $escaper->escapeUrl($block->getWorkspaceUrl($form, true)) ?>"
+                    title="<?= $escaper->escapeHtmlAttr(__('Magento product editing workspace')) ?>"
+                    data-product-frame></iframe>
+        <?php endif; ?>
+    </div>
+    <?php if ($native): ?>
+        <?= $block->getChildHtml('widgetPicker') ?>
+    <?php endif; ?>
+    <?php if ($attributeAssignment): ?>
+        <?= $block->getChildBlock('attributeAssignment')->setData('form', $form)->toHtml() ?>
+    <?php endif; ?>
+    <?php if ($native && !empty($form['categoryCreation'])): ?>
+        <?= $block->getChildBlock('categoryCreation')->setData('popup', $form['categoryCreation'])->toHtml() ?>
+    <?php endif; ?>
+</div>

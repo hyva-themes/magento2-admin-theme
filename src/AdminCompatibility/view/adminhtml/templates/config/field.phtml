@@ -1,0 +1,186 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Block\Adminhtml\Config\Editor;
+use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Hyva\AdminShell\Ui\ControlClasses as Classes;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var Editor $editor */
+$editor = $block->getParentBlock();
+$field = $block->getData('field');
+$id = $field['id'];
+$type = $field['type'];
+if ($type === 'heading') {
+    ?>
+    <h3 id="<?= $escaper->escapeHtmlAttr($id) ?>" class="py-3 text-sm font-semibold text-ink">
+        <?= $escaper->escapeHtml($field['label']) ?>
+    </h3>
+    <?php
+    return;
+}
+$controlAlias = $field['controlBlock'] ?? null;
+$controlBlock = $controlAlias !== null ? $block->getChildBlock($controlAlias) : null;
+$isMultiselect = $type === 'multiselect';
+$disabled = $field['disabled'] || $field['readonly'];
+$description = $field['comment'] ?: ($field['tooltip'] ?: $field['hint']);
+$options = $field['options'];
+$value = $field['value'];
+$dependencyData = $field['depends'] ? json_encode($field['depends'], JSON_THROW_ON_ERROR) : '';
+$widgetData = !empty($field['widget']) ? json_encode($field['widget'], JSON_THROW_ON_ERROR) : '';
+$values = $isMultiselect && !is_array($value) ? explode(',', (string) $value) : (array) $value;
+$selected = array_map('strval', array_filter($values, 'is_scalar'));
+$unsetSelect = $type === 'select' && $value === null;
+$multiple = $isMultiselect ? ' multiple' : '';
+$isControlDisabled = $disabled || $field['inherit'];
+$requiredAttr = $field['required'] ? ' required' : '';
+$control = ' id="' . $escaper->escapeHtmlAttr($id) . '" name="' . $escaper->escapeHtmlAttr($field['name']) . '"'
+    . ' data-config-input data-validation="' . $escaper->escapeHtmlAttr(implode(' ', $field['validation'])) . '"'
+    . ($disabled ? ' data-config-locked' : '') . ($isControlDisabled ? ' disabled' : '') . $requiredAttr
+    . ($description !== '' ? ' aria-describedby="' . $escaper->escapeHtmlAttr($id . '-help') . '"' : '');
+$asOption = static fn ($option, $key): array => is_array($option) ? $option : ['value' => $key, 'label' => $option];
+$isOptionDisabled = static fn (array $option): bool => !empty($option['disabled'])
+    || !empty($option['attributes']['disabled']) || !array_key_exists('value', $option);
+$isYesNo = false;
+if ($type === 'select' && count($options) === 2) {
+    $labels = ['1' => (string) __('Yes'), '0' => (string) __('No')];
+    foreach ($options as $key => $option) {
+        $option = $asOption($option, $key);
+        $optionValue = $option['value'] ?? null;
+        if ($isOptionDisabled($option) || !is_scalar($optionValue)) {
+            break;
+        }
+        $optionValue = (string) $optionValue;
+        if (isset($labels[$optionValue]) && $labels[$optionValue] === (string) ($option['label'] ?? '')) {
+            unset($labels[$optionValue]);
+        }
+    }
+    $isYesNo = $labels === [];
+    if ($isYesNo && is_bool($value)) {
+        $selected = [$value ? '1' : '0'];
+    }
+}
+$renderOption = static function (array $option) use ($escaper, $selected, $unsetSelect, $isOptionDisabled): void {
+    $value = (string) ($option['value'] ?? '');
+    $disabled = $isOptionDisabled($option);
+    // Match Magento's raw option comparison for an unset select.
+    $chosen = array_key_exists('value', $option) && (in_array($value, $selected, true)
+        || ($unsetSelect && !$disabled && in_array($option['value'], [null])));
+    ?>
+    <option value="<?= $escaper->escapeHtmlAttr($value) ?>"
+            <?= $chosen ? 'selected' : '' ?>
+            <?= $disabled ? 'disabled' : '' ?>
+            <?php if (isset($option['title'])): ?>title="<?= $escaper->escapeHtmlAttr($option['title']) ?>"<?php endif; ?>>
+        <?= $escaper->escapeHtml($option['label'] ?? '') ?>
+    </option>
+    <?php
+};
+?>
+<div class="<?= $escaper->escapeHtmlAttr(Classes::FIELD) ?> ha-config-field gap-x-[1.375rem] gap-y-2 py-3.5" data-config-field
+    <?php if ($dependencyData !== ''): ?>data-config-depends="<?= $escaper->escapeHtmlAttr($dependencyData) ?>"<?php endif; ?>
+    <?php if ($widgetData !== ''): ?>data-config-widget="<?= $escaper->escapeHtmlAttr($widgetData) ?>"<?php endif; ?>
+    <?= !empty($field['optionalForActivation']) ? ' data-config-activation-optional' : '' ?>
+    <?= $type === 'hidden' ? ' data-config-hidden-field' : '' ?>>
+    <?php if (!in_array($type, ['hidden', 'action'], true)): ?>
+        <div class="ha-config-field-label flex min-w-0 flex-wrap items-center gap-x-1.5">
+            <?php if (in_array($type, ['rows', 'display', 'label'], true)): ?>
+                <span class="<?= $escaper->escapeHtmlAttr(Classes::LABEL) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-label') ?>">
+                    <?= $escaper->escapeHtml($field['label']) ?>
+                </span>
+            <?php else: ?>
+                <label class="<?= $escaper->escapeHtmlAttr(Classes::LABEL) ?>" for="<?= $escaper->escapeHtmlAttr($id) ?>">
+                    <span data-config-label><?= $escaper->escapeHtml($field['label']) ?></span>
+                    <?php if ($field['required']): ?><span aria-hidden="true">*</span><?php endif; ?>
+                </label>
+            <?php endif; ?>
+            <?php if ($hint = $block->getChildBlock('scopeHint')): ?>
+                <?php $hint->setData('scope_label', $field['scopeLabel'])
+                    ->setData('path', $field['configPath'] ?? '')
+                    ->setData('id', $id); ?>
+                <?= $block->getChildHtml('scopeHint', false) ?>
+            <?php endif; ?>
+        </div>
+    <?php endif; ?>
+    <div class="ha-config-control grid min-w-0 content-start gap-1.5">
+        <div class="ha-config-value flex flex-wrap items-start gap-x-3.5 gap-y-1.5">
+            <?php if ($isMultiselect && $field['canBeEmpty']): ?>
+                <input type="hidden" name="<?= $escaper->escapeHtmlAttr($field['valueName']) ?>" value=""
+                       data-config-empty<?= $isControlDisabled ? ' disabled' : '' ?>>
+            <?php endif; ?>
+            <?php if (!empty($field['multiselectDisabledMarker'])): ?>
+                <input type="hidden" name="<?= $escaper->escapeHtmlAttr($field['valueName'] . '_disabled') ?>" value="">
+            <?php endif; ?>
+            <?php if ($controlBlock): ?>
+                <?php $controlBlock->setData('field', $field)->setData('control_attributes', $control); ?>
+                <?= $block->getChildHtml($controlAlias, false) ?>
+            <?php elseif ($type === 'action'): ?>
+                <p class="<?= $escaper->escapeHtmlAttr(Classes::HELP) ?>" role="status"><?= $escaper->escapeHtml(__('This action is unavailable.')) ?></p>
+            <?php elseif ($type === 'label'): ?>
+                <?php if ($value !== ''): ?>
+                    <span class="wrap-anywhere text-sm<?= !empty($field['bold']) ? ' font-semibold' : '' ?>" id="<?= $escaper->escapeHtmlAttr($id) ?>">
+                        <?= $escaper->escapeHtml($value) ?>
+                    </span>
+                <?php endif; ?>
+            <?php elseif ($type === 'select' || $isMultiselect): ?>
+                <select class="<?= $escaper->escapeHtmlAttr($isMultiselect ? Classes::MULTISELECT : Classes::INPUT) ?>"
+                        data-config-picker <?= /* @noEscape */ $control . $multiple ?>
+                        <?= $isYesNo ? 'data-config-yesno' : (!$isMultiselect ? 'data-config-choices' : '') ?>
+                        <?php if ($isMultiselect): ?>size="<?= (int) max(3, min(8, count($options))) ?>"<?php endif; ?>>
+                    <?php foreach (PickerConfig::optionGroups($options) as $heading => $group): ?>
+                        <?php if ($heading !== ''): ?><optgroup label="<?= $escaper->escapeHtmlAttr($heading) ?>"><?php endif; ?>
+                        <?php foreach ($group as $option): ?><?php $renderOption($option); ?><?php endforeach; ?>
+                        <?php if ($heading !== ''): ?></optgroup><?php endif; ?>
+                    <?php endforeach; ?>
+                </select>
+            <?php elseif ($type === 'textarea'): ?>
+                <textarea class="<?= $escaper->escapeHtmlAttr(Classes::TEXTAREA) ?>" <?= /* @noEscape */ $control ?> rows="4"><?= $escaper->escapeHtml((string) $value) ?></textarea>
+            <?php else: ?>
+                <input class="<?= $escaper->escapeHtmlAttr(Classes::INPUT) ?>" <?= /* @noEscape */ $control ?>
+                       type="<?= /* @noEscape */ in_array($type, ['hidden', 'password'], true) ? $type : 'text' ?>"
+                       value="<?= $escaper->escapeHtmlAttr((string) $value) ?>"
+                       <?php if ($type === 'password'): ?>autocomplete="new-password"<?php endif; ?>
+                       <?php if (in_array('validate-digits', $field['validation'], true)): ?>inputmode="numeric"<?php endif; ?>>
+            <?php endif; ?>
+            <?php if ($type !== 'action' && $field['canInherit']): ?>
+                <label class="<?= $escaper->escapeHtmlAttr(Classes::CHOICE) ?> ha-config-inherit min-h-(--size-control) items-center text-[.8125rem] text-muted">
+                    <input class="<?= $escaper->escapeHtmlAttr(Classes::CHECK) ?>" type="checkbox" data-config-inherit value="1"
+                           name="<?= $escaper->escapeHtmlAttr($field['inheritName']) ?>"
+                        <?= $field['inherit'] ? 'checked' : '' ?><?= $field['inheritDisabled'] ? ' disabled data-config-locked' : '' ?>>
+                    <?= $escaper->escapeHtml($field['inheritLabel']) ?>
+                </label>
+            <?php endif; ?>
+        </div>
+        <?php if ($description !== ''): ?>
+            <div class="<?= $escaper->escapeHtmlAttr(Classes::HELP) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-help') ?>">
+                <?= /* @noEscape */ $editor->getHelpHtml($description) ?>
+            </div>
+        <?php endif; ?>
+        <?php if (!empty($field['paypalActivation'])): ?>
+            <p class="<?= $escaper->escapeHtmlAttr(Classes::HELP) ?>" data-config-activation-notice role="status" hidden>
+                <?= $escaper->escapeHtml(__('Complete the required PayPal credentials to enable this solution.')) ?>
+            </p>
+        <?php endif; ?>
+        <?php if (!empty($field['paypalSwitchLabel']) || !empty($field['paypalDisablesStandalone'])): ?>
+            <div class="<?= $escaper->escapeHtmlAttr(Classes::HELP) ?>" data-config-paypal-switch hidden>
+                <span role="status">
+                    <?php if (!empty($field['paypalSwitchLabel'])): ?>
+                        <?= $escaper->escapeHtml(__('%1 will be disabled when you save.', $field['paypalSwitchLabel'])) ?>
+                    <?php endif; ?>
+                    <?php if (!empty($field['paypalDisablesStandalone'])): ?>
+                        <?= $escaper->escapeHtml(__('Standalone Express Checkout will be disabled when you save.')) ?>
+                    <?php endif; ?>
+                </span>
+                <button type="button" class="ms-2 text-accent underline hover:no-underline" data-config-paypal-undo>
+                    <?= $escaper->escapeHtml(__('Undo switch')) ?>
+                </button>
+            </div>
+        <?php endif; ?>
+    </div>
+</div>

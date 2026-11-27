@@ -1,0 +1,49 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Model\Customer\ItemConfiguration;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$page = $block->getData('configuration');
+?>
+<section class="grid w-full max-w-3xl min-w-0 gap-4" aria-labelledby="hyva-customer-configuration-title">
+    <h2 id="hyva-customer-configuration-title" class="wrap-anywhere text-xl font-semibold">
+        <?= $escaper->escapeHtml($page['name'] ?? __('Configure Item')) ?>
+    </h2>
+    <?php if (isset($page['error'])): ?>
+        <p class="text-sm text-muted" role="status"><?= $escaper->escapeHtml($page['error']) ?></p>
+        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> justify-self-start"
+           href="<?= $escaper->escapeUrl($page['back']) ?>"><?= $escaper->escapeHtml(__('Back to Items')) ?></a>
+    <?php else: ?>
+        <form class="grid min-w-0 gap-4 rounded-panel border border-line bg-surface p-4 sm:p-5"
+              method="post" action="<?= $escaper->escapeUrl($page['action']) ?>" data-order-configuration
+              <?= $page['hasFiles'] ? 'enctype="multipart/form-data"' : '' ?>
+              data-back="<?= $escaper->escapeUrl($page['back']) ?>"
+              data-working="<?= $escaper->escapeHtmlAttr(__('Saving the configuration…')) ?>"
+              data-error="<?= $escaper->escapeHtmlAttr(__('The configuration could not be saved. Check the choices and try again.')) ?>">
+            <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($page['formKey']) ?>">
+            <input type="hidden" name="<?= $escaper->escapeHtmlAttr(ItemConfiguration::TOKEN) ?>"
+                   value="<?= $escaper->escapeHtmlAttr($page['token']) ?>">
+            <?php if ($page['view'] === 'wishlist'): ?>
+                <input type="hidden" name="customer_id" value="<?= (int) $page['customer'] ?>">
+            <?php endif; ?>
+            <?= $block->getChildBlock('fields')->setData('configuration', $page)->toHtml() ?>
+            <div class="flex flex-wrap items-center gap-3 border-t border-line pt-4">
+                <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" disabled>
+                    <?= $escaper->escapeHtml(__('Save Configuration')) ?>
+                </button>
+                <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>"
+                   href="<?= $escaper->escapeUrl($page['back']) ?>"><?= $escaper->escapeHtml(__('Cancel')) ?></a>
+            </div>
+            <p class="m-0 text-sm text-muted empty:sr-only" role="status" data-order-configuration-status></p>
+        </form>
+    <?php endif; ?>
+</section>

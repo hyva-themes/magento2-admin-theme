@@ -1,0 +1,194 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Model\Sales\OrderReviewPage;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$page = $block->getData('view_model')->getPrepared();
+if (($page['stage'] ?? null) !== 'review') {
+    return;
+}
+$replacing = $page['mode'] === 'replace';
+$link = 'text-sm font-medium text-accent underline-offset-2 hover:underline';
+$heading = 'm-0 text-base font-semibold text-ink';
+?>
+<section class="mx-auto grid w-full max-w-5xl min-w-0 gap-5 pb-8" data-order-review
+         data-order-quote="<?= (int) $page['quote'] ?>"
+         data-ready="<?= $page['ready'] ? 'true' : 'false' ?>"
+         data-submitting="<?= $escaper->escapeHtmlAttr($replacing ? __('Replacing the order…') : __('Submitting the order…')) ?>">
+    <header class="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-4">
+        <div>
+            <a class="inline-flex min-h-8 items-center gap-2 text-sm font-medium text-muted hover:text-ink"
+               href="<?= $escaper->escapeUrl($page['back']) ?>">
+                <?= $hyvaAdminIcons->renderHtml(
+                    'arrow-left',
+                    'size-4 rtl:rotate-180',
+                    ['stroke-linecap' => null, 'stroke-linejoin' => null]
+                ) ?>
+                <?= $escaper->escapeHtml(__('Payment')) ?>
+            </a>
+            <h1 class="m-0 text-3xl font-semibold tracking-tight text-ink">
+                <?= $escaper->escapeHtml($replacing ? __('Review Order Changes') : __('Review Order')) ?>
+            </h1>
+            <?= $block->getChildHtml('source') ?>
+            <?php if ($replacing): ?>
+                <p class="m-0 mt-1 text-sm text-muted">
+                    <?= $escaper->escapeHtml(__('Submitting these changes cancels the original order.')) ?>
+                </p>
+            <?php endif; ?>
+        </div>
+        <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" type="submit"
+                form="hyva-order-submit" data-order-submit disabled>
+            <?= $escaper->escapeHtml($replacing ? __('Replace Order') : __('Submit Order')) ?>
+        </button>
+    </header>
+    <p class="m-0 text-sm text-muted empty:sr-only" role="status" data-order-submit-status></p>
+    <?php if (!$page['ready']): ?>
+        <p class="m-0 rounded-control bg-danger-subtle p-3 text-sm text-danger">
+            <?= $escaper->escapeHtml($page['warning'] ?: __('Resolve the product, account or payment details before submitting.')) ?>
+        </p>
+    <?php endif; ?>
+    <div class="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div class="grid min-w-0 gap-4">
+            <section class="min-w-0 rounded-panel border border-line bg-surface" aria-label="<?= $escaper->escapeHtmlAttr(__('Products')) ?>">
+                <div class="flex items-center justify-between gap-2 px-4 py-3">
+                    <h2 class="<?= $escaper->escapeHtmlAttr($heading) ?>"><?= $escaper->escapeHtml(__('Products')) ?></h2>
+                    <a class="<?= $escaper->escapeHtmlAttr($link) ?>"
+                       href="<?= $escaper->escapeUrl($page['products']) ?>"><?= $escaper->escapeHtml(__('Edit Products')) ?></a>
+                </div>
+                <ul class="m-0 list-none divide-y divide-line border-t border-line p-0">
+                    <?php foreach ($page['items'] as $item): ?>
+                        <li class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-4 py-3">
+                            <div class="min-w-0">
+                                <p class="m-0 wrap-anywhere text-sm font-medium text-ink"><?= $escaper->escapeHtml($item['name']) ?></p>
+                                <p class="m-0 wrap-anywhere text-xs text-muted">
+                                    <?= $escaper->escapeHtml($item['detailedPrice']
+                                        ? __('%1 · Qty %2', $item['sku'], $item['qty'])
+                                        : __('%1 · %2 × %3', $item['sku'], $item['qty'], $item['price'])) ?>
+                                </p>
+                                <?php if ($item['detailedPrice']): ?>
+                                    <p class="mt-2 text-xs font-medium text-ink"><?= $escaper->escapeHtml(__('Unit price')) ?></p>
+                                    <p class="wrap-anywhere whitespace-pre-line text-xs text-muted tabular-nums"
+                                       data-order-unit-price><?= $escaper->escapeHtml($item['price']) ?></p>
+                                <?php endif; ?>
+                                <?php if ($item['options']): ?>
+                                    <dl class="m-0 mt-2 grid gap-1 text-xs text-muted">
+                                        <?php foreach ($item['options'] as $option): ?>
+                                            <div class="flex flex-wrap gap-x-1.5">
+                                                <dt class="font-medium text-ink"><?= $escaper->escapeHtml($option['label']) ?></dt>
+                                                <dd class="m-0 wrap-anywhere"><?= $escaper->escapeHtml($option['value']) ?></dd>
+                                            </div>
+                                        <?php endforeach; ?>
+                                    </dl>
+                                <?php endif; ?>
+                                <?php if ($item['error']): ?>
+                                    <p class="m-0 text-sm text-danger"><?= $escaper->escapeHtml($item['error']) ?></p>
+                                <?php endif; ?>
+                            </div>
+                            <div class="min-w-0 text-end">
+                                <?php if ($item['detailedPrice']): ?>
+                                    <p class="text-xs text-muted"><?= $escaper->escapeHtml(__('Line total')) ?></p>
+                                <?php endif; ?>
+                                <p class="wrap-anywhere whitespace-pre-line text-sm font-semibold tabular-nums"
+                                   data-order-line-total><?= $escaper->escapeHtml($item['total']) ?></p>
+                            </div>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            </section>
+            <section class="min-w-0 rounded-panel border border-line bg-surface" aria-label="<?= $escaper->escapeHtmlAttr(__('Addresses')) ?>">
+                <div class="flex items-center justify-between gap-2 px-4 py-3">
+                    <h2 class="<?= $escaper->escapeHtmlAttr($heading) ?>"><?= $escaper->escapeHtml(__('Addresses')) ?></h2>
+                    <a class="<?= $escaper->escapeHtmlAttr($link) ?>"
+                       href="<?= $escaper->escapeUrl($page['addresses']) ?>"><?= $escaper->escapeHtml(__('Edit Addresses')) ?></a>
+                </div>
+                <div class="grid gap-4 border-t border-line p-4 sm:grid-cols-2">
+                    <?php foreach (['billing' => __('Billing'), 'shipping' => $page['pickup'] ? __('Pickup Location') : __('Shipping')] as $kind => $label): ?>
+                        <?php $address = $page[$kind]; ?>
+                        <?php if ($address): ?>
+                            <div class="min-w-0">
+                                <h3 class="m-0 mb-1 text-sm font-semibold"><?= $escaper->escapeHtml($label) ?></h3>
+                                <address class="wrap-anywhere text-sm text-muted not-italic">
+                                    <?php if ($kind === 'shipping' && $page['pickup']): ?>
+                                        <strong class="block font-medium text-ink"><?= $escaper->escapeHtml($page['pickup']['name']) ?></strong>
+                                    <?php endif; ?>
+                                    <?php foreach (['contact', 'company', 'street', 'city', 'region', 'postcode', 'country', 'telephone'] as $field): ?>
+                                        <?php if (isset($address[$field])): ?>
+                                            <span class="block"><?= $escaper->escapeHtml($address[$field]) ?></span>
+                                        <?php endif; ?>
+                                    <?php endforeach; ?>
+                                    <?php if (isset($address['vat'])): ?>
+                                        <span class="block">
+                                            <?= $escaper->escapeHtml(__('VAT Number %1', $address['vat'])) ?>
+                                        </span>
+                                    <?php endif; ?>
+                                </address>
+                            </div>
+                        <?php endif; ?>
+                    <?php endforeach; ?>
+                </div>
+            </section>
+            <?php if ($account = $block->getChildBlock('account')): ?>
+                <?= $account->setData('page', $page)->toHtml() ?>
+            <?php endif; ?>
+            <form class="grid min-w-0 gap-4" id="hyva-order-submit" method="post" action="<?= $escaper->escapeUrl($page['save']) ?>">
+                <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($page['formKey']) ?>">
+                <input type="hidden" name="<?= $escaper->escapeHtmlAttr(OrderReviewPage::TOKEN) ?>"
+                       value="<?= $escaper->escapeHtmlAttr($page['reviewToken']) ?>">
+                <section class="grid gap-3 rounded-panel border border-line bg-surface p-4" aria-label="<?= $escaper->escapeHtmlAttr(__('Order Notes')) ?>">
+                    <label class="grid gap-1.5 text-sm font-semibold">
+                        <?= $escaper->escapeHtml(__('Order Comments')) ?>
+                        <textarea name="order[comment][customer_note]" class="<?= $escaper->escapeHtmlAttr(ControlClasses::TEXTAREA) ?>"
+                                  rows="3" maxlength="65535"><?= $escaper->escapeHtml($page['comment']) ?></textarea>
+                    </label>
+                    <?php if ($page['emailEnabled']): ?>
+                        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?>">
+                            <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" type="checkbox"
+                                   name="order[send_confirmation]" value="1" data-order-send-confirmation
+                                   <?= ($page['sendConfirmation'] ?? true) ? 'checked' : '' ?>>
+                            <?= $escaper->escapeHtml(__('Email Order Confirmation')) ?>
+                        </label>
+                    <?php endif; ?>
+                    <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?>">
+                        <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" type="checkbox"
+                               name="order[comment][customer_note_notify]" value="1" data-order-notify <?= $page['notify'] ? 'checked' : '' ?>>
+                        <?= $escaper->escapeHtml(__('Include comments in the confirmation')) ?>
+                    </label>
+                </section>
+                <?php if ($page['gifts'] && ($gifts = $block->getChildBlock('gifts'))): ?>
+                    <?= $gifts->setData('page', $page)->toHtml() ?>
+                <?php endif; ?>
+            </form>
+        </div>
+        <div class="grid min-w-0 gap-4">
+            <section class="grid gap-3 rounded-panel border border-line bg-surface p-4" aria-label="<?= $escaper->escapeHtmlAttr(__('Shipping and Payment')) ?>">
+                <?php if ($page['shippingMethod']): ?>
+                    <div>
+                        <h2 class="<?= $escaper->escapeHtmlAttr($heading) ?>"><?= $escaper->escapeHtml(__('Shipping')) ?></h2>
+                        <p class="m-0 mt-1 wrap-anywhere text-sm text-muted"><?= $escaper->escapeHtml($page['shippingMethod']) ?></p>
+                    </div>
+                <?php endif; ?>
+                <div>
+                    <h2 class="<?= $escaper->escapeHtmlAttr($heading) ?>"><?= $escaper->escapeHtml(__('Payment')) ?></h2>
+                    <p class="m-0 mt-1 wrap-anywhere text-sm text-muted">
+                        <?= $escaper->escapeHtml($page['paymentLabel'] ?: __('Select a payment method')) ?>
+                    </p>
+                    <?php if ($page['paymentDetail']): ?>
+                        <p class="m-0 wrap-anywhere text-sm text-muted"><?= $escaper->escapeHtml($page['paymentDetail']) ?></p>
+                    <?php endif; ?>
+                </div>
+            </section>
+            <?php if ($totals = $block->getChildBlock('totals')): ?>
+                <?= $totals->setData('page', $page)->toHtml() ?>
+            <?php endif; ?>
+        </div>
+    </div>
+</section>

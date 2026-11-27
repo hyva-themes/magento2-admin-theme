@@ -1,0 +1,36 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
+/** @var Template $block */
+/** @var Escaper $escaper */
+$button = $block->getData('button');
+$classes = $button['primary'] ? ControlClasses::PRIMARY_BUTTON : ControlClasses::BUTTON;
+?>
+<?php if (empty($button['options'])): ?>
+    <a class="<?= $escaper->escapeHtmlAttr($classes) ?>" href="<?= $escaper->escapeUrl($button['url']) ?>"><?= $escaper->escapeHtml($button['label']) ?></a>
+<?php else: ?>
+    <details class="relative">
+        <summary class="<?= $escaper->escapeHtmlAttr($classes) ?> list-none [&::-webkit-details-marker]:hidden">
+            <?= $escaper->escapeHtml($button['label']) ?>
+            <?= $hyvaAdminIcons->renderHtml('compatibility/chevron-down', 'size-4 shrink-0', ['stroke-width' => '1.75', 'stroke-linejoin' => null]) ?>
+        </summary>
+        <ul class="absolute end-0 z-40 mt-2 grid max-h-[min(24rem,60dvh)] w-max max-w-[calc(100vw-2rem)] gap-1
+                   overflow-auto rounded-control border border-line bg-surface p-1.5 shadow-overlay">
+            <?php foreach ($button['options'] as $option): ?>
+                <li>
+                    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::MENU_ITEM) ?> w-full justify-start"
+                       href="<?= $escaper->escapeUrl($option['url']) ?>"><?= $escaper->escapeHtml($option['label']) ?></a>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    </details>
+<?php endif; ?>

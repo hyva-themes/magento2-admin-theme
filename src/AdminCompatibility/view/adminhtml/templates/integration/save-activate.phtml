@@ -1,0 +1,21 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+if (!$block->getParentBlock()->getData('view_model')->getPrepared()['saveAndActivate']) {
+    return;
+}
+?>
+<button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"
+        data-integration-save-review hidden>
+    <?= $escaper->escapeHtml(__('Save & Activate')) ?>
+</button>

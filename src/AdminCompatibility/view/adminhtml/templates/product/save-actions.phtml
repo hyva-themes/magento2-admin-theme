@@ -1,0 +1,61 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Block\Adminhtml\Product\Editor;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var Editor $editor */
+$editor = $block->getParentBlock();
+$form = $block->getData('form');
+$options = $form['saveOptions'];
+?>
+<div class="flex items-center">
+    <button type="submit" form="hyva-admin-product-edit" aria-describedby="hyva-admin-product-status"
+            class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?> relative shrink-0 focus-visible:z-2 <?= $options ? 'rounded-e-none' : '' ?>"
+            aria-label="<?= $escaper->escapeHtmlAttr(__('Save Product')) ?>" data-product-save>
+        <span class="grid place-items-center" aria-hidden="true">
+            <span class="col-start-1 row-start-1 group-data-[product-saving]/editor:invisible">
+                <span data-product-save-short><?= $escaper->escapeHtml(__('Save')) ?></span>
+                <span data-product-save-long><?= $escaper->escapeHtml(__('Save Product')) ?></span>
+            </span>
+            <span class="invisible col-start-1 row-start-1 group-data-[product-saving]/editor:visible">
+                <?= $escaper->escapeHtml(__('Saving…')) ?>
+            </span>
+        </span>
+    </button>
+    <?php if ($options): ?>
+        <details class="group/save relative" data-product-save-options>
+            <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'primary', true)) ?>
+                            relative list-none rounded-s-none border-s-accent-ink/25 focus-visible:z-2
+                            group-open/save:brightness-110 [&::-webkit-details-marker]:hidden"
+                     aria-label="<?= $escaper->escapeHtmlAttr(__('Save options')) ?>"
+                     aria-controls="hyva-admin-product-save-options" data-admin-tooltip>
+                <?= $hyvaAdminIcons->renderHtml(
+                    'chevron-down',
+                    'size-4 group-open/save:rotate-180 motion-safe:transition-transform motion-safe:duration-150'
+                ) ?>
+            </summary>
+            <ul class="absolute end-0 top-full z-1 mt-1.5 grid w-44 gap-0.5 rounded-control border border-line bg-surface p-1.5 shadow-overlay"
+                id="hyva-admin-product-save-options">
+                <?php foreach ($options as $option): ?>
+                    <li>
+                        <button type="submit" form="hyva-admin-product-edit"
+                                formaction="<?= $escaper->escapeUrl($editor->getSaveUrl($form, $option['back'])) ?>"
+                                class="<?= $escaper->escapeHtmlAttr(ControlClasses::MENU_ITEM) ?> w-full justify-start px-2.5 font-medium"
+                                data-product-save-option>
+                            <?= $escaper->escapeHtml($option['label']) ?>
+                        </button>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        </details>
+    <?php endif; ?>
+</div>

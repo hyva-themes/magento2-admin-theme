@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_grid"/>
+    <body>
+        <referenceBlock name="adminhtml.notification.container" remove="true"/>
+        <referenceBlock name="hyva.admin.grid">
+            <arguments>
+                <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\Notifications</argument>
+                <argument name="page_route" xsi:type="string">adminhtml/notification/index</argument>
+                <argument name="listing_label" xsi:type="string" translate="true">Notifications</argument>
+                <argument name="primary_column" xsi:type="string">title</argument>
+                <argument name="compact_columns" xsi:type="array">
+                    <item name="severity" xsi:type="string">severity</item>
+                    <item name="date_added" xsi:type="string">date_added</item>
+                </argument>
+            </arguments>
+        </referenceBlock>
+        <referenceBlock name="hyva.admin.grid.table">
+            <block name="hyva.admin.notifications.message" as="notification" template="Hyva_AdminCompatibility::grid/cell/notification.phtml"/>
+            <block name="hyva.admin.notifications.severity" as="status" template="Hyva_AdminCompatibility::grid/cell/status.phtml"/>
+        </referenceBlock>
+    </body>
+</page>

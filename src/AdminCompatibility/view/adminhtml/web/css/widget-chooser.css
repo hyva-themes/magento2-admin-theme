@@ -1,0 +1,13 @@
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+.ha-widget-chooser-frame .modal-slide {
+    inset-inline-start: 0;
+}
+
+.ha-widget-chooser-frame .modal-slide .modal-inner-wrap {
+    margin-inline-start: 0;
+}

@@ -1,0 +1,127 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+
+$field = $block->getData('field');
+$id = $field['id'];
+$selection = $field['selection'];
+$filter = $field['filterName'] ?? '';
+$multiple = $field['multiple'] ?? false;
+$none = $field['noneLabel'] ?? __('No selection');
+$summary = $selection ? implode(' · ', array_filter([
+    $selection['context'] ?? '', $selection['title'], $selection['identifier'], '#' . $selection['id'],
+])) : $none;
+?>
+<div class="grid min-w-0 gap-2" data-widget-entity
+     data-widget-entity-url="<?= $escaper->escapeUrl($field['url']) ?>"
+     data-widget-entity-method="<?= $escaper->escapeHtmlAttr($field['method']) ?>"
+     data-widget-entity-none="<?= $escaper->escapeHtmlAttr($none) ?>"
+     <?php if ($multiple): ?>data-widget-entity-multiple="<?= $escaper->escapeHtmlAttr(__('%1 selected')) ?>"<?php endif; ?>
+     data-widget-entity-empty="<?= $escaper->escapeHtmlAttr(__('No entries match the filters.')) ?>"
+     data-widget-entity-loading="<?= $escaper->escapeHtmlAttr(__('Loading…')) ?>"
+     data-widget-entity-error="<?= $escaper->escapeHtmlAttr(__('Choices could not be loaded. Try again.')) ?>"
+     data-widget-entity-required="<?= $escaper->escapeHtmlAttr(__('Choose a value before saving.')) ?>"
+     data-widget-entity-enabled="<?= $escaper->escapeHtmlAttr(__('Enabled')) ?>"
+     data-widget-entity-disabled="<?= $escaper->escapeHtmlAttr(__('Disabled')) ?>"
+     data-widget-entity-page-label="<?= $escaper->escapeHtmlAttr(__('Page %1 of %2')) ?>">
+    <span id="<?= $escaper->escapeHtmlAttr($id . '-label') ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>">
+        <?= $escaper->escapeHtml($field['label']) ?>
+    </span>
+    <input type="hidden" value="<?= $escaper->escapeHtmlAttr($selection['value'] ?? $selection['id'] ?? '') ?>"
+           data-widget-entity-value
+        <?php if ($filter): ?>data-widget-entity-filter="<?= $escaper->escapeHtmlAttr($filter) ?>"
+        <?php elseif (isset($field['name'])): ?>name="<?= $escaper->escapeHtmlAttr($field['name']) ?>"<?php endif; ?>
+        <?= $field['required'] ? ' data-widget-value-required' : '' ?><?= $field['disabled'] ? ' disabled' : '' ?>>
+    <div class="flex min-w-0 flex-wrap items-center gap-2">
+        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" aria-haspopup="dialog"
+                aria-describedby="<?= $escaper->escapeHtmlAttr($id . '-value') ?>" data-widget-entity-open<?= $field['disabled'] ? ' disabled' : '' ?>>
+            <?= $escaper->escapeHtml($field['openLabel']) ?>
+        </button>
+        <span id="<?= $escaper->escapeHtmlAttr($id . '-value') ?>" class="min-w-0 wrap-anywhere text-sm" data-widget-entity-summary>
+            <?= $escaper->escapeHtml($summary) ?>
+        </span>
+        <?php if ($filter): ?>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" data-widget-entity-clear hidden>
+                <?= $escaper->escapeHtml(__('Clear category')) ?>
+            </button>
+        <?php endif; ?>
+    </div>
+    <?php if ($field['notice'] !== ''): ?>
+        <p class="m-0 text-sm text-muted"><?= $escaper->escapeHtml($field['notice']) ?></p>
+    <?php endif; ?>
+    <p class="m-0 text-sm text-danger" role="alert" data-widget-entity-missing hidden></p>
+    <dialog class="m-auto w-[min(43rem,calc(100%-2rem))] max-h-[calc(100dvh-2rem)] overflow-auto
+                   rounded-panel border border-line bg-surface p-4 text-ink shadow-overlay backdrop:bg-black/45 sm:p-6"
+            aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-heading') ?>">
+        <div class="flex items-center justify-between gap-3">
+            <h2 id="<?= $escaper->escapeHtmlAttr($id . '-heading') ?>" class="text-base font-semibold">
+                <?= $escaper->escapeHtml($field['openLabel']) ?>
+            </h2>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?>"
+                    data-widget-entity-close><?= $escaper->escapeHtml(__('Close')) ?></button>
+        </div>
+        <div class="mt-4 grid min-w-0 items-end gap-3 sm:grid-cols-2">
+            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+                <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml($field['titleLabel']) ?></span>
+                <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" type="search" maxlength="120"
+                       data-widget-entity-filter="title" autofocus>
+            </label>
+            <?php if ($field['identifierLabel']): ?>
+                <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+                    <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml($field['identifierLabel']) ?></span>
+                    <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" type="search" maxlength="120" data-widget-entity-filter="identifier">
+                </label>
+            <?php endif; ?>
+            <?php if ($field['statusFilter']): ?>
+                <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+                    <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Status')) ?></span>
+                    <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" data-widget-entity-filter="status">
+                        <option value="1"><?= $escaper->escapeHtml(__('Enabled')) ?></option>
+                        <option value="0"><?= $escaper->escapeHtml(__('Disabled')) ?></option>
+                        <option value=""><?= $escaper->escapeHtml(__('Any status')) ?></option>
+                    </select>
+                </label>
+            <?php endif; ?>
+            <?php if (isset($field['categoryFilter']) && ($categoryFilter = $block->getChildBlock('categoryFilter'))): ?>
+                <?= $categoryFilter->setData('field', $field['categoryFilter'])->toHtml() ?>
+            <?php endif; ?>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> justify-self-start" data-widget-entity-search>
+                <?= $escaper->escapeHtml(__('Search')) ?>
+            </button>
+        </div>
+        <p class="mt-3 mb-0 text-sm text-muted" role="status" data-widget-entity-status></p>
+        <div class="mt-2 grid min-w-0 gap-1" data-widget-entity-list></div>
+        <template data-widget-entity-choice>
+            <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> min-h-10 w-full min-w-0
+                           justify-between gap-2 text-start aria-pressed:bg-accent/10 aria-pressed:text-accent" type="button">
+                <span class="min-w-0 wrap-anywhere" data-widget-entity-title></span>
+                <span class="min-w-0 wrap-anywhere text-xs text-muted" data-widget-entity-meta></span>
+            </button>
+        </template>
+        <div class="mt-3 flex flex-wrap items-center justify-between gap-2" data-widget-entity-pagination hidden>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-widget-entity-prev>
+                <?= $escaper->escapeHtml(__('Previous')) ?>
+            </button>
+            <span class="text-sm text-muted" data-widget-entity-index></span>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-widget-entity-next>
+                <?= $escaper->escapeHtml(__('Next')) ?>
+            </button>
+        </div>
+        <?php if ($multiple): ?>
+            <div class="mt-3 flex flex-wrap items-center justify-end gap-2 border-t border-line pt-3">
+                <p class="me-auto text-sm text-muted" role="status" data-widget-entity-count></p>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" data-widget-entity-reset>
+                    <?= $escaper->escapeHtml(__('Clear selection')) ?>
+                </button>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-widget-entity-apply>
+                    <?= $escaper->escapeHtml(__('Apply Selection')) ?>
+                </button>
+            </div>
+        <?php endif; ?>
+    </dialog>
+</div>

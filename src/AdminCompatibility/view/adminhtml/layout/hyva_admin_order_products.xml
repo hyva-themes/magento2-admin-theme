@@ -1,0 +1,63 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_order_entry"/>
+    <head>
+        <script src="Hyva_AdminCompatibility::js/order-configuration.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/order-bundle-configuration.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/order-batch-configuration.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/order-products.js" defer="defer"/>
+    </head>
+    <body>
+        <referenceBlock name="hyva.admin.sales.order.entry" template="Hyva_AdminCompatibility::order/products.phtml">
+            <block name="hyva.admin.sales.order.products.configure.selection" as="configure.selection"
+                   template="Hyva_AdminCompatibility::order/batch-configuration.phtml"/>
+            <block name="hyva.admin.sales.order.products.confirm" as="confirm"
+                   template="Hyva_AdminCompatibility::order/quote-confirm.phtml"/>
+            <block name="hyva.admin.sales.order.products.activity" as="activity"
+                   template="Hyva_AdminCompatibility::order/customer-activity.phtml"/>
+            <block name="hyva.admin.sales.order.products.currency" as="currency"
+                   template="Hyva_AdminCompatibility::order/quote-currency.phtml"/>
+            <block name="hyva.admin.sales.order.products.coupon" as="coupon"
+                   template="Hyva_AdminCompatibility::order/quote-coupon.phtml"/>
+            <block name="hyva.admin.sales.order.products.items" as="items"
+                   template="Hyva_AdminCompatibility::order/quote-items.phtml">
+                <block name="hyva.admin.sales.order.products.move" as="move"
+                       template="Hyva_AdminCompatibility::order/quote-move.phtml"/>
+                <block name="hyva.admin.sales.order.products.price" as="price"
+                       template="Hyva_AdminCompatibility::order/quote-price.phtml"/>
+            </block>
+        </referenceBlock>
+        <referenceBlock name="hyva.admin.grid">
+            <arguments>
+                <argument name="page_route" xsi:type="string">sales/*/index</argument>
+                <argument name="listing_label" xsi:type="string">Products</argument>
+                <argument name="compact_columns" xsi:type="array">
+                    <item name="sku" xsi:type="string">sku</item>
+                    <item name="price" xsi:type="string">price</item>
+                    <item name="qty" xsi:type="string">qty</item>
+                </argument>
+                <argument name="filter_priority" xsi:type="array">
+                    <item name="name" xsi:type="string">name</item>
+                    <item name="sku" xsi:type="string">sku</item>
+                </argument>
+            </arguments>
+        </referenceBlock>
+        <referenceBlock name="hyva.admin.grid.table">
+            <block name="hyva.admin.grid.cell.order.product" as="order_product"
+                   template="Hyva_AdminCompatibility::order/add-product.phtml">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\OrderEntryPage</argument>
+                </arguments>
+            </block>
+        </referenceBlock>
+    </body>
+</page>

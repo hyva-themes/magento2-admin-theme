@@ -1,0 +1,125 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var Icons $hyvaAdminIcons */
+$section = $block->getData('section');
+$data = $section['data'];
+$payload = $data['preserved'];
+unset($data['preserved']);
+$labels = [
+    'search' => __('Search products'),
+    'searchBy' => __('Search by'),
+    'name' => __('Name'),
+    'sku' => __('SKU'),
+    'close' => __('Close'),
+    'previous' => __('Previous page'),
+    'next' => __('Next page'),
+    'choose' => __('Choose %1'),
+    'placeholder' => __('Choose an option'),
+    'openFailed' => __('The product listing could not be loaded. Try again.'),
+    'empty' => __('No matching products.'),
+    'adding' => __('Loading products…'),
+    'selectedCount' => __('%1 selected'),
+    'up' => __('Move up'),
+    'down' => __('Move down'),
+    'reorder' => __('Reorder %1 with the arrow keys'),
+    'removeProduct' => __('Remove %1'),
+    'removed' => __('Removed %1.'),
+    'moved' => __('Moved %1 to position %2 of %3.'),
+    'uploadFailed' => __('Upload failed. Try again or choose a different file.'),
+    'reselectFile' => __('%1 is no longer available. Choose the file again.'),
+    'uploading' => __('Wait for the file upload to finish before saving.'),
+    'choiceRows' => __('Add at least one choice to %1.'),
+    'positive' => __('Enter a quantity greater than zero.'),
+];
+$classes = [
+    'label' => ControlClasses::LABEL,
+    'input' => ControlClasses::INPUT,
+    'textarea' => ControlClasses::TEXTAREA,
+    'switch' => 'ha-picker-switch relative has-disabled:cursor-not-allowed has-disabled:opacity-65',
+    'track' => 'ha-picker-track peer-checked:bg-action peer-checked:ha-accent-fill peer-checked:after:start-[calc(100%_-_1.025rem)]'
+        . ' peer-checked:after:bg-accent-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus',
+    'button' => ControlClasses::button('small'),
+    'quiet' => ControlClasses::button('small', 'quiet'),
+    'primary' => ControlClasses::button('small', 'primary'),
+    'icon' => ControlClasses::button('small', 'quiet', true),
+    'card' => 'grid min-w-0 gap-4 rounded-panel border border-line bg-surface p-4',
+    'row' => 'grid min-w-0 items-start gap-3 sm:grid-cols-2',
+    'fieldset' => 'm-0 min-w-0 border-0 p-0',
+    'item' => 'grid min-w-0 gap-1.5',
+    'actions' => 'flex flex-wrap items-center gap-2',
+    'summary' => 'flex min-w-0 flex-wrap gap-x-3 gap-y-1 text-xs text-muted',
+    'sourceQuantities' => 'w-full min-w-0',
+    'sourceQuantity' => 'flex flex-wrap items-center gap-1',
+    'sourceAmount' => 'tabular-nums',
+    'sourceDetails' => 'cursor-pointer',
+    'wide' => 'sm:col-span-2',
+    'help' => ControlClasses::HELP,
+    'error' => 'text-sm font-medium text-danger',
+    'list' => 'grid min-w-0 gap-3',
+    'section' => 'grid min-w-0 gap-3',
+    'heading' => 'text-sm font-semibold text-ink',
+    'product' => 'flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-control border border-line px-3 py-2',
+    'productCards' => 'grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-3',
+    'productCard' => 'grid min-w-0 grid-cols-[3.75rem_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 rounded-panel border border-line bg-surface p-3'
+        . ' data-[collection-dragging]:opacity-50 data-[collection-drop-target]:outline-2 data-[collection-drop-target]:outline-accent',
+    'productIdentity' => 'col-start-2 grid min-w-0 gap-1',
+    'productName' => 'line-clamp-2 wrap-anywhere text-sm font-semibold leading-tight text-ink',
+    'productSku' => 'truncate text-xs text-muted',
+    'productRemove' => 'col-start-3 row-start-1',
+    'productOrder' => 'col-start-2 col-span-2 flex flex-wrap items-center justify-end gap-0.5 self-end',
+    'productDrag' => 'touch-none select-none cursor-grab active:cursor-grabbing',
+    'thumbnail' => 'relative grid size-15 shrink-0 place-items-center overflow-hidden rounded-control border border-line bg-canvas text-muted',
+    'thumbnailDrag' => 'touch-none cursor-grab select-none active:cursor-grabbing',
+    'image' => 'absolute inset-0 block size-full object-cover',
+    'pickerIdentity' => 'flex min-w-0 flex-wrap items-center gap-2',
+    'dialog' => 'm-auto w-[min(94vw,42rem)] overflow-auto rounded-panel border border-line bg-surface p-4 text-ink backdrop:bg-black/40',
+];
+if (in_array($section['id'], ['related', 'linked'], true)) {
+    $classes['productCards'] .= ' max-sm:grid-cols-[repeat(auto-fill,minmax(min(100%,9.25rem),1fr))]';
+    $classes['productCard'] .= ' max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:px-1.5 max-sm:py-2';
+    $classes['productIdentity'] .= ' max-sm:col-span-full max-sm:row-start-2';
+    $classes['productRemove'] .= ' max-sm:col-start-2';
+    $classes['productOrder'] .= ' max-sm:col-span-full max-sm:row-start-3 max-sm:flex-nowrap max-sm:justify-between max-sm:gap-0';
+}
+$encode = static fn (array $value): string => json_encode($value, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
+$icons = [
+    'image' => 'collections/image',
+    'grip' => 'collections/grip',
+    'chevron-up' => 'chevron-up',
+    'chevron-down' => 'chevron-down',
+    'remove' => 'collections/remove',
+    'sort-up' => 'controls/sort-up',
+    'sort-down' => 'controls/sort-down',
+];
+?>
+<div class="grid min-w-0 gap-4 col-span-full" data-product-collection
+     data-collection-id="<?= $escaper->escapeHtmlAttr($section['id']) ?>"
+     data-collection-spec="<?= $escaper->escapeHtmlAttr($encode($data)) ?>"
+     data-collection-labels="<?= $escaper->escapeHtmlAttr($encode($labels)) ?>"
+     data-collection-classes="<?= $escaper->escapeHtmlAttr($encode($classes)) ?>">
+    <div data-collection-payload hidden>
+        <?php foreach ($payload as $name => $value): ?>
+            <input type="hidden" name="<?= $escaper->escapeHtmlAttr($name) ?>" value="<?= $escaper->escapeHtmlAttr($value) ?>">
+        <?php endforeach; ?>
+    </div>
+    <?php foreach ($icons as $name => $icon): ?>
+        <template data-collection-icon="<?= $escaper->escapeHtmlAttr($name) ?>">
+            <?= $hyvaAdminIcons->renderHtml($icon, '', ['width' => 16, 'height' => 16]) ?>
+        </template>
+    <?php endforeach; ?>
+    <div data-collection-controls class="grid min-w-0 gap-5"></div>
+    <p data-collection-error class="text-sm font-medium text-danger" tabindex="-1" role="alert" hidden></p>
+    <noscript><?= $escaper->escapeHtml(__('Enable JavaScript to edit this section. Existing values will be kept.')) ?></noscript>
+</div>

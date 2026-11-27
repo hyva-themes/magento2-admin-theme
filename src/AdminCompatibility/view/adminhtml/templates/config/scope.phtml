@@ -1,0 +1,41 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Block\Adminhtml\Config\Editor;
+use Magento\Backend\Block\Store\Switcher;
+use Hyva\AdminShell\Ui\ControlClasses as Classes;
+use Magento\Framework\Escaper;
+
+/** @var Switcher $block */
+/** @var Escaper $escaper */
+/** @var Editor $editor */
+$editor = $block->getParentBlock();
+['default' => $default, 'groups' => $groups] = $editor->getScopeUrls($block);
+?>
+<?php if ($groups): ?>
+    <div class="ha-config-scope flex min-w-0 items-center gap-[.8125rem]">
+        <label class="<?= $escaper->escapeHtmlAttr(Classes::LABEL . ' text-[.8125rem] text-muted') ?>" for="hyva-admin-config-scope"><?= $escaper->escapeHtml(__('Scope')) ?></label>
+        <select class="<?= $escaper->escapeHtmlAttr(Classes::INLINE_INPUT) ?>" id="hyva-admin-config-scope" data-config-picker
+                @change="changeScope" x-ref="scope"
+                data-confirm="<?= $escaper->escapeHtmlAttr(__('Switch scope and discard unsaved changes?')) ?>">
+            <?php if ($default): ?>
+                <option value="<?= $escaper->escapeUrl($default['url']) ?>"<?= $default['current'] ? ' selected' : '' ?>>
+                    <?= $escaper->escapeHtml(__('Default Config')) ?>
+                </option>
+            <?php endif; ?>
+            <?php foreach ($groups as $group): ?>
+                <optgroup label="<?= $escaper->escapeHtmlAttr($group['label']) ?>">
+                    <?php foreach ($group['options'] as $option): ?>
+                        <option value="<?= $escaper->escapeUrl($option['url']) ?>"<?= $option['current'] ? ' selected' : '' ?>>
+                            <?= $escaper->escapeHtml($option['label']) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </optgroup>
+            <?php endforeach; ?>
+        </select>
+    </div>
+<?php endif; ?>

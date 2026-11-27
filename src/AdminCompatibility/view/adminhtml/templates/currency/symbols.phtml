@@ -1,0 +1,38 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$data = $block->getData('currency');
+if (!$data) {
+    return;
+}
+?>
+<form id="hyva-admin-currency-symbols" method="post" action="<?= $escaper->escapeUrl($data['action']) ?>"
+      class="mx-auto grid w-full min-w-0 max-w-3xl gap-5" data-legacy-form
+      data-currency-symbols="<?= $escaper->escapeHtmlAttr(__('Enter a currency symbol.')) ?>">
+    <div class="sticky top-0 z-4 flex flex-wrap justify-end gap-2 border-b border-line bg-surface/95 py-2 backdrop-blur-sm">
+        <?php if ($data['options']): ?>
+            <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> mr-auto"
+               href="<?= $escaper->escapeUrl($data['options']) ?>"><?= $escaper->escapeHtml(__('Currency Setup')) ?></a>
+        <?php endif; ?>
+        <button type="submit" data-legacy-save class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>">
+            <?= $escaper->escapeHtml(__('Save Currency Symbols')) ?>
+        </button>
+    </div>
+    <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+    <div class="divide-y divide-line rounded-panel border border-line bg-surface">
+        <?php foreach ($data['rows'] as $code => $symbol): ?>
+            <?= $block->getChildBlock('symbol')->setData('code', $code)->setData('symbol', $symbol)
+                ->setData('inherit_label', $data['inheritLabel'])->toHtml() ?>
+        <?php endforeach; ?>
+    </div>
+</form>

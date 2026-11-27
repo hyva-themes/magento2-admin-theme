@@ -1,0 +1,20 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+?>
+<?php foreach ($block->getData('view_model')->getActions() as $action): ?>
+    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', $action['variant'])) ?>"
+       href="<?= $escaper->escapeUrl($action['url']) ?>">
+        <?= $escaper->escapeHtml($action['label']) ?>
+    </a>
+<?php endforeach; ?>

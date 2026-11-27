@@ -1,0 +1,67 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$comment = $block->getData('comment');
+?>
+<?php if ($comment['url']): ?>
+    <form class="mt-4 grid min-w-0 gap-3 border-b border-line pb-4" method="post"
+          action="<?= $escaper->escapeUrl($comment['url']) ?>" data-document-comment-form hidden>
+        <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+            <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Comment Text')) ?></span>
+            <textarea name="comment[comment]" class="<?= $escaper->escapeHtmlAttr(ControlClasses::TEXTAREA) ?>" required></textarea>
+        </label>
+        <div class="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
+            <?php if ($comment['canNotify']): ?>
+                <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?>">
+                    <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" name="comment[is_customer_notified]" value="1">
+                    <span><?= $escaper->escapeHtml(__('Notify Customer by Email')) ?></span>
+                </label>
+            <?php endif; ?>
+            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?>">
+                <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" name="comment[is_visible_on_front]" value="1">
+                <span><?= $escaper->escapeHtml(__('Visible on Storefront')) ?></span>
+            </label>
+        </div>
+        <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP_ERROR) ?>" role="alert" data-document-comment-error hidden></p>
+        <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> justify-self-start">
+            <?= $escaper->escapeHtml(__('Submit Comment')) ?>
+        </button>
+    </form>
+<?php endif; ?>
+<p class="mt-3 text-sm text-muted" role="status" data-document-comment-status hidden
+   data-saved="<?= $escaper->escapeHtmlAttr(__('Comment saved.')) ?>"
+   data-uncertain="<?= $escaper->escapeHtmlAttr(__('Could not confirm the update. Reload the page to check the comments before trying again.')) ?>"></p>
+<?php if ($comment['edit']): ?>
+    <dialog class="m-auto max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100%-2rem))] overflow-auto rounded-panel border border-line bg-surface p-5 text-ink shadow-overlay backdrop:bg-overlay"
+            aria-labelledby="hyva-document-comment-edit-name" data-document-comment-dialog>
+        <h2 class="text-lg font-semibold" id="hyva-document-comment-edit-name"><?= $escaper->escapeHtml(__('Edit comment')) ?></h2>
+        <form class="mt-4 grid gap-4" method="post" action="<?= $escaper->escapeUrl($comment['edit']) ?>" data-document-comment-edit-form>
+            <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+            <input type="hidden" name="comment[comment_id]">
+            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+                <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Comment Text')) ?></span>
+                <textarea name="comment[comment]" class="<?= $escaper->escapeHtmlAttr(ControlClasses::TEXTAREA) ?>" autofocus required></textarea>
+            </label>
+            <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP_ERROR) ?>" role="alert" data-document-comment-error hidden></p>
+            <div class="flex flex-wrap justify-end gap-2">
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-document-comment-cancel>
+                    <?= $escaper->escapeHtml(__('Cancel')) ?>
+                </button>
+                <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>">
+                    <?= $escaper->escapeHtml(__('Update Comment')) ?>
+                </button>
+            </div>
+        </form>
+    </dialog>
+<?php endif; ?>

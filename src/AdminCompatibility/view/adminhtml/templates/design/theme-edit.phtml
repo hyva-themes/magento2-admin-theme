@@ -1,0 +1,65 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$details = $block->getData('details');
+$theme = $details['editor'];
+$labels = $theme['labels'];
+?>
+<section class="mx-auto grid min-w-0 max-w-4xl gap-5" aria-label="<?= $escaper->escapeHtmlAttr($details['title']) ?>" data-virtual-theme>
+    <form method="post" enctype="multipart/form-data" action="<?= $escaper->escapeUrl($theme['action']) ?>"
+          class="grid min-w-0 gap-5" data-legacy-form>
+        <div class="flex flex-wrap items-center gap-2 border-b border-line pb-3">
+            <a href="<?= $escaper->escapeUrl($details['back']) ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> mr-auto">
+                <?= $escaper->escapeHtml(__('Back to Themes')) ?>
+            </a>
+            <?php if ($theme['delete']): ?>
+                <button type="button" aria-haspopup="dialog" aria-controls="hyva-theme-delete" data-legacy-open-delete
+                        class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> text-danger">
+                    <?= $escaper->escapeHtml($labels['delete_button']) ?>
+                </button>
+            <?php endif; ?>
+            <a href="<?= $escaper->escapeUrl($theme['reset']) ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>">
+                <?= $escaper->escapeHtml($labels['reset_button']) ?>
+            </a>
+            <button type="submit" data-legacy-save class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>">
+                <?= $escaper->escapeHtml($labels['save_button']) ?>
+            </button>
+            <button type="submit" formaction="<?= $escaper->escapeUrl($theme['continue']) ?>"
+                    class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>">
+                <?= $escaper->escapeHtml($labels['save_and_continue_button']) ?>
+            </button>
+        </div>
+        <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+        <input type="hidden" name="theme[theme_id]" value="<?= $escaper->escapeHtmlAttr($theme['id']) ?>">
+        <?= $block->getChildBlock('general')->setData('fields', $theme['general'])->toHtml() ?>
+        <?= $block->getChildBlock('css')->setData('fields', $theme['css'])->toHtml() ?>
+        <?= $block->getChildBlock('scripts')->setData('fields', $theme['scripts'])->toHtml() ?>
+    </form>
+    <?= $block->getChildHtml('assets') ?>
+    <?php if ($theme['delete']): ?>
+        <dialog id="hyva-theme-delete" role="alertdialog" aria-labelledby="hyva-theme-delete-title"
+                aria-describedby="hyva-theme-delete-message"
+                class="m-auto w-[min(30rem,calc(100%-2rem))] rounded-panel border border-line bg-surface p-5 text-ink shadow-overlay backdrop:bg-overlay">
+            <h2 id="hyva-theme-delete-title" class="text-lg font-semibold"><?= $escaper->escapeHtml(__('Delete Theme')) ?></h2>
+            <p id="hyva-theme-delete-message" class="mt-2 text-sm text-muted"><?= $escaper->escapeHtml($theme['deleteMessage']) ?></p>
+            <form method="get" action="<?= $escaper->escapeUrl($theme['delete']) ?>" class="mt-5 flex justify-end gap-2">
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-legacy-cancel-delete autofocus>
+                    <?= $escaper->escapeHtml(__('Cancel')) ?>
+                </button>
+                <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>">
+                    <?= $escaper->escapeHtml($labels['delete_button']) ?>
+                </button>
+            </form>
+        </dialog>
+    <?php endif; ?>
+</section>

@@ -1,0 +1,103 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
+/** @var Template $block */
+/** @var Escaper $escaper */
+$field = $block->getData('field');
+$name = $field['name'];
+$id = $field['id'];
+$button = ControlClasses::button('small', 'quiet', true);
+$up = __('Move row up');
+$down = __('Move row down');
+$renderRow = static function (
+    int|string $index,
+    array $values,
+    bool $removed
+) use (
+    $escaper,
+    $field,
+    $name,
+    $id,
+    $button,
+    $up,
+    $down,
+    $hyvaAdminIcons
+): void {
+    $inputName = static fn (string $column): string => $name . '[' . $index . '][' . $column . ']';
+    $hidden = $removed ? $values : array_diff_key($values, $field['columns']);
+    ?>
+    <div class="flex flex-wrap items-end gap-2 py-2" data-ui-row<?= $removed ? ' hidden' : '' ?>>
+        <?php foreach ($hidden as $column => $value): ?>
+            <input type="hidden" name="<?= $escaper->escapeHtmlAttr($inputName($column)) ?>"
+                   value="<?= $escaper->escapeHtmlAttr($value) ?>" data-ui-row-name="<?= $escaper->escapeHtmlAttr($column) ?>">
+        <?php endforeach; ?>
+        <?php if (!$removed): ?>
+            <?php foreach ($field['columns'] as $column): ?>
+                <?php $controlId = $id . '-' . $index . '-' . $column['name']; ?>
+                <div class="grid min-w-32 flex-1 gap-1">
+                    <label for="<?= $escaper->escapeHtmlAttr($controlId) ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>">
+                        <?= $escaper->escapeHtml($column['label']) ?>
+                    </label>
+                    <input type="text" id="<?= $escaper->escapeHtmlAttr($controlId) ?>"
+                           class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+                           name="<?= $escaper->escapeHtmlAttr($inputName($column['name'])) ?>"
+                           value="<?= $escaper->escapeHtmlAttr($values[$column['name']] ?? $column['default']) ?>"
+                           data-ui-row-name="<?= $escaper->escapeHtmlAttr($column['name']) ?>"
+                        <?= $column['required'] ? 'required' : '' ?><?= $column['url'] ? ' inputmode="url" data-ui-row-url' : '' ?>>
+                </div>
+            <?php endforeach; ?>
+            <?php if ($field['reorder']): ?>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($button) ?>" data-ui-row-action="up"
+                        aria-label="<?= $escaper->escapeHtmlAttr($up) ?>" data-admin-tooltip="<?= $escaper->escapeHtmlAttr($up) ?>">
+                    <?= $hyvaAdminIcons->renderHtml('chevron-up', 'size-4') ?>
+                </button>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($button) ?>" data-ui-row-action="down"
+                        aria-label="<?= $escaper->escapeHtmlAttr($down) ?>" data-admin-tooltip="<?= $escaper->escapeHtmlAttr($down) ?>">
+                    <?= $hyvaAdminIcons->renderHtml('compatibility/chevron-down', 'size-4', ['stroke-width' => '1.75']) ?>
+                </button>
+            <?php endif; ?>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr($button) ?>" data-ui-row-action="remove"
+                    aria-label="<?= $escaper->escapeHtmlAttr($field['remove']) ?>"
+                    data-admin-tooltip="<?= $escaper->escapeHtmlAttr($field['remove']) ?>">
+                <?= $hyvaAdminIcons->renderHtml('x', 'size-4') ?>
+            </button>
+        <?php endif; ?>
+    </div>
+    <?php
+};
+?>
+<section class="grid min-w-0 gap-2" aria-labelledby="<?= $escaper->escapeHtmlAttr($id) ?>"
+         data-ui-rows="<?= $escaper->escapeHtmlAttr($name) ?>"
+         data-ui-rows-input-limit="<?= (int) $field['inputLimit'] ?>"
+         data-ui-rows-url-error="<?= $escaper->escapeHtmlAttr(__('Please enter a valid URL. Protocol is required (http://, https:// or ftp://).')) ?>">
+    <h3 id="<?= $escaper->escapeHtmlAttr($id) ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>">
+        <?= $escaper->escapeHtml($field['label']) ?>
+    </h3>
+    <?php if ($field['notice'] !== ''): ?>
+        <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>"><?= $escaper->escapeHtml($field['notice']) ?></p>
+    <?php endif; ?>
+    <div data-ui-row-list>
+        <?php foreach ($field['rows'] as $index => $row): ?>
+            <?php $renderRow($index, $row['values'], $row['removed']); ?>
+        <?php endforeach; ?>
+    </div>
+    <template data-ui-row-template>
+        <?php $renderRow('__row__', ['record_id' => '__row__'], false); ?>
+    </template>
+    <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP_ERROR) ?>" role="alert" tabindex="-1" data-ui-rows-limit-error hidden>
+        <?= $escaper->escapeHtml(__('This form exceeds the server’s input limit. Remove some rows before saving.')) ?>
+    </p>
+    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> justify-self-start"
+            data-ui-row-action="add" hidden>
+        <?= $escaper->escapeHtml($field['add']) ?>
+    </button>
+</section>

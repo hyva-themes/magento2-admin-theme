@@ -1,0 +1,59 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$picker = $block->getData('picker');
+$titleId = $block->getData('title_id');
+?>
+<dialog class="m-auto max-h-[min(88dvh,42rem)] w-[min(94vw,36rem)] overflow-auto rounded-panel border border-line bg-surface p-4 text-ink backdrop:bg-black/40"
+        aria-labelledby="<?= $escaper->escapeHtmlAttr($titleId) ?>" data-source-picker>
+    <div class="grid gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 id="<?= $escaper->escapeHtmlAttr($titleId) ?>" class="text-base font-semibold">
+                <?= $escaper->escapeHtml($picker['label']) ?>
+            </h3>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
+                    aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-source-picker-close data-admin-tooltip>
+                <?= $hyvaAdminIcons->renderHtml('x', '', ['width' => '16', 'height' => '16']) ?>
+            </button>
+        </div>
+        <input type="search" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+               aria-label="<?= $escaper->escapeHtmlAttr(__('Search sources')) ?>"
+               placeholder="<?= $escaper->escapeHtmlAttr(__('Search sources')) ?>" data-source-picker-search>
+        <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>" role="status" data-source-picker-status></p>
+        <div class="grid gap-2" data-source-picker-results></div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex gap-1">
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
+                        aria-label="<?= $escaper->escapeHtmlAttr(__('Previous page')) ?>" data-source-picker-previous>
+                    <?= $hyvaAdminIcons->renderHtml('records/pagination-previous', '', ['width' => '16', 'height' => '16']) ?>
+                </button>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
+                        aria-label="<?= $escaper->escapeHtmlAttr(__('Next page')) ?>" data-source-picker-next>
+                    <?= $hyvaAdminIcons->renderHtml('records/pagination-next', '', ['width' => '16', 'height' => '16']) ?>
+                </button>
+            </div>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'primary')) ?>"
+                    data-source-picker-confirm disabled><?= $escaper->escapeHtml(__('Assign selected sources')) ?></button>
+        </div>
+    </div>
+</dialog>
+<template data-product-source-picker-result>
+    <button type="button" aria-pressed="false"
+            class="flex min-w-0 items-start justify-between gap-3 rounded-control border border-line px-3 py-2 text-left hover:bg-canvas aria-pressed:border-accent aria-pressed:bg-accent-subtle">
+        <span class="grid min-w-0 gap-0.5">
+            <span class="wrap-anywhere text-sm font-medium" data-source-name></span>
+            <span class="wrap-anywhere text-xs text-muted" data-source-code></span>
+        </span>
+        <span class="text-xs text-muted" data-source-enabled></span>
+    </button>
+</template>

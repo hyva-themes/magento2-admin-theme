@@ -1,0 +1,64 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$field = $block->getData('field');
+$standard = $block->getChildBlock('standard');
+if ($field['type'] === 'address_multiline') {
+    foreach ($field['lines'] ?? $field['value'] as $index => $line) {
+        echo $standard->setData('field', [
+            'type' => 'text',
+            'id' => $field['id'] . '-' . $index,
+            'name' => $field['name'] . '[' . $index . ']',
+            'label' => $index === 0 ? $field['label'] : __('%1 line %2', $field['label'], $index + 1),
+            'value' => $line,
+            'notice' => $index === 0 ? $field['notice'] : '',
+            'required' => $index === 0 && $field['required'],
+        ] + $field)->toHtml();
+    }
+    return;
+}
+if ($field['type'] !== 'address_region') {
+    echo $standard->setData('field', $field)->toHtml();
+    return;
+}
+$region = $field['region'];
+$visible = $region['visibleHere'] ?? true;
+$select = $visible && $region['options'];
+$placeholder = __('Please select');
+?>
+<div data-order-address-region="<?= $escaper->escapeHtmlAttr(json_encode([
+    'countryId' => $region['countryId'], 'regions' => $region['regions'], 'required' => $region['required'],
+    'placeholder' => (string) $placeholder,
+    'postcodeId' => $region['postcodeId'] ?? '', 'optionalPostcodes' => $region['optionalPostcodes'] ?? [],
+    'hiddenCountries' => $region['hiddenCountries'] ?? [],
+], JSON_THROW_ON_ERROR)) ?>"<?= $visible ? '' : ' hidden' ?>>
+    <div data-order-region-text <?= $select ? 'hidden' : '' ?>>
+        <?= $standard->setData('field', [
+            'type' => 'text',
+            'required' => $visible && !$select && $region['requiredHere'],
+            'disabled' => !$visible || $select,
+        ] + $field)->toHtml() ?>
+    </div>
+    <div data-order-region-select <?= $select ? '' : 'hidden' ?>>
+        <input type="hidden" name="<?= $escaper->escapeHtmlAttr($field['name']) ?>" value="" data-order-region-empty <?= $select ? '' : 'disabled' ?>>
+        <?= $standard->setData('field', [
+            'type' => 'select',
+            'id' => $region['selectId'],
+            'name' => $region['selectName'],
+            'value' => $region['selected'],
+            'options' => [['value' => '', 'label' => $placeholder], ...$region['options']],
+            'required' => $select && $region['requiredHere'],
+            'disabled' => !$select,
+        ] + $field)->toHtml() ?>
+    </div>
+</div>

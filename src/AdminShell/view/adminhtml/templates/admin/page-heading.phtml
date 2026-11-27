@@ -1,0 +1,23 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+// With no top bar on wide screens, the page title heads the content instead, unless the page renders its own
+// heading. The top bar keeps its copy for narrow screens; CSS shows one or the other (see host.css).
+$title = $block->getLayout()->getBlock('page.title');
+$heading = $title ? trim((string) $title->getPageHeading()) : '';
+if ($heading === '') {
+    return;
+}
+?>
+<div class="ha-page-heading-row">
+    <h1 class="ha-heading ha-page-heading"><?= $escaper->escapeHtml($heading) ?></h1>
+</div>

@@ -1,0 +1,633 @@
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+document.addEventListener('alpine:init', () => {
+    const appearance = window.hyvaAdminAppearance;
+    const desktop = window.matchMedia('(min-width: 48rem)');
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const scope = document.querySelector('meta[name="hyva-admin-appearance-scope"]')?.content;
+
+    const storageKey = name => (scope ? `hyva-admin:${name}:${scope}` : null);
+    const MAX_PINS = 12;
+
+    // Pinned (the default) keeps the panel open from page to page; unpinned, each page starts with it closed.
+    function readPanelPinned() {
+        try {
+            return storageKey('navigation-panel') === null
+                || window.localStorage.getItem(storageKey('navigation-panel')) !== 'unpinned';
+        } catch {
+            return true;
+        }
+    }
+
+    function readList(name) {
+        try {
+            const value = JSON.parse(window.localStorage.getItem(storageKey(name)) ?? '[]');
+            return Array.isArray(value) ? value.filter(id => typeof id === 'string') : [];
+        } catch {
+            return [];
+        }
+    }
+
+    function store(name, value) {
+        try {
+            if (storageKey(name) !== null) window.localStorage.setItem(storageKey(name), value);
+        } catch {
+            // Keep navigation usable when browser storage is unavailable.
+        }
+    }
+
+    function animatePanel(panel) {
+        if (reducedMotion.matches || typeof panel.animate !== 'function') return;
+        panel.animate([
+            { transform: 'translateY(6px)', opacity: 0 },
+            { transform: 'translateY(0)', opacity: 1 },
+        ], { duration: 240, easing: 'cubic-bezier(.22, 1, .36, 1)' });
+    }
+
+    Alpine.data('hyvaAdminShell', () => ({
+        navigationOpen: false,
+        desktopNavigation: desktop.matches,
+        panelPinned: readPanelPinned(),
+        navigationCollapsed: !readPanelPinned(),
+        navigationCompact: (() => {
+            try {
+                return storageKey('navigation-compact') !== null
+                    && window.localStorage.getItem(storageKey('navigation-compact')) === 'compact';
+            } catch {
+                return false;
+            }
+        })(),
+        pins: readList('navigation-pins'),
+        recentMenus: readList('navigation-recent'),
+        recent: null,
+        // Tree unfolds menus inside the list; Adaptive docks the open menu beside it (Appearance setting).
+        navigationModel: document.documentElement.dataset.navigationModel === 'adaptive' ? 'adaptive' : 'tree',
+        treeOpen: new Set(readList('navigation-tree')),
+        panelHome: null,
+        navigationInteracted: false,
+        currentPane: '',
+        panes: new Map(),
+        forwardButtons: new Map(),
+        viewportChanged: null,
+
+        init() {
+            this.viewportChanged = () => this.syncNavigationViewport();
+            desktop.addEventListener('change', this.viewportChanged);
+            this.$nextTick(() => {
+                this.initialiseMenu();
+                this.syncNavigationViewport();
+            });
+        },
+
+        destroy() {
+            desktop.removeEventListener('change', this.viewportChanged);
+        },
+
+        get navigationExpanded() {
+            return String(this.desktopNavigation ? !this.navigationCompact : this.navigationOpen);
+        },
+
+        // The panel beside the rail is closed when collapsed, or when no menu has been chosen yet.
+        get panelClosed() {
+            return this.navigationCollapsed || !this.currentPane;
+        },
+
+        // Tree needs room for the labels, so a collapsed (icon) menu and the mobile drawer dock panels instead.
+        get navigationLayout() {
+            return this.desktopNavigation && !this.navigationCompact && this.navigationModel === 'tree' ? 'tree' : 'adaptive';
+        },
+
+        get collapseLabel() {
+            const labels = document.querySelector('.ha-side-collapse')?.dataset;
+            return this.navigationCompact ? labels?.labelExpand : labels?.labelCollapse;
+        },
+
+        get navigationViewport() {
+            return this.desktopNavigation ? 'desktop' : 'mobile';
+        },
+
+        get drawerState() {
+            return this.desktopNavigation ? null : this.navigationExpanded;
+        },
+
+        // The labelled list shrinks to the icon rail on request, and always inside the mobile drawer.
+        get sidebarCompact() {
+            return String(!this.desktopNavigation || this.navigationCompact);
+        },
+
+        get sidebarCollapsed() {
+            return String(this.desktopNavigation && (this.navigationLayout === 'tree' || this.panelClosed));
+        },
+
+        get sidebarUsed() {
+            return String(this.navigationInteracted);
+        },
+
+        get navigationToggleLabel() {
+            const labels = this.$refs.navigationToggle?.dataset;
+            return this.navigationExpanded === 'true' ? labels?.labelClose : labels?.labelOpen;
+        },
+
+        get navigationRole() {
+            return this.navigationOpen ? 'dialog' : null;
+        },
+
+        get navigationModal() {
+            return this.navigationOpen ? 'true' : null;
+        },
+
+        initialiseMenu() {
+            const menu = this.$refs.menu;
+            if (!menu) {
+                return;
+            }
+
+            for (const button of menu.querySelectorAll('button[data-nav-forward]')) {
+                const pane = menu.querySelector('#' + CSS.escape(button.dataset.navForward));
+                if (pane) {
+                    this.panes.set(pane.id, pane);
+                    this.forwardButtons.set(pane.id, button);
+                }
+            }
+            this.currentPane = menu.querySelector('button[data-current-ancestor]')?.dataset.navForward ?? '';
+            this.panelHome = menu.querySelector('.ha-nav-panels');
+            // Tree opens the current page's menu; the others keep the state you left them in.
+            if (this.currentPane) this.treeOpen.add(this.currentPane);
+            this.layoutMenu();
+            menu.setAttribute('data-navigation-ready', '');
+            this.labelShortcutKey();
+            this.watchSidePops();
+            this.recordRecent();
+            this.renderShortcuts();
+            this.renderPanelPin();
+            this.refreshMenu();
+        },
+
+        // The real menu link for a stored item ID; stored URLs would carry an expired secret key.
+        menuLink(id) {
+            return this.$refs.menu.querySelector(`.ha-nav-panel:not([data-nav-shortcuts]) a[data-nav-item="${CSS.escape(id)}"]:not([data-nav-copy]),`
+                + ` .ha-rail-list a[data-nav-item="${CSS.escape(id)}"]`);
+        },
+
+        recordRecent() {
+            const menu = this.$refs.menu;
+            this.recent = menu.dataset.navRecent ? JSON.parse(menu.dataset.navRecent) : {
+                current: menu.querySelector('a[data-nav-item][aria-current="page"]')?.dataset.navItem,
+                entries: [],
+            };
+            const id = this.recent.current;
+            if (!id || !this.menuLink(id)) return;
+            this.recentMenus = [id, ...this.recentMenus.filter(item => item !== id)].slice(0, this.recentLimit);
+            store('navigation-recent', JSON.stringify(this.recentMenus));
+        },
+
+        get recentLimit() {
+            return Number(this.$refs.menu.dataset.navRecentLimit ?? 8);
+        },
+
+        shortcut(destination, pinned, inPinnedList = false) {
+            const page = typeof destination === 'string' ? null : destination;
+            const link = page ? null : this.menuLink(destination);
+            if (!link && !page) return null;
+            const item = document.createElement('li');
+            item.className = 'ha-nav-entry';
+            const copy = document.createElement('a');
+            copy.className = 'ha-nav-item';
+            copy.href = page?.url ?? link.href;
+            copy.dataset.navCopy = '';
+            if (link) {
+                copy.dataset.navItem = destination;
+                for (const name of ['target', 'rel']) {
+                    if (link.hasAttribute(name)) copy.setAttribute(name, link.getAttribute(name));
+                }
+            }
+            if (inPinnedList ? link?.hasAttribute('aria-current') : this.recent.current === (page?.id ?? destination)) {
+                copy.setAttribute('aria-current', 'page');
+            }
+            const label = document.createElement('span');
+            label.className = 'ha-menu-label';
+            label.textContent = page?.label ?? link.textContent.trim();
+            // The menu it came from is only a hover hint, which also reveals a label cut short by the ellipsis.
+            const context = page?.context ?? link.closest('.ha-nav-panel')?.getAttribute('aria-label');
+            copy.title = context ? `${label.textContent} · ${context}` : label.textContent;
+            copy.append(label);
+            item.append(copy);
+            const pin = link?.parentElement.querySelector(':scope > [data-nav-pin]');
+            if (pin) {
+                const button = pin.cloneNode(true);
+                button.setAttribute('aria-pressed', String(pinned));
+                // In the Pinned block the pin leads the row, so it reads as the way to unpin.
+                if (inPinnedList) item.prepend(button);
+                else item.append(button);
+            }
+            return item;
+        },
+
+        renderShortcuts() {
+            const menu = this.$refs.menu;
+            this.pins = this.pins.filter(id => this.menuLink(id));
+            for (const button of menu.querySelectorAll('[data-nav-pin]')) {
+                const id = button.parentElement.querySelector(':scope > a[data-nav-item]')?.dataset.navItem;
+                const pinned = this.pins.includes(id);
+                button.setAttribute('aria-pressed', String(pinned));
+                button.setAttribute('aria-label', pinned ? button.dataset.labelUnpin : button.dataset.labelPin);
+            }
+
+            const pinList = menu.querySelector('[data-nav-pin-list]');
+            if (pinList) {
+                pinList.replaceChildren(...this.pins.map(id => this.shortcut(id, true, true)).filter(Boolean));
+                menu.querySelector('[data-nav-pin-empty]').hidden = pinList.children.length > 0;
+            }
+            const recentList = menu.querySelector('[data-nav-recent-list]');
+            if (recentList) {
+                const entries = [...new Set([...this.recent.entries, ...this.recentMenus])];
+                const shortcuts = entries.map(entry => {
+                    const id = typeof entry === 'string' ? entry : entry.id;
+                    return this.shortcut(entry, this.pins.includes(id));
+                }).filter(Boolean);
+                recentList.replaceChildren(...shortcuts.slice(0, this.recentLimit));
+                menu.querySelector('[data-nav-recent-empty]').hidden = recentList.children.length > 0;
+            }
+        },
+
+        togglePin(button) {
+            const id = button.parentElement.querySelector(':scope > a[data-nav-item]')?.dataset.navItem;
+            if (!id) return;
+            const pinned = this.pins.includes(id);
+            this.pins = pinned ? this.pins.filter(item => item !== id) : [...this.pins, id].slice(-MAX_PINS);
+            store('navigation-pins', JSON.stringify(this.pins));
+            const inPinList = button.closest('[data-nav-pin-list]');
+            this.renderShortcuts();
+            // Keep focus on the control that was used, or on the list when it vanished with an unpin.
+            const replacement = inPinList
+                ? this.$refs.menu.querySelector('[data-nav-pin-list] [data-nav-pin]')
+                : [...this.$refs.menu.querySelectorAll('[data-nav-pin]')].find(control =>
+                    control.closest('.ha-nav-panel') === button.closest('.ha-nav-panel')
+                    && control.parentElement.querySelector(':scope > a')?.dataset.navItem === id);
+            (replacement ?? this.forwardButtons.get(this.currentPane) ?? this.$refs.menu.querySelector('.ha-rail-item'))
+                ?.focus({ preventScroll: true });
+        },
+
+        toggleCompact() {
+            this.navigationCompact = !this.navigationCompact;
+            this.navigationInteracted = true;
+            store('navigation-compact', this.navigationCompact ? 'compact' : 'expanded');
+            this.layoutMenu();
+        },
+
+        // Tree puts each menu's panel right under its button; Adaptive keeps them together beside the list.
+        layoutMenu() {
+            if (!this.panes.size || !this.panelHome) return;
+            const tree = this.navigationLayout === 'tree';
+            this.$refs.menu.dataset.navigationLayout = this.navigationLayout;
+            for (const [id, pane] of this.panes) {
+                const button = this.forwardButtons.get(id);
+                const home = tree ? button.parentElement : this.panelHome;
+                if (pane.parentElement !== home) home.append(pane);
+            }
+            this.refreshMenu();
+        },
+
+        applyNavigationModel() {
+            const model = document.documentElement.dataset.navigationModel === 'adaptive' ? 'adaptive' : 'tree';
+            if (model === this.navigationModel) return;
+            this.navigationModel = model;
+            this.navigationInteracted = true;
+            this.layoutMenu();
+        },
+
+        labelShortcutKey() {
+            const key = document.querySelector('[data-admin-menu-find-key]');
+            if (key && /Mac|iP/.test(navigator.platform)) key.textContent = '⌘K';
+        },
+
+        // Notifications, Needs attention and the account menu open beside the menu, level with their row.
+        watchSidePops() {
+            const sidebar = this.$refs.sidebar;
+            const pops = [...sidebar.querySelectorAll('details[data-side-pop]')];
+            const place = details => {
+                const pop = details.querySelector('.ha-side-pop');
+                if (!pop || !details.open) return;
+                if (!desktop.matches) {
+                    pop.style.removeProperty('--side-pop-x');
+                    pop.style.removeProperty('--side-pop-y');
+                    return;
+                }
+                const row = details.querySelector('summary').getBoundingClientRect();
+                const column = this.$refs.menu?.querySelector('.ha-rail') ?? sidebar;
+                const edge = column.getBoundingClientRect();
+                const height = pop.offsetHeight;
+                const top = details.dataset.sidePopAlign === 'end' ? row.bottom - height : row.top;
+                pop.style.setProperty('--side-pop-x', `${Math.round(edge.right + 8)}px`);
+                pop.style.setProperty('--side-pop-y', `${Math.round(Math.min(Math.max(8, top), innerHeight - height - 8))}px`);
+            };
+            // The panels open in the browser's top layer (popover), so the page, which sits above the menu so
+            // Adaptive's panel can tuck under it, never covers them.
+            for (const details of pops) {
+                const pop = details.querySelector('.ha-side-pop');
+                details.addEventListener('toggle', () => {
+                    if (!details.open) {
+                        if (pop?.matches(':popover-open')) pop.hidePopover();
+                        return;
+                    }
+                    pops.forEach(other => { if (other !== details) other.open = false; });
+                    if (pop?.showPopover && !pop.matches(':popover-open')) pop.showPopover();
+                    place(details);
+                    requestAnimationFrame(() => place(details));
+                });
+            }
+            window.addEventListener('resize', () => pops.forEach(place));
+            document.addEventListener('click', event => {
+                pops.forEach(details => { if (details.open && !details.contains(event.target)) details.open = false; });
+            });
+            document.addEventListener('keydown', event => {
+                if (event.key !== 'Escape') return;
+                const open = pops.find(details => details.open);
+                if (!open) return;
+                open.open = false;
+                open.querySelector('summary').focus();
+            });
+        },
+
+        // Mobile drawers always show a panel; desktop shows one only while it is open.
+        defaultPane() {
+            return this.currentPane || this.forwardButtons.keys().next().value || '';
+        },
+
+        refreshMenu(animate = false, focus = null) {
+            if (!this.panes.size) {
+                return;
+            }
+
+            if (!this.desktopNavigation && !this.currentPane) {
+                this.currentPane = this.defaultPane();
+            }
+            if (this.navigationLayout === 'tree') {
+                for (const [id, pane] of this.panes) {
+                    const open = this.treeOpen.has(id);
+                    pane.classList.toggle('is-shown', open);
+                    pane.inert = !open;
+                    this.forwardButtons.get(id).setAttribute('aria-expanded', String(open));
+                }
+                if (animate && this.panes.get(this.currentPane)?.classList.contains('is-shown')) {
+                    animatePanel(this.panes.get(this.currentPane));
+                }
+                focus?.focus({ preventScroll: true });
+                return;
+            }
+            const closed = this.desktopNavigation && this.panelClosed;
+            for (const [id, pane] of this.panes) {
+                const shown = id === this.currentPane;
+                pane.classList.toggle('is-shown', shown);
+                pane.inert = !shown || closed;
+                this.forwardButtons.get(id).setAttribute('aria-expanded', String(shown && !closed));
+            }
+            if (animate && !closed) {
+                animatePanel(this.panes.get(this.currentPane));
+            }
+            focus?.focus({ preventScroll: true });
+        },
+
+        setCollapsed(collapsed) {
+            this.navigationCollapsed = collapsed;
+            this.navigationInteracted = true;
+        },
+
+        togglePanelPin() {
+            this.panelPinned = !this.panelPinned;
+            store('navigation-panel', this.panelPinned ? 'pinned' : 'unpinned');
+            this.renderPanelPin();
+        },
+
+        renderPanelPin() {
+            for (const button of this.$refs.menu?.querySelectorAll('button[data-nav-keep]') ?? []) {
+                button.setAttribute('aria-pressed', String(this.panelPinned));
+            }
+        },
+
+        toggleSidebar() {
+            const opening = this.panelClosed;
+            if (opening && !this.currentPane) {
+                this.currentPane = this.defaultPane();
+            }
+            this.setCollapsed(!opening);
+            this.refreshMenu(opening);
+        },
+
+        toggleNavigation() {
+            if (this.desktopNavigation) {
+                this.toggleCompact();
+                return;
+            }
+            if (this.navigationOpen) {
+                this.closeNavigation();
+                return;
+            }
+
+            this.setNavigationOpen(true);
+            this.$nextTick(() => this.$refs.navigationClose.focus());
+        },
+
+        closeNavigation() {
+            this.setNavigationOpen(false);
+            this.$nextTick(() => {
+                this.$refs.navigationToggle?.focus();
+            });
+        },
+
+        setNavigationOpen(open) {
+            this.navigationOpen = open;
+            this.$refs.skipLink.inert = open;
+            this.$refs.pageHeader.inert = open;
+            this.$refs.pageContent.inert = open;
+            this.$refs.sidebar.inert = !desktop.matches && !open;
+        },
+
+        syncNavigationViewport() {
+            this.desktopNavigation = desktop.matches;
+            this.layoutMenu();
+            if (desktop.matches && this.navigationOpen) {
+                this.closeNavigation();
+            } else {
+                const sidebar = this.$refs.sidebar;
+                const hideSidebar = !desktop.matches && !this.navigationOpen;
+                if (hideSidebar && sidebar.contains(document.activeElement)) {
+                    this.$nextTick(() => this.$refs.navigationToggle.focus());
+                }
+                sidebar.inert = hideSidebar;
+            }
+            this.refreshMenu();
+        },
+
+        handleNavigationClick(event) {
+            if (event.target.closest('button[data-nav-keep]')) {
+                this.togglePanelPin();
+                return;
+            }
+
+            const pin = event.target.closest('button[data-nav-pin]');
+            if (pin) {
+                this.togglePin(pin);
+                return;
+            }
+
+            if (event.target.closest('button[data-nav-close]')) {
+                const button = this.forwardButtons.get(this.currentPane);
+                if (this.desktopNavigation) {
+                    this.setCollapsed(true);
+                    this.refreshMenu(false, button);
+                } else {
+                    this.closeNavigation();
+                }
+                return;
+            }
+
+            const forward = event.target.closest('button[data-nav-forward]');
+            if (forward && this.navigationLayout === 'tree') {
+                const pane = forward.dataset.navForward;
+                const opening = !this.treeOpen.has(pane);
+                if (opening) this.treeOpen.add(pane);
+                else this.treeOpen.delete(pane);
+                store('navigation-tree', JSON.stringify([...this.treeOpen]));
+                this.currentPane = pane;
+                this.refreshMenu(opening);
+                return;
+            }
+            if (forward) {
+                const pane = forward.dataset.navForward;
+                if (this.desktopNavigation && !this.panelClosed && this.currentPane === pane) {
+                    this.setCollapsed(true);
+                    this.refreshMenu();
+                    return;
+                }
+                const changed = this.currentPane !== pane || this.panelClosed;
+                this.currentPane = pane;
+                this.setCollapsed(false);
+                this.refreshMenu(changed);
+                return;
+            }
+
+            const link = event.target.closest('a[href]');
+            if (this.navigationOpen && link && (!link.target || link.target === '_self')
+                && !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey && !event.defaultPrevented) {
+                this.setNavigationOpen(false);
+            }
+        },
+
+        keepNavigationFocus(event) {
+            if (!this.navigationOpen) {
+                return;
+            }
+
+            const focusable = [...this.$refs.sidebar.querySelectorAll('a[href], summary, button:not(:disabled)')]
+                .filter(element => {
+                    const summary = element.closest('summary');
+                    const container = summary ? summary.parentElement.parentElement : element;
+                    return element.tabIndex >= 0
+                        && !element.closest('[inert]')
+                        && !container.closest('details:not([open])')
+                        && element.getClientRects().length > 0;
+                });
+            const first = focusable[0];
+            const last = focusable.at(-1);
+            const from = event.shiftKey ? first : last;
+            if (from === document.activeElement) {
+                event.preventDefault();
+                (event.shiftKey ? last : first)?.focus();
+            }
+        },
+
+        handleEscape(event) {
+            if (document.querySelector('dialog[open]')) {
+                return;
+            }
+
+            if (this.navigationOpen) {
+                event.preventDefault();
+                this.closeNavigation();
+                return;
+            }
+
+            if (this.desktopNavigation && !this.panelClosed && this.$refs.menu?.contains(event.target)) {
+                event.preventDefault();
+                const button = this.forwardButtons.get(this.currentPane);
+                this.setCollapsed(true);
+                this.refreshMenu(false, button);
+            }
+        },
+
+        openAppearance() {
+            if (appearance && this.$refs.appearanceDialog) {
+                this.$refs.sidebar.querySelectorAll('details[data-side-pop][open]').forEach(details => { details.open = false; });
+                this.syncAppearance();
+                this.$refs.appearanceDialog.showModal();
+            }
+        },
+
+        syncAppearance() {
+            const dialog = this.$refs.appearanceDialog;
+            if (!dialog) {
+                return;
+            }
+            this.applyNavigationModel();
+            dialog.querySelectorAll('input[name="scheme"]').forEach(input => {
+                input.checked = input.value === appearance.scheme;
+            });
+            dialog.querySelectorAll('input[name="navigation"]').forEach(input => {
+                input.checked = input.value === appearance.navigation;
+            });
+            dialog.querySelectorAll('input[type="color"]').forEach(input => {
+                input.value = appearance.getColour(input.name);
+            });
+            dialog.querySelectorAll('[data-stock-threshold]').forEach(input => {
+                if (document.activeElement !== input) input.value = appearance.stock[input.name];
+            });
+            const compatibilityStyles = dialog.querySelector('[name="compatibilityStyles"]');
+            if (compatibilityStyles) compatibilityStyles.checked = appearance.compatibilityStyles;
+            this.validateStock();
+        },
+
+        changeAppearanceSetting(event) {
+            if (event.target.name === 'scheme') {
+                appearance.setScheme(event.target.value);
+            }
+            if (event.target.name === 'navigation') {
+                appearance.setNavigation(event.target.value);
+            }
+            if (event.target.name === 'compatibilityStyles') {
+                appearance.setCompatibilityStyles(event.target.checked);
+            }
+            if (event.target.hasAttribute('data-stock-threshold')) {
+                const stock = this.validateStock();
+                if (stock) appearance.setStock(stock.low, stock.high);
+            }
+        },
+
+        changeAppearanceColour(event) {
+            if (event.target.type === 'color') {
+                appearance.setColour(event.target.name, event.target.value);
+            }
+            if (event.target.hasAttribute('data-stock-threshold')) this.validateStock();
+        },
+
+        validateStock() {
+            const [low, high] = this.$refs.appearanceDialog.querySelectorAll('[data-stock-threshold]');
+            const error = this.$refs.appearanceDialog.querySelector('[data-stock-error]');
+            if (!low || !high || !error) return null;
+            const invalidOrder = Number.isFinite(low.valueAsNumber) && Number.isFinite(high.valueAsNumber)
+                && low.valueAsNumber >= high.valueAsNumber;
+            high.setCustomValidity(invalidOrder ? error.dataset.message : '');
+            error.textContent = invalidOrder ? error.dataset.message : '';
+            error.hidden = !invalidOrder;
+            return low.validity.valid && high.validity.valid ? { low: low.valueAsNumber, high: high.valueAsNumber } : null;
+        },
+
+        resetAppearance() {
+            appearance.reset();
+        },
+    }));
+});

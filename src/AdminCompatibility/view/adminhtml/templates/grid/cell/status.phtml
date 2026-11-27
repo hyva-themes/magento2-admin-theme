@@ -1,0 +1,23 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Ui\StatusPill;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$key = $block->getData('column')['key'];
+$status = $block->getData('row')[$key];
+?>
+<?php if (isset($status['tone'])): ?>
+    <?= /* @noEscape */ StatusPill::render($block, $status['label'], $status['tone']) ?>
+<?php elseif ($status['label'] !== ''): ?>
+    <div class="flex min-w-0 max-w-full" data-admin-tooltip-overflow>
+        <span class="min-w-0 wrap-anywhere" data-grid-clip data-admin-tooltip-text><?= $escaper->escapeHtml($status['label']) ?></span>
+    </div>
+<?php endif; ?>

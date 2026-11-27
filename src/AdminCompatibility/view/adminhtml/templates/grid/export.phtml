@@ -1,0 +1,39 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
+/** @var Template $block */
+/** @var Escaper $escaper */
+?>
+<details class="relative" data-navigation-progress="off">
+    <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'tinted')) ?> list-none [&::-webkit-details-marker]:hidden"
+             aria-haspopup="menu">
+        <?= $hyvaAdminIcons->renderHtml('compatibility/download', 'size-4') ?>
+        <?= $escaper->escapeHtml(__('Export')) ?>
+    </summary>
+    <ul class="absolute end-0 top-full z-30 mt-1 grid min-w-32 rounded-panel border border-line bg-surface p-1 shadow-overlay">
+        <?php foreach ($block->getData('links') as $index => $link): ?>
+            <li>
+                <?php if (isset($link['fields'])): ?>
+                    <button type="submit" form="<?= $escaper->escapeHtmlAttr($block->getData('form_prefix') . $index) ?>"
+                            class="block w-full rounded-control px-3 py-2 text-start text-sm text-ink hover:bg-control-hover focus-visible:outline-focus">
+                        <?= $escaper->escapeHtml($link['label']) ?>
+                    </button>
+                <?php else: ?>
+                    <a href="<?= $escaper->escapeUrl($link['url']) ?>"
+                       class="block rounded-control px-3 py-2 text-sm text-ink hover:bg-control-hover focus-visible:outline-focus">
+                        <?= $escaper->escapeHtml($link['label']) ?>
+                    </a>
+                <?php endif; ?>
+            </li>
+        <?php endforeach; ?>
+    </ul>
+</details>

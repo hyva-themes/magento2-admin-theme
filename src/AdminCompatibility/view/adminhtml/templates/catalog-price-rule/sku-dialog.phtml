@@ -1,0 +1,90 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
+/** @var Template $block */
+/** @var Escaper $escaper */
+$dialogId = $block->getData('sku_dialog_id');
+$input = $escaper->escapeHtmlAttr(ControlClasses::INPUT);
+$iconButton = $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true));
+$button = $escaper->escapeHtmlAttr(ControlClasses::BUTTON);
+$linkType = $block->getData('link_type');
+$link = in_array($linkType, ['product', 'category', 'page'], true);
+$category = $linkType === 'category' || (bool) $block->getData('category_condition');
+$page = $linkType === 'page';
+$title = match ($linkType) {
+    'product' => __('Select Product Link'),
+    'category' => __('Select Category Link'),
+    'page' => __('Select Page Link'),
+    default => $category ? __('Find Categories') : __('Find SKUs'),
+};
+$entity = $page ? __('Pages') : ($category ? __('Categories') : __('Products'));
+$picker = match (true) {
+    $link => 'data-page-builder-' . $linkType . '-link',
+    $category => 'data-page-builder-categories',
+    (bool) $block->getData('page_builder') => 'data-page-builder-skus',
+    default => 'data-catalog-rule-sku-dialog',
+};
+$applyError = $link ? __('This selection could not be applied. Your previous link is still selected.')
+    : ($category ? __('The category selection could not be applied.') : __('The SKU selection could not be applied.'));
+$applyLabel = match ($linkType) {
+    'product' => __('Use Selected Product'),
+    'category' => __('Use Selected Category'),
+    'page' => __('Use Selected Page'),
+    default => $category ? __('Use Selected Categories') : __('Use Selected SKUs'),
+};
+?>
+<dialog class="m-auto max-h-[calc(100dvh-2rem)] w-[min(30rem,calc(100%-2rem))] overflow-auto
+               rounded-panel border border-line bg-surface p-4 text-ink shadow-overlay backdrop:bg-overlay sm:p-5"
+        id="<?= $escaper->escapeHtmlAttr($dialogId) ?>" aria-labelledby="<?= $escaper->escapeHtmlAttr($dialogId . '-title') ?>"
+        <?= /* @noEscape */ $picker ?>
+        data-url="<?= $escaper->escapeUrl($block->getData('sku_url') ?? '') ?>"
+        data-apply-error="<?= $escaper->escapeHtmlAttr($applyError) ?>"
+        <?php if ($linkType === 'product'): ?>data-start="<?= $escaper->escapeHtmlAttr(__('Start typing to find products.')) ?>"<?php endif; ?>
+        data-error="<?= $escaper->escapeHtmlAttr($page ? __('Pages could not be loaded.') : ($category ? __('Categories could not be loaded.') : __('Products could not be loaded.'))) ?>"
+        data-empty="<?= $escaper->escapeHtmlAttr($page ? __('No matching pages.') : ($category ? __('No matching categories.') : __('No matching products.'))) ?>">
+    <header class="flex items-center justify-between gap-2">
+        <h3 class="text-base font-semibold" id="<?= $escaper->escapeHtmlAttr($dialogId . '-title') ?>"><?= $escaper->escapeHtml($title) ?></h3>
+        <button class="<?= /* @noEscape */ $iconButton ?>" type="button" data-sku-close data-admin-tooltip
+                aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
+            <?= $hyvaAdminIcons->renderHtml('x', 'size-4', ['stroke-width' => '2']) ?>
+        </button>
+    </header>
+    <div class="mt-3 flex min-w-0 items-end gap-2">
+        <label class="grid min-w-0 grow gap-1 text-xs font-semibold text-ink">
+            <?= $escaper->escapeHtml($page ? __('Page name or ID') : ($category ? __('Category name or ID') : __('Product name or SKU'))) ?>
+            <input class="<?= /* @noEscape */ $input ?>" type="search" maxlength="200" autocomplete="off" data-sku-query autofocus>
+        </label>
+        <button type="button" class="<?= /* @noEscape */ $button ?>" data-sku-search><?= $escaper->escapeHtml(__('Search')) ?></button>
+    </div>
+    <p class="mt-2 text-sm text-muted" role="status" data-sku-status hidden></p>
+    <ul class="mt-3 grid max-h-56 gap-1 overflow-auto empty:hidden" aria-label="<?= $escaper->escapeHtmlAttr($entity) ?>" data-sku-results></ul>
+    <template data-sku-item>
+        <li class="border-b border-line py-1.5">
+            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?> text-sm text-ink">
+                <?php if ($link): ?>
+                    <input type="radio" name="<?= $escaper->escapeHtmlAttr($dialogId . '-selection') ?>"
+                           form="<?= $escaper->escapeHtmlAttr($dialogId . '-picker-only') ?>"
+                           class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>">
+                <?php else: ?>
+                    <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>">
+                <?php endif; ?>
+                <span class="min-w-0 wrap-anywhere"></span>
+            </label>
+        </li>
+    </template>
+    <footer class="mt-4 flex flex-wrap justify-end gap-2">
+        <button type="button" class="<?= /* @noEscape */ $button ?>" data-sku-more hidden><?= $escaper->escapeHtml(__('Load More')) ?></button>
+        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-sku-use>
+            <?= $escaper->escapeHtml($applyLabel) ?>
+        </button>
+    </footer>
+</dialog>

@@ -1,0 +1,172 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Block\Adminhtml\Cms\Editor;
+use Hyva\AdminCompatibility\Ui\EditorToolbar;
+use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+
+/** @var Editor $block */
+/** @var Escaper $escaper */
+$form = $block->getFormData();
+if ($form === null) {
+    return;
+}
+$fieldBlock = $block->getChildBlock('field');
+$navigation = $block->getChildBlock('navigation');
+$selectEditor = $form['selectEditor'];
+$liveview = $form['liveview'];
+$preview = $form['kind'] === 'page' && $form['id'] && ($form['liveviewUrl'] || $selectEditor)
+    ? ($block->getChildBlock('externalEditorPreview') ?: null) : null;
+$preview?->addData([
+    'page_id' => $form['id'],
+    'editor_url' => $form['liveviewUrl'],
+]);
+$firstSection = $form['groups'][0]['label'] ?? __('Sections');
+$sectionsLabel = $form['kind'] === 'page' ? __('Page sections') : __('Block sections');
+$backLabel = $form['kind'] === 'page' ? __('Back to Pages') : __('Back to Blocks');
+$toolbarLabel = $form['kind'] === 'page' ? __('Page editor controls') : __('Block editor controls');
+$isEnabled = null;
+foreach ($form['groups'] as $group) {
+    foreach ($group['fields'] as $field) {
+        if ($field['name'] === 'is_active' && $field['type'] === 'checkbox') {
+            $isEnabled = (string) $field['value'] === (string) $field['valueMap']['true'];
+            break 2;
+        }
+    }
+}
+?>
+<div class="group/editor mx-auto grid w-full max-w-[86rem] min-w-0 gap-5 [&_[data-cms-search-excluded]]:hidden"
+     data-cms-editor
+     <?= $form['draft'] ? 'data-cms-edited' : '' ?>
+     data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
+     data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
+    <?php if ($toolbar = $block->getChildBlock('toolbar')): ?>
+        <?php $toolbar->setData('presentation', [
+            'title' => $form['title'],
+            'label' => $toolbarLabel,
+            'frameClass' => EditorToolbar::FRAME . ' max-[29rem]:[grid-template-columns:minmax(0,1fr)]'
+                . " max-[29rem]:[grid-template-areas:'identity'_'save']",
+            'back' => ['url' => $form['backUrl'], 'label' => $backLabel],
+            'form' => $form,
+            'mobileNavigation' => (bool) $navigation,
+            'firstSection' => $firstSection,
+            'sectionsLabel' => $sectionsLabel,
+            'isEnabled' => $isEnabled,
+        ]); ?>
+        <?= $block->getChildHtml('toolbar') ?>
+    <?php endif; ?>
+    <div class="grid min-w-0 items-start gap-x-8 gap-y-4 lg:grid-cols-[minmax(11rem,14rem)_minmax(0,1fr)]">
+        <?php if ($navigation): ?>
+            <?= $navigation->addData(['groups' => $form['groups'], 'label' => $sectionsLabel])->toHtml() ?>
+        <?php endif; ?>
+        <form id="hyva-admin-cms-form" class="grid min-w-0 gap-5 [&_:focus-visible]:scroll-mt-[calc(var(--ha-cms-toolbar-height,4rem)+.75rem)]"
+              action="<?= $escaper->escapeUrl($form['saveUrl']) ?>"
+              method="post" data-cms-form
+              <?= $form['kind'] === 'block' ? 'data-cms-block' : '' ?>
+              data-creating="<?= $form['id'] ? '0' : '1' ?>"
+              data-cms-editor-field="<?= $escaper->escapeHtmlAttr($form['editorField']) ?>"
+              data-cms-preview-field="<?= $escaper->escapeHtmlAttr($form['previewField']) ?>"
+              data-content-draft="<?= $form['contentDraft'] ? '1' : '0' ?>"
+              data-duplicate-fields="<?= $escaper->escapeHtmlAttr(json_encode($form['duplicateFields'], JSON_THROW_ON_ERROR)) ?>"
+              data-page-builder="<?= $form['pageBuilder'] ? '1' : '0' ?>"
+              data-date-locale="<?= $escaper->escapeHtmlAttr($form['locale']) ?>"
+              data-dates="<?= $escaper->escapeHtmlAttr(json_encode($form['dates'], JSON_THROW_ON_ERROR)) ?>"
+              data-invalid-whitespace="<?= $escaper->escapeHtmlAttr(__('Remove spaces from the beginning and end of the value.')) ?>"
+              data-invalid-preview="<?= $escaper->escapeHtmlAttr(__('Enter a URL key such as contact.')) ?>"
+              data-invalid-content="<?= $escaper->escapeHtmlAttr(__('Use the original Magento page linked below to edit Page Builder content.')) ?>">
+            <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+            <?php foreach ($form['hidden'] as $name => $value): ?>
+                <?php $inputName = is_array($value) ? $name . '[]' : $name; ?>
+                <?php foreach ((array) $value as $inputValue): ?>
+                    <input type="hidden" name="<?= $escaper->escapeHtmlAttr($inputName) ?>"
+                           value="<?= $escaper->escapeHtmlAttr($inputValue) ?>">
+                <?php endforeach; ?>
+            <?php endforeach; ?>
+            <?php if ($form['protectedContent'] && !$selectEditor): ?>
+                <section class="flex min-w-0 flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+                    <div class="grid min-w-0 gap-1">
+                        <h2 class="text-base font-semibold"><?= $escaper->escapeHtml(__('Content editor')) ?></h2>
+                        <p class="text-sm text-muted">
+                            <?= $escaper->escapeHtml($form['liveviewUrl']
+                                ? __('Open %1 to edit and publish this content.', $form['editorLabel'])
+                                : __('Use the original Magento page linked below to edit this content.')) ?>
+                        </p>
+                    </div>
+                    <?php if ($form['liveviewUrl'] && !$preview): ?>
+                        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>"
+                           href="<?= $escaper->escapeUrl($form['liveviewUrl']) ?>"><?= $escaper->escapeHtml(__('Open %1', $form['editorLabel'])) ?></a>
+                    <?php endif; ?>
+                    <?php if ($preview): ?>
+                        <div class="w-full"><?= $block->getChildHtml('externalEditorPreview') ?></div>
+                    <?php endif; ?>
+                </section>
+            <?php endif; ?>
+            <p class="rounded-panel border border-line px-4 py-5 text-sm text-muted" data-cms-no-results hidden>
+                <?= $escaper->escapeHtml(__('No fields match your search.')) ?>
+            </p>
+            <?php foreach ($form['groups'] as $group): ?>
+                <section id="<?= $escaper->escapeHtmlAttr($group['id']) ?>" aria-labelledby="<?= $escaper->escapeHtmlAttr($group['id'] . '-title') ?>"
+                         class="min-w-0 scroll-mt-[calc(var(--ha-cms-toolbar-height,4rem)+.75rem)] border-b border-line pb-5" data-cms-section>
+                    <h2 id="<?= $escaper->escapeHtmlAttr($group['id'] . '-title') ?>" class="pb-4 text-base font-semibold"
+                        data-cms-section-title tabindex="-1">
+                        <?= $escaper->escapeHtml($group['label']) ?>
+                    </h2>
+                    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_GROUP) ?>">
+                        <?php foreach ($group['fields'] as $field): ?>
+                            <?php if ($selectEditor && $field['name'] === $form['previewField']): ?>
+                                <div class="min-w-0" data-cms-external-editor <?= $liveview ? '' : 'hidden' ?>>
+                                    <?= $fieldBlock->setData('field', $field)->toHtml() ?>
+                                </div>
+                            <?php elseif ($selectEditor && in_array($field['name'], $form['editorContentFields'], true)): ?>
+                                <fieldset class="m-0 min-w-0 border-0 p-0"
+                                          data-cms-stock-editor <?= $liveview ? 'hidden disabled' : '' ?>>
+                                    <?= $fieldBlock->setData('field', $field)->toHtml() ?>
+                                </fieldset>
+                            <?php else: ?>
+                                <?= $fieldBlock->setData('field', $field)->toHtml() ?>
+                            <?php endif; ?>
+                            <?php if ($selectEditor && $field['name'] === $form['editorField']): ?>
+                                <div class="grid min-w-0 justify-items-start gap-4" data-cms-external-editor <?= $liveview ? '' : 'hidden' ?>>
+                                    <?php if ($form['liveviewUrl'] && !$preview): ?>
+                                        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"
+                                           href="<?= $escaper->escapeUrl($form['liveviewUrl']) ?>"
+                                           target="_blank" rel="noopener">
+                                            <?= $escaper->escapeHtml(__('Open %1', $form['editorLabel'])) ?>
+                                        </a>
+                                    <?php elseif (!$form['liveviewUrl']): ?>
+                                        <p class="text-sm text-muted">
+                                            <?= $escaper->escapeHtml(__('Save to open this content in %1.', $form['editorLabel'])) ?>
+                                        </p>
+                                    <?php endif; ?>
+                                    <?php if ($preview): ?>
+                                        <div class="w-full"><?= $block->getChildHtml('externalEditorPreview') ?></div>
+                                    <?php endif; ?>
+                                </div>
+                                <?php if ($form['protectedContent']): ?>
+                                    <p class="text-sm text-muted" data-cms-stock-editor <?= $liveview ? 'hidden' : '' ?>>
+                                        <?= $escaper->escapeHtml(__('Use the original Magento page linked below to edit Page Builder content.')) ?>
+                                    </p>
+                                <?php endif; ?>
+                            <?php endif; ?>
+                        <?php endforeach; ?>
+                    </div>
+                </section>
+            <?php endforeach; ?>
+            <?php if ($form['originalActions']): ?>
+                <p class="text-sm text-muted">
+                    <?= $escaper->escapeHtml(__('Use the Original Magento page link below for %1.', implode(', ', $form['originalActions']))) ?>
+                </p>
+            <?php endif; ?>
+        </form>
+    </div>
+    <?php if (!$form['protectedContent']): ?>
+        <?= $block->getChildHtml('widgetPicker') ?>
+    <?php endif; ?>
+    <?= $block->getChildHtml('styles') ?>
+</div>

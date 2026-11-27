@@ -1,0 +1,141 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$page = $block->getData('page');
+?>
+<section class="min-w-0 rounded-panel border border-line bg-surface" data-order-quote-items aria-labelledby="hyva-order-items-title">
+    <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+        <h2 id="hyva-order-items-title" class="text-base font-semibold text-ink" tabindex="-1">
+            <?= $escaper->escapeHtml(__('Selected Products')) ?>
+        </h2>
+        <?php if ($page['items']): ?>
+            <div class="flex flex-wrap items-center gap-3">
+                <span class="text-sm text-muted"><?= $escaper->escapeHtml(__('Subtotal %1', $page['subtotal'])) ?></span>
+                <?php if (count($page['items']) > 1): ?>
+                    <form method="post" data-order-product-operation data-order-quantity-batch
+                          action="<?= $escaper->escapeUrl($page['action']) ?>">
+                        <input type="hidden" name="operation" value="update_quantities">
+                        <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" disabled>
+                            <?= $escaper->escapeHtml(__('Update quantities')) ?>
+                        </button>
+                    </form>
+                <?php endif; ?>
+            </div>
+        <?php endif; ?>
+    </div>
+    <?php if ($page['items']): ?>
+        <ul class="m-0 list-none divide-y divide-line border-t border-line p-0">
+            <?php foreach ($page['items'] as $item): ?>
+                <li class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3"
+                    data-order-item="<?= (int) $item['id'] ?>">
+                    <div class="min-w-0 grow">
+                        <p class="m-0 wrap-anywhere text-sm font-medium text-ink"><?= $escaper->escapeHtml($item['name']) ?></p>
+                        <p class="m-0 wrap-anywhere text-xs text-muted">
+                            <?= $escaper->escapeHtml($item['detailedPrice'] ? $item['sku'] : __('%1 · %2 each', $item['sku'], $item['price'])) ?>
+                        </p>
+                        <?php if ($item['detailedPrice']): ?>
+                            <p class="mt-2 text-xs font-medium text-ink"><?= $escaper->escapeHtml(__('Unit price')) ?></p>
+                            <p class="wrap-anywhere whitespace-pre-line text-xs text-muted tabular-nums"
+                               data-order-unit-price><?= $escaper->escapeHtml($item['price']) ?></p>
+                        <?php endif; ?>
+                        <?php if ($item['error']): ?>
+                            <p class="m-0 mt-1 text-sm text-danger"><?= $escaper->escapeHtml($item['error']) ?></p>
+                        <?php endif; ?>
+                        <?php if ($item['options']): ?>
+                            <dl class="m-0 mt-2 grid gap-1 text-xs text-muted">
+                                <?php foreach ($item['options'] as $option): ?>
+                                    <div class="flex flex-wrap gap-x-1.5">
+                                        <dt class="font-medium text-ink"><?= $escaper->escapeHtml($option['label']) ?></dt>
+                                        <dd class="m-0 wrap-anywhere"><?= $escaper->escapeHtml($option['value']) ?></dd>
+                                    </div>
+                                <?php endforeach; ?>
+                            </dl>
+                        <?php endif; ?>
+                        <?php if ($item['configure']): ?>
+                            <a class="mt-2 inline-block text-sm font-medium text-accent hover:underline"
+                               href="<?= $escaper->escapeUrl($item['configure']) ?>"><?= $escaper->escapeHtml(__('Edit Configuration')) ?></a>
+                        <?php endif; ?>
+                        <?php if ($item['tierPrices']): ?>
+                            <details class="mt-2 text-sm text-muted" data-order-tier-prices>
+                                <summary class="w-fit cursor-pointer font-medium text-accent hover:underline">
+                                    <?= $escaper->escapeHtml(__('Tier Pricing')) ?>
+                                </summary>
+                                <ul class="m-0 mt-1 list-none space-y-1 ps-4">
+                                    <?php foreach ($item['tierPrices'] as $tier): ?>
+                                        <li><?= $escaper->escapeHtml($tier) ?></li>
+                                    <?php endforeach; ?>
+                                </ul>
+                            </details>
+                        <?php endif; ?>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div class="me-2 min-w-0 text-end">
+                            <?php if ($item['detailedPrice']): ?>
+                                <p class="text-xs text-muted"><?= $escaper->escapeHtml(__('Line total')) ?></p>
+                            <?php endif; ?>
+                            <p class="m-0 wrap-anywhere whitespace-pre-line text-sm font-semibold text-ink tabular-nums"
+                               data-order-line-total><?= $escaper->escapeHtml($item['total']) ?></p>
+                            <?php if ($item['discount'] !== ''): ?>
+                                <p class="m-0 text-xs text-muted"><?= $escaper->escapeHtml(__('Discount %1', $item['discount'])) ?></p>
+                            <?php endif; ?>
+                        </div>
+                        <form method="post" data-order-product-operation action="<?= $escaper->escapeUrl($page['action']) ?>">
+                            <input type="hidden" name="operation" value="set_discount">
+                            <input type="hidden" name="item_id" value="<?= (int) $item['id'] ?>">
+                            <input type="hidden" name="use_discount" value="<?= $item['usesDiscount'] ? '0' : '1' ?>">
+                            <button class="ha-picker-switch text-sm font-medium" type="submit" role="switch" disabled
+                                    aria-checked="<?= $item['usesDiscount'] ? 'true' : 'false' ?>" data-order-discount
+                                    aria-label="<?= $escaper->escapeHtmlAttr(__('Use Discounts for %1', $item['name'])) ?>">
+                                <span class="ha-picker-track" aria-hidden="true"></span>
+                                <?= $escaper->escapeHtml(__('Use Discounts')) ?>
+                            </button>
+                        </form>
+                        <form class="flex items-center gap-2" method="post" data-order-product-operation
+                              action="<?= $escaper->escapeUrl($page['action']) ?>">
+                            <input type="hidden" name="operation" value="update">
+                            <input type="hidden" name="item_id" value="<?= (int) $item['id'] ?>">
+                            <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INLINE_INPUT) ?> max-w-20" type="number"
+                                   min="0.0001" step="any" required name="qty"
+                                   data-order-quantity
+                                   value="<?= $escaper->escapeHtmlAttr($item['qty']) ?>"
+                                   aria-label="<?= $escaper->escapeHtmlAttr(__('Quantity for %1', $item['name'])) ?>">
+                            <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" type="submit" disabled
+                                    aria-label="<?= $escaper->escapeHtmlAttr(__('Update quantity for %1', $item['name'])) ?>">
+                                <?= $escaper->escapeHtml(__('Update')) ?>
+                            </button>
+                        </form>
+                        <form method="post" data-order-product-operation action="<?= $escaper->escapeUrl($page['action']) ?>">
+                            <input type="hidden" name="operation" value="remove">
+                            <input type="hidden" name="item_id" value="<?= (int) $item['id'] ?>">
+                            <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
+                                    type="submit" disabled data-admin-tooltip
+                                    aria-label="<?= $escaper->escapeHtmlAttr(__('Remove %1', $item['name'])) ?>">
+                                <?= $hyvaAdminIcons->renderHtml('x', 'size-4', ['stroke-linecap' => null]) ?>
+                            </button>
+                        </form>
+                    </div>
+                    <?php if (($item['moveDestinations'] || $item['returnDestination']) && ($move = $block->getChildBlock('move'))): ?>
+                        <?= $move->setData('item', $item)->setData('action', $page['action'])->toHtml() ?>
+                    <?php endif; ?>
+                    <?php if ($item['customPrice'] && ($price = $block->getChildBlock('price'))): ?>
+                        <?= $price->setData('item', $item)->setData('action', $page['action'])->toHtml() ?>
+                    <?php endif; ?>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    <?php else: ?>
+        <p class="m-0 border-t border-line px-4 py-3 text-sm text-muted">
+            <?= $escaper->escapeHtml(__('Add products from the grid below.')) ?>
+        </p>
+    <?php endif; ?>
+</section>

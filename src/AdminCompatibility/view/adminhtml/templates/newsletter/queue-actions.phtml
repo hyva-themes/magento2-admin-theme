@@ -1,0 +1,30 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$data = $block->getParentBlock()->getData('view_model')->getPrepared();
+$quiet = ControlClasses::QUIET_BUTTON;
+?>
+<?php if ($data['readOnly']): ?>
+    <a href="<?= $escaper->escapeUrl($data['preview']) ?>" target="_blank" rel="noopener"
+       class="<?= $escaper->escapeHtmlAttr($quiet) ?>"><?= $escaper->escapeHtml(__('Preview Newsletter')) ?></a>
+<?php else: ?>
+    <button type="button" class="<?= $escaper->escapeHtmlAttr($quiet) ?>" data-newsletter-queue-preview hidden>
+        <?= $escaper->escapeHtml(__('Preview Newsletter')) ?>
+    </button>
+<?php endif; ?>
+<?php if ($data['canResume']): ?>
+    <button type="button" class="<?= $escaper->escapeHtmlAttr($quiet) ?>" data-newsletter-queue-resume hidden
+            aria-haspopup="dialog" aria-controls="hyva-newsletter-queue-resume">
+        <?= $escaper->escapeHtml(__('Save and Resume')) ?>
+    </button>
+<?php endif; ?>

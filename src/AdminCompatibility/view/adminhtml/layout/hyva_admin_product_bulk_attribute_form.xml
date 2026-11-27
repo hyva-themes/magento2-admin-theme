@@ -1,0 +1,39 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-2columns-left"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_original_page"/>
+    <head>
+        <script src="Hyva_AdminCompatibility::js/picker.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/product-bulk-attributes.js" defer="defer"/>
+    </head>
+    <body>
+        <referenceBlock name="attribute" remove="true"/>
+        <referenceBlock name="attributes_tabs" remove="true"/>
+        <referenceBlock name="store_switcher" remove="true"/>
+        <referenceBlock name="page.actions.toolbar" remove="true"/>
+        <referenceContainer name="content">
+            <block class="Magento\Backend\Block\Template" name="hyva.admin.product.bulk.attribute"
+                   template="Hyva_AdminCompatibility::product-bulk-attribute/editor.phtml">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\ProductBulkAttributePage</argument>
+                </arguments>
+                <block name="hyva.admin.product.bulk.attribute.row" as="row"
+                       template="Hyva_AdminCompatibility::product-bulk-attribute/row.phtml"/>
+                <block name="hyva.admin.product.bulk.attribute.websites" as="websites"
+                       template="Hyva_AdminCompatibility::product-bulk-attribute/websites.phtml"/>
+                <block name="hyva.admin.product.bulk.attribute.field" as="field" template="Hyva_AdminCompatibility::product/field.phtml">
+                    <block class="Magento\Framework\View\Element\Template" name="hyva.admin.product.bulk.scope" as="scopeHint"
+                           template="Hyva_AdminCompatibility::scope/hint.phtml"/>
+                </block>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

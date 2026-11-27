@@ -1,0 +1,53 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Model\Bulk\DetailsPage;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var DetailsPage $model */
+$model = $block->getData('view_model');
+$detail = $model->getPrepared();
+if (!$detail) {
+    return;
+}
+?>
+<section class="mx-auto grid w-full max-w-6xl gap-5" aria-label="<?= $escaper->escapeHtmlAttr(__('Bulk action details')) ?>" data-bulk-details>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <h1 class="text-2xl font-semibold"><?= $escaper->escapeHtml(__('Action Details')) ?></h1>
+        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" href="<?= $escaper->escapeUrl($detail['back']) ?>">
+            <?= $escaper->escapeHtml(__('Back to Bulk Actions')) ?>
+        </a>
+    </div>
+    <dl class="grid gap-3 border-y border-line py-4 text-sm sm:grid-cols-3">
+        <?php foreach ($detail['summary'] as $field): ?>
+            <div class="min-w-0">
+                <dt class="font-medium text-muted"><?= $escaper->escapeHtml($field['label']) ?></dt>
+                <dd class="mt-0.5 wrap-anywhere"><?= $escaper->escapeHtml($field['value']) ?></dd>
+            </div>
+        <?php endforeach; ?>
+    </dl>
+    <?php if ($detail['tabs']): ?>
+        <nav class="flex flex-wrap gap-2" aria-label="<?= $escaper->escapeHtmlAttr(__('Bulk operation results')) ?>">
+            <?php foreach ($detail['tabs'] as $id => $tab): ?>
+                <?php $active = $detail['section'] === $id; ?>
+                <a class="<?= $escaper->escapeHtmlAttr($active ? ControlClasses::BUTTON : ControlClasses::MENU_ITEM) ?>"
+                   href="<?= $escaper->escapeUrl($tab['url']) ?>"<?= $active ? ' aria-current="page"' : '' ?>>
+                    <?= $escaper->escapeHtml($tab['label']) ?>
+                </a>
+            <?php endforeach; ?>
+        </nav>
+        <?php if ($detail['section'] === 'retry'): ?>
+            <?= $block->getChildBlock('retry')->setData('retry', $detail['retry'])->toHtml() ?>
+        <?php elseif ($detail['section'] === 'failed'): ?>
+            <?= $block->getChildHtml('failed') ?>
+        <?php endif; ?>
+    <?php endif; ?>
+</section>

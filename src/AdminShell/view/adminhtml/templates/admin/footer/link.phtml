@@ -1,0 +1,22 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$url = $block->getData($block->getData('url_argument'));
+if (!$url) {
+    return;
+}
+?>
+<a class="font-medium text-secondary underline-offset-3 hover:text-accent hover:underline"
+   id="<?= $escaper->escapeHtmlAttr($block->getData('link_id')) ?>"
+   href="<?= $escaper->escapeUrl($url) ?>" target="_blank" rel="noopener noreferrer">
+    <?= $escaper->escapeHtml($block->getData('label')) ?>
+</a>

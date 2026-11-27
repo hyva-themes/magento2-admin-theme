@@ -1,0 +1,68 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_original_page"/>
+    <update handle="hyva_admin_order_tracking_dialog"/>
+    <head>
+        <remove src="Magento_Sales::js/bootstrap/order-create-index.js"/>
+        <remove src="Magento_Sales::js/bootstrap/order-post-action.js"/>
+        <script src="Hyva_AdminCompatibility::js/grid-actions.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/order-view.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/customer-assistance.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/picker.js" defer="defer"/>
+    </head>
+    <body>
+        <referenceBlock name="sales_order_edit" remove="true"/>
+        <referenceBlock name="sales_order_tabs" remove="true"/>
+        <referenceBlock name="sales_page_head_components" remove="true"/>
+        <referenceBlock name="sales_order_view_ship_button" remove="true"/>
+        <referenceBlock name="sales_order_ready_for_pickup" remove="true"/>
+        <referenceBlock name="paypal_order_view" remove="true"/>
+        <referenceBlock name="lac.confirmation.popup" remove="true"/>
+        <referenceBlock name="lac.not.allowed.popup" remove="true"/>
+        <referenceContainer name="content">
+            <block class="Magento\Backend\Block\Template" name="hyva.admin.order.view"
+                   template="Hyva_AdminCompatibility::order/view.phtml">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\OrderPage</argument>
+                    <argument name="neighbours" xsi:type="object">Hyva\AdminCompatibility\ViewModel\OrderNeighbours</argument>
+                </arguments>
+                <block class="Magento\Backend\Block\Template" name="hyva.admin.order.confirm" as="confirm"
+                       template="Hyva_AdminCompatibility::grid/action-confirm.phtml">
+                    <arguments>
+                        <argument name="grid_id" xsi:type="string">hyva-admin-order</argument>
+                    </arguments>
+                </block>
+                <block name="hyva.admin.order.context" as="context" template="Hyva_AdminCompatibility::order/context.phtml"/>
+                <block class="Magento\Backend\Block\Template" name="hyva.admin.order.activity" as="activity" template="Hyva_AdminCompatibility::order/activity.phtml"/>
+                <block name="hyva.admin.order.overview.side" as="overview_side" template="Hyva_AdminCompatibility::order/overview-side.phtml"/>
+                <block name="hyva.admin.order.assistance" as="assistance" template="Hyva_AdminCompatibility::customer/assistance.phtml">
+                    <arguments>
+                        <argument name="standalone" xsi:type="boolean">true</argument>
+                    </arguments>
+                </block>
+                <block name="hyva.admin.order.items" as="items" template="Hyva_AdminCompatibility::order/items.phtml">
+                    <block name="hyva.admin.order.items.options" as="item_options"
+                           template="Hyva_AdminCompatibility::order/item-options.phtml"/>
+                </block>
+                <block class="Magento\Backend\Block\Template" name="hyva.admin.order.gifts" as="gifts"
+                       template="Hyva_AdminCompatibility::order/gifts.phtml">
+                    <block name="hyva.admin.order.gifts.fields" as="fields" template="Hyva_AdminCompatibility::order/gift-fields.phtml"/>
+                </block>
+                <block name="hyva.admin.order.history" as="history" template="Hyva_AdminCompatibility::order/history.phtml">
+                    <block class="Magento\Backend\Block\Template" name="hyva.admin.order.comment" as="comment"
+                           template="Hyva_AdminCompatibility::order/comment.phtml"/>
+                </block>
+                <block name="hyva.admin.order.totals" as="totals" template="Hyva_AdminCompatibility::order/totals.phtml"/>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

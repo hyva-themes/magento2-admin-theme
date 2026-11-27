@@ -1,0 +1,478 @@
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+(() => {
+    const searchThreshold = 6;
+    const popover = window.matchMedia('(min-width: 48rem) and (pointer: fine)');
+
+    function element(tag, className, text = '') {
+        const node = document.createElement(tag);
+        node.className = className;
+        node.textContent = text;
+        if (tag === 'button') {
+            node.type = 'button';
+        }
+        return node;
+    }
+
+    function isSelectable(option) {
+        return !option.disabled && !(option.parentElement?.tagName === 'OPTGROUP' && option.parentElement.disabled);
+    }
+
+    class OptionsDialog {
+        constructor(labels, classes) {
+            this.classes = classes;
+            this.dialog = element('dialog', 'ha-picker-dialog');
+            this.dialog.id = 'hyva-admin-picker';
+            this.title = element('h2', 'ha-picker-title');
+            this.title.id = 'hyva-admin-picker-title';
+            this.dialog.setAttribute('aria-labelledby', this.title.id);
+            this.icons = document.querySelector('template[data-hyva-admin-picker-icons]')?.content;
+            const icon = this.icon('close');
+            const close = icon ? element('button', classes.icon) : element('button', classes.quiet, labels.close);
+            close.setAttribute('aria-label', labels.close);
+            close.setAttribute('data-admin-tooltip', '');
+            if (icon) close.append(icon);
+            const header = element('header', 'ha-picker-header');
+            header.append(this.title, close);
+
+            this.search = element('input', classes.input + ' ha-picker-search');
+            this.search.type = 'search';
+            this.search.placeholder = labels.search;
+            this.search.setAttribute('aria-label', labels.search);
+            this.search.autocomplete = 'off';
+            this.searchArea = element('div', 'ha-picker-search-area');
+            this.searchArea.append(this.search);
+            this.list = element('div', 'ha-picker-options');
+            this.list.setAttribute('role', 'listbox');
+            this.list.setAttribute('aria-labelledby', this.title.id);
+            this.empty = element('p', classes.help + ' ha-picker-empty', labels.empty);
+            this.empty.setAttribute('role', 'status');
+
+            this.done = element('button', classes.primary + ' ha-picker-done', labels.done);
+            const footer = element('footer', 'ha-picker-footer');
+            footer.append(this.done);
+            this.dialog.append(header, this.searchArea, this.list, this.empty, footer);
+            document.body.append(this.dialog);
+
+            close.addEventListener('click', () => this.dialog.close());
+            this.done.addEventListener('click', () => this.dialog.close());
+            this.search.addEventListener('input', () => this.filter());
+            this.dialog.addEventListener('keydown', event => this.navigate(event));
+            this.dialog.addEventListener('close', () => {
+                this.control.trigger.setAttribute('aria-expanded', 'false');
+                this.control.trigger.focus({ preventScroll: true });
+                this.control = null;
+            });
+            this.dialog.addEventListener('click', event => {
+                if (event.target !== this.dialog) {
+                    return;
+                }
+                const rect = this.dialog.getBoundingClientRect();
+                if (event.clientX < rect.left || event.clientX > rect.right
+                    || event.clientY < rect.top || event.clientY > rect.bottom) {
+                    this.dialog.close();
+                }
+            });
+            window.addEventListener('resize', () => {
+                if (this.dialog.open) {
+                    this.position();
+                }
+            });
+        }
+
+        open(control) {
+            if (this.dialog.open || this.control) {
+                return;
+            }
+
+            this.control = control;
+            this.title.textContent = control.label;
+            this.search.value = '';
+            this.searchArea.hidden = [...control.select.options].filter(isSelectable).length <= searchThreshold;
+            this.done.parentElement.hidden = !control.select.multiple;
+            this.list.setAttribute('aria-multiselectable', String(control.select.multiple));
+            this.list.replaceChildren();
+            this.rows = [];
+            this.groups = [];
+            this.active = null;
+            for (const node of control.select.children) {
+                if (node.tagName === 'OPTGROUP') {
+                    const group = element('div', 'ha-picker-group');
+                    group.setAttribute('role', 'group');
+                    group.setAttribute('aria-label', node.label);
+                    const heading = element('div', 'ha-picker-heading', node.label);
+                    heading.setAttribute('aria-hidden', 'true');
+                    group.append(heading);
+                    const rows = [...node.children].filter(child => child.tagName === 'OPTION')
+                        .map(option => this.addOption(option, group, node.label));
+                    this.groups.push({ group, rows });
+                    this.list.append(group);
+                } else if (node.tagName === 'OPTION') {
+                    this.addOption(node, this.list);
+                }
+            }
+
+            this.list.scrollTop = 0;
+            this.filter();
+            this.position();
+            this.dialog.showModal();
+            this.position();
+            control.trigger.setAttribute('aria-expanded', 'true');
+            if (!this.searchArea.hidden && popover.matches) {
+                this.search.focus();
+            } else if (this.active) {
+                this.active.focus();
+            }
+        }
+
+        icon(name) {
+            return this.icons?.querySelector('[data-picker-icon="' + name + '"]')?.cloneNode(true);
+        }
+
+        addOption(option, container, groupLabel = '') {
+            const button = element('button', 'ha-picker-option', option.label);
+            const icon = this.icon('selected');
+            if (icon) button.append(icon);
+            button.setAttribute('role', 'option');
+            button.setAttribute('aria-selected', String(option.selected));
+            button.disabled = !isSelectable(option);
+            button.tabIndex = -1;
+            if (option.title) {
+                button.title = option.title;
+            }
+            button.addEventListener('click', () => {
+                this.control.choose(option);
+                if (this.control.select.multiple) {
+                    this.setActive(button);
+                    button.setAttribute('aria-selected', String(option.selected));
+                } else {
+                    this.dialog.close();
+                }
+            });
+            container.append(button);
+            const row = { option, button, search: (groupLabel + ' ' + option.label).toLocaleLowerCase() };
+            this.rows.push(row);
+            return row;
+        }
+
+        filter() {
+            const query = this.search.value.trim().toLocaleLowerCase();
+            for (const row of this.rows) {
+                row.button.hidden = !row.search.includes(query);
+            }
+            for (const { group, rows } of this.groups) {
+                group.hidden = rows.every(row => row.button.hidden);
+            }
+            this.available = this.rows.filter(({ button }) => !button.hidden && !button.disabled);
+            this.empty.hidden = this.available.length > 0;
+            this.setActive((this.available.find(({ option }) => option.selected) ?? this.available[0])?.button);
+        }
+
+        setActive(button) {
+            if (this.active) {
+                this.active.tabIndex = -1;
+            }
+            this.active = button;
+            if (button) {
+                button.tabIndex = 0;
+            }
+        }
+
+        navigate(event) {
+            if (event.target !== this.search && !this.list.contains(event.target)) {
+                return;
+            }
+            if (!this.available.length) {
+                return;
+            }
+            if (event.target === this.search && event.key === 'Enter') {
+                event.preventDefault();
+                this.active.click();
+                return;
+            }
+            const index = this.available.findIndex(({ button }) => button === event.target);
+            let next;
+            switch (event.key) {
+                case 'ArrowDown':
+                    next = Math.min(this.available.length - 1, index + 1);
+                    break;
+                case 'ArrowUp':
+                    next = index < 0 ? this.available.length - 1 : Math.max(0, index - 1);
+                    break;
+                case 'Home':
+                case 'End':
+                    if (event.target === this.search) {
+                        return;
+                    }
+                    next = event.key === 'Home' ? 0 : this.available.length - 1;
+                    break;
+                default:
+                    return;
+            }
+            event.preventDefault();
+            this.setActive(this.available[next].button);
+            this.active.focus();
+        }
+
+        position() {
+            const mode = popover.matches ? 'popover' : 'sheet';
+            this.dialog.dataset.mode = mode;
+            if (mode !== 'popover') {
+                return;
+            }
+            const trigger = this.control.trigger;
+            const rect = trigger.getBoundingClientRect();
+            const margin = 12;
+            const viewport = document.documentElement;
+            const width = Math.min(viewport.clientWidth - margin * 2, Math.max(rect.width, 264));
+            const rtl = getComputedStyle(trigger).direction === 'rtl';
+            const left = Math.min(viewport.clientWidth - width - margin, Math.max(margin, rtl ? rect.right - width : rect.left));
+            const below = viewport.clientHeight - rect.bottom - margin;
+            const above = rect.top - margin;
+            const openDown = below >= 264 || below >= above;
+            const gap = 6;
+            const top = Math.max(margin, rect.bottom + gap);
+            const bottom = Math.max(margin, viewport.clientHeight - rect.top + gap);
+
+            this.dialog.dataset.side = openDown ? 'bottom' : 'top';
+            this.dialog.style.setProperty('--picker-width', width + 'px');
+            this.dialog.style.setProperty('--picker-left', left + 'px');
+            this.dialog.style.setProperty('--picker-edge', (openDown ? top : bottom) + 'px');
+            this.dialog.style.setProperty('--picker-height', Math.max(88, (openDown ? below : above) - gap) + 'px');
+        }
+    }
+
+    class SelectControl {
+        constructor(select, dialog, labels) {
+            this.select = select;
+            this.dialog = dialog;
+            this.labels = labels;
+            this.switch = select.hasAttribute('data-config-yesno');
+            const options = [...select.options];
+            const inlineChoices = !this.switch && !select.multiple && select.hasAttribute('data-config-choices')
+                && options.length >= 2 && options.length <= 3
+                && options.every(option => option.parentElement === select && option.value && isSelectable(option));
+            const wrapper = element('div', 'ha-picker');
+            this.wrapper = wrapper;
+            const inline = select.classList.contains('ha-input-inline');
+            if (inline) {
+                wrapper.classList.add('ha-picker-inline');
+            }
+            this.trigger = inlineChoices ? element('div', 'ha-picker-choices') : element('button',
+                this.switch ? 'ha-picker-switch group' : 'ha-picker-trigger ' + dialog.classes[inline ? 'inline' : 'input']);
+            this.trigger.id = select.id + '-trigger';
+            this.value = element('span', 'ha-picker-value');
+            this.value.id = select.id + '-picker-value';
+            this.error = element('span', dialog.classes.error + ' ha-picker-error');
+            this.error.id = select.id + '-picker-error';
+
+            const fieldLabels = [...select.labels];
+            this.fieldLabels = fieldLabels;
+            this.label = fieldLabels[0]?.textContent.trim() || labels.choose;
+            for (const [index, label] of fieldLabels.entries()) {
+                label.id ||= select.id + '-picker-label-' + index;
+                label.htmlFor = inlineChoices ? select.id : this.trigger.id;
+            }
+            const references = fieldLabels.map(label => label.id);
+            if (this.switch) {
+                this.trigger.setAttribute('role', 'switch');
+                this.value.setAttribute('aria-hidden', 'true');
+                const track = element('span', 'ha-picker-track');
+                track.setAttribute('aria-hidden', 'true');
+                this.trigger.append(track);
+            } else if (inlineChoices) {
+                this.trigger.setAttribute('role', 'radiogroup');
+                this.choices = options.map(option => {
+                    const button = element('button', 'ha-picker-choice', option.label);
+                    button.setAttribute('role', 'radio');
+                    button.addEventListener('click', () => this.choose(option));
+                    this.trigger.append(button);
+
+                    return { option, button };
+                });
+                this.trigger.addEventListener('keydown', event => this.navigateChoices(event));
+            } else {
+                this.trigger.setAttribute('aria-haspopup', 'dialog');
+                this.trigger.setAttribute('aria-controls', dialog.dialog.id);
+                this.trigger.setAttribute('aria-expanded', 'false');
+                references.push(this.value.id);
+            }
+            if (references.length) {
+                this.trigger.setAttribute('aria-labelledby', references.join(' '));
+            } else {
+                this.trigger.setAttribute('aria-label', this.label);
+            }
+            if (!inlineChoices) this.trigger.append(this.value);
+            if (!inlineChoices && !this.switch) {
+                const chevron = dialog.icon('chevron');
+                if (chevron) this.trigger.append(chevron);
+            }
+            select.before(wrapper);
+            wrapper.append(select, this.trigger, this.error);
+            select.classList.add('ha-picker-source');
+            select.tabIndex = -1;
+            select.setAttribute('aria-hidden', 'true');
+
+            if (!inlineChoices) this.trigger.addEventListener('click', () => {
+                if (this.switch) {
+                    const value = select.value === '1' ? '0' : '1';
+                    this.choose([...select.options].find(option => option.value === value));
+                } else {
+                    dialog.open(this);
+                }
+            });
+            select.addEventListener('change', () => this.refresh());
+            select.addEventListener('invalid', () => {
+                select.setAttribute('aria-invalid', 'true');
+                this.refresh();
+            });
+            select.addEventListener('focus', () => (this.choices?.find(({ button }) => button.tabIndex === 0)?.button
+                ?? this.trigger).focus());
+            this.events = new AbortController();
+            select.form?.addEventListener('reset', () => requestAnimationFrame(() => this.refresh()), {
+                signal: this.events.signal,
+            });
+            this.observer = new MutationObserver(() => this.refresh());
+            this.observer.observe(select, {
+                attributes: true,
+                attributeFilter: ['disabled', 'aria-invalid'],
+            });
+
+            this.refresh();
+        }
+
+        destroy() {
+            this.observer.disconnect();
+            this.events.abort();
+            if (this.dialog.control === this && this.dialog.dialog.open) {
+                this.dialog.dialog.close();
+            }
+        }
+
+        replace(replacement) {
+            this.destroy();
+            for (const label of this.fieldLabels) {
+                label.htmlFor = replacement.id;
+            }
+            if (this.wrapper.contains(replacement)) {
+                this.wrapper.before(replacement);
+            }
+            this.wrapper.remove();
+        }
+
+        choose(option) {
+            if (this.select.disabled || !option || !isSelectable(option) || (!this.select.multiple && option.selected)) {
+                return;
+            }
+            option.selected = !option.selected;
+            this.select.dispatchEvent(new Event('change', { bubbles: true }));
+            this.refresh();
+        }
+
+        navigateChoices(event) {
+            const index = this.choices.findIndex(({ button }) => button === event.target);
+            const direction = this.trigger.matches(':dir(rtl)') ? -1 : 1;
+            const offsets = { ArrowDown: 1, ArrowUp: -1, ArrowLeft: -direction, ArrowRight: direction };
+            if (index < 0 || !Object.hasOwn(offsets, event.key)) return;
+            const count = this.choices.length;
+            const { option, button } = this.choices[(index + offsets[event.key] + count) % count];
+            event.preventDefault();
+            this.choose(option);
+            button.focus();
+        }
+
+        refresh() {
+            const labels = [...this.select.selectedOptions].map(option => option.label);
+            this.value.textContent = labels.join(', ') || (this.select.multiple ? this.labels.none : this.labels.choose);
+            if (this.choices) {
+                for (const [index, { option, button }] of this.choices.entries()) {
+                    button.disabled = this.select.disabled || !isSelectable(option);
+                    button.setAttribute('aria-checked', String(option.selected));
+                    button.tabIndex = option.selected || (this.select.selectedIndex < 0 && index === 0) ? 0 : -1;
+                }
+            } else {
+                this.trigger.disabled = this.select.disabled;
+            }
+            if (this.switch) {
+                this.trigger.setAttribute('aria-checked', String(this.select.value === '1'));
+            }
+
+            const invalid = !this.select.disabled && this.select.getAttribute('aria-invalid') === 'true'
+                && !this.select.validity.valid;
+            const description = this.select.getAttribute('aria-describedby') || '';
+            this.trigger.setAttribute('aria-invalid', String(invalid));
+            this.trigger.setAttribute('aria-describedby', invalid ? (description + ' ' + this.error.id).trim() : description);
+            this.error.hidden = !invalid;
+            this.error.textContent = invalid ? this.select.validationMessage : '';
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const roots = '[data-picker-labels][data-picker-classes]';
+        const mountedRoots = document.querySelectorAll(roots);
+        const root = mountedRoots[0];
+        if (!root || typeof HTMLDialogElement === 'undefined' || !HTMLDialogElement.prototype.showModal) {
+            return;
+        }
+        const labels = JSON.parse(root.dataset.pickerLabels);
+        const classes = JSON.parse(root.dataset.pickerClasses);
+        const controls = new Map();
+        let dialog;
+        const enhance = select => {
+            if (select.matches('select[data-config-picker]') && select.options.length && !controls.has(select)) {
+                dialog ||= new OptionsDialog(labels, classes);
+                controls.set(select, new SelectControl(select, dialog, labels));
+            }
+        };
+        const release = select => {
+            controls.get(select)?.destroy();
+            controls.delete(select);
+        };
+        const initialize = container => container.querySelectorAll('select[data-config-picker]').forEach(enhance);
+        const unmount = container => container.querySelectorAll('select[data-config-picker]').forEach(release);
+        mountedRoots.forEach(initialize);
+
+        root.addEventListener('hyva:admin-picker:mounted', ({ target }) => initialize(target));
+        root.addEventListener('hyva:admin-picker:unmounting', ({ target }) => unmount(target));
+        document.addEventListener('hyva:admin-grid:updated', ({ target, detail: { previous } }) => {
+            if (!target.matches(roots)) return;
+            if (previous) unmount(previous);
+            initialize(target);
+        });
+        document.addEventListener('hyva:admin-grid:inline-edit-rows', ({ target, detail: { rows, remove } }) => {
+            if (!target.matches(roots)) return;
+            for (const row of rows) {
+                row.querySelectorAll('select[data-config-picker]').forEach(remove ? release : enhance);
+            }
+        });
+        function replaceControl({ detail: { previous, control } }) {
+            controls.get(previous)?.replace(control);
+            controls.delete(previous);
+            enhance(control);
+        }
+
+        document.addEventListener('hyva-admin-config-control-replaced', event => {
+            if (event.target.closest(roots)) replaceControl(event);
+        });
+        document.addEventListener('hyva:admin-grid:control-replaced', event => {
+            if (event.target.matches(roots)) replaceControl(event);
+        });
+        root.addEventListener('hyva:admin-product:fields-inserted', ({ detail: { fields } }) => fields.forEach(initialize));
+        root.addEventListener('hyva:admin-product-attribute:mounted', ({ target }) => initialize(target));
+        root.addEventListener('hyva:admin-product-attribute:unmounting', ({ target }) => unmount(target));
+        root.addEventListener('hyva-admin-config-rows-changed', ({ detail: { row, remove } }) => {
+            for (const select of row.querySelectorAll('select[data-config-picker]')) {
+                if (remove) {
+                    release(select);
+                } else {
+                    enhance(select);
+                }
+            }
+        });
+        window.addEventListener('pageshow', () => controls.forEach(control => control.refresh()));
+    });
+})();

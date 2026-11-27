@@ -1,0 +1,41 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\ViewModel\Footer;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var Icons $hyvaAdminIcons */
+/** @var Footer $footer */
+$footer = $block->getData('view_model');
+$attribution = trim($block->getChildHtml('attribution'));
+?>
+<div class="flex min-w-0 items-start gap-3">
+    <?= $hyvaAdminIcons->renderHtml('shell/hyva-footer-mark', 'ha-footer-mark size-7 shrink-0') ?>
+    <div class="min-w-0">
+        <p class="m-0 text-[.8125rem] font-medium text-ink"><?= $escaper->escapeHtml(__('Copyright © 2020–present Hyvä Themes B.V.')) ?></p>
+        <p class="m-0">
+            <?= $escaper->escapeHtml(__('Powered by %1.', $footer->getDistributionName())) ?><br>
+            <?= $escaper->escapeHtml(__('Magento® is a registered trademark of Adobe Inc.')) ?>
+        </p>
+        <?php if ($attribution !== ''): ?>
+            <details class="group/credits relative mt-1">
+                <summary class="flex w-max cursor-pointer list-none items-center gap-1 hover:text-ink [&::-webkit-details-marker]:hidden">
+                    <?= $escaper->escapeHtml(__('Platform credits')) ?>
+                    <?= $hyvaAdminIcons->renderHtml('shell/chevron-up-small', 'size-3 group-open/credits:rotate-180') ?>
+                </summary>
+                <div class="ha-footer-attribution absolute start-0 bottom-[calc(100%+.5rem)] z-5 max-h-[min(45dvh,18rem)] w-[min(22rem,calc(100vw-2*var(--page-gutter)))] overflow-auto
+                            overscroll-contain rounded-panel border border-line bg-surface p-3 text-ink shadow-overlay">
+                    <?= /* @noEscape */ $attribution ?>
+                </div>
+            </details>
+        <?php endif; ?>
+    </div>
+</div>

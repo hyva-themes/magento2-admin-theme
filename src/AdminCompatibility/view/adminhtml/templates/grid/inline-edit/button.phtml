@@ -1,0 +1,32 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
+/** @var Template $block */
+/** @var Escaper $escaper */
+$editor = $block->getData('inline_edit');
+$row = $block->getData('row');
+$id = $row[$editor['indexField']] ?? '';
+$values = $editor['rows'][$id] ?? null;
+if ($values === null) {
+    return;
+}
+$label = (string) ($block->getData('row_label') ?: $id);
+$buttonId = str_replace('.', '-', $block->getNameInLayout()) . '-' . $id;
+?>
+<button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
+        id="<?= $escaper->escapeHtmlAttr($buttonId) ?>"
+        aria-label="<?= $escaper->escapeHtmlAttr(__('Quick edit %1', $label)) ?>" aria-haspopup="dialog"
+        data-admin-tooltip data-grid-inline-open data-grid-inline-id="<?= $escaper->escapeHtmlAttr($id) ?>"
+        data-grid-inline-label="<?= $escaper->escapeHtmlAttr($label) ?>"
+        data-grid-inline-values="<?= $escaper->escapeHtmlAttr(json_encode($values, JSON_THROW_ON_ERROR)) ?>" hidden>
+    <?= $hyvaAdminIcons->renderHtml('compatibility/sliders-horizontal', 'size-4') ?>
+</button>

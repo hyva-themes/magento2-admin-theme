@@ -1,0 +1,159 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$field = $block->getData('field');
+$quiet = ControlClasses::button('small', 'quiet');
+$id = $field['id'];
+$widgets = ($field['allowWidgets'] ?? true) && $block->getData('widgetBrowser')->isAvailable();
+$mediaPicker = ($field['allowImages'] ?? true) ? $block->getData('mediaPicker') : null;
+$pickerBlock = $block->getChildBlock('mediaPicker');
+$mediaStoreId = $block->getData('scoped_media') ? $mediaPicker?->getStoreId($block->getRequest()->getParam('store')) : null;
+$media = $field['visualMode'] && $pickerBlock ? $mediaPicker?->getConfig($mediaStoreId) : null;
+$variableBlock = $block->getChildBlock('variablePicker');
+$variableUrl = $field['visualMode'] && $variableBlock && ($field['allowDirectives'] ?? true) && ($field['allowVariables'] ?? true)
+    ? $block->getData('variablePicker')?->getUrl() : '';
+$tableDialog = $field['visualMode'] && !empty($field['allowTables']) ? $block->getChildBlock('tableDialog') : null;
+$commands = [
+    'bold' => __('Bold'), 'italic' => __('Italic'), 'underline' => __('Underline'),
+    'bulletList' => __('Bullets'), 'orderedList' => __('Numbering'),
+    'blockquote' => __('Quote'), 'link' => __('Link'),
+];
+$alignments = [
+    '' => __('Default alignment'), 'left' => __('Align left'), 'center' => __('Align center'),
+    'right' => __('Align right'), 'justify' => __('Justify'),
+];
+if ($field['allowImages'] ?? true) {
+    $commands['image'] = __('Image');
+}
+if ($field['allowDirectives'] ?? true) {
+    $commands['directive'] = __('Magento directive');
+}
+?>
+<div class="grid min-w-0 gap-2" data-admin-rich-text
+     data-visual-mode="<?= $escaper->escapeHtmlAttr($field['visualMode']) ?>"
+    <?php if ($mediaPicker): ?>data-rich-media-url="<?= $escaper->escapeUrl($mediaPicker->getMediaUrl($mediaStoreId)) ?>"<?php endif; ?>
+     data-unicode-rule="<?= empty($field['validation']['validate-wysiwyg-content-characters']) ? '' : ($field['allowUtf8mb4'] ? 'utf8mb4' : 'utf8') ?>"
+     data-invalid-characters="<?= $escaper->escapeHtmlAttr(__('Please remove invalid characters: %1.', '{characters}')) ?>"
+     data-ready-label="<?= $escaper->escapeHtmlAttr(__('Visual editor')) ?>"
+     data-source-label="<?= $escaper->escapeHtmlAttr(__('HTML source')) ?>"
+     data-unsafe-html="<?= $escaper->escapeHtmlAttr(__('This content contains markup that needs the source editor.')) ?>"
+     data-editor-error="<?= $escaper->escapeHtmlAttr(__('The visual editor could not load.')) ?>"
+     data-link-error="<?= $escaper->escapeHtmlAttr(__('Enter a valid URL.')) ?>"
+     data-directive-error="<?= $escaper->escapeHtmlAttr(__('Enter one complete Magento directive.')) ?>">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+        <button type="button" class="<?= $escaper->escapeHtmlAttr($quiet) ?>" data-rich-mode hidden>
+            <?= $escaper->escapeHtml(__('Visual editor')) ?>
+        </button>
+        <span class="text-xs text-muted" role="status" data-rich-status></span>
+    </div>
+    <textarea class="<?= $escaper->escapeHtmlAttr(ControlClasses::TEXTAREA) ?> min-h-32"
+              name="<?= $escaper->escapeHtmlAttr($field['name']) ?>"
+              rows="6" data-rich-source<?= /* @noEscape */ $block->getData('attributes') ?>><?= $escaper->escapeHtml(
+                  "\n" . str_replace('&', '&amp;', (string) $field['value'])
+              ) ?></textarea>
+    <div class="min-w-0 rounded-control border border-line bg-surface focus-within:border-accent" data-rich-panel hidden>
+        <div class="flex flex-wrap gap-1 border-b border-line p-2" role="group" aria-label="<?= $escaper->escapeHtmlAttr(__('Formatting')) ?>">
+            <label class="sr-only" for="<?= $escaper->escapeHtmlAttr($id . '-block-style') ?>"><?= $escaper->escapeHtml(__('Block style')) ?></label>
+            <select id="<?= $escaper->escapeHtmlAttr($id . '-block-style') ?>"
+                    class="<?= $escaper->escapeHtmlAttr(ControlClasses::INLINE_INPUT) ?>" data-config-picker data-rich-block-style>
+                <option value="" disabled><?= $escaper->escapeHtml(__('Block style')) ?></option>
+                <option value="paragraph" selected><?= $escaper->escapeHtml(__('Paragraph')) ?></option>
+                <?php for ($level = 1; $level <= 6; $level++): ?>
+                    <option value="<?= (int) $level ?>"><?= $escaper->escapeHtml(__('Heading %1', $level)) ?></option>
+                <?php endfor; ?>
+            </select>
+            <label class="sr-only" for="<?= $escaper->escapeHtmlAttr($id . '-text-alignment') ?>"><?= $escaper->escapeHtml(__('Text alignment')) ?></label>
+            <select id="<?= $escaper->escapeHtmlAttr($id . '-text-alignment') ?>"
+                    class="<?= $escaper->escapeHtmlAttr(ControlClasses::INLINE_INPUT) ?>" data-config-picker data-rich-text-alignment>
+                <?php foreach ($alignments as $value => $label): ?>
+                    <option value="<?= $escaper->escapeHtmlAttr($value) ?>"><?= $escaper->escapeHtml($label) ?></option>
+                <?php endforeach; ?>
+            </select>
+            <?php foreach ($commands as $command => $label): ?>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($quiet) ?> aria-pressed:bg-accent/15 aria-pressed:text-accent"
+                        data-rich-command="<?= $escaper->escapeHtmlAttr($command) ?>"><?= $escaper->escapeHtml($label) ?></button>
+            <?php endforeach; ?>
+            <?php if ($widgets): ?>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($quiet) ?>" data-rich-widget aria-haspopup="dialog"
+                        data-insert-label="<?= $escaper->escapeHtmlAttr(__('Widget')) ?>"
+                        data-edit-label="<?= $escaper->escapeHtmlAttr(__('Edit Widget')) ?>">
+                    <?= $escaper->escapeHtml(__('Widget')) ?>
+                </button>
+            <?php endif; ?>
+            <?php if ($variableUrl): ?>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($quiet) ?>" data-rich-variable aria-haspopup="dialog"
+                        aria-controls="<?= $escaper->escapeHtmlAttr($id . '-variable-picker') ?>">
+                    <?= $escaper->escapeHtml(__('Variable')) ?>
+                </button>
+            <?php endif; ?>
+            <?php if ($tableDialog): ?>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($quiet) ?>" data-rich-table aria-haspopup="dialog"
+                        aria-controls="<?= $escaper->escapeHtmlAttr($id . '-table-dialog') ?>">
+                    <?= $escaper->escapeHtml(__('Table')) ?>
+                </button>
+            <?php endif; ?>
+        </div>
+        <div class="ha-rich-text min-w-0" data-rich-mount></div>
+    </div>
+    <dialog class="m-auto w-[min(92vw,32rem)] max-w-none rounded-panel border border-line bg-surface p-5 text-ink backdrop:bg-black/40"
+            data-rich-dialog aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-insert-label') ?>">
+        <div class="grid gap-3">
+            <label id="<?= $escaper->escapeHtmlAttr($id . '-insert-label') ?>"
+                   data-rich-insert-label for="<?= $escaper->escapeHtmlAttr($id . '-insert') ?>"><?= $escaper->escapeHtml(__('Insert')) ?></label>
+            <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-insert') ?>"
+                   data-rich-insert autocomplete="off" autofocus>
+            <?php if ($media): ?>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($quiet) ?> justify-self-start" hidden
+                        data-rich-browse-media data-load-error="<?= $escaper->escapeHtmlAttr(__('The Media Gallery could not be loaded.')) ?>"
+                        aria-haspopup="dialog" aria-controls="<?= $escaper->escapeHtmlAttr($id . '-media-picker') ?>">
+                    <?= $escaper->escapeHtml(__('Choose from Media Gallery')) ?>
+                </button>
+            <?php endif; ?>
+            <p class="text-sm text-muted" role="alert" data-rich-insert-error></p>
+            <div class="flex justify-end gap-2">
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($quiet) ?>" data-rich-cancel><?= $escaper->escapeHtml(__('Cancel')) ?></button>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"
+                        data-rich-apply><?= $escaper->escapeHtml(__('Apply')) ?></button>
+            </div>
+        </div>
+    </dialog>
+    <?php if ($media): ?>
+        <?= $pickerBlock->addData([
+            'dialog_id' => $id . '-media-picker', 'media_config' => $media,
+        ])->toHtml() ?>
+    <?php endif; ?>
+    <?php if ($variableUrl): ?>
+        <?= $variableBlock->addData([
+            'dialog_id' => $id . '-variable-picker', 'variable_url' => $variableUrl,
+        ])->toHtml() ?>
+    <?php endif; ?>
+    <?php if ($tableDialog): ?>
+        <?= $tableDialog->setData('dialog_id', $id . '-table-dialog')->toHtml() ?>
+    <?php endif; ?>
+    <?php if ($widgets): ?>
+        <dialog class="m-auto w-[min(96vw,64rem)] max-w-none overflow-hidden rounded-panel border border-line bg-surface text-ink backdrop:bg-black/40"
+                data-rich-widget-dialog
+                data-url="<?= $escaper->escapeUrl($block->getUrl('hyva_admin_config/widget/index')) ?>"
+                aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-widgets') ?>">
+            <header class="flex items-center justify-between gap-3 border-b border-line px-4 py-2">
+                <h3 class="text-base font-semibold" id="<?= $escaper->escapeHtmlAttr($id . '-widgets') ?>"><?= $escaper->escapeHtml(__('Insert Magento widget')) ?></h3>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
+                        aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-rich-widget-close>
+                    <?= $hyvaAdminIcons->renderHtml('x', 'size-4', ['stroke-width' => '1.5', 'stroke-linecap' => null]) ?>
+                </button>
+            </header>
+            <iframe class="block h-[min(74svh,44rem)] w-full border-0" data-rich-widget-frame
+                    title="<?= $escaper->escapeHtmlAttr(__('Magento widget options')) ?>"></iframe>
+        </dialog>
+    <?php endif; ?>
+</div>

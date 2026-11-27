@@ -1,0 +1,33 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+
+/** @var Escaper $escaper */
+?>
+<dialog data-order-activity-dialog role="alertdialog" aria-labelledby="hyva-activity-confirm-title"
+        aria-describedby="hyva-activity-confirm-message"
+        data-remove-title="<?= $escaper->escapeHtmlAttr(__('Confirm Removal')) ?>"
+        data-remove-label="<?= $escaper->escapeHtmlAttr(__('Remove')) ?>"
+        data-move-title="<?= $escaper->escapeHtmlAttr(__('Confirm Move')) ?>"
+        data-move-label="<?= $escaper->escapeHtmlAttr(__('Move')) ?>"
+        data-return-title="<?= $escaper->escapeHtmlAttr(__('Confirm Return')) ?>"
+        data-return-label="<?= $escaper->escapeHtmlAttr(__('Return')) ?>"
+        class="m-auto max-h-[calc(100dvh-2rem)] w-[min(26rem,calc(100%-2rem))] overflow-auto
+               rounded-panel border border-line bg-surface p-5 text-ink shadow-overlay backdrop:bg-overlay">
+    <h2 class="text-lg font-semibold" id="hyva-activity-confirm-title"></h2>
+    <p class="mt-2 text-sm wrap-anywhere text-muted" id="hyva-activity-confirm-message"></p>
+    <form class="mt-5 flex flex-wrap justify-end gap-2" method="dialog">
+        <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" value="cancel" autofocus>
+            <?= $escaper->escapeHtml(__('Cancel')) ?>
+        </button>
+        <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>
+                       data-removal:border-danger data-removal:text-danger data-removal:hover:bg-danger-subtle"
+                value="confirm" data-order-activity-confirm-submit></button>
+    </form>
+</dialog>

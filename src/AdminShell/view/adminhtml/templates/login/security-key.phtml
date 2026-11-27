@@ -1,0 +1,54 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Magento\Framework\Escaper;
+use Magento\TwoFactorAuth\Block\Provider\U2fKey\Auth;
+use Magento\TwoFactorAuth\Block\Provider\U2fKey\Configure;
+use Magento\TwoFactorAuth\Block\Provider\U2fKey\VerifyIdentity;
+
+/** @var Auth|Configure|VerifyIdentity $block */
+/** @var Escaper $escaper */
+/** @var Icons $hyvaAdminIcons */
+$key = $block->getData('hyva_security_key');
+$enrollment = $key['enrollment'];
+$verifyIdentity = $key['verifyIdentity'];
+[$title, $intro] = match (true) {
+    $enrollment => [__('Set up a security key'), __('Connect your security key, then follow your browser’s instructions to register it.')],
+    $verifyIdentity => [__('Verify your identity'), __('Use your registered security key to approve setting up another verification method.')],
+    default => [__('Use your security key'), __('Confirm with Touch ID, Face ID, Windows Hello or your security key.')],
+};
+?>
+<a class="ha-login-back" href="<?= $escaper->escapeUrl($block->getUrl('adminhtml/auth/logout')) ?>">
+    <?= $hyvaAdminIcons->renderHtml('login/arrow-left', 'ha-login-icon') ?><?= $escaper->escapeHtml(__('Back to sign in')) ?>
+</a>
+<h1 class="ha-login-title" id="sign-in-title"><?= $escaper->escapeHtml($title) ?></h1>
+<p class="ha-login-sub"><?= $escaper->escapeHtml($intro) ?></p>
+<form method="post" action="<?= $escaper->escapeUrl($key['postUrl']) ?>" data-admin-security-key
+      data-success-url="<?= $escaper->escapeUrl($key['successUrl']) ?>"
+      <?= $enrollment ? 'data-security-key-enrollment' : '' ?>
+      data-public-key="<?= $escaper->escapeHtmlAttr(json_encode($key['publicKey'], JSON_THROW_ON_ERROR)) ?>"
+      data-waiting="<?= $escaper->escapeHtmlAttr(__('Waiting for your device…')) ?>"
+      data-unsupported="<?= $escaper->escapeHtmlAttr(__('Using a security key requires a secure connection and a browser that supports WebAuthn.')) ?>"
+      data-cancelled="<?= $escaper->escapeHtmlAttr(__('Try again when your security key is ready.')) ?>"
+      data-error="<?= $escaper->escapeHtmlAttr($enrollment ? __('Could not register your security key. Try again.') : __('Invalid key or key is not registered.')) ?>">
+    <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+    <div class="ha-login-wait">
+        <div class="ha-login-orb"><?= $hyvaAdminIcons->renderHtml('login/fingerprint', 'ha-login-icon') ?></div>
+        <p role="status" hidden></p>
+    </div>
+    <div class="ha-login-form">
+        <p class="ha-login-alert" role="alert" hidden></p>
+        <button type="submit" class="ha-login-button" disabled>
+            <?= $escaper->escapeHtml($enrollment ? __('Register security key') : __('Verify security key')) ?>
+        </button>
+        <noscript><p class="ha-login-alert"><?= $escaper->escapeHtml(__('Enable JavaScript to use your security key.')) ?></p></noscript>
+    </div>
+</form>
+<?php if (!$enrollment && !$verifyIdentity): ?>
+    <?= /* @noEscape */ $block->getData('hyva_login_alternatives')?->toHtml() ?? '' ?>
+<?php endif; ?>

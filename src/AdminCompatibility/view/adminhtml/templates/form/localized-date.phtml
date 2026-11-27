@@ -1,0 +1,22 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$field = $block->getData('field');
+$date = $field['localizedDate'];
+$control = array_replace($field, ['name' => '', 'disabled' => true]);
+?>
+<?= $block->getParentBlock()->getChildBlock('field')->setData('field', $control)->toHtml() ?>
+<input type="hidden" name="<?= $escaper->escapeHtmlAttr($field['name']) ?>"
+       value="<?= $escaper->escapeHtmlAttr($date['saved']) ?>" data-localized-date="<?= $escaper->escapeHtmlAttr($field['id']) ?>"
+       data-date-locale="<?= $escaper->escapeHtmlAttr($date['locale']) ?>"
+       <?php if (isset($date['pattern'])): ?>data-date-pattern="<?= $escaper->escapeHtmlAttr($date['pattern']) ?>"<?php endif; ?>
+       <?= $field['disabled'] ? 'disabled' : '' ?>>

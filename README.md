@@ -1,83 +1,24 @@
-# Hyvä Admin Theme Next
-A next-generation Magento admin experience built with Tailwind CSS v4 and Alpine.js, with one core goal: deliver better UI, faster performance, backward compatibility (including third-party modules), and easier customisation.
+<!--
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
 
-For more information, see https://docs.hyva.io/
+# Hyvä Admin
 
-## Package Structure
+Hyvä Admin gives Magento a native admin shell and translates supported Magento grids, forms, and Configuration sections. Magento continues to own permissions, data preparation, and saves. When a page needs a control the translator cannot render, the original Magento workflow remains available.
 
-This is a single composer package (`hyva-themes/commerce-theme-admin-next`) containing three components:
+| Module | Responsibility |
+| --- | --- |
+| `Hyva_AdminFoundation` | Selects the admin theme and registers reset layouts, assets, and route capabilities. |
+| `Hyva_AdminShell` | Renders navigation, the header and footer, and shared Tailwind and CSP-compatible Alpine controls. |
+| `Hyva_AdminCompatibility` | Translates Magento's existing grids and forms. Calls the original controllers for saves and actions. |
+| `Hyva_AdminImprovements` | Adds [Quick Search and its provider API](src/AdminImprovements/README.md), plus the Configuration sidebar search. |
 
-| Directory | Description |
-|---|---|
-| `src/theme-admin-next-reset/` | Base reset theme — strips Magento's legacy CSS/JS (RequireJS, ExtJS) |
-| `src/theme-admin-next/` | Main admin theme — Tailwind-styled templates and layout overrides |
-| `src/admin-theme-next-module/` | `Hyva_AdminThemeNext` module — theme detection, layout handle prefixing, view models |
+Install the Composer package and [activate Hyvä Admin explicitly](src/AdminShell/README.md). The modules are distributed together. Extensions can use the shell and compatibility contracts with Improvements disabled.
 
-## Installation
+For module authors, start with the [compatibility guide](src/AdminShell/docs/compatibility-modules.md) and follow the [standalone Magento Open Source example](examples/vendor-item/README.md). The [native form extension guide](docs/form-extensions.md) covers custom fields, validators, layout slots, styles, and native-only routes.
 
-### With a license key
-See:
-* https://docs.hyva.io/hyva-commerce/getting-started/
-* https://docs.hyva.io/hyva-commerce/features/cms/installation.html
-
-### For Contributions and for Technology Partners
-If you have access to the Hyvä Commerce Admin Theme Next GitLab repository, you can install it in development environments using SSH key authentication.
-
-You can configure the git repositories in your root composer.json and use the repositories directly as git repos beneath your vendor directory.
-You can check out tags and branches, make commits and push contributions.
-
-1. Ensure your public SSH key is added to your account on gitlab.hyva.io.
-
-1. Set minimum-stability to `dev` in the Magento composer.json
-   ```sh
-   composer config minimum-stability dev
-   ```
-
-1. Add the Hyvä Admin Theme Next repository to the Magento `composer.json`
-    ```sh
-    composer config repositories.hyva-themes/commerce-theme-admin-next git git@gitlab.hyva.io:hyva-internal/hyva-commerce-internal/commerce-theme-admin-next.git
-    ```
-
-1. Require the `hyva-themes/commerce-theme-admin-next` package using the `dev-main` branch version:
-    ```sh
-    composer require --prefer-source 'hyva-themes/commerce-theme-admin-next:dev-main'
-    ```
-
-1. Run `bin/magento setup:upgrade`
-
-1. Run `bin/magento setup:di:compile`
-
-1. Build the Tailwind CSS:
-   ```sh
-   bin/magento hyva:config:generate
-   npm --prefix vendor/hyva-themes/commerce-theme-admin-next/src/theme-admin-next/web/tailwind/ ci
-   npm --prefix vendor/hyva-themes/commerce-theme-admin-next/src/theme-admin-next/web/tailwind/ run build
-   ```
-
-1. Select **Hyvä Admin Default** as the active admin theme in **Stores → Configuration → General → Design**.
-
-## Local Development
-
-To watch for CSS changes during development:
-```sh
-npm --prefix vendor/hyva-themes/commerce-theme-admin-next/src/theme-admin-next/web/tailwind/ install
-npm --prefix vendor/hyva-themes/commerce-theme-admin-next/src/theme-admin-next/web/tailwind/ run watch
-```
-
-## Documentation
-
-Project-local documentation lives under [`docs/`](docs/):
-
-- **[Overview](docs/overview.md)** — What Hyvä Admin Theme Next is, its core goal, and how it combines UI improvements, speed, backward compatibility, and simpler customisation.
-- **[Architecture](docs/architecture.md)** — Two-theme inheritance chain, PHP module, layout plugins.
-- **[Customising the theme](docs/customization.md)** — Design tokens, template overrides, build commands.
-- **[Admin forms](docs/forms.md)** — Auto-discovery of `*_form` UI components and the `<referenceBlock>` override pattern.
-- **[Admin grids](docs/grids.md)** — `ListGrid` block for listing UI components.
-- **[Legacy admin compatibility](docs/legacy-compatibility.md)** — Fallback routes and the legacy JS globals shim.
-- **[Troubleshooting](docs/troubleshooting.md)** — Common issues with DI metadata, layout cache, handle duplication, and more.
-
-Additional context:
-
-- Upstream Hyvä documentation: https://docs.hyva.io/
-- Architecture decision records: [`docs/adr/`](docs/adr/)
-- Migration status: [`docs/migration-status.md`](docs/migration-status.md)
+For fixtures and repeatable browser measurements, see the [benchmark guide](tools/benchmark/README.md).

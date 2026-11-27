@@ -1,0 +1,40 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Block\Adminhtml\Form\Toolbar;
+use Hyva\AdminCompatibility\Ui\StatusPill;
+use Magento\Framework\Escaper;
+
+/** @var Escaper $escaper */
+/** @var Toolbar $toolbar */
+$toolbar = $block->getParentBlock()->getParentBlock();
+$presentation = $toolbar->getPresentation();
+$badges = $presentation['badges'];
+$native = $presentation['native'];
+$firstSection = $presentation['firstSection'];
+?>
+<?php if ($badges): ?>
+    <span class="flex shrink-0 flex-wrap items-center gap-1.5<?= !empty($presentation['hasContext']) ? ' @min-[43rem]:hidden' : '' ?>" data-product-badges>
+        <?php foreach ($badges as [$badge, $tone]): ?>
+            <?= /* @noEscape */ StatusPill::render($block, $badge, $tone) ?>
+        <?php endforeach; ?>
+    </span>
+<?php endif; ?>
+<?php if ($native): ?>
+    <div class="flex min-w-0 items-center gap-2 text-xs leading-tight @min-[68rem]:max-w-[44%] @min-[68rem]:gap-3">
+        <span class="hidden text-muted @min-[68rem]:inline" aria-hidden="true">/</span>
+        <span class="truncate font-medium text-muted"
+              data-product-toolbar-section data-admin-tooltip-overflow>
+            <?= $escaper->escapeHtml($firstSection) ?>
+        </span>
+        <span class="hidden shrink-0 items-center gap-1.5 text-accent group-data-[product-dirty]/editor:flex
+                     group-data-[product-saving]/editor:hidden" aria-hidden="true">
+            <span class="size-1.5 rounded-full bg-accent"></span>
+            <span class="hidden @min-[60rem]:inline"><?= $escaper->escapeHtml(__('Unsaved changes')) ?></span>
+        </span>
+    </div>
+<?php endif; ?>

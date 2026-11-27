@@ -1,0 +1,56 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$page = $block->getData('view_model')->getPrepared();
+if (($page['stage'] ?? null) !== 'payment') {
+    return;
+}
+?>
+<section class="mx-auto grid w-full max-w-5xl min-w-0 gap-5 pb-8" data-order-payment
+         data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
+         data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>"
+         data-quote-token="<?= $escaper->escapeHtmlAttr($page['token']) ?>"
+         data-working="<?= $escaper->escapeHtmlAttr(__('Saving payment method…')) ?>"
+         data-saved="<?= $escaper->escapeHtmlAttr(__('Payment method saved.')) ?>"
+         data-error="<?= $escaper->escapeHtmlAttr(__('Refresh this draft to check its current payment method.')) ?>">
+    <header class="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-4">
+        <div>
+            <a class="inline-flex min-h-8 items-center gap-2 text-sm font-medium text-muted hover:text-ink"
+               href="<?= $escaper->escapeUrl($page['back']) ?>">
+                <?= $hyvaAdminIcons->renderHtml(
+                    'arrow-left',
+                    'size-4 rtl:rotate-180',
+                    ['stroke-linecap' => null, 'stroke-linejoin' => null]
+                ) ?>
+                <?= $escaper->escapeHtml($page['virtual'] ? __('Addresses') : __('Shipping')) ?>
+            </a>
+            <h1 class="m-0 text-3xl font-semibold tracking-tight text-ink"><?= $escaper->escapeHtml(__('Order Payment')) ?></h1>
+            <?= $block->getChildHtml('source') ?>
+        </div>
+        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"
+           href="<?= $escaper->escapeUrl($page['review']) ?>" data-order-payment-next
+           <?= $page['submission'] ? '' : 'hidden' ?>>
+            <?= $escaper->escapeHtml(__('Continue to Order Review')) ?>
+        </a>
+    </header>
+    <p class="m-0 text-sm text-muted empty:sr-only" role="status" data-order-payment-status></p>
+    <div class="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]" data-order-payment-panel>
+        <?php if ($methods = $block->getChildBlock('methods')): ?>
+            <?= $methods->setData('page', $page)->toHtml() ?>
+        <?php endif; ?>
+        <?php if ($totals = $block->getChildBlock('totals')): ?>
+            <?= $totals->setData('page', $page)->toHtml() ?>
+        <?php endif; ?>
+    </div>
+</section>

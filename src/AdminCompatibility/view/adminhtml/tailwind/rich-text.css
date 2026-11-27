@@ -1,0 +1,71 @@
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+@layer components {
+    .ha-rich-text > .tiptap {
+        @apply min-h-36 space-y-2 overflow-x-auto px-3 py-3 text-sm whitespace-pre-wrap break-words outline-none;
+    }
+
+    .ha-rich-text :is(h1, h2, h3, h4, h5, h6) {
+        @apply text-base font-semibold;
+    }
+
+    .ha-rich-text [data-hyva-rich-align="left"] {
+        @apply text-left;
+    }
+
+    .ha-rich-text [data-hyva-rich-align="center"] {
+        @apply text-center;
+    }
+
+    .ha-rich-text [data-hyva-rich-align="right"] {
+        @apply text-right;
+    }
+
+    .ha-rich-text [data-hyva-rich-align="justify"] {
+        @apply text-justify;
+    }
+
+    .ha-rich-text ul {
+        @apply list-disc ps-6;
+    }
+
+    .ha-rich-text ol {
+        @apply list-decimal ps-6;
+    }
+
+    .ha-rich-text blockquote {
+        @apply border-s-2 border-line ps-3 text-muted;
+    }
+
+    .ha-rich-text a {
+        @apply text-accent underline;
+    }
+
+    .ha-rich-text table {
+        @apply w-full border-collapse;
+    }
+
+    .ha-rich-text :is(th, td) {
+        @apply min-w-16 border border-line p-2 align-top;
+    }
+
+    .ha-rich-text :is(th, tr[data-hyva-table-section="thead"] td) {
+        @apply bg-control-hover font-semibold;
+    }
+
+    .ha-rich-text .selectedCell {
+        @apply bg-accent-subtle;
+    }
+
+    .ha-rich-text [data-hyva-directive] {
+        @apply rounded-control bg-accent-subtle px-1.5 py-0.5 text-xs font-medium text-accent;
+    }
+
+    .ha-rich-text .ProseMirror-selectednode {
+        @apply outline-2 outline-accent;
+    }
+}

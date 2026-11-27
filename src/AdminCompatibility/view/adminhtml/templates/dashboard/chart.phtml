@@ -1,0 +1,53 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$dashboard = $block->getData('dashboard');
+$points = $dashboard['chart'];
+?>
+<div class="grid min-w-0 gap-3" data-dashboard-chart>
+    <?php if ($points): ?>
+        <div class="grid min-w-0 gap-3" data-chart-visual hidden>
+            <canvas class="block h-48 w-full touch-pan-y sm:h-64" aria-hidden="true" data-chart-canvas></canvas>
+            <div class="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm">
+                <?php if (count($points) > 1): ?>
+                    <label class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-muted">
+                        <span><?= $escaper->escapeHtml(__('Inspect period')) ?></span>
+                        <input type="range" min="0" max="<?= $escaper->escapeHtmlAttr(count($points) - 1) ?>"
+                               value="<?= $escaper->escapeHtmlAttr(count($points) - 1) ?>"
+                               class="w-36 max-w-full accent-action" data-chart-range>
+                    </label>
+                <?php endif; ?>
+                <p class="min-w-0 wrap-anywhere text-ink tabular-nums">
+                    <span class="text-muted" data-chart-selected-period></span>
+                    <strong class="ms-2 font-semibold" data-chart-selected-value></strong>
+                </p>
+            </div>
+        </div>
+        <details class="min-w-0" data-chart-data>
+            <summary class="w-fit cursor-pointer rounded-control py-1 text-[.8125rem] font-medium text-muted hover:text-ink">
+                <?= $escaper->escapeHtml(__('View chart data')) ?>
+            </summary>
+            <ul class="grid max-h-80 gap-2 overflow-auto py-2" aria-label="<?= $escaper->escapeHtmlAttr($dashboard['metricLabel']) ?>">
+                <?php foreach ($points as $point): ?>
+                    <li class="flex min-w-0 flex-wrap items-center justify-between gap-x-3 text-sm tabular-nums"
+                        data-chart-point="<?= $escaper->escapeHtmlAttr($point['y']) ?>">
+                        <span class="text-muted"><?= $escaper->escapeHtml($point['x']) ?></span>
+                        <span class="text-ink"><?= $escaper->escapeHtml($dashboard['metric'] === 'orders'
+                            ? (string) $point['y'] : $dashboard['format']->format($point['y'], [], false)) ?></span>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        </details>
+    <?php else: ?>
+        <p class="text-sm text-muted"><?= $escaper->escapeHtml(__('No sales activity for this period.')) ?></p>
+    <?php endif; ?>
+</div>
