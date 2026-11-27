@@ -2171,6 +2171,7 @@
         <plugin name="hyva_admin_sitemap_render" type="Hyva\AdminCompatibility\Model\Routing\SitemapPage" sortOrder="-10"/>
         <plugin name="hyva_admin_agreement_render" type="Hyva\AdminCompatibility\Model\Routing\AgreementPage" sortOrder="-10"/>
         <plugin name="hyva_admin_grid_fragment" type="Hyva\AdminCompatibility\Plugin\RenderGridFragment"/>
+        <plugin name="hyva_admin_customer_section" type="Hyva\AdminCompatibility\Plugin\RenderCustomerSection"/>
         <plugin name="hyva_admin_bulk_notifications_fragment" type="Hyva\AdminCompatibility\Plugin\RenderBulkNotifications"/>
         <plugin name="hyva_admin_sales_report_render" type="Hyva\AdminCompatibility\Plugin\RenderSalesReport"/>
         <plugin name="hyva_admin_dashboard_summary" type="Hyva\AdminCompatibility\Plugin\RenderDashboardSummary"/>

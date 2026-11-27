@@ -1,46 +1,14 @@
 <?php
 
 use Hyva\AdminCompatibility\Block\Adminhtml\Form\Toolbar;
-use Hyva\AdminShell\Ui\ControlClasses;
-use Magento\Framework\Escaper;
 
-/** @var Escaper $escaper */
 /** @var Toolbar $toolbar */
 $toolbar = $block->getParentBlock();
 $editor = $toolbar->getEditor();
 $presentation = $toolbar->getPresentation();
 $form = $presentation['form'];
-$creating = $presentation['creating'];
-$editable = $presentation['editable'];
-$continue = $presentation['continue'];
-$saveHere = $presentation['saveHere'];
-$newsletter = $presentation['newsletter'];
 ?>
-<?php if ($creating): ?>
-    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>"
-       href="<?= $escaper->escapeUrl($form['resetUrl']) ?>"><?= $escaper->escapeHtml(__('Reset')) ?></a>
-<?php endif; ?>
-<?php if ($form['createOrderUrl']): ?>
-    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"
-       href="<?= $escaper->escapeUrl($form['createOrderUrl']) ?>"><?= $escaper->escapeHtml(__('Create Order')) ?></a>
-<?php endif; ?>
-<?php if (!empty($form['addAddressUrl'])): ?>
-    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"
-       href="<?= $escaper->escapeUrl($form['addAddressUrl']) ?>"><?= $escaper->escapeHtml(__('Add Address')) ?></a>
-<?php endif; ?>
 <?php if ($form['actions']['record']): ?>
     <?= $editor->getChildBlock('record_actions')->setData('actions', $form['actions']['record'])->toHtml() ?>
 <?php endif; ?>
-<?php if ($editable): ?>
-    <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"
-            type="submit" form="hyva-admin-customer-form" data-customer-save <?= $saveHere ? 'data-customer-continue' : '' ?> disabled>
-        <?= $escaper->escapeHtml($creating ? $form['actions']['save'] : __('Save')) ?>
-    </button>
-    <?php if ($continue && !$newsletter): ?>
-        <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"
-                type="submit" form="hyva-admin-customer-form" data-customer-save-option
-            <?= $creating ? 'data-customer-continue' : '' ?> disabled>
-            <?= $escaper->escapeHtml($creating ? $form['actions']['save_and_continue'] : __('Save and Close')) ?>
-        </button>
-    <?php endif; ?>
-<?php endif; ?>
+<div class="contents" data-customer-toolbar-actions></div>

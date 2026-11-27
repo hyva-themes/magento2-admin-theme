@@ -424,7 +424,7 @@
         root.addEventListener('hyva:admin-picker:unmounting', ({ target }) => unmount(target));
         document.addEventListener('hyva:admin-grid:updated', ({ target, detail: { previous } }) => {
             if (!target.matches(roots)) return;
-            unmount(previous);
+            if (previous) unmount(previous);
             initialize(target);
         });
         document.addEventListener('hyva:admin-grid:inline-edit-rows', ({ target, detail: { rows, remove } }) => {

@@ -1,85 +1,130 @@
 (() => {
-    // Customer sections switch without a page load, like Magento's own customer tabs. A section that is already on
-    // the page is shown straight away; a read-only one is fetched the first time and kept for later; Account and
-    // Newsletter (forms) load as a normal page when they are not on the page yet.
     const editor = document.querySelector('[data-customer-editor]');
-    const nav = editor?.querySelector('[data-customer-sections]');
     const panels = editor?.querySelector('[data-customer-panels]');
-    if (!nav || !panels || !('fetch' in window)) return;
+    const actions = editor?.querySelector('[data-customer-toolbar-actions]');
+    let current = panels?.querySelector('[data-customer-section]');
+    if (!current) return;
 
-    const links = () => [...nav.querySelectorAll('[data-customer-section-target]')];
-    const panel = section => panels.querySelector(`[data-customer-section="${CSS.escape(section)}"]`);
-    const current = () => panels.querySelector('[data-customer-section]:not([hidden])')?.dataset.customerSection;
+    const controls = new WeakMap();
+    function mount(panel) {
+        const buttons = panel.querySelector('[data-customer-section-actions]');
+        if (buttons && actions) {
+            buttons.hidden = panel !== current;
+            actions.append(buttons);
+            controls.set(panel, buttons);
+        }
+    }
+
+    mount(current);
+    const nav = editor.querySelector('[data-customer-sections]');
+    if (!nav) return;
+
+    const header = 'X-Hyva-Admin-Customer-Section';
+    const tabs = [...nav.querySelectorAll('[role="tab"]')];
+    const label = editor.querySelector('[data-customer-section-label]');
+    const error = editor.querySelector('[data-customer-section-alert]');
     const loading = new Map();
+    let requested;
 
-    function show(section, { focus = true } = {}) {
-        const target = panel(section);
-        if (!target) return false;
-        for (const element of panels.querySelectorAll('[data-customer-section]')) element.hidden = element !== target;
-        for (const link of links()) {
-            if (link.dataset.customerSectionTarget === section) link.setAttribute('aria-current', 'page');
-            else link.removeAttribute('aria-current');
+    function show(tab, panel) {
+        if (panel !== current) {
+            current.hidden = true;
+            const previousButtons = controls.get(current);
+            if (previousButtons) previousButtons.hidden = true;
+            panel.hidden = false;
+            const buttons = controls.get(panel);
+            if (buttons) buttons.hidden = false;
+            current = panel;
+            editor.closest('.ha-main')?.scrollTo({ top: 0 });
         }
-        const label = editor.querySelector('[data-customer-section-label]');
-        const active = links().find(link => link.dataset.customerSectionTarget === section);
-        if (label && active) label.textContent = active.textContent.trim();
-        if (focus) (target.querySelector('h2, h3') ?? target).focus?.({ preventScroll: true });
-        editor.closest('.ha-main')?.scrollTo({ top: 0 });
-        return true;
+
+        for (const item of tabs) {
+            item.setAttribute('aria-selected', String(item === tab));
+            item.tabIndex = item === tab ? 0 : -1;
+        }
+        if (label) label.textContent = tab.textContent.trim();
     }
 
-    async function load(section, url) {
-        if (!loading.has(section)) {
-            loading.set(section, (async () => {
-                const response = await fetch(url, { credentials: 'same-origin', headers: { Accept: 'text/html' } });
-                if (!response.ok || new URL(response.url).pathname !== new URL(url, location.href).pathname) throw new Error();
-                const page = new DOMParser().parseFromString(await response.text(), 'text/html');
-                const fresh = page.querySelector(`[data-customer-section="${CSS.escape(section)}"]`);
-                if (!fresh || fresh.querySelector('script, form[data-customer-form]')) throw new Error();
-                const element = document.importNode(fresh, true);
-                element.hidden = true;
-                panels.append(element);
-                // Grids bind themselves on page load; tell grid.js about the ones that arrived later.
-                element.querySelectorAll('[data-admin-grid]').forEach(grid =>
-                    grid.dispatchEvent(new CustomEvent('hyva:admin-grid:mount', { bubbles: true })));
-                return element;
-            })().finally(() => loading.delete(section)));
+    async function fetchPanel(tab, placeholder) {
+        const response = await fetch(tab.dataset.sectionUrl, {
+            headers: { [header]: 'fragment' },
+            cache: 'no-store',
+            mode: 'same-origin',
+            redirect: 'error',
+        });
+        if (!response.ok || response.headers.get(header) !== 'fragment') throw new Error('Customer section unavailable');
+
+        const template = document.createElement('template');
+        template.innerHTML = (await response.text()).trim();
+        const panel = template.content.firstElementChild;
+        if (template.content.childNodes.length !== 1 || panel?.id !== placeholder.id
+            || panel.dataset.customerSection !== tab.dataset.customerSectionTarget
+            || panel.querySelector('script, iframe, object, embed')
+        ) {
+            throw new Error('Unexpected customer section');
         }
-        return loading.get(section);
+
+        panel.hidden = true;
+        placeholder.replaceWith(panel);
+        mount(panel);
+        panel.dispatchEvent(new CustomEvent('hyva:admin-customer-section:mounted', { bubbles: true }));
+        panel.dispatchEvent(new CustomEvent('hyva:admin-picker:mounted', { bubbles: true }));
+        for (const grid of panel.querySelectorAll('[data-admin-grid]')) {
+            grid.dispatchEvent(new CustomEvent('hyva:admin-grid:mount', { bubbles: true }));
+        }
+        return panel;
     }
 
-    history.replaceState({ ...history.state, hyvaCustomerSection: current() }, '');
-
-    editor.addEventListener('click', async event => {
-        const link = event.target.closest('[data-customer-section-target]');
-        if (!link || event.defaultPrevented || event.button || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-        const section = link.dataset.customerSectionTarget;
-        if (show(section)) {
-            event.preventDefault();
-            history.pushState({ ...history.state, hyvaCustomerSection: section }, '', link.href);
-            return;
-        }
-        if (!link.hasAttribute('data-customer-inline')) {
-            // A real page load: keep the usual warning about unsaved changes.
-            const form = editor.querySelector('[data-customer-form]');
-            if (editor.hasAttribute('data-customer-dirty') && form && !window.confirm(form.dataset.leaveMessage)) event.preventDefault();
-            return;
-        }
-        event.preventDefault();
-        link.setAttribute('aria-busy', 'true');
+    async function activate(tab) {
+        const selection = {};
+        requested = selection;
+        error.hidden = true;
+        const placeholder = document.getElementById(tab.getAttribute('aria-controls'));
         try {
-            await load(section, link.href);
-            show(section);
-            history.pushState({ ...history.state, hyvaCustomerSection: section }, '', link.href);
+            let panel = placeholder;
+            if (!panel.hasAttribute('data-customer-section')) {
+                if (!loading.has(tab)) {
+                    tab.setAttribute('aria-busy', 'true');
+                    loading.set(tab, fetchPanel(tab, placeholder).finally(() => {
+                        tab.removeAttribute('aria-busy');
+                        loading.delete(tab);
+                    }));
+                }
+                panel = await loading.get(tab);
+            }
+            if (selection === requested) show(tab, panel);
         } catch {
-            location.assign(link.href);
-        } finally {
-            link.removeAttribute('aria-busy');
+            if (selection === requested) {
+                error.textContent = editor.dataset.customerSectionError;
+                error.hidden = false;
+            }
         }
+    }
+
+    editor.addEventListener('click', event => {
+        const trigger = event.target.closest('[data-customer-section-target]');
+        if (!trigger || event.defaultPrevented) return;
+        const tab = tabs.find(item => item.dataset.customerSectionTarget === trigger.dataset.customerSectionTarget);
+        if (!tab) return;
+        if (trigger !== tab) tab.focus();
+        activate(tab);
     });
 
-    window.addEventListener('popstate', event => {
-        const section = event.state?.hyvaCustomerSection;
-        if (section && !show(section, { focus: false })) location.reload();
+    nav.addEventListener('keydown', event => {
+        const index = tabs.indexOf(event.target);
+        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || index === -1) return;
+        const next = {
+            ArrowUp: (index + tabs.length - 1) % tabs.length,
+            ArrowLeft: (index + tabs.length - 1) % tabs.length,
+            ArrowDown: (index + 1) % tabs.length,
+            ArrowRight: (index + 1) % tabs.length,
+            Home: 0,
+            End: tabs.length - 1,
+        }[event.key];
+        if (next === undefined) return;
+        event.preventDefault();
+        tabs[index].tabIndex = -1;
+        tabs[next].tabIndex = 0;
+        tabs[next].focus();
     });
 })();

@@ -33,11 +33,6 @@
                     </block>
                     <block name="hyva.admin.customer.toolbar.actions" as="actions" template="Hyva_AdminCompatibility::customer/toolbar/actions.phtml"/>
                 </block>
-                <block name="hyva.admin.customer.field" as="field" template="Hyva_AdminCompatibility::product/field.phtml"/>
-                <block name="hyva.admin.customer.attachment" as="attachment"
-                       template="Hyva_AdminCompatibility::customer/attachment.phtml"/>
-                <block class="Magento\Customer\Block\Adminhtml\Edit\Tab\View\PersonalInfo" name="hyva.admin.customer.overview" as="overview"
-                       template="Hyva_AdminCompatibility::customer/overview.phtml"/>
                 <block name="hyva.admin.customer.record.actions" as="record_actions"
                        template="Hyva_AdminCompatibility::customer/record-actions.phtml">
                     <block class="Magento\Backend\Block\Template" name="hyva.admin.customer.action.confirm" as="confirm"
@@ -49,17 +44,25 @@
                     <block class="Magento\Backend\Block\Template" name="hyva.admin.customer.assistance" as="assistance"
                            template="Hyva_AdminCompatibility::customer/assistance.phtml"/>
                 </block>
-                <block name="hyva.admin.customer.subscriptions" as="subscriptions"
-                       template="Hyva_AdminCompatibility::customer/subscriptions.phtml"/>
-                <block name="hyva.admin.customer.item.configuration" as="item_configuration"
-                       template="Hyva_AdminCompatibility::customer/item-configuration.phtml"/>
-                <block class="Magento\Backend\Block\Template" name="hyva.admin.customer.address.form" as="address_form"
-                       template="Hyva_AdminCompatibility::customer/address-form.phtml">
-                    <block name="hyva.admin.customer.address.attachment" as="attachment"
+                <block class="Magento\Backend\Block\Template" name="hyva.admin.customer.section" as="section"
+                       template="Hyva_AdminCompatibility::customer/section.phtml">
+                    <block name="hyva.admin.customer.field" as="field" template="Hyva_AdminCompatibility::product/field.phtml"/>
+                    <block name="hyva.admin.customer.attachment" as="attachment"
                            template="Hyva_AdminCompatibility::customer/attachment.phtml"/>
-                    <block name="hyva.admin.customer.address.field" as="field" template="Hyva_AdminCompatibility::order/address-field.phtml">
-                        <block name="hyva.admin.customer.address.field.standard" as="standard"
-                               template="Hyva_AdminCompatibility::product/field.phtml"/>
+                    <block class="Magento\Customer\Block\Adminhtml\Edit\Tab\View\PersonalInfo" name="hyva.admin.customer.overview" as="overview"
+                           template="Hyva_AdminCompatibility::customer/overview.phtml"/>
+                    <block name="hyva.admin.customer.subscriptions" as="subscriptions"
+                           template="Hyva_AdminCompatibility::customer/subscriptions.phtml"/>
+                    <block name="hyva.admin.customer.item.configuration" as="item_configuration"
+                           template="Hyva_AdminCompatibility::customer/item-configuration.phtml"/>
+                    <block class="Magento\Backend\Block\Template" name="hyva.admin.customer.address.form" as="address_form"
+                           template="Hyva_AdminCompatibility::customer/address-form.phtml">
+                        <block name="hyva.admin.customer.address.attachment" as="attachment"
+                               template="Hyva_AdminCompatibility::customer/attachment.phtml"/>
+                        <block name="hyva.admin.customer.address.field" as="field" template="Hyva_AdminCompatibility::order/address-field.phtml">
+                            <block name="hyva.admin.customer.address.field.standard" as="standard"
+                                   template="Hyva_AdminCompatibility::product/field.phtml"/>
+                        </block>
                     </block>
                 </block>
             </block>
@@ -76,7 +79,7 @@
                 </arguments>
             </block>
         </referenceBlock>
-        <move element="hyva.admin.grid" destination="hyva.admin.customer.editor" as="grid"/>
+        <move element="hyva.admin.grid" destination="hyva.admin.customer.section" as="grid"/>
         <move element="hyva.admin.product.configuration.fields" destination="hyva.admin.customer.item.configuration" as="fields"/>
     </body>
 </page>

@@ -10,7 +10,6 @@ $toolbar = $block->getParentBlock()->getParentBlock();
 $presentation = $toolbar->getPresentation();
 $form = $presentation['form'];
 $creating = $presentation['creating'];
-$editable = $presentation['editable'];
 ?>
 <div class="<?= $escaper->escapeHtmlAttr(EditorToolbar::META) ?>">
     <?php if (!$creating): ?>
@@ -19,9 +18,7 @@ $editable = $presentation['editable'];
             <span class="font-medium text-muted" data-customer-section-label><?= $escaper->escapeHtml($form['tabs'][$form['view']]['label']) ?></span>
         <?php endif; ?>
     <?php endif; ?>
-    <?php if ($editable): ?>
-        <span role="status" class="text-accent" data-customer-edit-state
-              data-unsaved="<?= $escaper->escapeHtmlAttr(__('Unsaved changes')) ?>"
-              data-saving="<?= $escaper->escapeHtmlAttr(__('Saving customer')) ?>"></span>
-    <?php endif; ?>
+    <span role="status" class="text-accent" data-customer-edit-state
+          data-unsaved="<?= $escaper->escapeHtmlAttr(__('Unsaved changes')) ?>"
+          data-saving="<?= $escaper->escapeHtmlAttr(__('Saving customer')) ?>"></span>
 </div>

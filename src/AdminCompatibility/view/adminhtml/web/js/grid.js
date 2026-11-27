@@ -149,13 +149,17 @@
         let pageJumpTimer;
         let requestedPageInput;
         const endpoint = new URL(grid.dataset.gridEndpoint, location.href);
+        const customerSection = grid.closest('[data-customer-section]');
+        const refreshError = customerSection?.closest('[data-customer-editor]')?.dataset.customerSectionError;
         const originalPage = grid.closest('.ha-shell')?.querySelector('.ha-footer [data-admin-original-page]');
         const announcements = document.createElement('div');
         announcements.className = 'sr-only';
         announcements.setAttribute('role', 'status');
         grid.after(announcements);
-        const initialUrl = grid.querySelector('[data-grid-sort-notice]') ? grid.dataset.gridStateUrl + location.hash : undefined;
-        history.replaceState({ ...history.state, hyvaAdminGridState: grid.dataset.gridStateUrl }, '', initialUrl);
+        if (!customerSection) {
+            const initialUrl = grid.querySelector('[data-grid-sort-notice]') ? grid.dataset.gridStateUrl + location.hash : undefined;
+            history.replaceState({ ...history.state, hyvaAdminGridState: grid.dataset.gridStateUrl }, '', initialUrl);
+        }
 
         function isGridUrl(url) {
             return url.origin === location.origin
@@ -181,6 +185,10 @@
             request = active;
             requestedPageInput = pageInput;
             grid.setAttribute('aria-busy', 'true');
+            if (customerSection) {
+                announcements.className = 'sr-only';
+                announcements.textContent = '';
+            }
             try {
                 const response = await fetch(url, {
                     headers: { [requestHeader]: 'fragment' },
@@ -203,16 +211,18 @@
                     panel.open = previous.querySelector('[data-grid-filter-panel]')?.open ?? false;
                 }
 
-                const state = { ...history.state, hyvaAdminGridState: fragment.dataset.gridStateUrl };
                 const sortNotice = fragment.querySelector('[data-grid-sort-notice]');
-                const destination = sortNotice ? state.hyvaAdminGridState : url.href;
-                if (replace || (sortNotice && (followHistory || reload))) history.replaceState(state, '', destination);
-                else if (!followHistory && !reload && destination !== location.href) history.pushState(state, '', destination);
-                else history.replaceState(state, '');
+                const destination = sortNotice ? fragment.dataset.gridStateUrl : url.href;
+                if (!customerSection) {
+                    const state = { ...history.state, hyvaAdminGridState: fragment.dataset.gridStateUrl };
+                    if (replace || (sortNotice && (followHistory || reload))) history.replaceState(state, '', destination);
+                    else if (!followHistory && !reload && destination !== location.href) history.pushState(state, '', destination);
+                    else history.replaceState(state, '');
+                }
                 grid = fragment;
                 previous.replaceWith(grid);
                 enhance(grid);
-                if (originalPage && grid.dataset.gridOriginalUrl) originalPage.href = grid.dataset.gridOriginalUrl;
+                if (!customerSection && originalPage && grid.dataset.gridOriginalUrl) originalPage.href = grid.dataset.gridOriginalUrl;
                 grid.dispatchEvent(new CustomEvent('hyva:admin-grid:updated', {
                     bubbles: true,
                     detail: { href: destination, previous, replace },
@@ -221,8 +231,12 @@
                 if (viewport) viewport.scrollLeft = scrolledAcross;
                 announcements.textContent = [sortNotice?.textContent.trim(), grid.dataset.gridSummary].filter(Boolean).join(' ');
                 restoreFocus(previous, grid, focused);
-            } catch (error) {
-                if (!active.signal.aborted && !replace) {
+            } catch {
+                if (active.signal.aborted) return;
+                if (customerSection) {
+                    announcements.className = 'text-sm text-danger';
+                    announcements.textContent = refreshError;
+                } else if (!replace) {
                     if (followHistory) location.reload();
                     else location.assign(url);
                 }
@@ -308,10 +322,12 @@
             popup.querySelector('summary').focus();
         });
 
-        window.addEventListener('popstate', event => {
-            const url = new URL(event.state?.hyvaAdminGridState || location.href, location.href);
-            if (isGridUrl(url)) refresh(url, { followHistory: true });
-        });
+        if (!customerSection) {
+            window.addEventListener('popstate', event => {
+                const url = new URL(event.state?.hyvaAdminGridState || location.href, location.href);
+                if (isGridUrl(url)) refresh(url, { followHistory: true });
+            });
+        }
         document.addEventListener('hyva:admin-grid:refresh', event => {
             if (event.target !== grid) return;
             const href = event.detail?.href;
@@ -321,9 +337,10 @@
     }
 
     document.querySelectorAll('[data-admin-grid]').forEach(bind);
-    // Grids added to the page later (such as a customer section loaded in place) ask to be bound.
     document.addEventListener('hyva:admin-grid:mount', event => {
         const grid = event.target.closest?.('[data-admin-grid]');
-        if (grid && !grid.hasAttribute('data-grid-bound')) bind(grid);
+        if (!grid || grid.hasAttribute('data-grid-bound')) return;
+        bind(grid);
+        grid.dispatchEvent(new CustomEvent('hyva:admin-grid:updated', { bubbles: true, detail: {} }));
     });
 })();
