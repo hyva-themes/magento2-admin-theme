@@ -366,9 +366,8 @@
         color: var(--color-accent);
     }
 
-    /* The footer mark stays the light-mode brand blue in both colour modes. */
     .ha-footer-mark {
-        color: #0404ac;
+        color: var(--color-brand-mark);
     }
 
     .ha-brand-outline,
