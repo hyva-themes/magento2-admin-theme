@@ -12,6 +12,7 @@ namespace Hyva\AdminFoundation\Plugin;
 use Hyva\AdminFoundation\Model\Layout\ResetTheme;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
 use Hyva\AdminFoundation\Model\Routing\PostPageCapabilityInterface;
+use Hyva\AdminFoundation\Model\Routing\RouteRegistry;
 use Hyva\AdminFoundation\Model\Routing\RouteCapabilityInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
 use Magento\Backend\Model\Auth\Session;
@@ -46,6 +47,7 @@ class SelectTheme
         private readonly ResetTheme $resetTheme,
         private readonly Initial $initialConfig,
         private readonly FallbackDiagnostics $diagnostics,
+        private readonly RouteRegistry $registry,
         private readonly array $routes = []
     ) {
     }
@@ -65,7 +67,7 @@ class SelectTheme
 
         $fallback = $usesReset ? $this->getLegacyTheme($subject) : $theme;
         $initialDesign = null;
-        $route = $this->routes[$action] ?? null;
+        $route = $this->routes[$action] ?? $this->registry->capability($action);
         if ($route && $this->canUseShell($route)) {
             $candidate = $usesReset && $this->resetTheme->matches($selected, self::SHELL_THEME)
                 ? $selected
@@ -102,7 +104,8 @@ class SelectTheme
 
     public function isKnownRoute(): bool
     {
-        return isset($this->routes[strtolower($this->request->getFullActionName())]);
+        $action = strtolower($this->request->getFullActionName());
+        return isset($this->routes[$action]) || $this->registry->hasCapability($action);
     }
 
     public function isEnabledRequest(): bool

@@ -9,17 +9,13 @@
 
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
-    <type name="Hyva\AdminFoundation\Plugin\SelectTheme">
+    <type name="Hyva\AdminFoundation\Model\Routing\RouteRegistry">
         <arguments>
             <argument name="routes" xsi:type="array">
-                <item name="media_gallery_media_index" xsi:type="object">Hyva\AdminImprovements\Model\MediaGallery\Gallery\Proxy</item>
-            </argument>
-        </arguments>
-    </type>
-    <type name="Hyva\AdminCompatibility\Observer\AddTranslatedLayout">
-        <arguments>
-            <argument name="handles" xsi:type="array">
-                <item name="media_gallery_media_index" xsi:type="string">hyva_admin_media_gallery</item>
+                <item name="media_gallery_media_index" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminImprovements\Model\MediaGallery\Gallery</item>
+                    <item name="layout" xsi:type="string">hyva_admin_media_gallery</item>
+                </item>
             </argument>
         </arguments>
     </type>
