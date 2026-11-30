@@ -1819,6 +1819,7 @@
         </arguments>
     </type>
     <type name="Magento\Framework\App\View">
+        <plugin name="hyva_admin_discover_legacy_page" type="Hyva\AdminCompatibility\Plugin\DiscoverUiPage"/>
         <plugin name="hyva_admin_theme_view" type="Hyva\AdminCompatibility\Model\Routing\ThemeViewPage"/>
         <plugin name="hyva_admin_shipment_create_theme" type="Hyva\AdminCompatibility\Model\Sales\DocumentCreatePage"/>
         <plugin name="hyva_admin_newsletter_problem_redirect" type="Hyva\AdminCompatibility\Plugin\NewsletterProblemActions"/>
@@ -2338,5 +2339,10 @@
     </type>
     <type name="Magento\Widget\Controller\Adminhtml\Widget\Instance\Save">
         <plugin name="hyva_admin_widget_draft" type="Hyva\AdminCompatibility\Plugin\WidgetSave"/>
+    </type>
+    <type name="Hyva\AdminCompatibility\Plugin\DiscoverUiPage">
+        <arguments>
+            <argument name="legacyGrids" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\DiscoveredLegacyGrid\Proxy</argument>
+        </arguments>
     </type>
 </config>

@@ -21,13 +21,14 @@ use Magento\Framework\App\Config\Initial;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\AuthorizationInterface;
+use Magento\Framework\ObjectManager\ResetAfterRequestInterface;
 use Magento\Framework\View\Design\Theme\ThemeProviderInterface;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\DesignInterface;
 use Magento\Framework\View\Layout;
 use Magento\Theme\Model\View\Design;
 
-class SelectTheme
+class SelectTheme implements ResetAfterRequestInterface
 {
     public const XML_PATH_ENABLED = 'admin/hyva_admin/enabled';
     public const XML_PATH_THEME = 'admin/hyva_admin/theme';
@@ -50,6 +51,13 @@ class SelectTheme
         private readonly RouteRegistry $registry,
         private readonly array $routes = []
     ) {
+    }
+
+    public function _resetState(): void
+    {
+        $this->preparingRoute = false;
+        $this->discoveredTheme = null;
+        $this->discoveredAction = '';
     }
 
     public function aroundSetDesignTheme(Design $subject, callable $proceed, mixed $theme, ?string $area = null): Design
@@ -94,6 +102,17 @@ class SelectTheme
         }
 
         return $initialDesign ?? $proceed($fallback, $area);
+    }
+
+    public function duringRoutePreparation(callable $prepare): mixed
+    {
+        $previous = $this->preparingRoute;
+        $this->preparingRoute = true;
+        try {
+            return $prepare();
+        } finally {
+            $this->preparingRoute = $previous;
+        }
     }
 
     public function aroundIsCacheable(Layout $subject, callable $proceed): bool

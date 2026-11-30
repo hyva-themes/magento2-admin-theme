@@ -37,9 +37,10 @@ if ($originalPage instanceof AssetGridOriginalPage) {
 if ($unavailableSort !== null && $originalPage instanceof OriginalPage) {
     $originalPage->excludeQueryParam('sorting');
 }
-$state = $grid['state'] ?? [];
+$scopeQuery = $grid['scopeQuery'] ?? [];
+$state = ($grid['state'] ?? []) + $scopeQuery;
 $bookmark = $grid['bookmark'] ?? [];
-$primary = (string) ($block->getData('primary_column') ?? $grid['primaryColumn'] ?? '');
+$primary = (string) ($block->getData('primary_column') ?? $grid['presentation']['primary_column'] ?? $grid['primaryColumn'] ?? '');
 if (!isset($grid['columns'][$primary]) || $grid['columns'][$primary]['cell'] === 'unavailable') {
     $primary = array_key_first(array_filter($grid['columns'], static fn (array $column): bool => $column['visible'] ?? true))
         ?? array_key_first(array_filter($grid['columns'], static fn (array $column): bool => $column['cell'] !== 'unavailable'));
@@ -51,7 +52,10 @@ $columnChoices = !empty($grid['columnControls'])
     : [];
 $route = $block->getData('page_route');
 $id = preg_replace('/[^a-z0-9_-]/i', '-', $block->getNameInLayout());
-$getUrl = static fn (array $params = []): string => $block->getUrl($route, ['_query' => $params] + ($grid['routeParams'] ?? []));
+$getUrl = static fn (array $params = []): string => $block->getUrl(
+    $route,
+    ['_query' => $params + $scopeQuery] + ($grid['routeParams'] ?? [])
+);
 $stateUrl = static fn (array $params): string => $getUrl(
     $params + $state + ($params['filters'] === [] ? ($grid['clearQuery'] ?? []) : [])
 );
@@ -73,7 +77,7 @@ $sortUrl = static function (string $field) use ($query, $stateUrl): string {
     return $stateUrl($params);
 };
 $filters = $grid['filters'];
-$priorities = array_fill_keys((array) $block->getData('filter_priority'), true);
+$priorities = array_fill_keys((array) ($block->getData('filter_priority') ?? $grid['presentation']['filter_priority'] ?? []), true);
 $filters = array_replace(array_intersect_key($priorities, $filters), $filters);
 $quickFilter = $grid['searchable'] || count($filters) !== 1 ? null : reset($filters);
 $quickFilter = ($quickFilter['type'] ?? null) === 'text' ? $quickFilter : null;
