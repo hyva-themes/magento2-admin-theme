@@ -91,7 +91,7 @@ class UiFields
 
             $fields = [];
             foreach ($this->ordered($group) as $component) {
-                $config = (array) $component->getData('config');
+                $config = $this->extensions->configuration($component);
                 $id = spl_object_id($component);
                 if (isset($switchers['sources'][$id])) {
                     unset($config['switcherConfig']);
@@ -103,18 +103,30 @@ class UiFields
                 $supportedName = is_string($name) && preg_match('/\A[a-zA-Z][a-zA-Z0-9_]*\z/', $name) && !isset($names[$name]);
                 if ($supportedName && $isDynamicRows) {
                     $field = $this->dynamicRows->translate($component, $record, $prefix);
-                } elseif ($supportedName && $this->isCore($component, Field::class) && !$component->getChildComponents()) {
+                } elseif ($supportedName && $component instanceof Field && !$component->getChildComponents()) {
                     $javascript = (array) $component->getData('js_config');
+                    $componentName = $config['component'] ?? $javascript['component'] ?? '';
+                    $parentElement = $config['formElement'] ?? null;
+                    $config = $this->extensions->prepareField($config, $theme);
+                    if ($config === null) {
+                        if ($unsupported !== null) {
+                            $unsupported($component, 'form-field-renderer-unsupported');
+                        }
+                        return null;
+                    }
                     $element = $config['formElement'] ?? '';
                     $declared = $config['component'] ?? $javascript['component'] ?? '';
                     $standard = is_string($element) && isset(self::ELEMENTS[$element])
                         && $declared === 'Magento_Ui/js/form/element/' . self::ELEMENTS[$element][1];
                     $nativeTemplate = !$standard && is_string($declared)
                         ? $this->extensions->template($declared, $config, $theme) : null;
-                    $allowedJs = $nativeTemplate === null ? ['extends'] : ['extends', 'component'];
+                    $allowedJs = !isset($javascript['component']) || $javascript['component'] === $componentName
+                        ? ['extends', 'component'] : ['extends'];
                     if (!$standard && $nativeTemplate === null) {
                         $reason = 'form-field-renderer-unsupported';
-                    } elseif ($record !== null || !array_diff(array_keys($javascript), $allowedJs)) {
+                    } elseif (!array_diff(array_keys($javascript), $allowedJs)
+                        && ($nativeTemplate !== null || ($javascript['extends'] ?? $parentElement) === $parentElement)
+                    ) {
                         $rules = $config['validation'] ?? [];
                         $validation = is_string($element) && is_array($rules)
                             ? $this->extensions->validation($element, $rules, [...self::VALIDATION, ...array_keys($patterns)])
@@ -171,11 +183,12 @@ class UiFields
     ): ?array {
         $element = $config['formElement'] ?? '';
         $validation = $config['validation'] ?? [];
-        $value = $record[$name] ?? $config['default'] ?? '';
+        $value = $record[$name] ?? $config['value'] ?? $config['default'] ?? '';
         if (!is_string($element) || !isset(self::ELEMENTS[$element])
             || ($element !== 'multiselect' && !is_scalar($value))
-            || $this->hasBehavior($config) || (!empty($config['disabled']) && empty($effects['enabled']))
-            || !empty($config['readonly'])
+            || $this->hasBehavior($config) || (!empty($config['disabled']) && empty($effects['enabled'])
+                && !in_array($element, ['input', 'textarea'], true))
+            || (!empty($config['readonly']) && empty($config['nativePresentation']))
         ) {
             return null;
         }
@@ -196,6 +209,7 @@ class UiFields
         $patternRules = array_intersect_key($patterns, array_filter($validation));
         if ($label === null || $notice === null || ($renderControl ? $label === '' : !in_array($type, ['text', 'hidden'], true))
             || ($patternRules && (!$renderControl || $type !== 'text' || count($patternRules) !== 1))
+            || ((!empty($config['nativePresentation']['readOnly']) || !empty($config['nativePresentation']['displayText'])) && $effects)
             || (!$renderControl && $effects)
             || (!$renderControl && ($nativeTemplate !== null || $extensionValidation))
             || ($patternRules && $extensionValidation)
@@ -241,7 +255,8 @@ class UiFields
             'disabled' => !empty($config['disabled']),
             'validation' => array_diff_key($validation, $patternRules),
             'omitUntouched' => false,
-        ] + $extensionValidation;
+            'preserveDisabled' => !empty($config['disabled']) && empty($effects['enabled']),
+        ] + ($config['nativePresentation'] ?? []) + $extensionValidation;
         if ($nativeTemplate !== null) {
             $field['nativeTemplate'] = $nativeTemplate;
         }

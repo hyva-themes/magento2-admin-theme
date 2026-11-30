@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Customer;
 
+use Hyva\AdminCompatibility\Model\Form\FieldExtensions;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Magento\Customer\Api\CustomerMetadataInterface;
 use Magento\Framework\AuthorizationInterface;
@@ -41,7 +42,8 @@ class FormFields
         private readonly TimezoneInterface $timezone,
         private readonly CreateScope $createScope,
         private readonly FormDraft $drafts,
-        private readonly CustomerMetadataInterface $metadata
+        private readonly CustomerMetadataInterface $metadata,
+        private readonly FieldExtensions $extensions
     ) {
     }
 
@@ -148,7 +150,9 @@ class FormFields
             if ($name === 'website_id') {
                 $websiteLabel = $this->optionLabel($config['options'] ?? [], (string) $website) ?? '';
             }
-            if (in_array($name, $preserved, true) || $this->inactive($config)) {
+            $showDisabled = !empty($config['disabled']) && empty($config['componentDisabled'])
+                && ($config['visible'] ?? true) && in_array($config['formElement'] ?? '', ['input', 'text', 'textarea'], true);
+            if (in_array($name, $preserved, true) || (!$showDisabled && $this->inactive($config))) {
                 if (($config['formElement'] ?? null) === AttachmentField::TYPE && !empty($customer[$name])) {
                     return null;
                 }
@@ -187,6 +191,10 @@ class FormFields
                 return null;
             }
 
+            if ($showDisabled) {
+                $translated['disabled'] = true;
+                $translated['preserveDisabled'] = true;
+            }
             if ($isFile) {
                 $attachments[$name] = $translated['attachment']['file']['file'] ?? '';
                 $fields[$name] = $translated;
@@ -268,7 +276,7 @@ class FormFields
         $configs = [];
         foreach ($components as $field) {
             $field->prepare();
-            $config = (array) $field->getData('config');
+            $config = $this->extensions->configuration($field);
             $name = $config['dataScope'] ?? $field->getName();
             if (!is_string($name) || isset($configs[$name])) {
                 return null;
@@ -322,13 +330,22 @@ class FormFields
 
     private function field(array $config, string $name, mixed $value, int $website): ?array
     {
+        $config = $this->extensions->prepareField($config);
+        if ($config === null) {
+            return null;
+        }
         $element = $config['formElement'] ?? '';
         $rules = $config['validation'] ?? [];
-        if (!isset(self::ELEMENTS[$element])
-            || ($config['component'] ?? '') !== 'Magento_Ui/js/form/element/' . self::ELEMENTS[$element]
+        if (!is_string($element) || !isset(self::ELEMENTS[$element]) || !is_array($rules)) {
+            return null;
+        }
+        $component = $config['component'] ?? '';
+        $standard = $component === 'Magento_Ui/js/form/element/' . self::ELEMENTS[$element];
+        $template = !$standard && is_string($component) ? $this->extensions->template($component, $config) : null;
+        $constraints = $this->extensions->validation($element, $rules, self::VALIDATION);
+        if ((!$standard && $template === null) || $constraints === null
             || ($config['template'] ?? 'ui/form/field') !== 'ui/form/field'
-            || !in_array($config['elementTmpl'] ?? '', ['', 'ui/form/element/' . $element], true)
-            || !is_array($rules) || array_diff(array_keys(array_filter($rules)), self::VALIDATION)
+            || ($template === null && !in_array($config['elementTmpl'] ?? '', ['', 'ui/form/element/' . $element], true))
             || ($value !== null && !is_scalar($value) && ($element !== 'multiselect' || !is_array($value)))
         ) {
             return null;
@@ -341,7 +358,7 @@ class FormFields
 
         $options = $config['options'] ?? [];
         $map = $config['valueMap'] ?? [];
-        $value ??= $config['default'] ?? '';
+        $value ??= $config['value'] ?? $config['default'] ?? '';
         if ($element === 'multiselect') {
             $selection = $this->multiselect($options, $value);
             if ($selection === null) {
@@ -400,7 +417,7 @@ class FormFields
             'dateMax' => $element === 'date' && ($options['maxDate'] ?? '') === '-1d'
                 ? $this->timezone->date()->modify('-1 day')->format('Y-m-d')
                 : '',
-        ];
+        ] + ($config['nativePresentation'] ?? []) + $constraints + ($template === null ? [] : ['nativeTemplate' => $template]);
     }
 
     private function optionLabel(array $options, string $value): ?string

@@ -15,10 +15,12 @@ use Magento\Framework\View\Element\Template;
 /** @var Escaper $escaper */
 $field = $block->getData('field');
 $type = $field['type'];
-if ($type === FixedProductTax::TYPE) {
-    echo $block->getChildBlock('fixedTax')->setData('field', $field)->toHtml();
-    return;
-}
+?>
+<?php if ($type === FixedProductTax::TYPE): ?>
+    <?= $block->getChildBlock('fixedTax')->setData('field', $field)->toHtml() ?>
+    <?php return; ?>
+<?php endif; ?>
+<?php
 $id = $field['id'];
 $name = $field['name'];
 $value = $field['value'];
@@ -31,6 +33,8 @@ $disabled = $field['disabled'] ? ' disabled' : '';
 $omission = $field['omitUntouched'] ? ' data-product-unset' : '';
 $attrs = ' id="' . $escaper->escapeHtmlAttr($id) . '"' . $disabled . $omission;
 $attrs .= $field['required'] ? ' required' : '';
+$attrs .= !empty($field['readOnly']) ? ' readonly' : '';
+$attrs .= isset($field['placeholder']) ? ' placeholder="' . $escaper->escapeHtmlAttr($field['placeholder']) . '"' : '';
 $attrs .= $notice !== '' ? ' aria-describedby="' . $escaper->escapeHtmlAttr($id . '-help') . '"' : '';
 if (isset($field['disabledBy'])) {
     $attrs .= ' data-product-disabled-by="' . $escaper->escapeHtmlAttr($field['disabledBy']) . '"';
@@ -49,24 +53,10 @@ if (isset($field['nativePattern'])) {
     $attrs .= ' pattern="' . $escaper->escapeHtmlAttr($field['nativePattern']) . '"';
     $attrs .= ' title="' . $escaper->escapeHtmlAttr(__($field['nativePatternMessage'])) . '"';
 }
-$renderOptions = static function (array $options, array $selected) use ($escaper): void {
-    foreach ($options as $option) {
-        if (!is_array($option) || !isset($option['value'], $option['label']) || !is_scalar($option['value'])) {
-            continue;
-        }
-        $value = (string) $option['value'];
-        ?>
-        <option value="<?= $escaper->escapeHtmlAttr($value) ?>"<?= in_array($value, $selected, true) ? ' selected' : '' ?>
-            <?= empty($option['disabled']) ? '' : 'disabled' ?>>
-            <?= $escaper->escapeHtml($option['label']) ?>
-        </option>
-        <?php
-    }
-};
 ?>
 <?php if ($type === 'hidden'): ?>
     <input type="hidden" name="<?= $escaper->escapeHtmlAttr($name) ?>"
-           value="<?= $escaper->escapeHtmlAttr($value) ?>"<?= /* @noEscape */ $disabled . $omission ?>
+           value="<?= $escaper->escapeHtmlAttr($value) ?>"<?= /* @noEscape */ (empty($field['preserveDisabled']) ? $disabled : '') . $omission ?>
         <?php if (isset($field['condition'])): ?>
             data-product-condition="<?= $escaper->escapeHtmlAttr($field['condition']) ?>"
         <?php endif; ?>>
@@ -101,8 +91,26 @@ $renderOptions = static function (array $options, array $selected) use ($escaper
             </button>
         <?php endif; ?>
     </div>
-    <?php if (isset($field['nativeTemplate'])): ?>
-        <?php $block->setData('input_attributes', $attrs); ?>
+    <?php if ((!empty($field['displayText']) && !$inherit) || !empty($field['preserveDisabled'])): ?>
+        <input type="hidden" name="<?= $escaper->escapeHtmlAttr($name) ?>"
+               value="<?= $escaper->escapeHtmlAttr($value) ?>"<?= /* @noEscape */ (empty($field['preserveDisabled']) ? $disabled : '') . $omission ?>>
+    <?php endif; ?>
+    <?php if (!empty($field['displayText']) && $inherit): ?>
+        <input type="text" readonly class="<?= $escaper->escapeHtmlAttr($field['displayClass']) ?>"
+               name="<?= $escaper->escapeHtmlAttr($name) ?>" value="<?= $escaper->escapeHtmlAttr($value) ?>"<?= /* @noEscape */ $attrs ?>>
+    <?php elseif (!empty($field['displayText'])): ?>
+        <output id="<?= $escaper->escapeHtmlAttr($id) ?>" class="<?= $escaper->escapeHtmlAttr($field['displayClass']) ?>"
+                aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-label') ?>"
+            <?php if ($notice !== ''): ?>aria-describedby="<?= $escaper->escapeHtmlAttr($id . '-help') ?>"<?php endif; ?>
+        ><?= $escaper->escapeHtml($value) ?></output>
+    <?php elseif (isset($field['nativeTemplate'])): ?>
+        <?php
+        if (in_array($type, ['text', 'input', 'textarea'], true)) {
+            $attrs .= isset($rules['min_text_length']) ? ' minlength="' . (int) $rules['min_text_length'] . '"' : '';
+            $attrs .= isset($rules['max_text_length']) ? ' maxlength="' . (int) $rules['max_text_length'] . '"' : '';
+        }
+        $block->setData('input_attributes', $attrs);
+        ?>
         <?= /* @noEscape */ $block->fetchView($block->getTemplateFile($field['nativeTemplate'])) ?>
         <?php $block->unsetData('input_attributes'); ?>
     <?php elseif ($type === 'select' || $type === 'multiselect'): ?>
@@ -138,7 +146,15 @@ $renderOptions = static function (array $options, array $selected) use ($escaper
             <?= /* @noEscape */ $attrs . ($type === 'multiselect' ? ' multiple' : '') ?>>
             <?php foreach ($options as $group => $choices): ?>
                 <?php if ($group !== ''): ?><optgroup label="<?= $escaper->escapeHtmlAttr($group) ?>"><?php endif; ?>
-                <?php $renderOptions($choices, $selected); ?>
+                <?php foreach ($choices as $option): ?>
+                    <?php if (isset($option['value'], $option['label']) && is_scalar($option['value'])): ?>
+                        <option value="<?= $escaper->escapeHtmlAttr($option['value']) ?>"
+                            <?= in_array((string) $option['value'], $selected, true) ? 'selected' : '' ?>
+                            <?= empty($option['disabled']) ? '' : 'disabled' ?>>
+                            <?= $escaper->escapeHtml($option['label']) ?>
+                        </option>
+                    <?php endif; ?>
+                <?php endforeach; ?>
                 <?php if ($group !== ''): ?></optgroup><?php endif; ?>
             <?php endforeach; ?>
         </select>

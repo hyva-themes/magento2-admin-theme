@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Cms;
 
+use Hyva\AdminCompatibility\Model\Form\FieldExtensions;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
 use Magento\Framework\App\Config\ScopeConfigInterface;
@@ -39,6 +40,7 @@ class FormFields
     public function __construct(
         private readonly ScopeConfigInterface $config,
         private readonly FallbackDiagnostics $diagnostics,
+        private readonly FieldExtensions $extensions,
         private readonly array $externalEditor = [],
         private readonly array $legacyGroups = []
     ) {
@@ -116,7 +118,7 @@ class FormFields
 
             $fields = [];
             foreach ($this->ordered($group) as $child) {
-                $configField = (array) $child->getData('config');
+                $configField = $this->extensions->configuration($child);
                 $name = $configField['dataScope'] ?? $child->getName();
                 if (in_array($child->getName(), [$editorField, $stylesField], true)) {
                     $allowed = $name === $editorField ? $selectEditor : !$protectedContent && !$this->isInactive($configField);
@@ -189,10 +191,22 @@ class FormFields
                     ]);
                     return null;
                 }
+                if (!$inactive && array_key_exists($name, $draft) && (!empty($field['displayText']) || !empty($field['readOnly']))) {
+                    $field = $this->field($configField, $name, $record);
+                    if ($field === null) {
+                        return null;
+                    }
+                }
                 if ($field['type'] === 'date') {
                     $dates[$name] = $field['validation']['validate-date-range'] ?? '';
                 }
-                if ($inactive) {
+                $showDisabled = !empty($configField['disabled']) && empty($configField['componentDisabled'])
+                    && ($configField['visible'] ?? true) && !$this->isInactive($config)
+                    && in_array($field['type'], ['input', 'textarea'], true);
+                if ($showDisabled) {
+                    $field['disabled'] = true;
+                    $field['preserveDisabled'] = true;
+                } elseif ($inactive) {
                     if (isset($record[$name])) {
                         $hidden[$name] = $field['value'];
                         $inputCount += is_array($field['value']) ? count($field['value']) : 1;
@@ -242,25 +256,30 @@ class FormFields
 
     private function field(array $config, string $name, array $record): ?array
     {
+        $config = $this->extensions->prepareField($config);
+        if ($config === null) {
+            return null;
+        }
         $element = $config['formElement'] ?? null;
         if (!is_string($element) || !isset(self::ELEMENTS[$element])) {
             return null;
         }
         $expected = 'Magento_Ui/js/form/element/' . self::ELEMENTS[$element];
-        if (($config['component'] ?? null) !== $expected && !$this->isSupportedWysiwyg($config)) {
-            return null;
-        }
-
         $label = $config['label'] ?? '';
         $notice = $config['notice'] ?? '';
         $validation = $config['validation'] ?? [];
-        if (!$this->isText($label) || !$this->isText($notice) || !is_array($validation)
-            || array_diff(array_keys(array_filter($validation)), self::VALIDATION)
-        ) {
+        if (!$this->isText($label) || !$this->isText($notice) || !is_array($validation)) {
+            return null;
+        }
+        $component = $config['component'] ?? '';
+        $standard = $component === $expected || $this->isSupportedWysiwyg($config);
+        $template = !$standard && is_string($component) ? $this->extensions->template($component, $config) : null;
+        $constraints = $this->extensions->validation($element, $validation, self::VALIDATION);
+        if ((!$standard && $template === null) || $constraints === null) {
             return null;
         }
 
-        $value = $record[$name] ?? $config['default'] ?? '';
+        $value = $record[$name] ?? $config['value'] ?? $config['default'] ?? '';
         $options = [];
         $optionValues = [];
         $valueMap = $config['valueMap'] ?? [];
@@ -309,7 +328,7 @@ class FormFields
             'allowTables' => $element === 'wysiwyg',
             'pageBuilder' => $element === 'wysiwyg' && $this->isPageBuilder($config),
             'visualMode' => $element === 'wysiwyg' && !$this->isPageBuilder($config) && ($config['wysiwyg'] ?? false) ? 'default' : '',
-        ];
+        ] + ($config['nativePresentation'] ?? []) + $constraints + ($template === null ? [] : ['nativeTemplate' => $template]);
     }
 
     private function options(array $config, string $element, mixed $value): ?array
