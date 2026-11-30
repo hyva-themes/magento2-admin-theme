@@ -92,7 +92,9 @@ class ListingCompanions
     private function isUrlFilterApplier(string $html, string $namespace): bool
     {
         if (!str_starts_with($html, '<script') || !preg_match(
-            '~\A<script\s+type="text/x-magento-init">\s*([^<]+)\s*</script>\z~D', $html, $match
+            '~\A<script\s+type="text/x-magento-init">\s*([^<]+)\s*</script>\z~D',
+            $html,
+            $match
         )) {
             return false;
         }

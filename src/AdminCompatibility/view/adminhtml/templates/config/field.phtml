@@ -73,15 +73,11 @@ $renderOption = static function (array $option) use ($escaper, $selected, $unset
     // Match Magento's raw option comparison for an unset select.
     $chosen = array_key_exists('value', $option) && (in_array($value, $selected, true)
         || ($unsetSelect && !$disabled && in_array($option['value'], [null])));
-    $title = isset($option['title']) ? ' title="' . $escaper->escapeHtmlAttr($option['title']) . '"' : '';
-    printf(
-        '<option value="%s"%s%s%s>%s</option>',
-        $escaper->escapeHtmlAttr($value),
-        $chosen ? ' selected' : '',
-        $disabled ? ' disabled' : '',
-        $title,
-        $escaper->escapeHtml($option['label'] ?? '')
-    );
+    echo '<option value="' . $escaper->escapeHtmlAttr($value) . '"'
+        . ($chosen ? ' selected' : '')
+        . ($disabled ? ' disabled' : '')
+        . (isset($option['title']) ? ' title="' . $escaper->escapeHtmlAttr($option['title']) . '"' : '')
+        . '>' . $escaper->escapeHtml($option['label'] ?? '') . '</option>';
 };
 ?>
 <div class="<?= $escaper->escapeHtmlAttr(Classes::FIELD) ?> ha-config-field gap-x-[1.375rem] gap-y-2 py-3.5" data-config-field data-scope-field

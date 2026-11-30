@@ -32,7 +32,16 @@ $linkClass = 'flex min-h-9 min-w-0 items-center gap-2 rounded-control px-2 py-1 
     . ' aria-[current=location]:text-accent data-[gallery-drop-active]:bg-accent-subtle'
     . ' data-[gallery-drop-active]:outline-2 data-[gallery-drop-active]:outline-accent';
 $render = static function (array $nodes) use (
-    &$render, $url, $escaper, $current, $linkClass, $canDrop, $canMoveFolder, $roots, $icons, $hasBranches
+    &$render,
+    $url,
+    $escaper,
+    $current,
+    $linkClass,
+    $canDrop,
+    $canMoveFolder,
+    $roots,
+    $icons,
+    $hasBranches
 ): void {
     foreach ($nodes as $node) {
         $path = $node['path'];

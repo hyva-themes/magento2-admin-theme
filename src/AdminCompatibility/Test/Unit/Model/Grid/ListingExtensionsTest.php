@@ -10,7 +10,7 @@ use Hyva\AdminCompatibility\Model\Grid\RowActions;
 use Hyva\AdminCompatibility\Model\Grid\UiBulkActions;
 use PHPUnit\Framework\TestCase;
 
-final class ListingExtensionsTest extends TestCase
+class ListingExtensionsTest extends TestCase
 {
     public function testOneFilterAndActionRegistrationCanServeTwoListings(): void
     {

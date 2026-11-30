@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Grid;
 
+use Laminas\Uri\Uri;
 use Magento\Backend\App\AbstractAction;
 use Magento\Backend\Model\UrlInterface;
 use Magento\Framework\App\Area;
@@ -69,7 +70,7 @@ class PreparedAdminAction
             return ['url' => $url, 'resource' => $buttonResource];
         }
         if (isset($target['query'])) {
-            parse_str($target['query'], $parameters);
+            $parameters = (new Uri())->setQuery($target['query'])->getQueryAsArray();
             if (array_intersect_key($parameters, array_flip(['key', 'form_key', 'route', 'controller', 'action']))) {
                 return null;
             }

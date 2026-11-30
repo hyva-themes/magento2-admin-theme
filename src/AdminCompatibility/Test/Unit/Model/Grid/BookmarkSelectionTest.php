@@ -26,7 +26,7 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 
 #[AllowMockObjectsWithoutExpectations]
-final class BookmarkSelectionTest extends TestCase
+class BookmarkSelectionTest extends TestCase
 {
     private const GRID_NAME = 'vendor_listing';
     private ContextInterface $context;

@@ -15,7 +15,7 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 
 #[AllowMockObjectsWithoutExpectations]
-final class ListingColumnVisibilityTest extends TestCase
+class ListingColumnVisibilityTest extends TestCase
 {
     public function testCustomReadOnlyTemplateNeedsAnExclusiveEscapedLabelBinding(): void
     {

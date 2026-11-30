@@ -61,7 +61,8 @@ class DiscoverUiPage implements ResetAfterRequestInterface
         private readonly DiscoveredForm $form,
         private readonly FallbackDiagnostics $diagnostics,
         private readonly LoggerInterface $logger,
-        private readonly HyvaHandles $hyvaHandles
+        private readonly HyvaHandles $hyvaHandles,
+        private readonly LayoutPresentation $layoutPresentation
     ) {
     }
 
@@ -285,7 +286,7 @@ class DiscoverUiPage implements ResetAfterRequestInterface
             foreach ($containers as $container) {
                 $name = (string) $container['name'];
                 $tag = $container->getName();
-                if (LayoutPresentation::isSharedElement($container)) {
+                if ($this->layoutPresentation->isSharedElement($container)) {
                     continue;
                 }
                 if ($tag === 'referenceContainer' && $name !== '' && count($container->attributes()) === 1

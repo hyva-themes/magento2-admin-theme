@@ -29,7 +29,7 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 
 #[AllowMockObjectsWithoutExpectations]
-final class SharedFieldAdapterTest extends TestCase
+class SharedFieldAdapterTest extends TestCase
 {
     private const TEMPLATE = 'Vendor_Example::reference.phtml';
     private const COMPONENT = 'Vendor_Example/js/reference';
@@ -64,7 +64,10 @@ final class SharedFieldAdapterTest extends TestCase
         $auth = $this->createStub(AuthorizationInterface::class);
         $auth->method('isAllowed')->willReturnCallback(static fn ($resource) => $resource === 'Vendor_Example::view');
         $this->extensions = new FieldExtensions(
-            $files, $validator, new TextFieldPresentation(new StaticTemplate($files, $reader)), $auth,
+            $files,
+            $validator,
+            new TextFieldPresentation(new StaticTemplate($files, $reader)),
+            $auth,
             [self::COMPONENT => new FieldTemplate(self::TEMPLATE, 'input')],
             [self::RULE => new PatternValidation('[A-Z]+', 'Use uppercase letters.')]
         );
@@ -129,8 +132,7 @@ final class SharedFieldAdapterTest extends TestCase
         }
         foreach ($this->prepareForms(['visible' => false, 'elementTmpl' => 'Vendor_Example/summary']) as $host => $form) {
             if ($form !== null) {
-                $fields = $form['fields'] ?? array_merge([], ...array_column($form['groups'] ?? $form, 'fields'));
-                self::assertNotContains(self::NAMES[$host], array_column($fields, 'name'), $host);
+                self::assertNull($this->findField($form, self::NAMES[$host]), $host);
             }
         }
     }
@@ -148,11 +150,14 @@ final class SharedFieldAdapterTest extends TestCase
         $group->addComponent('reference', $field);
         $form = new Fieldset($this->context, ['general' => $group]);
         $fields = $this->objects->getObject(UiFields::class, ['extensions' => $this->extensions]);
-        self::assertTrue($fields->supports($form, static function (): void { self::fail('Expected a supported field'); }));
+        self::assertTrue($fields->supports($form, static function (): void {
+            self::fail('Expected a supported field');
+        }));
         $translated = $fields->translate($form, [], 'example');
         self::assertSame('Prepared', $this->findField($translated, 'reference')['value']);
         $field->setData('js_config', ['extends' => 'vendor-widget']);
-        self::assertFalse($fields->supports($form, static function (): void {}));
+        self::assertFalse($fields->supports($form, static function (): void {
+        }));
     }
 
     public function testUnsupportedDisplayBehavioursOrPermissionUseOriginalForm(): void
@@ -171,10 +176,17 @@ final class SharedFieldAdapterTest extends TestCase
         }
     }
 
-    private function findField(array $form, string $name): array
+    private function findField(array $form, string $name): ?array
     {
-        $fields = $form['fields'] ?? array_merge(...array_column($form['groups'] ?? $form, 'fields'));
-        return array_column($fields, null, 'name')[$name];
+        $groups = isset($form['fields']) ? [$form] : ($form['groups'] ?? $form);
+        foreach ($groups as $group) {
+            foreach ($group['fields'] ?? [] as $field) {
+                if (($field['name'] ?? null) === $name) {
+                    return $field;
+                }
+            }
+        }
+        return null;
     }
 
     private function prepareForms(array $custom, array $record = ['reference' => 'ABC']): iterable

@@ -10,7 +10,7 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 
 #[AllowMockObjectsWithoutExpectations]
-final class ListingScopeTest extends TestCase
+class ListingScopeTest extends TestCase
 {
     public function testEveryScopeMustBeRequestBoundRegardlessOfOrder(): void
     {

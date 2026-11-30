@@ -32,7 +32,8 @@ $heading = 'm-0 text-base font-semibold text-ink';
         <div>
             <a class="inline-flex min-h-8 items-center gap-2 text-sm font-medium text-muted hover:text-ink"
                href="<?= $escaper->escapeUrl($page['back']) ?>">
-                <?= $icons->arrowLeftHtml('size-4 rtl:rotate-180',
+                <?= $icons->arrowLeftHtml(
+                    'size-4 rtl:rotate-180',
                     ['stroke-linecap' => null, 'stroke-linejoin' => null]
                 ) ?>
                 <?= $escaper->escapeHtml(__('Payment')) ?>

@@ -14,6 +14,7 @@ use Hyva\AdminCompatibility\Model\Grid\LegacyGrid;
 use Hyva\AdminCompatibility\Model\Grid\LegacyLayout;
 use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
 use Hyva\AdminCompatibility\Model\Grid\ListingCompanions;
+use Hyva\AdminCompatibility\Model\Ui\LayoutPresentation;
 use Hyva\AdminFoundation\Model\Layout\HyvaHandles;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
 use Laminas\Stdlib\Parameters;
@@ -25,7 +26,7 @@ use Magento\Framework\View\Layout\ProcessorInterface;
 use PHPUnit\Framework\TestCase;
 use SimpleXMLElement;
 
-final class DiscoveredLegacyGridTest extends TestCase
+class DiscoveredLegacyGridTest extends TestCase
 {
     public function testSkipsUnrelatedPagesBeforeConstructingTheOriginalLayout(): void
     {
@@ -79,6 +80,7 @@ final class DiscoveredLegacyGridTest extends TestCase
             $this->createStub(ListingCompanions::class),
             $authorization,
             $this->createStub(FallbackDiagnostics::class),
+            new LayoutPresentation(),
             ['vendor_grid_index' => 'Vendor::view']
         );
     }

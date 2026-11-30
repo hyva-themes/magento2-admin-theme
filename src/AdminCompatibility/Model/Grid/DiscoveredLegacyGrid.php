@@ -32,6 +32,7 @@ class DiscoveredLegacyGrid
         private readonly ListingCompanions $companions,
         private readonly AuthorizationInterface $authorization,
         private readonly FallbackDiagnostics $diagnostics,
+        private readonly LayoutPresentation $layoutPresentation,
         private readonly array $resources = []
     ) {
     }
@@ -152,7 +153,7 @@ class DiscoveredLegacyGrid
             }
             foreach ($children as $child) {
                 $name = (string) $child['name'];
-                if (LayoutPresentation::isSharedElement($child)
+                if ($this->layoutPresentation->isSharedElement($child)
                     || ($child->getName() === 'referenceContainer' && $name !== ''
                         && count($child->attributes()) === 1 && $child->count() === 0)
                 ) {

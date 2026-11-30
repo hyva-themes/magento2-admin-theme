@@ -26,7 +26,7 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 
 #[AllowMockObjectsWithoutExpectations]
-final class ListingButtonTest extends TestCase
+class ListingButtonTest extends TestCase
 {
     public function testOnlyLiteralSameWindowNavigationIsRecognized(): void
     {
@@ -132,6 +132,7 @@ final class ListingButtonTest extends TestCase
     public function testButtonKeepsItsClassTitleAndOrderAndHonorsBothAcls(): void
     {
         $context = $this->createStub(ContextInterface::class);
+        $context->method('getNamespace')->willReturn('example_listing');
         $context->method('getUrl')->willReturnCallback(static fn (string $path): string => 'https://shop.test/' . $path);
         $listing = $this->createStub(UiComponentInterface::class);
         $listing->method('getContext')->willReturn($context);

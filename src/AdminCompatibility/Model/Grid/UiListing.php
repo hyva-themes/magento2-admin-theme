@@ -228,7 +228,12 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
         $selected = $columnControls ? $this->bookmarks->selectedColumns($request) : null;
         $savedColumns = $views['data']['columns'] ?? [];
         $translated = $this->translator->translate(
-            $columns, $columnControls, $savedColumns, $selected, $filterAdapters, $filterGroup
+            $columns,
+            $columnControls,
+            $savedColumns,
+            $selected,
+            $filterAdapters,
+            $filterGroup
         );
         if ($translated === null) {
             return false;
@@ -430,7 +435,13 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
             return $bulk;
         }
         $additional = $this->discoveredControls->bulkActions(
-            $component, $columns, $this->namespace, $editor, $canEdit, $extra, $contract['scope']
+            $component,
+            $columns,
+            $this->namespace,
+            $editor,
+            $canEdit,
+            $extra,
+            $contract['scope']
         );
         if ($additional === null || !$bulk) {
             return $additional;

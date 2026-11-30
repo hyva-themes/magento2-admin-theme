@@ -18,7 +18,7 @@ use Magento\Framework\View\Page\Config;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-final class GridAssetsTest extends TestCase
+class GridAssetsTest extends TestCase
 {
     public static function runtimePaths(): array
     {

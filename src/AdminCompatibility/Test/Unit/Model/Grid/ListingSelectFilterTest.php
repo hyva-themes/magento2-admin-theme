@@ -17,7 +17,7 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 
 #[AllowMockObjectsWithoutExpectations]
-final class ListingSelectFilterTest extends TestCase
+class ListingSelectFilterTest extends TestCase
 {
     private ListingColumns $translator;
 
