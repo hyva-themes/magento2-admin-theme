@@ -14,6 +14,11 @@ use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Locale\ResolverInterface;
 use Magento\Framework\Stdlib\DateTime\TimezoneInterface;
 use Magento\Ui\Component\Bookmark;
+use Magento\Ui\Component\Filters;
+use Magento\Ui\Component\Filters\Type\Date;
+use Magento\Ui\Component\Filters\Type\DateRange;
+use Magento\Ui\Component\Listing\Columns;
+use Magento\Ui\Component\MassAction\Columns\Column as Selection;
 
 class UiBookmarks
 {
@@ -60,7 +65,7 @@ class UiBookmarks
         $views = [self::DEFAULT => $views[self::DEFAULT] ?? [
             'label' => (string) __('Default View'), 'editable' => false, 'data' => [],
         ]] + $views;
-        $requested = $request->getParam(self::VIEW, self::DEFAULT);
+        $requested = $request->getParam(self::VIEW, self::CURRENT);
         $resume = $requested === self::CURRENT;
         $index = $resume ? ($config['activeIndex'] ?? self::DEFAULT) : $requested;
         if (!is_string($index) || !isset($views[$index])) {
@@ -68,9 +73,6 @@ class UiBookmarks
         }
         $working = $resume && is_array($config[self::CURRENT] ?? null);
         $data = $working ? $config[self::CURRENT] : $views[$index]['data'];
-        if (!$working && $index === self::DEFAULT) {
-            unset($data['filters'], $data['search']);
-        }
 
         return [
             'index' => $index,
@@ -83,7 +85,14 @@ class UiBookmarks
         ];
     }
 
-    public function query(array $data, bool $resume = false, array $filterAdapters = []): array
+    public function selectedColumns(RequestInterface $request): ?array
+    {
+        $selection = $request->getParam(self::COLUMNS);
+        return is_string($selection) && strlen($selection) <= 6000
+            ? array_fill_keys(explode(',', $selection), true) : null;
+    }
+
+    public function query(array $data, bool $resume = false, array $filterAdapters = []): ?array
     {
         $sorting = [];
         foreach ((array) ($data['columns'] ?? []) as $key => $column) {
@@ -94,23 +103,39 @@ class UiBookmarks
             }
         }
         $filters = [];
-        foreach ((array) ($data['filters']['applied'] ?? []) as $key => $value) {
-            if ($key === 'placeholder') {
+        $applied = $data['filters']['applied'] ?? [];
+        if (!is_array($applied)) {
+            return null;
+        }
+        foreach ($applied as $key => $value) {
+            if ($key === 'placeholder' || $value === '' || $value === null || $value === []) {
                 continue;
             }
             if (isset($filterAdapters[$key])) {
                 $value = $filterAdapters[$key]->normalise($value);
-                if ($value !== null && $value !== '') {
+                if ($value === null) {
+                    return null;
+                }
+                if ($value !== '') {
                     $filters[$key] = $value;
                 }
             } elseif (is_array($value)) {
-                foreach (array_intersect_key($value, ['from' => true, 'to' => true]) as $bound => $part) {
-                    if (is_scalar($part) && (string) $part !== '') {
-                        $filters[$key][$bound] = $this->parseRange((string) $part);
+                if (array_diff_key($value, ['from' => true, 'to' => true])) {
+                    return null;
+                }
+                foreach ($value as $bound => $part) {
+                    if ($part === '' || $part === null) {
+                        continue;
                     }
+                    if (!is_scalar($part)) {
+                        return null;
+                    }
+                    $filters[$key][$bound] = $this->parseRange((string) $part);
                 }
             } elseif (is_scalar($value)) {
                 $filters[$key] = (string) $value;
+            } else {
+                return null;
             }
         }
         $size = (int) ($data['paging']['pageSize'] ?? 20);
@@ -135,15 +160,29 @@ class UiBookmarks
 
     public function snapshot(array $data, array $query, array $columns, array $filters): array
     {
+        $query['paging']['current'] = 1;
+        $data = $this->applyQuery($data, $query, $filters);
+        foreach ($columns as $key => $column) {
+            $data['columns'][$key]['visible'] = $column['visible'];
+            $data['columns'][$key]['sorting'] = ($query['sorting']['field'] ?? null) === $key
+                ? $query['sorting']['direction']
+                : false;
+        }
+
+        return $data;
+    }
+
+    private function applyQuery(array $data, array $query, array $filters): array
+    {
         $data['search']['value'] = $query['search'];
-        $data['paging']['current'] = 1;
+        $data['paging']['current'] = $query['paging']['current'];
         $data['paging']['pageSize'] = $data['paging']['value'] = $query['paging']['pageSize'];
         $applied = $query['filters'];
         foreach ($applied as $key => &$value) {
             $type = $filters[$key]['type'] ?? null;
             if ($type === 'remoteSelect') {
                 $value = $filters[$key]['selected'];
-            } elseif ($type === 'dateRange') {
+            } elseif ($type === 'dateRange' && is_array($value)) {
                 foreach ($value as &$part) {
                     $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $part, new \DateTimeZone('UTC'));
                     if ($date) {
@@ -155,13 +194,6 @@ class UiBookmarks
         }
         unset($value);
         $data['filters']['applied'] = ['placeholder' => true] + $applied;
-        foreach ($columns as $key => $column) {
-            $data['columns'][$key]['visible'] = $column['visible'];
-            $data['columns'][$key]['sorting'] = ($query['sorting']['field'] ?? null) === $key
-                ? $query['sorting']['direction']
-                : false;
-        }
-
         return $data;
     }
 

@@ -16,33 +16,50 @@ use Magento\Ui\Component\Listing\Columns;
 
 class ProductBulkActions extends UiBulkActions
 {
+    public function ownsAction(string $namespace, string $name, array $contract): bool
+    {
+        return in_array($name, ['status', 'delete', 'attributes', 'assign-sources', 'unassign-sources', 'inventory-transfer'], true);
+    }
+
     public function translate(?UiComponentInterface $component, Columns $columns, string $namespace, array $contract): ?array
     {
         $id = $contract['id'];
-        if (!$component instanceof MassAction || !$this->supports($component, $columns, $id)) {
+        if ($component === null || $component->getData('config/componentDisabled') || $component->getData('config/visible') === false) {
             return [];
+        }
+        if (!$component instanceof MassAction || !$this->supports($component, $columns, $id)) {
+            return null;
         }
 
         $fields = ListingInput::postFields($component, $namespace);
         $actions = [];
         foreach ($component->getConfiguration()['actions'] ?? [] as $config) {
-            if (($config['component'] ?? null) !== 'uiComponent' || !empty($config['actionDisable'])) {
+            if (!empty($config['actionDisable']) || !($config['visible'] ?? true)) {
                 continue;
             }
-            $type = $config['type'] ?? '';
-            if ($type === 'status') {
-                foreach ($config['actions'] ?? [] as $option) {
-                    $this->addAction($actions, $option, $fields);
+            if (($config['component'] ?? null) !== 'uiComponent') {
+                return null;
+            }
+            $options = [$config];
+            if (($config['type'] ?? '') === 'status') {
+                if (!is_array($config['actions'] ?? null) || array_diff_key($config, array_flip([
+                    'type', 'label', 'component', 'actions', 'visible', 'actionDisable',
+                ]))) {
+                    return null;
                 }
-            } else {
-                $this->addAction($actions, $config, $fields);
+                $options = $config['actions'];
+            }
+            foreach ($options as $option) {
+                if (!is_array($option) || !$this->addAction($actions, $option, $fields)) {
+                    return null;
+                }
             }
         }
 
         return $actions ? self::selection($id, $actions, $fields) : [];
     }
 
-    private function addAction(array &$actions, array $config, array $fields): void
+    private function addAction(array &$actions, array $config, array $fields): bool
     {
         $name = $config['type'] ?? '';
         $status = match ($name) {
@@ -60,12 +77,14 @@ class ProductBulkActions extends UiBulkActions
             default => null,
         };
         $resource = $name === 'attributes' ? 'Magento_Catalog::update_attributes' : 'Magento_Catalog::products';
-        if (!$route || !empty($config['actionDisable']) || !$this->authorization->isAllowed($resource)
-            || !$this->isText($config['label'] ?? null)
+        if (!empty($config['actionDisable']) || !($config['visible'] ?? true) || !$this->authorization->isAllowed($resource)) {
+            return true;
+        }
+        if (!$route || !$this->isText($config['label'] ?? null)
             || ($config['url'] ?? null) !== $this->urls->getUrl($route, $status === null ? [] : ['status' => $status])
-            || array_diff_key($config, array_flip(['type', 'url', 'label', 'confirm', 'actionDisable', 'component']))
+            || array_diff_key($config, array_flip(['type', 'url', 'label', 'confirm', 'actionDisable', 'visible', 'component']))
         ) {
-            return;
+            return false;
         }
 
         $message = $config['confirm']['message'] ?? match ($name) {
@@ -75,7 +94,7 @@ class ProductBulkActions extends UiBulkActions
             default => null,
         };
         if (!$this->isText($message)) {
-            return;
+            return false;
         }
         $actions[$name] = [
             'url' => $config['url'],
@@ -84,5 +103,6 @@ class ProductBulkActions extends UiBulkActions
             'option' => [],
             'fields' => $fields,
         ];
+        return true;
     }
 }

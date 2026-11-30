@@ -9,20 +9,21 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Grid;
 
-class PageBuilderTemplateRowActions extends RowActions
+class PageBuilderTemplateRowActions implements ListingActionAdapterInterface
 {
-    public function prepare(array $columns, array $rows): ?array
+    public function supports(string $namespace, string $name, array $action): bool
     {
-        foreach ($rows as &$row) {
-            if (($row['actions']['delete']['__disableTmpl'] ?? null) === true) {
-                unset($row['actions']['delete']['__disableTmpl']);
-            }
-            if (($row['actions']['delete']['confirm']['__disableTmpl'] ?? null) === true) {
-                unset($row['actions']['delete']['confirm']['__disableTmpl']);
-            }
-        }
-        unset($row);
+        return $namespace === 'pagebuilder_template_grid' && $name === 'delete';
+    }
 
-        return parent::prepare($columns, $rows);
+    public function translate(array $action, array $row): ?array
+    {
+        if (($action['__disableTmpl'] ?? null) === true) {
+            unset($action['__disableTmpl']);
+        }
+        if (($action['confirm']['__disableTmpl'] ?? null) === true) {
+            unset($action['confirm']['__disableTmpl']);
+        }
+        return $action;
     }
 }

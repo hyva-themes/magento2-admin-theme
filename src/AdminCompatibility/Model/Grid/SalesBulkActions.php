@@ -51,11 +51,19 @@ class SalesBulkActions extends UiBulkActions
         ],
     ];
 
+    public function ownsAction(string $namespace, string $name, array $contract): bool
+    {
+        return isset(self::DOWNLOADS[$namespace][$name]) || ($namespace === 'sales_order_grid' && isset(self::MUTATIONS[$name]));
+    }
+
     public function translate(?UiComponentInterface $component, Columns $columns, string $namespace, array $contract): ?array
     {
         $id = $contract['id'];
-        if (!$component instanceof MassAction || !$this->supports($component, $columns, $id)) {
+        if ($component === null || $component->getData('config/componentDisabled') || $component->getData('config/visible') === false) {
             return [];
+        }
+        if (!$component instanceof MassAction || !$this->supports($component, $columns, $id)) {
+            return null;
         }
 
         $downloads = self::DOWNLOADS[$namespace] ?? [];
@@ -67,15 +75,19 @@ class SalesBulkActions extends UiBulkActions
         foreach ($component->getConfiguration()['actions'] ?? [] as $config) {
             $name = $config['type'] ?? '';
             $definition = $definitions[$name] ?? null;
-            if ($definition === null || !empty($config['actionDisable']) || !$this->authorization->isAllowed($definition[1])
-                || ($config['url'] ?? null) !== $this->urls->getUrl($definition[0], $scope)
+            if (!empty($config['actionDisable']) || !($config['visible'] ?? true)
+                || ($definition && !$this->authorization->isAllowed($definition[1]))
+            ) {
+                continue;
+            }
+            if (!$definition || ($config['url'] ?? null) !== $this->urls->getUrl($definition[0], $scope)
                 || ($scope && ($config['pdfAction'] ?? null) !== $definition[0])
                 || ($config['component'] ?? null) !== 'uiComponent' || !$this->isText($config['label'] ?? null)
                 || array_diff_key($config, array_flip([
-                    'type', 'url', 'label', 'confirm', 'actionDisable', 'component', ...($scope ? ['pdfAction'] : []),
+                    'type', 'url', 'label', 'confirm', 'actionDisable', 'visible', 'component', ...($scope ? ['pdfAction'] : []),
                 ]))
             ) {
-                continue;
+                return null;
             }
             $message = $config['confirm']['message'] ?? match ($name) {
                 'cancel' => __('Cancel the selected orders?'),
@@ -84,7 +96,7 @@ class SalesBulkActions extends UiBulkActions
                 default => __('Download documents for the selected records?'),
             };
             if (!$this->isText($message)) {
-                continue;
+                return null;
             }
             $actions[$name] = [
                 'url' => $config['url'], 'label' => $config['label'], 'message' => $message,

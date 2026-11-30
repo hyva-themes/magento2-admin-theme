@@ -26,6 +26,11 @@ class UiBulkActions
     ) {
     }
 
+    public function ownsAction(string $namespace, string $name, array $contract): bool
+    {
+        return isset($contract['actions'][$name]) || ($name === 'edit' && isset($contract['inlineEditLabel']));
+    }
+
     public function translate(?UiComponentInterface $component, Columns $columns, string $namespace, array $contract): ?array
     {
         $id = $contract['id'];
@@ -33,8 +38,9 @@ class UiBulkActions
             return null;
         }
 
-        $filterFields = !empty($contract['filteredSelection']) ? ListingInput::postFields($component, $namespace) : null;
-        $fields = $filterFields ?? ['namespace' => $namespace];
+        $scope = $contract['scope'] ?? [];
+        $filterFields = !empty($contract['filteredSelection']) ? $scope + ListingInput::postFields($component, $namespace) : null;
+        $fields = $filterFields ?? ($scope + ['namespace' => $namespace]);
         $actions = [];
         foreach ($component->getConfiguration()['actions'] ?? [] as $config) {
             $name = $config['type'] ?? '';

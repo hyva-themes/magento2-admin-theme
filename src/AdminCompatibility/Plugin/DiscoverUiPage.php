@@ -14,7 +14,6 @@ use Hyva\AdminCompatibility\Model\Form\UiForm;
 use Hyva\AdminCompatibility\Model\Grid\DiscoveredListing;
 use Hyva\AdminCompatibility\Model\Grid\DiscoveredListingControls;
 use Hyva\AdminCompatibility\Model\Grid\ListingCompanions;
-use Hyva\AdminCompatibility\Model\Grid\PreparedAdminAction;
 use Hyva\AdminCompatibility\Model\Grid\UiBookmarks;
 use Hyva\AdminCompatibility\Model\Grid\UiExports;
 use Hyva\AdminCompatibility\Model\Grid\UiListingFactory;
@@ -52,7 +51,6 @@ class DiscoverUiPage
         private readonly DiscoveredListing $listing,
         private readonly DiscoveredListingControls $controls,
         private readonly ListingCompanions $companions,
-        private readonly PreparedAdminAction $actions,
         private readonly UiExports $exports,
         private readonly DataFactory $uiConfig,
         private readonly UiForm $forms,
@@ -122,7 +120,6 @@ class DiscoverUiPage
                 'resource' => $resource,
                 'discover' => true,
                 'discoveredControls' => $this->controls,
-                'preparedAction' => $this->actions,
                 'exports' => $this->exports,
             ]);
             if ($source->prepare($this->request)

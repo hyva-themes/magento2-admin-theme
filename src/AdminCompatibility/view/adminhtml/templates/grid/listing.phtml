@@ -40,9 +40,9 @@ if ($unavailableSort !== null && $originalPage instanceof OriginalPage) {
 $state = $grid['state'] ?? [];
 $bookmark = $grid['bookmark'] ?? [];
 $primary = (string) ($block->getData('primary_column') ?? $grid['primaryColumn'] ?? '');
-if (!isset($grid['columns'][$primary])) {
+if (!isset($grid['columns'][$primary]) || $grid['columns'][$primary]['cell'] === 'unavailable') {
     $primary = array_key_first(array_filter($grid['columns'], static fn (array $column): bool => $column['visible'] ?? true))
-        ?? array_key_first($grid['columns']);
+        ?? array_key_first(array_filter($grid['columns'], static fn (array $column): bool => $column['cell'] !== 'unavailable'));
 }
 $visible = array_filter($grid['columns'], static fn (array $column): bool =>
     ($column['visible'] ?? true) || $column['key'] === $primary || $column['cell'] === 'actions');
@@ -332,7 +332,7 @@ if ($export) {
     <?php endif; ?>
     <?php if ($columnChoices): ?>
         <?= $block->getChildBlock('columns')->addData([
-            'grid_id' => $id, 'choices' => $columnChoices, 'column_param' => UiBookmarks::COLUMNS,
+            'grid_id' => $id, 'choices' => $columnChoices, 'primary' => $primary, 'column_param' => UiBookmarks::COLUMNS,
         ])->toHtml() ?>
     <?php endif; ?>
     <?php foreach ($export ? $exports : [] as $index => $link): ?>

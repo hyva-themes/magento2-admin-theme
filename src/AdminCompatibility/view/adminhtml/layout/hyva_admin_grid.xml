@@ -64,8 +64,9 @@
                             <item name="cell" xsi:type="string">align-middle wrap-anywhere lg:h-11 lg:border-b lg:border-line lg:px-3 lg:py-2 lg:first:ps-4.5 lg:last:pe-4.5 lg:group-last/row:border-b-0</item>
                         </argument>
                     </arguments>
+                    <block name="hyva.admin.grid.cell.custom" as="custom"/>
                     <block name="hyva.admin.grid.cell.text" as="text" template="Hyva_AdminCompatibility::grid/cell/text.phtml">
-                        <block name="hyva.admin.grid.cell.scope.hint" as="scope_hint" template="Hyva_AdminCompatibility::scope/hint.phtml"/>
+                        <block name="hyva.admin.grid.cell.decoration" as="decoration"/>
                         <block name="hyva.admin.grid.cell.quantity" as="quantity" template="Hyva_AdminCompatibility::grid/cell/quantity.phtml"/>
                     </block>
                     <block name="hyva.admin.grid.cell.html" as="html" template="Hyva_AdminCompatibility::grid/cell/html.phtml"/>

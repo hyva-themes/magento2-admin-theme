@@ -248,6 +248,38 @@
     <type name="Magento\InventorySalesAdminUi\Model\ResourceModel\GetStockNamesByIds">
         <plugin name="hyva_admin_listing_stock_assignments" type="Hyva\AdminCompatibility\Model\Grid\Column\StockAssignments"/>
     </type>
+    <type name="Hyva\AdminCompatibility\Model\Grid\ListingExtensions">
+        <arguments>
+            <argument name="rowActions" xsi:type="array">
+                <item name="pagebuilder_template_delete" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\PageBuilderTemplateRowActions</item>
+            </argument>
+            <argument name="filters" xsi:type="array">
+                <item name="media_gallery_asset" xsi:type="array">
+                    <item name="field" xsi:type="string">asset_id</item>
+                    <item name="adapter" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\Filter\AssetFilter</item>
+                    <item name="listings" xsi:type="array">
+                        <item name="product" xsi:type="string">product_listing</item>
+                        <item name="category" xsi:type="string">media_gallery_category_listing</item>
+                        <item name="page" xsi:type="string">cms_page_listing</item>
+                        <item name="block" xsi:type="string">cms_block_listing</item>
+                    </item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Grid\UiListing">
+        <arguments>
+            <argument name="discoveredControls" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\DiscoveredListingControls\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Grid\CellTemplates">
+        <arguments>
+            <argument name="theme" xsi:type="object">Hyva\AdminFoundation\Plugin\SelectTheme\Proxy</argument>
+            <argument name="decorations" xsi:type="array">
+                <item name="AvS_ScopeHint/ui/grid/cells/scopehint" xsi:type="string">Hyva_AdminCompatibility::grid/cell/scope-hint.phtml</item>
+            </argument>
+        </arguments>
+    </type>
     <type name="Hyva\AdminCompatibility\Model\Grid\ListingColumns">
         <arguments>
             <argument name="batchColumns" xsi:type="array">
@@ -620,6 +652,7 @@
     </type>
     <type name="Hyva\AdminCompatibility\Model\Grid\RowActions">
         <arguments>
+            <argument name="preparedAction" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\PreparedAdminAction\Proxy</argument>
             <argument name="postFields" xsi:type="array">
                 <item name="customer/index/cart" xsi:type="array">
                     <item name="marker" xsi:type="string">hyva_customer_remove_item</item>
@@ -1109,19 +1142,11 @@
             </argument>
         </arguments>
     </virtualType>
-    <type name="Hyva\AdminCompatibility\Model\Grid\PageBuilderTemplateRowActions">
-        <arguments>
-            <argument name="postResources" xsi:type="array">
-                <item name="pagebuilder/template/delete" xsi:type="string">Magento_PageBuilder::template_delete</item>
-            </argument>
-        </arguments>
-    </type>
     <virtualType name="Hyva\AdminCompatibility\Model\Grid\PageBuilderTemplateListing" type="Hyva\AdminCompatibility\Model\Grid\UiListing">
         <arguments>
             <argument name="namespace" xsi:type="string">pagebuilder_template_grid</argument>
             <argument name="resource" xsi:type="string">Magento_PageBuilder::templates</argument>
             <argument name="translator" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\PageBuilderTemplateColumns</argument>
-            <argument name="rowActions" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\PageBuilderTemplateRowActions</argument>
             <argument name="editor" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\PageBuilderTemplateEditor</argument>
         </arguments>
     </virtualType>

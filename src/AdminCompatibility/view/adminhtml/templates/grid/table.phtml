@@ -171,6 +171,9 @@ $openHref = static function (array $row) use ($actions, $openLabels): ?string {
                         <?php
                         $cell = $block->getChildBlock($column['cell']);
                         if ($cell) {
+                            if ($column['cell'] === 'custom') {
+                                $cell->setTemplate($column['cellTemplate']);
+                            }
                             $cell->setData('column', $column)->setData('row', $row)->setData('cell_id', $rowId . '-' . $key)
                                 ->setData('is_quantity', isset($quantities[$key]))
                                 ->setData('status_tones', $statuses[$key] ?? [])

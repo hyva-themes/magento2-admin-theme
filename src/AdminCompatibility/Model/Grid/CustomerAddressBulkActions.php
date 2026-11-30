@@ -20,6 +20,11 @@ class CustomerAddressBulkActions extends UiBulkActions
 {
     public const ROUTE = 'customer/address/massDelete';
 
+    public function ownsAction(string $namespace, string $name, array $contract): bool
+    {
+        return $name === 'delete';
+    }
+
     public function translate(?UiComponentInterface $component, Columns $columns, string $namespace, array $contract): ?array
     {
         $id = $contract['id'];

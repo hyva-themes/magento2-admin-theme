@@ -30,6 +30,7 @@ $choices = $block->getData('choices');
         </button>
     </div>
     <form class="mt-4 grid gap-4" data-grid-columns-form>
+        <input type="checkbox" hidden checked data-grid-column-option value="<?= $escaper->escapeHtmlAttr($block->getData('primary')) ?>">
         <?php if (count($choices) > 6): ?>
             <label class="grid gap-1.5 text-sm font-medium">
                 <span><?= $escaper->escapeHtml(__('Find a column')) ?></span>

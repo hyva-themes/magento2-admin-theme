@@ -37,7 +37,7 @@ class DiscoveredListingControls
     ) {
     }
 
-    public function supports(UiComponentInterface $listing): bool
+    public function supports(UiComponentInterface $listing, string $massActionType = MassAction::class): bool
     {
         if ($listing->getData('actions') || $listing->getData('html_blocks')) {
             $this->diagnostics->record('grid.controls.legacy_actions', ['component' => $listing->getName()]);
@@ -49,6 +49,13 @@ class DiscoveredListingControls
                 continue;
             }
             $component = $child->getData('config/component');
+            if ($child instanceof Container && $component === 'Magento_MediaGalleryUi/js/grid/messages'
+                && !$child->getChildComponents()
+                && !array_diff(array_keys($child->getData('config')), ['component', 'sortOrder', 'messageDelay'])
+            ) {
+                // This empty sink is used by the stock media grid. Native controls report failures in the grid.
+                continue;
+            }
             if ($toolbar || !$child instanceof Container || ($component !== 'Magento_Ui/js/grid/toolbar'
                 && ($component !== 'uiComponent' || $child->getData('config/template') !== 'ui/grid/toolbar'))
             ) {
@@ -63,7 +70,7 @@ class DiscoveredListingControls
                     $control instanceof Search => $component === 'Magento_Ui/js/grid/search/search',
                     $control instanceof Paging => $component === 'Magento_Ui/js/grid/paging/paging',
                     $control instanceof Filters => $component === 'Magento_Ui/js/grid/filters/filters',
-                    $control instanceof MassAction => in_array($component, [
+                    $control instanceof $massActionType => in_array($component, [
                         'Magento_Ui/js/grid/massactions', 'Magento_Ui/js/grid/tree-massactions',
                     ], true),
                     $control instanceof ExportButton => $component === 'Magento_Ui/js/grid/export',
@@ -166,7 +173,10 @@ class DiscoveredListingControls
             return null;
         }
 
-        return ['saveUrl' => $url, 'resource' => $resource, 'indexField' => $field];
+        return [
+            'saveUrl' => $url, 'resource' => $resource, 'indexField' => $field,
+            'batchErrorPrefix' => $this->listings[$columns->getContext()->getNamespace()]['batchErrorPrefix'] ?? '',
+        ];
     }
 
     public function bulkActions(
@@ -174,12 +184,20 @@ class DiscoveredListingControls
         Columns $columns,
         string $namespace,
         array $editorContract,
-        bool $canEdit
+        bool $canEdit,
+        array $sourceActions,
+        array $scope
     ): ?array {
         if (!$component instanceof MassAction || $component->getData('config/componentDisabled')
             || $component->getData('config/visible') === false
         ) {
             return [];
+        }
+        if (!in_array($component->getData('config/component'), [
+            'Magento_Ui/js/grid/massactions', 'Magento_Ui/js/grid/tree-massactions',
+        ], true)) {
+            $this->rejectControl('grid.controls.mass_action', $namespace, $component);
+            return null;
         }
         $selections = array_filter($columns->getChildComponents(), static fn ($column) => $column instanceof Selection);
         $selection = count($selections) === 1 ? reset($selections) : null;
@@ -193,9 +211,9 @@ class DiscoveredListingControls
         }
         $edit = $id === ($editorContract['indexField'] ?? null)
             ? $this->editor->batchLabel($component, $columns, $namespace, $id) : null;
-        $fields = ListingInput::postFields($component, $namespace);
+        $fields = $scope + ListingInput::postFields($component, $namespace);
         $actions = [];
-        foreach ($component->getConfiguration()['actions'] ?? [] as $action) {
+        foreach ($sourceActions as $action) {
             if (!empty($action['actionDisable']) || !($action['visible'] ?? true)) {
                 continue;
             }
@@ -207,7 +225,12 @@ class DiscoveredListingControls
             $confirm = $action['confirm'] ?? null;
             $acl = $action['aclResource'] ?? null;
             $resource = is_string($url) ? $this->actions->getResource($url, 'POST') : null;
-            if (!$resource || !is_string($type) || !preg_match('/\A[a-zA-Z0-9_-]+\z/', $type)
+            if (($resource && !$this->authorization->isAllowed($resource))
+                || (is_string($acl) && $acl !== '' && !$this->authorization->isAllowed($acl))
+            ) {
+                continue;
+            }
+            if (!$resource || !is_string($type) || isset($actions[$type]) || !preg_match('/\A[a-zA-Z0-9_-]+\z/', $type)
                 || ($action['component'] ?? null) !== 'uiComponent' || !$this->isText($action['label'] ?? null)
                 || ($action['isAjax'] ?? false) !== false
                 || (array_key_exists('aclResource', $action) && (!is_string($acl) || $acl === ''))
@@ -223,16 +246,14 @@ class DiscoveredListingControls
                 ]);
                 return null;
             }
-            if ($this->authorization->isAllowed($resource) && ($acl === null || $this->authorization->isAllowed($acl))) {
-                $actions[$type] = [
-                    'url' => $url,
-                    'label' => $action['label'],
-                    'message' => $confirm['message'] ?? null,
-                    'option' => [],
-                    'fields' => $fields,
-                    'direct' => $confirm === null,
-                ];
-            }
+            $actions[$type] = [
+                'url' => $url,
+                'label' => $action['label'],
+                'message' => $confirm['message'] ?? null,
+                'option' => [],
+                'fields' => $fields,
+                'direct' => $confirm === null,
+            ];
         }
 
         if (!$actions && !($edit !== null && $canEdit)) {
