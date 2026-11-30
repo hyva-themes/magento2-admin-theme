@@ -12,8 +12,9 @@ namespace Hyva\AdminFoundation\Plugin;
 use Hyva\AdminFoundation\Model\Layout\ResetTheme;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
 use Hyva\AdminFoundation\Model\Routing\PostPageCapabilityInterface;
-use Hyva\AdminFoundation\Model\Routing\RouteRegistry;
 use Hyva\AdminFoundation\Model\Routing\RouteCapabilityInterface;
+use Hyva\AdminFoundation\Model\Routing\RouteRegistry;
+use Hyva\AdminFoundation\Model\Routing\ThemeRequestFilterInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
 use Magento\Backend\Model\Auth\Session;
 use Magento\Framework\App\Area;
@@ -39,6 +40,7 @@ class SelectTheme implements ResetAfterRequestInterface
     private ?ThemeInterface $discoveredTheme = null;
     private string $discoveredAction = '';
 
+    /** @param ThemeRequestFilterInterface[] $themeRequestFilters */
     public function __construct(
         private readonly ScopeConfigInterface $config,
         private readonly Http $request,
@@ -49,7 +51,8 @@ class SelectTheme implements ResetAfterRequestInterface
         private readonly Initial $initialConfig,
         private readonly FallbackDiagnostics $diagnostics,
         private readonly RouteRegistry $registry,
-        private readonly array $routes = []
+        private readonly array $routes = [],
+        private readonly array $themeRequestFilters = []
     ) {
     }
 
@@ -81,6 +84,9 @@ class SelectTheme implements ResetAfterRequestInterface
                 ? $selected
                 : $this->getTheme($this->config->getValue(self::XML_PATH_THEME));
             if ($candidate && $this->resetTheme->matches($candidate, self::SHELL_THEME)) {
+                if (!$this->allowsTheme($candidate)) {
+                    return $proceed($fallback, $area);
+                }
                 $this->preparingRoute = true;
                 try {
                     if (is_object($route) && !$subject->getDesignTheme()->getId()) {
@@ -150,7 +156,19 @@ class SelectTheme implements ResetAfterRequestInterface
             ? $active
             : $this->getTheme($this->config->getValue(self::XML_PATH_THEME));
 
-        return $theme && $this->resetTheme->matches($theme, self::SHELL_THEME) ? $theme : null;
+        return $theme && $this->resetTheme->matches($theme, self::SHELL_THEME) && $this->allowsTheme($theme)
+            ? $theme : null;
+    }
+
+    private function allowsTheme(ThemeInterface $theme): bool
+    {
+        $action = strtolower($this->request->getFullActionName());
+        foreach ($this->themeRequestFilters as $filter) {
+            if (!$filter->allows($action, $theme)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public function selectDiscoveredTheme(DesignInterface $design, ThemeInterface $theme): void

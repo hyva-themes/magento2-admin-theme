@@ -9,7 +9,7 @@
 
 <page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
       xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
-    <update handle="hyva_admin_grid"/>
+    <update handle="hyva_admin_native_grid"/>
     <head>
         <remove src="Magento_Sales::js/bootstrap/order-create-index.js"/>
         <remove src="Magento_Csp::js/sri.js"/>

@@ -9,7 +9,7 @@
 
 <page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-1column"
       xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
-    <update handle="hyva_admin_grid"/>
+    <update handle="hyva_admin_native_grid"/>
     <body>
         <referenceBlock name="integration.popup.container" remove="true"/>
         <referenceBlock name="integration.grid.container" remove="true"/>
