@@ -62,7 +62,9 @@
         }
 
         for (const row of rows) {
-            row.closest('[data-grid-row-selection]').hidden = false;
+            const label = row.closest('[data-grid-row-selection]');
+            label.hidden = false;
+            label.removeAttribute('data-grid-pending');
             row.addEventListener('change', () => {
                 setRow(row.value, row.checked);
                 update();
@@ -91,6 +93,7 @@
             pages.find(page => page.getClientRects().length)?.focus();
         });
         toolbar.hidden = false;
+        toolbar.removeAttribute('data-grid-pending');
         update();
     }
 

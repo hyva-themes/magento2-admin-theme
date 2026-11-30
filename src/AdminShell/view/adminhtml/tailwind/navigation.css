@@ -1105,17 +1105,10 @@
     }
 }
 
-@media (width < 48rem) and (scripting: enabled) {
-    .ha-shell:not([data-navigation-viewport]) {
-        @apply grid-rows-[auto_minmax(0,1fr)];
-    }
-
-    .ha-shell:not([data-navigation-viewport]) > .ha-sidebar {
-        @apply invisible fixed;
-    }
-
-    .ha-shell:not([data-navigation-viewport]) > :is(.ha-workspace, .ha-main) {
-        @apply row-start-2;
+/* During streaming the sidebar can paint while its markup is still arriving. */
+@media (scripting: enabled) {
+    .ha-shell:not([data-navigation-viewport]):not(:has(> .ha-topbar)) > .ha-sidebar {
+        visibility: hidden;
     }
 }
 

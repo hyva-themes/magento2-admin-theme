@@ -30,6 +30,6 @@ $buttonId = str_replace('.', '-', $block->getNameInLayout()) . '-' . $id;
         aria-label="<?= $escaper->escapeHtmlAttr(__('Quick edit %1', $label)) ?>" aria-haspopup="dialog"
         data-admin-tooltip data-grid-inline-open data-grid-inline-id="<?= $escaper->escapeHtmlAttr($id) ?>"
         data-grid-inline-label="<?= $escaper->escapeHtmlAttr($label) ?>"
-        data-grid-inline-values="<?= $escaper->escapeHtmlAttr(json_encode($values, JSON_THROW_ON_ERROR)) ?>" hidden>
+        data-grid-inline-values="<?= $escaper->escapeHtmlAttr(json_encode($values, JSON_THROW_ON_ERROR)) ?>" data-grid-pending>
     <?= $icons->renderHtml('compatibility/sliders-horizontal', 'size-4') ?>
 </button>

@@ -9,57 +9,6 @@
 
     const requestHeader = 'X-Hyva-Admin-Grid';
     const searchDelay = 500;
-    const wideGrid = window.matchMedia('(min-width: 64rem)');
-    const minimumGridHeight = 352;
-
-    // On wide screens the table stretches to the bottom of the page, above the pager and footer, and scrolls
-    // inside that space; it never gets shorter than a usable minimum.
-    function fitViewport(grid) {
-        if (!grid.hasAttribute('data-grid-fill') || typeof ResizeObserver === 'undefined') return;
-        const viewport = grid.querySelector(viewportSelector);
-        const card = grid.querySelector('[data-grid-card]');
-        const main = grid.closest('.ha-main');
-        const content = grid.closest('.ha-main-content');
-        if (!viewport || !card || !main || !content) return;
-        const footer = main.querySelector(':scope > .ha-footer');
-        let frame;
-
-        const fit = () => {
-            frame = undefined;
-            if (!grid.isConnected) return;
-            if (!wideGrid.matches) {
-                viewport.style.removeProperty('height');
-                return;
-            }
-            const viewportBox = viewport.getBoundingClientRect();
-            const cardBox = card.getBoundingClientRect();
-            const mainBox = main.getBoundingClientRect();
-            const top = viewportBox.top - mainBox.top + main.scrollTop;
-            const afterInCard = cardBox.bottom - viewportBox.bottom;
-            const afterCard = grid.getBoundingClientRect().bottom - cardBox.bottom;
-            const footerSpace = footer ? footer.offsetHeight + parseFloat(getComputedStyle(footer).marginTop) : 0;
-            const contentPadding = parseFloat(getComputedStyle(content).paddingBottom);
-            const height = Math.max(minimumGridHeight,
-                Math.floor(main.clientHeight - top - afterInCard - afterCard - contentPadding - footerSpace));
-            if (Math.abs(viewport.offsetHeight - height) > 1) viewport.style.height = height + 'px';
-        };
-
-        const scheduleFit = () => { frame ??= requestAnimationFrame(fit); };
-        const observer = new ResizeObserver(scheduleFit);
-        observer.observe(main);
-        for (const part of card.querySelectorAll('[data-grid-toolbar], [data-grid-massaction], [data-grid-status-tabs]')) {
-            observer.observe(part);
-        }
-        wideGrid.addEventListener('change', scheduleFit);
-        fit();
-
-        return () => {
-            observer.disconnect();
-            wideGrid.removeEventListener('change', scheduleFit);
-            if (frame !== undefined) cancelAnimationFrame(frame);
-        };
-    }
-
     // The refreshed grid replaces the search box, so keep anything typed while the request was running
     // and leave the caret at the end of the text.
     document.addEventListener('hyva:admin-grid:updated', event => {
@@ -81,6 +30,7 @@
             table.dataset.gridReady = '';
             table.querySelectorAll('[data-grid-row-toggle]').forEach(button => {
                 button.hidden = false;
+                button.removeAttribute('data-grid-pending');
             });
         }
 
@@ -159,7 +109,6 @@
         initialGrid.setAttribute('data-grid-bound', '');
         let grid = initialGrid;
         enhance(grid);
-        let stopFitting = fitViewport(grid);
 
         if (!grid.dataset.gridEndpoint || !grid.dataset.gridId) return;
         let request;
@@ -237,10 +186,8 @@
                     else history.replaceState(state, '');
                 }
                 grid = fragment;
-                stopFitting?.();
                 previous.replaceWith(grid);
                 enhance(grid);
-                stopFitting = fitViewport(grid);
                 if (!customerSection && originalPage && grid.dataset.gridOriginalUrl) originalPage.href = grid.dataset.gridOriginalUrl;
                 grid.dispatchEvent(new CustomEvent('hyva:admin-grid:updated', {
                     bubbles: true,

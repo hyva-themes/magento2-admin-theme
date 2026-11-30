@@ -20,6 +20,7 @@
     function enhance(grid) {
         for (const button of grid.querySelectorAll('[data-grid-inline-open]')) {
             button.hidden = false;
+            button.removeAttribute('data-grid-pending');
         }
     }
 
