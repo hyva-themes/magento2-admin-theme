@@ -1,11 +1,3 @@
-<!--
-/**
- * Hyvä Themes - https://hyva.io
- * Copyright © Hyvä Themes. All rights reserved.
- * See COPYING.txt for license details.
- */
--->
-
 # Hyvä Admin
 
 Activate Hyvä Admin after installing the modules. Open **Dashboard** from the sidebar or select the logo to return to your workspace dashboard.

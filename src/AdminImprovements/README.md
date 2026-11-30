@@ -1,11 +1,3 @@
-<!--
-/**
- * Hyvä Themes - https://hyva.io
- * Copyright © Hyvä Themes. All rights reserved.
- * See COPYING.txt for license details.
- */
--->
-
 # Hyvä Admin Improvements
 
 Open Quick Search from the admin menu or with **Ctrl+K** / **⌘K**. **Everything** shows matching menu destinations and settings first, with a small set of matches from each record and action provider. Select a category to search more fields and see more matches. **Content** combines CMS pages and blocks. Use the store-view selector to scope records and Configuration links.

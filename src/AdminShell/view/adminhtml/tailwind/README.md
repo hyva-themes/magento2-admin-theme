@@ -1,11 +1,3 @@
-<!--
-/**
- * Hyvä Themes - https://hyva.io
- * Copyright © Hyvä Themes. All rights reserved.
- * See COPYING.txt for license details.
- */
--->
-
 # Admin styles
 
 When loading separate stylesheets, Admin loads module fragments and any page-specific stylesheets before the main Shell stylesheet. Shell rules take priority over matching fragment rules in the same cascade layer. The `Hyva_AdminDashboardWidgetCompatibility` styles use the same manifest below.
