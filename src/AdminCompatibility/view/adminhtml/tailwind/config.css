@@ -301,4 +301,17 @@
     .ha-product-toolbar[data-has-context] > .\[grid-area\:context\] > [data-product-badges] ~ * {
         flex: none;
     }
+
+    /* The store view switcher gives way first: its name truncates rather than running under the actions. */
+    .ha-product-toolbar[data-has-context] > .\[grid-area\:context\] > [data-product-badges] ~ :has(.ha-sv) {
+        flex: 0 1 auto;
+        min-width: 6rem;
+    }
+}
+
+/* In a tight toolbar the store icon names the level, so the "Store view:" prefix goes. */
+@container (width < 72rem) {
+    :is(.ha-product-toolbar, .ha-editor-toolbar) .ha-sv-k {
+        display: none;
+    }
 }

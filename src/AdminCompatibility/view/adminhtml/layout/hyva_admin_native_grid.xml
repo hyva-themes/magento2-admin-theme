@@ -16,7 +16,7 @@
         <script src="Hyva_AdminCompatibility::js/grid-actions.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/grid-settings.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/grid-columns.js" defer="defer"/>
-        <script src="Hyva_AdminCompatibility::js/scope-hint.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/scope.js" defer="defer"/>
     </head>
     <body>
         <referenceBlock name="hyva.admin.shell">

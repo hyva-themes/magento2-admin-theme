@@ -129,6 +129,8 @@ class Editor extends Template
             foreach ($switcher->getStoreGroups($website) as $group) {
                 foreach ($switcher->getStores($group) as $store) {
                     $options[] = [
+                        'level' => 'view',
+                        'id' => (int) $store->getId(),
                         'label' => $store->getName(),
                         'url' => $this->getUrl(self::EDIT, $section + ['store' => $store->getId()]),
                         'current' => in_array($scope['store'] ?? '', [(string) $store->getId(), $store->getCode()], true),
@@ -137,6 +139,8 @@ class Editor extends Template
             }
             if ($options && $switcher->isWebsiteSwitchEnabled()) {
                 array_unshift($options, [
+                    'level' => 'website',
+                    'id' => (int) $website->getId(),
                     'label' => __('Website %1', $website->getName()),
                     'url' => $this->getUrl(self::EDIT, $section + ['website' => $website->getId()]),
                     'current' => !isset($scope['store']) && in_array(

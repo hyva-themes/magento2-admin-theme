@@ -68,7 +68,7 @@ if (isset($field['nativePattern'])) {
     <?php return; ?>
 <?php endif; ?>
 <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD . (in_array($type, ['textarea', 'wysiwyg'], true) ? ' col-span-full' : '')) ?>"
-     data-product-field
+     data-product-field data-scope-field
      data-product-field-code="<?= $escaper->escapeHtmlAttr($field['scope']) ?>"<?= !empty($field['redirectWhenChanged']) ? ' data-product-url-redirect' : '' ?>
     <?php if (isset($field['condition'])): ?>
         data-product-condition="<?= $escaper->escapeHtmlAttr($field['condition']) ?>"
@@ -235,7 +235,7 @@ if (isset($field['nativePattern'])) {
             </dl>
         <?php endif; ?>
         </fieldset>
-        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?> text-xs text-muted">
+        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?> text-xs text-muted<?= $inventory ? '' : ' ha-scope-inherit' ?>">
             <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" type="checkbox"
                    <?php if ($inventory): ?>
                        data-product-stock-inherit="<?= $escaper->escapeHtmlAttr($id) ?>" disabled

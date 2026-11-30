@@ -27,6 +27,7 @@ use Magento\Framework\View\Design\Theme\ThemeProviderInterface;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\DesignInterface;
 use Magento\Framework\View\Layout;
+use Magento\Framework\View\Layout\BuilderInterface;
 use Magento\Theme\Model\View\Design;
 
 class SelectTheme implements ResetAfterRequestInterface
@@ -125,6 +126,13 @@ class SelectTheme implements ResetAfterRequestInterface
     {
         // Magento builds the page when asked about cacheability. Preflight runs before its handles are ready.
         return !$this->preparingRoute && $proceed();
+    }
+
+    public function aroundBuild(BuilderInterface $subject, callable $proceed): mixed
+    {
+        // Form modifiers may create blocks on the page layout during preflight. Building it then would bind
+        // its layout update to the provisional theme for the rest of the request, so defer the build.
+        return $this->preparingRoute ? null : $proceed();
     }
 
     public function isKnownRoute(): bool

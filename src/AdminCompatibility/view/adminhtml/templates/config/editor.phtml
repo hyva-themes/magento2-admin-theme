@@ -170,6 +170,14 @@ $renderGroup = static function (array $group) use (
                 <h2><?= $escaper->escapeHtml($sectionLabel) ?></h2>
             </header>
         <?php endif; ?>
+        <?php if ($scope !== '' && $hasNativeForm): ?>
+            <div class="mb-6">
+                <?= $block->getLayout()->createBlock(\Magento\Framework\View\Element\Template::class)
+            ->setTemplate('Hyva_AdminCompatibility::scope/scene.phtml')
+            ->setData(['route' => 'adminhtml/system_config/edit', 'params' => ['section' => (string) $block->getRequest()->getParam('section')], 'website_level' => true])
+            ->toHtml() ?>
+            </div>
+        <?php endif; ?>
         <?php if ($hasNativeForm): ?>
             <?php if (!empty($section['partial'])): ?>
                 <p class="mb-4 text-sm text-muted">

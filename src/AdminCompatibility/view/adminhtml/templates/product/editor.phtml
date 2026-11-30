@@ -153,10 +153,11 @@ foreach ($stores as $options) {
                href="" data-product-leave><?= $escaper->escapeHtml(__('Discard')) ?></a>
         </div>
     <?php endif; ?>
-    <?php if (!empty($form['scoped'])): ?>
-        <p class="text-sm text-muted">
-            <?= $escaper->escapeHtml(__('These fields apply to the selected store view.')) ?>
-        </p>
+    <?php if ($stores && !empty($form['id'])): ?>
+        <?= $block->getLayout()->createBlock(\Magento\Framework\View\Element\Template::class)
+            ->setTemplate('Hyva_AdminCompatibility::scope/scene.phtml')
+            ->setData(['route' => 'catalog/product/edit', 'params' => ['id' => $form['id']], 'website_level' => false])
+            ->toHtml() ?>
     <?php endif; ?>
     <div class="<?= $escaper->escapeHtmlAttr($classes['workspace'] ?? '') ?>" data-product-workspace>
         <aside class="<?= $escaper->escapeHtmlAttr($classes['sidebar'] ?? '') ?> <?= $native ? 'max-lg:hidden' : '' ?>">

@@ -28,7 +28,7 @@
         <script src="Hyva_AdminCompatibility::js/rich-text.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/product-page-builder.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/picker.js" defer="defer"/>
-        <script src="Hyva_AdminCompatibility::js/scope-hint.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/scope.js" defer="defer"/>
     </head>
     <body>
         <referenceBlock name="category_form" remove="true"/>

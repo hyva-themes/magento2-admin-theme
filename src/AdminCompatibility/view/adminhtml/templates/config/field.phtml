@@ -84,7 +84,7 @@ $renderOption = static function (array $option) use ($escaper, $selected, $unset
     );
 };
 ?>
-<div class="<?= $escaper->escapeHtmlAttr(Classes::FIELD) ?> ha-config-field gap-x-[1.375rem] gap-y-2 py-3.5" data-config-field
+<div class="<?= $escaper->escapeHtmlAttr(Classes::FIELD) ?> ha-config-field gap-x-[1.375rem] gap-y-2 py-3.5" data-config-field data-scope-field
     <?php if ($dependencyData !== ''): ?>data-config-depends="<?= $escaper->escapeHtmlAttr($dependencyData) ?>"<?php endif; ?>
     <?php if ($widgetData !== ''): ?>data-config-widget="<?= $escaper->escapeHtmlAttr($widgetData) ?>"<?php endif; ?>
     <?= !empty($field['optionalForActivation']) ? ' data-config-activation-optional' : '' ?>
@@ -150,7 +150,7 @@ $renderOption = static function (array $option) use ($escaper, $selected, $unset
                        <?php if (in_array('validate-digits', $field['validation'], true)): ?>inputmode="numeric"<?php endif; ?>>
             <?php endif; ?>
             <?php if ($type !== 'action' && $field['canInherit']): ?>
-                <label class="<?= $escaper->escapeHtmlAttr(Classes::CHOICE) ?> ha-config-inherit min-h-(--size-control) items-center text-[.8125rem] text-muted">
+                <label class="<?= $escaper->escapeHtmlAttr(Classes::CHOICE) ?> ha-config-inherit ha-scope-inherit min-h-(--size-control) items-center text-[.8125rem] text-muted">
                     <input class="<?= $escaper->escapeHtmlAttr(Classes::CHECK) ?>" type="checkbox" data-config-inherit value="1"
                            name="<?= $escaper->escapeHtmlAttr($field['inheritName']) ?>"
                         <?= $field['inherit'] ? 'checked' : '' ?><?= $field['inheritDisabled'] ? ' disabled data-config-locked' : '' ?>>
