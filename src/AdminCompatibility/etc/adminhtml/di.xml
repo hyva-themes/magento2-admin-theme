@@ -233,15 +233,10 @@
     <virtualType name="Hyva\AdminCompatibility\Model\Grid\Products" type="Hyva\AdminCompatibility\Model\Grid\UiListing">
         <arguments>
             <argument name="contexts" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\ListingContextFactory</argument>
-            <argument name="namespace" xsi:type="string">product_listing</argument>
-            <argument name="resource" xsi:type="string">Magento_Catalog::products</argument>
             <argument name="bulkActions" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\ProductBulkActions</argument>
             <argument name="bulk" xsi:type="array">
                 <item name="id" xsi:type="string">entity_id</item>
                 <item name="component" xsi:type="string">Magento\Catalog\Ui\Component\Product\MassAction</item>
-            </argument>
-            <argument name="filterAdapters" xsi:type="array">
-                <item name="asset_id" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\Filter\AssetFilter</item>
             </argument>
         </arguments>
     </virtualType>
@@ -708,53 +703,11 @@
             </argument>
         </arguments>
     </type>
-    <virtualType name="Hyva\AdminCompatibility\Model\Grid\ReportStatistics" type="Hyva\AdminCompatibility\Model\Grid\LegacyListing">
-        <arguments>
-            <argument name="blockName" xsi:type="string">adminhtml.block.report.refresh.statistics.grid</argument>
-            <argument name="resource" xsi:type="string">Magento_Reports::statistics_refresh</argument>
-        </arguments>
-    </virtualType>
-    <virtualType name="Hyva\AdminCompatibility\Model\Grid\Notifications" type="Hyva\AdminCompatibility\Model\Grid\LegacyListing">
-        <arguments>
-            <argument name="blockName" xsi:type="string">adminhtml.notification.container.grid</argument>
-            <argument name="resource" xsi:type="string">Magento_AdminNotification::show_list</argument>
-        </arguments>
-    </virtualType>
     <virtualType name="Hyva\AdminCompatibility\Model\Grid\Integrations" type="Hyva\AdminCompatibility\Model\Grid\IntegrationGrid">
         <arguments>
             <argument name="blockName" xsi:type="string">integration.grid</argument>
             <argument name="resource" xsi:type="string">Magento_Integration::integrations</argument>
             <argument name="gridClass" xsi:type="string">Magento\Integration\Block\Adminhtml\Integration\Grid</argument>
-        </arguments>
-    </virtualType>
-    <virtualType name="Hyva\AdminCompatibility\Model\Grid\CustomerReviewReport" type="Hyva\AdminCompatibility\Model\Grid\LegacyListing">
-        <arguments>
-            <argument name="blockName" xsi:type="string">adminhtml.block.report.review.customer.grid</argument>
-            <argument name="resource" xsi:type="string">Magento_Reports::review_customer</argument>
-        </arguments>
-    </virtualType>
-    <virtualType name="Hyva\AdminCompatibility\Model\Grid\ProductReviewReport" type="Hyva\AdminCompatibility\Model\Grid\LegacyListing">
-        <arguments>
-            <argument name="blockName" xsi:type="string">adminhtml.block.report.review.product.grid</argument>
-            <argument name="resource" xsi:type="string">Magento_Reports::review_product</argument>
-        </arguments>
-    </virtualType>
-    <virtualType name="Hyva\AdminCompatibility\Model\Grid\Ratings" type="Hyva\AdminCompatibility\Model\Grid\LegacyListing">
-        <arguments>
-            <argument name="blockName" xsi:type="string">adminhtml.rating.grid</argument>
-            <argument name="resource" xsi:type="string">Magento_Review::ratings</argument>
-        </arguments>
-    </virtualType>
-    <virtualType name="Hyva\AdminCompatibility\Model\Grid\Widgets" type="Hyva\AdminCompatibility\Model\Grid\LegacyListing">
-        <arguments>
-            <argument name="blockName" xsi:type="string">adminhtml.widget.instance.grid</argument>
-            <argument name="resource" xsi:type="string">Magento_Widget::widget_instance</argument>
-        </arguments>
-    </virtualType>
-    <virtualType name="Hyva\AdminCompatibility\Model\Grid\AdminUsers" type="Hyva\AdminCompatibility\Model\Grid\LegacyListing">
-        <arguments>
-            <argument name="blockName" xsi:type="string">adminhtml.user.grid</argument>
-            <argument name="resource" xsi:type="string">Magento_User::acl_users</argument>
         </arguments>
     </virtualType>
     <virtualType name="Hyva\AdminCompatibility\Model\Grid\NewsletterSubscribers" type="Hyva\AdminCompatibility\Model\Grid\LegacyListing">
@@ -767,77 +720,16 @@
             </argument>
         </arguments>
     </virtualType>
-    <virtualType name="Hyva\AdminCompatibility\Model\Grid\Variables" type="Hyva\AdminCompatibility\Model\Grid\LegacyListing">
-        <arguments>
-            <argument name="blockName" xsi:type="string">adminhtml.system.variable.grid</argument>
-            <argument name="resource" xsi:type="string">Magento_Variable::variable</argument>
-        </arguments>
-    </virtualType>
-    <virtualType name="Hyva\AdminCompatibility\Model\Grid\NewsletterQueue" type="Hyva\AdminCompatibility\Model\Grid\LegacyListing">
-        <arguments>
-            <argument name="blockName" xsi:type="string">adminhtml.newsletter.queue.grid</argument>
-            <argument name="resource" xsi:type="string">Magento_Newsletter::queue</argument>
-            <argument name="context" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\NewsletterQueueContext</argument>
-        </arguments>
-    </virtualType>
     <virtualType name="Hyva\AdminCompatibility\Model\Grid\NewsletterProblemReports" type="Hyva\AdminCompatibility\Model\Grid\NewsletterProblems">
         <arguments>
             <argument name="blockName" xsi:type="string">adminhtml.newslettrer.problem.grid</argument>
             <argument name="resource" xsi:type="string">Magento_Newsletter::problem</argument>
         </arguments>
     </virtualType>
-    <virtualType name="Hyva\AdminCompatibility\Model\Grid\SearchTerms" type="Hyva\AdminCompatibility\Model\Grid\LegacyListing">
-        <arguments>
-            <argument name="blockName" xsi:type="string">adminhtml.catalog.search.grid</argument>
-            <argument name="resource" xsi:type="string">Magento_Search::search</argument>
-        </arguments>
-    </virtualType>
-    <virtualType name="Hyva\AdminCompatibility\Model\Grid\SearchTermsReport" type="Hyva\AdminCompatibility\Model\Grid\LegacyListing">
-        <arguments>
-            <argument name="blockName" xsi:type="string">adminhtml.report.search.grid</argument>
-            <argument name="resource" xsi:type="string">Magento_Reports::report_search</argument>
-        </arguments>
-    </virtualType>
-    <virtualType name="Hyva\AdminCompatibility\Model\Grid\TaxRules" type="Hyva\AdminCompatibility\Model\Grid\LegacyListing">
-        <arguments>
-            <argument name="blockName" xsi:type="string">adminhtml.block.tax.rule.grid</argument>
-            <argument name="resource" xsi:type="string">Magento_Tax::manage_tax</argument>
-        </arguments>
-    </virtualType>
-    <virtualType name="Hyva\AdminCompatibility\Model\Grid\TaxRates" type="Hyva\AdminCompatibility\Model\Grid\LegacyListing">
-        <arguments>
-            <argument name="blockName" xsi:type="string">adminhtml.tax.rate.grid</argument>
-            <argument name="resource" xsi:type="string">Magento_Tax::manage_tax</argument>
-        </arguments>
-    </virtualType>
     <virtualType name="Hyva\AdminCompatibility\Model\Grid\CacheManagement" type="Hyva\AdminCompatibility\Model\Grid\CacheListing">
         <arguments>
             <argument name="blockName" xsi:type="string">adminhtml.cache.grid</argument>
             <argument name="resource" xsi:type="string">Magento_Backend::cache</argument>
-        </arguments>
-    </virtualType>
-    <virtualType name="Hyva\AdminCompatibility\Model\Grid\UserRoles" type="Hyva\AdminCompatibility\Model\Grid\LegacyListing">
-        <arguments>
-            <argument name="blockName" xsi:type="string">adminhtml.role.grid</argument>
-            <argument name="resource" xsi:type="string">Magento_User::acl_roles</argument>
-        </arguments>
-    </virtualType>
-    <virtualType name="Hyva\AdminCompatibility\Model\Grid\LockedUsers" type="Hyva\AdminCompatibility\Model\Grid\LegacyListing">
-        <arguments>
-            <argument name="blockName" xsi:type="string">adminhtml.block.locks.grid</argument>
-            <argument name="resource" xsi:type="string">Magento_User::locks</argument>
-        </arguments>
-    </virtualType>
-    <virtualType name="Hyva\AdminCompatibility\Model\Grid\ImportHistory" type="Hyva\AdminCompatibility\Model\Grid\LegacyListing">
-        <arguments>
-            <argument name="blockName" xsi:type="string">adminhtml.import.history.grid</argument>
-            <argument name="resource" xsi:type="string">Magento_ImportExport::history</argument>
-        </arguments>
-    </virtualType>
-    <virtualType name="Hyva\AdminCompatibility\Model\Grid\IndexManagement" type="Hyva\AdminCompatibility\Model\Grid\LegacyListing">
-        <arguments>
-            <argument name="blockName" xsi:type="string">adminhtml.indexer.grid</argument>
-            <argument name="resource" xsi:type="string">Magento_Indexer::index</argument>
         </arguments>
     </virtualType>
     <virtualType name="Hyva\AdminCompatibility\Model\Grid\Orders" type="Hyva\AdminCompatibility\Model\Grid\UiListing">
@@ -850,12 +742,6 @@
             <argument name="bulk" xsi:type="array">
                 <item name="id" xsi:type="string">entity_id</item>
             </argument>
-        </arguments>
-    </virtualType>
-    <virtualType name="Hyva\AdminCompatibility\Model\Grid\CustomersOnline" type="Hyva\AdminCompatibility\Model\Grid\UiListing">
-        <arguments>
-            <argument name="namespace" xsi:type="string">customer_online_grid</argument>
-            <argument name="resource" xsi:type="string">Magento_Customer::online</argument>
         </arguments>
     </virtualType>
     <type name="Hyva\AdminCompatibility\Model\Customer\Addresses">
@@ -924,12 +810,6 @@
             <argument name="bulkActions" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\CustomerBulkActions</argument>
         </arguments>
     </virtualType>
-    <virtualType name="Hyva\AdminCompatibility\Model\Grid\CustomerGroups" type="Hyva\AdminCompatibility\Model\Grid\UiListing">
-        <arguments>
-            <argument name="namespace" xsi:type="string">customer_group_listing</argument>
-            <argument name="resource" xsi:type="string">Magento_Customer::group</argument>
-        </arguments>
-    </virtualType>
     <virtualType name="Hyva\AdminCompatibility\Model\Grid\SearchSynonyms" type="Hyva\AdminCompatibility\Model\Grid\UiListing">
         <arguments>
             <argument name="namespace" xsi:type="string">search_synonyms_grid</argument>
@@ -946,12 +826,6 @@
                     </item>
                 </item>
             </argument>
-        </arguments>
-    </virtualType>
-    <virtualType name="Hyva\AdminCompatibility\Model\Grid\BulkOperations" type="Hyva\AdminCompatibility\Model\Grid\UiListing">
-        <arguments>
-            <argument name="namespace" xsi:type="string">bulk_listing</argument>
-            <argument name="resource" xsi:type="string">Magento_Logging::system_magento_logging_bulk_operations</argument>
         </arguments>
     </virtualType>
     <type name="Hyva\AdminCompatibility\Model\Bulk\DetailsPage">
@@ -995,19 +869,6 @@
     <type name="Magento\Ui\Controller\Adminhtml\Export\GridToXml">
         <plugin name="hyva_admin_bulk_operation_access" type="Hyva\AdminCompatibility\Plugin\BulkOperationAccess"/>
     </type>
-    <virtualType name="Hyva\AdminCompatibility\Model\Grid\AttributeSets" type="Hyva\AdminCompatibility\Model\Grid\LegacyListing">
-        <arguments>
-            <argument name="blockName" xsi:type="string">adminhtml.catalog.product.set.grid</argument>
-            <argument name="resource" xsi:type="string">Magento_Catalog::sets</argument>
-            <argument name="context" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\AttributeSetGridContext</argument>
-        </arguments>
-    </virtualType>
-    <virtualType name="Hyva\AdminCompatibility\Model\Grid\CartPriceRules" type="Hyva\AdminCompatibility\Model\Grid\LegacyListing">
-        <arguments>
-            <argument name="blockName" xsi:type="string">adminhtml.block.promo.quote.grid</argument>
-            <argument name="resource" xsi:type="string">Magento_SalesRule::quote</argument>
-        </arguments>
-    </virtualType>
     <virtualType name="Hyva\AdminCompatibility\Model\Grid\CatalogPriceRules" type="Hyva\AdminCompatibility\Model\Grid\LegacyListing">
         <arguments>
             <argument name="blockName" xsi:type="string">promo.catalog.grid</argument>
@@ -1048,12 +909,6 @@
             <argument name="resource" xsi:type="string">Magento_Sitemap::sitemap</argument>
         </arguments>
     </virtualType>
-    <virtualType name="Hyva\AdminCompatibility\Model\Grid\DesignConfiguration" type="Hyva\AdminCompatibility\Model\Grid\UiListing">
-        <arguments>
-            <argument name="namespace" xsi:type="string">design_config_listing</argument>
-            <argument name="resource" xsi:type="string">Magento_Config::config_design</argument>
-        </arguments>
-    </virtualType>
     <virtualType name="Hyva\AdminCompatibility\Model\Grid\InventorySources" type="Hyva\AdminCompatibility\Model\Grid\UiListing">
         <arguments>
             <argument name="namespace" xsi:type="string">inventory_source_listing</argument>
@@ -1089,18 +944,6 @@
             </argument>
         </arguments>
     </virtualType>
-    <virtualType name="Hyva\AdminCompatibility\Model\Grid\Themes" type="Hyva\AdminCompatibility\Model\Grid\UiListing">
-        <arguments>
-            <argument name="namespace" xsi:type="string">design_theme_listing</argument>
-            <argument name="resource" xsi:type="string">Magento_Theme::theme</argument>
-        </arguments>
-    </virtualType>
-    <virtualType name="Hyva\AdminCompatibility\Model\Grid\Stores" type="Hyva\AdminCompatibility\Model\Grid\LegacyListing">
-        <arguments>
-            <argument name="blockName" xsi:type="string">adminhtml.system.store.grid</argument>
-            <argument name="resource" xsi:type="string">Magento_Backend::store</argument>
-        </arguments>
-    </virtualType>
     <type name="Magento\InventoryAdminUi\Controller\Adminhtml\Source\Save">
         <plugin name="hyva_admin_source_save_draft" type="Hyva\AdminCompatibility\Plugin\SourceSaveDraft"/>
     </type>
@@ -1132,12 +975,6 @@
             </argument>
         </arguments>
     </virtualType>
-    <virtualType name="Hyva\AdminCompatibility\Model\Grid\DesignSchedule" type="Hyva\AdminCompatibility\Model\Grid\LegacyListing">
-        <arguments>
-            <argument name="blockName" xsi:type="string">adminhtml.system.design.grid</argument>
-            <argument name="resource" xsi:type="string">Magento_Backend::schedule</argument>
-        </arguments>
-    </virtualType>
     <virtualType name="Hyva\AdminCompatibility\Model\Grid\PageBuilderTemplateColumns" type="Hyva\AdminCompatibility\Model\Grid\ListingColumns">
         <arguments>
             <argument name="cells" xsi:type="array">
@@ -1147,25 +984,13 @@
     </virtualType>
     <virtualType name="Hyva\AdminCompatibility\Model\Grid\PageBuilderTemplateListing" type="Hyva\AdminCompatibility\Model\Grid\UiListing">
         <arguments>
-            <argument name="namespace" xsi:type="string">pagebuilder_template_grid</argument>
-            <argument name="resource" xsi:type="string">Magento_PageBuilder::templates</argument>
             <argument name="translator" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\PageBuilderTemplateColumns</argument>
             <argument name="editor" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\PageBuilderTemplateEditor</argument>
         </arguments>
     </virtualType>
-    <type name="Hyva\AdminCompatibility\Model\Grid\PageBuilderTemplates">
-        <arguments>
-            <argument name="listing" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\PageBuilderTemplateListing</argument>
-        </arguments>
-    </type>
     <virtualType name="Hyva\AdminCompatibility\Model\Grid\MediaCategoryUsage" type="Hyva\AdminCompatibility\Model\Grid\UiListing">
         <arguments>
-            <argument name="namespace" xsi:type="string">media_gallery_category_listing</argument>
-            <argument name="resource" xsi:type="string">Magento_Cms::media_gallery</argument>
             <argument name="defaultPageSize" xsi:type="number">32</argument>
-            <argument name="filterAdapters" xsi:type="array">
-                <item name="asset_id" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\Filter\AssetFilter</item>
-            </argument>
         </arguments>
     </virtualType>
     <virtualType name="Hyva\AdminCompatibility\Model\Grid\CmsPages" type="Hyva\AdminCompatibility\Model\Grid\UiListing">
@@ -1175,9 +1000,6 @@
             <argument name="bulkActions" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\CmsBulkActions</argument>
             <argument name="bulk" xsi:type="array">
                 <item name="id" xsi:type="string">page_id</item>
-            </argument>
-            <argument name="filterAdapters" xsi:type="array">
-                <item name="asset_id" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\Filter\AssetFilter</item>
             </argument>
             <argument name="inlineEdit" xsi:type="array">
                 <item name="route" xsi:type="string">cms/page/inlineEdit</item>
@@ -1198,9 +1020,6 @@
             <argument name="bulkActions" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\CmsBulkActions</argument>
             <argument name="bulk" xsi:type="array">
                 <item name="id" xsi:type="string">block_id</item>
-            </argument>
-            <argument name="filterAdapters" xsi:type="array">
-                <item name="asset_id" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\Filter\AssetFilter</item>
             </argument>
             <argument name="inlineEdit" xsi:type="array">
                 <item name="route" xsi:type="string">cms/block/inlineEdit</item>
@@ -1285,339 +1104,487 @@
     <type name="Magento\Framework\View\Result\Layout">
         <plugin name="hyva_admin_transfer_result" type="Hyva\AdminCompatibility\Plugin\RenderTransferResult"/>
     </type>
-    <virtualType name="Hyva\AdminCompatibility\Model\Grid\LoginAsCustomerLog" type="Hyva\AdminCompatibility\Model\Grid\UiListing">
-        <arguments>
-            <argument name="namespace" xsi:type="string">login_as_customer_log_listing</argument>
-            <argument name="resource" xsi:type="string">Magento_LoginAsCustomerLog::login_log</argument>
-        </arguments>
-    </virtualType>
-    <type name="Hyva\AdminCompatibility\Observer\AddTranslatedLayout">
-        <arguments>
-            <argument name="handles" xsi:type="array">
-                <item name="adminhtml_export_index" xsi:type="string">hyva_admin_export</item>
-                <item name="adminhtml_import_index" xsi:type="string">hyva_admin_import</item>
-                <item name="catalog_product_index" xsi:type="string">hyva_admin_products</item>
-                <item name="catalog_product_action_attribute_edit" xsi:type="string">hyva_admin_product_bulk_attribute_form</item>
-                <item name="inventorycatalog_source_bulkassign" xsi:type="string">hyva_admin_bulk_inventory</item>
-                <item name="inventorycatalog_source_bulkunassign" xsi:type="string">hyva_admin_bulk_inventory</item>
-                <item name="inventorycatalog_inventory_bulktransfer" xsi:type="string">hyva_admin_bulk_inventory</item>
-                <item name="catalog_product_edit" xsi:type="string">hyva_admin_product_form</item>
-                <item name="catalog_product_new" xsi:type="string">hyva_admin_product_form</item>
-                <item name="inventory_source_index" xsi:type="string">hyva_admin_inventory_sources</item>
-                <item name="inventory_source_new" xsi:type="string">hyva_admin_inventory_source_form</item>
-                <item name="inventory_source_edit" xsi:type="string">hyva_admin_inventory_source_form</item>
-                <item name="catalog_category_edit" xsi:type="string">hyva_admin_category_form</item>
-                <item name="catalog_category_add" xsi:type="string">hyva_admin_category_form</item>
-                <item name="catalog_product_set_index" xsi:type="string">hyva_admin_attribute_sets</item>
-                <item name="catalog_product_set_add" xsi:type="string">hyva_admin_attribute_set_add</item>
-                <item name="catalog_product_set_edit" xsi:type="string">hyva_admin_attribute_set_edit</item>
-                <item name="catalog_product_attribute_index" xsi:type="string">hyva_admin_product_attributes</item>
-                <item name="catalog_product_attribute_edit" xsi:type="string">hyva_admin_product_attribute_form</item>
-                <item name="catalog_product_attribute_new" xsi:type="string">hyva_admin_product_attribute_form</item>
-                <item name="sales_rule_promo_quote_index" xsi:type="string">hyva_admin_cart_price_rules</item>
-                <item name="sales_rule_promo_quote_edit" xsi:type="string">hyva_admin_cart_price_rule_form</item>
-                <item name="sales_rule_promo_quote_new" xsi:type="string">hyva_admin_cart_price_rule_form</item>
-                <item name="catalog_rule_promo_catalog_index" xsi:type="string">hyva_admin_catalog_price_rules</item>
-                <item name="catalog_rule_promo_catalog_edit" xsi:type="string">hyva_admin_catalog_price_rule_form</item>
-                <item name="catalog_rule_promo_catalog_new" xsi:type="string">hyva_admin_catalog_price_rule_form</item>
-                <item name="adminhtml_url_rewrite_index" xsi:type="string">hyva_admin_url_rewrites</item>
-                <item name="adminhtml_url_rewrite_edit" xsi:type="string">hyva_admin_url_rewrite_editor</item>
-                <item name="adminhtml_sitemap_index" xsi:type="string">hyva_admin_sitemaps</item>
-                <item name="adminhtml_sitemap_edit" xsi:type="string">hyva_admin_sitemap_edit</item>
-                <item name="theme_design_config_index" xsi:type="string">hyva_admin_design_configuration</item>
-                <item name="theme_design_config_edit" xsi:type="string">hyva_admin_design_configuration_edit</item>
-                <item name="adminhtml_system_design_theme_index" xsi:type="string">hyva_admin_themes</item>
-                <item name="adminhtml_system_design_theme_edit" xsi:type="string">hyva_admin_theme_view</item>
-                <item name="adminhtml_dashboard_index" xsi:type="string">hyva_admin_dashboard</item>
-                <item name="adminhtml_system_store_index" xsi:type="string">hyva_admin_stores</item>
-                <item name="adminhtml_system_currency_index" xsi:type="string">hyva_admin_currency_rates</item>
-                <item name="adminhtml_system_currencysymbol_index" xsi:type="string">hyva_admin_currency_symbols</item>
-                <item name="adminhtml_system_store_editstore" xsi:type="string">hyva_admin_store_form</item>
-                <item name="adminhtml_system_store_deletewebsite" xsi:type="string">hyva_admin_store_delete</item>
-                <item name="adminhtml_system_store_deletegroup" xsi:type="string">hyva_admin_store_delete</item>
-                <item name="adminhtml_system_store_deletestore" xsi:type="string">hyva_admin_store_delete</item>
-                <item name="inventory_stock_index" xsi:type="string">hyva_admin_inventory_stocks</item>
-                <item name="inventory_stock_edit" xsi:type="string">hyva_admin_inventory_stock_form</item>
-                <item name="inventory_stock_new" xsi:type="string">hyva_admin_inventory_stock_form</item>
-                <item name="adminhtml_system_design_index" xsi:type="string">hyva_admin_design_schedule</item>
-                <item name="adminhtml_system_design_edit" xsi:type="string">hyva_admin_design_schedule_form</item>
-                <item name="reports_report_sales_sales" xsi:type="string">hyva_admin_sales_report</item>
-                <item name="reports_report_sales_invoiced" xsi:type="string">hyva_admin_sales_report</item>
-                <item name="reports_report_sales_refunded" xsi:type="string">hyva_admin_sales_report</item>
-                <item name="reports_report_sales_shipping" xsi:type="string">hyva_admin_sales_report</item>
-                <item name="reports_report_sales_coupons" xsi:type="string">hyva_admin_sales_report</item>
-                <item name="reports_report_sales_tax" xsi:type="string">hyva_admin_sales_report</item>
-                <item name="reports_report_sales_bestsellers" xsi:type="string">hyva_admin_sales_report</item>
-                <item name="reports_report_product_viewed" xsi:type="string">hyva_admin_product_views_report</item>
-                <item name="reports_report_product_lowstock" xsi:type="string">hyva_admin_low_stock_report</item>
-                <item name="reports_report_product_downloads" xsi:type="string">hyva_admin_downloads_report</item>
-                <item name="reports_report_shopcart_product" xsi:type="string">hyva_admin_cart_products_report</item>
-                <item name="reports_report_shopcart_customer" xsi:type="string">hyva_admin_customer_carts_report</item>
-                <item name="reports_report_shopcart_abandoned" xsi:type="string">hyva_admin_abandoned_carts_report</item>
-                <item name="reports_report_statistics_index" xsi:type="string">hyva_admin_report_statistics</item>
-                <item name="reports_report_review_customer" xsi:type="string">hyva_admin_customer_review_report</item>
-                <item name="reports_report_review_product" xsi:type="string">hyva_admin_product_review_report</item>
-                <item name="reports_report_review_productdetail" xsi:type="string">hyva_admin_product_review_detail</item>
-                <item name="reports_report_product_sold" xsi:type="string">hyva_admin_period_report</item>
-                <item name="reports_report_customer_accounts" xsi:type="string">hyva_admin_period_report</item>
-                <item name="reports_report_customer_orders" xsi:type="string">hyva_admin_period_report</item>
-                <item name="reports_report_customer_totals" xsi:type="string">hyva_admin_period_report</item>
-                <item name="adminhtml_user_index" xsi:type="string">hyva_admin_admin_users</item>
-                <item name="adminhtml_user_edit" xsi:type="string">hyva_admin_admin_user_form</item>
-                <item name="newsletter_subscriber_index" xsi:type="string">hyva_admin_newsletter_subscribers</item>
-                <item name="adminhtml_user_role_index" xsi:type="string">hyva_admin_user_roles</item>
-                <item name="adminhtml_user_role_editrole" xsi:type="string">hyva_admin_user_role_form</item>
-                <item name="adminhtml_system_variable_index" xsi:type="string">hyva_admin_variables</item>
-                <item name="adminhtml_system_variable_edit" xsi:type="string">hyva_admin_variable_form</item>
-                <item name="checkout_agreement_index" xsi:type="string">hyva_admin_agreements</item>
-                <item name="checkout_agreement_edit" xsi:type="string">hyva_admin_agreement_edit</item>
-                <item name="newsletter_template_index" xsi:type="string">hyva_admin_newsletter_templates</item>
-                <item name="newsletter_template_edit" xsi:type="string">hyva_admin_newsletter_template</item>
-                <item name="newsletter_template_preview" xsi:type="string">hyva_admin_newsletter_preview</item>
-                <item name="adminhtml_email_template_index" xsi:type="string">hyva_admin_email_templates</item>
-                <item name="adminhtml_email_template_edit" xsi:type="string">hyva_admin_email_template</item>
-                <item name="adminhtml_email_template_preview" xsi:type="string">hyva_admin_transactional_email_preview</item>
-                <item name="newsletter_queue_index" xsi:type="string">hyva_admin_newsletter_queue</item>
-                <item name="newsletter_queue_edit" xsi:type="string">hyva_admin_newsletter_queue_edit</item>
-                <item name="newsletter_queue_preview" xsi:type="string">hyva_admin_newsletter_preview</item>
-                <item name="newsletter_problem_index" xsi:type="string">hyva_admin_newsletter_problems</item>
-                <item name="adminhtml_locks_index" xsi:type="string">hyva_admin_locked_users</item>
-                <item name="search_term_index" xsi:type="string">hyva_admin_search_terms</item>
-                <item name="search_term_edit" xsi:type="string">hyva_admin_search_term_form</item>
-                <item name="search_term_report" xsi:type="string">hyva_admin_search_terms_report</item>
-                <item name="tax_rule_index" xsi:type="string">hyva_admin_tax_rules</item>
-                <item name="tax_rule_edit" xsi:type="string">hyva_admin_tax_rule_form</item>
-                <item name="tax_rule_new" xsi:type="string">hyva_admin_tax_rule_form</item>
-                <item name="tax_rate_index" xsi:type="string">hyva_admin_tax_rates</item>
-                <item name="tax_rate_importexport" xsi:type="string">hyva_admin_tax_rate_transfer</item>
-                <item name="tax_rate_add" xsi:type="string">hyva_admin_tax_rate_form</item>
-                <item name="tax_rate_edit" xsi:type="string">hyva_admin_tax_rate_form</item>
-                <item name="adminhtml_cache_index" xsi:type="string">hyva_admin_cache</item>
-                <item name="adminhtml_notification_index" xsi:type="string">hyva_admin_notifications</item>
-                <item name="adminhtml_integration_index" xsi:type="string">hyva_admin_integrations</item>
-                <item name="adminhtml_integration_edit" xsi:type="string">hyva_admin_integration_form</item>
-                <item name="adminhtml_integration_new" xsi:type="string">hyva_admin_integration_form</item>
-                <item name="adminhtml_history_index" xsi:type="string">hyva_admin_import_history</item>
-                <item name="indexer_indexer_list" xsi:type="string">hyva_admin_index_management</item>
-                <item name="sales_order_index" xsi:type="string">hyva_admin_orders</item>
-                <item name="sales_order_status_index" xsi:type="string">hyva_admin_order_statuses</item>
-                <item name="sales_order_status_new" xsi:type="string">hyva_admin_order_status_form</item>
-                <item name="sales_order_status_edit" xsi:type="string">hyva_admin_order_status_form</item>
-                <item name="sales_order_status_assign" xsi:type="string">hyva_admin_order_status_form</item>
-                <item name="sales_transactions_index" xsi:type="string">hyva_admin_transactions</item>
-                <item name="sales_transactions_view" xsi:type="string">hyva_admin_transaction_view</item>
-                <item name="paypal_billing_agreement_index" xsi:type="string">hyva_admin_paypal_agreements</item>
-                <item name="paypal_billing_agreement_view" xsi:type="string">hyva_admin_paypal_agreement_view</item>
-                <item name="paypal_paypal_reports_index" xsi:type="string">hyva_admin_paypal_settlement</item>
-                <item name="paypal_paypal_reports_details" xsi:type="string">hyva_admin_paypal_settlement_details</item>
-                <item name="sales_order_view" xsi:type="string">hyva_admin_order_view</item>
-                <item name="sales_order_create_index" xsi:type="string">hyva_admin_order_entry</item>
-                <item name="sales_order_edit_index" xsi:type="string">hyva_admin_order_entry</item>
-                <item name="sales_order_address" xsi:type="string">hyva_admin_order_address</item>
-                <item name="sales_order_invoice_view" xsi:type="string">hyva_admin_sales_document_view</item>
-                <item name="sales_order_invoice_new" xsi:type="string">hyva_admin_sales_document_create</item>
-                <item name="sales_order_creditmemo_new" xsi:type="string">hyva_admin_sales_document_create</item>
-                <item name="adminhtml_order_shipment_new" xsi:type="string">hyva_admin_sales_document_create</item>
-                <item name="inventoryshipping_sourceselection_index" xsi:type="string">hyva_admin_shipment_source</item>
-                <item name="adminhtml_order_shipment_view" xsi:type="string">hyva_admin_sales_shipment_view</item>
-                <item name="sales_order_creditmemo_view" xsi:type="string">hyva_admin_sales_document_view</item>
-                <item name="cms_page_edit" xsi:type="string">hyva_admin_cms_page_form</item>
-                <item name="cms_block_edit" xsi:type="string">hyva_admin_cms_block_form</item>
-                <item name="cms_page_index" xsi:type="string">hyva_admin_cms_pages</item>
-                <item name="pagebuilder_template_index" xsi:type="string">hyva_admin_pagebuilder_templates</item>
-                <item name="media_gallery_catalog_category_index" xsi:type="string">hyva_admin_media_category_usage</item>
-                <item name="cms_block_index" xsi:type="string">hyva_admin_cms_blocks</item>
-                <item name="adminhtml_widget_instance_index" xsi:type="string">hyva_admin_widgets</item>
-                <item name="adminhtml_widget_instance_edit" xsi:type="string">hyva_admin_widget_form</item>
-                <item name="review_rating_index" xsi:type="string">hyva_admin_rating_grid</item>
-                <item name="review_rating_edit" xsi:type="string">hyva_admin_rating_form</item>
-                <item name="review_product_index" xsi:type="string">hyva_admin_reviews</item>
-                <item name="review_product_pending" xsi:type="string">hyva_admin_reviews</item>
-                <item name="review_product_edit" xsi:type="string">hyva_admin_review_form</item>
-                <item name="review_product_new" xsi:type="string">hyva_admin_review_create</item>
-                <item name="customer_index_index" xsi:type="string">hyva_admin_customers</item>
-                <item name="customer_index_edit" xsi:type="string">hyva_admin_customer_form</item>
-                <item name="customer_index_new" xsi:type="string">hyva_admin_customer_form</item>
-                <item name="customer_online_index" xsi:type="string">hyva_admin_customers_online</item>
-                <item name="loginascustomer_log_log_index" xsi:type="string">hyva_admin_login_as_customer_log</item>
-                <item name="customer_group_index" xsi:type="string">hyva_admin_customer_groups</item>
-                <item name="customer_group_new" xsi:type="string">hyva_admin_customer_group_form</item>
-                <item name="search_synonyms_index" xsi:type="string">hyva_admin_search_synonyms</item>
-                <item name="search_synonyms_edit" xsi:type="string">hyva_admin_search_synonym_form</item>
-                <item name="bulk_index_index" xsi:type="string">hyva_admin_bulk_operations</item>
-                <item name="bulk_bulk_details" xsi:type="string">hyva_admin_bulk_details</item>
-                <item name="sales_invoice_index" xsi:type="string">hyva_admin_invoices</item>
-                <item name="sales_shipment_index" xsi:type="string">hyva_admin_shipments</item>
-                <item name="sales_creditmemo_index" xsi:type="string">hyva_admin_credit_memos</item>
-                <item name="adminhtml_system_account_index" xsi:type="string">hyva_admin_account</item>
-            </argument>
-        </arguments>
-    </type>
-    <type name="Hyva\AdminFoundation\Plugin\SelectTheme">
+    <type name="Hyva\AdminFoundation\Model\Routing\RouteRegistry">
         <arguments>
             <argument name="routes" xsi:type="array">
-                <item name="adminhtml_export_index" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\ExportPage\Proxy</item>
-                <item name="adminhtml_import_index" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\ImportPage\Proxy</item>
-                <item name="adminhtml_system_config_index" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\ConfigurationPage\Proxy</item>
-                <item name="adminhtml_system_config_edit" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\ConfigurationPage\Proxy</item>
-                <item name="catalog_product_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\Products</item>
-                <item name="catalog_product_action_attribute_edit" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\ProductBulkAttributePage\Proxy</item>
-                <item name="inventorycatalog_source_bulkassign" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\BulkInventoryPage\Proxy</item>
-                <item name="inventorycatalog_source_bulkunassign" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\BulkInventoryPage\Proxy</item>
-                <item name="inventorycatalog_inventory_bulktransfer" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\BulkInventoryPage\Proxy</item>
-                <item name="catalog_product_edit" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\ProductFormPage\Proxy</item>
-                <item name="catalog_product_new" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\ProductFormPage\Proxy</item>
-                <item name="inventory_source_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\InventorySources</item>
-                <item name="inventory_source_new" xsi:type="object">Hyva\AdminCompatibility\Model\Inventory\SourceForm\Proxy</item>
-                <item name="inventory_source_edit" xsi:type="object">Hyva\AdminCompatibility\Model\Inventory\SourceForm\Proxy</item>
-                <item name="catalog_category_edit" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\CategoryFormPage\Proxy</item>
-                <item name="catalog_category_add" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\CategoryFormPage\Proxy</item>
-                <item name="hyva_admin_config_category_branch" xsi:type="string">Magento_Catalog::categories</item>
-                <item name="catalog_product_set_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\AttributeSets</item>
-                <item name="catalog_product_set_add" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\AttributeSetPage\Proxy</item>
-                <item name="catalog_product_set_edit" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\AttributeSetPage\Proxy</item>
-                <item name="catalog_product_attribute_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\ProductAttributes</item>
-                <item name="catalog_product_attribute_edit" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\ProductAttributePage\Proxy</item>
-                <item name="catalog_product_attribute_new" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\ProductAttributePage\Proxy</item>
-                <item name="sales_rule_promo_quote_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\CartPriceRules</item>
-                <item name="sales_rule_promo_quote_edit" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\CartPriceRulePage\Proxy</item>
-                <item name="sales_rule_promo_quote_new" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\CartPriceRulePage\Proxy</item>
-                <item name="catalog_rule_promo_catalog_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\CatalogPriceRules</item>
-                <item name="catalog_rule_promo_catalog_edit" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\CatalogPriceRulePage\Proxy</item>
-                <item name="catalog_rule_promo_catalog_new" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\CatalogPriceRulePage\Proxy</item>
-                <item name="adminhtml_url_rewrite_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\UrlRewrites</item>
-                <item name="adminhtml_url_rewrite_edit" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\UrlRewritePage\Proxy</item>
-                <item name="adminhtml_sitemap_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\SitemapListing</item>
-                <item name="adminhtml_sitemap_edit" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\SitemapPage\Proxy</item>
-                <item name="theme_design_config_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\DesignConfiguration</item>
-                <item name="theme_design_config_edit" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\DesignConfigurationPage\Proxy</item>
-                <item name="adminhtml_system_design_theme_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\Themes</item>
-                <item name="adminhtml_system_design_theme_edit" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\ThemeViewPage\Proxy</item>
-                <item name="adminhtml_dashboard_index" xsi:type="object">Hyva\AdminCompatibility\Model\Report\DashboardPage\Proxy</item>
-                <item name="adminhtml_system_store_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\Stores</item>
-                <item name="adminhtml_system_currency_index" xsi:type="string">Magento_CurrencySymbol::currency_rates</item>
-                <item name="adminhtml_system_currencysymbol_index" xsi:type="string">Magento_CurrencySymbol::symbols</item>
-                <item name="adminhtml_system_store_editstore" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\StoreFormPage\Proxy</item>
-                <item name="adminhtml_system_store_deletewebsite" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\StoreDeletePage\Proxy</item>
-                <item name="adminhtml_system_store_deletegroup" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\StoreDeletePage\Proxy</item>
-                <item name="adminhtml_system_store_deletestore" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\StoreDeletePage\Proxy</item>
-                <item name="inventory_stock_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\InventoryStocks</item>
-                <item name="inventory_stock_edit" xsi:type="object">Hyva\AdminCompatibility\Model\Inventory\StockForm\Proxy</item>
-                <item name="inventory_stock_new" xsi:type="object">Hyva\AdminCompatibility\Model\Inventory\StockForm\Proxy</item>
-                <item name="adminhtml_system_design_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\DesignSchedule</item>
-                <item name="adminhtml_system_design_edit" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\DesignSchedulePage\Proxy</item>
-                <item name="reports_report_sales_sales" xsi:type="object">Hyva\AdminCompatibility\Model\Report\SalesPage\Proxy</item>
-                <item name="reports_report_sales_invoiced" xsi:type="object">Hyva\AdminCompatibility\Model\Report\SalesPage\Proxy</item>
-                <item name="reports_report_sales_refunded" xsi:type="object">Hyva\AdminCompatibility\Model\Report\SalesPage\Proxy</item>
-                <item name="reports_report_sales_shipping" xsi:type="object">Hyva\AdminCompatibility\Model\Report\SalesPage\Proxy</item>
-                <item name="reports_report_sales_coupons" xsi:type="object">Hyva\AdminCompatibility\Model\Report\SalesPage\Proxy</item>
-                <item name="reports_report_sales_tax" xsi:type="object">Hyva\AdminCompatibility\Model\Report\SalesPage\Proxy</item>
-                <item name="reports_report_sales_bestsellers" xsi:type="object">Hyva\AdminCompatibility\Model\Report\SalesPage\Proxy</item>
-                <item name="reports_report_product_viewed" xsi:type="object">Hyva\AdminCompatibility\Model\Report\SalesPage\Proxy</item>
-                <item name="reports_report_product_lowstock" xsi:type="object">Hyva\AdminCompatibility\Model\Report\GridPage</item>
-                <item name="reports_report_product_downloads" xsi:type="object">Hyva\AdminCompatibility\Model\Report\GridPage</item>
-                <item name="reports_report_shopcart_product" xsi:type="object">Hyva\AdminCompatibility\Model\Report\GridPage</item>
-                <item name="reports_report_shopcart_customer" xsi:type="object">Hyva\AdminCompatibility\Model\Report\GridPage</item>
-                <item name="reports_report_shopcart_abandoned" xsi:type="object">Hyva\AdminCompatibility\Model\Report\GridPage</item>
-                <item name="reports_report_statistics_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\ReportStatistics</item>
-                <item name="reports_report_review_customer" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\CustomerReviewReport</item>
-                <item name="reports_report_review_product" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\ProductReviewReport</item>
-                <item name="reports_report_review_productdetail" xsi:type="object">Hyva\AdminCompatibility\Model\Report\GridPage</item>
-                <item name="reports_report_product_sold" xsi:type="object">Hyva\AdminCompatibility\Model\Report\SalesPage\Proxy</item>
-                <item name="reports_report_customer_accounts" xsi:type="object">Hyva\AdminCompatibility\Model\Report\SalesPage\Proxy</item>
-                <item name="reports_report_customer_orders" xsi:type="object">Hyva\AdminCompatibility\Model\Report\SalesPage\Proxy</item>
-                <item name="reports_report_customer_totals" xsi:type="object">Hyva\AdminCompatibility\Model\Report\SalesPage\Proxy</item>
-                <item name="adminhtml_user_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\AdminUsers</item>
-                <item name="adminhtml_user_edit" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\AdminUserPage\Proxy</item>
-                <item name="newsletter_subscriber_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\NewsletterSubscribers</item>
-                <item name="adminhtml_user_role_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\UserRoles</item>
-                <item name="adminhtml_user_role_editrole" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\UserRolePage\Proxy</item>
-                <item name="adminhtml_user_role_editrolegrid" xsi:type="object">Hyva\AdminCompatibility\Plugin\RoleMemberFragment</item>
-                <item name="adminhtml_system_variable_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\Variables</item>
-                <item name="adminhtml_system_variable_edit" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\VariablePage\Proxy</item>
-                <item name="checkout_agreement_index" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\AgreementPage\Proxy</item>
-                <item name="checkout_agreement_edit" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\AgreementPage\Proxy</item>
-                <item name="newsletter_template_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\NewsletterTemplates\Proxy</item>
-                <item name="newsletter_template_edit" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\NewsletterTemplatePage\Proxy</item>
-                <item name="newsletter_template_preview" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\EmailPreviewPage\Proxy</item>
-                <item name="adminhtml_email_template_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\EmailTemplateListing</item>
-                <item name="adminhtml_email_template_edit" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\EmailTemplatePage\Proxy</item>
-                <item name="adminhtml_email_template_preview" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\EmailPreviewPage\Proxy</item>
-                <item name="newsletter_queue_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\NewsletterQueue</item>
-                <item name="newsletter_queue_edit" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\NewsletterQueuePage\Proxy</item>
-                <item name="newsletter_queue_preview" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\EmailPreviewPage\Proxy</item>
-                <item name="newsletter_problem_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\NewsletterProblemReports</item>
-                <item name="adminhtml_locks_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\LockedUsers</item>
-                <item name="search_term_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\SearchTerms</item>
-                <item name="search_term_edit" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\SearchTermPage\Proxy</item>
-                <item name="search_term_report" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\SearchTermsReport</item>
-                <item name="tax_rule_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\TaxRules</item>
-                <item name="tax_rule_edit" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\TaxRulePage\Proxy</item>
-                <item name="tax_rule_new" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\TaxRulePage\Proxy</item>
-                <item name="tax_rate_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\TaxRates</item>
-                <item name="tax_rate_importexport" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\TaxRateTransferPage\Proxy</item>
-                <item name="tax_rate_add" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\TaxRatePage</item>
-                <item name="tax_rate_edit" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\TaxRatePage</item>
-                <item name="adminhtml_cache_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\CacheManagement</item>
-                <item name="adminhtml_notification_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\Notifications</item>
-                <item name="adminhtml_integration_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\Integrations</item>
-                <item name="adminhtml_integration_edit" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\IntegrationPage\Proxy</item>
-                <item name="adminhtml_integration_new" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\IntegrationPage\Proxy</item>
-                <item name="adminhtml_history_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\ImportHistory</item>
-                <item name="indexer_indexer_list" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\IndexManagement</item>
-                <item name="sales_order_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\Orders</item>
-                <item name="sales_order_status_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\OrderStatuses</item>
-                <item name="sales_order_status_new" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\OrderStatusFormPage\Proxy</item>
-                <item name="sales_order_status_edit" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\OrderStatusFormPage\Proxy</item>
-                <item name="sales_order_status_assign" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\OrderStatusFormPage\Proxy</item>
-                <item name="sales_transactions_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\Transactions</item>
-                <item name="sales_transactions_view" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\TransactionPage\Proxy</item>
-                <item name="paypal_billing_agreement_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\PaypalAgreements</item>
-                <item name="paypal_billing_agreement_view" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\PaypalDetailPage\Proxy</item>
-                <item name="paypal_paypal_reports_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\PaypalSettlement</item>
-                <item name="paypal_paypal_reports_details" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\PaypalDetailPage\Proxy</item>
-                <item name="sales_order_view" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\OrderPage\Proxy</item>
-                <item name="hyva_admin_config_tracking_details" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\TrackingDetails\Proxy</item>
-                <item name="sales_order_create_index" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\OrderEntryPage\Proxy</item>
-                <item name="sales_order_edit_index" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\OrderEntryPage\Proxy</item>
-                <item name="sales_order_address" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\OrderAddressPage\Proxy</item>
-                <item name="sales_order_invoice_view" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\DocumentPage\Proxy</item>
-                <item name="sales_order_invoice_new" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\DocumentCreatePage\Proxy</item>
-                <item name="sales_order_creditmemo_new" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\DocumentCreatePage\Proxy</item>
-                <item name="adminhtml_order_shipment_new" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\DocumentCreatePage\Proxy</item>
-                <item name="inventoryshipping_sourceselection_index" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\ShipmentSourcePage\Proxy</item>
-                <item name="adminhtml_order_shipment_view" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\DocumentPage\Proxy</item>
-                <item name="sales_order_creditmemo_view" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\DocumentPage\Proxy</item>
-                <item name="cms_page_edit" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\CmsFormPage\Proxy</item>
-                <item name="cms_block_edit" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\CmsFormPage\Proxy</item>
-                <item name="cms_page_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\CmsPages</item>
-                <item name="pagebuilder_template_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\PageBuilderTemplates</item>
-                <item name="media_gallery_catalog_category_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\MediaCategoryUsage</item>
-                <item name="cms_block_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\CmsBlocks</item>
-                <item name="adminhtml_widget_instance_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\Widgets</item>
-                <item name="adminhtml_widget_instance_edit" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\WidgetPage\Proxy</item>
-                <item name="review_rating_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\Ratings</item>
-                <item name="review_rating_edit" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\RatingFormPage\Proxy</item>
-                <item name="review_product_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\ReviewListings\Proxy</item>
-                <item name="review_product_pending" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\ReviewListings\Proxy</item>
-                <item name="review_product_edit" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\ReviewFormPage\Proxy</item>
-                <item name="review_product_new" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\ReviewFormPage\Proxy</item>
-                <item name="customer_index_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\Customers</item>
-                <item name="customer_index_edit" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\CustomerFormPage\Proxy</item>
-                <item name="customer_index_new" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\CustomerFormPage\Proxy</item>
-                <item name="customer_online_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\CustomersOnline</item>
-                <item name="loginascustomer_log_log_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\LoginAsCustomerLog</item>
-                <item name="customer_group_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\CustomerGroups</item>
-                <item name="customer_group_edit" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\CustomerGroupPage\Proxy</item>
-                <item name="customer_group_new" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\CustomerGroupPage\Proxy</item>
-                <item name="search_synonyms_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\SearchSynonyms</item>
-                <item name="search_synonyms_edit" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\SearchSynonymPage\Proxy</item>
-                <item name="bulk_index_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\BulkOperations</item>
-                <item name="bulk_bulk_details" xsi:type="object">Hyva\AdminCompatibility\Model\Bulk\DetailsPage\Proxy</item>
-                <item name="sales_invoice_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\Invoices</item>
-                <item name="sales_shipment_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\Shipments</item>
-                <item name="sales_creditmemo_index" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\CreditMemos</item>
-                <item name="adminhtml_system_account_index" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\AccountPage</item>
+                <item name="adminhtml_export_index" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\ExportPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_export</item>
+                </item>
+                <item name="adminhtml_import_index" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\ImportPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_import</item>
+                </item>
+                <item name="catalog_product_action_attribute_edit" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\ProductBulkAttributePage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_product_bulk_attribute_form</item>
+                </item>
+                <item name="inventorycatalog_source_bulkassign" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\BulkInventoryPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_bulk_inventory</item>
+                </item>
+                <item name="inventorycatalog_source_bulkunassign" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\BulkInventoryPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_bulk_inventory</item>
+                </item>
+                <item name="inventorycatalog_inventory_bulktransfer" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\BulkInventoryPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_bulk_inventory</item>
+                </item>
+                <item name="catalog_product_edit" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\ProductFormPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_product_form</item>
+                </item>
+                <item name="catalog_product_new" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\ProductFormPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_product_form</item>
+                </item>
+                <item name="inventory_source_new" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Inventory\SourceForm</item>
+                    <item name="layout" xsi:type="string">hyva_admin_inventory_source_form</item>
+                </item>
+                <item name="inventory_source_edit" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Inventory\SourceForm</item>
+                    <item name="layout" xsi:type="string">hyva_admin_inventory_source_form</item>
+                </item>
+                <item name="catalog_category_edit" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\CategoryFormPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_category_form</item>
+                </item>
+                <item name="catalog_category_add" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\CategoryFormPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_category_form</item>
+                </item>
+                <item name="catalog_product_set_add" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\AttributeSetPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_attribute_set_add</item>
+                </item>
+                <item name="catalog_product_set_edit" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\AttributeSetPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_attribute_set_edit</item>
+                </item>
+                <item name="catalog_product_attribute_index" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Grid\ProductAttributes</item>
+                    <item name="layout" xsi:type="string">hyva_admin_product_attributes</item>
+                </item>
+                <item name="catalog_product_attribute_edit" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\ProductAttributePage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_product_attribute_form</item>
+                </item>
+                <item name="catalog_product_attribute_new" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\ProductAttributePage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_product_attribute_form</item>
+                </item>
+                <item name="sales_rule_promo_quote_edit" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\CartPriceRulePage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_cart_price_rule_form</item>
+                </item>
+                <item name="sales_rule_promo_quote_new" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\CartPriceRulePage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_cart_price_rule_form</item>
+                </item>
+                <item name="catalog_rule_promo_catalog_index" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Grid\CatalogPriceRules</item>
+                    <item name="layout" xsi:type="string">hyva_admin_catalog_price_rules</item>
+                </item>
+                <item name="catalog_rule_promo_catalog_edit" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\CatalogPriceRulePage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_catalog_price_rule_form</item>
+                </item>
+                <item name="catalog_rule_promo_catalog_new" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\CatalogPriceRulePage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_catalog_price_rule_form</item>
+                </item>
+                <item name="adminhtml_url_rewrite_edit" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\UrlRewritePage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_url_rewrite_editor</item>
+                </item>
+                <item name="adminhtml_sitemap_index" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Grid\SitemapListing</item>
+                    <item name="layout" xsi:type="string">hyva_admin_sitemaps</item>
+                </item>
+                <item name="adminhtml_sitemap_edit" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\SitemapPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_sitemap_edit</item>
+                </item>
+                <item name="theme_design_config_edit" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\DesignConfigurationPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_design_configuration_edit</item>
+                </item>
+                <item name="adminhtml_system_design_theme_edit" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\ThemeViewPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_theme_view</item>
+                </item>
+                <item name="adminhtml_dashboard_index" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Report\DashboardPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_dashboard</item>
+                </item>
+                <item name="adminhtml_system_currency_index" xsi:type="array">
+                    <item name="resource" xsi:type="string">Magento_CurrencySymbol::currency_rates</item>
+                    <item name="layout" xsi:type="string">hyva_admin_currency_rates</item>
+                </item>
+                <item name="adminhtml_system_currencysymbol_index" xsi:type="array">
+                    <item name="resource" xsi:type="string">Magento_CurrencySymbol::symbols</item>
+                    <item name="layout" xsi:type="string">hyva_admin_currency_symbols</item>
+                </item>
+                <item name="adminhtml_system_store_editstore" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\StoreFormPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_store_form</item>
+                </item>
+                <item name="adminhtml_system_store_deletewebsite" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\StoreDeletePage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_store_delete</item>
+                </item>
+                <item name="adminhtml_system_store_deletegroup" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\StoreDeletePage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_store_delete</item>
+                </item>
+                <item name="adminhtml_system_store_deletestore" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\StoreDeletePage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_store_delete</item>
+                </item>
+                <item name="inventory_stock_edit" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Inventory\StockForm</item>
+                    <item name="layout" xsi:type="string">hyva_admin_inventory_stock_form</item>
+                </item>
+                <item name="inventory_stock_new" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Inventory\StockForm</item>
+                    <item name="layout" xsi:type="string">hyva_admin_inventory_stock_form</item>
+                </item>
+                <item name="adminhtml_system_design_edit" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\DesignSchedulePage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_design_schedule_form</item>
+                </item>
+                <item name="reports_report_sales_sales" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Report\SalesPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_sales_report</item>
+                </item>
+                <item name="reports_report_sales_invoiced" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Report\SalesPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_sales_report</item>
+                </item>
+                <item name="reports_report_sales_refunded" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Report\SalesPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_sales_report</item>
+                </item>
+                <item name="reports_report_sales_shipping" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Report\SalesPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_sales_report</item>
+                </item>
+                <item name="reports_report_sales_coupons" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Report\SalesPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_sales_report</item>
+                </item>
+                <item name="reports_report_sales_tax" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Report\SalesPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_sales_report</item>
+                </item>
+                <item name="reports_report_sales_bestsellers" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Report\SalesPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_sales_report</item>
+                </item>
+                <item name="reports_report_product_viewed" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Report\SalesPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_product_views_report</item>
+                </item>
+                <item name="reports_report_product_lowstock" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Report\GridPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_low_stock_report</item>
+                </item>
+                <item name="reports_report_product_downloads" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Report\GridPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_downloads_report</item>
+                </item>
+                <item name="reports_report_shopcart_product" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Report\GridPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_cart_products_report</item>
+                </item>
+                <item name="reports_report_shopcart_customer" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Report\GridPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_customer_carts_report</item>
+                </item>
+                <item name="reports_report_shopcart_abandoned" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Report\GridPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_abandoned_carts_report</item>
+                </item>
+                <item name="reports_report_review_productdetail" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Report\GridPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_product_review_detail</item>
+                </item>
+                <item name="reports_report_product_sold" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Report\SalesPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_period_report</item>
+                </item>
+                <item name="reports_report_customer_accounts" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Report\SalesPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_period_report</item>
+                </item>
+                <item name="reports_report_customer_orders" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Report\SalesPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_period_report</item>
+                </item>
+                <item name="reports_report_customer_totals" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Report\SalesPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_period_report</item>
+                </item>
+                <item name="adminhtml_user_edit" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\AdminUserPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_admin_user_form</item>
+                </item>
+                <item name="newsletter_subscriber_index" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Grid\NewsletterSubscribers</item>
+                    <item name="layout" xsi:type="string">hyva_admin_newsletter_subscribers</item>
+                </item>
+                <item name="adminhtml_user_role_editrole" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\UserRolePage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_user_role_form</item>
+                </item>
+                <item name="adminhtml_system_variable_edit" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\VariablePage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_variable_form</item>
+                </item>
+                <item name="checkout_agreement_index" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\AgreementPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_agreements</item>
+                </item>
+                <item name="checkout_agreement_edit" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\AgreementPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_agreement_edit</item>
+                </item>
+                <item name="newsletter_template_index" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Grid\NewsletterTemplates</item>
+                    <item name="layout" xsi:type="string">hyva_admin_newsletter_templates</item>
+                </item>
+                <item name="newsletter_template_edit" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\NewsletterTemplatePage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_newsletter_template</item>
+                </item>
+                <item name="newsletter_template_preview" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\EmailPreviewPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_newsletter_preview</item>
+                </item>
+                <item name="adminhtml_email_template_index" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Grid\EmailTemplateListing</item>
+                    <item name="layout" xsi:type="string">hyva_admin_email_templates</item>
+                </item>
+                <item name="adminhtml_email_template_edit" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\EmailTemplatePage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_email_template</item>
+                </item>
+                <item name="adminhtml_email_template_preview" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\EmailPreviewPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_transactional_email_preview</item>
+                </item>
+                <item name="newsletter_queue_edit" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\NewsletterQueuePage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_newsletter_queue_edit</item>
+                </item>
+                <item name="newsletter_queue_preview" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\EmailPreviewPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_newsletter_preview</item>
+                </item>
+                <item name="newsletter_problem_index" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Grid\NewsletterProblemReports</item>
+                    <item name="layout" xsi:type="string">hyva_admin_newsletter_problems</item>
+                </item>
+                <item name="search_term_edit" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\SearchTermPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_search_term_form</item>
+                </item>
+                <item name="tax_rule_edit" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\TaxRulePage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_tax_rule_form</item>
+                </item>
+                <item name="tax_rule_new" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\TaxRulePage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_tax_rule_form</item>
+                </item>
+                <item name="tax_rate_importexport" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\TaxRateTransferPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_tax_rate_transfer</item>
+                </item>
+                <item name="tax_rate_add" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\TaxRatePage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_tax_rate_form</item>
+                </item>
+                <item name="tax_rate_edit" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\TaxRatePage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_tax_rate_form</item>
+                </item>
+                <item name="adminhtml_cache_index" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Grid\CacheManagement</item>
+                    <item name="layout" xsi:type="string">hyva_admin_cache</item>
+                </item>
+                <item name="adminhtml_integration_index" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Grid\Integrations</item>
+                    <item name="layout" xsi:type="string">hyva_admin_integrations</item>
+                </item>
+                <item name="adminhtml_integration_edit" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\IntegrationPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_integration_form</item>
+                </item>
+                <item name="adminhtml_integration_new" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\IntegrationPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_integration_form</item>
+                </item>
+                <item name="sales_order_status_index" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Grid\OrderStatuses</item>
+                    <item name="layout" xsi:type="string">hyva_admin_order_statuses</item>
+                </item>
+                <item name="sales_order_status_new" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\OrderStatusFormPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_order_status_form</item>
+                </item>
+                <item name="sales_order_status_edit" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\OrderStatusFormPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_order_status_form</item>
+                </item>
+                <item name="sales_order_status_assign" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\OrderStatusFormPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_order_status_form</item>
+                </item>
+                <item name="sales_transactions_index" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Grid\Transactions</item>
+                    <item name="layout" xsi:type="string">hyva_admin_transactions</item>
+                </item>
+                <item name="sales_transactions_view" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Sales\TransactionPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_transaction_view</item>
+                </item>
+                <item name="paypal_billing_agreement_index" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Grid\PaypalAgreements</item>
+                    <item name="layout" xsi:type="string">hyva_admin_paypal_agreements</item>
+                </item>
+                <item name="paypal_billing_agreement_view" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Sales\PaypalDetailPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_paypal_agreement_view</item>
+                </item>
+                <item name="paypal_paypal_reports_index" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Grid\PaypalSettlement</item>
+                    <item name="layout" xsi:type="string">hyva_admin_paypal_settlement</item>
+                </item>
+                <item name="paypal_paypal_reports_details" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Sales\PaypalDetailPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_paypal_settlement_details</item>
+                </item>
+                <item name="sales_order_view" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Sales\OrderPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_order_view</item>
+                </item>
+                <item name="sales_order_create_index" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Sales\OrderEntryPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_order_entry</item>
+                </item>
+                <item name="sales_order_edit_index" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Sales\OrderEntryPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_order_entry</item>
+                </item>
+                <item name="sales_order_address" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Sales\OrderAddressPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_order_address</item>
+                </item>
+                <item name="sales_order_invoice_view" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Sales\DocumentPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_sales_document_view</item>
+                </item>
+                <item name="sales_order_invoice_new" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Sales\DocumentCreatePage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_sales_document_create</item>
+                </item>
+                <item name="sales_order_creditmemo_new" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Sales\DocumentCreatePage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_sales_document_create</item>
+                </item>
+                <item name="adminhtml_order_shipment_new" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Sales\DocumentCreatePage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_sales_document_create</item>
+                </item>
+                <item name="inventoryshipping_sourceselection_index" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Sales\ShipmentSourcePage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_shipment_source</item>
+                </item>
+                <item name="adminhtml_order_shipment_view" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Sales\DocumentPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_sales_shipment_view</item>
+                </item>
+                <item name="sales_order_creditmemo_view" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Sales\DocumentPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_sales_document_view</item>
+                </item>
+                <item name="cms_page_edit" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\CmsFormPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_cms_page_form</item>
+                </item>
+                <item name="cms_block_edit" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\CmsFormPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_cms_block_form</item>
+                </item>
+                <item name="adminhtml_widget_instance_edit" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\WidgetPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_widget_form</item>
+                </item>
+                <item name="review_rating_edit" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\RatingFormPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_rating_form</item>
+                </item>
+                <item name="review_product_index" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Grid\ReviewListings</item>
+                    <item name="layout" xsi:type="string">hyva_admin_reviews</item>
+                </item>
+                <item name="review_product_pending" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Grid\ReviewListings</item>
+                    <item name="layout" xsi:type="string">hyva_admin_reviews</item>
+                </item>
+                <item name="review_product_edit" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\ReviewFormPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_review_form</item>
+                </item>
+                <item name="review_product_new" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\ReviewFormPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_review_create</item>
+                </item>
+                <item name="customer_index_edit" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\CustomerFormPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_customer_form</item>
+                </item>
+                <item name="customer_index_new" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\CustomerFormPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_customer_form</item>
+                </item>
+                <item name="customer_group_new" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\CustomerGroupPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_customer_group_form</item>
+                </item>
+                <item name="search_synonyms_edit" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\SearchSynonymPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_search_synonym_form</item>
+                </item>
+                <item name="bulk_bulk_details" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Bulk\DetailsPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_bulk_details</item>
+                </item>
+                <item name="adminhtml_system_account_index" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\AccountPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_account</item>
+                </item>
+                <item name="adminhtml_system_config_index" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\ConfigurationPage</item>
+                </item>
+                <item name="adminhtml_system_config_edit" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\ConfigurationPage</item>
+                </item>
+                <item name="hyva_admin_config_category_branch" xsi:type="array">
+                    <item name="resource" xsi:type="string">Magento_Catalog::categories</item>
+                </item>
+                <item name="adminhtml_user_role_editrolegrid" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Plugin\RoleMemberFragment</item>
+                </item>
+                <item name="hyva_admin_config_tracking_details" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Sales\TrackingDetails</item>
+                </item>
+                <item name="customer_group_edit" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\CustomerGroupPage</item>
+                </item>
             </argument>
         </arguments>
     </type>
@@ -1754,6 +1721,9 @@
         <plugin name="hyva_admin_shipment_retry_source" type="Hyva\AdminCompatibility\Plugin\ShipmentDraftSource"/>
     </type>
     <type name="Magento\Shipping\Controller\Adminhtml\Order\Shipment\NewAction">
+        <arguments>
+            <argument name="context" xsi:type="object">HyvaAdminIsolatedPageContext</argument>
+        </arguments>
         <plugin name="hyva_admin_shipment_draft_messages" type="Hyva\AdminCompatibility\Model\Sales\DocumentCreatePage"/>
         <plugin name="hyva_admin_bundle_shipment_selection" type="Hyva\AdminCompatibility\Plugin\BundleShipmentSelection"/>
     </type>
@@ -1843,6 +1813,9 @@
         <plugin name="hyva_admin_billing_agreement_action" type="Hyva\AdminCompatibility\Plugin\BillingAgreementAction"/>
     </type>
     <type name="Magento\Sitemap\Controller\Adminhtml\Sitemap\Edit">
+        <arguments>
+            <argument name="context" xsi:type="object">HyvaAdminIsolatedPageContext</argument>
+        </arguments>
         <plugin name="hyva_admin_sitemap_edit_draft" type="Hyva\AdminCompatibility\Plugin\SitemapDraftAction"/>
     </type>
     <type name="Magento\Sitemap\Controller\Adminhtml\Sitemap\Save">
@@ -2011,11 +1984,6 @@
     </type>
     <type name="Magento\Sales\Block\Adminhtml\Order\Address\Form">
         <plugin name="hyva_admin_order_address_draft" type="Hyva\AdminCompatibility\Model\Sales\OrderAddressDraft"/>
-    </type>
-    <type name="Magento\Shipping\Controller\Adminhtml\Order\Shipment\NewAction">
-        <arguments>
-            <argument name="context" xsi:type="object">HyvaAdminIsolatedPageContext</argument>
-        </arguments>
     </type>
     <type name="Magento\Sales\Block\Adminhtml\Order\Invoice\Create\Items">
         <plugin name="hyva_admin_sales_document_preview" type="Hyva\AdminCompatibility\Plugin\SalesDocumentPreview"/>
@@ -2193,11 +2161,6 @@
             <argument name="context" xsi:type="object">HyvaAdminIsolatedPageContext</argument>
         </arguments>
     </type>
-    <type name="Magento\Sitemap\Controller\Adminhtml\Sitemap\Edit">
-        <arguments>
-            <argument name="context" xsi:type="object">HyvaAdminIsolatedPageContext</argument>
-        </arguments>
-    </type>
     <type name="Magento\TaxImportExport\Controller\Adminhtml\Rate\ImportExport">
         <plugin name="hyva_admin_tax_rate_transfer" type="Hyva\AdminCompatibility\Model\Routing\TaxRateTransferPage"/>
     </type>
@@ -2343,6 +2306,383 @@
     <type name="Hyva\AdminCompatibility\Plugin\DiscoverUiPage">
         <arguments>
             <argument name="legacyGrids" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\DiscoveredLegacyGrid\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Grid\ListingSourceFactory">
+        <arguments>
+            <argument name="sources" xsi:type="array">
+                <item name="pagebuilder_template_grid" xsi:type="string">Hyva\AdminCompatibility\Model\Grid\PageBuilderTemplateListing</item>
+                <item name="media_gallery_category_listing" xsi:type="string">Hyva\AdminCompatibility\Model\Grid\MediaCategoryUsage</item>
+                <item name="product_listing" xsi:type="string">Hyva\AdminCompatibility\Model\Grid\Products</item>
+                <item name="cms_block_listing" xsi:type="string">Hyva\AdminCompatibility\Model\Grid\CmsBlocks</item>
+                <item name="cms_page_listing" xsi:type="string">Hyva\AdminCompatibility\Model\Grid\CmsPages</item>
+                <item name="sales_order_creditmemo_grid" xsi:type="string">Hyva\AdminCompatibility\Model\Grid\CreditMemos</item>
+                <item name="customer_listing" xsi:type="string">Hyva\AdminCompatibility\Model\Grid\Customers</item>
+                <item name="inventory_source_listing" xsi:type="string">Hyva\AdminCompatibility\Model\Grid\InventorySources</item>
+                <item name="inventory_stock_listing" xsi:type="string">Hyva\AdminCompatibility\Model\Grid\InventoryStocks</item>
+                <item name="sales_order_invoice_grid" xsi:type="string">Hyva\AdminCompatibility\Model\Grid\Invoices</item>
+                <item name="sales_order_grid" xsi:type="string">Hyva\AdminCompatibility\Model\Grid\Orders</item>
+                <item name="search_synonyms_grid" xsi:type="string">Hyva\AdminCompatibility\Model\Grid\SearchSynonyms</item>
+                <item name="sales_order_shipment_grid" xsi:type="string">Hyva\AdminCompatibility\Model\Grid\Shipments</item>
+                <item name="url_rewrite_listing" xsi:type="string">Hyva\AdminCompatibility\Model\Grid\UrlRewrites</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Grid\DiscoveredLegacyGrid">
+        <arguments>
+            <argument name="resources" xsi:type="array">
+                <item name="newsletter_queue_index" xsi:type="array">
+                    <item name="queue" xsi:type="string">Magento_Newsletter::queue</item>
+                    <item name="template" xsi:type="string">Magento_Newsletter::template</item>
+                </item>
+                <item name="reports_report_review_customer" xsi:type="string">Magento_Reports::review_customer</item>
+                <item name="reports_report_review_product" xsi:type="string">Magento_Reports::review_product</item>
+                <item name="search_term_index" xsi:type="string">Magento_Search::search</item>
+                <item name="indexer_indexer_list" xsi:type="string">Magento_Indexer::index</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Grid\DiscoveredListing">
+        <arguments>
+            <argument name="handles" xsi:type="array">
+                <item name="pagebuilder_template_grid" xsi:type="string">hyva_admin_pagebuilder_templates</item>
+                <item name="media_gallery_category_listing" xsi:type="string">hyva_admin_media_category_usage</item>
+                <item name="bulk_listing" xsi:type="string">hyva_admin_bulk_operations</item>
+                <item name="sales_order_grid" xsi:type="string">hyva_admin_orders</item>
+            </argument>
+            <argument name="presentation" xsi:type="array">
+                <item name="adminhtml.newsletter.queue.grid" xsi:type="array">
+                    <item name="primary_column" xsi:type="string">newsletter_subject</item>
+                    <item name="identifier_columns" xsi:type="array">
+                        <item name="queue_id" xsi:type="string">queue_id</item>
+                    </item>
+                    <item name="filter_priority" xsi:type="array">
+                        <item name="newsletter_subject" xsi:type="string">newsletter_subject</item>
+                        <item name="status" xsi:type="string">status</item>
+                        <item name="start_at" xsi:type="string">start_at</item>
+                    </item>
+                </item>
+                <item name="product_listing" xsi:type="array">
+                    <item name="quantity_columns" xsi:type="array">
+                        <item name="qty" xsi:type="string">qty</item>
+                    </item>
+                    <item name="status_tones" xsi:type="array">
+                        <item name="status" xsi:type="array">
+                            <item name="1" xsi:type="string">success</item>
+                            <item name="2" xsi:type="string">danger</item>
+                        </item>
+                    </item>
+                    <item name="compact_columns" xsi:type="array">
+                        <item name="sku" xsi:type="string">sku</item>
+                        <item name="price" xsi:type="string">price</item>
+                        <item name="status" xsi:type="string">status</item>
+                        <item name="qty" xsi:type="string">qty</item>
+                    </item>
+                    <item name="filter_priority" xsi:type="array">
+                        <item name="store" xsi:type="string">store_id</item>
+                        <item name="status" xsi:type="string">status</item>
+                        <item name="type" xsi:type="string">type_id</item>
+                        <item name="sku" xsi:type="string">sku</item>
+                        <item name="attribute_set" xsi:type="string">attribute_set_id</item>
+                    </item>
+                </item>
+                <item name="adminhtml.notification.container.grid" xsi:type="array">
+                    <item name="primary_column" xsi:type="string">title</item>
+                    <item name="compact_columns" xsi:type="array">
+                        <item name="severity" xsi:type="string">severity</item>
+                        <item name="date_added" xsi:type="string">date_added</item>
+                    </item>
+                </item>
+                <item name="adminhtml.block.report.review.product.grid" xsi:type="array">
+                    <item name="identifier_columns" xsi:type="array">
+                        <item name="entity_id" xsi:type="string">entity_id</item>
+                    </item>
+                </item>
+                <item name="adminhtml.rating.grid" xsi:type="array">
+                    <item name="compact_columns" xsi:type="array">
+                        <item name="rating_id" xsi:type="string">rating_id</item>
+                        <item name="position" xsi:type="string">position</item>
+                        <item name="is_active" xsi:type="string">is_active</item>
+                    </item>
+                </item>
+                <item name="adminhtml.widget.instance.grid" xsi:type="array">
+                    <item name="compact_columns" xsi:type="array">
+                        <item name="instance_id" xsi:type="string">instance_id</item>
+                        <item name="sort_order" xsi:type="string">sort_order</item>
+                    </item>
+                </item>
+                <item name="adminhtml.user.grid" xsi:type="array">
+                    <item name="identifier_columns" xsi:type="array">
+                        <item name="user_id" xsi:type="string">user_id</item>
+                    </item>
+                    <item name="compact_columns" xsi:type="array">
+                        <item name="firstname" xsi:type="string">firstname</item>
+                        <item name="lastname" xsi:type="string">lastname</item>
+                        <item name="is_active" xsi:type="string">is_active</item>
+                    </item>
+                    <item name="status_tones" xsi:type="array">
+                        <item name="is_active" xsi:type="array">
+                            <item name="0" xsi:type="string">neutral</item>
+                            <item name="1" xsi:type="string">success</item>
+                        </item>
+                    </item>
+                </item>
+                <item name="adminhtml.system.variable.grid" xsi:type="array">
+                    <item name="identifier_columns" xsi:type="array">
+                        <item name="id" xsi:type="string">variable_id</item>
+                    </item>
+                </item>
+                <item name="adminhtml.catalog.search.grid" xsi:type="array">
+                    <item name="compact_columns" xsi:type="array">
+                        <item name="num_results" xsi:type="string">num_results</item>
+                        <item name="popularity" xsi:type="string">popularity</item>
+                        <item name="display_in_terms" xsi:type="string">display_in_terms</item>
+                    </item>
+                </item>
+                <item name="adminhtml.report.search.grid" xsi:type="array">
+                    <item name="identifier_columns" xsi:type="array">
+                        <item name="query_id" xsi:type="string">query_id</item>
+                    </item>
+                    <item name="compact_columns" xsi:type="array">
+                        <item name="num_results" xsi:type="string">num_results</item>
+                        <item name="popularity" xsi:type="string">popularity</item>
+                    </item>
+                </item>
+                <item name="adminhtml.block.tax.rule.grid" xsi:type="array">
+                    <item name="compact_columns" xsi:type="array">
+                        <item name="priority" xsi:type="string">priority</item>
+                        <item name="position" xsi:type="string">position</item>
+                    </item>
+                </item>
+                <item name="adminhtml.tax.rate.grid" xsi:type="array">
+                    <item name="compact_columns" xsi:type="array">
+                        <item name="rate" xsi:type="string">rate</item>
+                    </item>
+                </item>
+                <item name="adminhtml.role.grid" xsi:type="array">
+                    <item name="identifier_columns" xsi:type="array">
+                        <item name="role_id" xsi:type="string">role_id</item>
+                    </item>
+                </item>
+                <item name="adminhtml.block.locks.grid" xsi:type="array">
+                    <item name="identifier_columns" xsi:type="array">
+                        <item name="user_id" xsi:type="string">user_id</item>
+                    </item>
+                    <item name="compact_columns" xsi:type="array">
+                        <item name="lock_expires" xsi:type="string">lock_expires</item>
+                    </item>
+                </item>
+                <item name="adminhtml.import.history.grid" xsi:type="array">
+                    <item name="primary_column" xsi:type="string">imported_file</item>
+                    <item name="identifier_columns" xsi:type="array">
+                        <item name="history_id" xsi:type="string">history_id</item>
+                    </item>
+                    <item name="compact_columns" xsi:type="array">
+                        <item name="username" xsi:type="string">username</item>
+                        <item name="started_at" xsi:type="string">started_at</item>
+                    </item>
+                </item>
+                <item name="adminhtml.indexer.grid" xsi:type="array">
+                    <item name="compact_columns" xsi:type="array">
+                        <item name="indexer_mode" xsi:type="string">indexer_mode</item>
+                        <item name="indexer_status" xsi:type="string">indexer_status</item>
+                        <item name="indexer_schedule_status" xsi:type="string">indexer_schedule_status</item>
+                    </item>
+                </item>
+                <item name="adminhtml.block.promo.quote.grid" xsi:type="array">
+                    <item name="identifier_columns" xsi:type="array">
+                        <item name="rule_id" xsi:type="string">rule_id</item>
+                    </item>
+                    <item name="compact_columns" xsi:type="array">
+                        <item name="is_active" xsi:type="string">is_active</item>
+                        <item name="coupon_code" xsi:type="string">coupon_code</item>
+                    </item>
+                    <item name="status_tones" xsi:type="array">
+                        <item name="is_active" xsi:type="array">
+                            <item name="0" xsi:type="string">neutral</item>
+                            <item name="1" xsi:type="string">success</item>
+                        </item>
+                    </item>
+                </item>
+                <item name="adminhtml.system.design.grid" xsi:type="array">
+                    <item name="listing_label" xsi:type="string">Design Schedule</item>
+                    <item name="compact_columns" xsi:type="array">
+                        <item name="from" xsi:type="string">date_from</item>
+                        <item name="to" xsi:type="string">date_to</item>
+                    </item>
+                </item>
+                <item name="bulk_listing" xsi:type="array">
+                    <item name="primary_column" xsi:type="string">description</item>
+                </item>
+                <item name="cms_block_listing" xsi:type="array">
+                    <item name="primary_column" xsi:type="string">title</item>
+                    <item name="compact_columns" xsi:type="array">
+                        <item name="block_id" xsi:type="string">block_id</item>
+                        <item name="is_active" xsi:type="string">is_active</item>
+                    </item>
+                    <item name="status_tones" xsi:type="array">
+                        <item name="is_active" xsi:type="array">
+                            <item name="1" xsi:type="string">success</item>
+                            <item name="0" xsi:type="string">danger</item>
+                        </item>
+                    </item>
+                    <item name="filter_priority" xsi:type="array">
+                        <item name="store" xsi:type="string">store_id</item>
+                        <item name="status" xsi:type="string">is_active</item>
+                        <item name="identifier" xsi:type="string">identifier</item>
+                    </item>
+                </item>
+                <item name="cms_page_listing" xsi:type="array">
+                    <item name="primary_column" xsi:type="string">title</item>
+                    <item name="compact_columns" xsi:type="array">
+                        <item name="page_id" xsi:type="string">page_id</item>
+                        <item name="is_active" xsi:type="string">is_active</item>
+                    </item>
+                    <item name="status_tones" xsi:type="array">
+                        <item name="is_active" xsi:type="array">
+                            <item name="1" xsi:type="string">success</item>
+                            <item name="0" xsi:type="string">danger</item>
+                        </item>
+                    </item>
+                    <item name="filter_priority" xsi:type="array">
+                        <item name="store" xsi:type="string">store_id</item>
+                        <item name="status" xsi:type="string">is_active</item>
+                        <item name="identifier" xsi:type="string">identifier</item>
+                    </item>
+                </item>
+                <item name="sales_order_creditmemo_grid" xsi:type="array">
+                    <item name="primary_column" xsi:type="string">increment_id</item>
+                    <item name="compact_columns" xsi:type="array">
+                        <item name="order_increment_id" xsi:type="string">order_increment_id</item>
+                        <item name="state" xsi:type="string">state</item>
+                    </item>
+                </item>
+                <item name="customer_group_listing" xsi:type="array">
+                    <item name="primary_column" xsi:type="string">customer_group_code</item>
+                    <item name="identifier_columns" xsi:type="array">
+                        <item name="id" xsi:type="string">customer_group_id</item>
+                    </item>
+                    <item name="compact_columns" xsi:type="array">
+                        <item name="id" xsi:type="string">customer_group_id</item>
+                        <item name="tax_class" xsi:type="string">tax_class_id</item>
+                    </item>
+                </item>
+                <item name="customer_listing" xsi:type="array">
+                    <item name="primary_column" xsi:type="string">name</item>
+                    <item name="compact_columns" xsi:type="array">
+                        <item name="entity_id" xsi:type="string">entity_id</item>
+                        <item name="billing_postcode" xsi:type="string">billing_postcode</item>
+                    </item>
+                    <item name="filter_priority" xsi:type="array">
+                        <item name="email" xsi:type="string">email</item>
+                        <item name="name" xsi:type="string">name</item>
+                        <item name="group" xsi:type="string">group_id</item>
+                        <item name="website" xsi:type="string">website_id</item>
+                    </item>
+                </item>
+                <item name="customer_online_grid" xsi:type="array">
+                    <item name="primary_column" xsi:type="string">email</item>
+                    <item name="identifier_columns" xsi:type="array">
+                        <item name="customer_id" xsi:type="string">customer_id</item>
+                    </item>
+                </item>
+                <item name="design_config_listing" xsi:type="array">
+                    <item name="primary_column" xsi:type="string">default</item>
+                    <item name="compact_columns" xsi:type="array">
+                        <item name="website" xsi:type="string">store_website_id</item>
+                        <item name="store_view" xsi:type="string">store_id</item>
+                        <item name="theme" xsi:type="string">theme_theme_id</item>
+                    </item>
+                </item>
+                <item name="inventory_source_listing" xsi:type="array">
+                    <item name="primary_column" xsi:type="string">name</item>
+                    <item name="status_tones" xsi:type="array">
+                        <item name="enabled" xsi:type="array">
+                            <item name="1" xsi:type="string">success</item>
+                            <item name="0" xsi:type="string">neutral</item>
+                        </item>
+                        <item name="is_pickup_location_active" xsi:type="array">
+                            <item name="1" xsi:type="string">success</item>
+                            <item name="0" xsi:type="string">neutral</item>
+                        </item>
+                    </item>
+                </item>
+                <item name="inventory_stock_listing" xsi:type="array">
+                    <item name="primary_column" xsi:type="string">name</item>
+                    <item name="identifier_columns" xsi:type="array">
+                        <item name="stock_id" xsi:type="string">stock_id</item>
+                    </item>
+                    <item name="filter_priority" xsi:type="array">
+                        <item name="name" xsi:type="string">name</item>
+                    </item>
+                </item>
+                <item name="sales_order_invoice_grid" xsi:type="array">
+                    <item name="primary_column" xsi:type="string">increment_id</item>
+                    <item name="compact_columns" xsi:type="array">
+                        <item name="order_increment_id" xsi:type="string">order_increment_id</item>
+                        <item name="state" xsi:type="string">state</item>
+                    </item>
+                </item>
+                <item name="login_as_customer_log_listing" xsi:type="array">
+                    <item name="primary_column" xsi:type="string">customer_email</item>
+                    <item name="identifier_columns" xsi:type="array">
+                        <item name="log_id" xsi:type="string">log_id</item>
+                        <item name="customer_id" xsi:type="string">customer_id</item>
+                        <item name="user_id" xsi:type="string">user_id</item>
+                    </item>
+                    <item name="filter_priority" xsi:type="array">
+                        <item name="customer_email" xsi:type="string">customer_email</item>
+                        <item name="user_name" xsi:type="string">user_name</item>
+                        <item name="time" xsi:type="string">time</item>
+                    </item>
+                </item>
+                <item name="sales_order_grid" xsi:type="array">
+                    <item name="primary_column" xsi:type="string">increment_id</item>
+                </item>
+                <item name="search_synonyms_grid" xsi:type="array">
+                    <item name="primary_column" xsi:type="string">synonyms</item>
+                    <item name="identifier_columns" xsi:type="array">
+                        <item name="group_id" xsi:type="string">group_id</item>
+                    </item>
+                    <item name="compact_columns" xsi:type="array">
+                        <item name="website_id" xsi:type="string">website_id</item>
+                        <item name="store_id" xsi:type="string">store_id</item>
+                    </item>
+                    <item name="filter_priority" xsi:type="array">
+                        <item name="website_id" xsi:type="string">website_id</item>
+                        <item name="store_id" xsi:type="string">store_id</item>
+                    </item>
+                </item>
+                <item name="sales_order_shipment_grid" xsi:type="array">
+                    <item name="primary_column" xsi:type="string">increment_id</item>
+                    <item name="compact_columns" xsi:type="array">
+                        <item name="order_increment_id" xsi:type="string">order_increment_id</item>
+                        <item name="total_qty" xsi:type="string">total_qty</item>
+                    </item>
+                </item>
+                <item name="design_theme_listing" xsi:type="array">
+                    <item name="primary_column" xsi:type="string">theme_title</item>
+                    <item name="compact_columns" xsi:type="array">
+                        <item name="parent" xsi:type="string">parent_theme_title</item>
+                        <item name="path" xsi:type="string">theme_path</item>
+                    </item>
+                </item>
+                <item name="url_rewrite_listing" xsi:type="array">
+                    <item name="primary_column" xsi:type="string">request_path</item>
+                    <item name="identifier_columns" xsi:type="array">
+                        <item name="id" xsi:type="string">url_rewrite_id</item>
+                    </item>
+                    <item name="compact_columns" xsi:type="array">
+                        <item name="store" xsi:type="string">store_id</item>
+                        <item name="redirect" xsi:type="string">redirect_type</item>
+                    </item>
+                    <item name="filter_priority" xsi:type="array">
+                        <item name="request" xsi:type="string">request_path</item>
+                        <item name="store" xsi:type="string">store_id</item>
+                        <item name="redirect" xsi:type="string">redirect_type</item>
+                    </item>
+                </item>
+            </argument>
         </arguments>
     </type>
 </config>
