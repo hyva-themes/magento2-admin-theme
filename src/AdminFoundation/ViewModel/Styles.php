@@ -39,24 +39,26 @@ class Styles implements ArgumentInterface, ResetAfterRequestInterface
     }
 
     /** @return string[] */
-    public function getUrls(?string $hostAsset = null): array
+    public function getUrls(?string $hostAsset = null, array $additionalAssets = []): array
     {
         $aggregate = $hostAsset === null ? $this->getAggregatePath() : false;
         if ($aggregate !== false) {
             $path = $this->file->getPathInfo($aggregate);
-            return [$this->assets->createArbitrary($path['basename'], $path['dirname'])->getUrl()];
+            return [
+                $this->assets->createArbitrary($path['basename'], $path['dirname'])->getUrl(),
+                ...array_map($this->assets->getUrl(...), array_values($additionalAssets)),
+            ];
         }
 
         $entries = $this->registry->getEntries();
-        $host = ($entries[Registry::HOST] ?? null)?->getAssetIdentifier() ?? Registry::HOST_ASSET;
+        $hostAsset ??= ($entries[Registry::HOST] ?? null)?->getAssetIdentifier() ?? Registry::HOST_ASSET;
         unset($entries[Registry::HOST]);
         $fragments = [];
         foreach ($entries as $entry) {
             $fragments[] = $entry->getAssetIdentifier();
         }
 
-        $identifiers = $hostAsset === null ? [$host, ...$fragments] : [...$fragments, $hostAsset];
-        return array_map($this->assets->getUrl(...), $identifiers);
+        return array_map($this->assets->getUrl(...), [...$fragments, ...array_values($additionalAssets), $hostAsset]);
     }
 
     private function getAggregatePath(): string|false
