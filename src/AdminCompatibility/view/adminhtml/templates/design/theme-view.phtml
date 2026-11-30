@@ -19,11 +19,11 @@ $details = $block->getData('view_model')->getDetails();
 if (!$details) {
     return;
 }
-if (isset($details['editor'])) {
-    echo $block->getChildBlock('editor')->setData('details', $details)->toHtml();
-    return;
-}
 ?>
+<?php if (isset($details['editor'])): ?>
+    <?= $block->getChildBlock('editor')->setData('details', $details)->toHtml() ?>
+    <?php return; ?>
+<?php endif; ?>
 <section class="mx-auto grid min-w-0 max-w-3xl gap-5" aria-label="<?= $escaper->escapeHtmlAttr($details['title']) ?>"
          data-theme-details>
     <div>

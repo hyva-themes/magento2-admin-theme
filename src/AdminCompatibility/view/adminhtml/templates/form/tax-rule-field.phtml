@@ -17,11 +17,11 @@ $data = $block->getParentBlock()->getData('view_model')->getPrepared();
 $classActions = $data['classActions'][$name] ?? null;
 $rates = $name === 'tax_rate' && $data['ratesEditable'];
 $input = $block->getChildBlock('input')->setData('field', $field);
-if (!$classActions && !$rates) {
-    echo $input->toHtml();
-    return;
-}
 ?>
+<?php if (!$classActions && !$rates): ?>
+    <?= $input->toHtml() ?>
+    <?php return; ?>
+<?php endif; ?>
 <div class="grid min-w-0 gap-2" data-tax-rule-field="<?= $escaper->escapeHtmlAttr($name) ?>">
     <?= $input->toHtml() ?>
     <?php if ($rates): ?>

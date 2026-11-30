@@ -12,11 +12,11 @@ $data = $block->getData('view_model')->getPrepared();
 if ($data === null) {
     return;
 }
-if (isset($data['setup'])) {
-    echo $block->getChildBlock('setup')->setData('widget', $data)->toHtml();
-    return;
-}
 ?>
+<?php if (isset($data['setup'])): ?>
+    <?= $block->getChildBlock('setup')->setData('widget', $data)->toHtml() ?>
+    <?php return; ?>
+<?php endif; ?>
 <fieldset class="m-0 min-w-0 border-0 p-0" data-widget-editor disabled>
     <legend class="sr-only"><?= $escaper->escapeHtml(__('Widget editor')) ?></legend>
     <?= $block->getChildHtml('details') ?>

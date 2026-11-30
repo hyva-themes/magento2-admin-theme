@@ -15,10 +15,12 @@ $data = $block->getParentBlock()->getData('view_model')->getPrepared();
 $field = $block->getData('field');
 $xmlCode = $data['xmlIdentifier'] && $field['name'] === 'variable[code]';
 $textarea = $field['type'] === 'textarea' && in_array($field['name'], ['variable[html_value]', 'variable[plain_value]'], true);
-if (!$xmlCode && !$textarea) {
-    echo $block->getChildBlock('shared')->setData('field', $field)->toHtml();
-    return;
-}
+?>
+<?php if (!$xmlCode && !$textarea): ?>
+    <?= $block->getChildBlock('shared')->setData('field', $field)->toHtml() ?>
+    <?php return; ?>
+<?php endif; ?>
+<?php
 $help = $field['notice'] ?: ($xmlCode ? __('Start with a letter. Use letters, numbers, underscores, slashes, or hyphens.') : '');
 $id = $escaper->escapeHtmlAttr($field['id']);
 $attrs = ' id="' . $id . '" name="' . $escaper->escapeHtmlAttr($field['name']) . '"';

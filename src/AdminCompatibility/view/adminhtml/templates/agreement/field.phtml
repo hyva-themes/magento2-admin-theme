@@ -14,10 +14,12 @@ use Magento\Framework\View\Element\Template;
 $field = $block->getData('field');
 $textarea = $field['type'] === 'textarea' && in_array($field['name'], ['checkbox_text', 'content'], true);
 $height = $field['type'] === 'text' && !empty($field['validation']['validate-css-length']);
-if (!$textarea && !$height) {
-    echo $block->getChildBlock('control')->setData('field', $field)->toHtml();
-    return;
-}
+?>
+<?php if (!$textarea && !$height): ?>
+    <?= $block->getChildBlock('control')->setData('field', $field)->toHtml() ?>
+    <?php return; ?>
+<?php endif; ?>
+<?php
 $help = $field['notice'] ?: ($height ? __('For example 100px, .5em, or 50%. A number without a unit uses pixels.') : '');
 $id = $escaper->escapeHtmlAttr($field['id']);
 $name = $escaper->escapeHtmlAttr($field['name']);
