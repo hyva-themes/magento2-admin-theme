@@ -5,11 +5,14 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 
-/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 ?>
 <dialog id="hyva-theme-assets" data-theme-assets aria-labelledby="hyva-theme-assets-title"
         data-loading="<?= $escaper->escapeHtmlAttr(__('Loading theme assets.')) ?>"
@@ -23,7 +26,7 @@ use Magento\Framework\Escaper;
             <h2 id="hyva-theme-assets-title" class="text-lg font-semibold" data-asset-title></h2>
             <button type="button" data-asset-close data-admin-tooltip class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
                     aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" autofocus>
-                <?= $hyvaAdminIcons->renderHtml('compatibility/x-small', 'size-4') ?>
+                <?= $icons->renderHtml('compatibility/x-small', 'size-4') ?>
             </button>
         </div>
         <nav aria-label="<?= $escaper->escapeHtmlAttr(__('Theme asset folders')) ?>">
@@ -65,7 +68,7 @@ use Magento\Framework\Escaper;
     <template data-asset-folder-template>
         <li class="min-w-0">
             <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::MENU_ITEM) ?> w-full justify-start text-start wrap-anywhere" data-asset-folder>
-                <?= $hyvaAdminIcons->renderHtml('compatibility/folder-small', 'size-4 shrink-0') ?>
+                <?= $icons->renderHtml('compatibility/folder-small', 'size-4 shrink-0') ?>
                 <span data-asset-name></span>
             </button>
         </li>

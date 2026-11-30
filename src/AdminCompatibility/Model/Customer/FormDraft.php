@@ -115,7 +115,10 @@ class FormDraft
                     return null;
                 }
             } elseif (isset($form['fields'][$name])) {
-                $source[$name] = $value;
+                $field = $form['fields'][$name];
+                if (empty($field['displayText']) && empty($field['readOnly']) && empty($field['disabled'])) {
+                    $source[$name] = $value;
+                }
             } else {
                 return null;
             }

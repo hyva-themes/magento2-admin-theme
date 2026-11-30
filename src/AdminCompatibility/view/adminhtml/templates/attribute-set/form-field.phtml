@@ -12,10 +12,12 @@ use Magento\Framework\View\Element\Template;
 /** @var Template $block */
 /** @var Escaper $escaper */
 $field = $block->getData('field');
-if ($field['name'] !== 'attribute_set_name') {
-    echo $block->getChildBlock('input')->setData('field', $field)->toHtml();
-    return;
-}
+?>
+<?php if ($field['name'] !== 'attribute_set_name'): ?>
+    <?= $block->getChildBlock('input')->setData('field', $field)->toHtml() ?>
+    <?php return; ?>
+<?php endif; ?>
+<?php
 $helpId = $field['id'] . '-help';
 ?>
 <label class="grid min-w-0 gap-1.5 text-sm font-semibold text-ink">

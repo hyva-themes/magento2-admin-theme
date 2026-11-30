@@ -1,0 +1,94 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\ViewModel\ScopeContext;
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/**
+ * Store view switcher (Hum Backstage). It picks a scope by setting the page's own select and firing its change
+ * event, so the page keeps its unsaved-changes prompt and navigation.
+ *
+ * @var Template $block
+ * @var Escaper $escaper
+ * @var ViewModelRegistry $viewModels
+ */
+$icons = $viewModels->require(Icons::class);
+$scope = $viewModels->require(ScopeContext::class);
+['rows' => $rows, 'current' => $current, 'views' => $views] = $scope->rows((array) $block->getData('options'));
+$selectId = (string) $block->getData('select_id');
+if (!$rows || $selectId === '') {
+    return;
+}
+$id = $selectId . '-switcher';
+$iconFor = static fn (string $type): string => match ($type) {
+    ScopeContext::WEBSITE => 'scope/app-window',
+    ScopeContext::VIEW => 'scope/store',
+    default => 'scope/globe',
+};
+$levelWord = static fn (string $type): string => match ($type) {
+    ScopeContext::WEBSITE => (string) __('Website:'),
+    ScopeContext::VIEW => (string) __('Store view:'),
+    default => '',
+};
+$currentType = $current['type'] ?? ScopeContext::DEFAULT;
+$currentName = $current['title'] ?? (string) __('Default configuration');
+?>
+<div class="ha-sv" data-scope-switcher data-scope-select="<?= $escaper->escapeHtmlAttr($selectId) ?>">
+    <button type="button" class="ha-sv-btn" aria-haspopup="menu" aria-expanded="false"
+            aria-controls="<?= $escaper->escapeHtmlAttr($id) ?>" data-sv-trigger
+            aria-label="<?= $escaper->escapeHtmlAttr(__('Scope: %1. Change scope', trim($levelWord($currentType) . ' ' . $currentName))) ?>">
+        <?= $icons->renderHtml($iconFor($currentType), 'ha-sv-btn-icon') ?>
+        <?php if ($levelWord($currentType) !== ''): ?>
+            <span class="ha-sv-k"><?= $escaper->escapeHtml($levelWord($currentType)) ?></span>
+        <?php endif; ?>
+        <span class="ha-sv-n"><?= $escaper->escapeHtml($currentName) ?></span>
+        <?= $icons->renderHtml('scope/chevron-down', 'ha-sv-chevron') ?>
+    </button>
+    <div class="ha-sv-menu" id="<?= $escaper->escapeHtmlAttr($id) ?>" popover="auto" role="menu"
+         aria-label="<?= $escaper->escapeHtmlAttr(__('Store view')) ?>" data-sv-menu>
+        <?php if ($views >= 5): ?>
+            <label class="ha-sv-search">
+                <?= $icons->renderHtml('scope/search', 'ha-sv-search-icon') ?>
+                <input type="search" class="ha-sv-search-input" autocomplete="off" data-sv-search
+                       placeholder="<?= $escaper->escapeHtmlAttr(__('Search %1 store views', $views)) ?>"
+                       aria-label="<?= $escaper->escapeHtmlAttr(__('Search store views')) ?>">
+            </label>
+        <?php endif; ?>
+        <div class="ha-sv-list" data-sv-list>
+            <?php foreach ($rows as $row): ?>
+                <?php if ($row['type'] === 'heading'): ?>
+                    <div class="ha-sv-gh" role="presentation" data-sv-heading>
+                        <span><?= $icons->renderHtml('scope/app-window', 'ha-sv-gh-icon') ?><?= $escaper->escapeHtml($row['website']) ?></span>
+                        <span><?= $escaper->escapeHtml($row['group']) ?></span>
+                    </div>
+                    <?php continue; ?>
+                <?php endif; ?>
+                <button type="button" class="ha-sv-item" role="menuitemradio" tabindex="-1"
+                        aria-checked="<?= $row['current'] ? 'true' : 'false' ?>"
+                        data-sv-item data-sv-type="<?= $escaper->escapeHtmlAttr($row['type']) ?>"
+                        data-sv-value="<?= $escaper->escapeUrl($row['url']) ?>"
+                        data-sv-search="<?= $escaper->escapeHtmlAttr($row['search']) ?>">
+                    <span class="ha-sv-ic"><?= $icons->renderHtml($iconFor($row['type']), 'size-4') ?></span>
+                    <span class="ha-sv-t">
+                        <b data-sv-mark><?= $escaper->escapeHtml($row['title']) ?></b>
+                        <?php if ($row['sub'] !== ''): ?>
+                            <small data-sv-mark><?= $escaper->escapeHtml($row['sub']) ?></small>
+                        <?php endif; ?>
+                    </span>
+                    <?php if ($row['current']): ?>
+                        <?= $icons->renderHtml('scope/check', 'ha-sv-ck') ?>
+                    <?php endif; ?>
+                </button>
+            <?php endforeach; ?>
+            <p class="ha-sv-none" hidden data-sv-none
+               data-template="<?= $escaper->escapeHtmlAttr(__('No store view matches “%1”')) ?>"></p>
+        </div>
+    </div>
+</div>

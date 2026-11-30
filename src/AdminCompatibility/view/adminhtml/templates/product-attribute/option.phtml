@@ -5,12 +5,16 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $field = $block->getData('field');
 $row = $block->getData('row');
 $editable = !$field['readOnly'] && !$field['defaultOnly'];
@@ -74,7 +78,7 @@ $buttonClass = $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet',
                         data-option-action="<?= $escaper->escapeHtmlAttr($action) ?>" data-admin-tooltip
                         <?= $action === 'up' ? 'draggable="true"' : '' ?>
                         aria-label="<?= $escaper->escapeHtmlAttr($label) ?>">
-                    <?= $hyvaAdminIcons->renderHtml($icon, 'size-4', ['stroke-linejoin' => 'round']) ?>
+                    <?= $icons->renderHtml($icon, 'size-4', ['stroke-linejoin' => 'round']) ?>
                 </button>
             <?php endforeach; ?>
         <?php endif; ?>

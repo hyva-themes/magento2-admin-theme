@@ -5,13 +5,16 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Block\Adminhtml\Form\Toolbar;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 
-/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Escaper $escaper */
 /** @var Toolbar $toolbar */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 // Toolbar actions for legacy forms: the editor's own actions (such as previous/next), the save button, and
 // everything else (extra saves, reset, delete) gathered in a More menu so the toolbar stays short.
 $toolbar = $block->getParentBlock();
@@ -30,7 +33,7 @@ $hasMore = $additionalSave !== '' || $hasReset || !empty($data['deleteUrl']) || 
     <details class="relative" data-toolbar-more>
         <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'tinted', true)) ?> list-none [&::-webkit-details-marker]:hidden"
                  aria-label="<?= $escaper->escapeHtmlAttr(__('More actions')) ?>" aria-haspopup="menu" data-admin-tooltip>
-            <?= $hyvaAdminIcons->renderHtml('ellipsis', 'size-4') ?>
+            <?= $icons->ellipsisHtml('size-4') ?>
         </summary>
         <div class="absolute end-0 top-full z-10 mt-1.5 grid w-52 gap-0.5 rounded-panel border border-line bg-surface p-1.5 text-ink shadow-overlay"
              role="menu">

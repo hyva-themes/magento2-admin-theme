@@ -33,7 +33,6 @@ class LegacyListing implements SourceInterface, ThemeRouteCapabilityInterface
         private readonly string $blockName,
         private readonly string $resource,
         private readonly string $pageLayout = 'admin-1column',
-        private readonly ?LegacyGridContextInterface $context = null,
         private readonly string $gridClass = Grid::class,
         private readonly array $routeIdParameters = []
     ) {
@@ -49,8 +48,7 @@ class LegacyListing implements SourceInterface, ThemeRouteCapabilityInterface
         }
 
         try {
-            $read = fn (): ?array => $this->readGrid($request, $theme);
-            $this->grid = ($this->context ? $this->context->prepare($read) : $read()) ?? [];
+            $this->grid = $this->readGrid($request, $theme) ?? [];
         } catch (LocalizedException | \InvalidArgumentException $exception) {
             $this->logger->debug('Cannot translate PHP grid ' . $this->blockName, ['exception' => $exception]);
             return false;

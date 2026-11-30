@@ -13,9 +13,10 @@ use Magento\Framework\View\Element\Template;
 /** @var Escaper $escaper */
 $field = $block->getData('field');
 $standard = $block->getChildBlock('standard');
-if ($field['type'] === 'address_multiline') {
-    foreach ($field['lines'] ?? $field['value'] as $index => $line) {
-        echo $standard->setData('field', [
+?>
+<?php if ($field['type'] === 'address_multiline'): ?>
+    <?php foreach ($field['lines'] ?? $field['value'] as $index => $line): ?>
+        <?= $standard->setData('field', [
             'type' => 'text',
             'id' => $field['id'] . '-' . $index,
             'name' => $field['name'] . '[' . $index . ']',
@@ -23,14 +24,14 @@ if ($field['type'] === 'address_multiline') {
             'value' => $line,
             'notice' => $index === 0 ? $field['notice'] : '',
             'required' => $index === 0 && $field['required'],
-        ] + $field)->toHtml();
-    }
-    return;
-}
-if ($field['type'] !== 'address_region') {
-    echo $standard->setData('field', $field)->toHtml();
-    return;
-}
+        ] + $field)->toHtml() ?>
+    <?php endforeach; ?>
+    <?php return; ?>
+<?php elseif ($field['type'] !== 'address_region'): ?>
+    <?= $standard->setData('field', $field)->toHtml() ?>
+    <?php return; ?>
+<?php endif; ?>
+<?php
 $region = $field['region'];
 $visible = $region['visibleHere'] ?? true;
 $select = $visible && $region['options'];

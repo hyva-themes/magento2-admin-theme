@@ -7,6 +7,7 @@
     "view/adminhtml/tailwind/build.mjs",
     "view/adminhtml/tailwind/motion.css",
     "view/adminhtml/tailwind/navigation.css",
+    "view/adminhtml/tailwind/scope.css",
     "view/adminhtml/tailwind/theme.css",
     "view/adminhtml/tailwind/package.json",
     "view/adminhtml/tailwind/package-lock.json"

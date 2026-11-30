@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Grid;
 
+use Laminas\Uri\Uri;
 use Magento\Backend\App\AbstractAction;
 use Magento\Backend\Model\UrlInterface;
 use Magento\Framework\App\Area;
@@ -18,11 +19,14 @@ use Magento\Framework\App\Router\ActionList;
 
 class PreparedAdminAction
 {
+    private array $controllerResources = [];
+
     public function __construct(
         private readonly UrlInterface $urls,
         private readonly ConfigInterface $routes,
         private readonly ActionList $actions,
-        private readonly HttpMethodMap $methods
+        private readonly HttpMethodMap $methods,
+        private readonly array $getResources = []
     ) {
     }
 
@@ -31,9 +35,13 @@ class PreparedAdminAction
         if (!is_string($handler)) {
             return null;
         }
+        // JSON-encoded Magento URLs may escape forward slashes.
+        $handler = str_replace('\/', '/', trim($handler));
         $literal = '([\'"])([^\s\'"\x5c]+)\1';
-        if (preg_match('~\A\s*location\.href\s*=\s*' . $literal . '\s*;?\s*\z~', $handler, $match)
-            || preg_match('~\A\s*setLocation\(\s*' . $literal . '\s*\)\s*;?\s*\z~', $handler, $match)
+        $location = '(?:window\.|document\.)?location';
+        if (preg_match('~\A' . $location . '(?:\.href)?\s*=\s*' . $literal . '\s*;?\z~', $handler, $match)
+            || preg_match('~\A(?:setLocation|' . $location . '\.assign)\(\s*'
+                . $literal . '\s*\)\s*;?\z~', $handler, $match)
         ) {
             return $match[2];
         }
@@ -41,7 +49,38 @@ class PreparedAdminAction
         return null;
     }
 
-    public function getResource(string $url, string $method): ?string
+    /** An ordinary toolbar link may point to documentation or to a signed admin GET. */
+    public function toolbarLink(string $url, ?string $buttonResource = null): ?array
+    {
+        if (preg_match('~[\x00-\x20\x7f\\\\]|%(?:0[0-9a-f]|1[0-9a-f]|7f)~i', $url)
+            || !filter_var($url, FILTER_VALIDATE_URL)
+        ) {
+            return null;
+        }
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Compare the URL with the configured admin origin.
+        $target = parse_url($url);
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Compare the URL with the configured admin origin.
+        $base = parse_url($this->urls->getBaseUrl());
+        if (!$target || !$base || !in_array($target['scheme'] ?? '', ['https', 'http'], true)
+            || isset($target['user']) || isset($target['pass'])
+        ) {
+            return null;
+        }
+        if (strcasecmp(rtrim($target['host'], '.'), rtrim($base['host'], '.')) !== 0) {
+            return ['url' => $url, 'resource' => $buttonResource];
+        }
+        if (isset($target['query'])) {
+            $parameters = (new Uri())->setQuery($target['query'])->getQueryAsArray();
+            if (array_intersect_key($parameters, array_flip(['key', 'form_key', 'route', 'controller', 'action']))) {
+                return null;
+            }
+        }
+        $pathUrl = substr($url, 0, strcspn($url, '?#'));
+        $resource = $this->getResource($pathUrl, 'GET', $buttonResource);
+        return $resource !== null ? ['url' => $url, 'resource' => $resource] : null;
+    }
+
+    public function getResource(string $url, string $method, ?string $buttonResource = null): ?string
     {
         if (preg_match('~[\x00-\x20\x7f\\\\%]~', $url)) {
             return null;
@@ -84,13 +123,30 @@ class PreparedAdminAction
             return null;
         }
 
+        $key = "$method/$front/$controller/$action";
+        if (!array_key_exists($key, $this->controllerResources)) {
+            $this->controllerResources[$key] = $this->controllerResource($front, $controller, $action, $method);
+        }
+        $resource = $this->controllerResources[$key];
+        if ($resource === AbstractAction::ADMIN_RESOURCE) {
+            // Some GET controllers determine their resource at dispatch. Magento gates their buttons separately.
+            $buttonResource ??= $this->getResources["$front/$controller/$action"] ?? null;
+            return $method === 'GET' && $buttonResource !== null && $buttonResource !== $resource
+                && preg_match('/\A[A-Za-z0-9]+_[A-Za-z0-9_]+::[A-Za-z0-9_]+\z/', $buttonResource)
+                ? $buttonResource : null;
+        }
+        return $resource;
+    }
+
+    private function controllerResource(string $front, string $controller, string $action, string $method): ?string
+    {
         foreach ($this->routes->getModulesByFrontName($front, Area::AREA_ADMINHTML) as $module) {
             $class = $this->actions->get($module, Area::AREA_ADMINHTML, $controller, $action);
             if (!$class) {
                 continue;
             }
             $resource = is_subclass_of($class, AbstractAction::class) ? $class::ADMIN_RESOURCE : null;
-            if (!$resource || $resource === AbstractAction::ADMIN_RESOURCE) {
+            if (!$resource) {
                 return null;
             }
             $map = $this->methods->getMap();

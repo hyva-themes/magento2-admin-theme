@@ -11,30 +11,32 @@
     const searchDelay = 500;
     const wideGrid = window.matchMedia('(min-width: 64rem)');
     const minimumGridHeight = 352;
-    let fitObserver;
 
     // On wide screens the table stretches to the bottom of the page, above the pager and footer, and scrolls
     // inside that space; it never gets shorter than a usable minimum.
     function fitViewport(grid) {
-        fitObserver?.disconnect();
+        if (!grid.hasAttribute('data-grid-fill') || typeof ResizeObserver === 'undefined') return;
         const viewport = grid.querySelector(viewportSelector);
         const card = grid.querySelector('[data-grid-card]');
         const main = grid.closest('.ha-main');
         const content = grid.closest('.ha-main-content');
-        if (!grid.hasAttribute('data-grid-fill')) return;
-        if (!viewport || !card || !main || !content || typeof ResizeObserver === 'undefined') return;
+        if (!viewport || !card || !main || !content) return;
+        const footer = main.querySelector(':scope > .ha-footer');
+        let frame;
 
         const fit = () => {
+            frame = undefined;
             if (!grid.isConnected) return;
             if (!wideGrid.matches) {
                 viewport.style.removeProperty('height');
                 return;
             }
+            const viewportBox = viewport.getBoundingClientRect();
+            const cardBox = card.getBoundingClientRect();
             const mainBox = main.getBoundingClientRect();
-            const top = viewport.getBoundingClientRect().top - mainBox.top + main.scrollTop;
-            const afterInCard = card.getBoundingClientRect().bottom - viewport.getBoundingClientRect().bottom;
-            const afterCard = grid.getBoundingClientRect().bottom - card.getBoundingClientRect().bottom;
-            const footer = main.querySelector(':scope > .ha-footer');
+            const top = viewportBox.top - mainBox.top + main.scrollTop;
+            const afterInCard = cardBox.bottom - viewportBox.bottom;
+            const afterCard = grid.getBoundingClientRect().bottom - cardBox.bottom;
             const footerSpace = footer ? footer.offsetHeight + parseFloat(getComputedStyle(footer).marginTop) : 0;
             const contentPadding = parseFloat(getComputedStyle(content).paddingBottom);
             const height = Math.max(minimumGridHeight,
@@ -42,13 +44,20 @@
             if (Math.abs(viewport.offsetHeight - height) > 1) viewport.style.height = height + 'px';
         };
 
-        fitObserver = new ResizeObserver(() => requestAnimationFrame(fit));
-        fitObserver.observe(main);
+        const scheduleFit = () => { frame ??= requestAnimationFrame(fit); };
+        const observer = new ResizeObserver(scheduleFit);
+        observer.observe(main);
         for (const part of card.querySelectorAll('[data-grid-toolbar], [data-grid-massaction], [data-grid-status-tabs]')) {
-            fitObserver.observe(part);
+            observer.observe(part);
         }
-        wideGrid.addEventListener('change', fit, { once: true });
+        wideGrid.addEventListener('change', scheduleFit);
         fit();
+
+        return () => {
+            observer.disconnect();
+            wideGrid.removeEventListener('change', scheduleFit);
+            if (frame !== undefined) cancelAnimationFrame(frame);
+        };
     }
 
     // The refreshed grid replaces the search box, so keep anything typed while the request was running
@@ -81,8 +90,6 @@
         }
 
         // Search updates the grid 500ms after the last keystroke; Enter still submits straight away.
-        fitViewport(grid);
-
         const search = grid.querySelector('[data-grid-search]');
         if (search) {
             let timer;
@@ -135,13 +142,16 @@
         const pagePosition = focused.closest('[data-grid-pagination]')?.dataset.gridPagination;
         const context = pagePosition ? next.querySelector('[data-grid-pagination="' + pagePosition + '"]') : next;
         const label = focused.getAttribute('aria-label') || focused.textContent.trim();
-        const focusKey = focused.dataset.gridFocusKey;
-        const controls = [...(context?.querySelectorAll('a, button, input, select, summary') ?? [])]
-            .filter(control => !control.disabled && control.getClientRects().length > 0);
-        const replacement = controls.find(control => focused.id && control.id === focused.id)
-            ?? controls.find(control => focusKey && control.dataset.gridFocusKey === focusKey)
-            ?? controls.find(control => focused.name && control.name === focused.name)
-            ?? controls.find(control => label && (control.getAttribute('aria-label') || control.textContent.trim()) === label);
+        const selector = ':is(a, button, input, select, summary)';
+        const isVisible = control => !control.disabled && control.getClientRects().length > 0;
+        const byAttribute = (attribute, value) => value
+            ? Array.from(context?.querySelectorAll(`${selector}[${attribute}="${CSS.escape(value)}"]`) ?? []).find(isVisible)
+            : undefined;
+        const replacement = byAttribute('id', focused.id)
+            ?? byAttribute('data-grid-focus-key', focused.dataset.gridFocusKey)
+            ?? byAttribute('name', focused.name)
+            ?? (label && Array.from(context?.querySelectorAll(selector) ?? []).find(control =>
+                (control.getAttribute('aria-label') || control.textContent.trim()) === label && isVisible(control)));
         (replacement || context?.querySelector('input[type="number"]') || next).focus({ preventScroll: true });
     }
 
@@ -149,6 +159,7 @@
         initialGrid.setAttribute('data-grid-bound', '');
         let grid = initialGrid;
         enhance(grid);
+        let stopFitting = fitViewport(grid);
 
         if (!grid.dataset.gridEndpoint || !grid.dataset.gridId) return;
         let request;
@@ -226,8 +237,10 @@
                     else history.replaceState(state, '');
                 }
                 grid = fragment;
+                stopFitting?.();
                 previous.replaceWith(grid);
                 enhance(grid);
+                stopFitting = fitViewport(grid);
                 if (!customerSection && originalPage && grid.dataset.gridOriginalUrl) originalPage.href = grid.dataset.gridOriginalUrl;
                 grid.dispatchEvent(new CustomEvent('hyva:admin-grid:updated', {
                     bubbles: true,

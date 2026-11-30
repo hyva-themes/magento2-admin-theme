@@ -5,12 +5,16 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Block\Adminhtml\Form\Toolbar;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 
 /** @var Escaper $escaper */
 /** @var Toolbar $toolbar */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $toolbar = $block->getParentBlock()->getParentBlock();
 $presentation = $toolbar->getPresentation();
 if (!$presentation['native']) {
@@ -40,9 +44,9 @@ $attributeAssignment = $presentation['attributeAssignment'];
                 <?= $escaper->escapeHtml($firstSection) ?>
             </span>
         </span>
-        <?= $hyvaAdminIcons->renderHtml(
-            'chevron-down',
-            'size-4 shrink-0 text-accent group-open/sections:rotate-180                     motion-safe:transition-transform motion-safe:duration-150 max-[23rem]:size-3',
+        <?= $icons->chevronDownHtml(
+            'size-4 shrink-0 text-accent group-open/sections:rotate-180'
+            . ' motion-safe:transition-transform motion-safe:duration-150 max-[23rem]:size-3',
             ['stroke-width' => '2']
         ) ?>
     </summary>

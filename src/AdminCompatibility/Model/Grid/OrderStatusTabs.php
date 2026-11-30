@@ -9,7 +9,9 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Grid;
 
+use Magento\Framework\App\Cache\Type\Block;
 use Magento\Framework\App\ResourceConnection;
+use Magento\Framework\Serialize\Serializer\Json;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\Sales\Model\Order\Config as OrderConfig;
 use Psr\Log\LoggerInterface;
@@ -19,12 +21,16 @@ use Psr\Log\LoggerInterface;
  */
 class OrderStatusTabs implements ArgumentInterface
 {
+    private const CACHE_ID = 'HYVA_ADMIN_ORDER_STATUS_COUNTS';
+    private const CACHE_LIFETIME = 30;
     private const PREFERRED = ['processing', 'pending', 'pending_payment', 'payment_review', 'holded', 'complete', 'canceled', 'closed'];
 
     public function __construct(
         private readonly ResourceConnection $resource,
         private readonly OrderConfig $orderConfig,
-        private readonly LoggerInterface $logger
+        private readonly LoggerInterface $logger,
+        private readonly Block $cache,
+        private readonly Json $json
     ) {
     }
 
@@ -34,10 +40,7 @@ class OrderStatusTabs implements ArgumentInterface
     public function getTabs(): ?array
     {
         try {
-            $connection = $this->resource->getConnection('sales');
-            $counts = array_map('intval', $connection->fetchPairs($connection->select()
-                ->from($this->resource->getTableName('sales_order_grid', 'sales'), ['status', 'COUNT(*)'])
-                ->group('status')));
+            $counts = $this->getCounts();
         } catch (\Throwable $error) {
             $this->logger->debug('Cannot count orders by status.', ['exception' => $error]);
             return null;
@@ -61,5 +64,33 @@ class OrderStatusTabs implements ArgumentInterface
                 'count' => $counts[$status] ?? 0,
             ], $statuses),
         ];
+    }
+
+    private function getCounts(): array
+    {
+        try {
+            $cached = $this->cache->load(self::CACHE_ID);
+            if ($cached !== false) {
+                $counts = $this->json->unserialize($cached);
+                if (is_array($counts)) {
+                    return array_map('intval', $counts);
+                }
+            }
+        } catch (\Throwable $error) {
+            $this->logger->debug('Cannot read cached order status counts.', ['exception' => $error]);
+        }
+
+        $connection = $this->resource->getConnection('sales');
+        $counts = array_map('intval', $connection->fetchPairs($connection->select()
+            ->from($this->resource->getTableName('sales_order_grid', 'sales'), ['status', 'COUNT(*)'])
+            ->group('status')));
+
+        try {
+            $this->cache->save($this->json->serialize($counts), self::CACHE_ID, [], self::CACHE_LIFETIME);
+        } catch (\Throwable $error) {
+            $this->logger->debug('Cannot cache order status counts.', ['exception' => $error]);
+        }
+
+        return $counts;
     }
 }

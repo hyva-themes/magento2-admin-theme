@@ -11,28 +11,28 @@ use Magento\Framework\View\Element\Template;
 /** @var Template $block */
 /** @var Escaper $escaper */
 $cell = $block->getData('content') ?? ($block->getData('row')[$block->getData('column')['key']] ?? []);
-$render = static function (array $nodes) use (&$render, $escaper): void {
+$walk = static function (array $nodes) use (&$walk): Generator {
     foreach ($nodes as $node) {
-        if (isset($node['text'])) {
-            echo $escaper->escapeHtml($node['text']);
-            continue;
+        yield $node;
+        if (isset($node['children']) && $node['tag'] !== 'br') {
+            yield from $walk($node['children']);
+            yield ['close' => $node['tag']];
         }
-        $tag = $node['tag'];
-        if ($tag === 'br') {
-            echo '<br>';
-            continue;
-        }
-        ?>
-        <<?= /* @noEscape */ $tag ?><?php if (isset($node['title'])): ?>
-            title="<?= $escaper->escapeHtmlAttr($node['title']) ?>"<?php endif; ?>
-            <?php if ($tag === 'a'): ?>
-                class="text-accent underline underline-offset-3" href="<?= $escaper->escapeUrl($node['href']) ?>"
-                target="<?= $escaper->escapeHtmlAttr($node['target']) ?>" rel="noopener noreferrer"
-            <?php elseif (isset($node['tone'])): ?>
-                class="ha-grid-pill" data-grid-tone="<?= $escaper->escapeHtmlAttr($node['tone']) ?>"
-            <?php endif; ?>><?php $render($node['children']); ?></<?= /* @noEscape */ $tag ?>>
-        <?php
     }
 };
 ?>
-<div class="min-w-0 wrap-anywhere"><?php $render($cell['nodes'] ?? []); ?></div>
+<div class="min-w-0 wrap-anywhere"><?php foreach ($walk($cell['nodes'] ?? []) as $node): ?>
+<?php if (isset($node['text'])): ?>
+<?= $escaper->escapeHtml($node['text']) ?>
+<?php elseif (isset($node['close'])): ?>
+</<?= /* @noEscape */ $node['close'] ?>><?php elseif ($node['tag'] === 'br'): ?>
+<br><?php else: ?>
+<<?= /* @noEscape */ $node['tag'] ?>
+    <?php if (isset($node['title'])): ?>title="<?= $escaper->escapeHtmlAttr($node['title']) ?>"<?php endif; ?>
+    <?php if ($node['tag'] === 'a'): ?>
+        class="text-accent underline underline-offset-3" href="<?= $escaper->escapeUrl($node['href']) ?>"
+        target="<?= $escaper->escapeHtmlAttr($node['target']) ?>" rel="noopener noreferrer"
+    <?php elseif (isset($node['tone'])): ?>
+        class="ha-grid-pill" data-grid-tone="<?= $escaper->escapeHtmlAttr($node['tone']) ?>"
+    <?php endif; ?>><?php endif; ?>
+<?php endforeach; ?></div>

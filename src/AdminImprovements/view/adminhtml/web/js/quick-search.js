@@ -4,13 +4,34 @@
  * See COPYING.txt for license details.
  */
 
-(() => {
+((mountSearch) => {
     const trigger = document.querySelector('[data-admin-menu-find]');
     const template = document.querySelector('[data-quick-search-template]');
     if (!trigger || !template || typeof HTMLDialogElement === 'undefined' || !('showModal' in HTMLDialogElement.prototype)) {
         return;
     }
 
+    let search;
+    const open = () => {
+        if (document.querySelector('dialog[open]')) return;
+        search ??= mountSearch(trigger, template);
+        search.open();
+    };
+
+    trigger.hidden = false;
+    trigger.addEventListener('click', open);
+    document.addEventListener('keydown', event => {
+        if (event.repeat || event.isComposing || event.defaultPrevented || search?.running
+            || (!event.metaKey && !event.ctrlKey) || event.altKey || event.key.toLowerCase() !== 'k') return;
+        if (search?.dialog.open) {
+            event.preventDefault();
+            search.dialog.close();
+        } else if (!document.querySelector('dialog[open]')) {
+            event.preventDefault();
+            open();
+        }
+    });
+})(function mountSearch(trigger, template) {
     const fragment = template.content.cloneNode(true);
     const dialog = fragment.querySelector('[data-quick-search]');
     const input = dialog.querySelector('[data-quick-search-input]');
@@ -26,6 +47,7 @@
     ));
     const menu = document.querySelector('.ha-navigation');
     const newTabLinks = new Set(Array.from(menu?.querySelectorAll('a[target="_blank"]') ?? [], link => link.href));
+    let menuPins;
     const shortcuts = [...dialog.querySelectorAll('[data-quick-search-shortcuts]')];
     const groups = [...shortcuts, matches];
     const review = dialog.querySelector('[data-quick-search-review]');
@@ -118,10 +140,14 @@
     // A menu page pins through the menu itself, so it shows as pinned in both places.
     function menuPin(record) {
         if (typeof record.url !== 'string' || !menu) return null;
-        const key = pinKey(record);
-        const link = [...menu.querySelectorAll('a[data-nav-item]:not([data-nav-copy])')]
-            .find(candidate => pinKey({ url: candidate.href }) === key);
-        return link?.parentElement.querySelector(':scope > [data-nav-pin]') ?? null;
+        if (!menuPins) {
+            menuPins = new Map();
+            for (const link of menu.querySelectorAll('a[data-nav-item]:not([data-nav-copy])')) {
+                const key = pinKey({ url: link.href });
+                if (!menuPins.has(key)) menuPins.set(key, link.parentElement.querySelector(':scope > [data-nav-pin]'));
+            }
+        }
+        return menuPins.get(pinKey(record)) ?? null;
     }
 
     function isPinned(record) {
@@ -473,8 +499,8 @@
     }
 
     function open() {
-        if (document.querySelector('dialog[open]')) return;
         opener = document.activeElement;
+        menuPins = undefined;
         input.value = '';
         const scoped = pageStore();
         if (scoped !== null) store.value = scoped;
@@ -552,23 +578,9 @@
             setActive(all[(index + step + all.length) % all.length]);
         }
     });
-    document.addEventListener('keydown', event => {
-        if (event.repeat || event.isComposing || event.defaultPrevented || running
-            || (!event.metaKey && !event.ctrlKey) || event.altKey || event.key.toLowerCase() !== 'k') return;
-        if (dialog.open) {
-            event.preventDefault();
-            dialog.close();
-        } else if (!document.querySelector('dialog[open]')) {
-            event.preventDefault();
-            open();
-        }
-    });
-
     if (/Mac|iP/.test(navigator.platform)) {
         dialog.querySelectorAll('[data-quick-search-alt-key]').forEach(key => { key.textContent = '⌥'; });
     }
     document.body.append(fragment);
-    syncStoreLabel();
-    trigger.hidden = false;
-    trigger.addEventListener('click', open);
-})();
+    return { dialog, open, get running() { return running; } };
+});

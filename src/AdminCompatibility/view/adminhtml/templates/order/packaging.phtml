@@ -5,12 +5,16 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $packaging = $block->getData('packaging');
 $columns = [
     'weight' => __('Unit Weight'),
@@ -45,8 +49,7 @@ $columns = [
                     <summary class="flex min-h-9 cursor-pointer list-none items-center justify-between rounded-control px-1 text-sm font-semibold
                                     focus-visible:outline-2 focus-visible:outline-focus [&::-webkit-details-marker]:hidden">
                         <?= $escaper->escapeHtml(__('Package %1', $index + 1)) ?>
-                        <?= $hyvaAdminIcons->renderHtml(
-                            'chevron-down',
+                        <?= $icons->chevronDownHtml(
                             'size-4 shrink-0 text-muted transition-transform group-open:rotate-180 motion-reduce:transition-none'
                         ) ?>
                     </summary>

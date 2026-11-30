@@ -12,10 +12,12 @@ use Magento\Framework\View\Element\Template;
 /** @var Template $block */
 /** @var Escaper $escaper */
 $field = $block->getData('field');
-if ($field['type'] === 'attribute_options') {
-    echo $block->getChildBlock('options')->setData('field', $field)->toHtml();
-    return;
-}
+?>
+<?php if ($field['type'] === 'attribute_options'): ?>
+    <?= $block->getChildBlock('options')->setData('field', $field)->toHtml() ?>
+    <?php return; ?>
+<?php endif; ?>
+<?php
 $apply = $field['apply'] ?? null;
 ?>
 <?php if ($apply): ?>

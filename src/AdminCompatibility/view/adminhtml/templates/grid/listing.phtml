@@ -5,6 +5,8 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Model\Grid\SourceInterface;
 use Hyva\AdminCompatibility\Model\Grid\UiBookmarks;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
@@ -14,9 +16,10 @@ use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
-/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $source = $block->getData('view_model') ?? $block->getChildBlock('source');
 $grid = $source instanceof SourceInterface ? $source->getGrid() : [];
 if (!$grid) {
@@ -34,12 +37,13 @@ if ($originalPage instanceof AssetGridOriginalPage) {
 if ($unavailableSort !== null && $originalPage instanceof OriginalPage) {
     $originalPage->excludeQueryParam('sorting');
 }
-$state = $grid['state'] ?? [];
+$scopeQuery = $grid['scopeQuery'] ?? [];
+$state = ($grid['state'] ?? []) + $scopeQuery;
 $bookmark = $grid['bookmark'] ?? [];
-$primary = (string) ($block->getData('primary_column') ?? $grid['primaryColumn'] ?? '');
-if (!isset($grid['columns'][$primary])) {
+$primary = (string) ($block->getData('primary_column') ?? $grid['presentation']['primary_column'] ?? $grid['primaryColumn'] ?? '');
+if (!isset($grid['columns'][$primary]) || $grid['columns'][$primary]['cell'] === 'unavailable') {
     $primary = array_key_first(array_filter($grid['columns'], static fn (array $column): bool => $column['visible'] ?? true))
-        ?? array_key_first($grid['columns']);
+        ?? array_key_first(array_filter($grid['columns'], static fn (array $column): bool => $column['cell'] !== 'unavailable'));
 }
 $visible = array_filter($grid['columns'], static fn (array $column): bool =>
     ($column['visible'] ?? true) || $column['key'] === $primary || $column['cell'] === 'actions');
@@ -48,7 +52,10 @@ $columnChoices = !empty($grid['columnControls'])
     : [];
 $route = $block->getData('page_route');
 $id = preg_replace('/[^a-z0-9_-]/i', '-', $block->getNameInLayout());
-$getUrl = static fn (array $params = []): string => $block->getUrl($route, ['_query' => $params] + ($grid['routeParams'] ?? []));
+$getUrl = static fn (array $params = []): string => $block->getUrl(
+    $route,
+    ['_query' => $params + $scopeQuery] + ($grid['routeParams'] ?? [])
+);
 $stateUrl = static fn (array $params): string => $getUrl(
     $params + $state + ($params['filters'] === [] ? ($grid['clearQuery'] ?? []) : [])
 );
@@ -70,7 +77,7 @@ $sortUrl = static function (string $field) use ($query, $stateUrl): string {
     return $stateUrl($params);
 };
 $filters = $grid['filters'];
-$priorities = array_fill_keys((array) $block->getData('filter_priority'), true);
+$priorities = array_fill_keys((array) ($block->getData('filter_priority') ?? $grid['presentation']['filter_priority'] ?? []), true);
 $filters = array_replace(array_intersect_key($priorities, $filters), $filters);
 $quickFilter = $grid['searchable'] || count($filters) !== 1 ? null : reset($filters);
 $quickFilter = ($quickFilter['type'] ?? null) === 'text' ? $quickFilter : null;
@@ -111,7 +118,6 @@ $exports = $grid['exports'] ?? [];
 $export = $exports ? $block->getChildBlock('export') : null;
 $exportPrefix = $id . '-export-';
 $presentation = $block->getChildBlock('presentation');
-$buttonBlock = $block->getChildBlock('button');
 $pageHeader = $block->getData('page_header') !== false;
 $tabs = $block->getChildBlock('tabs');
 // A listing filtered by store view gets a scope picker beside its count, like the store switcher on records.
@@ -142,14 +148,12 @@ $scopeUrl = static function (string $value) use ($scopeFilter, $activeFilters, $
 
     return $changeFilters($query['search'], $filters);
 };
-$headerActions = static function () use ($export, $exports, $exportPrefix, $grid, $buttonBlock, $block): string {
-    $html = $export ? $export->setData('links', $exports)->setData('form_prefix', $exportPrefix)->toHtml() : '';
-    foreach ($grid['buttons'] ?? [] as $button) {
-        $html .= $buttonBlock->setData('button', $button)->toHtml();
-    }
-
-    return $html . $block->getChildHtml('actions');
-};
+if ($headerActions = $block->getChildBlock('header_actions')) {
+    $headerActions->setData('buttons', $grid['buttons'] ?? [])->setData('has_export', (bool) $export);
+}
+if ($export) {
+    $export->setData('links', $exports)->setData('form_prefix', $exportPrefix);
+}
 ?>
 <section class="<?= $escaper->escapeHtmlAttr($classes['wrapper'] ?? '') ?>"
          aria-label="<?= $escaper->escapeHtmlAttr($label) ?>" tabindex="-1" data-admin-grid
@@ -177,9 +181,9 @@ $headerActions = static function () use ($export, $exports, $exportPrefix, $grid
                         <span aria-hidden="true">·</span>
                         <button type="button" class="ha-scope-trigger" popovertarget="<?= $escaper->escapeHtmlAttr($id . '-scope') ?>"
                                 aria-label="<?= $escaper->escapeHtmlAttr(__('Store view: %1', $scopeLabel)) ?>" data-grid-actions-trigger>
-                            <?= $hyvaAdminIcons->renderHtml('compatibility/store', 'size-3.5') ?>
+                            <?= $icons->renderHtml('compatibility/store', 'size-3.5') ?>
                             <span class="truncate"><?= $escaper->escapeHtml($scopeLabel) ?></span>
-                            <?= $hyvaAdminIcons->renderHtml('compatibility/chevron-down', 'size-3.5', ['stroke-width' => '1.75']) ?>
+                            <?= $icons->renderHtml('compatibility/chevron-down', 'size-3.5', ['stroke-width' => '1.75']) ?>
                         </button>
                         <span id="<?= $escaper->escapeHtmlAttr($id . '-scope') ?>" popover="auto" data-grid-actions-menu
                               class="fixed inset-auto m-0 max-h-[min(60dvh,26rem)] w-64 max-w-[calc(100vw-1rem)] overflow-auto rounded-panel border border-line bg-surface p-1 text-ink shadow-overlay"
@@ -206,7 +210,7 @@ $headerActions = static function () use ($export, $exports, $exportPrefix, $grid
                 </p>
             </div>
             <div class="flex min-w-0 flex-wrap items-center gap-2">
-                <?= /* @noEscape */ $headerActions() ?>
+                <?= $block->getChildHtml('header_actions', false) ?>
             </div>
         </header>
     <?php endif; ?>
@@ -235,7 +239,7 @@ $headerActions = static function () use ($export, $exports, $exportPrefix, $grid
                 <?php $searchPlaceholder = $block->getData('search_placeholder') ? __($block->getData('search_placeholder')) : $searchLabel; ?>
                 <label class="relative min-w-0 flex-1 basis-52 sm:max-w-72 sm:flex-none sm:basis-72">
                     <span class="sr-only"><?= $escaper->escapeHtml($searchLabel) ?></span>
-                    <?= $hyvaAdminIcons->renderHtml(
+                    <?= $icons->renderHtml(
                         'compatibility/search',
                         'pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-hint'
                     ) ?>
@@ -254,7 +258,7 @@ $headerActions = static function () use ($export, $exports, $exportPrefix, $grid
             <?php if ($filters): ?>
                 <details class="min-w-0" data-grid-filter-panel>
                     <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'menu')) ?> gap-1.5 list-none text-secondary [&::-webkit-details-marker]:hidden">
-                        <?= $hyvaAdminIcons->renderHtml('plus', 'size-4') ?>
+                        <?= $icons->plusHtml('size-4') ?>
                         <span><?= $escaper->escapeHtml(__('Add filter')) ?></span>
                     </summary>
                     <div class="absolute inset-x-0 top-full z-30 mx-0 mt-1 grid gap-4 rounded-panel border border-line bg-surface p-3 shadow-overlay sm:p-4 lg:mx-4.5">
@@ -292,14 +296,14 @@ $headerActions = static function () use ($export, $exports, $exportPrefix, $grid
             <?php endif; ?>
             <div class="ms-auto flex min-w-0 flex-wrap items-center gap-2">
                 <?php if (!$pageHeader): ?>
-                    <?= /* @noEscape */ $headerActions() ?>
+                    <?= $block->getChildHtml('header_actions', false) ?>
                 <?php endif; ?>
                 <?php if ($bookmark || $columnChoices): ?>
                     <?php $settingsMenu = $id . '-settings'; ?>
                     <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?> text-secondary"
                             popovertarget="<?= $escaper->escapeHtmlAttr($settingsMenu) ?>" data-grid-actions-trigger
                             aria-label="<?= $escaper->escapeHtmlAttr(__('Views and columns')) ?>" data-admin-tooltip>
-                        <?= $hyvaAdminIcons->renderHtml('compatibility/columns', 'size-4') ?>
+                        <?= $icons->renderHtml('compatibility/columns', 'size-4') ?>
                     </button>
                     <div id="<?= $escaper->escapeHtmlAttr($settingsMenu) ?>" popover="auto" data-grid-actions-menu
                          class="fixed inset-auto m-0 w-56 max-w-[calc(100vw-1rem)] rounded-panel border border-line bg-surface p-1 text-ink shadow-overlay">
@@ -332,7 +336,7 @@ $headerActions = static function () use ($export, $exports, $exportPrefix, $grid
     <?php endif; ?>
     <?php if ($columnChoices): ?>
         <?= $block->getChildBlock('columns')->addData([
-            'grid_id' => $id, 'choices' => $columnChoices, 'column_param' => UiBookmarks::COLUMNS,
+            'grid_id' => $id, 'choices' => $columnChoices, 'primary' => $primary, 'column_param' => UiBookmarks::COLUMNS,
         ])->toHtml() ?>
     <?php endif; ?>
     <?php foreach ($export ? $exports : [] as $index => $link): ?>
@@ -355,7 +359,7 @@ $headerActions = static function () use ($export, $exports, $exportPrefix, $grid
                 <summary class="<?= /* @noEscape */ $secondary ?> list-none [&::-webkit-details-marker]:hidden">
                     <?php if (isset($sortable[$sortField])): ?>
                         <?= $escaper->escapeHtml(__('Sort: %1', $sortable[$sortField]['label'])) ?>
-                        <?= $hyvaAdminIcons->renderHtml($sortAscending ? 'controls/sort-up' : 'controls/sort-down', 'size-3 shrink-0') ?>
+                        <?= $icons->renderHtml($sortAscending ? 'controls/sort-up' : 'controls/sort-down', 'size-3 shrink-0') ?>
                         <span class="sr-only"><?= $escaper->escapeHtml($sortAscending ? __('Ascending') : __('Descending')) ?></span>
                     <?php else: ?>
                         <?= $escaper->escapeHtml(__('Sort by')) ?>

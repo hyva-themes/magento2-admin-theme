@@ -5,9 +5,12 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 
-/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 ?>
 <dialog id="design-config-media-gallery" aria-labelledby="design-config-media-gallery-title" data-design-media-gallery
         data-loading="<?= $escaper->escapeHtmlAttr(__('Loading media…')) ?>"
@@ -21,7 +24,7 @@ use Hyva\AdminShell\Ui\ControlClasses;
             <h2 class="text-base font-semibold" id="design-config-media-gallery-title"><?= $escaper->escapeHtml(__('Choose an image')) ?></h2>
             <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
                     data-design-gallery-close data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
-                <?= $hyvaAdminIcons->renderHtml('x', 'size-4') ?>
+                <?= $icons->xHtml('size-4') ?>
             </button>
         </div>
         <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" type="search" autocomplete="off" autofocus

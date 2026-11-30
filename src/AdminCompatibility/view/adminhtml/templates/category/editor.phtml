@@ -52,6 +52,12 @@ foreach ($form['groups'] as $group) {
         ]); ?>
         <?= $block->getChildHtml('toolbar') ?>
     <?php endif; ?>
+    <?php if ($stores && !empty($form['id'])): ?>
+        <?= $block->getLayout()->createBlock(\Magento\Framework\View\Element\Template::class)
+            ->setTemplate('Hyva_AdminCompatibility::scope/scene.phtml')
+            ->setData(['route' => 'catalog/category/edit', 'params' => ['id' => $form['id']], 'website_level' => false])
+            ->toHtml() ?>
+    <?php endif; ?>
     <div class="grid min-w-0 grid-cols-2 items-start gap-x-2 gap-y-4
                 @min-[56rem]/category:grid-cols-[minmax(9rem,12rem)_minmax(0,1fr)_minmax(13rem,16rem)]
                 @min-[56rem]/category:gap-x-5 @min-[70rem]/category:gap-x-8">
@@ -106,14 +112,14 @@ foreach ($form['groups'] as $group) {
                                 <?= $renderer->setData('field', $field)->toHtml() ?>
                                 <?php continue; ?>
                             <?php endif; ?>
-                            <div class="grid min-w-0 content-start gap-1.5">
+                            <div class="grid min-w-0 content-start gap-1.5" data-scope-field>
                                 <fieldset id="<?= $escaper->escapeHtmlAttr($fieldsetId) ?>" class="m-0 min-w-0 border-0 p-0"
                                           <?= !empty($inherit['checked']) || $redirect ? ' disabled' : '' ?>
                                           <?= $redirect ? ' data-category-redirect' : '' ?>>
                                     <?= $renderer->setData('field', $field)->toHtml() ?>
                                 </fieldset>
                                 <?php if ($inherit): ?>
-                                    <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?> text-[.8125rem] text-muted">
+                                    <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?> text-[.8125rem] text-muted ha-scope-inherit">
                                         <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>"
                                                name="<?= $escaper->escapeHtmlAttr($inherit['name']) ?>"
                                                value="<?= $escaper->escapeHtmlAttr($inherit['value'] ?? '1') ?>"

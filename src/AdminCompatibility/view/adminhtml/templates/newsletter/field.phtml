@@ -13,10 +13,12 @@ use Magento\Framework\View\Element\Template;
 /** @var Escaper $escaper */
 $field = $block->getData('field');
 $name = $field['name'];
-if ($field['type'] !== 'textarea' || !in_array($name, ['text', 'styles', 'template_text', 'template_styles'], true)) {
-    echo $block->getChildBlock('standard')->setData('field', $field)->toHtml();
-    return;
-}
+?>
+<?php if ($field['type'] !== 'textarea' || !in_array($name, ['text', 'styles', 'template_text', 'template_styles'], true)): ?>
+    <?= $block->getChildBlock('standard')->setData('field', $field)->toHtml() ?>
+    <?php return; ?>
+<?php endif; ?>
+<?php
 $parent = $block->getParentBlock();
 $editor = $name === 'text' && $parent
     ? ($block->getData('editor') ?? $parent->getData('view_model')?->getPrepared()) : [];

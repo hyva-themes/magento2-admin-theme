@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminCompatibility\Block\Adminhtml\Config\Editor;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminFoundation\ViewModel\Icons;
@@ -13,7 +14,8 @@ use Magento\Framework\Escaper;
 
 /** @var Editor $block */
 /** @var Escaper $escaper */
-/** @var Icons $hyvaAdminIcons */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $section = $block->getSectionForm();
 $tabs = $block->getSections();
 $sectionLabel = $section['label'] ?? $block->getSectionLabel();
@@ -58,7 +60,7 @@ $renderGroup = static function (array $group) use (
     $block,
     $fieldBlock,
     $escaper,
-    $hyvaAdminIcons,
+    $icons,
     $activationLinks,
     $groupStateUrl
 ): void {
@@ -72,7 +74,7 @@ $renderGroup = static function (array $group) use (
         <?= $isOpen ? ' open' : '' ?>>
         <summary<?php if ($groupStateUrl !== '' && $block->canPersistGroupState($id)): ?> @click="groupDisclosure"<?php endif; ?>>
             <?= $escaper->escapeHtml($group['label']) ?>
-            <?= $hyvaAdminIcons->renderHtml('controls/disclosure', 'ha-config-disclosure') ?>
+            <?= $icons->renderHtml('controls/disclosure', 'ha-config-disclosure') ?>
         </summary>
         <input type="hidden" data-config-state name="config_state[<?= $escaper->escapeHtmlAttr($id) ?>]"
                value="<?= $isOpen ? '1' : '0' ?>">
@@ -112,7 +114,7 @@ $renderGroup = static function (array $group) use (
     <details class="ha-config-directory min-w-0" x-ref="directory" open>
         <summary>
             <?= $escaper->escapeHtml(__('Configuration sections')) ?>
-            <?= $hyvaAdminIcons->renderHtml('controls/disclosure', 'ha-config-disclosure') ?>
+            <?= $icons->renderHtml('controls/disclosure', 'ha-config-disclosure') ?>
         </summary>
         <nav class="ha-config-navigation"
              aria-label="<?= $escaper->escapeHtmlAttr(__('Configuration sections')) ?>">
@@ -122,14 +124,14 @@ $renderGroup = static function (array $group) use (
                     <details class="ha-config-tab"<?= $tab['current'] ? ' open' : '' ?>>
                         <summary>
                             <?= $escaper->escapeHtml($tab['label']) ?>
-                            <?= $hyvaAdminIcons->renderHtml('controls/disclosure', 'ha-config-disclosure') ?>
+                            <?= $icons->renderHtml('controls/disclosure', 'ha-config-disclosure') ?>
                         </summary>
                         <ul>
                             <?php foreach ($tab['links'] as $link): ?>
                                 <li>
                                     <a class="ha-nav-item after:content-none pointer-coarse:min-h-11" href="<?= $escaper->escapeUrl($link['url']) ?>"
                                         <?= $link['current'] ? 'aria-current="page"' : '' ?>>
-                                        <span class="ha-menu-label"><?= $escaper->escapeHtml($link['label']) ?></span>
+                                        <span class="min-w-0 overflow-hidden text-ellipsis"><?= $escaper->escapeHtml($link['label']) ?></span>
                                     </a>
                                 </li>
                             <?php endforeach; ?>
@@ -167,6 +169,18 @@ $renderGroup = static function (array $group) use (
             <header class="ha-config-header mb-5">
                 <h2><?= $escaper->escapeHtml($sectionLabel) ?></h2>
             </header>
+        <?php endif; ?>
+        <?php if ($scope !== '' && $hasNativeForm): ?>
+            <div class="mb-6">
+                <?= $block->getLayout()->createBlock(\Magento\Framework\View\Element\Template::class)
+                    ->setTemplate('Hyva_AdminCompatibility::scope/scene.phtml')
+                    ->setData([
+                        'route' => 'adminhtml/system_config/edit',
+                        'params' => ['section' => (string) $block->getRequest()->getParam('section')],
+                        'website_level' => true,
+                    ])
+                    ->toHtml() ?>
+            </div>
         <?php endif; ?>
         <?php if ($hasNativeForm): ?>
             <?php if (!empty($section['partial'])): ?>

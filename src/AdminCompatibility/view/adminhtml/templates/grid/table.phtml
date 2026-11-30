@@ -5,13 +5,16 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
-/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $grid = $block->getData('grid');
 $id = $block->getData('grid_id');
 $columns = $grid['columns'];
@@ -19,16 +22,16 @@ $inlineEdit = $grid['inlineEdit'] ?? null;
 $classes = (array) $block->getData('classes');
 $sortUrl = $block->getData('sort_url');
 $listing = $block->getParentBlock();
-$label = __($listing->getData('listing_label'));
+$label = $grid['listingLabel'] ?? __($listing->getData('listing_label'));
 $primary = $block->getData('primary');
 $actions = array_filter($columns, static fn (array $column): bool => $column['cell'] === 'actions');
 $images = array_filter($columns, static fn (array $column): bool => $column['cell'] === 'image');
 $photo = array_key_first($images);
 $ordered = [$primary => $columns[$primary]] + array_diff_key($columns, $actions) + $actions;
-$compact = array_fill_keys((array) $listing->getData('compact_columns'), true);
-$identifiers = (array) ($listing->getData('identifier_columns') ?? ['id', 'entity_id']);
-$quantities = array_fill_keys((array) $listing->getData('quantity_columns'), true);
-$statuses = (array) $listing->getData('status_tones');
+$compact = array_fill_keys((array) ($listing->getData('compact_columns') ?? $grid['presentation']['compact_columns'] ?? []), true);
+$identifiers = (array) ($listing->getData('identifier_columns') ?? $grid['presentation']['identifier_columns'] ?? ['id', 'entity_id']);
+$quantities = array_fill_keys((array) ($listing->getData('quantity_columns') ?? $grid['presentation']['quantity_columns'] ?? []), true);
+$statuses = (array) ($listing->getData('status_tones') ?? $grid['presentation']['status_tones'] ?? []);
 $extra = array_diff_key($ordered, array_fill_keys(array_filter([$primary, $photo]), true), $compact, $actions);
 $sortField = $grid['query']['sorting']['field'] ?? null;
 $ascending = ($grid['query']['sorting']['direction'] ?? null) === 'asc';
@@ -119,7 +122,7 @@ $openHref = static function (array $row) use ($actions, $openLabels): ?string {
                                    href="<?= $escaper->escapeUrl($sortUrl($key)) ?>" data-grid-request data-grid-sort-link>
                                     <span data-grid-clip data-admin-tooltip-text><?= $escaper->escapeHtml($column['label']) ?></span>
                                     <?php if ($active): ?>
-                                        <?= $hyvaAdminIcons->renderHtml(
+                                        <?= $icons->renderHtml(
                                             $ascending ? 'controls/sort-up' : 'controls/sort-down',
                                             'inline-block size-3'
                                         ) ?>
@@ -136,7 +139,7 @@ $openHref = static function (array $row) use ($actions, $openLabels): ?string {
                                         draggable="true" data-grid-column-move
                                         aria-label="<?= $escaper->escapeHtmlAttr(__('Reorder %1', $column['label'])) ?>"
                                         aria-description="<?= $escaper->escapeHtmlAttr(__('Use the left and right arrow keys.')) ?>">
-                                    <?= $hyvaAdminIcons->renderHtml('compatibility/grip-grid-solid', 'mx-auto size-4') ?>
+                                    <?= $icons->renderHtml('compatibility/grip-grid-solid', 'mx-auto size-4') ?>
                                 </button>
                             <?php endif; ?>
                         </div>
@@ -168,6 +171,9 @@ $openHref = static function (array $row) use ($actions, $openLabels): ?string {
                         <?php
                         $cell = $block->getChildBlock($column['cell']);
                         if ($cell) {
+                            if ($column['cell'] === 'custom') {
+                                $cell->setTemplate($column['cellTemplate']);
+                            }
                             $cell->setData('column', $column)->setData('row', $row)->setData('cell_id', $rowId . '-' . $key)
                                 ->setData('is_quantity', isset($quantities[$key]))
                                 ->setData('status_tones', $statuses[$key] ?? [])
@@ -214,7 +220,7 @@ $openHref = static function (array $row) use ($actions, $openLabels): ?string {
                                             aria-controls="<?= $escaper->escapeHtmlAttr(implode(' ', $detailIds)) ?>"
                                             hidden>
                                         <?= $escaper->escapeHtml(__('Details')) ?>
-                                        <?= $hyvaAdminIcons->renderHtml(
+                                        <?= $icons->renderHtml(
                                             'compatibility/chevron-down',
                                             'size-3.5 group-data-[grid-expanded]/row:rotate-180'
                                         ) ?>

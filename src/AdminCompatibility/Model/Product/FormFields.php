@@ -305,7 +305,7 @@ class FormFields
             if (in_array($childPath, [...self::LEGACY_FIELDS, ...$this->legacyFields], true)) {
                 continue;
             }
-            $config = (array) $child->getData('config');
+            $config = $this->extensions->configuration($child);
             if ($childPath === 'product-details/container_quantity_and_stock_status'
                 && ($config['formElement'] ?? '') === 'container' && !$child->getChildComponents()
             ) {
@@ -662,6 +662,10 @@ class FormFields
         bool $configuredValue,
         bool $creating = false
     ): ?array {
+        $config = $this->extensions->prepareField($config);
+        if ($config === null) {
+            return null;
+        }
         $scope = $this->nestedScope($prefix, (string) ($config['dataScope'] ?? $field->getName()));
         $element = (string) ($config['formElement'] ?? '');
         $component = (string) ($config['component'] ?? ($root ? $field->getData('js_config/component') : ''));
@@ -756,7 +760,8 @@ class FormFields
             'type' => $element,
             'value' => $value,
             'omitUntouched' => $element === 'date'
-                || ($current === null && (!$root || !isset($config['value']) && !isset($config['default']))),
+                || ($current === null && ((!$root && !in_array($element, ['input', 'textarea'], true))
+                    || !isset($config['value']) && !isset($config['default']))),
             'options' => $options,
             'valueMap' => (array) ($config['valueMap'] ?? []),
             'mask' => $component === 'Magento_Catalog/js/components/import-handler' && !empty($config['allowImport'])
@@ -772,7 +777,7 @@ class FormFields
                 ? ($this->wysiwyg->isHidden() ? 'optional' : 'default')
                 : '',
             'allowUtf8mb4' => !$noUtf8mb4 && ($config['validationParams']['allowUtf8mb4'] ?? false) === true,
-        ] + $extensionValidation + ($nativeTemplate !== null ? ['nativeTemplate' => $nativeTemplate] : []);
+        ] + ($config['nativePresentation'] ?? []) + $extensionValidation + ($nativeTemplate !== null ? ['nativeTemplate' => $nativeTemplate] : []);
     }
 
     private function usesPageBuilder(array $config): bool

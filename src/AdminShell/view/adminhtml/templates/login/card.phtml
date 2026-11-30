@@ -5,17 +5,19 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Magento\Backend\Block\Template;
 
 /** @var Template $block */
-/** @var Icons $hyvaAdminIcons */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $verification = $block->getData('verification_block');
 ?>
 <main class="grid min-h-dvh place-items-center bg-sign-in-frame px-4 py-6 font-sign-in text-sm/5 text-sign-in-ink">
     <section class="w-full max-w-110 overflow-hidden rounded-2xl bg-sign-in-surface px-11 pt-10 pb-11 shadow-sign-in
                     max-[480px]:px-6 max-[480px]:py-8" aria-labelledby="sign-in-title">
-        <?= $hyvaAdminIcons->renderHtml(
+        <?= $icons->renderHtml(
             'shell/hyva-mark',
             'ha-login-mark -ms-0.5 mb-5 block size-12 overflow-visible text-sign-in-accent',
             ['role' => 'img', 'aria-label' => (string) __('Hyvä Admin'), 'aria-hidden' => null, 'focusable' => null]

@@ -15,6 +15,7 @@ use Hyva\AdminCompatibility\Model\Routing\CmsFrame;
 use Hyva\AdminCompatibility\Model\Routing\ProductFormPage;
 use Hyva\AdminCompatibility\Model\Routing\ProductFrame;
 use Hyva\AdminFoundation\Model\Layout\ResetTheme;
+use Hyva\AdminFoundation\Model\Routing\RouteRegistry;
 use Hyva\AdminFoundation\Plugin\SelectTheme;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Event\Observer;
@@ -27,6 +28,7 @@ class AddTranslatedLayout implements ObserverInterface
         private readonly DesignInterface $design,
         private readonly ResetTheme $resetTheme,
         private readonly RequestInterface $request,
+        private readonly RouteRegistry $registry,
         private readonly array $handles = []
     ) {
     }
@@ -56,7 +58,7 @@ class AddTranslatedLayout implements ObserverInterface
             return;
         }
 
-        $handle = $this->handles[$action] ?? null;
+        $handle = $this->handles[$action] ?? $this->registry->layout($action);
         if ($handle && $this->resetTheme->matches($this->design->getDesignTheme(), SelectTheme::SHELL_THEME)) {
             $observer->getData('layout')->getUpdate()->addHandle($handle);
         }

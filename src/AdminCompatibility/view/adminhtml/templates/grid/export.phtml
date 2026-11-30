@@ -5,18 +5,21 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
-/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 ?>
 <details class="relative" data-navigation-progress="off">
     <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'tinted')) ?> list-none [&::-webkit-details-marker]:hidden"
              aria-haspopup="menu">
-        <?= $hyvaAdminIcons->renderHtml('compatibility/download', 'size-4') ?>
+        <?= $icons->renderHtml('compatibility/download', 'size-4') ?>
         <?= $escaper->escapeHtml(__('Export')) ?>
     </summary>
     <ul class="absolute end-0 top-full z-30 mt-1 grid min-w-32 rounded-panel border border-line bg-surface p-1 shadow-overlay">

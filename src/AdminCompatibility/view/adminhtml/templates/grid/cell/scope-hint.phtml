@@ -1,0 +1,18 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+$column = $block->getData('column');
+$annotation = $block->getData('row')['__scopehint_' . $column['key']] ?? '';
+$path = is_string($annotation) ? trim(preg_replace('/\s+/', ' ', strip_tags($annotation))) : '';
+?>
+<?php if ($path !== ''): ?>
+    <?php $block->setData('id', $block->getData('cell_id') . '-scope')->setData('path', $path); ?>
+    <?= /** @noEscape */ $block->fetchView($block->getTemplateFile('Hyva_AdminCompatibility::scope/hint.phtml')); ?>
+<?php endif; ?>

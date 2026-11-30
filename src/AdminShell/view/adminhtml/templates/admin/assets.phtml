@@ -16,6 +16,12 @@ $styles = $block->getViewModel();
 $user = $block->getUser();
 $compatibility = (bool) $block->getData('compatibility');
 $workspace = $block->getData('appearance_workspace');
+$additionalStyles = $block->getData('additional_stylesheets') ?? [];
+if ($compatibility) {
+    $additionalStyles[] = 'Hyva_AdminShell::css/compatibility-shell.css';
+    $additionalStyles[] = 'Hyva_AdminShell::css/compatibility-dark.css';
+}
+$stylesheets = $styles->getUrls($compatibility ? 'Hyva_AdminShell::css/admin-compatibility.css' : null, $additionalStyles);
 ?>
 <?php if ($user): ?>
     <meta name="hyva-admin-appearance-scope"
@@ -28,14 +34,10 @@ $workspace = $block->getData('appearance_workspace');
 <link rel="preload" as="font" type="font/woff2" crossorigin
       href="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminShell::fonts/inter-hum-latin.woff2')) ?>">
 <link rel="stylesheet" href="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminShell::css/fonts.css')) ?>">
-<?php foreach ($styles->getUrls($compatibility ? 'Hyva_AdminShell::css/admin-compatibility.css' : null) as $url): ?>
+<?php foreach ($stylesheets as $url): ?>
     <link rel="stylesheet" href="<?= $escaper->escapeUrl($url) ?>">
 <?php endforeach; ?>
-<?php if ($compatibility): ?>
-    <link rel="stylesheet" href="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminShell::css/compatibility-shell.css')) ?>">
-    <link rel="stylesheet" href="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminShell::css/compatibility-dark.css')) ?>">
-<?php endif; ?>
 <script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminShell::js/shell.js')) ?>"></script>
-<script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminShell::js/alpine-csp.min.js')) ?>"></script>
+<script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl($block->getData('alpine_runtime') ?: 'Hyva_AdminShell::js/alpine-csp.min.js')) ?>"></script>
 <script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminShell::js/tooltips.js')) ?>"></script>
 <script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminShell::js/notices.js')) ?>"></script>

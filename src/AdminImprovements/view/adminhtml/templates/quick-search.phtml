@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminImprovements\ViewModel\QuickSearch;
 use Hyva\AdminShell\Ui\ControlClasses;
@@ -13,17 +14,18 @@ use Magento\Framework\Escaper;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
-/** @var Icons $hyvaAdminIcons */
 /** @var QuickSearch $search */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $search = $block->getData('view_model');
 $categories = $search->getCategories();
 $stores = $search->getStoreGroups();
 $defaultStore = $search->getDefaultStoreId();
-$icons = [
-    'orders' => 'shell/receipt',
-    'products' => 'shell/package',
+$iconNames = [
+    'orders' => 'receipt',
+    'products' => 'package',
     'customers' => 'search/user',
-    'content' => 'shell/file-text',
+    'content' => 'file-text',
     'settings' => 'search/settings',
     'actions' => 'search/zap',
     'navigation' => 'search/arrow-right',
@@ -37,7 +39,7 @@ $kbd = static fn (string $text): string => '<kbd>' . $text . '</kbd>';
 <button type="button" class="ha-side-row ha-menu-find" data-admin-menu-find hidden
         aria-label="<?= $escaper->escapeHtmlAttr(__('Search or jump to')) ?>"
         aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k">
-    <?= $hyvaAdminIcons->renderHtml('search/search', 'ha-side-icon') ?>
+    <?= $icons->renderHtml('search/search', 'ha-side-icon') ?>
     <span class="ha-side-label"><?= $escaper->escapeHtml(__('Search…')) ?></span>
     <kbd class="ha-side-kbd" data-admin-menu-find-key aria-hidden="true">Ctrl K</kbd>
 </button>
@@ -68,7 +70,7 @@ $kbd = static fn (string $text): string => '<kbd>' . $text . '</kbd>';
             data-results-heading="<?= $escaper->escapeHtmlAttr(__('Results')) ?>">
         <div class="ha-quick-search-header">
             <label class="ha-quick-search-field">
-                <?= $hyvaAdminIcons->renderHtml('search/search', 'ha-quick-search-field-icon') ?>
+                <?= $icons->renderHtml('search/search', 'ha-quick-search-field-icon') ?>
                 <span class="sr-only"><?= $escaper->escapeHtml(__('Search admin')) ?></span>
                 <input type="search" data-quick-search-input autofocus autocomplete="off" spellcheck="false" maxlength="120"
                        role="combobox" aria-expanded="true" aria-controls="hyva-quick-search-results" aria-autocomplete="list"
@@ -76,10 +78,10 @@ $kbd = static fn (string $text): string => '<kbd>' . $text . '</kbd>';
             </label>
             <label class="ha-quick-search-scope" title="<?= $escaper->escapeHtmlAttr(__('Select a store view to search')) ?>"
                    <?= !$stores ? 'hidden' : '' ?>>
-                <?= $hyvaAdminIcons->renderHtml('shell/store', 'ha-quick-search-icon') ?>
+                <?= $icons->storeHtml('ha-quick-search-icon') ?>
                 <span class="sr-only"><?= $escaper->escapeHtml(__('Store view')) ?></span>
                 <span class="ha-quick-search-scope-label" data-quick-search-store-label aria-hidden="true"></span>
-                <?= $hyvaAdminIcons->renderHtml('search/chevron-down', 'ha-quick-search-icon ha-quick-search-scope-chevron') ?>
+                <?= $icons->renderHtml('search/chevron-down', 'ha-quick-search-icon ha-quick-search-scope-chevron') ?>
                 <select data-quick-search-store>
                     <option value=""><?= $escaper->escapeHtml(__('All store views')) ?></option>
                     <?php foreach ($stores as $group): ?>
@@ -126,12 +128,12 @@ $kbd = static fn (string $text): string => '<kbd>' . $text . '</kbd>';
             <p class="ha-quick-search-status sr-only" data-quick-search-status role="status"></p>
             <div class="ha-quick-search-review" data-quick-search-review role="alertdialog" hidden
                  aria-labelledby="hyva-quick-search-action-title" aria-describedby="hyva-quick-search-action-message">
-                <span class="ha-quick-search-review-icon"><?= $hyvaAdminIcons->renderHtml('search/triangle-alert', 'ha-quick-search-icon') ?></span>
+                <span class="ha-quick-search-review-icon"><?= $icons->renderHtml('search/triangle-alert', 'ha-quick-search-icon') ?></span>
                 <div class="min-w-0">
                     <h2 id="hyva-quick-search-action-title"></h2>
                     <p id="hyva-quick-search-action-message"></p>
                     <p class="ha-quick-search-review-scope">
-                        <?= $hyvaAdminIcons->renderHtml('shell/store', 'ha-quick-search-icon') ?>
+                        <?= $icons->storeHtml('ha-quick-search-icon') ?>
                         <span data-quick-search-review-scope></span>
                     </p>
                     <p class="ha-quick-search-review-status" data-quick-search-action-status role="status" hidden></p>
@@ -155,9 +157,9 @@ $kbd = static fn (string $text): string => '<kbd>' . $text . '</kbd>';
             <span class="ha-quick-search-footer-note"><?= $escaper->escapeHtml(__('Respects your role and store scope')) ?></span>
         </footer>
         <template data-quick-search-icons>
-            <?php foreach ($icons as $key => $icon): ?>
+            <?php foreach ($iconNames as $key => $icon): ?>
                 <span class="ha-quick-search-result-icon" data-icon="<?= $escaper->escapeHtmlAttr($key) ?>">
-                    <?= $hyvaAdminIcons->renderHtml($icon, 'ha-quick-search-icon') ?>
+                    <?= $icons->renderHtml($icon, 'ha-quick-search-icon') ?>
                 </span>
             <?php endforeach; ?>
         </template>

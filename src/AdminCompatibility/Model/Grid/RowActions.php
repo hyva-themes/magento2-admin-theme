@@ -26,21 +26,12 @@ class RowActions
         private readonly array $postResources = [],
         private readonly array $linkResources = [],
         private readonly array $postFields = [],
-        private readonly array $confirmedLinkResources = []
+        private readonly array $confirmedLinkResources = [],
+        private readonly ?PreparedAdminAction $preparedAction = null
     ) {
     }
 
     public function prepare(array $columns, array $rows): ?array
-    {
-        return $this->prepareActions($columns, $rows, null);
-    }
-
-    public function prepareDiscovered(array $columns, array $rows, PreparedAdminAction $discovered): ?array
-    {
-        return $this->prepareActions($columns, $rows, $discovered);
-    }
-
-    private function prepareActions(array $columns, array $rows, ?PreparedAdminAction $discovered): ?array
     {
         $hasPostActions = false;
         $hasConfirmedLinks = false;
@@ -73,11 +64,10 @@ class RowActions
                         return null;
                     }
                     $route = $base ? $this->backendRoute($url, $base) : '';
-                    $resource = $this->linkResources[$route] ?? $discovered?->getResource($href, 'GET');
                     $post = !empty($action['post']);
                     $confirm = ($action['confirm'] ?? null) ?: null;
                     if ($post) {
-                        $resource = $this->postResources[$route] ?? $discovered?->getResource($href, 'POST');
+                        $resource = $this->postResources[$route] ?? $this->preparedAction?->getResource($href, 'POST');
                         if ($action['post'] !== true || !$this->validPostData($route, $action['data'] ?? [])) {
                             return null;
                         }
@@ -85,9 +75,8 @@ class RowActions
                         if (array_key_exists('data', $action)) {
                             return null;
                         }
-                        if ($confirm !== null) {
-                            $resource = $this->confirmedLinkResources[$route] ?? $discovered?->getResource($href, 'GET');
-                        }
+                        $resources = $confirm !== null ? $this->confirmedLinkResources : $this->linkResources;
+                        $resource = $resources[$route] ?? $this->preparedAction?->getResource($href, 'GET');
                     }
                     if (($post || $confirm !== null) && (!$resource || isset($action['target'])
                         || isset($url['fragment']) || preg_match('~(?:^|/)\.{1,2}(?:/|$)|%~', $url['path'])

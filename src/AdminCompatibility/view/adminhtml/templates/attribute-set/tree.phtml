@@ -5,13 +5,16 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
-/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $quiet = ControlClasses::button('small', 'quiet', true);
 $groupIcons = [
     'group-up' => 'chevron-up',
@@ -59,7 +62,7 @@ $attributeIcons = [
         <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-2 py-1" data-set-heading>
             <button type="button" class="group flex min-w-0 flex-1 items-center gap-2 rounded-control p-2 text-start hover:bg-control-hover"
                     data-set-command="toggle" aria-expanded="false">
-                <?= $hyvaAdminIcons->renderHtml(
+                <?= $icons->renderHtml(
                     'compatibility/chevron-down',
                     'size-4 shrink-0 group-aria-expanded:rotate-180',
                     ['stroke-width' => '1.75', 'stroke-linecap' => null, 'stroke-linejoin' => null]
@@ -70,11 +73,11 @@ $attributeIcons = [
             <div class="flex items-center gap-1" data-set-tools>
                 <span class="grid size-7 shrink-0 cursor-grab place-items-center text-muted max-sm:hidden" draggable="true"
                       data-set-drag="group" aria-hidden="true">
-                    <?= $hyvaAdminIcons->renderHtml('compatibility/grip-vertical-handle', 'size-4') ?>
+                    <?= $icons->renderHtml('compatibility/grip-vertical-handle', 'size-4') ?>
                 </span>
                 <?php foreach ($groupIcons as $command => $icon): ?>
                     <button type="button" class="<?= $escaper->escapeHtmlAttr($quiet) ?>" data-set-command="<?= $escaper->escapeHtmlAttr($command) ?>">
-                        <?= $hyvaAdminIcons->renderHtml($icon, 'size-4' . ($command === 'group-down' ? ' rotate-180' : '')) ?>
+                        <?= $icons->renderHtml($icon, 'size-4' . ($command === 'group-down' ? ' rotate-180' : '')) ?>
                     </button>
                 <?php endforeach; ?>
             </div>
@@ -87,18 +90,18 @@ $attributeIcons = [
                hover:bg-control-hover data-[drop]:bg-accent/10" data-set-attribute>
         <span class="flex min-w-0 items-center gap-2">
             <span class="cursor-grab text-muted max-sm:hidden" draggable="true" data-set-drag="attribute" aria-hidden="true">
-                <?= $hyvaAdminIcons->renderHtml('compatibility/grip-vertical-handle', 'size-4') ?>
+                <?= $icons->renderHtml('compatibility/grip-vertical-handle', 'size-4') ?>
             </span>
             <span class="min-w-0 wrap-anywhere text-ink" data-set-name></span>
             <span class="shrink-0 text-muted" data-set-locked hidden>
-                <?= $hyvaAdminIcons->renderHtml('compatibility/lock', 'size-3.5') ?>
+                <?= $icons->renderHtml('compatibility/lock', 'size-3.5') ?>
                 <span class="sr-only"><?= $escaper->escapeHtml(__('Required attribute')) ?></span>
             </span>
         </span>
         <div class="flex items-center gap-1" data-set-tools>
             <?php foreach ($attributeIcons as $command => $icon): ?>
                 <button type="button" class="<?= $escaper->escapeHtmlAttr($quiet) ?>" data-set-command="<?= $escaper->escapeHtmlAttr($command) ?>">
-                    <?= $hyvaAdminIcons->renderHtml($icon, 'size-4' . ($command === 'attribute-down' ? ' rotate-180' : '')) ?>
+                    <?= $icons->renderHtml($icon, 'size-4' . ($command === 'attribute-down' ? ' rotate-180' : '')) ?>
                 </button>
             <?php endforeach; ?>
         </div>

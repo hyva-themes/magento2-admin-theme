@@ -9,7 +9,7 @@
 
 <page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
       xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
-    <update handle="hyva_admin_grid"/>
+    <update handle="hyva_admin_native_grid"/>
     <head>
         <script src="Hyva_AdminCompatibility::js/grid-inline-edit.js" defer="defer"/>
     </head>

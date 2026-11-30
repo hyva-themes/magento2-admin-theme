@@ -5,13 +5,16 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Block\Adminhtml\Category\Editor;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 
-/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Escaper $escaper */
 /** @var Editor $editor */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $editor = $block->getParentBlock();
 $form = $editor->getFormData();
 if (!$form['deleteUrl']) {
@@ -21,7 +24,7 @@ if (!$form['deleteUrl']) {
 <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
         aria-label="<?= $escaper->escapeHtmlAttr(__('Delete category')) ?>"
         aria-haspopup="dialog" aria-controls="hyva-admin-category-delete" data-category-delete data-admin-tooltip>
-    <?= $hyvaAdminIcons->renderHtml('compatibility/trash', 'size-4') ?>
+    <?= $icons->renderHtml('compatibility/trash', 'size-4') ?>
 </button>
 <dialog id="hyva-admin-category-delete" class="m-auto w-[min(26rem,calc(100%-2rem))] backdrop:bg-black/45"
         aria-labelledby="hyva-admin-category-delete-title" aria-describedby="hyva-admin-category-delete-note">

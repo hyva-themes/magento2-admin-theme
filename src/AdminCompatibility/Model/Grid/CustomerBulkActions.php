@@ -25,28 +25,39 @@ class CustomerBulkActions extends UiBulkActions
         'unsubscribe' => ['customer/index/massUnsubscribe', Customer\MassUnsubscribe::ADMIN_RESOURCE],
     ];
 
+    public function ownsAction(string $namespace, string $name, array $contract): bool
+    {
+        return isset(self::ACTIONS[$name]) || $name === 'assign_to_group';
+    }
+
     public function translate(?UiComponentInterface $component, Columns $columns, string $namespace, array $contract): ?array
     {
         $id = $contract['id'];
-        if (!$component instanceof MassAction || !$this->supports($component, $columns, $id)
-            || $component->getData('config/componentDisabled') || $component->getData('config/visible') === false
-        ) {
+        if ($component === null || $component->getData('config/componentDisabled') || $component->getData('config/visible') === false) {
             return [];
+        }
+        if (!$component instanceof MassAction || !$this->supports($component, $columns, $id)) {
+            return null;
         }
 
         $fields = ListingInput::postFields($component, $namespace);
         $actions = [];
         foreach ($component->getConfiguration()['actions'] ?? [] as $config) {
             $name = $config['type'] ?? '';
-            if (!is_string($name) || ($config['component'] ?? null) !== 'uiComponent' || !$this->isText($config['label'] ?? null)
-                || !empty($config['actionDisable']) || !($config['visible'] ?? true)
+            $resource = $name === 'assign_to_group' ? Customer\MassAssignGroup::ADMIN_RESOURCE : (self::ACTIONS[$name][1] ?? null);
+            if (!empty($config['actionDisable']) || !($config['visible'] ?? true)
+                || ($resource && !$this->authorization->isAllowed($resource))
             ) {
                 continue;
             }
-            $action = $name === 'assign_to_group' ? $this->assignGroup($config) : $this->prepareAction($name, $config);
-            if ($action) {
-                $actions[$name] = $action + ['label' => $config['label'], 'fields' => $fields];
+            if (!$resource || ($config['component'] ?? null) !== 'uiComponent' || !$this->isText($config['label'] ?? null)) {
+                return null;
             }
+            $action = $name === 'assign_to_group' ? $this->assignGroup($config) : $this->prepareAction($name, $config);
+            if (!$action) {
+                return null;
+            }
+            $actions[$name] = $action + ['label' => $config['label'], 'fields' => $fields];
         }
 
         return $actions ? self::selection($id, $actions, $fields) : [];
@@ -55,8 +66,7 @@ class CustomerBulkActions extends UiBulkActions
     private function prepareAction(string $name, array $config): ?array
     {
         $definition = self::ACTIONS[$name] ?? null;
-        if (!$definition || !$this->authorization->isAllowed($definition[1])
-            || ($config['url'] ?? null) !== $this->urls->getUrl($definition[0])
+        if (!$definition || ($config['url'] ?? null) !== $this->urls->getUrl($definition[0])
             || array_diff_key($config, array_flip(['type', 'url', 'label', 'confirm', 'actionDisable', 'visible', 'component']))
         ) {
             return null;
@@ -69,8 +79,7 @@ class CustomerBulkActions extends UiBulkActions
 
     private function assignGroup(array $config): ?array
     {
-        if (!$this->authorization->isAllowed(Customer\MassAssignGroup::ADMIN_RESOURCE)
-            || array_diff_key($config, array_flip(['type', 'actions', 'label', 'actionDisable', 'visible', 'component']))
+        if (array_diff_key($config, array_flip(['type', 'actions', 'label', 'actionDisable', 'visible', 'component']))
         ) {
             return null;
         }

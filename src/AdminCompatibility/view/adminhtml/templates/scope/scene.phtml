@@ -1,0 +1,144 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\ViewModel\ScopeContext;
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/**
+ * The Scene (Hum Backstage): where you stand in Default › Website › Store view, how far changes reach, and
+ * what is overridden here. Asides in the fields read their context from it; scope.js keeps the count current.
+ *
+ * @var Template $block
+ * @var Escaper $escaper
+ * @var ViewModelRegistry $viewModels
+ */
+$icons = $viewModels->require(Icons::class);
+$scope = $viewModels->require(ScopeContext::class);
+$scene = $scope->scene(
+    (string) $block->getData('route'),
+    (array) $block->getData('params'),
+    (bool) $block->getData('website_level')
+);
+if ($scene === null) {
+    return;
+}
+$level = $scene['level'];
+$iconFor = static fn (string $level): string => match ($level) {
+    ScopeContext::WEBSITE => 'scope/app-window',
+    ScopeContext::VIEW => 'scope/store',
+    default => 'scope/globe',
+};
+$context = [
+    'level' => $level,
+    'parent' => $scene['parent'],
+    'websiteLevel' => $scene['websiteLevel'],
+    'chain' => $scene['chain'],
+    'words' => [
+        'default' => (string) __('Default'),
+        'website' => (string) __('Website'),
+        'view' => (string) __('Store view'),
+        'global' => (string) __('Global'),
+        'system' => (string) __('System value'),
+        'overridden' => (string) __('Overridden'),
+        'here' => (string) __('you are here'),
+        'inEffect' => (string) __('in effect'),
+        'follows' => (string) __('follows %1'),
+        'replaced' => (string) __('replaced further down'),
+        'notUsed' => (string) __('not used for this field'),
+        'defaultConfig' => (string) __('the default configuration'),
+        'systemValue' => (string) __('the system value built into Magento'),
+        'override' => (string) __('Override for this %1'),
+        'inherit' => (string) __('Inherit from %1 again'),
+        'changeAt' => (string) __('Change at %1 level'),
+        'overrideAsk' => (string) __('This %1 stops inheriting from %2, so later changes there won’t reach it. You can inherit again at any time.'),
+        'inheritAsk' => (string) __('The value set here is removed and %1 takes over again.'),
+        'scopeGlobal' => (string) __('One value for every website and store view.'),
+        'scopeWebsite' => (string) __('Can differ per website.'),
+        'scopeView' => (string) __('Can differ per store view, usually a language or country.'),
+        'scopeLine' => (string) __('%1 scope'),
+        'lockedTitle' => (string) __('%1 is set at %2 level'),
+        'inheritedTitle' => (string) __('Inherited from %1'),
+        'ownTitle' => (string) __('Overridden for this %1'),
+        'whereFrom' => (string) __('Where the value comes from'),
+        'technical' => (string) __('Technical details'),
+        'copy' => (string) __('Copy'),
+        'copied' => (string) __('Copied'),
+        'close' => (string) __('Close'),
+        'cueLabel' => (string) __('Where %1 comes from'),
+        'empty' => (string) __('empty'),
+        'yes' => (string) __('Yes'),
+        'no' => (string) __('No'),
+        'reset' => (string) __('Inherit all %1 again'),
+        'resetDone' => (string) __('%1 fields inherit again.'),
+        'unlocked' => (string) __('Every field is open. The ones you change become overrides for this %1; the rest keep inheriting.'),
+        'undoField' => (string) __('Undo changes to %1'),
+        'noChanges' => (string) __('No unsaved changes yet. Fields you change show up here.'),
+        'noOverrides' => (string) __('Nothing is overridden on this %1 yet.'),
+        'inheritLabels' => [
+            'website' => [(string) __('Use Website')],
+            'default' => [(string) __('Use Default'), (string) __('Use Default Value')],
+            'system' => [(string) __('Use system value')],
+        ],
+    ],
+];
+?>
+<div class="ha-scene" role="status" data-scope-scene data-level="<?= $escaper->escapeHtmlAttr($level) ?>"
+     data-scope-context="<?= $escaper->escapeHtmlAttr(json_encode($context, JSON_THROW_ON_ERROR)) ?>">
+    <div class="ha-scene-top">
+        <div class="ha-scene-chain">
+            <?php foreach ($scene['chain'] as $index => $node): ?>
+                <?php if ($index > 0): ?><span class="ha-scene-link" aria-hidden="true"></span><?php endif; ?>
+                <?php if ($node['url'] !== null): ?>
+                    <a class="ha-scene-node" href="<?= $escaper->escapeUrl($node['url']) ?>" data-scene-leave
+                       title="<?= $escaper->escapeHtmlAttr($node['kind'] . ' · ' . __('Go to %1', $node['name'])) ?>"
+                       aria-label="<?= $escaper->escapeHtmlAttr(__('Go to %1', $node['name'])) ?>">
+                        <?= $icons->renderHtml($iconFor($node['level']), 'size-4') ?>
+                    </a>
+                <?php else: ?>
+                    <span class="ha-scene-node is-here" title="<?= $escaper->escapeHtmlAttr($node['kind'] . ' · ' . __('You’re editing here')) ?>">
+                        <?= $icons->renderHtml($iconFor($node['level']), 'size-4') ?>
+                        <span class="sr-only"><?= $escaper->escapeHtml(__('You’re editing here')) ?></span>
+                    </span>
+                <?php endif; ?>
+            <?php endforeach; ?>
+        </div>
+        <div class="ha-scene-id">
+            <span class="ha-scene-kind"><?= $escaper->escapeHtml($scene['kind']) ?><?php if ($scene['where'] !== ''): ?><span><?= $escaper->escapeHtml($scene['where']) ?></span><?php endif; ?></span>
+            <b class="ha-scene-name"><?= $escaper->escapeHtml($scene['name']) ?></b>
+        </div>
+        <div class="ha-scene-end">
+            <div class="ha-segmented ha-scene-filter" role="radiogroup" aria-label="<?= $escaper->escapeHtmlAttr(__('Show fields')) ?>">
+                <button type="button" role="radio" aria-checked="true" data-scene-filter="all"><?= $escaper->escapeHtml(__('All fields')) ?></button>
+                <?php if ($level !== ScopeContext::DEFAULT): ?>
+                    <button type="button" role="radio" aria-checked="false" data-scene-filter="own">
+                        <?= $escaper->escapeHtml(__('Overridden')) ?> <span class="ha-count" data-scene-count>0</span>
+                    </button>
+                <?php endif; ?>
+                <button type="button" role="radio" aria-checked="false" data-scene-filter="changed">
+                    <?= $escaper->escapeHtml(__('Active changes')) ?> <span class="ha-count" data-scene-changed>0</span>
+                </button>
+            </div>
+            <?php if ($level !== ScopeContext::DEFAULT): ?>
+                <button type="button" class="ha-scene-unlock" aria-pressed="false" data-scene-unlock
+                        title="<?= $escaper->escapeHtmlAttr(__('Open every inherited field for editing. Only the fields you change become overrides.')) ?>">
+                    <?= $icons->renderHtml('scope/lock-open', 'size-3.5') ?><?= $escaper->escapeHtml(__('Allow overrides')) ?>
+                </button>
+                <button type="button" class="ha-scene-reset" data-scene-reset hidden>
+                    <?= $icons->renderHtml('scope/rotate-ccw', 'size-3.5') ?><?= $escaper->escapeHtml(__('Reset all')) ?>
+                </button>
+                <button type="button" class="ha-scene-reset" data-scene-undo hidden>
+                    <?= $icons->renderHtml('scope/rotate-ccw', 'size-3.5 -scale-x-100') ?><?= $escaper->escapeHtml(__('Undo')) ?>
+                </button>
+            <?php endif; ?>
+        </div>
+    </div>
+    <p class="ha-scene-say"><?= $escaper->escapeHtml($scene['say']) ?> <span data-scene-note></span></p>
+    <p class="ha-scene-empty" hidden data-scene-empty></p>
+</div>

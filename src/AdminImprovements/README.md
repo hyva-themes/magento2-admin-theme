@@ -1,11 +1,3 @@
-<!--
-/**
- * Hyvä Themes - https://hyva.io
- * Copyright © Hyvä Themes. All rights reserved.
- * See COPYING.txt for license details.
- */
--->
-
 # Hyvä Admin Improvements
 
 Open Quick Search from the admin menu or with **Ctrl+K** / **⌘K**. **Everything** shows matching menu destinations and settings first, with a small set of matches from each record and action provider. Select a category to search more fields and see more matches. **Content** combines CMS pages and blocks. Use the store-view selector to scope records and Configuration links.
@@ -42,3 +34,11 @@ Implement `Hyva\AdminImprovements\Api\QuickSearch\SearchActionInterface`. Regist
 `getConfirmation()` supplies the review text. `execute(SearchContext $context)` receives the selected store scope and returns the translated success message. Use `global: true` on `SearchResult::action()` for operations that affect all store views. Quick Search runs actions through an authenticated POST with Magento's form key and checks `isAllowed()` again before execution. Check any additional permissions required for the selected scope before making changes.
 
 The Configuration sidebar uses the same setting search model and retains its existing scope and payment-country handling.
+
+## Media Gallery
+
+Open **Content → Media Gallery** when Magento's Enhanced Media Gallery is enabled. Favourites and recent images and folders are saved per admin. Move images to Trash to restore them within seven days. Magento's cron purges expired archives.
+
+Drop images onto the gallery or into **Upload Images** to review the filenames and destination before uploading. Select images using checkboxes, Shift-click, or a selection box drawn between cards. Arrow keys move focus, Shift+arrow selects a range, and Ctrl+A or Cmd+A selects the current page when an image has focus. Selections carry across pages.
+
+Folder deletion checks for changes before submitting to Magento, protects configured roots and similarly named folders, and returns to the parent folder. The gallery uses Magento's signed actions and permissions.

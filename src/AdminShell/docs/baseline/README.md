@@ -1,11 +1,3 @@
-<!--
-/**
- * Hyvä Themes - https://hyva.io
- * Copyright © Hyvä Themes. All rights reserved.
- * See COPYING.txt for license details.
- */
--->
-
 # Stock catalog baseline
 
 Captured in Chromium on the Mage-OS 4.0.0 instance with the configured `Hyva/commerce` admin theme, Hyvä Commerce 1.4.1, and Koti sample data. The observations include page readiness, request counts, and encoded JavaScript and CSS bytes from a single run with fresh browser contexts. Each screen uses its own readiness marker. [Browser observations](observations.json)

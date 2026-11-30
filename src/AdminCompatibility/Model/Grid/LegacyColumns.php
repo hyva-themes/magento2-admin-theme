@@ -144,7 +144,6 @@ class LegacyColumns
                 'choices' => $storeFilter || $countryFilter || $customOptions !== null ? [] : $options,
                 'sortable' => $kind !== 'actions' && (bool) ($grid->getSortable() ?? true)
                     && (bool) ($column->getSortable() ?? true),
-                'scopeHint' => false,
             ];
             if ($filter && $showFilters) {
                 $groups = in_array($filterClass, [Filter\Select::class, Filter\Select\Extended::class], true)

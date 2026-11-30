@@ -13,6 +13,7 @@ use Hyva\AdminCompatibility\Model\Grid\Column\BatchDataSourceInterface;
 use Hyva\AdminCompatibility\Model\Grid\Column\TextAdapterInterface;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
 use Magento\Framework\View\Element\UiComponentInterface;
+use Magento\Ui\Component\Filters;
 use Magento\Ui\Component\Filters\Type\Date;
 use Magento\Ui\Component\Filters\Type\DateRange;
 use Magento\Ui\Component\Filters\Type\Input;
@@ -23,6 +24,10 @@ use Magento\Ui\Component\MassAction\Columns\Column as Selection;
 
 class ListingColumns
 {
+    private const UI_SELECT_PRESET = [
+        'component' => 'Magento_Ui/js/form/element/ui-select',
+        'template' => 'ui/grid/filters/elements/ui-select',
+    ];
     private const FILTERS = ['text', 'select', 'textRange', 'dateRange'];
     private const CELLS = [
         'Magento_Ui/js/grid/columns/column' => 'text',
@@ -41,12 +46,12 @@ class ListingColumns
         'Magento_InventoryCatalogAdminUi/product/grid/cell/source-items.html',
         'Magento_InventorySalesAdminUi/grid/cells/salable-quantity',
         'Magento_InventorySalesAdminUi/product/grid/cell/salable-quantity.html',
-        'AvS_ScopeHint/ui/grid/cells/scopehint',
     ];
 
     public function __construct(
         private readonly PreparedHtml $html,
         private readonly FallbackDiagnostics $diagnostics,
+        private readonly CellTemplates $cellTemplates,
         private readonly array $cells = [],
         private readonly array $bodyTemplates = [],
         private readonly array $textAdapters = [],
@@ -54,16 +59,27 @@ class ListingColumns
     ) {
     }
 
-    public function translate(Columns $component, bool $includeHidden = false): ?array
-    {
+    public function translate(
+        Columns $component,
+        bool $includeHidden = false,
+        array $saved = [],
+        ?array $selected = null,
+        array $filterAdapters = [],
+        ?Filters $filterGroup = null
+    ): ?array {
         $columns = [];
+        $renderers = [];
+        $textClasses = [];
+        $knownBodies = [...self::BODY_TEMPLATES, ...$this->bodyTemplates];
+        $dedicatedFilters = $filterGroup?->getChildComponents() ?? [];
+        $selectPreset = $filterGroup && !$filterGroup->getData('config/componentDisabled')
+            && $filterGroup->getData('config/visible') !== false
+            ? $filterGroup->getData('config/templates/filters/select') ?? [] : [];
         foreach ($component->getChildComponents() as $column) {
             $config = $column->getData('config');
             $visible = (bool) ($config['visible'] ?? true);
             $controllable = (bool) ($config['controlVisibility'] ?? true);
-            if ($column instanceof Selection || !empty($config['componentDisabled'])
-                || (!$visible && (!$includeHidden || !$controllable))
-            ) {
+            if ($column instanceof Selection || !empty($config['componentDisabled'])) {
                 continue;
             }
             $js = $config['component'] ?? '';
@@ -73,30 +89,60 @@ class ListingColumns
             if ($adapter === null && $cell === 'text' && $body === 'ui/grid/cells/html') {
                 $cell = 'html';
             }
-            $filter = $this->getFilter($column);
-            if ($cell === null || (!isset($config['label']) && $cell !== 'actions')
+            $name = $column->getName();
+            $controllable = $controllable && $cell !== 'actions';
+            if ($controllable) {
+                $visible = $selected !== null ? isset($selected[$name]) : ($saved[$name]['visible'] ?? $visible) === true;
+            }
+            if (!$visible && (!$includeHidden || !$controllable)) {
+                continue;
+            }
+            if (is_string($body) && !array_key_exists($body, $renderers)) {
+                $renderers[$body] = $this->cellTemplates->resolve($body);
+            }
+            $renderer = is_string($body) ? $renderers[$body] : null;
+            if (is_array($renderer) && !$renderer['decorate']) {
+                $cell = 'custom';
+            }
+            $unknownBody = $adapter === null && !$renderer && $cell !== 'html' && $body !== null
+                && !in_array($body, $knownBodies, true);
+            if ($unknownBody && $cell === 'text' && is_string($body) && !array_key_exists($body, $textClasses)) {
+                $textClasses[$body] = $this->cellTemplates->textClasses($body);
+            }
+            $filter = isset($filterAdapters[$name]) || isset($dedicatedFilters[$name])
+                ? null : $this->getFilter($column, $selectPreset);
+            if ($renderer === false || ($renderer && $renderer['decorate'] && $cell !== 'text')
+                || $cell === null || (!isset($config['label']) && $cell !== 'actions')
                 || ($adapter !== null && !empty($config['editor'])) || $filter === false
-                || ($adapter === null && $cell !== 'html' && $body !== null
-                    && !in_array($body, [...self::BODY_TEMPLATES, ...$this->bodyTemplates], true))
+                || ($unknownBody && ($cell !== 'text' || !is_string($body) || !isset($textClasses[$body])))
             ) {
                 if (!$visible) {
+                    if ($includeHidden && $controllable && isset($config['label'])) {
+                        $columns[$name] = [
+                            'key' => $name, 'label' => (string) $config['label'], 'cell' => 'unavailable',
+                            'sortOrder' => (int) ($config['sortOrder'] ?? 0), 'visible' => false, 'controllable' => true,
+                            'filter' => null, 'sortable' => false,
+                        ];
+                    }
                     continue;
                 }
+                $field = $config['filter'] ?? null;
+                $select = $filter === false && (is_array($field) ? ($field['filterType'] ?? null) : $field) === 'select'
+                    ? array_replace((array) $selectPreset, is_array($field) ? $field : []) : [];
                 $this->diagnostics->record('grid.columns.configuration', [
                     'component' => $component->getContext()->getNamespace(),
                     'column' => $column->getName(),
                     'class' => $column::class,
-                    'javascript' => $js,
-                    'template' => $body,
+                    'javascript' => $select['component'] ?? $js,
+                    'template' => $select['template'] ?? $body,
                     'control' => $filter === false ? 'filter' : '',
                 ]);
                 return null;
             }
-            $name = $column->getName();
             $columns[$name] = [
                 'key' => $name,
                 'visible' => $visible,
-                'controllable' => $controllable && $cell !== 'actions',
+                'controllable' => $controllable,
                 'label' => (string) ($config['label'] ?? __('Actions')),
                 'cell' => $cell,
                 'imagePreview' => $cell === 'image' && !empty($config['has_preview']),
@@ -105,8 +151,10 @@ class ListingColumns
                 'sortOrder' => (int) ($config['sortOrder'] ?? 0),
                 'sortable' => (bool) ($config['sortable'] ?? in_array($cell, ['text', 'html'], true)),
                 'sorting' => $config['sorting'] ?? null,
-                'scopeHint' => $body === 'AvS_ScopeHint/ui/grid/cells/scopehint',
+                'cellTemplate' => $renderer['template'] ?? null,
+                'textClasses' => is_string($body) ? ($textClasses[$body] ?? '') : '',
                 'textAdapter' => $adapter,
+                'actionTemplates' => $cell === 'actions' ? ($config['templates']['actions'] ?? []) : [],
             ];
         }
         uasort($columns, static fn (array $a, array $b): int => $a['sortOrder'] <=> $b['sortOrder']);
@@ -119,7 +167,7 @@ class ListingColumns
         return array_filter($this->batchColumns, static fn ($adapter): bool => $adapter instanceof BatchDataSourceInterface);
     }
 
-    public function getFilter(UiComponentInterface $component): array|false|null
+    public function getFilter(UiComponentInterface $component, mixed $selectPreset = []): array|false|null
     {
         $config = $component->getData('config');
         $type = match (true) {
@@ -128,14 +176,51 @@ class ListingColumns
             $component instanceof Date, $component instanceof Range => $this->getRangeType($component, $config),
             default => $config['filter'] ?? null,
         };
+        $overrides = is_array($type) ? $type : [];
         if (is_array($type)) {
-            $type = $type['filterType'] ?? false;
+            if (!isset($type['filterType'])) {
+                return false;
+            }
+            $type = $type['filterType'];
         }
         if (!$type || $type === 'false') {
             return null;
         }
         if (!in_array($type, self::FILTERS, true)) {
             return false;
+        }
+        if ($type === 'select') {
+            $selectPreset = $component instanceof Select ? [] : $selectPreset;
+            if (!is_array($selectPreset)) {
+                return false;
+            }
+            $settings = $component instanceof Select ? $config : array_replace_recursive($selectPreset, $overrides);
+            if ($selectPreset && array_diff(array_keys($settings), [
+                'filterType', 'component', 'template', 'elementTmpl', 'multiple', 'options', 'caption', 'label',
+                'dataScope', 'imports', 'searchOptions', 'searchUrl', 'validationUrl', 'filterBy', 'filterOptions',
+            ])) {
+                return false;
+            }
+            if (($settings['options'] ?? null) === '${ JSON.stringify($.$data.column.options) }') {
+                unset($settings['options']);
+            }
+            $js = $settings['component'] ?? 'Magento_Ui/js/form/element/select';
+            $uiSelect = $js === self::UI_SELECT_PRESET['component'];
+            $stockPreset = $uiSelect && $selectPreset == self::UI_SELECT_PRESET;
+            $template = $uiSelect ? self::UI_SELECT_PRESET['template'] : 'ui/grid/filters/field';
+            if ((!$uiSelect && $js !== 'Magento_Ui/js/form/element/select')
+                || ($settings['template'] ?? $template) !== $template
+                || ($settings['elementTmpl'] ?? 'ui/form/element/select') !== 'ui/form/element/select'
+                || ($settings['multiple'] ?? ($uiSelect && !$stockPreset)) || !empty($settings['searchOptions'])
+                || !empty($settings['searchUrl']) || !empty($settings['validationUrl'])
+                || !empty($settings['filterBy']) || !empty($settings['filterOptions'])
+                || ($settings['dataScope'] ?? $component->getName()) !== $component->getName()
+                || array_diff_key((array) ($settings['imports'] ?? []), ['visible' => true])
+                || !is_array($settings['options'] ?? $config['options'] ?? [])
+            ) {
+                return false;
+            }
+            $config = $settings + $config;
         }
 
         $options = (array) ($config['options'] ?? []);

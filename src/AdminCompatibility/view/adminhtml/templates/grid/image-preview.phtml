@@ -5,13 +5,16 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
-/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $titleId = $block->getData('grid_id') . '-image-preview-title';
 ?>
 <dialog data-grid-image-preview aria-labelledby="<?= $escaper->escapeHtmlAttr($titleId) ?>"
@@ -22,7 +25,7 @@ $titleId = $block->getData('grid_id') . '-image-preview-title';
             data-grid-image-heading></h2>
         <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
                 aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-grid-image-close autofocus>
-            <?= $hyvaAdminIcons->renderHtml('x', 'size-4') ?>
+            <?= $icons->xHtml('size-4') ?>
         </button>
     </header>
     <div class="grid min-h-28 place-items-center bg-canvas p-4 sm:p-5">

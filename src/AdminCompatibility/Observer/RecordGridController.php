@@ -31,7 +31,7 @@ class RecordGridController implements ObserverInterface
 
         $resource = $controller instanceof AbstractAction ? $controller::ADMIN_RESOURCE : null;
         $this->listing->recordController(
-            strtolower($request->getFullActionName()),
+            $controller instanceof AbstractAction ? strtolower($request->getFullActionName()) : '',
             $resource !== AbstractAction::ADMIN_RESOURCE && is_string($resource) && $resource !== '' ? $resource : null
         );
     }

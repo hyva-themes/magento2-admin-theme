@@ -1,0 +1,596 @@
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+/* Scope (Hum Backstage): the store view switcher, the Scene, the Aside and the Cue Card. Scope tiles are round
+   wherever a scope icon stands for a level, so a scope always looks like a stop on the same line. Motion is
+   quiet, because a merchant may override one field after another; nothing moves the layout. */
+
+@layer components {
+    /* ---------- Count pill ---------- */
+    .ha-count {
+        @apply inline-grid h-4.5 min-w-4.5 place-items-center rounded-pill bg-control-hover px-1.5 text-micro font-semibold
+            text-secondary tabular-nums;
+    }
+
+    .ha-count.is-roll {
+        animation: ha-scope-roll var(--duration-roll, 280ms) var(--ease-admin);
+    }
+
+    /* ---------- Store view switcher ---------- */
+    .ha-sv {
+        @apply flex min-w-0;
+    }
+
+    .ha-sv-btn {
+        @apply inline-flex min-h-(--size-control) max-w-[min(20rem,calc(100vw-2rem))] min-w-0 cursor-pointer items-center gap-2 rounded-control
+            border border-line-strong bg-surface ps-3 pe-2.5 text-body font-[560] tracking-[-.003em] text-ink shadow-control
+            hover:border-line-hover disabled:cursor-not-allowed disabled:opacity-65 pointer-coarse:min-h-11;
+        transition: background-color 120ms var(--ease-admin), border-color 120ms var(--ease-admin);
+    }
+
+    .ha-sv-btn:hover:not(:disabled) {
+        background-color: color-mix(in oklab, var(--color-surface) 92%, var(--color-ink));
+    }
+
+    .ha-sv-btn-icon {
+        @apply size-4 shrink-0 text-secondary;
+    }
+
+    .ha-sv-k {
+        @apply shrink-0 font-normal text-muted;
+    }
+
+    .ha-sv-n {
+        @apply min-w-0 truncate;
+    }
+
+    .ha-sv-chevron {
+        @apply size-4 shrink-0 text-muted;
+        transition: rotate 180ms var(--ease-admin);
+    }
+
+    .ha-sv-btn[aria-expanded="true"] .ha-sv-chevron {
+        rotate: 180deg;
+    }
+
+    .ha-sv-menu {
+        @apply fixed inset-auto z-100 m-0 flex flex-col overflow-hidden rounded-panel border-0 bg-surface p-1.5 text-ink shadow-float;
+    }
+
+    .ha-sv-menu:popover-open {
+        animation: ha-scope-enter 180ms var(--ease-admin);
+    }
+
+    .ha-sv-search {
+        @apply relative mb-1.5 block shrink-0;
+    }
+
+    .ha-sv-search-icon {
+        @apply pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted;
+    }
+
+    .ha-sv-search-input {
+        @apply h-(--size-control-sm) w-full rounded-control-sm border border-line-strong bg-surface ps-8 pe-2.5 text-small text-ink
+            shadow-control placeholder:text-hint focus:border-focus focus:outline-none max-md:text-large;
+    }
+
+    .ha-sv-search-input:focus {
+        box-shadow: 0 0 0 1px var(--color-focus), 0 0 0 4px var(--focus-halo);
+    }
+
+    .ha-sv-list {
+        @apply grid min-h-0 content-start gap-0.5 overflow-y-auto overscroll-contain;
+    }
+
+    .ha-sv-gh {
+        @apply sticky top-0 z-1 flex items-center justify-between gap-3 bg-surface px-2 pt-2.5 pb-1 text-caption font-semibold
+            text-muted;
+    }
+
+    .ha-sv-gh > span:first-child {
+        @apply inline-flex min-w-0 items-center gap-1.5 truncate;
+    }
+
+    .ha-sv-gh-icon {
+        @apply size-3.5 shrink-0;
+    }
+
+    .ha-sv-item {
+        @apply flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-control border-0 bg-transparent px-2 py-1.5 text-start
+            text-ink outline-none;
+    }
+
+    .ha-sv-item.is-active {
+        @apply bg-muted-surface;
+    }
+
+    .ha-sv-item:focus-visible {
+        box-shadow: inset 0 0 0 2px var(--color-focus);
+    }
+
+    .ha-sv-item[aria-checked="true"] {
+        @apply bg-accent-subtle;
+    }
+
+    .ha-sv-item[aria-checked="true"].is-active {
+        @apply bg-accent-muted;
+    }
+
+    .ha-sv-ic {
+        @apply grid size-7 shrink-0 place-items-center rounded-full bg-muted-surface text-secondary;
+    }
+
+    .ha-sv-item[aria-checked="true"] .ha-sv-ic {
+        @apply bg-accent-muted text-accent-strong;
+    }
+
+    .ha-sv-t {
+        @apply grid min-w-0 flex-1;
+    }
+
+    .ha-sv-t b {
+        @apply truncate text-body font-medium;
+    }
+
+    .ha-sv-item[aria-checked="true"] .ha-sv-t b {
+        @apply font-semibold text-accent-strong;
+    }
+
+    .ha-sv-t small {
+        @apply truncate text-caption text-muted;
+    }
+
+    .ha-sv-t mark {
+        @apply rounded-[3px] bg-accent-subtle text-inherit;
+    }
+
+    .ha-sv-item[aria-checked="true"] .ha-sv-t mark {
+        @apply bg-accent-muted;
+    }
+
+    .ha-sv-ck {
+        @apply size-4 shrink-0 text-accent;
+    }
+
+    .ha-sv-none {
+        @apply m-0 px-2 py-6 text-center text-small text-muted;
+    }
+
+    /* ---------- Scene ---------- */
+    .ha-scene {
+        @apply grid min-w-0 gap-3 rounded-panel bg-accent-subtle px-5 py-4 text-ink max-sm:px-4;
+        container: ha-scene / inline-size;
+    }
+
+    .ha-scene-top {
+        @apply flex min-w-0 flex-wrap items-center gap-x-4 gap-y-3;
+    }
+
+    .ha-scene-chain {
+        @apply flex shrink-0 items-center;
+    }
+
+    .ha-scene-node {
+        @apply grid size-8 shrink-0 place-items-center rounded-full bg-surface text-accent-strong no-underline
+            shadow-[inset_0_0_0_1px_var(--color-accent-line)] pointer-coarse:size-11;
+        transition: background-color 120ms var(--ease-admin);
+    }
+
+    a.ha-scene-node:hover {
+        @apply bg-accent-muted;
+    }
+
+    .ha-scene-node.is-here {
+        @apply bg-action text-accent-ink shadow-[0_0_0_4px_var(--color-accent-muted)];
+    }
+
+    .ha-scene-link {
+        @apply block h-px w-3 bg-accent-line;
+    }
+
+    .ha-scene-id {
+        @apply grid min-w-0 flex-1 basis-48;
+    }
+
+    .ha-scene-kind {
+        @apply truncate text-caption font-semibold text-accent-strong;
+    }
+
+    .ha-scene-kind > span {
+        @apply ms-1.5 font-normal text-muted;
+    }
+
+    .ha-scene-name {
+        @apply truncate text-large font-semibold tracking-[-.005em];
+    }
+
+    .ha-scene-end {
+        @apply flex shrink-0 flex-wrap items-center gap-2;
+    }
+
+    .ha-scene-end[hidden] {
+        display: none;
+    }
+
+    /* On a brand surface the segmented track follows the surface (tone-brand). */
+    .ha-scene-filter {
+        @apply bg-accent-muted;
+    }
+
+    .ha-scene-filter > button {
+        @apply h-7 cursor-pointer gap-1.5 border-0 bg-transparent text-accent-strong;
+    }
+
+    .ha-scene-filter > button[aria-checked="true"] {
+        @apply bg-surface text-ink shadow-segment;
+    }
+
+    .ha-scene-filter > button[aria-checked="true"] .ha-count {
+        @apply bg-accent-subtle text-accent-strong;
+    }
+
+    .ha-scene-filter > button:focus-visible {
+        box-shadow: inset 0 0 0 2px var(--color-focus);
+        outline: none;
+    }
+
+    .ha-scene-reset {
+        @apply inline-flex min-h-(--size-control-sm) cursor-pointer items-center gap-1.5 rounded-control-sm border-0 bg-transparent px-2.5
+            text-small font-[560] text-accent-strong hover:bg-accent-muted pointer-coarse:min-h-11;
+    }
+
+    .ha-scene-reset[hidden] {
+        display: none;
+    }
+
+    /* Allow overrides: a toggle that opens every inherited field at once. */
+    .ha-scene-unlock {
+        @apply inline-flex min-h-(--size-control-sm) cursor-pointer items-center gap-1.5 rounded-control-sm border-0 bg-transparent px-2.5
+            text-small font-[560] text-accent-strong hover:bg-accent-muted pointer-coarse:min-h-11;
+    }
+
+    .ha-scene-unlock[aria-pressed="true"] {
+        @apply bg-surface text-ink shadow-segment hover:bg-surface;
+    }
+
+    .ha-scene-unlock:focus-visible,
+    .ha-scene-reset:focus-visible {
+        outline: 2px solid var(--color-focus);
+        outline-offset: 2px;
+    }
+
+    .ha-scene-say {
+        @apply m-0 border-t border-accent-muted pt-3 text-small text-secondary;
+    }
+
+    .ha-scene-empty {
+        @apply m-0 rounded-control bg-surface px-3 py-2.5 text-small text-muted;
+    }
+
+    .ha-scene-empty[hidden] {
+        display: none;
+    }
+
+    @container ha-scene (width < 32.5rem) {
+        .ha-scene-end {
+            @apply w-full justify-between;
+        }
+    }
+
+    /* ---------- Aside ---------- */
+    .ha-aside-wrap {
+        @apply inline-flex min-w-0 shrink-0 items-center;
+    }
+
+    .ha-aside {
+        @apply inline-flex h-5 max-w-40 cursor-pointer items-center gap-1 rounded-pill bg-muted-surface px-2 text-caption font-medium
+            whitespace-nowrap text-secondary select-none pointer-coarse:h-7;
+        transition: background-color 280ms var(--ease-admin), color 280ms var(--ease-admin);
+    }
+
+    .ha-aside:hover {
+        background-color: color-mix(in oklab, var(--color-muted-surface) 80%, var(--color-ink));
+    }
+
+    .ha-aside:focus-visible {
+        outline: 2px solid var(--color-focus);
+        outline-offset: 2px;
+    }
+
+    .ha-aside.is-icon {
+        @apply bg-transparent px-1 text-muted hover:bg-control-hover;
+    }
+
+    .ha-aside.is-icon .ha-aside-word {
+        @apply sr-only;
+    }
+
+    .ha-aside.is-own {
+        @apply bg-accent-subtle text-accent-strong hover:bg-accent-muted;
+    }
+
+    .ha-aside.is-glint {
+        background-image: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.75) 50%, transparent 70%);
+        background-size: 250% 100%;
+        animation: ha-scope-glint 640ms var(--ease-admin) both;
+    }
+
+    /* Undo one field's unsaved changes. */
+    .ha-aside-reset {
+        @apply ms-1 inline-grid size-5 shrink-0 cursor-pointer place-items-center rounded-full text-muted hover:bg-control-hover
+            hover:text-ink pointer-coarse:size-7;
+    }
+
+    .ha-aside-reset[hidden] {
+        display: none;
+    }
+
+    .ha-aside-reset:focus-visible {
+        outline: 2px solid var(--color-focus);
+        outline-offset: 2px;
+    }
+
+    /* A field with unsaved changes gets a warning dot on its Aside. */
+    [data-scope-changed] .ha-aside::after {
+        @apply ms-0.5 inline-block size-1.5 rounded-full bg-[var(--color-warning)];
+        content: "";
+    }
+
+    .ha-aside-icon[hidden],
+    .ha-aside-lock[hidden] {
+        display: none;
+    }
+
+    .ha-aside-icon,
+    .ha-aside-lock {
+        @apply inline-grid shrink-0;
+    }
+
+    .ha-aside-word {
+        @apply truncate;
+    }
+
+    .ha-aside-word.is-in {
+        animation: ha-scope-word 280ms var(--ease-admin);
+    }
+
+    /* Field states. The old "Use Default Value" checkboxes stay in the form (they're what Magento saves);
+       once the scope script runs, the Aside and its Cue Card are the way to change them. */
+    [data-scope-field] {
+        position: relative;
+    }
+
+    [data-scope-field][data-scope-state="own"]::before {
+        position: absolute;
+        inset-block: 0.25rem;
+        inset-inline-start: -0.75rem;
+        inline-size: 3px;
+        border-radius: 999px;
+        background: var(--color-accent);
+        content: "";
+    }
+
+    /* A field template nested in another field wrapper (categories reuse the product field) shows one edge. */
+    [data-scope-field] [data-scope-field]::before {
+        display: none;
+    }
+
+    [data-scope-field].is-fresh::before {
+        animation: ha-scope-fade 280ms var(--ease-admin);
+    }
+
+    [data-scope-field][data-scope-state="inherited"] :is(input:not([type="checkbox"], [type="radio"]), select, textarea):disabled {
+        @apply border-line bg-subtle text-muted opacity-100;
+    }
+
+    /* ---------- Cue Card ---------- */
+    .ha-cue {
+        @apply fixed inset-auto z-100 m-0 grid content-start gap-3 overflow-y-auto overscroll-contain rounded-panel border-0 bg-surface p-4
+            text-ink shadow-float;
+    }
+
+    .ha-cue[hidden] {
+        display: none;
+    }
+
+    .ha-cue:popover-open {
+        animation: ha-scope-enter 180ms var(--ease-admin);
+    }
+
+    .ha-cue-head {
+        @apply flex items-start justify-between gap-3 text-large font-semibold tracking-[-.005em];
+    }
+
+    .ha-cue-close {
+        @apply -me-1 -mt-0.5 grid size-7 shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-muted
+            hover:bg-control-hover hover:text-ink;
+    }
+
+    .ha-cue-scope {
+        @apply flex items-start gap-2 text-small text-secondary;
+    }
+
+    .ha-cue-scope b {
+        @apply font-semibold text-ink;
+    }
+
+    .ha-cue-body {
+        @apply grid gap-3 border-t border-line pt-3;
+    }
+
+    .ha-cue-sec {
+        @apply text-caption font-semibold text-muted;
+    }
+
+    .ha-cue-tree {
+        @apply grid gap-0.5;
+    }
+
+    .ha-cue-node {
+        @apply relative flex items-start gap-2.5 rounded-control py-1.5 pe-2;
+    }
+
+    .ha-cue-node.d0 { padding-inline-start: 0.5rem; }
+    .ha-cue-node.d1 { padding-inline-start: 1.75rem; }
+    .ha-cue-node.d2 { padding-inline-start: 3rem; }
+    .ha-cue-node.d3 { padding-inline-start: 4.25rem; }
+
+    /* Elbows connect each level to the one above, as in a file tree. */
+    .ha-cue-node:not(.d0)::before {
+        position: absolute;
+        inset-block-start: -0.25rem;
+        inline-size: 0.625rem;
+        block-size: 1.125rem;
+        border-inline-start: 1px solid var(--color-line-strong);
+        border-block-end: 1px solid var(--color-line-strong);
+        border-end-start-radius: 0.375rem;
+        content: "";
+    }
+
+    .ha-cue-node.d1::before { inset-inline-start: 1.1875rem; }
+    .ha-cue-node.d2::before { inset-inline-start: 2.4375rem; }
+    .ha-cue-node.d3::before { inset-inline-start: 3.6875rem; }
+
+    .ha-cue-node.is-here {
+        @apply bg-accent-subtle;
+    }
+
+    .ha-cue-node.is-na {
+        @apply opacity-60;
+    }
+
+    .ha-cue-ic {
+        @apply grid size-5.5 shrink-0 place-items-center rounded-full bg-surface text-secondary
+            shadow-[inset_0_0_0_1px_var(--color-line-strong)];
+    }
+
+    .ha-cue-ic svg {
+        @apply size-3;
+    }
+
+    .ha-cue-node.is-eff .ha-cue-ic {
+        @apply bg-action text-accent-ink shadow-none;
+    }
+
+    .ha-cue-l {
+        @apply grid min-w-0 gap-px;
+    }
+
+    .ha-cue-n {
+        @apply flex min-w-0 flex-wrap items-center gap-1.5 text-small font-medium;
+    }
+
+    .ha-badge-accent {
+        @apply inline-flex h-4.5 items-center rounded-pill bg-accent-muted px-1.5 text-micro font-semibold text-accent-strong;
+    }
+
+    .ha-cue-k {
+        @apply text-caption text-muted;
+    }
+
+    .ha-cue-v {
+        @apply text-small wrap-anywhere text-ink;
+    }
+
+    .ha-cue-f {
+        @apply text-caption text-muted italic;
+    }
+
+    .ha-cue-acts {
+        @apply grid gap-2.5 border-t border-line pt-3;
+    }
+
+    .ha-cue-note {
+        @apply text-small text-secondary;
+    }
+
+    .ha-cue-btn {
+        @apply inline-flex min-h-(--size-control-sm) w-max max-w-full cursor-pointer items-center rounded-control-sm border
+            border-line-strong bg-surface px-3 text-small font-[560] tracking-[-.003em] text-ink shadow-control hover:border-line-hover
+            hover:bg-control-hover pointer-coarse:min-h-11;
+    }
+
+    .ha-cue-link {
+        @apply w-max text-small font-medium text-accent no-underline hover:text-accent-strong hover:underline hover:underline-offset-3;
+    }
+
+    .ha-cue-tech {
+        @apply border-t border-line pt-2.5 text-caption text-muted;
+    }
+
+    .ha-cue-tech > summary {
+        @apply cursor-pointer font-medium hover:text-ink;
+    }
+
+    .ha-cue-tech-row {
+        @apply mt-2 flex flex-wrap items-center gap-2;
+    }
+
+    .ha-cue-tech code {
+        @apply min-w-0 rounded-check bg-subtle px-1.5 py-0.5 font-mono text-caption wrap-anywhere text-secondary;
+    }
+
+    .ha-cue-copy {
+        @apply inline-flex h-6 cursor-pointer items-center rounded-control-sm border border-line-strong bg-surface px-2 text-caption
+            font-medium text-ink hover:bg-control-hover;
+    }
+
+    .ha-cue :focus-visible {
+        outline: 2px solid var(--color-focus);
+        outline-offset: 2px;
+    }
+}
+
+/* Outside the layers so they win over the utilities on the same elements. The Scene's filters hide the
+   fields that don't match, then the sections and section links left empty. */
+:root[data-scope-ready] .ha-scope-inherit,
+:root[data-scope-filter-own] [data-scope-field]:not([data-scope-state="own"]),
+:root[data-scope-filter-changed] [data-scope-field]:not([data-scope-changed]),
+:root:is([data-scope-filter-own], [data-scope-filter-changed]) [data-scope-empty] {
+    display: none;
+}
+
+@keyframes ha-scope-enter {
+    from { opacity: 0; translate: 0 -4px; }
+}
+
+@keyframes ha-scope-roll {
+    from { opacity: 0; translate: 0 3px; }
+}
+
+@keyframes ha-scope-word {
+    from { opacity: 0; }
+}
+
+@keyframes ha-scope-fade {
+    from { opacity: 0; }
+}
+
+@keyframes ha-scope-glint {
+    from { background-position: 100% 0; }
+    to { background-position: -50% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ha-sv-menu:popover-open,
+    .ha-cue:popover-open,
+    .ha-count.is-roll,
+    .ha-aside-word.is-in,
+    .ha-aside.is-glint,
+    /* A field template nested in another field wrapper (categories reuse the product field) shows one edge. */
+    [data-scope-field] [data-scope-field]::before {
+        display: none;
+    }
+
+    [data-scope-field].is-fresh::before {
+        animation: none;
+    }
+
+    .ha-aside,
+    .ha-sv-chevron {
+        transition: none;
+    }
+}

@@ -9,6 +9,7 @@ use Hyva\AdminCompatibility\Block\Adminhtml\Form\Toolbar;
 use Hyva\AdminCompatibility\Ui\EditorToolbar;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
 
 /** @var Escaper $escaper */
 /** @var Toolbar $toolbar */
@@ -21,14 +22,28 @@ $id = 'hyva-admin-' . $hook . '-store';
 if (!$stores) {
     return;
 }
+$scopeOptions = [];
+foreach ($stores as $label => $options) {
+    foreach ($options as $store) {
+        $scopeOptions[] = [
+            'level' => $label === '' ? 'default' : 'view',
+            'id' => (int) $store['id'],
+            'label' => (string) $store['label'],
+            'url' => (string) $store['url'],
+            'current' => (int) $store['id'] === (int) $form['store'],
+        ];
+    }
+}
 ?>
 <div class="<?= $escaper->escapeHtmlAttr(EditorToolbar::CONTEXT_FIELD) ?>">
-    <label class="<?= $escaper->escapeHtmlAttr(EditorToolbar::CONTEXT_LABEL) ?>" for="<?= $escaper->escapeHtmlAttr($id) ?>">
-        <?= $escaper->escapeHtml(__('Store View')) ?>
-    </label>
-    <div class="<?= $escaper->escapeHtmlAttr(EditorToolbar::CONTEXT_CONTROL) ?>">
-        <select id="<?= $escaper->escapeHtmlAttr($id) ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
-                data-<?= $escaper->escapeHtmlAttr($hook) ?>-store data-config-picker
+    <div class="flex max-w-44 min-w-0 @min-[58rem]:max-w-60 @min-[72rem]:max-w-80">
+        <?= $block->getLayout()->createBlock(Template::class)
+            ->setTemplate('Hyva_AdminCompatibility::scope/switcher.phtml')
+            ->setData(['options' => $scopeOptions, 'select_id' => $id])
+            ->toHtml() ?>
+        <select id="<?= $escaper->escapeHtmlAttr($id) ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" hidden
+                aria-label="<?= $escaper->escapeHtmlAttr(__('Store view')) ?>"
+                data-<?= $escaper->escapeHtmlAttr($hook) ?>-store
                 <?= $block->getData('navigation_context') ? ' data-' . $escaper->escapeHtmlAttr($hook) . '-context' : '' ?>>
             <?php foreach ($stores as $label => $options): ?>
                 <?php if ($label !== ''): ?><optgroup label="<?= $escaper->escapeHtmlAttr($label) ?>"><?php endif; ?>

@@ -170,7 +170,7 @@ document.addEventListener('alpine:init', () => {
         // The real menu link for a stored item ID; stored URLs would carry an expired secret key.
         menuLink(id) {
             return this.$refs.menu.querySelector(`.ha-nav-panel:not([data-nav-shortcuts]) a[data-nav-item="${CSS.escape(id)}"]:not([data-nav-copy]),`
-                + ` .ha-rail-list a[data-nav-item="${CSS.escape(id)}"]`);
+                + ` [data-nav-rail-list] a[data-nav-item="${CSS.escape(id)}"]:not([data-nav-copy])`);
         },
 
         recordRecent() {
@@ -194,7 +194,8 @@ document.addEventListener('alpine:init', () => {
             const link = page ? null : this.menuLink(destination);
             if (!link && !page) return null;
             const item = document.createElement('li');
-            item.className = 'ha-nav-entry';
+            item.className = 'relative min-w-0';
+            item.dataset.navEntry = '';
             const copy = document.createElement('a');
             copy.className = 'ha-nav-item';
             copy.href = page?.url ?? link.href;
@@ -209,7 +210,7 @@ document.addEventListener('alpine:init', () => {
                 copy.setAttribute('aria-current', 'page');
             }
             const label = document.createElement('span');
-            label.className = 'ha-menu-label';
+            label.className = 'min-w-0 truncate';
             label.textContent = page?.label ?? link.textContent.trim();
             // The menu it came from is only a hover hint, which also reveals a label cut short by the ellipsis.
             const context = page?.context ?? link.closest('.ha-nav-panel')?.getAttribute('aria-label');

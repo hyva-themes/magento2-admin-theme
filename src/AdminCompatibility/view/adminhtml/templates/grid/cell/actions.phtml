@@ -5,13 +5,16 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
-/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $key = $block->getData('column')['key'];
 $row = $block->getData('row');
 $actions = array_filter($row[$key] ?? [], static fn (array $action): bool =>
@@ -42,7 +45,7 @@ $inline = $block->getChildBlock('inline_edit_button');
            <?= ($action['target'] ?? '') === '_blank' ? 'target="_blank" rel="noopener noreferrer"' : '' ?>
            <?= $edit ? 'data-admin-tooltip' : '' ?>>
             <?php if ($edit): ?>
-                <?= $hyvaAdminIcons->renderHtml('compatibility/pencil', 'size-4') ?>
+                <?= $icons->renderHtml('compatibility/pencil', 'size-4') ?>
             <?php else: ?>
                 <?= $escaper->escapeHtml($label) ?>
             <?php endif; ?>
@@ -57,7 +60,7 @@ $inline = $block->getChildBlock('inline_edit_button');
         <button type="button" class="<?= $escaper->escapeHtmlAttr($button) ?>"
                 aria-label="<?= $escaper->escapeHtmlAttr($moreLabel) ?>"
                 popovertarget="<?= $escaper->escapeHtmlAttr($menu) ?>" data-grid-actions-trigger data-admin-tooltip>
-            <?= $hyvaAdminIcons->renderHtml('ellipsis', 'size-4') ?>
+            <?= $icons->ellipsisHtml('size-4') ?>
         </button>
         <div id="<?= $escaper->escapeHtmlAttr($menu) ?>" popover="auto" data-grid-actions-menu
              class="fixed inset-auto m-0 max-h-[calc(100dvh-1rem)] w-48 max-w-[calc(100vw-1rem)]

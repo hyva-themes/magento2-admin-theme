@@ -5,12 +5,16 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $page = $block->getParentBlock()->getData('view_model')->getPrepared();
 if (!$page['activity']) {
     return;
@@ -76,7 +80,7 @@ $groups = array_filter($page['activity'], static fn (array $group): bool => (boo
                                     <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>" type="submit"
                                             disabled data-admin-tooltip
                                             aria-label="<?= $escaper->escapeHtmlAttr(__('Remove %1 from %2', $row['name'], $group['label'])) ?>">
-                                        <?= $hyvaAdminIcons->renderHtml('x', 'size-4', ['stroke-linecap' => null]) ?>
+                                        <?= $icons->xHtml('size-4', ['stroke-linecap' => null]) ?>
                                     </button>
                                 </form>
                             <?php endif; ?>

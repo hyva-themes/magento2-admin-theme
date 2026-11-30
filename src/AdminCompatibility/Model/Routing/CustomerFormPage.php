@@ -54,9 +54,7 @@ class CustomerFormPage implements ThemeRouteCapabilityInterface, SourceInterface
         };
         $view = $request->getParam(Activity::VIEW, $tabView ?? 'account');
         if (!$request instanceof Http || (!is_int($id) && !is_string($id)) || !ctype_digit((string) $id)
-            || !in_array($view, [
-                'account', Form::OVERVIEW, Addresses::VIEW, 'orders', 'cart', 'wishlist', 'newsletter', Activity::REVIEWS, Activity::AGREEMENTS,
-            ], true)
+            || !is_string($view) || !preg_match('/\A[a-z][a-z_]*\z/', $view)
             || $request->getParam('isAjax') || ($activeTab && $tabView !== $view)
             || !$this->authorization->isAllowed(Edit::ADMIN_RESOURCE)
         ) {
@@ -120,7 +118,8 @@ class CustomerFormPage implements ThemeRouteCapabilityInterface, SourceInterface
         return match ($view) {
             'account', Form::OVERVIEW => [],
             Addresses::VIEW => $this->addresses->prepare($request, $id),
-            default => $this->activity->prepare($request, $theme, $id, $view, $form['newsletterBlock']),
+            default => empty($form['tabs'][$view]['nativeSection'])
+                ? $this->activity->prepare($request, $theme, $id, $view, $form['newsletterBlock']) : [],
         };
     }
 

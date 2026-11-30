@@ -134,7 +134,7 @@ class FormFields
         $fields = [];
         $legacyContent = self::LEGACY_CONTENT + $this->legacyContent;
         foreach ($this->ordered($group) as $name => $child) {
-            $config = (array) $child->getData('config');
+            $config = $this->extensions->configuration($child);
             if (!empty($config['componentDisabled'])
                 || (!($config['visible'] ?? true) && ($config['formElement'] ?? '') !== 'hidden')
             ) {
@@ -252,6 +252,10 @@ class FormFields
 
     private function field(array $config, string $scope, array $record, Category $category): ?array
     {
+        $config = $this->extensions->prepareField($config);
+        if ($config === null) {
+            return null;
+        }
         $type = (string) ($config['formElement'] ?? '');
         $template = $type === 'hidden' ? 'ui/form/element/hidden' : 'ui/form/field';
         $validation = array_filter((array) ($config['validation'] ?? []));
@@ -270,7 +274,8 @@ class FormFields
             || (!$standard && $nativeTemplate === null)
             || !in_array($config['source'] ?? '', ['', 'category'], true)
             || ($config['template'] ?? $template) !== $template
-            || (!empty($config['elementTmpl']) && !($type === 'date' && $config['elementTmpl'] === 'ui/form/element/date'))
+            || ($nativeTemplate === null && !empty($config['elementTmpl'])
+                && $config['elementTmpl'] !== 'ui/form/element/' . $type)
             || $this->hasBehavior($config)
             || $extensionValidation === null
         ) {
@@ -330,7 +335,7 @@ class FormFields
             'validation' => $validation,
             'omitUntouched' => false,
             'addBefore' => (string) ($config['addbefore'] ?? ''),
-        ] + $extensionValidation + ($nativeTemplate !== null ? ['nativeTemplate' => $nativeTemplate] : []);
+        ] + ($config['nativePresentation'] ?? []) + $extensionValidation + ($nativeTemplate !== null ? ['nativeTemplate' => $nativeTemplate] : []);
         if ($inherit) {
             $field['inherit'] = [
                 'name' => 'use_default[' . $scope . ']',

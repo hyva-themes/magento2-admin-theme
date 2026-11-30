@@ -128,6 +128,9 @@ $requirePreview = !empty($draft['requirePreview']);
                     'preview' => true,
                 ])->toHtml() ?>
             <?php endif; ?>
+            <?php if ($fields = $block->getChildBlock('refund_fields')): ?>
+                <?= $fields->setData('draft', $draft)->toHtml() ?>
+            <?php endif; ?>
 
             <div class="grid gap-3">
                 <?php if ($invoice && $draft['capture'] === 'choice'): ?>

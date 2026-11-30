@@ -27,11 +27,19 @@ class CmsBulkActions extends UiBulkActions
         ],
     ];
 
+    public function ownsAction(string $namespace, string $name, array $contract): bool
+    {
+        return isset(self::ACTIONS[$namespace][$name]);
+    }
+
     public function translate(?UiComponentInterface $component, Columns $columns, string $namespace, array $contract): ?array
     {
         $id = $contract['id'];
-        if (!$component instanceof MassAction || !$this->supports($component, $columns, $id)) {
+        if ($component === null || $component->getData('config/componentDisabled') || $component->getData('config/visible') === false) {
             return [];
+        }
+        if (!$component instanceof MassAction || !$this->supports($component, $columns, $id)) {
+            return null;
         }
 
         $definitions = self::ACTIONS[$namespace] ?? [];
@@ -40,12 +48,16 @@ class CmsBulkActions extends UiBulkActions
         foreach ($component->getConfiguration()['actions'] ?? [] as $config) {
             $name = $config['type'] ?? '';
             $definition = $definitions[$name] ?? null;
-            if (!$definition || !empty($config['actionDisable']) || !$this->authorization->isAllowed($definition[1])
-                || ($config['url'] ?? null) !== $this->urls->getUrl($definition[0])
-                || ($config['component'] ?? null) !== 'uiComponent' || !$this->isText($config['label'] ?? null)
-                || array_diff_key($config, array_flip(['type', 'url', 'label', 'confirm', 'actionDisable', 'component']))
+            if (!empty($config['actionDisable']) || !($config['visible'] ?? true)
+                || ($definition && !$this->authorization->isAllowed($definition[1]))
             ) {
                 continue;
+            }
+            if (!$definition || ($config['url'] ?? null) !== $this->urls->getUrl($definition[0])
+                || ($config['component'] ?? null) !== 'uiComponent' || !$this->isText($config['label'] ?? null)
+                || array_diff_key($config, array_flip(['type', 'url', 'label', 'confirm', 'actionDisable', 'visible', 'component']))
+            ) {
+                return null;
             }
             $message = $config['confirm']['message'] ?? match ($name) {
                 'enable' => __('Enable the selected pages?'),
@@ -53,7 +65,7 @@ class CmsBulkActions extends UiBulkActions
                 default => null,
             };
             if (!$this->isText($message)) {
-                continue;
+                return null;
             }
             $actions[$name] = [
                 'url' => $config['url'],

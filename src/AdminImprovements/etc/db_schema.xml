@@ -1,0 +1,52 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <!-- Keep these tables out of the destructive-operation whitelist so disabling Improvements preserves saved media data. -->
+    <table name="hyva_admin_media_activity" resource="default" engine="innodb" comment="Admin Gallery Activity">
+        <column xsi:type="int" name="user_id" unsigned="true" nullable="false" comment="Admin User ID"/>
+        <column xsi:type="text" name="activity" nullable="false" comment="Gallery Activity"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="user_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="HYVA_ADMIN_MEDIA_ACTIVITY_USER_ID_ADMIN_USER_USER_ID"
+                    table="hyva_admin_media_activity" column="user_id"
+                    referenceTable="admin_user" referenceColumn="user_id" onDelete="CASCADE"/>
+    </table>
+    <table name="hyva_admin_media_trash" resource="default" engine="innodb" comment="Admin Gallery Trash">
+        <column xsi:type="int" name="trash_id" unsigned="true" nullable="false" identity="true" comment="Trash ID"/>
+        <column xsi:type="int" name="user_id" unsigned="true" nullable="true" comment="Admin User ID"/>
+        <column xsi:type="varchar" name="file_key" length="32" nullable="false" comment="Archived File Key"/>
+        <column xsi:type="text" name="path" nullable="false" comment="Original File Path"/>
+        <column xsi:type="varchar" name="title" length="255" nullable="true" comment="Original Asset Title"/>
+        <column xsi:type="mediumtext" name="snapshot" nullable="false" comment="Original Asset Data"/>
+        <column xsi:type="smallint" name="restored" unsigned="true" nullable="false" default="0" comment="Asset Restored"/>
+        <column xsi:type="timestamp" name="trashed_at" nullable="false" default="CURRENT_TIMESTAMP" comment="Trashed At"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="trash_id"/>
+        </constraint>
+        <constraint xsi:type="unique" referenceId="HYVA_ADMIN_MEDIA_TRASH_FILE_KEY">
+            <column name="file_key"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="HYVA_ADMIN_MEDIA_TRASH_USER_ID_ADMIN_USER_USER_ID"
+                    table="hyva_admin_media_trash" column="user_id"
+                    referenceTable="admin_user" referenceColumn="user_id" onDelete="SET NULL"/>
+        <index referenceId="HYVA_ADMIN_MEDIA_TRASH_TRASHED_AT" indexType="btree">
+            <column name="trashed_at"/>
+            <column name="trash_id"/>
+        </index>
+        <index referenceId="HYVA_ADMIN_MEDIA_TRASH_USER_RESTORED_TRASHED_AT" indexType="btree">
+            <column name="user_id"/>
+            <column name="restored"/>
+            <column name="trashed_at"/>
+            <column name="trash_id"/>
+        </index>
+    </table>
+</schema>

@@ -93,6 +93,7 @@
                 if (control) control.value = control.defaultValue = field.value;
             }
             renderTotals(data.totals);
+            form.dispatchEvent(new CustomEvent('hyva:admin-sales-draft-preview', { detail: data }));
             needsPreview = false;
             canSubmit = data.canSubmit === true;
         }
@@ -167,6 +168,7 @@
         });
 
         form.addEventListener('submit', event => {
+            if (event.defaultPrevented) return;
             if (busy || submitted || !canSend() || dirty()) {
                 event.preventDefault();
                 if (dirty() && !busy) message(status, form.dataset.previewRequired);

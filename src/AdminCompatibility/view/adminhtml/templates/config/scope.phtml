@@ -9,17 +9,33 @@ use Hyva\AdminCompatibility\Block\Adminhtml\Config\Editor;
 use Magento\Backend\Block\Store\Switcher;
 use Hyva\AdminShell\Ui\ControlClasses as Classes;
 use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
 
 /** @var Switcher $block */
 /** @var Escaper $escaper */
 /** @var Editor $editor */
 $editor = $block->getParentBlock();
 ['default' => $default, 'groups' => $groups] = $editor->getScopeUrls($block);
+$scopeOptions = $default ? [[
+    'level' => 'default',
+    'label' => (string) __('Default configuration'),
+    'url' => (string) $default['url'],
+    'current' => (bool) $default['current'],
+]] : [];
+foreach ($groups as $group) {
+    foreach ($group['options'] as $option) {
+        $scopeOptions[] = ['label' => (string) $option['label']] + $option;
+    }
+}
 ?>
 <?php if ($groups): ?>
-    <div class="ha-config-scope flex min-w-0 items-center gap-[.8125rem]">
-        <label class="<?= $escaper->escapeHtmlAttr(Classes::LABEL . ' text-[.8125rem] text-muted') ?>" for="hyva-admin-config-scope"><?= $escaper->escapeHtml(__('Scope')) ?></label>
-        <select class="<?= $escaper->escapeHtmlAttr(Classes::INLINE_INPUT) ?>" id="hyva-admin-config-scope" data-config-picker
+    <div class="ha-config-scope flex min-w-0 items-center gap-3">
+        <?= $block->getLayout()->createBlock(Template::class)
+            ->setTemplate('Hyva_AdminCompatibility::scope/switcher.phtml')
+            ->setData(['options' => $scopeOptions, 'select_id' => 'hyva-admin-config-scope'])
+            ->toHtml() ?>
+        <select class="<?= $escaper->escapeHtmlAttr(Classes::INLINE_INPUT) ?>" id="hyva-admin-config-scope" hidden
+                aria-label="<?= $escaper->escapeHtmlAttr(__('Scope')) ?>"
                 @change="changeScope" x-ref="scope"
                 data-confirm="<?= $escaper->escapeHtmlAttr(__('Switch scope and discard unsaved changes?')) ?>">
             <?php if ($default): ?>

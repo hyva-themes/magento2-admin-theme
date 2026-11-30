@@ -5,14 +5,17 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Block\Adminhtml\Category\Editor;
 use Hyva\AdminCompatibility\Block\Adminhtml\Form\Toolbar;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 
-/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Escaper $escaper */
 /** @var Toolbar $toolbar */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $toolbar = $block->getParentBlock();
 /** @var Editor $editor */
 $editor = $toolbar->getEditor();
@@ -22,7 +25,7 @@ $form = $toolbar->getPresentation()['form'];
     <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
        href="<?= $escaper->escapeUrl($editor->getResetUrl($form)) ?>"
        aria-label="<?= $escaper->escapeHtmlAttr(__('Discard draft')) ?>" data-admin-tooltip>
-        <?= $hyvaAdminIcons->renderHtml('compatibility/history', 'size-4') ?>
+        <?= $icons->renderHtml('compatibility/history', 'size-4') ?>
     </a>
 <?php endif; ?>
 <?= $editor->getChildHtml('delete') ?>

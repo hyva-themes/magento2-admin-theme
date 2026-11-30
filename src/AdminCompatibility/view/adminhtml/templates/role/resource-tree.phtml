@@ -5,12 +5,16 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $resources = $block->getData('resources');
 $readOnly = (bool) $block->getData('read_only');
 $prefix = str_replace('.', '-', $block->getNameInLayout()) . '-';
@@ -27,7 +31,7 @@ $render = static function (array $nodes, bool $nested = false) use (&$render, &$
                                 class="group/branch <?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
                                 aria-controls="<?= $escaper->escapeHtmlAttr($id . '-children') ?>" aria-expanded="true"
                                 aria-label="<?= $escaper->escapeHtmlAttr(__('Show or hide %1 resources', $node['label'])) ?>">
-                            <?= $hyvaAdminIcons->renderHtml(
+                            <?= $icons->renderHtml(
                                 'records/chevron-right',
                                 'size-4 group-aria-expanded/branch:rotate-90 rtl:rotate-180'
                             ) ?>

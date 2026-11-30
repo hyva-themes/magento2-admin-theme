@@ -1,11 +1,3 @@
-<!--
-/**
- * Hyvä Themes - https://hyva.io
- * Copyright © Hyvä Themes. All rights reserved.
- * See COPYING.txt for license details.
- */
--->
-
 # Hyvä Admin Compatibility
 
 **Stores → Configuration** reads Magento’s merged `system.xml` and prepared configuration form. The Configuration menu opens the first section available at the current scope. Magento’s section ACL controls access and its store switcher controls the scopes offered.
@@ -60,19 +52,19 @@ Advanced → System uses Magento’s prepared session limits, notification times
 
 Extensions can register [PreparedDisplayList](Model/Config/Renderer/PreparedDisplayList.php) for read-only note renderers that output a plain list.
 
-[JsonRows](Model/Config/Renderer/JsonRows.php) accepts prepared arrays stored as JSON and reuses the same field-array controls. For the Hyvä CMS configuration tables, daemon controls, and Media Optimisation, see [Hyvä Admin Commerce Compatibility](../AdminCommerceCompatibility/README.md).
+[JsonRows](Model/Config/Renderer/JsonRows.php) accepts prepared arrays stored as JSON and reuses the same field-array controls. For the Hyvä CMS configuration tables, daemon controls, and Media Optimisation, see the separate `Hyva_AdminCommerceCompatibility` module.
 
 ## Grids
 
 Magento’s merged listing XML or prepared PHP column set supplies added columns automatically. Standard UI listing filters can be declared on a column or in the toolbar, including numeric and date ranges.
 
-Pages whose XML places a standard UI listing in `content` can use the shared grid automatically. Initial reads and grid refreshes use the original page controller’s ACL and check any ACL the data provider declares. CSV and XML export through Magento’s shared endpoint require an explicit provider ACL for discovered listings. Hyvä Admin translates prepared button providers and Magento widget toolbar buttons, including split-button choices with signed navigation URLs. Standard bulk actions submit the current selection to the original signed POST and display confirmation when declared.
+Pages whose XML places a standard UI listing in `content` can use the shared grid automatically. Initial reads and grid refreshes use the original page controller’s ACL and check any ACL the data provider declares. For scoped listings, the stock data provider’s wildcard URL filters must match the filters Magento actually applied. CSV and XML export through Magento’s shared endpoint require an explicit provider ACL for discovered listings. Hyvä Admin translates prepared button providers and Magento widget toolbar buttons, including split-button choices with signed navigation URLs. Standard bulk actions submit the current selection to the original signed POST and display confirmation when declared.
 
 Older Magento toolbar declarations, presentation-only HTML cells, and passive blocks beside the listing also translate. Extension listings that follow these conventions can use automatic discovery. Unsupported interactive controls retain the original Magento experience. Modules can extend the shared grid through its named blocks in `hyva_<handle>.xml` or register an adapter for a custom workflow.
 
-Products uses Magento’s merged `product_listing`, prepared columns and actions, and original data provider. Select a thumbnail to see Magento’s prepared image preview and open the signed product link. Attribute Sets and Catalog and Cart Price Rules use the stock PHP block grids, including their prepared columns, collections, session filters, and row URLs. They share [the grid layout](view/adminhtml/layout/hyva_admin_grid.xml). Search, filters, sorting, and paging reuse the original authenticated GET routes. With JavaScript, the shared fragment renderer updates the grid in place and keeps the browser history. Use **Original Magento page** in the footer for additional actions.
+Products uses Magento’s merged `product_listing`, prepared columns and actions, and original data provider. Select a thumbnail to see Magento’s prepared image preview and open the signed product link. Attribute Sets and Catalog and Cart Price Rules use the stock PHP block grids, including their prepared columns, collections, session filters, and row URLs. They share [the grid layout](view/adminhtml/layout/hyva_admin_native_grid.xml). Search, filters, sorting, and paging reuse the original authenticated GET routes. With JavaScript, the shared fragment renderer updates the grid in place and keeps the browser history. Use **Original Magento page** in the footer for additional actions.
 
-UI listings with Magento's standard bookmark and column controls open in **Default View** from the menu. Select a saved view to reapply its filters, search, sorting, page size, and column order. Views are scoped to the administrator and shared with the original Magento grid. Changing or reordering columns updates the working grid. Use **Save as new** or **Update view** to keep the layout for later.
+UI listings with Magento’s standard bookmark and column controls open the administrator’s active view and working state from the menu. Select a saved view to reapply its filters, search, sorting, page size, and column order. Views are scoped to the administrator and shared with the original Magento grid. Changing or reordering columns updates the working grid. Use **Save as new** or **Update view** to keep the layout for later.
 
 Products supports confirmed bulk enable, disable, and delete. Bulk inventory supports assigning and unassigning sources and transferring inventory through Magento’s source choices and original controllers. Select individual products across pages or all filtered results with exclusions. Magento receives the active filters and selection through its original bulk controllers. Update Attributes uses Magento’s prepared Attributes, Websites, and Advanced Inventory panels. It submits only enabled changes to Magento’s original validator and queue-backed save, and checks that the selected products and store still match the form. If Magento rejects an update of attributes and website assignments before queuing starts, the form keeps its supported edits through refresh. Reset discards the draft.
 
@@ -168,7 +160,7 @@ Reports → PayPal Settlement uses Magento’s prepared transaction and fee fiel
 
 Content → Pages and Blocks use the same renderer. **Quick edit** and **Actions → Edit** use Magento’s prepared inline-editor fields and original controllers. Batch edit opens the selected rows on the current page, with an option to apply a value to all opened rows. A partial save keeps drafts and errors for the failed rows. The grid refreshes the current search, filters, and selection after saving. Authorized users can enable or disable selected Pages and delete selected Pages or Blocks after confirmation. Magento’s original controllers receive the selected IDs or active filters with exclusions.
 
-Eligible CMS Pages and Blocks can be created and edited with Magento’s prepared fields, including store assignment, Page design dates, and HTML content. Page Builder opens in the editor and returns its markup to the form. Untouched content keeps its exact source. When Magento rejects a supported Save or Save & Duplicate before persisting, the editor restores that form’s pending fields and content through refresh. Reset clears the draft. The Save menu uses Magento’s prepared Close and Duplicate actions. Eligible existing records show a Delete action with confirmation and submit to Magento’s signed controller. Duplicates preserve the source markup. For the installed Hyvä CMS editor and generated styles, see [Hyvä Admin Commerce Compatibility](../AdminCommerceCompatibility/README.md).
+Eligible CMS Pages and Blocks can be created and edited with Magento’s prepared fields, including store assignment, Page design dates, and HTML content. Page Builder opens in the editor and returns its markup to the form. Untouched content keeps its exact source. When Magento rejects a supported Save or Save & Duplicate before persisting, the editor restores that form’s pending fields and content through refresh. Reset clears the draft. The Save menu uses Magento’s prepared Close and Duplicate actions. Eligible existing records show a Delete action with confirmation and submit to Magento’s signed controller. Duplicates preserve the source markup. For the installed Hyvä CMS editor and generated styles, see the separate `Hyva_AdminCommerceCompatibility` module.
 
 When Page Builder is disabled, the visual editor can browse Magento’s Media Gallery, upload an image to an authorized folder, and insert configuration or custom variables. Users with folder creation permission can create and select a new upload folder from the picker. It saves Magento’s original media and variable directives so the storefront resolves them for the current store view. **Insert Widget** in Pages, Blocks, and Product descriptions uses prepared widget types, options, and searchable entity choices. Catalog Products List uses the shared condition editor for nested product rules and SKU selection. Click an existing widget and choose **Edit Widget** to load its saved options. Magento’s signed directive builder inserts the new widget at the cursor or replaces the selected widget after changes. Applying unchanged options preserves the saved directive. Widgets with unsupported controls use the original chooser on insert. Existing widgets with unsupported options offer **Open HTML source**.
 
@@ -178,15 +170,11 @@ The visual editor can insert tables and add or remove rows and columns. It keeps
 
 The Enhanced Media Gallery picker browses Magento’s allowed folders on demand and keeps the selected folder while searching and paging. It shares the asset details editor with Media Gallery so authorized users can save the title, description, and tags through Magento’s signed action. It shows usage before confirming deletion. The picker keeps the current search and the editor keeps its draft. The picker and standalone Gallery share the batch uploader. It reports rejected files individually and refreshes the selected folder after the batch. The picker inserts an image only when the editor selects it.
 
-In the standalone Gallery, drop images onto the results area or into **Upload Images** to stage them for upload. The dialog shows the filenames and destination before submitting. The file chooser also works with the same dialog and signed Magento upload action.
-
 Drop files onto the upload field in the shared picker to stage them for confirmation. **Upload** sends the staged files to the selected folder. Enhanced Media Gallery accepts a batch. Filesystem Media Storage accepts one image at a time.
 
-Authorized users can delete a folder and its contents from the standalone Enhanced Media Gallery and its editor picker. Confirmation checks the folder for changes before using Magento’s signed action, protects configured roots and similarly named folders, and returns to the parent folder.
+Authorized users can delete a folder and its contents from the editor picker. Confirmation checks the folder for changes before using Magento’s signed action, protects configured roots and similarly named folders, and returns to the parent folder.
 
-Select gallery images with checkboxes, Shift-click, or a selection box drawn from the space between cards. Arrow keys move focus. Shift and the arrow keys select a range, and Ctrl+A or Cmd+A selects the current page when focus is on an image. Selections carry across gallery pages.
-
-Child themes can customize the shared picker through `gallery/image-picker.phtml` and layout XML. For cross-folder search, personal views, move, Trash, and image editing, see [Hyvä Admin Commerce Compatibility](../AdminCommerceCompatibility/README.md).
+Child themes can customize the shared picker through `gallery/image-picker.phtml` and layout XML. See [Media Gallery in Admin Improvements](../AdminImprovements/README.md#media-gallery) for the standalone page.
 
 Media Gallery Asset Details opens Categories, Pages, Blocks, and Products with the current asset selected. The grids use Magento’s prepared listings and signed Asset search. Product, Page, and Block bulk actions keep the active asset filter, and saved views preserve Magento’s asset selections. Listing and edit permissions come from Magento. Asset search requires Media Gallery access.
 
@@ -282,7 +270,7 @@ Insert Image opens the shared searchable Magento media picker and inserts the or
 
 Insert Variable searches Magento’s signed list of configuration and custom variables and inserts the prepared directive at the HTML cursor.
 
-Marketing → Email Templates uses Magento’s prepared template list and fields. The editor loads Magento’s default templates, inserts prepared variables, shows where a template is used, and submits draft preview, save, and confirmed deletion to the original actions. Rejected ordinary New and Edit saves keep Magento’s error and the template draft, including loaded source metadata and plain-text conversion, in the native editor through refresh. Reset discards the draft. For the Hyvä CMS editor and previews in Email and Newsletter Templates, see [Hyvä Admin Commerce Compatibility](../AdminCommerceCompatibility/README.md).
+Marketing → Email Templates uses Magento’s prepared template list and fields. The editor loads Magento’s default templates, inserts prepared variables, shows where a template is used, and submits draft preview, save, and confirmed deletion to the original actions. Rejected ordinary New and Edit saves keep Magento’s error and the template draft, including loaded source metadata and plain-text conversion, in the native editor through refresh. Reset discards the draft. For the Hyvä CMS editor and previews in Email and Newsletter Templates, see the separate `Hyva_AdminCommerceCompatibility` module.
 
 Saved and draft Email Template previews use the shared preview window. Magento’s original signed Popup renders HTML and plain text in its sandboxed frame.
 
@@ -302,7 +290,7 @@ System → Import uses Magento’s prepared fields and signed Check Data and Imp
 
 System → Export keeps Magento’s prepared entity filters. Stock Sources uses Magento’s column codes for exclusions, so a filtered export can omit columns such as Status. Customer date ranges use the browser’s date picker and submit dates in Magento’s admin locale. A date format the native form cannot translate opens through the Original Magento page link.
 
-System → All Users, User Roles, Locked Users, Import History, and Index Management also use prepared PHP grids. The native user editor keeps Magento’s password verification, user expiration dates, role assignment, and sign-in controls. Rejected Add and Edit saves recover account fields, status, role selections, and expiry dates through refresh. Each New User form has its own draft. Reset discards the pending changes, and retries require fresh password verification. Import History keeps both file downloads. Unlock, index mode changes, and index invalidation post the selected IDs to Magento. For Advanced Admin Permissions controls, see [Hyvä Admin Commerce Compatibility](../AdminCommerceCompatibility/README.md).
+System → All Users, User Roles, Locked Users, Import History, and Index Management also use prepared PHP grids. The native user editor keeps Magento’s password verification, user expiration dates, role assignment, and sign-in controls. Rejected Add and Edit saves recover account fields, status, role selections, and expiry dates through refresh. Each New User form has its own draft. Reset discards the pending changes, and retries require fresh password verification. Import History keeps both file downloads. Unlock, index mode changes, and index invalidation post the selected IDs to Magento. For Advanced Admin Permissions controls, see the separate `Hyva_AdminCommerceCompatibility` module.
 
 Before saving a user, the prepared Magento validator checks the account details and password reuse. A rejected check keeps the current form open. The acting administrator’s verification password goes only to the original Save action.
 
@@ -343,13 +331,13 @@ Stores → Inventory → Stocks uses Magento’s prepared website choices and so
 
 Rejected stock saves keep the name, website selections, and ordered source assignments through refresh. When Magento creates a stock before rejecting its assignments, the editor resumes on that stock and identifies unavailable selections. Reset or a successful native save clears the draft.
 
-To add a grid, include `hyva_admin_grid` from a route layout and provide a [grid source](Model/Grid/SourceInterface.php), `page_route`, and `listing_label` on the `hyva.admin.grid` block. Override its `classes` argument and add toolbar controls under `hyva.admin.grid.actions`. Cell templates are named child blocks of `hyva.admin.grid.table` and receive the prepared `column` and `row` data. The Products layout shows how to connect a [Magento UI listing](https://developer.adobe.com/commerce/frontend-core/ui-components/components/listing-grid).
+Use the standard Magento UI listing or PHP grid block in the module’s existing admin layout. Discovery reads the merged page, the current administrator’s view, and the original grid controls. It attaches the shared grid layout and the assets needed for the prepared controls. To add a feature such as order status tabs, extend the native grid using a layout handle. Cell templates receive the prepared `column` and `row` data. [Module author guide](../AdminShell/docs/compatibility-modules.md)
 
 Use the listing’s `filterAdapters` argument to register specialized filter input and metadata. The Asset adapter normalizes Magento’s bracketed selection, loads selected labels, and uses the prepared signed search route. [Asset filter adapter](Model/Grid/Filter/AssetFilter.php)
 
-Register text conversions on [ListingColumns](Model/Grid/ListingColumns.php) for known column classes and components. Listings with stock inline editing use `hyva_admin_grid_inline_edit` and declare the save route, ACL resource, and record identifier on their source. [ListingEditor](Model/Grid/ListingEditor.php) checks those declarations against the prepared editor. Use `preserveIfPresent` for prepared fields that Magento treats as unset when absent. Batch edit also requires the prepared `editSelected` callback and the original controller’s `batchErrorPrefix` for identifying failed rows in a partial save. Unsupported components or actions route to Magento’s complete grid.
+Register text conversions on [ListingColumns](Model/Grid/ListingColumns.php) for known column classes and components. Discovery reads the stock inline editor’s save route, ACL resource, and record identifier and adds its assets when available. [ListingEditor](Model/Grid/ListingEditor.php) checks those declarations against the prepared editor. Use `preserveIfPresent` for prepared fields that Magento treats as unset when absent. Batch edit also requires the prepared `editSelected` callback and the original controller’s `batchErrorPrefix` for identifying failed rows in a partial save. Unsupported components or actions route to Magento’s complete grid.
 
-For a PHP block-grid route, configure [LegacyListing](Model/Grid/LegacyListing.php) with its stock grid block name and ACL. It checks the candidate theme’s merged layout before the renderer is selected. An adapter can set a `row_url_mapper` closure on the prepared grid to refine a row’s signed URL or return `null` to hide the link. Shared link permission checks still apply. Supported PHP columns include text, option labels, numeric ranges, and localized dates alongside signed row links. The original workflow opens when the translator encounters an unsupported column or filter.
+For a PHP block grid that requires custom preparation, configure [LegacyListing](Model/Grid/LegacyListing.php) with its stock grid block name and ACL. It checks the candidate theme’s merged layout before the renderer is selected. An adapter can set a `row_url_mapper` closure on the prepared grid to refine a row’s signed URL or return `null` to hide the link. Shared link permission checks still apply. Supported PHP columns include text, option labels, numeric ranges, and localized dates alongside signed row links. The original workflow opens when the translator encounters an unsupported column or filter.
 
 Register supported PHP bulk actions on [LegacyMassActions](Model/Grid/LegacyMassActions.php) with the grid name, stock selection fields, signed routes, and ACL resources. The adapter preserves the prepared labels, confirmation text, and a declared required select. Unknown actions or additional controls open the original grid.
 
@@ -361,7 +349,7 @@ On desktop, column widths and order apply for the current page session and survi
 
 ## Sales reports
 
-For the optional Hyvä Commerce widget dashboard, see [Hyvä Admin Dashboard Widget Compatibility](../AdminDashboardWidgetCompatibility/README.md).
+For the optional Hyvä Commerce widget dashboard, see the separate `Hyva_AdminDashboardWidgetCompatibility` module.
 
 Independent server-rendered blocks alongside Magento’s dashboard stay in the page layout while the native dashboard renders the stock metrics and reports.
 
@@ -485,7 +473,7 @@ Drop one image onto the editable Category Image field or choose **Upload image**
 
 When Page Builder is disabled, Product and Category visual editors can insert images from the shared Media Gallery. The picker uses the selected store view for Magento’s image insert action and saves a portable media directive. Gallery, upload, and folder controls follow Magento’s permissions.
 
-For the Generate Hyvä Styles control on products and categories, see [Hyvä Admin Commerce Compatibility](../AdminCommerceCompatibility/README.md).
+For the Generate Hyvä Styles control on products and categories, see the separate `Hyva_AdminCommerceCompatibility` module.
 
 Drag a category by its handle to place it before, after, or inside another category. Hover over the center of a closed branch while dragging to expand it. Deeper branches load on demand. **Expand all** loads any remaining branches for the selected store in one request. **Collapse all** closes every branch. The move icon opens the position and confirmation dialog by keyboard. Moves use Magento’s signed action and tree permissions. After a move the tree refreshes and retains edits in the category form.
 

@@ -12,11 +12,15 @@ use Magento\Framework\View\Element\Template;
 /** @var Template $block */
 /** @var Escaper $escaper */
 $field = $block->getData('field');
-if ($field['type'] !== 'queue_datetime') {
+?>
+<?php if ($field['type'] !== 'queue_datetime'): ?>
+    <?php
     $editor = $field['name'] === 'text' ? $block->getParentBlock()->getData('view_model')->getPrepared() : [];
-    echo $block->getChildBlock('standard')->addData(['field' => $field, 'editor' => $editor])->toHtml();
-    return;
-}
+    ?>
+    <?= $block->getChildBlock('standard')->addData(['field' => $field, 'editor' => $editor])->toHtml() ?>
+    <?php return; ?>
+<?php endif; ?>
+<?php
 $id = $field['id'];
 $invalid = $field['invalidDate'] ?? false;
 ?>

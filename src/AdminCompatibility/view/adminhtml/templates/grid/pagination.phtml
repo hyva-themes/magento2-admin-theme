@@ -5,13 +5,16 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
-/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $data = $block->getData('grid_pagination');
 $getPageUrl = $data['url'];
 $pages = $data['page_count'];
@@ -50,11 +53,11 @@ unset($carry['paging']['current']);
             <a class="<?= $escaper->escapeHtmlAttr($iconButton) ?>"
                href="<?= $escaper->escapeUrl($getPageUrl(min($pages, $current - 1), $size)) ?>"
                data-grid-request data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Previous page')) ?>">
-                <?= $hyvaAdminIcons->renderHtml('compatibility/chevron-left', 'size-4 rtl:rotate-180') ?>
+                <?= $icons->renderHtml('compatibility/chevron-left', 'size-4 rtl:rotate-180') ?>
             </a>
         <?php else: ?>
             <span class="<?= $escaper->escapeHtmlAttr($iconButton) ?> opacity-45" aria-hidden="true">
-                <?= $hyvaAdminIcons->renderHtml('compatibility/chevron-left', 'size-4 rtl:rotate-180', ['aria-hidden' => null]) ?>
+                <?= $icons->renderHtml('compatibility/chevron-left', 'size-4 rtl:rotate-180', ['aria-hidden' => null]) ?>
             </span>
         <?php endif; ?>
         <?php if ($pages > 1): ?>
@@ -84,11 +87,11 @@ unset($carry['paging']['current']);
             <a class="<?= $escaper->escapeHtmlAttr($iconButton) ?>"
                href="<?= $escaper->escapeUrl($getPageUrl($current + 1, $size)) ?>"
                data-grid-request data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Next page')) ?>">
-                <?= $hyvaAdminIcons->renderHtml('compatibility/chevron-right', 'size-4 rtl:rotate-180') ?>
+                <?= $icons->renderHtml('compatibility/chevron-right', 'size-4 rtl:rotate-180') ?>
             </a>
         <?php else: ?>
             <span class="<?= $escaper->escapeHtmlAttr($iconButton) ?> opacity-45" aria-hidden="true">
-                <?= $hyvaAdminIcons->renderHtml('compatibility/chevron-right', 'size-4 rtl:rotate-180', ['aria-hidden' => null]) ?>
+                <?= $icons->renderHtml('compatibility/chevron-right', 'size-4 rtl:rotate-180', ['aria-hidden' => null]) ?>
             </span>
         <?php endif; ?>
     </div>

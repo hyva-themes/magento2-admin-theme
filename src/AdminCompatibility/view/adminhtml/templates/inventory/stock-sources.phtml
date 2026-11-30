@@ -5,16 +5,20 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $sources = $block->getParentBlock()->getData('view_model')->getPrepared()['sources'];
 $labels = ['up' => __('Move %1 up'), 'down' => __('Move %1 down'), 'remove' => __('Unassign %1')];
-$icons = ['up' => 'chevron-up', 'down' => 'chevron-down', 'remove' => 'x'];
-$row = static function (array $source, int $index) use ($sources, $labels, $icons, $escaper, $hyvaAdminIcons): void {
+$iconNames = ['up' => 'chevron-up', 'down' => 'chevron-down', 'remove' => 'x'];
+$row = static function (array $source, int $index) use ($sources, $labels, $iconNames, $escaper, $icons): void {
     ?>
     <li class="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-line py-2.5 last:border-0
                data-[drop-target]:bg-control-hover" data-stock-source>
@@ -29,12 +33,12 @@ $row = static function (array $source, int $index) use ($sources, $labels, $icon
         <?php endforeach; ?>
         <?php if ($sources['editable']): ?>
             <div class="flex shrink-0 gap-0.5" data-stock-source-actions hidden>
-                <?php foreach ($icons as $action => $icon): ?>
+                <?php foreach ($iconNames as $action => $icon): ?>
                     <button type="button" data-stock-source-action="<?= $escaper->escapeHtmlAttr($action) ?>"
                             class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>" data-admin-tooltip
                             data-stock-source-label="<?= $escaper->escapeHtmlAttr($labels[$action]) ?>"
                             aria-label="<?= $escaper->escapeHtmlAttr(str_replace('%1', $source['name'], (string) $labels[$action])) ?>">
-                        <?= $hyvaAdminIcons->renderHtml($icon, 'size-4', ['stroke-linejoin' => 'round']) ?>
+                        <?= $icons->renderHtml($icon, 'size-4', ['stroke-linejoin' => 'round']) ?>
                     </button>
                 <?php endforeach; ?>
             </div>
@@ -80,7 +84,7 @@ $row = static function (array $source, int $index) use ($sources, $labels, $icon
                     </h3>
                     <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
                             aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-insert-listing-close data-admin-tooltip>
-                        <?= $hyvaAdminIcons->renderHtml('x', 'size-4') ?>
+                        <?= $icons->xHtml('size-4') ?>
                     </button>
                 </div>
                 <div class="grid min-w-0 gap-2 sm:grid-cols-3">
@@ -111,7 +115,7 @@ $row = static function (array $source, int $index) use ($sources, $labels, $icon
                         ] as $direction => [$label, $icon]): ?>
                             <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
                                     aria-label="<?= $escaper->escapeHtmlAttr($label) ?>" data-insert-listing-page="<?= $escaper->escapeHtmlAttr($direction) ?>" disabled>
-                                <?= $hyvaAdminIcons->renderHtml($icon, 'size-4') ?>
+                                <?= $icons->renderHtml($icon, 'size-4') ?>
                             </button>
                         <?php endforeach; ?>
                     </div>

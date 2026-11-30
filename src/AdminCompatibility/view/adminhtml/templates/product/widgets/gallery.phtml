@@ -5,12 +5,16 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $data = $block->getData('section')['data'];
 $input = $escaper->escapeHtmlAttr(ControlClasses::INPUT);
 $labelClass = 'grid min-w-0 gap-1 text-sm';
@@ -71,10 +75,9 @@ $pickerId = 'hyva-product-gallery-picker';
         <?php if ($data['videos']): ?>
             <details class="group/video min-w-0" data-gallery-add-video>
                 <summary class="<?= /* @noEscape */ $small ?> w-fit cursor-pointer gap-2 [&::-webkit-details-marker]:hidden">
-                    <?= $hyvaAdminIcons->renderHtml('records/video', 'size-4 shrink-0') ?>
+                    <?= $icons->renderHtml('records/video', 'size-4 shrink-0') ?>
                     <?= $escaper->escapeHtml(__('Add YouTube or Vimeo video')) ?>
-                    <?= $hyvaAdminIcons->renderHtml(
-                        'chevron-down',
+                    <?= $icons->chevronDownHtml(
                         'size-3 shrink-0 text-muted group-open/video:rotate-180 motion-safe:transition-transform',
                         ['stroke-width' => '2']
                     ) ?>
@@ -147,12 +150,12 @@ $pickerId = 'hyva-product-gallery-picker';
                         <button type="button" class="<?= /* @noEscape */ $icon ?> touch-none cursor-grab! select-none active:cursor-grabbing!"
                                 aria-describedby="hyva-gallery-order-help" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"
                                 data-gallery-move data-admin-tooltip>
-                            <?= $hyvaAdminIcons->renderHtml('records/grip-vertical', 'size-4') ?>
+                            <?= $icons->renderHtml('records/grip-vertical', 'size-4') ?>
                         </button>
                     </div>
                     <button type="button" class="<?= /* @noEscape */ $icon ?> absolute end-2 top-2 hover:text-danger"
                             data-gallery-remove data-admin-tooltip>
-                        <?= $hyvaAdminIcons->renderHtml('x', 'size-4', ['stroke-width' => '2']) ?>
+                        <?= $icons->xHtml('size-4', ['stroke-width' => '2']) ?>
                     </button>
                     <span class="absolute bottom-2 start-2 rounded-control border border-line bg-surface px-2 py-0.5 text-xs font-medium"
                           data-gallery-video-badge hidden><?= $escaper->escapeHtml(__('Video')) ?></span>
@@ -164,8 +167,7 @@ $pickerId = 'hyva-product-gallery-picker';
                         <summary class="flex min-h-7 cursor-pointer list-none items-center justify-between gap-1 rounded-control
                                         text-sm font-semibold hover:text-accent [&::-webkit-details-marker]:hidden">
                             <span class="truncate" data-gallery-filename></span>
-                            <?= $hyvaAdminIcons->renderHtml(
-                                'chevron-down',
+                            <?= $icons->chevronDownHtml(
                                 'size-3.5 shrink-0 text-muted group-open/media:rotate-180 motion-safe:transition-transform',
                                 ['stroke-width' => '2']
                             ) ?>
@@ -190,10 +192,10 @@ $pickerId = 'hyva-product-gallery-picker';
                                 </label>
                                 <div class="flex min-h-(--size-control) items-center gap-1" <?= $data['canEdit'] ? '' : 'hidden' ?>>
                                     <button type="button" class="<?= /* @noEscape */ $icon ?>" data-gallery-earlier data-admin-tooltip>
-                                        <?= $hyvaAdminIcons->renderHtml('chevron-up', 'size-4', ['stroke-width' => '2']) ?>
+                                        <?= $icons->chevronUpHtml('size-4', ['stroke-width' => '2']) ?>
                                     </button>
                                     <button type="button" class="<?= /* @noEscape */ $icon ?>" data-gallery-later data-admin-tooltip>
-                                        <?= $hyvaAdminIcons->renderHtml('chevron-down', 'size-4', ['stroke-width' => '2']) ?>
+                                        <?= $icons->chevronDownHtml('size-4', ['stroke-width' => '2']) ?>
                                     </button>
                                 </div>
                             </div>

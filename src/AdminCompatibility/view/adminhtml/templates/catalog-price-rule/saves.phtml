@@ -5,13 +5,16 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
-/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $data = $block->getParentBlock()->getData('view_model')->getPrepared();
 $icon = $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON);
 $button = $escaper->escapeHtmlAttr(ControlClasses::BUTTON);
@@ -21,7 +24,7 @@ $label = __('Save options');
     <details class="relative" data-catalog-rule-saves>
         <summary class="<?= /* @noEscape */ $icon ?> list-none [&::-webkit-details-marker]:hidden"
                  data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr($label) ?>">
-            <?= $hyvaAdminIcons->renderHtml('compatibility/chevron-down', 'size-4') ?>
+            <?= $icons->renderHtml('compatibility/chevron-down', 'size-4') ?>
         </summary>
         <div class="absolute end-0 z-10 mt-1 grid w-max max-w-[calc(100vw-2rem)] gap-1 rounded-control border border-line
                     bg-surface p-1 shadow-overlay">

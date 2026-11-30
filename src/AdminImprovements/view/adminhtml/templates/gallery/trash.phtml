@@ -1,0 +1,61 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminImprovements\Model\MediaGallery\Trash;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$urls = $block->getData('trash_urls');
+$button = $escaper->escapeHtmlAttr(ControlClasses::BUTTON);
+?>
+<dialog class="m-auto max-h-[calc(100dvh-2rem)] w-[min(42rem,calc(100%-2rem))] overflow-auto
+               rounded-panel border border-line bg-surface p-5 text-ink shadow-overlay backdrop:bg-overlay"
+        id="hyva-admin-media-trash" aria-labelledby="hyva-admin-media-trash-title"
+        data-media-trash
+        data-list-url="<?= $escaper->escapeUrl($urls['list']) ?>"
+        data-restore-url="<?= $escaper->escapeUrl($urls['restore']) ?>"
+        data-form-key="<?= $escaper->escapeHtmlAttr($block->getData('activity_key')) ?>"
+        data-loading="<?= $escaper->escapeHtmlAttr(__('Loading Trash…')) ?>"
+        data-empty="<?= $escaper->escapeHtmlAttr(__('Trash is empty.')) ?>"
+        data-restored="<?= $escaper->escapeHtmlAttr(__('The image was restored.')) ?>"
+        data-error="<?= $escaper->escapeHtmlAttr(__('The request could not be completed. Try again.')) ?>"
+        data-restore-label="<?= $escaper->escapeHtmlAttr(__('Restore %1')) ?>">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-lg font-semibold" id="hyva-admin-media-trash-title"><?= $escaper->escapeHtml(__('Trash')) ?></h2>
+        <button class="<?= /* @noEscape */ $button ?>" type="button" data-trash-close>
+            <?= $escaper->escapeHtml(__('Close')) ?>
+        </button>
+    </div>
+    <p class="mt-2 text-sm text-muted">
+        <?= $escaper->escapeHtml(__('Images you move to Trash can be restored for %1 days.', Trash::RETENTION_DAYS)) ?>
+    </p>
+    <p class="mt-2 text-sm text-muted empty:hidden data-[error]:text-danger" role="status" data-trash-status></p>
+    <ul class="mt-2 divide-y divide-line empty:hidden" data-trash-items></ul>
+    <div class="mt-3 flex flex-wrap justify-end gap-2" data-trash-paging hidden>
+        <button class="<?= /* @noEscape */ $button ?>" type="button" data-trash-previous>
+            <?= $escaper->escapeHtml(__('Previous')) ?>
+        </button>
+        <button class="<?= /* @noEscape */ $button ?>" type="button" data-trash-next>
+            <?= $escaper->escapeHtml(__('Next')) ?>
+        </button>
+    </div>
+    <template data-trash-item>
+        <li class="flex items-center justify-between gap-2 py-2">
+            <div class="min-w-0 wrap-anywhere">
+                <p class="text-sm font-semibold" data-trash-title></p>
+                <p class="text-xs text-muted" data-trash-path></p>
+                <time class="text-xs text-muted"></time>
+            </div>
+            <button class="<?= /* @noEscape */ $button ?> shrink-0" type="button" data-trash-restore>
+                <?= $escaper->escapeHtml(__('Restore')) ?>
+            </button>
+        </li>
+    </template>
+</dialog>

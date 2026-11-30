@@ -110,9 +110,10 @@ class DocumentDraft
                 $data['createShipment'] = $data['ship'] && !$data['shipmentMismatch'] && $restored['createShipment'];
                 $data['tracks'] = $restored['tracks'];
             } else {
-                foreach ($restored['adjustments'] as $name => $value) {
+                foreach (array_intersect_key($restored['adjustments'], $amounts['adjustments']) as $name => $value) {
                     $amounts['adjustments'][$name]['value'] = $value;
                 }
+                $data['additionalAdjustments'] = array_diff_key($restored['adjustments'], $amounts['adjustments']);
             }
         }
 
@@ -285,7 +286,9 @@ class DocumentDraft
             $control = $layout->getBlock($name);
             if ($control) {
                 $viewModel = $control->getData('view_model');
-                if (!$viewModel instanceof $definition['class'] || $viewModel->{$definition['visible']}()) {
+                if (!$viewModel instanceof $definition['class']
+                    || (empty($definition['native']) && $viewModel->{$definition['visible']}())
+                ) {
                     return false;
                 }
             }

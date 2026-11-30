@@ -5,17 +5,23 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 use Magento\MediaGalleryUi\Controller\Adminhtml\Image\Delete;
 use Magento\MediaGalleryUi\Controller\Adminhtml\Image\SaveDetails;
 
-/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $authorization = $block->getAuthorization();
-$canEdit = $authorization->isAllowed(SaveDetails::ADMIN_RESOURCE);
+$canEdit = $authorization->isAllowed($block->getData('details_save_acl') ?: SaveDetails::ADMIN_RESOURCE);
+$detailsRoute = $block->getData('details_route') ?: 'media_gallery/image/details';
+$saveDetailsRoute = $block->getData('details_save_route') ?: 'media_gallery/image/saveDetails';
+$commerceDetails = $block->getData('commerce_details');
 $pickerId = $block->getData('picker_dialog_id');
 $canTrash = !$pickerId && $block->getData('can_trash');
 $canDelete = !$pickerId && !$block->getData('recoverable_trash') && $authorization->isAllowed(Delete::ADMIN_RESOURCE);
@@ -29,7 +35,14 @@ $editId = $id . '-edit';
 $tagId = $pickerId ? $id . '-new-tag' : 'ha-media-gallery-new-tag';
 ?>
 <dialog id="<?= $escaper->escapeHtmlAttr($id) ?>" aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-title') ?>"
-        data-gallery-details-dialog data-details-url="<?= $escaper->escapeUrl($block->getUrl('media_gallery/image/details')) ?>"
+        data-gallery-details-dialog data-details-url="<?= $escaper->escapeUrl($block->getUrl($detailsRoute)) ?>"
+        <?php if ($commerceDetails): ?>
+            data-details-commerce
+            data-label-width="<?= $escaper->escapeHtmlAttr(__('Width')) ?>"
+            data-label-height="<?= $escaper->escapeHtmlAttr(__('Height')) ?>"
+            data-label-size="<?= $escaper->escapeHtmlAttr(__('Size')) ?>"
+            data-label-usage="<?= $escaper->escapeHtmlAttr(__('Used in')) ?>"
+        <?php endif; ?>
         data-read-title="<?= $escaper->escapeHtmlAttr(__('Asset details')) ?>"
         data-edit-title="<?= $escaper->escapeHtmlAttr(__('Edit asset details')) ?>"
         data-loading="<?= $escaper->escapeHtmlAttr(__('Loading asset details…')) ?>"
@@ -58,7 +71,7 @@ $tagId = $pickerId ? $id . '-new-tag' : 'ha-media-gallery-new-tag';
         </h2>
         <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
                 aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-details-close autofocus>
-            <?= $hyvaAdminIcons->renderHtml('x', 'size-4') ?>
+            <?= $icons->xHtml('size-4') ?>
         </button>
     </header>
     <p class="px-4 py-3 text-sm text-muted sm:px-5" role="status" data-details-status hidden></p>
@@ -97,7 +110,7 @@ $tagId = $pickerId ? $id . '-new-tag' : 'ha-media-gallery-new-tag';
             </div>
             <?php if ($canEdit): ?>
                 <form id="<?= $escaper->escapeHtmlAttr($editId) ?>" method="post"
-                      action="<?= $escaper->escapeUrl($block->getUrl('media_gallery/image/saveDetails')) ?>"
+                      action="<?= $escaper->escapeUrl($block->getUrl($saveDetailsRoute)) ?>"
                       data-details-form hidden>
                     <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
                     <input type="hidden" name="id">
@@ -134,7 +147,7 @@ $tagId = $pickerId ? $id . '-new-tag' : 'ha-media-gallery-new-tag';
                 <?php if ($library): ?>
                     <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"
                             data-details-favourite aria-pressed="false" hidden>
-                        <?= $hyvaAdminIcons->renderHtml('compatibility/heart', 'size-4') ?>
+                        <?= $icons->renderHtml('compatibility/heart', 'size-4') ?>
                         <?= $escaper->escapeHtml(__('Favourite')) ?>
                     </button>
                 <?php endif; ?>
@@ -151,7 +164,7 @@ $tagId = $pickerId ? $id . '-new-tag' : 'ha-media-gallery-new-tag';
                             data-details-trash><?= $escaper->escapeHtml(__('Move to Trash')) ?></button>
                 <?php elseif ($canDelete): ?>
                     <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> text-danger"
-                            data-details-delete><?= $escaper->escapeHtml(__('Delete asset')) ?></button>
+                            data-details-delete><?= $escaper->escapeHtml($block->getData('native_trash') ? __('Move to Trash') : __('Delete asset')) ?></button>
                 <?php endif; ?>
                 <?php if ($canEdit): ?>
                     <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"
@@ -186,7 +199,7 @@ $tagId = $pickerId ? $id . '-new-tag' : 'ha-media-gallery-new-tag';
         <template data-details-remove-tag-template>
             <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
                     data-details-remove-tag>
-                <?= $hyvaAdminIcons->renderHtml('x', 'size-3.5') ?>
+                <?= $icons->xHtml('size-3.5') ?>
             </button>
         </template>
     <?php endif; ?>

@@ -1,11 +1,3 @@
-<!--
-/**
- * Hyvä Themes - https://hyva.io
- * Copyright © Hyvä Themes. All rights reserved.
- * See COPYING.txt for license details.
- */
--->
-
 # Hyvä Admin
 
 Activate Hyvä Admin after installing the modules. Open **Dashboard** from the sidebar or select the logo to return to your workspace dashboard.
@@ -79,8 +71,9 @@ Change the shell’s layout utilities through the `classes` array argument on `h
 
 Use `Hyva\AdminShell\Ui\ControlClasses` for reusable Tailwind class lists for buttons, inputs, labels, and other controls. The list includes the semantic hooks that shared behaviors use.
 
-Render icons in admin templates with `$hyvaAdminIcons->renderHtml('chevron-down', 'size-4')`. Shared SVGs live under
-`AdminFoundation/view/adminhtml/web/svg/` and follow Magento’s theme fallback. Controls created in JavaScript can clone rendered icons from a template element.
+Admin templates can resolve shared view models with `$viewModels->require(ViewModelClass::class)`. Keep layout arguments for view models configured per block.
+
+Get the icon view model with `$icons = $viewModels->require(\Hyva\AdminFoundation\ViewModel\Icons::class)`. Use `$icons->pinHtml('size-4')` for a top-level SVG or `$icons->renderHtml('shell/clock', 'size-4')` for an icon in a subfolder. Shared SVGs live under `AdminFoundation/view/adminhtml/web/svg/` and follow Magento’s theme fallback. Controls created in JavaScript can clone rendered icons from a template element.
 
 The layout collector rewrites selected stock layout files for themes that inherit the reset. It preserves their handles and writes fingerprinted XML under `var/hyva-admin/layout`. Magento’s server-side session timeout continues to apply.
 

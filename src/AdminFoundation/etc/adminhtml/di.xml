@@ -15,8 +15,8 @@
     <type name="Magento\Framework\View\Layout">
         <plugin name="hyva_admin_preflight_cacheability" type="Hyva\AdminFoundation\Plugin\SelectTheme"/>
     </type>
-    <type name="Magento\Framework\View\TemplateEngine\Php">
-        <plugin name="hyva_admin_template_icons" type="Hyva\AdminFoundation\Plugin\AdminTemplateIcons"/>
+    <type name="Magento\Framework\View\Layout\BuilderInterface">
+        <plugin name="hyva_admin_preflight_layout_build" type="Hyva\AdminFoundation\Plugin\SelectTheme"/>
     </type>
     <type name="Hyva\AdminFoundation\Plugin\SelectTheme">
         <arguments>

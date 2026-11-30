@@ -14,7 +14,7 @@
         <remove src="Magento_Paypal::styles.css"/>
         <script src="Hyva_AdminCompatibility::js/picker.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/config.js" defer="defer"/>
-        <script src="Hyva_AdminCompatibility::js/scope-hint.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/scope.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/config-address.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/config-shipping.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/config-daemon.js" defer="defer"/>

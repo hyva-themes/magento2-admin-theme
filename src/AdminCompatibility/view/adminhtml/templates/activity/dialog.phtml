@@ -5,11 +5,14 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 
-/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 ?>
 <dialog data-activity-dialog aria-labelledby="hyva-admin-activity-title"
         class="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[min(48rem,calc(100vw-2rem))] overflow-auto
@@ -21,7 +24,7 @@ use Magento\Framework\Escaper;
         <form method="dialog">
             <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
                     aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" autofocus>
-                <?= $hyvaAdminIcons->renderHtml('x', 'size-4') ?>
+                <?= $icons->xHtml('size-4') ?>
             </button>
         </form>
     </header>

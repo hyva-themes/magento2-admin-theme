@@ -55,7 +55,8 @@ class Form
         private readonly FormFields $fields,
         private readonly AuthorizationInterface $authorization,
         private readonly FormActions $actions,
-        private readonly FormDraft $drafts
+        private readonly FormDraft $drafts,
+        private readonly array $nativeSections = []
     ) {
     }
 
@@ -94,7 +95,7 @@ class Form
 
         $account = null;
         foreach ($form->getChildComponents() as $child) {
-            if (!in_array($child->getName(), self::TABS, true)) {
+            if (!in_array($child->getName(), self::TABS, true) && !isset($this->nativeSections[$child->getName()])) {
                 return null;
             }
             if ($child instanceof Fieldset && $child->getName() === 'customer') {
@@ -151,6 +152,15 @@ class Form
             ] as $name => [$available, $label]) {
                 if ($available) {
                     $tabs[$name] = ['label' => $label, 'url' => $this->url->getUrl($edit, $params + [Activity::VIEW => $name])];
+                }
+            }
+            foreach ($this->nativeSections as $name => $section) {
+                if ($form->getComponent($name) instanceof Fieldset && $this->authorization->isAllowed($section['resource'])) {
+                    $tabs[$name] = [
+                        'label' => __($section['label']),
+                        'url' => $this->url->getUrl($edit, $params + [Activity::VIEW => $name]),
+                        'nativeSection' => true,
+                    ];
                 }
             }
         }

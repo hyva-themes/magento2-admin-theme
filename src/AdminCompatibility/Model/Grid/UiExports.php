@@ -35,13 +35,16 @@ class UiExports
         }
         $config = $component->getConfiguration();
         $provider = $config['selectProvider'] ?? '';
+        $parameters = $config['additionalParams'] ?? [];
         if (($config['component'] ?? null) !== 'Magento_Ui/js/grid/export'
-            || ($config['additionalParams'] ?? []) !== array_fill_keys(array_keys($scope), '*')
+            || !is_array($parameters) || count($scope) !== count($parameters) || array_diff_key($scope, $parameters)
+            || array_filter($parameters, static fn (mixed $value): bool => $value !== '*')
             || ($provider && !$this->matchesSelectionProvider($provider, $namespace, $columns))
             || !empty($config['componentDisabled']) || !($config['visible'] ?? true)
         ) {
             return [];
         }
+        $scope = array_replace($parameters, $scope);
         $fields = $scope + ListingInput::postFields($component, $namespace);
         $links = [];
         foreach ($config['options'] ?? [] as $option) {

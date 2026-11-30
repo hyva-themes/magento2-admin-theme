@@ -5,6 +5,8 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Block\Adminhtml\Product\Editor;
 use Hyva\AdminCompatibility\Model\Product\Translator\FixedProductTax;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
@@ -15,6 +17,8 @@ use Magento\Framework\Escaper;
 
 /** @var Editor $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $form = $block->getFormData();
 if ($form === null) {
     return;
@@ -138,7 +142,7 @@ foreach ($stores as $options) {
     <?php if ($native): ?>
         <div class="hidden min-w-0 items-center gap-2 rounded-panel bg-ink py-1.5 ps-3.5 pe-1.5 text-[.84375rem] text-surface
                     group-data-[product-dirty]/editor:flex group-data-[product-saving]/editor:hidden" data-product-savebar>
-            <?= $hyvaAdminIcons->renderHtml('records/circle-alert', 'size-4 shrink-0') ?>
+            <?= $icons->renderHtml('records/circle-alert', 'size-4 shrink-0') ?>
             <p class="m-0 min-w-0 truncate">
                 <b class="font-semibold"><?= $escaper->escapeHtml(__('Unsaved changes')) ?></b>
                 <?php if ($storeLabel !== ''): ?>
@@ -149,10 +153,11 @@ foreach ($stores as $options) {
                href="" data-product-leave><?= $escaper->escapeHtml(__('Discard')) ?></a>
         </div>
     <?php endif; ?>
-    <?php if (!empty($form['scoped'])): ?>
-        <p class="text-sm text-muted">
-            <?= $escaper->escapeHtml(__('These fields apply to the selected store view.')) ?>
-        </p>
+    <?php if ($stores && !empty($form['id'])): ?>
+        <?= $block->getLayout()->createBlock(\Magento\Framework\View\Element\Template::class)
+            ->setTemplate('Hyva_AdminCompatibility::scope/scene.phtml')
+            ->setData(['route' => 'catalog/product/edit', 'params' => ['id' => $form['id']], 'website_level' => false])
+            ->toHtml() ?>
     <?php endif; ?>
     <div class="<?= $escaper->escapeHtmlAttr($classes['workspace'] ?? '') ?>" data-product-workspace>
         <aside class="<?= $escaper->escapeHtmlAttr($classes['sidebar'] ?? '') ?> <?= $native ? 'max-lg:hidden' : '' ?>">
@@ -160,7 +165,7 @@ foreach ($stores as $options) {
                 <div data-product-search-wrap hidden>
                     <label class="relative block text-sm">
                         <span class="sr-only"><?= $escaper->escapeHtml(__('Find a field or value')) ?></span>
-                        <?= $hyvaAdminIcons->renderHtml(
+                        <?= $icons->renderHtml(
                             'records/search',
                             'pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted'
                         ) ?>

@@ -5,6 +5,8 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Model\Sales\DocumentFormDraft;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Backend\Block\Template;
@@ -14,6 +16,8 @@ use Magento\Framework\Measure\Weight;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $packaging = $block->getData('packaging');
 $create = $packaging['create'];
 $draft = isset($packaging['returnUrl']);
@@ -72,7 +76,7 @@ if ($sizes) {
             </div>
             <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>" aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>"
                     data-admin-tooltip data-packaging-close autofocus>
-                <?= $hyvaAdminIcons->renderHtml('x', 'size-4') ?>
+                <?= $icons->xHtml('size-4') ?>
             </button>
         </header>
         <div class="min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5">
@@ -104,7 +108,7 @@ if ($sizes) {
                     </button>
                     <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>" aria-label="<?= $escaper->escapeHtmlAttr(__('Remove package')) ?>"
                             data-admin-tooltip data-package-remove>
-                        <?= $hyvaAdminIcons->renderHtml('x', 'size-4') ?>
+                        <?= $icons->xHtml('size-4') ?>
                     </button>
                 </div>
                 <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

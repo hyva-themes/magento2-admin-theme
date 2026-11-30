@@ -49,6 +49,8 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
         private readonly ListingEditor $editor,
         private readonly UiBookmarks $bookmarks,
         private readonly FallbackDiagnostics $diagnostics,
+        private readonly ListingExtensions $extensions,
+        private readonly DiscoveredListingControls $discoveredControls,
         private readonly string $namespace,
         private readonly string $resource,
         private readonly array $legacyFilters = [],
@@ -60,8 +62,7 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
         private readonly array $filterAdapters = [],
         private readonly int $defaultPageSize = 20,
         private readonly bool $discover = false,
-        private readonly ?DiscoveredListingControls $discoveredControls = null,
-        private readonly ?PreparedAdminAction $preparedAction = null
+        private readonly bool $includeButtons = false
     ) {
     }
 
@@ -112,7 +113,15 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
         }
         $filters = $provider->getConfigData()['filter_url_params'] ?? [];
 
-        return is_array($filters) && array_intersect_key($filters, $scope) === array_fill_keys(array_keys($scope), '*');
+        if (!is_array($filters)) {
+            return false;
+        }
+        foreach ($scope as $name => $value) {
+            if (($filters[$name] ?? null) !== '*') {
+                return false;
+            }
+        }
+        return true;
     }
 
     private function unavailableSortField(RequestInterface $request, \Exception $exception): ?string
@@ -133,9 +142,11 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
 
     private function prepareGrid(RequestInterface $request, array $scope, ?string $unavailableSort = null): bool
     {
+        $filterAdapters = $this->filterAdapters + $this->extensions->filters($this->namespace);
+        $this->bookmarks->rememberListing($this->namespace, $filterAdapters, $this->defaultPageSize);
         $hasQuery = array_intersect_key($request->getParams(), array_flip(['search', 'filters', 'sorting', 'paging']));
-        $params = $this->input->normalise($request, $this->filterAdapters, $this->defaultPageSize);
-        $deniedFilters = array_filter($this->filterAdapters, static fn (ListingFilterAdapterInterface $filter): bool =>
+        $params = $this->input->normalise($request, $filterAdapters, $this->defaultPageSize);
+        $deniedFilters = array_filter($filterAdapters, static fn (ListingFilterAdapterInterface $filter): bool =>
             !$filter->isAllowed());
         if ($params === null || array_intersect_key($params['filters'], $deniedFilters)) {
             return $this->reject('grid.input.unsupported');
@@ -155,11 +166,13 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
         }
         $restoreView = !$hasQuery && !empty($views['data']);
         if ($restoreView) {
-            $saved = $this->bookmarks->query($views['data'], $views['state'] === UiBookmarks::CURRENT, $this->filterAdapters);
-            $saved['filters'] = array_diff_key($saved['filters'], $deniedFilters);
+            $saved = $this->bookmarks->query($views['data'], $views['state'] === UiBookmarks::CURRENT, $filterAdapters);
+            if ($saved === null || array_intersect_key($saved['filters'], $deniedFilters)) {
+                return $this->reject('grid.input.bookmark_filter');
+            }
             $request->setParams($saved);
         }
-        $params = $this->input->normalise($request, $this->filterAdapters, $this->defaultPageSize);
+        $params = $this->input->normalise($request, $filterAdapters, $this->defaultPageSize);
         if ($params === null || array_intersect_key($params['filters'], array_fill_keys($this->legacyFilters, true))) {
             return $this->reject('grid.input.legacy_filter');
         }
@@ -199,44 +212,47 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
             }
         }
         $this->prepareComponent($listing, $bookmark);
-        if ($this->discover && (!$this->discoveredControls?->supports($listing) || !$this->preparedAction)) {
+        if ($this->discover && !$this->discoveredControls->supports($listing, $this->bulk['component'] ?? MassAction::class)) {
             return false;
         }
-        $buttons = $this->discover ? $this->discoveredControls->buttons($listing) : [];
+        $buttons = $this->discover || $this->includeButtons ? $this->discoveredControls->buttons($listing) : [];
         $inlineEdit = $this->discover ? $this->discoveredControls->editorContract($columns) : $this->inlineEdit;
         if ($buttons === null || $inlineEdit === null) {
             return false;
         }
+        if ($this->discover && $inlineEdit) {
+            // Keep provider-specific payload fields and batch validation messages.
+            $inlineEdit = array_replace($this->inlineEdit, array_filter($inlineEdit, static fn ($value) => $value !== ''));
+        }
         $columnControls = $this->hasColumnControls($listing);
-        $translated = $this->translator->translate($columns, $columnControls);
+        $selected = $columnControls ? $this->bookmarks->selectedColumns($request) : null;
+        $savedColumns = $views['data']['columns'] ?? [];
+        $translated = $this->translator->translate(
+            $columns,
+            $columnControls,
+            $savedColumns,
+            $selected,
+            $filterAdapters,
+            $filterGroup
+        );
         if ($translated === null) {
             return false;
         }
-        if (!$translated) {
+        if (!array_filter($translated, static fn (array $column): bool => $column['cell'] !== 'unavailable')) {
             return $this->reject('grid.columns.empty');
         }
 
         if ($views) {
             $translated = $this->bookmarks->order($translated, $views['data']);
         }
-        $columnSelection = $request->getParam(UiBookmarks::COLUMNS);
         $state = [];
         if ($views) {
             $state[UiBookmarks::VIEW] = $views['state'];
         }
-        $selected = null;
-        if ($columnControls && is_string($columnSelection) && strlen($columnSelection) <= 6000) {
-            $selected = array_intersect_key(array_fill_keys(explode(',', $columnSelection), true), $translated);
-            $state[UiBookmarks::COLUMNS] = $selected ? implode(',', array_keys($selected)) : '-';
+        if ($selected !== null) {
+            $chosen = array_intersect_key($selected, $translated);
+            $state[UiBookmarks::COLUMNS] = $chosen ? implode(',', array_keys($chosen)) : '-';
         }
-        foreach ($translated as $key => &$column) {
-            if (!$columnControls || !$column['controllable']) {
-                continue;
-            }
-            $saved = $views['data']['columns'][$key]['visible'] ?? $column['visible'];
-            $column['visible'] = $selected === null ? $saved === true : isset($selected[$key]);
-        }
-        unset($column);
 
         $filters = [];
         foreach ($filterGroup?->getChildComponents() ?? [] as $filter) {
@@ -244,7 +260,7 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
             if (isset($deniedFilters[$name]) || in_array($name, $this->legacyFilters, true)) {
                 continue;
             }
-            $adapter = $this->filterAdapters[$name] ?? null;
+            $adapter = $filterAdapters[$name] ?? null;
             $definition = $adapter
                 ? $adapter->getFilter($filter, $params['filters'][$name] ?? '')
                 : $this->translator->getFilter($filter);
@@ -257,25 +273,41 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
             }
             $filters[$name] = $definition;
         }
-        foreach ($translated as $column) {
-            if ($column['filter']) {
-                $filters[$column['key']] = $column['filter'];
+        $columnComponents = $columns->getChildComponents();
+        foreach ($translated as $name => $column) {
+            if (isset($filters[$name]) || isset($deniedFilters[$name]) || in_array($name, $this->legacyFilters, true)) {
+                continue;
+            }
+            $component = $columnComponents[$name];
+            if (isset($filterAdapters[$name]) && $component->getData('config/filter')) {
+                $definition = $filterAdapters[$name]->getFilter($component, $params['filters'][$name] ?? '');
+                if (!$definition) {
+                    return $this->reject('grid.controls.filter', ['control' => $name]);
+                }
+                $filters[$name] = $definition;
+            } elseif ($column['filter']) {
+                $filters[$name] = $column['filter'];
             }
         }
 
         $searchable = $this->find($listing, Search::class) !== null;
-        $query = $this->input->read($request, $translated, $filters, $searchable, $defaultSorting, $this->filterAdapters);
+        $query = $this->input->read($request, $translated, $filters, $searchable, $defaultSorting, $filterAdapters);
         if ($query === null) {
             return $this->reject('grid.input.unsupported');
+        }
+        if ($scope && !$this->hasAppliedScope($provider, $scope)) {
+            return $this->reject('grid.listing.data_provider_scope', ['class' => $provider::class]);
         }
         $source = $listing->getContext()->getDataSourceData($listing)[$provider->getName()]['config']['data'] ?? [];
         $items = $this->translator->normaliseRows($translated, $source['items'] ?? []);
         if ($items === null) {
             return false;
         }
-        $actions = $this->discover
-            ? $this->rowActions->prepareDiscovered($translated, $items, $this->preparedAction)
-            : $this->rowActions->prepare($translated, $items);
+        $items = $this->extensions->rows($this->namespace, $translated, $items, $this->rowActions);
+        if ($items === null) {
+            return $this->reject('grid.controls.row_action');
+        }
+        $actions = $this->rowActions->prepare($translated, $items);
         if ($actions === null) {
             return $this->reject('grid.controls.row_action');
         }
@@ -297,34 +329,26 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
                 return $this->reject('grid.controls.export', ['control' => $export->getName()]);
             }
         }
-        $bulk = [];
-        $batchErrorPrefix = $this->inlineEdit['batchErrorPrefix'] ?? '';
-        $massAction = $this->discover || $this->bulk || ($editor && $batchErrorPrefix)
-            ? $this->find($listing, $this->bulk['component'] ?? MassAction::class) : null;
-        if ($this->discover) {
-            $bulk = $this->discoveredControls->bulkActions($massAction, $columns, $this->namespace, $inlineEdit, (bool) $editor);
-            if ($bulk === null) {
-                return false;
-            }
-        } elseif ($this->bulk) {
-            $bulk = $this->bulkActions?->translate($massAction, $columns, $this->namespace, ['scope' => $scope] + $this->bulk);
-            if ($bulk === null) {
-                return $this->reject('grid.controls.mass_action', ['control' => $massAction?->getName()]);
-            }
+        $batchErrorPrefix = $inlineEdit['batchErrorPrefix'] ?? '';
+        $massAction = $this->find($listing, $this->bulk['component'] ?? MassAction::class);
+        $batchLabel = $batchErrorPrefix
+            ? $this->editor->batchLabel($massAction, $columns, $this->namespace, $inlineEdit['indexField'] ?? '')
+            : null;
+        $contract = ['scope' => $scope, 'inlineEditLabel' => $batchLabel] + $this->bulk;
+        $bulk = $this->prepareBulk($massAction, $columns, $contract, $inlineEdit, (bool) $editor);
+        if ($bulk === null) {
+            return $this->reject('grid.controls.mass_action', ['control' => $massAction?->getName()]);
         }
         if (!$bulk && $exports) {
             $bulk = $this->exports->getSelection($columns, $exports[0]['fields']);
         }
-        if ($editor && $batchErrorPrefix
-            && (!$bulk || $bulk['id'] === $editor['indexField'])
-            && ($label = $this->editor->batchLabel($massAction, $columns, $this->namespace, $editor['indexField'])) !== null
-        ) {
+        if ($editor && $batchLabel !== null && (!$bulk || $bulk['id'] === $editor['indexField'])) {
             $bulk = $bulk ?: UiBulkActions::selection(
                 $editor['indexField'],
                 [],
                 ListingInput::postFields($massAction, $this->namespace)
             );
-            $bulk['inlineEdit'] = $label;
+            $bulk['inlineEdit'] = $batchLabel;
             $editor['batchErrorPrefix'] = $batchErrorPrefix;
         }
         if ($bulk) {
@@ -364,6 +388,107 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
         ];
 
         return true;
+    }
+
+    private function prepareBulk(
+        ?UiComponentInterface $component,
+        Columns $columns,
+        array $contract,
+        array $editor,
+        bool $canEdit
+    ): ?array {
+        $owner = $this->bulk ? $this->bulkActions : null;
+        if ($component === null || $component->getData('config/componentDisabled') || $component->getData('config/visible') === false) {
+            return [];
+        }
+        $expected = $this->bulk['component'] ?? MassAction::class;
+        if (!$component instanceof $expected) {
+            return null;
+        }
+        $config = $component->getConfiguration();
+        $source = $config['actions'] ?? [];
+        $split = $this->extensions->bulk($this->namespace, $source, $owner, $contract);
+        if ($split === null) {
+            return null;
+        }
+        [$owned, $extra] = $split;
+        $bulk = [];
+        if ($owner) {
+            $original = $component;
+            if ($owned !== $source) {
+                $original = clone $component;
+                $original->setData('config', ['actions' => array_values($owned)] + $config);
+            }
+            $bulk = $owner->translate($original, $columns, $this->namespace, $contract);
+            if ($bulk === null) {
+                return null;
+            }
+            if ($contract['scope']) {
+                foreach ($bulk['actions'] ?? [] as $action) {
+                    if (array_diff_assoc($contract['scope'], $action['fields'] ?? [])) {
+                        return null;
+                    }
+                }
+            }
+        }
+        if (!$extra) {
+            return $bulk;
+        }
+        $additional = $this->discoveredControls->bulkActions(
+            $component,
+            $columns,
+            $this->namespace,
+            $editor,
+            $canEdit,
+            $extra,
+            $contract['scope']
+        );
+        if ($additional === null || !$bulk) {
+            return $additional;
+        }
+        if (!$additional) {
+            return $bulk;
+        }
+        if ($bulk['id'] !== $additional['id'] || $bulk['selectionFormat'] !== $additional['selectionFormat']
+            || array_intersect_key($bulk['actions'], $additional['actions'])
+            || ($additional['actions'] && ($bulk['selectionScope'] ?? null) !== ($additional['selectionScope'] ?? null))
+        ) {
+            return null;
+        }
+        $actions = $bulk['actions'] + $additional['actions'];
+        $ordered = [];
+        foreach ($source as $action) {
+            $name = $action['type'] ?? '';
+            if (isset($actions[$name])) {
+                $ordered[$name] = $actions[$name];
+            } elseif (is_array($action['actions'] ?? null)) {
+                foreach (array_column($action['actions'], 'type') as $type) {
+                    if (isset($actions[$type])) {
+                        $ordered[$type] = $actions[$type];
+                    }
+                }
+            }
+        }
+        $bulk['actions'] = $ordered + $actions;
+        return $bulk + array_intersect_key($additional, ['inlineEdit' => true]);
+    }
+
+    private function hasAppliedScope(DataProviderInterface $provider, array $scope): bool
+    {
+        foreach ($provider->getSearchCriteria()->getFilterGroups() as $group) {
+            $filters = $group->getFilters();
+            if (count($filters) !== 1) {
+                continue;
+            }
+            $filter = reset($filters);
+            $name = $filter->getField();
+            if (isset($scope[$name]) && $filter->getConditionType() === 'eq' && is_scalar($filter->getValue())
+                && (string) $filter->getValue() === (string) $scope[$name]
+            ) {
+                unset($scope[$name]);
+            }
+        }
+        return !$scope;
     }
 
     private function createListing(array $scope): ?array
@@ -460,8 +585,8 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
                 $this->prepareComponent($child, $prepared);
             }
         }
-        if ($this->discover && $component instanceof Listing) {
-            $this->discoveredControls?->resolveButtonProviders($component);
+        if (($this->discover || $this->includeButtons) && $component instanceof Listing) {
+            $this->discoveredControls->resolveButtonProviders($component);
         }
         $component->prepare();
     }

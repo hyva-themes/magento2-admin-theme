@@ -1,14 +1,6 @@
-<!--
-/**
- * Hyvä Themes - https://hyva.io
- * Copyright © Hyvä Themes. All rights reserved.
- * See COPYING.txt for license details.
- */
--->
-
 # Admin styles
 
-Admin loads the shipped Shell stylesheet followed by CSS fragments registered by enabled Magento modules. The `Hyva_AdminDashboardWidgetCompatibility` styles use the same manifest below.
+When loading separate stylesheets, Admin loads module fragments and any page-specific stylesheets before the main Shell stylesheet. Shell rules take priority over matching fragment rules in the same cascade layer. The `Hyva_AdminDashboardWidgetCompatibility` styles use the same manifest below.
 
 Register a module’s CSS in `view/adminhtml/tailwind/hyva-admin.json`.
 
@@ -39,4 +31,4 @@ In Dark mode, `compatibility-dark.css` applies the active Appearance palette to 
 
 Build a module’s fragment with `npm run build -- /path/to/module`. Ship the source, manifest, and compiled fragment.
 
-After deploying static content, optionally run `bin/magento hyva:admin:styles:build --install` from the Magento root. Omit `--install` when the locked dependencies are already installed. The command compiles the declared sources together, generating the utilities once and preserving component rules. Deploy `pub/static/_cache/hyva-admin` to each application node. When the aggregate is missing or its input fingerprint changes, Admin uses the shipped styles.
+After deploying static content, run `bin/magento hyva:admin:styles:build --install` from the Magento root to merge the native Admin styles. Omit `--install` when the locked dependencies are already installed. The command compiles the declared sources together, generating the utilities once and preserving component rules. Deploy `pub/static/_cache/hyva-admin` to each application node. When the aggregate is missing or stale, native Admin pages use the shipped styles and show a warning under Needs attention.

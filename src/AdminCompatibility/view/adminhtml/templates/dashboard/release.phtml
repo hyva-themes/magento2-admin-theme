@@ -5,13 +5,16 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
-/** @var \Hyva\AdminFoundation\ViewModel\Icons $hyvaAdminIcons */
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $notice = $block->getData('notice');
 ?>
 <dialog data-dashboard-release aria-labelledby="hyva-dashboard-release-0"
@@ -30,7 +33,7 @@ $notice = $block->getData('notice');
                     </h2>
                     <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
                             aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-release-close>
-                        <?= $hyvaAdminIcons->renderHtml('x', 'size-4', ['stroke-width' => '2']) ?>
+                        <?= $icons->xHtml('size-4', ['stroke-width' => '2']) ?>
                     </button>
                 </div>
                 <div class="ha-rich-text mt-3 grid gap-3 text-sm text-muted">
