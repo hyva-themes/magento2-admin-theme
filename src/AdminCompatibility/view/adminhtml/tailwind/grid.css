@@ -226,7 +226,45 @@
     display: none;
 }
 
+[data-grid-pending] {
+    visibility: hidden;
+}
+
+@media not (scripting: enabled) {
+    [data-grid-pending] {
+        display: none;
+    }
+}
+
+@media (width < 64rem) and (scripting: enabled) {
+    [data-grid-row]:not([data-grid-expanded]) > [data-grid-detail] {
+        display: none;
+    }
+}
+
 @media (width >= 64rem) {
+    /* Carry the space between the page header and footer through Magento's layout containers. */
+    .ha-main-content:has([data-grid-fill]),
+    .ha-main-content div:has([data-grid-fill]),
+    .ha-main-content [data-grid-fill],
+    .ha-main-content [data-grid-fill] > [data-grid-card] {
+        display: flex;
+        flex: 1 0 auto;
+        flex-direction: column;
+    }
+
+    .ha-main-content [data-grid-fill] > [data-grid-card] > [data-grid-viewport] {
+        flex: 1 0 22rem;
+        block-size: 22rem;
+    }
+
+    @media (scripting: enabled) {
+        [data-grid-table]:not([data-grid-columns-ready]) .ha-grid-column-grip {
+            display: block;
+            visibility: hidden;
+        }
+    }
+
     [data-grid-sort-link] {
         display: inline-flex;
     }

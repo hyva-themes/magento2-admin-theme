@@ -4,7 +4,10 @@
  * See COPYING.txt for license details.
  */
 
-document.addEventListener('alpine:init', () => {
+(() => {
+    const shell = document.currentScript.closest('.ha-shell');
+    const menu = shell.querySelector('.ha-navigation');
+    const sidebar = shell.querySelector('.ha-sidebar');
     const appearance = window.hyvaAdminAppearance;
     const desktop = window.matchMedia('(min-width: 48rem)');
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -48,11 +51,12 @@ document.addEventListener('alpine:init', () => {
         ], { duration: 240, easing: 'cubic-bezier(.22, 1, .36, 1)' });
     }
 
-    Alpine.data('hyvaAdminShell', () => ({
+    const panelPinned = readPanelPinned();
+    const state = {
         navigationOpen: false,
         desktopNavigation: desktop.matches,
-        panelPinned: readPanelPinned(),
-        navigationCollapsed: !readPanelPinned(),
+        panelPinned,
+        navigationCollapsed: !panelPinned,
         navigationCompact: (() => {
             try {
                 return storageKey('navigation-compact') !== null
@@ -78,7 +82,7 @@ document.addEventListener('alpine:init', () => {
             this.viewportChanged = () => this.syncNavigationViewport();
             desktop.addEventListener('change', this.viewportChanged);
             this.$nextTick(() => {
-                this.initialiseMenu();
+                this.watchSidePops();
                 this.syncNavigationViewport();
             });
         },
@@ -102,7 +106,7 @@ document.addEventListener('alpine:init', () => {
         },
 
         get collapseLabel() {
-            const labels = document.querySelector('.ha-side-collapse')?.dataset;
+            const labels = shell.querySelector('.ha-side-collapse')?.dataset;
             return this.navigationCompact ? labels?.labelExpand : labels?.labelCollapse;
         },
 
@@ -141,7 +145,6 @@ document.addEventListener('alpine:init', () => {
         },
 
         initialiseMenu() {
-            const menu = this.$refs.menu;
             if (!menu) {
                 return;
             }
@@ -159,22 +162,19 @@ document.addEventListener('alpine:init', () => {
             if (this.currentPane) this.treeOpen.add(this.currentPane);
             this.layoutMenu();
             menu.setAttribute('data-navigation-ready', '');
-            this.labelShortcutKey();
-            this.watchSidePops();
+            this.initialiseSearch();
             this.recordRecent();
             this.renderShortcuts();
             this.renderPanelPin();
-            this.refreshMenu();
         },
 
         // The real menu link for a stored item ID; stored URLs would carry an expired secret key.
         menuLink(id) {
-            return this.$refs.menu.querySelector(`.ha-nav-panel:not([data-nav-shortcuts]) a[data-nav-item="${CSS.escape(id)}"]:not([data-nav-copy]),`
+            return menu.querySelector(`.ha-nav-panel:not([data-nav-shortcuts]) a[data-nav-item="${CSS.escape(id)}"]:not([data-nav-copy]),`
                 + ` [data-nav-rail-list] a[data-nav-item="${CSS.escape(id)}"]:not([data-nav-copy])`);
         },
 
         recordRecent() {
-            const menu = this.$refs.menu;
             this.recent = menu.dataset.navRecent ? JSON.parse(menu.dataset.navRecent) : {
                 current: menu.querySelector('a[data-nav-item][aria-current="page"]')?.dataset.navItem,
                 entries: [],
@@ -186,7 +186,7 @@ document.addEventListener('alpine:init', () => {
         },
 
         get recentLimit() {
-            return Number(this.$refs.menu.dataset.navRecentLimit ?? 8);
+            return Number(menu.dataset.navRecentLimit ?? 8);
         },
 
         shortcut(destination, pinned, inPinnedList = false) {
@@ -229,7 +229,6 @@ document.addEventListener('alpine:init', () => {
         },
 
         renderShortcuts() {
-            const menu = this.$refs.menu;
             this.pins = this.pins.filter(id => this.menuLink(id));
             for (const button of menu.querySelectorAll('[data-nav-pin]')) {
                 const id = button.parentElement.querySelector(':scope > a[data-nav-item]')?.dataset.navItem;
@@ -265,11 +264,11 @@ document.addEventListener('alpine:init', () => {
             this.renderShortcuts();
             // Keep focus on the control that was used, or on the list when it vanished with an unpin.
             const replacement = inPinList
-                ? this.$refs.menu.querySelector('[data-nav-pin-list] [data-nav-pin]')
-                : [...this.$refs.menu.querySelectorAll('[data-nav-pin]')].find(control =>
+                ? menu.querySelector('[data-nav-pin-list] [data-nav-pin]')
+                : [...menu.querySelectorAll('[data-nav-pin]')].find(control =>
                     control.closest('.ha-nav-panel') === button.closest('.ha-nav-panel')
                     && control.parentElement.querySelector(':scope > a')?.dataset.navItem === id);
-            (replacement ?? this.forwardButtons.get(this.currentPane) ?? this.$refs.menu.querySelector('.ha-rail-item'))
+            (replacement ?? this.forwardButtons.get(this.currentPane) ?? menu.querySelector('.ha-rail-item'))
                 ?.focus({ preventScroll: true });
         },
 
@@ -284,7 +283,7 @@ document.addEventListener('alpine:init', () => {
         layoutMenu() {
             if (!this.panes.size || !this.panelHome) return;
             const tree = this.navigationLayout === 'tree';
-            this.$refs.menu.dataset.navigationLayout = this.navigationLayout;
+            menu.dataset.navigationLayout = this.navigationLayout;
             for (const [id, pane] of this.panes) {
                 const button = this.forwardButtons.get(id);
                 const home = tree ? button.parentElement : this.panelHome;
@@ -301,14 +300,17 @@ document.addEventListener('alpine:init', () => {
             this.layoutMenu();
         },
 
-        labelShortcutKey() {
-            const key = document.querySelector('[data-admin-menu-find-key]');
+        initialiseSearch() {
+            const search = shell.querySelector('[data-admin-menu-find]');
+            if (search && typeof HTMLDialogElement !== 'undefined' && 'showModal' in HTMLDialogElement.prototype) {
+                search.hidden = false;
+            }
+            const key = shell.querySelector('[data-admin-menu-find-key]');
             if (key && /Mac|iP/.test(navigator.platform)) key.textContent = '⌘K';
         },
 
         // Notifications, Needs attention and the account menu open beside the menu, level with their row.
         watchSidePops() {
-            const sidebar = this.$refs.sidebar;
             const pops = [...sidebar.querySelectorAll('details[data-side-pop]')];
             const place = details => {
                 const pop = details.querySelector('.ha-side-pop');
@@ -319,7 +321,7 @@ document.addEventListener('alpine:init', () => {
                     return;
                 }
                 const row = details.querySelector('summary').getBoundingClientRect();
-                const column = this.$refs.menu?.querySelector('.ha-rail') ?? sidebar;
+                const column = menu?.querySelector('.ha-rail') ?? sidebar;
                 const edge = column.getBoundingClientRect();
                 const height = pop.offsetHeight;
                 const top = details.dataset.sidePopAlign === 'end' ? row.bottom - height : row.top;
@@ -405,7 +407,7 @@ document.addEventListener('alpine:init', () => {
         },
 
         renderPanelPin() {
-            for (const button of this.$refs.menu?.querySelectorAll('button[data-nav-keep]') ?? []) {
+            for (const button of menu?.querySelectorAll('button[data-nav-keep]') ?? []) {
                 button.setAttribute('aria-pressed', String(this.panelPinned));
             }
         },
@@ -445,7 +447,7 @@ document.addEventListener('alpine:init', () => {
             this.$refs.skipLink.inert = open;
             this.$refs.pageHeader.inert = open;
             this.$refs.pageContent.inert = open;
-            this.$refs.sidebar.inert = !desktop.matches && !open;
+            sidebar.inert = !desktop.matches && !open;
         },
 
         syncNavigationViewport() {
@@ -454,7 +456,6 @@ document.addEventListener('alpine:init', () => {
             if (desktop.matches && this.navigationOpen) {
                 this.closeNavigation();
             } else {
-                const sidebar = this.$refs.sidebar;
                 const hideSidebar = !desktop.matches && !this.navigationOpen;
                 if (hideSidebar && sidebar.contains(document.activeElement)) {
                     this.$nextTick(() => this.$refs.navigationToggle.focus());
@@ -524,7 +525,7 @@ document.addEventListener('alpine:init', () => {
                 return;
             }
 
-            const focusable = [...this.$refs.sidebar.querySelectorAll('a[href], summary, button:not(:disabled)')]
+            const focusable = [...sidebar.querySelectorAll('a[href], summary, button:not(:disabled)')]
                 .filter(element => {
                     const summary = element.closest('summary');
                     const container = summary ? summary.parentElement.parentElement : element;
@@ -553,7 +554,7 @@ document.addEventListener('alpine:init', () => {
                 return;
             }
 
-            if (this.desktopNavigation && !this.panelClosed && this.$refs.menu?.contains(event.target)) {
+            if (this.desktopNavigation && !this.panelClosed && menu?.contains(event.target)) {
                 event.preventDefault();
                 const button = this.forwardButtons.get(this.currentPane);
                 this.setCollapsed(true);
@@ -563,7 +564,7 @@ document.addEventListener('alpine:init', () => {
 
         openAppearance() {
             if (appearance && this.$refs.appearanceDialog) {
-                this.$refs.sidebar.querySelectorAll('details[data-side-pop][open]').forEach(details => { details.open = false; });
+                sidebar.querySelectorAll('details[data-side-pop][open]').forEach(details => { details.open = false; });
                 this.syncAppearance();
                 this.$refs.appearanceDialog.showModal();
             }
@@ -630,5 +631,41 @@ document.addEventListener('alpine:init', () => {
         resetAppearance() {
             appearance.reset();
         },
-    }));
-});
+    };
+
+    // Settle the complete menu before the workspace is parsed. Alpine takes over the same state.
+    state.initialiseMenu();
+    Object.assign(shell.dataset, {
+        navigationViewport: state.navigationViewport,
+        sidebarCompact: state.sidebarCompact,
+        sidebarCollapsed: state.sidebarCollapsed,
+        sidebarUsed: state.sidebarUsed,
+        navigationLayout: state.navigationLayout,
+    });
+    if (!state.desktopNavigation) {
+        sidebar.dataset.navigationOpen = state.drawerState;
+        sidebar.inert = true;
+    }
+    document.addEventListener('alpine:init', () => Alpine.data('hyvaAdminShell', () => state));
+
+    // Keep the menu (and the open Adaptive panel) scrolled where it was.
+    const scrollKey = scope ? `hyva-admin:navigation-scroll:${scope}` : null;
+    const rail = menu?.querySelector('.ha-rail');
+    const openPanel = () => menu?.querySelector(':scope[data-navigation-layout="adaptive"] .ha-nav-panel.is-shown');
+    try {
+        const saved = scrollKey && JSON.parse(sessionStorage.getItem(scrollKey) ?? 'null');
+        if (Array.isArray(saved)) {
+            const [railTop, panelTop, panelId] = saved;
+            if (rail) rail.scrollTop = railTop ?? 0;
+            const panel = openPanel();
+            if (panel && panel.id === panelId) panel.scrollTop = panelTop ?? 0;
+        }
+    } catch {}
+    addEventListener('pagehide', () => {
+        if (!scrollKey) return;
+        try {
+            const panel = openPanel();
+            sessionStorage.setItem(scrollKey, JSON.stringify([rail?.scrollTop ?? 0, panel?.scrollTop ?? 0, panel?.id]));
+        } catch {}
+    });
+})();
