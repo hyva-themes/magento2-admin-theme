@@ -32,7 +32,8 @@ class DiscoveredListingControls
         private readonly AuthorizationInterface $authorization,
         private readonly ListingEditor $editor,
         private readonly ButtonProviderFactory $buttonProviders,
-        private readonly FallbackDiagnostics $diagnostics
+        private readonly FallbackDiagnostics $diagnostics,
+        private readonly array $listings = []
     ) {
     }
 
@@ -82,27 +83,45 @@ class DiscoveredListingControls
     {
         $buttons = [];
         foreach ($listing->getData('buttons') ?? [] as $name => $button) {
+            $override = $this->listings[$listing->getContext()->getNamespace()]['buttons'][$name] ?? [];
+            if ($override && is_array($button)) {
+                $button = $override + $button;
+            }
             $context = ['component' => $listing->getName(), 'control' => (string) $name];
+            $acl = is_array($button) ? ($button['aclResource'] ?? null) : null;
+            if (is_string($acl) && $acl !== '' && !$this->authorization->isAllowed($acl)) {
+                continue;
+            }
             if (!is_array($button) || !$this->isText($button['label'] ?? null)
-                || array_diff(array_keys($button), ['url', 'on_click', 'name', 'label', 'class', 'sort_order', 'aclResource'])
-                || !in_array($button['class'] ?? '', ['', 'primary', 'secondary'], true)
+                || ($acl !== null && (!is_string($acl) || $acl === ''))
+                || array_diff(array_keys($button), [
+                    'url', 'on_click', 'name', 'id', 'title', 'label', 'class', 'type', 'sort_order', 'aclResource',
+                ])
+                || ($button['type'] ?? 'button') !== 'button' || !is_string($button['class'] ?? '')
+                || (isset($button['title']) && !$this->isText($button['title']))
+                || (isset($button['id']) && !is_string($button['id']))
+                || !preg_match('/\A[\w\s-]*\z/', $button['class'] ?? '')
             ) {
                 $this->diagnostics->record('grid.controls.button_configuration', $context);
                 return null;
             }
             $url = $this->buttonUrl($listing, $button);
-            $resource = $url !== null ? $this->actions->getResource($url, 'GET') : null;
-            if ($resource === null) {
+            $link = $url !== null ? $this->actions->toolbarLink($url, $acl) : null;
+            if ($link === null) {
                 $this->diagnostics->record('grid.controls.button_action', $context);
                 return null;
             }
-            if ($this->authorization->isAllowed($resource)
-                && $this->authorization->isAllowed($button['aclResource'] ?? $resource)
-            ) {
+            if ($link['resource'] === null || $this->authorization->isAllowed($link['resource'])) {
                 $buttons[] = [
                     'url' => $url,
                     'label' => $button['label'],
-                    'primary' => ($button['class'] ?? '') === 'primary',
+                    'primary' => (bool) array_intersect(
+                        ['primary', 'action-primary'],
+                        preg_split('/\s+/', $button['class'] ?? '')
+                    ),
+                    'id' => $button['id'] ?? (string) $name,
+                    'class' => $button['class'] ?? '',
+                    'title' => $button['title'] ?? null,
                     'sort' => (int) ($button['sort_order'] ?? 0),
                 ];
             }

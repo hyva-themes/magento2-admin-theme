@@ -16,14 +16,30 @@ use Magento\Framework\View\Element\Template;
 /** @var ViewModelRegistry $viewModels */
 $icons = $viewModels->require(Icons::class);
 $button = $block->getData('button');
-$classes = $button['primary'] ? ControlClasses::PRIMARY_BUTTON : ControlClasses::BUTTON;
+$classes = trim(($button['primary'] ? ControlClasses::PRIMARY_BUTTON : ControlClasses::BUTTON) . ' ' . ($button['class'] ?? ''));
 ?>
 <?php if (empty($button['options'])): ?>
-    <a class="<?= $escaper->escapeHtmlAttr($classes) ?>" href="<?= $escaper->escapeUrl($button['url']) ?>"><?= $escaper->escapeHtml($button['label']) ?></a>
+    <a class="<?= $escaper->escapeHtmlAttr($classes) ?>"
+       <?php if (!empty($button['id'])): ?>id="<?= $escaper->escapeHtmlAttr($button['id']) ?>"<?php endif; ?>
+       <?php if (!empty($button['title'])): ?>title="<?= $escaper->escapeHtmlAttr($button['title']) ?>"<?php endif; ?>
+       <?php if (!empty($button['target'])): ?>target="<?= $escaper->escapeHtmlAttr($button['target']) ?>"<?php endif; ?>
+       <?php if (!empty($button['rel']) || ($button['target'] ?? '') === '_blank'): ?>
+           rel="<?= $escaper->escapeHtmlAttr(trim(($button['rel'] ?? '') . ' ' . (($button['target'] ?? '') === '_blank' ? 'noopener' : ''))) ?>"
+       <?php endif; ?>
+       href="<?= $escaper->escapeUrl($button['url']) ?>"><?= $escaper->escapeHtml($button['label']) ?></a>
 <?php else: ?>
+    <?php if (!empty($button['defaultUrl'])): ?>
+        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"
+           <?php if (!empty($button['id'])): ?>id="<?= $escaper->escapeHtmlAttr($button['id']) ?>"<?php endif; ?>
+           href="<?= $escaper->escapeUrl($button['defaultUrl']) ?>"><?= $escaper->escapeHtml($button['label']) ?></a>
+    <?php endif; ?>
     <details class="relative">
         <summary class="<?= $escaper->escapeHtmlAttr($classes) ?> list-none [&::-webkit-details-marker]:hidden">
-            <?= $escaper->escapeHtml($button['label']) ?>
+            <?php if (empty($button['defaultUrl'])): ?>
+                <?= $escaper->escapeHtml($button['label']) ?>
+            <?php else: ?>
+                <span class="sr-only"><?= $escaper->escapeHtml($button['toggleLabel']) ?></span>
+            <?php endif; ?>
             <?= $icons->renderHtml('compatibility/chevron-down', 'size-4 shrink-0', ['stroke-width' => '1.75', 'stroke-linejoin' => null]) ?>
         </summary>
         <ul class="absolute end-0 z-40 mt-2 grid max-h-[min(24rem,60dvh)] w-max max-w-[calc(100vw-2rem)] gap-1
@@ -31,6 +47,8 @@ $classes = $button['primary'] ? ControlClasses::PRIMARY_BUTTON : ControlClasses:
             <?php foreach ($button['options'] as $option): ?>
                 <li>
                     <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::MENU_ITEM) ?> w-full justify-start"
+                       <?php if (!empty($option['id'])): ?>id="<?= $escaper->escapeHtmlAttr($option['id']) ?>"<?php endif; ?>
+                       <?php if (!empty($option['title'])): ?>title="<?= $escaper->escapeHtmlAttr($option['title']) ?>"<?php endif; ?>
                        href="<?= $escaper->escapeUrl($option['url']) ?>"><?= $escaper->escapeHtml($option['label']) ?></a>
                 </li>
             <?php endforeach; ?>

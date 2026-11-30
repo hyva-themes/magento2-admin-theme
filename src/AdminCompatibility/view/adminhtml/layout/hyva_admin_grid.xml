@@ -36,6 +36,7 @@
                         <item name="filters" xsi:type="string">grid min-w-0 gap-3 lg:px-4.5 lg:pt-1 lg:pb-2.5</item>
                     </argument>
                 </arguments>
+                <block name="hyva.admin.grid.header.actions" as="header_actions" template="Hyva_AdminCompatibility::grid/header-actions.phtml"/>
                 <container name="hyva.admin.grid.actions" as="actions" label="Grid Actions"/>
                 <block name="hyva.admin.grid.button" as="button" template="Hyva_AdminCompatibility::grid/button.phtml"/>
                 <block name="hyva.admin.grid.presentation" as="presentation" template="Hyva_AdminCompatibility::grid/cell/html.phtml"/>

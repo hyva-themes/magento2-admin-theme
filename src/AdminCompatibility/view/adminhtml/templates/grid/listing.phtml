@@ -114,7 +114,6 @@ $exports = $grid['exports'] ?? [];
 $export = $exports ? $block->getChildBlock('export') : null;
 $exportPrefix = $id . '-export-';
 $presentation = $block->getChildBlock('presentation');
-$buttonBlock = $block->getChildBlock('button');
 $pageHeader = $block->getData('page_header') !== false;
 $tabs = $block->getChildBlock('tabs');
 // A listing filtered by store view gets a scope picker beside its count, like the store switcher on records.
@@ -145,14 +144,12 @@ $scopeUrl = static function (string $value) use ($scopeFilter, $activeFilters, $
 
     return $changeFilters($query['search'], $filters);
 };
-$headerActions = static function () use ($export, $exports, $exportPrefix, $grid, $buttonBlock, $block): string {
-    $html = $export ? $export->setData('links', $exports)->setData('form_prefix', $exportPrefix)->toHtml() : '';
-    foreach ($grid['buttons'] ?? [] as $button) {
-        $html .= $buttonBlock->setData('button', $button)->toHtml();
-    }
-
-    return $html . $block->getChildHtml('actions');
-};
+if ($headerActions = $block->getChildBlock('header_actions')) {
+    $headerActions->setData('buttons', $grid['buttons'] ?? [])->setData('has_export', (bool) $export);
+}
+if ($export) {
+    $export->setData('links', $exports)->setData('form_prefix', $exportPrefix);
+}
 ?>
 <section class="<?= $escaper->escapeHtmlAttr($classes['wrapper'] ?? '') ?>"
          aria-label="<?= $escaper->escapeHtmlAttr($label) ?>" tabindex="-1" data-admin-grid
@@ -209,7 +206,7 @@ $headerActions = static function () use ($export, $exports, $exportPrefix, $grid
                 </p>
             </div>
             <div class="flex min-w-0 flex-wrap items-center gap-2">
-                <?= /* @noEscape */ $headerActions() ?>
+                <?= $block->getChildHtml('header_actions', false) ?>
             </div>
         </header>
     <?php endif; ?>
@@ -295,7 +292,7 @@ $headerActions = static function () use ($export, $exports, $exportPrefix, $grid
             <?php endif; ?>
             <div class="ms-auto flex min-w-0 flex-wrap items-center gap-2">
                 <?php if (!$pageHeader): ?>
-                    <?= /* @noEscape */ $headerActions() ?>
+                    <?= $block->getChildHtml('header_actions', false) ?>
                 <?php endif; ?>
                 <?php if ($bookmark || $columnChoices): ?>
                     <?php $settingsMenu = $id . '-settings'; ?>

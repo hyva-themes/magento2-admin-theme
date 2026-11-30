@@ -1,0 +1,21 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+$listing = $block->getParentBlock();
+$buttonBlock = $listing->getChildBlock('button');
+?>
+<?php if ($block->getData('has_export')): ?>
+    <?= $listing->getChildHtml('export', false) ?>
+<?php endif; ?>
+<?php foreach ($block->getData('buttons') ?? [] as $button): ?>
+    <?php $buttonBlock->setData('button', $button); ?>
+    <?= $listing->getChildHtml('button', false) ?>
+<?php endforeach; ?>
+<?= $listing->getChildHtml('actions') ?>

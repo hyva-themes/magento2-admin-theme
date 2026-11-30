@@ -11,6 +11,9 @@
         xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
     <type name="Hyva\AdminCompatibility\Model\Grid\PreparedAdminAction">
         <arguments>
+            <argument name="getResources" xsi:type="array">
+                <item name="search/term/new" xsi:type="string">Magento_Search::search</item>
+            </argument>
             <argument name="actions" xsi:type="object">Magento\Framework\App\Router\ActionList\Proxy</argument>
         </arguments>
     </type>
