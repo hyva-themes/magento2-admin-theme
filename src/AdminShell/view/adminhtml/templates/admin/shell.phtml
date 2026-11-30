@@ -40,7 +40,8 @@ $classes = (array) $block->getData('classes');
     <?= $block->getChildHtml('navigation_state') ?>
     <header class="ha-topbar <?= $escaper->escapeHtmlAttr($classes['topbar'] ?? '') ?>" x-ref="pageHeader">
         <button type="button"
-                class="ha-shell-nav-toggle group-not-data-[navigation-viewport]/shell:hidden me-1 border-line-strong! bg-surface! shadow-control <?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
+                class="ha-shell-nav-toggle group-not-data-[navigation-viewport]/shell:hidden me-1 border-line-strong! bg-surface! shadow-control
+                       <?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
                 aria-label="<?= $escaper->escapeHtmlAttr(__('Open navigation')) ?>"
                 aria-controls="hyva-admin-sidebar"
                 data-label-open="<?= $escaper->escapeHtmlAttr(__('Open navigation')) ?>"
