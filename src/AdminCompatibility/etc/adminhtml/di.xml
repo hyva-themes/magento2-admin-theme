@@ -224,6 +224,9 @@
     <type name="Magento\InventoryLowQuantityNotificationAdminUi\Observer\ProcessSourceItemConfigurationsObserver">
         <plugin name="hyva_admin_scoped_source_configuration_observer" type="Hyva\AdminCompatibility\Plugin\ScopedInventorySave"/>
     </type>
+    <type name="Magento\Ui\Component\Listing">
+        <plugin name="hyva_admin_original_listing_state" type="Hyva\AdminCompatibility\Plugin\OriginalListingState"/>
+    </type>
     <type name="Magento\Ui\Component\Bookmark">
         <plugin name="hyva_admin_current_bookmark_state" type="Hyva\AdminCompatibility\Plugin\CurrentBookmarkState"/>
     </type>

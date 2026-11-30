@@ -28,6 +28,8 @@ class UiBookmarks
     public const DEFAULT = 'default';
     public const CURRENT = 'current';
 
+    private array $listingRequests = [];
+
     public function __construct(
         private readonly UrlInterface $urls,
         private readonly ResolverInterface $locale,
@@ -90,6 +92,65 @@ class UiBookmarks
         $selection = $request->getParam(self::COLUMNS);
         return is_string($selection) && strlen($selection) <= 6000
             ? array_fill_keys(explode(',', $selection), true) : null;
+    }
+
+    public function rememberListing(string $namespace, array $adapters, int $pageSize): void
+    {
+        $this->listingRequests[$namespace] = ['adapters' => $adapters, 'pageSize' => $pageSize];
+    }
+
+    public function listingRequest(string $namespace): ?array
+    {
+        return $this->listingRequests[$namespace] ?? null;
+    }
+
+    public function originalState(
+        array $data,
+        Columns $columns,
+        ?Filters $filters,
+        ?array $query,
+        ?array $selection,
+        array $adapters
+    ): array {
+        $definitions = [];
+        $fields = $filters?->getChildComponents() ?? [];
+        $children = $columns->getChildComponents();
+        foreach ($query['filters'] ?? [] as $name => $value) {
+            $field = $fields[$name] ?? $children[$name] ?? null;
+            if (!$field) {
+                continue;
+            }
+            if (isset($adapters[$name])) {
+                $definitions[$name] = $adapters[$name]->getFilter($field, $value);
+                continue;
+            }
+            $filter = $field->getData('config/filter');
+            if ($field instanceof Date || $field instanceof DateRange
+                || (is_array($filter) ? ($filter['filterType'] ?? null) : $filter) === 'dateRange'
+            ) {
+                $definitions[$name] = ['type' => 'dateRange'];
+            }
+        }
+        if ($query !== null) {
+            $data = $this->applyQuery($data, $query, $definitions);
+        }
+        foreach ($children as $column) {
+            $name = $column->getName();
+            $config = $column->getConfiguration();
+            if ($column instanceof Selection || !empty($config['componentDisabled'])) {
+                continue;
+            }
+            if ($selection !== null && ($config['controlVisibility'] ?? true)
+                && ($config['component'] ?? '') !== 'Magento_Ui/js/grid/columns/actions'
+            ) {
+                $data['columns'][$name]['visible'] = isset($selection[$name]);
+            }
+            if ($query !== null) {
+                $data['columns'][$name]['sorting'] = ($query['sorting']['field'] ?? null) === $name
+                    ? $query['sorting']['direction'] : false;
+            }
+        }
+        return $data;
     }
 
     public function query(array $data, bool $resume = false, array $filterAdapters = []): ?array

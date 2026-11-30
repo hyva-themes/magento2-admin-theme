@@ -143,6 +143,7 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
     private function prepareGrid(RequestInterface $request, array $scope, ?string $unavailableSort = null): bool
     {
         $filterAdapters = $this->filterAdapters + $this->extensions->filters($this->namespace);
+        $this->bookmarks->rememberListing($this->namespace, $filterAdapters, $this->defaultPageSize);
         $hasQuery = array_intersect_key($request->getParams(), array_flip(['search', 'filters', 'sorting', 'paging']));
         $params = $this->input->normalise($request, $filterAdapters, $this->defaultPageSize);
         $deniedFilters = array_filter($filterAdapters, static fn (ListingFilterAdapterInterface $filter): bool =>
