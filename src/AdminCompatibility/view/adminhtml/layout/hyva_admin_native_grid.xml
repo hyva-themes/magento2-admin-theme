@@ -61,7 +61,7 @@
                             <item name="viewport" xsi:type="string">min-w-0 rounded-panel focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus lg:overflow-auto lg:overscroll-x-contain lg:rounded-none lg:scroll-pt-12</item>
                             <item name="table" xsi:type="string">group/table w-full border-separate border-spacing-0 text-start text-sm text-ink max-lg:block</item>
                             <item name="heading" xsi:type="string">sticky top-0 z-20 h-9 border-b border-line bg-subtle px-3 py-2 text-start text-[.78125rem] font-medium text-muted first:ps-4.5 last:pe-4.5</item>
-                            <item name="cell" xsi:type="string">align-middle wrap-anywhere lg:h-11 lg:border-b lg:border-line lg:px-3 lg:py-2 lg:first:ps-4.5 lg:last:pe-4.5 lg:group-last/row:border-b-0</item>
+                            <item name="cell" xsi:type="string">align-middle wrap-anywhere lg:h-(--size-row) lg:border-b lg:border-line lg:px-3 lg:py-2 lg:first:ps-4.5 lg:last:pe-4.5 lg:group-last/row:border-b-0</item>
                         </argument>
                     </arguments>
                     <block name="hyva.admin.grid.cell.custom" as="custom"/>

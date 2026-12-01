@@ -285,7 +285,8 @@
     background-color: var(--color-accent-subtle);
 }
 
-/* Direction E list: the grid sits on a soft grey surface without a border, rows share it and tint on hover. */
+/* Data grid (Hum Backstage): the controls sit on a bg-subtle block and the records on a white sheet inside it,
+   with very light alternating rows. Flat like Card: tone separates the areas, no borders or shadows. */
 @media (width >= 64rem) {
     .ha-grid-card {
         border-radius: 0.875rem;
@@ -293,11 +294,20 @@
     }
 
     .ha-grid-card [data-grid-row] {
-        --ha-grid-row-color: var(--color-subtle);
+        --ha-grid-row-color: var(--color-surface);
     }
 
-    .ha-grid-card [data-grid-row]:hover {
-        --ha-grid-row-color: color-mix(in srgb, var(--color-ink) 4%, var(--color-subtle));
+    .ha-grid-card [data-grid-row]:nth-child(even of [data-grid-row]) {
+        --ha-grid-row-color: color-mix(in srgb, var(--color-subtle) 60%, var(--color-surface));
+    }
+
+    .ha-grid-card [data-grid-row][data-grid-row]:hover {
+        --ha-grid-row-color: color-mix(in srgb, var(--color-ink) 4%, var(--color-surface));
+    }
+
+    /* Amounts and quantities line up on their decimals. */
+    .ha-grid-card [data-grid-row] :is(.tabular-nums, [data-grid-stock-qty]) {
+        font-variant-numeric: tabular-nums;
     }
 
     .ha-grid-card [data-grid-row]:has([data-grid-select-row]:checked) {

@@ -121,12 +121,12 @@ $openHref = static function (array $row) use ($actions, $openLabels): ?string {
                                 <a class="min-w-0 items-center gap-1.5 rounded-control hover:text-accent"
                                    href="<?= $escaper->escapeUrl($sortUrl($key)) ?>" data-grid-request data-grid-sort-link>
                                     <span data-grid-clip data-admin-tooltip-text><?= $escaper->escapeHtml($column['label']) ?></span>
-                                    <?php if ($active): ?>
-                                        <?= $icons->renderHtml(
-                                            $ascending ? 'controls/sort-up' : 'controls/sort-down',
-                                            'inline-block size-3'
-                                        ) ?>
-                                    <?php endif; ?>
+                                    <?php // Sorted: an accent arrow. Sortable: a faint one, so it's clear the header sorts. ?>
+                                    <?= $icons->renderHtml(
+                                        $active && $ascending ? 'controls/sort-up' : 'controls/sort-down',
+                                        $active ? 'inline-block size-3 shrink-0 text-accent' : 'inline-block size-3 shrink-0 text-disabled',
+                                        ['aria-hidden' => 'true']
+                                    ) ?>
                                 </a>
                                 <span data-grid-sort-label><?= $escaper->escapeHtml($column['label']) ?></span>
                             <?php elseif (isset($actions[$key])): ?>
