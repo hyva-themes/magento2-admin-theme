@@ -12,10 +12,22 @@
     const paletteKey = workspace ? `palettes:${workspace}` : 'palettes';
     if (workspace) root.dataset.appearanceWorkspace = workspace;
     const colourMode = window.matchMedia('(prefers-color-scheme: dark)');
-    const defaultStock = { low: 10, high: 100 };
-    const defaults = { scheme: 'system', navigation: 'tree', palettes: {}, stock: defaultStock, compatibilityStyles: true };
+    const defaultStock = { low: 5, high: 100 };
+    const defaults = {
+        scheme: 'system', navigation: 'tree', palettes: {}, stock: defaultStock, compatibilityStyles: true,
+        palette: null, surroundings: 'soft', density: 'comfortable', motion: 'system',
+        contrast: false, switchIcons: false, underlineLinks: false,
+    };
     const schemes = ['system', 'light', 'dark'];
     const navigationModels = ['tree', 'adaptive'];
+    // Each edition starts on its own palette; a person's choice replaces it (Custom is the accent colour below).
+    const palettes = ['cosmos', 'plum', 'pine', 'blossom', 'graphite'];
+    const choices = {
+        surroundings: ['light', 'soft', 'deep'],
+        density: ['comfortable', 'compact'],
+        motion: ['system', 'full', 'reduced'],
+    };
+    const switches = ['contrast', 'switchIcons', 'underlineLinks'];
     const colours = {
         accent: ['--color-accent', '--color-accent-ink', '--color-action', '--color-action-highlight'],
         navigation: [
@@ -49,6 +61,11 @@
             palettes: saved?.[paletteKey] ?? {},
             stock: validStock(saved?.stock) ? saved.stock : defaultStock,
             compatibilityStyles: saved?.compatibilityStyles !== false,
+            palette: palettes.includes(saved?.palette) ? saved.palette : defaults.palette,
+            ...Object.fromEntries(Object.entries(choices).map(([name, values]) => [
+                name, values.includes(saved?.[name]) ? saved[name] : defaults[name],
+            ])),
+            ...Object.fromEntries(switches.map(name => [name, saved?.[name] === true])),
         };
     }
 
@@ -100,6 +117,13 @@
         root.dataset.appearance = scheme;
         root.dataset.navigationModel = preferences.navigation;
         root.toggleAttribute('data-compatibility-styles-disabled', !preferences.compatibilityStyles);
+        setAttribute('palette', preferences.palette);
+        setAttribute('surroundings', preferences.surroundings === defaults.surroundings ? null : preferences.surroundings);
+        setAttribute('density', preferences.density === defaults.density ? null : preferences.density);
+        setAttribute('motion', preferences.motion === defaults.motion ? null : preferences.motion);
+        setAttribute('contrast', preferences.contrast ? 'more' : null);
+        setAttribute('switch-icons', preferences.switchIcons ? '' : null);
+        setAttribute('underline-links', preferences.underlineLinks ? '' : null);
         Object.keys(colours).forEach(name => applyColour(name, palette[name]));
         const { low, high } = preferences.stock;
         if (root.dataset.stockLow !== String(low) || root.dataset.stockHigh !== String(high)) {
@@ -108,6 +132,14 @@
             document.dispatchEvent(new CustomEvent('hyva:stock-thresholds', { detail: { low, high } }));
         }
         window.dispatchEvent(new Event('hyva-admin-appearance-change'));
+    }
+
+    function setAttribute(name, value) {
+        if (value === null) {
+            root.removeAttribute(`data-${name}`);
+        } else if (root.getAttribute(`data-${name}`) !== value) {
+            root.setAttribute(`data-${name}`, value);
+        }
     }
 
     function savePreferences(changes) {
@@ -154,6 +186,38 @@
         get compatibilityStyles() {
             return preferences.compatibilityStyles;
         },
+        // The palette in use: the person's choice, else the edition's starting palette.
+        get palette() {
+            return preferences.palette ?? ({ enterprise: 'plum', trade: 'pine' }[root.dataset.theme] || 'cosmos');
+        },
+        get palettes() {
+            return [...palettes];
+        },
+        // A custom accent for the current colour mode replaces the named palette.
+        get customAccent() {
+            return isColour(preferences.palettes[activeScheme()]?.accent);
+        },
+        get(name) {
+            return Object.hasOwn(choices, name) || switches.includes(name) ? preferences[name] : undefined;
+        },
+        set(name, value) {
+            const valid = Object.hasOwn(choices, name) ? choices[name].includes(value)
+                : switches.includes(name) && typeof value === 'boolean';
+            if (valid) {
+                preferences[name] = value;
+                savePreferences({ [name]: value });
+            }
+        },
+        setPalette(value) {
+            if (palettes.includes(value)) {
+                // A named palette replaces a custom accent for the current colour mode.
+                const scheme = activeScheme();
+                const { accent, ...rest } = preferences.palettes[scheme] ?? {};
+                preferences.palettes = { ...preferences.palettes, [scheme]: rest };
+                preferences.palette = value;
+                savePreferences({ palette: value, [paletteKey]: preferences.palettes });
+            }
+        },
         getColour,
         setScheme(value) {
             if (schemes.includes(value)) {
@@ -192,8 +256,8 @@
         },
         reset() {
             preferences = { ...defaults };
-            savePreferences({ scheme: defaults.scheme, navigation: defaults.navigation, [paletteKey]: defaults.palettes, stock: defaultStock,
-                compatibilityStyles: defaults.compatibilityStyles });
+            const { palettes: _, stock: __, ...rest } = defaults;
+            savePreferences({ ...rest, [paletteKey]: defaults.palettes, stock: defaultStock });
         },
     };
 

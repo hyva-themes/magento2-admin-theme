@@ -590,7 +590,32 @@
             });
             const compatibilityStyles = dialog.querySelector('[name="compatibilityStyles"]');
             if (compatibilityStyles) compatibilityStyles.checked = appearance.compatibilityStyles;
+            ['surroundings', 'density', 'motion'].forEach(name => {
+                dialog.querySelectorAll(`input[name="${name}"]`).forEach(input => {
+                    input.checked = input.value === appearance.get(name);
+                });
+            });
+            dialog.querySelectorAll('[data-appearance-switch]').forEach(input => {
+                input.checked = appearance.get(input.name) === true;
+            });
+            this.syncPalette();
             this.validateStock();
+        },
+
+        // The picked palette (or Custom) is ringed, and its name sits beside the swatches.
+        syncPalette() {
+            const dialog = this.$refs.appearanceDialog;
+            const custom = appearance.customAccent;
+            let name = '';
+            dialog.querySelectorAll('input[name="palette"]').forEach(input => {
+                input.checked = !custom && input.value === appearance.palette;
+                if (input.checked) name = input.getAttribute('aria-label');
+            });
+            const picker = dialog.querySelector('input[name="accent"]');
+            picker?.closest('label')?.toggleAttribute('data-checked', custom);
+            if (custom) name = picker?.closest('label')?.getAttribute('aria-label') ?? '';
+            const label = dialog.querySelector('[data-palette-name]');
+            if (label) label.textContent = name;
         },
 
         changeAppearanceSetting(event) {
@@ -603,6 +628,16 @@
             if (event.target.name === 'compatibilityStyles') {
                 appearance.setCompatibilityStyles(event.target.checked);
             }
+            if (event.target.name === 'palette') {
+                appearance.setPalette(event.target.value);
+                this.syncAppearance();
+            }
+            if (['surroundings', 'density', 'motion'].includes(event.target.name)) {
+                appearance.set(event.target.name, event.target.value);
+            }
+            if (event.target.hasAttribute('data-appearance-switch')) {
+                appearance.set(event.target.name, event.target.checked);
+            }
             if (event.target.hasAttribute('data-stock-threshold')) {
                 const stock = this.validateStock();
                 if (stock) appearance.setStock(stock.low, stock.high);
@@ -612,6 +647,7 @@
         changeAppearanceColour(event) {
             if (event.target.type === 'color') {
                 appearance.setColour(event.target.name, event.target.value);
+                if (event.target.name === 'accent') this.syncPalette();
             }
             if (event.target.hasAttribute('data-stock-threshold')) this.validateStock();
         },
@@ -630,6 +666,7 @@
 
         resetAppearance() {
             appearance.reset();
+            this.syncAppearance();
         },
     };
 

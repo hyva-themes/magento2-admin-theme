@@ -12,7 +12,8 @@ use Magento\Framework\View\Element\Template;
 /** @var Escaper $escaper */
 $quantity = $block->getData('quantity');
 $numeric = is_numeric($quantity) && is_finite((float) $quantity);
-$level = $numeric ? ((float) $quantity < 10 ? 'low' : ((float) $quantity > 100 ? 'high' : 'between')) : null;
+// Server-side default levels (Low at or below 5, Plenty at or above 100); the browser applies the person's own.
+$level = $numeric ? ((float) $quantity <= 5 ? 'low' : ((float) $quantity >= 100 ? 'high' : 'between')) : null;
 ?>
 <span class="tabular-nums <?= $level ? 'ha-grid-pill' : 'text-muted' ?>"
       <?php if ($level): ?>data-grid-stock-qty="<?= $escaper->escapeHtmlAttr($quantity) ?>"

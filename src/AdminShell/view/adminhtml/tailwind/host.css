@@ -164,6 +164,140 @@
         @apply -translate-x-4;
     }
 
+    /* The knob squishes as it travels and springs across. */
+    @media (prefers-reduced-motion: no-preference) {
+        .ha-switch::after {
+            transition: translate var(--duration-slow) var(--ease-spring), width var(--duration-fast) var(--ease-out);
+        }
+
+        .ha-switch:active:not(:disabled)::after {
+            width: 1.25rem;
+        }
+
+        .ha-switch:checked:active:not(:disabled)::after {
+            translate: 0.75rem 0;
+        }
+
+        :root[dir='rtl'] .ha-switch:checked:active:not(:disabled)::after {
+            translate: -0.75rem 0;
+        }
+    }
+
+    /* Switch icons (Appearance → Accessibility): a cross when off and a tick when on, so state isn't colour alone. */
+    :root[data-switch-icons] .ha-switch {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M5 5l6 6M11 5l-6 6'/%3E%3C/svg%3E");
+        background-position: right 0.3125rem center;
+        background-repeat: no-repeat;
+        background-size: 0.5rem;
+    }
+
+    :root[data-switch-icons] .ha-switch:checked {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E");
+        background-position: left 0.3125rem center;
+        background-size: 0.625rem;
+    }
+
+    :root[dir='rtl'][data-switch-icons] .ha-switch {
+        background-position: left 0.3125rem center;
+    }
+
+    :root[dir='rtl'][data-switch-icons] .ha-switch:checked {
+        background-position: right 0.3125rem center;
+    }
+
+    /* Palette: round swatches in one row; the picked one gets a ring in its own colour. */
+    .ha-appearance-palettes {
+        @apply flex flex-wrap items-center gap-1;
+    }
+
+    .ha-appearance-palette {
+        @apply relative grid size-10 cursor-pointer place-items-center rounded-full;
+        --swatch: #063efe;
+    }
+
+    .ha-appearance-palette[data-swatch='plum'] { --swatch: #5940ff; }
+    .ha-appearance-palette[data-swatch='pine'] { --swatch: #30674e; }
+    .ha-appearance-palette[data-swatch='blossom'] { --swatch: #d9009c; }
+    .ha-appearance-palette[data-swatch='graphite'] { --swatch: #26272a; }
+
+    .ha-appearance-palette > span {
+        @apply size-8 rounded-full;
+        background: var(--swatch);
+        box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 4px transparent;
+        transition: box-shadow var(--duration-fast) var(--ease-out);
+    }
+
+    .ha-appearance-palette:hover > span {
+        box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 4px color-mix(in srgb, var(--swatch) 30%, transparent);
+    }
+
+    .ha-appearance-palette:has(:checked) > span,
+    .ha-appearance-palette[data-checked] > span {
+        box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--swatch);
+    }
+
+    .ha-appearance-palette:has(:focus-visible) {
+        @apply outline-2 outline-offset-0 outline-focus;
+    }
+
+    /* Custom: a colour wheel that opens the colour picker; once chosen, its colour sits inside the wheel. */
+    .ha-appearance-palette.is-custom {
+        --swatch: var(--color-accent);
+    }
+
+    .ha-appearance-palette.is-custom > span {
+        background:
+            radial-gradient(circle closest-side, var(--color-accent) 0 45%, #fff calc(45% + 0.5px) 62%, transparent calc(62% + 0.5px)),
+            conic-gradient(#f43f5e, #f59e0b, #84cc16, #10b981, #06b6d4, #3b82f6, #8b5cf6, #d946ef, #f43f5e);
+    }
+
+    .ha-appearance-palette:not([data-checked]).is-custom > span {
+        background: conic-gradient(#f43f5e, #f59e0b, #84cc16, #10b981, #06b6d4, #3b82f6, #8b5cf6, #d946ef, #f43f5e);
+    }
+
+    .ha-appearance-palette-picker {
+        @apply absolute inset-0 size-full cursor-pointer opacity-0;
+    }
+
+    .ha-appearance-palette-name {
+        @apply ms-2 border-s border-line ps-3 text-[.8125rem] font-medium text-secondary;
+    }
+
+    .ha-appearance-palette-name:empty {
+        @apply hidden;
+    }
+
+    /* Surroundings previews: how strongly the frame and panels take the palette; the Stage stays white. */
+    .ha-appearance-preview[data-preview^='surroundings-'] {
+        @apply grid-cols-[30%_1fr];
+        background: color-mix(in oklab, var(--color-accent) var(--preview-tint, 5%), var(--preview-base, #fff));
+    }
+
+    .ha-appearance-preview[data-preview^='surroundings-'] i:first-child {
+        background: color-mix(in oklab, var(--color-accent) calc(var(--preview-tint, 5%) * 2), var(--preview-base, #fff));
+    }
+
+    .ha-appearance-preview[data-preview='surroundings-light'] {
+        --preview-tint: 0%;
+        --preview-base: #f4f4f5;
+    }
+
+    .ha-appearance-preview[data-preview='surroundings-deep'] {
+        --preview-tint: 14%;
+    }
+
+    /* Underline every link (Appearance → Accessibility): standalone links and record names too. */
+    :root[data-underline-links] :is(.ha-main-content, .ha-dialog-body) a[href]:not([class*='ha-button'], [role='tab'], [role='menuitem'], [role='button']) {
+        text-decoration-line: underline;
+        text-decoration-color: color-mix(in oklab, currentColor 35%, transparent);
+        text-underline-offset: 3px;
+    }
+
+    /* Text-only choice cards (Density, Motion). */
+    .ha-appearance-option {
+        @apply content-start px-2 pt-2 pb-2.5;
+    }
+
     /* The content always takes the room left in the page, so the footer sits at the bottom of short pages,
        whichever layout set the content's own classes. */
     .ha-main-content {

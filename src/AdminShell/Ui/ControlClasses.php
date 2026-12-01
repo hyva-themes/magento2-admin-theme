@@ -57,8 +57,9 @@ class ControlClasses
     public const MENU_ITEM = self::BUTTON_BASE . ' ' . self::QUIET;
     public const PRIMARY_BUTTON = self::BUTTON_BASE . ' ' . self::PRIMARY;
     public const ICON_BUTTON = self::BUTTON_FRAME . ' ' . self::BUTTON_SIZE . ' ' . self::QUIET . ' w-(--size-control) flex-none px-0';
-    public const INPUT = self::INPUT_BASE . ' min-h-(--size-control) w-full';
-    public const INLINE_INPUT = self::INPUT_BASE . ' ha-input-inline min-h-(--size-control) w-auto max-w-full';
+    // Fields follow the density (32px in Compact); buttons keep 36px in either density.
+    public const INPUT = self::INPUT_BASE . ' min-h-(--size-field) w-full';
+    public const INLINE_INPUT = self::INPUT_BASE . ' ha-input-inline min-h-(--size-field) w-auto max-w-full';
     public const TEXTAREA = self::INPUT_BASE . ' min-h-24 w-full resize-y';
     public const MULTISELECT = self::INPUT_BASE . ' min-h-24 w-full';
     public const COLOR_INPUT = 'ha-input h-8 w-9.5 flex-none cursor-pointer rounded-control border border-line-strong bg-surface p-0.75';

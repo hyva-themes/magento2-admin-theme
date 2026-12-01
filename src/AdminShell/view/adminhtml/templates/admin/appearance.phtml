@@ -22,20 +22,48 @@ $navigation = [
     'tree' => [__('Tree'), __('Pages unfold in the menu')],
     'adaptive' => [__('Adaptive'), __('Pages in a panel beside the menu')],
 ];
+// Palettes are named for themselves, not editions; each edition starts on one (Commerce: Cosmos,
+// Enterprise: Plum, Trade: Pine). Custom is the accent colour picker beside them.
+$palettes = [
+    'cosmos' => __('Cosmos'),
+    'plum' => __('Plum'),
+    'pine' => __('Pine'),
+    'blossom' => __('Blossom'),
+    'graphite' => __('Graphite'),
+];
+$surroundings = [
+    'light' => [__('Light'), __('Neutral and quiet')],
+    'soft' => [__('Soft'), __('Default')],
+    'deep' => [__('Deep'), __('More of the palette')],
+];
+$density = [
+    'comfortable' => [__('Comfortable'), __('Default')],
+    'compact' => [__('Compact'), __('More rows on screen; buttons stay the same')],
+];
+$motion = [
+    'system' => [__('System'), __('Follows your device')],
+    'full' => [__('Full motion'), __('Every transition plays')],
+    'reduced' => [__('Reduced motion'), __('Presets don’t play; transitions jump')],
+];
+$accessibility = [
+    'contrast' => [__('Increase contrast'), __('Darker secondary text, stronger borders and dividers.')],
+    'switchIcons' => [__('Switch icons'), __('A cross and a tick inside every switch.')],
+    'underlineLinks' => [__('Underline every link'), __('Standalone links and record names too; links in sentences already are.')],
+];
 $colours = [
-    'accent' => [__('Accent'), __('Buttons, links and highlights')],
     'navigation' => [__('Navigation'), __('Frame and menu')],
     'canvas' => [__('Page background'), __('Behind the page content')],
     'surface' => [__('Panels'), __('Cards and lists')],
 ];
 $stockColours = [
-    'stockLow' => [__('Low'), __('below the low level')],
+    'stockLow' => [__('Low'), __('at or below the low level')],
     'stockBetween' => [__('Between'), __('between the two')],
-    'stockHigh' => [__('High'), __('above the high level')],
+    'stockHigh' => [__('Plenty'), __('at or above the high level')],
 ];
 $sectionClasses = 'm-0 grid min-w-0 gap-2.5 border-0 p-0';
 $legendClasses = 'mb-0.5 p-0 text-[.84375rem] font-semibold text-ink';
 $helpClasses = '-mt-1.5 text-[.78125rem]/[1.125rem] text-muted';
+$optionClasses = 'ha-appearance-choice ha-appearance-option';
 ?>
 <dialog class="ha-appearance-dialog" id="hyva-admin-appearance" aria-labelledby="hyva-admin-appearance-title" x-ref="appearanceDialog">
     <form method="dialog" @input="changeAppearanceColour" @change="changeAppearanceSetting">
@@ -45,7 +73,7 @@ $helpClasses = '-mt-1.5 text-[.78125rem]/[1.125rem] text-muted';
                     <?= $escaper->escapeHtml(__('Appearance')) ?>
                 </h2>
                 <p class="m-0 text-[.78125rem]/[1.125rem] text-muted">
-                    <?= $escaper->escapeHtml(__('Saved for your account in this browser.')) ?>
+                    <?= $escaper->escapeHtml(__('Saved for your account in this browser. Changes apply right away.')) ?>
                 </p>
             </div>
             <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
@@ -64,6 +92,47 @@ $helpClasses = '-mt-1.5 text-[.78125rem]/[1.125rem] text-muted';
                                 <i></i><i></i>
                             </span>
                             <span class="ha-appearance-choice-label"><?= $icons->renderHtml($icon, 'size-3.5') ?><?= $escaper->escapeHtml($label) ?></span>
+                        </label>
+                    <?php endforeach; ?>
+                </div>
+            </fieldset>
+            <fieldset class="<?= $escaper->escapeHtmlAttr($sectionClasses) ?>">
+                <legend class="<?= $escaper->escapeHtmlAttr($legendClasses) ?>"><?= $escaper->escapeHtml(__('Palette')) ?></legend>
+                <p class="<?= $escaper->escapeHtmlAttr($helpClasses) ?>">
+                    <?= $escaper->escapeHtml(__('Buttons, links, selection and the current menu item.')) ?>
+                </p>
+                <div class="ha-appearance-palettes">
+                    <?php foreach ($palettes as $value => $label): ?>
+                        <label class="ha-appearance-palette" data-swatch="<?= $escaper->escapeHtmlAttr($value) ?>">
+                            <input class="sr-only" type="radio" name="palette" value="<?= $escaper->escapeHtmlAttr($value) ?>"
+                                   aria-label="<?= $escaper->escapeHtmlAttr($label) ?>">
+                            <span aria-hidden="true"></span>
+                        </label>
+                    <?php endforeach; ?>
+                    <label class="ha-appearance-palette is-custom" data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Custom')) ?>">
+                        <input class="ha-appearance-palette-picker" type="color" name="accent"
+                               aria-label="<?= $escaper->escapeHtmlAttr(__('Custom palette colour')) ?>">
+                        <span aria-hidden="true"></span>
+                    </label>
+                    <span class="ha-appearance-palette-name" data-palette-name aria-hidden="true"></span>
+                </div>
+            </fieldset>
+            <fieldset class="<?= $escaper->escapeHtmlAttr($sectionClasses) ?>">
+                <legend class="<?= $escaper->escapeHtmlAttr($legendClasses) ?>"><?= $escaper->escapeHtml(__('Surroundings')) ?></legend>
+                <p class="<?= $escaper->escapeHtmlAttr($helpClasses) ?>">
+                    <?= $escaper->escapeHtml(__('The frame, the menu and the panels around the page: lighter and quieter, or deeper and more colourful.')) ?>
+                </p>
+                <div class="grid grid-cols-3 gap-2.5">
+                    <?php foreach ($surroundings as $value => [$label, $help]): ?>
+                        <label class="<?= $escaper->escapeHtmlAttr($optionClasses) ?>">
+                            <input class="sr-only" type="radio" name="surroundings" value="<?= $escaper->escapeHtmlAttr($value) ?>">
+                            <span class="ha-appearance-preview" data-preview="surroundings-<?= $escaper->escapeHtmlAttr($value) ?>" aria-hidden="true">
+                                <i></i><i></i>
+                            </span>
+                            <span class="ha-appearance-choice-label grid! gap-0!">
+                                <span><?= $escaper->escapeHtml($label) ?></span>
+                                <small><?= $escaper->escapeHtml($help) ?></small>
+                            </span>
                         </label>
                     <?php endforeach; ?>
                 </div>
@@ -88,10 +157,45 @@ $helpClasses = '-mt-1.5 text-[.78125rem]/[1.125rem] text-muted';
                     <?php endforeach; ?>
                 </div>
             </fieldset>
+            <?php foreach (['density' => [__('Density'), __('How tightly lists and fields are packed.'), $density, 2],
+                'motion' => [__('Motion'), __('Reduced stops the presets and makes transitions jump.'), $motion, 3]] as $name => [$title, $hint, $options, $columns]): ?>
+                <fieldset class="<?= $escaper->escapeHtmlAttr($sectionClasses) ?>">
+                    <legend class="<?= $escaper->escapeHtmlAttr($legendClasses) ?>"><?= $escaper->escapeHtml($title) ?></legend>
+                    <p class="<?= $escaper->escapeHtmlAttr($helpClasses) ?>"><?= $escaper->escapeHtml($hint) ?></p>
+                    <div class="grid gap-2.5 <?= $columns === 3 ? 'grid-cols-3' : 'grid-cols-2' ?>">
+                        <?php foreach ($options as $value => [$label, $help]): ?>
+                            <label class="<?= $escaper->escapeHtmlAttr($optionClasses) ?>">
+                                <input class="sr-only" type="radio" name="<?= $escaper->escapeHtmlAttr($name) ?>" value="<?= $escaper->escapeHtmlAttr($value) ?>">
+                                <span class="ha-appearance-choice-label grid! gap-0! pt-1">
+                                    <span><?= $escaper->escapeHtml($label) ?></span>
+                                    <small><?= $escaper->escapeHtml($help) ?></small>
+                                </span>
+                            </label>
+                        <?php endforeach; ?>
+                    </div>
+                </fieldset>
+            <?php endforeach; ?>
+            <fieldset class="<?= $escaper->escapeHtmlAttr($sectionClasses) ?>">
+                <legend class="<?= $escaper->escapeHtmlAttr($legendClasses) ?>"><?= $escaper->escapeHtml(__('Accessibility')) ?></legend>
+                <div class="grid gap-2">
+                    <?php foreach ($accessibility as $name => [$label, $help]): ?>
+                        <?php $switchId = 'hyva-admin-appearance-' . $name; ?>
+                        <div class="ha-appearance-toggle">
+                            <span class="grid min-w-0 gap-0.5">
+                                <label class="font-semibold text-ink" for="<?= $escaper->escapeHtmlAttr($switchId) ?>"><?= $escaper->escapeHtml($label) ?></label>
+                                <small id="<?= $escaper->escapeHtmlAttr($switchId . '-help') ?>"><?= $escaper->escapeHtml($help) ?></small>
+                            </span>
+                            <input class="ha-switch" id="<?= $escaper->escapeHtmlAttr($switchId) ?>" type="checkbox" role="switch"
+                                   name="<?= $escaper->escapeHtmlAttr($name) ?>" data-appearance-switch
+                                   aria-describedby="<?= $escaper->escapeHtmlAttr($switchId . '-help') ?>">
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            </fieldset>
             <fieldset class="<?= $escaper->escapeHtmlAttr($sectionClasses) ?>">
                 <legend class="<?= $escaper->escapeHtmlAttr($legendClasses) ?>"><?= $escaper->escapeHtml(__('Colours')) ?></legend>
                 <p class="<?= $escaper->escapeHtmlAttr($helpClasses) ?>">
-                    <?= $escaper->escapeHtml(__('Light and Dark each keep their own colours.')) ?>
+                    <?= $escaper->escapeHtml(__('Fine-tune the frame and page. Light and Dark each keep their own colours.')) ?>
                 </p>
                 <div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-2">
                     <?php foreach ($colours as $value => [$label, $help]): ?>
@@ -111,7 +215,7 @@ $helpClasses = '-mt-1.5 text-[.78125rem]/[1.125rem] text-muted';
                     <?= $escaper->escapeHtml(__('How quantities are coloured in product lists.')) ?>
                 </p>
                 <div class="grid grid-cols-2 gap-2.5">
-                    <?php foreach (['low' => __('Low below'), 'high' => __('High above')] as $key => $label): ?>
+                    <?php foreach (['low' => __('Low at or below'), 'high' => __('Plenty at or above')] as $key => $label): ?>
                         <label class="grid min-w-0 gap-1.5 text-[.8125rem] font-medium text-ink">
                             <span><?= $escaper->escapeHtml($label) ?></span>
                             <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" name="<?= $escaper->escapeHtmlAttr($key) ?>"

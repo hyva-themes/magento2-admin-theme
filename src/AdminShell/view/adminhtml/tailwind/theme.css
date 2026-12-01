@@ -283,9 +283,70 @@
         --color-overlay: rgb(29 30 32 / 0.18);
     }
 
+    /* Surroundings (Appearance): how strongly the frame, the menu and the panels take the palette.
+       Soft is the palette's own frame; Light is neutral grey; Deep adds more of the palette. The Stage stays white. */
+    :root[data-surroundings="light"]:not([data-appearance="dark"]) {
+        --color-frame: #fafafb;
+        --color-panel: #fcfcfd;
+        --color-navigation-hover: rgb(24 25 27 / 0.04);
+        --color-navigation-open: rgb(24 25 27 / 0.03);
+    }
+
+    :root[data-surroundings="deep"]:not([data-appearance="dark"]) {
+        --color-frame: color-mix(in oklab, var(--color-accent) 14%, #fff);
+        --color-panel: color-mix(in oklab, var(--color-accent) 7%, #fff);
+        --color-navigation-hover: color-mix(in oklab, var(--color-accent) 9%, var(--color-frame));
+        --color-navigation-open: color-mix(in oklab, var(--color-accent) 6%, var(--color-frame));
+    }
+
+    /* Increase contrast (Appearance → Accessibility): darker secondary and tertiary text, stronger borders,
+       hairlines and menu icons. */
+    :root[data-contrast="more"]:not([data-appearance="dark"]) {
+        --color-secondary: #26272a;
+        --color-muted: #414245;
+        --color-hint: #57585c;
+        --color-line: #d4d5d7;
+        --color-line-strong: #727377;
+        --color-line-hover: #57585c;
+        --color-hairline: color-mix(in oklab, var(--color-tint-ink) 32%, transparent);
+        --color-hairline-soft: color-mix(in oklab, var(--color-tint-ink) 22%, transparent);
+        --color-navigation-icon: #414245;
+        --color-navigation-line: #a2a3a6;
+    }
+
+    :root[data-contrast="more"][data-appearance="dark"] {
+        --color-secondary: #f4f4f5;
+        --color-muted: #d4d5d7;
+        --color-hint: #b4b5b8;
+        --color-line: #57585c;
+        --color-line-strong: #8e8f93;
+        --color-hairline: rgb(255 255 255 / 0.2);
+        --color-hairline-soft: rgb(255 255 255 / 0.14);
+    }
+
+    /* Density: rows and fields; buttons keep their size because density is about fitting more data. */
+    :root {
+        --size-field: var(--size-control);
+        --size-row: 2.75rem;
+    }
+
+    :root[data-density="compact"] {
+        --size-field: 2rem;
+        --size-row: 2.25rem;
+    }
+
     @media (width < 48rem) {
         :root {
             --size-control: 2.75rem;
+        }
+    }
+
+    /* Touch keeps 44px controls and rows in either density. */
+    @media (pointer: coarse) {
+        :root,
+        :root[data-density="compact"] {
+            --size-field: var(--size-control-touch);
+            --size-row: var(--size-control-touch);
         }
     }
 
