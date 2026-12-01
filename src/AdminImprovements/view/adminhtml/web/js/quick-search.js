@@ -5,6 +5,49 @@
  */
 
 ((mountSearch) => {
+    function recordReference(href) {
+        try {
+            const url = new URL(href, location.href);
+            if (url.origin !== location.origin) return null;
+            const routes = [
+                ['customers', /\/customer\/index\/edit\/id\/(\d+)(?:\/|$)/],
+                ['orders', /\/sales\/order\/view\/order_id\/(\d+)(?:\/|$)/],
+                ['products', /\/catalog\/product\/edit\/id\/(\d+)(?:\/|$)/],
+                ['cms_pages', /\/cms\/page\/edit\/page_id\/(\d+)(?:\/|$)/],
+                ['cms_blocks', /\/cms\/block\/edit\/block_id\/(\d+)(?:\/|$)/],
+            ];
+            for (const [provider, pattern] of routes) {
+                const id = pattern.exec(url.pathname)?.[1];
+                if (id) return provider + '|' + id;
+            }
+        } catch {
+            // Unrecognized legacy destinations are discarded.
+        }
+        return null;
+    }
+
+    // Remove saved names, emails and URLs for every account that used this browser.
+    try {
+        const prefix = 'hyva-admin:quick-search-pins:';
+        for (const key of Object.keys(window.localStorage).filter(key => key.startsWith(prefix))) {
+            const old = window.localStorage.getItem(key);
+            window.localStorage.removeItem(key);
+            try {
+                const records = JSON.parse(old);
+                if (!Array.isArray(records)) continue;
+                const refs = records.map(record => record?.action === 'flush_cache' ? 'cache_actions|flush_cache'
+                    : recordReference(record?.url)).filter(Boolean);
+                const destination = 'hyva-admin:quick-search-refs:' + key.slice(prefix.length);
+                if (refs.length && !window.localStorage.getItem(destination)) {
+                    window.localStorage.setItem(destination, JSON.stringify([...new Set(refs)].slice(-12)));
+                }
+            } catch {
+                // Ignore malformed or unsupported entries.
+            }
+        }
+    } catch {
+        // Search also works with browser storage disabled.
+    }
     const trigger = document.querySelector('[data-admin-menu-find]');
     const template = document.querySelector('[data-quick-search-template]');
     if (!trigger || !template || typeof HTMLDialogElement === 'undefined' || !('showModal' in HTMLDialogElement.prototype)) {
@@ -14,7 +57,7 @@
     let search;
     const open = () => {
         if (document.querySelector('dialog[open]')) return;
-        search ??= mountSearch(trigger, template);
+        search ??= mountSearch(trigger, template, recordReference);
         search.open();
     };
 
@@ -31,7 +74,7 @@
             open();
         }
     });
-})(function mountSearch(trigger, template) {
+})(function mountSearch(trigger, template, recordReference) {
     const fragment = template.content.cloneNode(true);
     const dialog = fragment.querySelector('[data-quick-search]');
     const input = dialog.querySelector('[data-quick-search-input]');
@@ -72,17 +115,17 @@
 
     // Results you pin are kept for your account in this browser, beside the menu's own pinned pages.
     const scope = document.querySelector('meta[name="hyva-admin-appearance-scope"]')?.content;
-    const pinStorage = scope ? `hyva-admin:quick-search-pins:${scope}` : null;
+    const pinStorage = scope ? `hyva-admin:quick-search-refs:${scope}` : null;
     const MAX_PINS = 12;
-    const pinFields = ['title', 'context', 'url', 'target', 'category', 'type', 'action', 'confirmation', 'global'];
     let pins = readPins();
+    const resolvedPins = new Map();
+    let pinRequest;
 
     function readPins() {
         try {
             const value = JSON.parse(pinStorage ? window.localStorage.getItem(pinStorage) ?? '[]' : '[]');
-            return Array.isArray(value) ? value.filter(pin => pin && typeof pin.title === 'string'
-                && (typeof pin.url === 'string' || typeof pin.action === 'string'))
-                .map(pin => (typeof pin.url === 'string' ? { ...pin, url: withoutKey(pin.url) } : pin)) : [];
+            return Array.isArray(value) ? [...new Set(value.filter(ref => typeof ref === 'string'
+                && /^[a-zA-Z0-9_-]{1,64}\|[a-zA-Z0-9_/.:+-]{1,192}$/.test(ref)))].slice(-MAX_PINS) : [];
         } catch {
             return [];
         }
@@ -96,7 +139,7 @@
         }
     }
 
-    // The admin secret key belongs to one session, so pins are stored and compared without it.
+    // Compare menu links and search results independently of session-specific secret keys.
     function withoutKey(href) {
         try {
             const url = new URL(href, location.href);
@@ -114,27 +157,28 @@
         return url ? 'url:' + url : '';
     }
 
-    const signedPins = new Map();
-    let signing;
-
-    // Ask the server once per page for this session's links to the pinned pages.
-    function signPins() {
-        const unsigned = [...new Set(pins.map(pin => pin.url).filter(url => url && !signedPins.has(url)))];
-        if (!unsigned.length || signing) return;
-        const body = new URLSearchParams();
-        body.set('form_key', form.querySelector('[name="form_key"]').value);
-        unsigned.forEach(url => body.append('urls[]', url));
-        signing = fetch(messages.pinsUrl, { ...requestOptions, method: 'POST', body })
-            .then(response => (response.ok ? response.json() : null))
-            .then(data => {
-                unsigned.forEach((url, index) => {
-                    const signed = data?.urls?.[index];
-                    if (typeof signed === 'string' && withoutKey(signed) === url) signedPins.set(url, signed);
-                });
-                if (dialog.open && signedPins.size) refreshPins();
-            })
-            .catch(() => {})
-            .finally(() => { signing = undefined; });
+    async function resolvePins() {
+        pinRequest?.abort();
+        resolvedPins.clear();
+        if (!pins.length || !dialog.open) return;
+        const controller = pinRequest = new AbortController();
+        const body = new URLSearchParams({ form_key: form.elements.namedItem('form_key').value, store: store.value });
+        for (const pin of pins) body.append('pins[]', pin);
+        try {
+            const response = await fetch(messages.pinsUrl, {
+                ...requestOptions, method: 'POST', body, signal: controller.signal,
+            });
+            if (!response.ok) return;
+            const data = await response.json();
+            if (!controller.signal.aborted && Array.isArray(data.results)) {
+                for (const record of data.results) {
+                    if (pins.includes(record?.pin)) resolvedPins.set(record.pin, record);
+                }
+                refreshPins();
+            }
+        } catch {
+            // A pin without an authorized, current result stays hidden.
+        }
     }
 
     // A menu page pins through the menu itself, so it shows as pinned in both places.
@@ -153,8 +197,7 @@
     function isPinned(record) {
         const button = menuPin(record);
         if (button) return button.getAttribute('aria-pressed') === 'true';
-        const key = pinKey(record);
-        return pins.some(pin => pinKey(pin) === key);
+        return pins.includes(record.pin);
     }
 
     function syncPinButton(button, record) {
@@ -169,15 +212,10 @@
         if (button) {
             button.click();
         } else {
-            const key = pinKey(record);
-            const stored = Object.fromEntries(
-                pinFields.filter(field => record[field] !== undefined).map(field => [field, record[field]])
-            );
-            if (stored.url) {
-                stored.url = withoutKey(stored.url);
-                signedPins.set(stored.url, record.url);
-            }
-            pins = pinned ? pins.filter(pin => pinKey(pin) !== key) : [...pins, stored].slice(-MAX_PINS);
+            if (!record.pin) return;
+            pins = pinned ? pins.filter(pin => pin !== record.pin) : [...pins, record.pin].slice(-MAX_PINS);
+            if (pinned) resolvedPins.delete(record.pin);
+            else resolvedPins.set(record.pin, record);
             writePins();
         }
         input.focus({ preventScroll: true });
@@ -199,8 +237,9 @@
     }
 
     window.addEventListener('storage', event => {
-        if (event.key !== pinStorage) return;
+        if (event.key !== pinStorage && event.key !== null) return;
         pins = readPins();
+        resolvePins();
         if (dialog.open) refreshPins();
     });
 
@@ -304,6 +343,7 @@
         row.setAttribute('role', 'none');
         row.pinRecord = record;
         row.append(control);
+        if (!record.pin && !menuPin(record)) return row;
         // The pin sits beside the option rather than inside it, so a link never contains a button.
         const pin = document.createElement('button');
         pin.type = 'button';
@@ -353,10 +393,10 @@
             const records = [...links].map(link => {
                 const title = link.textContent.trim();
                 const context = link.title.startsWith(title + ' · ') ? [link.title.slice(title.length + 3)] : [];
-                return { title, context, url: link.href, target: link.target, category: 'navigation', type: messages.destination };
+                return { title, context, url: link.href, target: link.target, category: 'navigation', type: messages.destination, pin: recordReference(link.href) };
             });
             if (pinned && !query && category === 'all') {
-                records.push(...pins.map(pin => (pin.url ? { ...pin, url: signedPins.get(pin.url) ?? pin.url } : pin)));
+                records.push(...pins.map(pin => resolvedPins.get(pin)).filter(Boolean));
             }
             const entries = [];
             for (const record of records) {
@@ -507,8 +547,8 @@
         syncStoreLabel();
         selectCategory('all');
         dialog.showModal();
+        resolvePins();
         scheduleSearch();
-        signPins();
     }
 
     input.addEventListener('input', event => {
@@ -517,6 +557,7 @@
     });
     input.addEventListener('compositionend', scheduleSearch);
     store.addEventListener('change', () => {
+        resolvePins();
         syncStoreLabel();
         scheduleSearch();
         input.focus();
@@ -551,8 +592,13 @@
             if (!running) closeReview();
         }
     });
+    window.addEventListener('pagehide', () => {
+        if (dialog.open) dialog.close();
+    });
     dialog.addEventListener('close', () => {
         if (dialog.open) return;
+        pinRequest?.abort();
+        resolvedPins.clear();
         stopSearch();
         closeReview(false);
         groups.forEach(group => { group.hidden = !group.querySelector('li'); });

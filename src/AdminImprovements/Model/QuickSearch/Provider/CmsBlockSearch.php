@@ -47,24 +47,33 @@ class CmsBlockSearch implements SearchProviderInterface
 
     public function search(SearchContext $context): array
     {
-        if (mb_strlen($context->query) < 2) {
+        if (!$context->pinIds && mb_strlen($context->query) < 2) {
+            return [];
+        }
+
+        if ($context->allowedStoreIds === []) {
             return [];
         }
 
         $collection = $this->collectionFactory->create();
         $linkField = $this->metadata->getMetadata(BlockInterface::class)->getLinkField();
         $collection->addFieldToSelect(['title', 'identifier', $linkField]);
-        if ($context->storeId !== null) {
-            $collection->addStoreFilter($context->storeId);
+        $stores = $context->allowedStoreIds ?? $context->storeId;
+        if ($stores !== null) {
+            $collection->addStoreFilter($stores);
         }
 
-        $fields = ['main_table.title', 'main_table.identifier'];
-        if ($context->deep) {
-            $fields[] = 'main_table.content';
+        if ($context->pinIds) {
+            $collection->addFieldToFilter('main_table.block_id', ['in' => $context->pinIds]);
+        } else {
+            $fields = ['main_table.title', 'main_table.identifier'];
+            if ($context->deep) {
+                $fields[] = 'main_table.content';
+            }
+            $position = $context->deep ? 'any' : 'start';
+            $pattern = $this->dbHelper->escapeLikeValue($context->query, ['position' => $position]);
+            $collection->addFieldToFilter($fields, array_fill(0, count($fields), ['like' => $pattern]));
         }
-        $position = $context->deep ? 'any' : 'start';
-        $pattern = $this->dbHelper->escapeLikeValue($context->query, ['position' => $position]);
-        $collection->addFieldToFilter($fields, array_fill(0, count($fields), ['like' => $pattern]));
         $collection->setOrder('main_table.block_id', 'DESC')->setPageSize($context->limit)->setCurPage(1);
 
         $results = [];
@@ -73,7 +82,8 @@ class CmsBlockSearch implements SearchProviderInterface
                 (string) $block->getTitle(),
                 $this->backendUrl->getUrl('cms/block/edit', ['block_id' => $block->getId()]),
                 [(string) $block->getIdentifier()],
-                (string) __('Block')
+                (string) __('Block'),
+                (string) $block->getId()
             );
         }
 

@@ -17,7 +17,9 @@ use Psr\Log\LoggerInterface;
 
 class Search
 {
+    public const PIN_LIMIT = 12;
     private const ALL = 'all';
+    private const PIN_REFERENCE = '~\A([a-zA-Z0-9_-]{1,64})\|([a-zA-Z0-9_/.:+-]{1,192})\z~';
 
     /**
      * @param array<string, SearchProviderInterface> $providers
@@ -26,6 +28,7 @@ class Search
     public function __construct(
         private readonly Actions $actions,
         private readonly LoggerInterface $logger,
+        private readonly StoreScope $scope,
         private readonly array $providers = [],
         private readonly array $hiddenCategories = []
     ) {
@@ -54,12 +57,15 @@ class Search
     public function find(string $query, string $category, ?StoreInterface $store): array
     {
         $deep = $category !== self::ALL;
+        [$storeIds, $websiteIds] = $this->scope->allowedIds($store);
         $context = new SearchContext(
             $query,
             $store ? (int) $store->getId() : null,
             $store ? (int) $store->getWebsiteId() : null,
             $deep,
-            $deep ? 20 : 4
+            $deep ? 20 : 4,
+            allowedStoreIds: $storeIds,
+            allowedWebsiteIds: $websiteIds
         );
         $results = [];
         $partial = false;
@@ -72,7 +78,7 @@ class Search
                 }
 
                 foreach (array_slice($provider->search($context), 0, $context->limit) as $match) {
-                    $result = $this->formatResult($match, $providerCategory, $provider);
+                    $result = $this->formatResult($match, $providerCategory, $provider, (string) $code);
                     if ($result !== null) {
                         $key = $match->url ?? 'action:' . $match->action;
                         $results[$key] ??= $result;
@@ -87,14 +93,59 @@ class Search
         return ['results' => array_values($results), 'partial' => $partial];
     }
 
-    private function formatResult(SearchResult $result, string $category, SearchProviderInterface $provider): ?array
+    public function resolvePins(array $references, ?StoreInterface $store): array
     {
+        $groups = [];
+        foreach ($references as $reference) {
+            if (!is_string($reference) || !preg_match(self::PIN_REFERENCE, $reference, $parts)) {
+                throw new \InvalidArgumentException('Invalid Quick Search pin.');
+            }
+            $groups[$parts[1]][] = $parts[2];
+        }
+
+        $results = [];
+        [$storeIds, $websiteIds] = $this->scope->allowedIds($store);
+        foreach ($groups as $code => $ids) {
+            $provider = $this->providers[$code] ?? null;
+            try {
+                if (!$provider || !$provider->isAllowed()) {
+                    continue;
+                }
+                $context = new SearchContext(
+                    '', $store ? (int) $store->getId() : null, $store ? (int) $store->getWebsiteId() : null,
+                    true, count($ids), $ids, $storeIds, $websiteIds
+                );
+                foreach ($provider->search($context) as $match) {
+                    if (in_array($match->pinId, $ids, true)) {
+                        $record = $this->formatResult($match, $provider->getCategory(), $provider, (string) $code);
+                        if ($record !== null) {
+                            $results[] = $record;
+                        }
+                    }
+                }
+            } catch (\Throwable $error) {
+                $this->logError((string) $code, $error);
+            }
+        }
+        return $results;
+    }
+
+    private function formatResult(
+        SearchResult $result,
+        string $category,
+        SearchProviderInterface $provider,
+        string $code
+    ): ?array {
         $data = [
             'title' => $result->title,
             'context' => $result->context,
             'category' => $category,
             'type' => $result->type ?? $provider->getLabel(),
         ];
+        $reference = $code . '|' . $result->pinId;
+        if ($result->pinId !== null && preg_match(self::PIN_REFERENCE, $reference)) {
+            $data['pin'] = $reference;
+        }
         if ($result->url !== null) {
             return $data + ['url' => $result->url];
         }

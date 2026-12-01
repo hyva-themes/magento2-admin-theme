@@ -55,6 +55,9 @@ class WorkflowActions implements SearchProviderInterface
 
         $ranked = [3 => [], 2 => [], 1 => []];
         foreach ($this->allowedWorkflows() as [$route, $title, $section, $aliases]) {
+            if ($context->pinIds && !in_array($route, $context->pinIds, true)) {
+                continue;
+            }
             $rank = 0;
             foreach ([$title, ...$aliases] as $label) {
                 $label = mb_strtolower((string) $label);
@@ -79,7 +82,8 @@ class WorkflowActions implements SearchProviderInterface
                 (string) $title,
                 $this->backendUrl->getUrl($route, $params),
                 [(string) $section],
-                (string) __('Go to')
+                (string) __('Go to'),
+                $route
             );
         }
 

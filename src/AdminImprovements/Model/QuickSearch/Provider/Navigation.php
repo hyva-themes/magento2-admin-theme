@@ -60,6 +60,9 @@ class Navigation implements SearchProviderInterface
         $ranked = [[], [], [], []];
         $query = mb_strtolower($context->query);
         foreach ($destinations as [$item, $path]) {
+            if ($context->pinIds && !in_array($item->getId(), $context->pinIds, true)) {
+                continue;
+            }
             $title = (string) __($item->getTitle());
             $name = mb_strtolower($title);
             $rank = match (true) {
@@ -79,7 +82,7 @@ class Navigation implements SearchProviderInterface
             $url = $this->getUrl($item);
             // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Check the URL scheme independently of path and query.
             if (in_array(parse_url($url, PHP_URL_SCHEME), ['https', 'http'], true)) {
-                $results[] = SearchResult::link($title, $url, $path, (string) __('Go to'));
+                $results[] = SearchResult::link($title, $url, $path, (string) __('Go to'), $item->getId());
             }
         }
 

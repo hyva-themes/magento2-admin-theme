@@ -46,29 +46,38 @@ class CustomerSearch implements SearchProviderInterface
 
     public function search(SearchContext $context): array
     {
-        if (mb_strlen($context->query) < 2) {
+        if (!$context->pinIds && mb_strlen($context->query) < 2) {
+            return [];
+        }
+
+        if ($context->allowedStoreIds === []) {
             return [];
         }
 
         $collection = $this->collectionFactory->create();
         $collection->addAttributeToSelect(['firstname', 'lastname', 'email']);
         // Accounts belong to a website, not to the store view they signed up in; shared accounts span them all.
-        if ($context->websiteId !== null && $this->share->isWebsiteScope()) {
-            $collection->addAttributeToFilter('website_id', $context->websiteId);
+        $websites = $context->allowedWebsiteIds ?? ($this->share->isWebsiteScope() ? $context->websiteId : null);
+        if ($websites !== null) {
+            $collection->addAttributeToFilter('website_id', ['in' => (array) $websites]);
         }
 
-        $position = $context->deep ? 'any' : 'start';
-        $pattern = $this->dbHelper->escapeLikeValue($context->query, ['position' => $position]);
-        $connection = $collection->getConnection();
-        $matches = [
-            $connection->quoteInto('e.email LIKE ?', $pattern),
-            $connection->quoteInto('e.firstname LIKE ?', $pattern),
-            $connection->quoteInto('e.lastname LIKE ?', $pattern),
-        ];
-        if (str_contains($context->query, ' ')) {
-            $matches[] = $connection->quoteInto("CONCAT_WS(' ', e.firstname, e.lastname) LIKE ?", $pattern);
+        if ($context->pinIds) {
+            $collection->addAttributeToFilter('entity_id', ['in' => $context->pinIds]);
+        } else {
+            $position = $context->deep ? 'any' : 'start';
+            $pattern = $this->dbHelper->escapeLikeValue($context->query, ['position' => $position]);
+            $connection = $collection->getConnection();
+            $matches = [
+                $connection->quoteInto('e.email LIKE ?', $pattern),
+                $connection->quoteInto('e.firstname LIKE ?', $pattern),
+                $connection->quoteInto('e.lastname LIKE ?', $pattern),
+            ];
+            if (str_contains($context->query, ' ')) {
+                $matches[] = $connection->quoteInto("CONCAT_WS(' ', e.firstname, e.lastname) LIKE ?", $pattern);
+            }
+            $collection->getSelect()->where(implode(' OR ', $matches));
         }
-        $collection->getSelect()->where(implode(' OR ', $matches));
         $collection->addAttributeToSort('entity_id', 'DESC')->setPageSize($context->limit)->setCurPage(1);
 
         $results = [];
@@ -79,7 +88,8 @@ class CustomerSearch implements SearchProviderInterface
                 $name !== '' ? $name : $email,
                 $this->backendUrl->getUrl('customer/index/edit', ['id' => $customer->getId()]),
                 $name !== '' ? [$email] : [],
-                (string) __('Customer')
+                (string) __('Customer'),
+                (string) $customer->getId()
             );
         }
 

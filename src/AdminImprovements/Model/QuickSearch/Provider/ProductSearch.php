@@ -44,27 +44,36 @@ class ProductSearch implements SearchProviderInterface
 
     public function search(SearchContext $context): array
     {
-        if (mb_strlen($context->query) < 2) {
+        if (!$context->pinIds && mb_strlen($context->query) < 2) {
+            return [];
+        }
+
+        if ($context->allowedStoreIds === []) {
             return [];
         }
 
         $collection = $this->collectionFactory->create();
         $collection->setStoreId($context->storeId ?? 0);
-        if ($context->websiteId !== null) {
-            $collection->addWebsiteFilter($context->websiteId);
+        $websites = $context->allowedWebsiteIds ?? $context->websiteId;
+        if ($websites !== null) {
+            $collection->addWebsiteFilter($websites);
         }
 
-        $position = $context->deep ? 'any' : 'start';
-        $pattern = $this->dbHelper->escapeLikeValue($context->query, ['position' => $position]);
-        $matches = [
-            ['attribute' => 'sku', 'like' => $pattern],
-            ['attribute' => 'name', 'like' => $pattern],
-        ];
-        if ($context->deep) {
-            $matches[] = ['attribute' => 'url_key', 'like' => $pattern];
-        }
         $collection->addAttributeToSelect(['name', 'sku']);
-        $collection->addAttributeToFilter($matches, null, 'left');
+        if ($context->pinIds) {
+            $collection->addAttributeToFilter('entity_id', ['in' => $context->pinIds]);
+        } else {
+            $position = $context->deep ? 'any' : 'start';
+            $pattern = $this->dbHelper->escapeLikeValue($context->query, ['position' => $position]);
+            $matches = [
+                ['attribute' => 'sku', 'like' => $pattern],
+                ['attribute' => 'name', 'like' => $pattern],
+            ];
+            if ($context->deep) {
+                $matches[] = ['attribute' => 'url_key', 'like' => $pattern];
+            }
+            $collection->addAttributeToFilter($matches, null, 'left');
+        }
         $collection->addAttributeToSort('entity_id', 'DESC')->setPageSize($context->limit)->setCurPage(1);
 
         $results = [];
@@ -79,7 +88,8 @@ class ProductSearch implements SearchProviderInterface
                 $name !== '' ? $name : $sku,
                 $this->backendUrl->getUrl('catalog/product/edit', $parameters),
                 $name !== '' ? [$sku] : [],
-                (string) __('Product')
+                (string) __('Product'),
+                (string) $product->getId()
             );
         }
 

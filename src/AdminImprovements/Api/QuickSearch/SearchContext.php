@@ -11,12 +11,20 @@ namespace Hyva\AdminImprovements\Api\QuickSearch;
 
 class SearchContext
 {
+    /**
+     * @param list<string> $pinIds Non-sensitive record identifiers to look up in the current scope.
+     * @param ?int[] $allowedStoreIds Restricted role store views, narrowed to the selected view when supplied.
+     * @param ?int[] $allowedWebsiteIds Websites containing those allowed store views.
+     */
     public function __construct(
         public readonly string $query,
         public readonly ?int $storeId,
         public readonly ?int $websiteId,
         public readonly bool $deep,
-        public readonly int $limit
+        public readonly int $limit,
+        public readonly array $pinIds = [],
+        public readonly ?array $allowedStoreIds = null,
+        public readonly ?array $allowedWebsiteIds = null
     ) {
     }
 }
