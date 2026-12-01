@@ -299,11 +299,19 @@ if ($export) {
                     <?= $block->getChildHtml('header_actions', false) ?>
                 <?php endif; ?>
                 <?php if ($bookmark || $columnChoices): ?>
-                    <?php $settingsMenu = $id . '-settings'; ?>
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?> text-secondary"
+                    <?php
+                    $settingsMenu = $id . '-settings';
+                    // An amber dot marks a saved view that has changed but isn't saved yet.
+                    $viewChanged = !empty($bookmark['changed']);
+                    $settingsLabel = $viewChanged ? __('Views and columns, unsaved changes') : __('Views and columns');
+                    ?>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?> relative text-secondary"
                             popovertarget="<?= $escaper->escapeHtmlAttr($settingsMenu) ?>" data-grid-actions-trigger
-                            aria-label="<?= $escaper->escapeHtmlAttr(__('Views and columns')) ?>" data-admin-tooltip>
+                            aria-label="<?= $escaper->escapeHtmlAttr($settingsLabel) ?>" data-admin-tooltip>
                         <?= $icons->renderHtml('compatibility/columns', 'size-4') ?>
+                        <?php if ($viewChanged): ?>
+                            <span class="ha-view-changed absolute end-1 top-1" aria-hidden="true"></span>
+                        <?php endif; ?>
                     </button>
                     <div id="<?= $escaper->escapeHtmlAttr($settingsMenu) ?>" popover="auto" data-grid-actions-menu
                          class="fixed inset-auto m-0 w-56 max-w-[calc(100vw-1rem)] rounded-panel border border-line bg-surface p-1 text-ink shadow-overlay">
@@ -313,7 +321,13 @@ if ($export) {
                                     popovertarget="<?= $escaper->escapeHtmlAttr($settingsMenu) ?>" popovertargetaction="hide"
                                     id="<?= $escaper->escapeHtmlAttr($id . '-views-toggle') ?>" hidden>
                                 <span><?= $escaper->escapeHtml(__('Saved views')) ?></span>
-                                <span class="truncate text-xs text-muted"><?= $escaper->escapeHtml($bookmark['views'][$bookmark['index']]['label']) ?></span>
+                                <span class="flex min-w-0 items-center gap-1.5 text-xs text-muted">
+                                    <span class="truncate"><?= $escaper->escapeHtml($bookmark['views'][$bookmark['index']]['label']) ?></span>
+                                    <?php if ($viewChanged): ?>
+                                        <span class="ha-view-changed" aria-hidden="true"></span>
+                                        <span class="shrink-0 text-warning"><?= $escaper->escapeHtml(__('Unsaved changes')) ?></span>
+                                    <?php endif; ?>
+                                </span>
                             </button>
                         <?php endif; ?>
                         <?php if ($columnChoices): ?>

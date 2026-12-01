@@ -362,7 +362,12 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
             unset($item);
         }
         $pagingOptions = $this->find($listing, Paging::class)?->getConfiguration()['options'] ?? [];
-        $pageSizes = array_column($pagingOptions, 'value') ?: ListingInput::PAGE_SIZES;
+        $pageSizes = array_map('intval', array_column($pagingOptions, 'value'));
+        $declared = $pageSizes;
+        sort($declared, SORT_NUMERIC);
+        if ($declared === [] || $declared === ListingInput::MAGENTO_PAGE_SIZES) {
+            $pageSizes = ListingInput::PAGE_SIZES;
+        }
         $pageSizes = array_unique([...$pageSizes, $query['paging']['pageSize']]);
         sort($pageSizes, SORT_NUMERIC);
         $this->grid = [
@@ -371,6 +376,7 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
             'columnControls' => $columnControls,
             'bookmark' => $views ? $views + [
                 'snapshot' => $this->bookmarks->snapshot($views['data'], $query, $translated, $filters),
+                'changed' => $this->viewChanged($views, $query, $translated, $filterAdapters),
             ] : [],
             'state' => $state,
             'items' => $items,
@@ -589,5 +595,30 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
             $this->discoveredControls->resolveButtonProviders($component);
         }
         $component->prepare();
+    }
+
+    /**
+     * Whether the grid on screen differs from the saved view it started from (filters, search, sort or columns),
+     * so the views control can mark unsaved changes.
+     */
+    private function viewChanged(array $views, array $query, array $columns, array $filterAdapters): bool
+    {
+        $data = $views['views'][$views['index']]['data'] ?? [];
+        $saved = $this->bookmarks->query($data, false, $filterAdapters);
+        if ($saved === null) {
+            return false;
+        }
+        if ($saved['filters'] != $query['filters'] || $saved['search'] !== $query['search']
+            || ($saved['sorting'] !== [] && $saved['sorting'] != $query['sorting'])
+        ) {
+            return true;
+        }
+        foreach ($columns as $key => $column) {
+            $visible = $data['columns'][$key]['visible'] ?? null;
+            if (is_bool($visible) && $visible !== (bool) ($column['visible'] ?? true)) {
+                return true;
+            }
+        }
+        return false;
     }
 }

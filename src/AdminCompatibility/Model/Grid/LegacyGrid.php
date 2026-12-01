@@ -223,7 +223,8 @@ class LegacyGrid
             'total' => $total,
             'filters' => $metadata['filters'],
             'searchable' => false,
-            'pageSizes' => $paged ? ListingInput::PAGE_SIZES : [],
+            // The current size stays in the list, so a grid on Magento's default of 20 still shows it.
+            'pageSizes' => $paged ? $this->pageSizes((int) ($query['paging']['pageSize'] ?? 0)) : [],
             'clearQuery' => ['grid_reset' => 1],
             'query' => $query,
             'bulk' => $bulk,
@@ -253,5 +254,15 @@ class LegacyGrid
         }
 
         return $values;
+    }
+
+    private function pageSizes(int $current): array
+    {
+        $sizes = ListingInput::PAGE_SIZES;
+        if ($current > 0 && !in_array($current, $sizes, true)) {
+            $sizes[] = $current;
+            sort($sizes, SORT_NUMERIC);
+        }
+        return $sizes;
     }
 }

@@ -321,6 +321,17 @@
     }
 }
 
+/* A changed but unsaved view: an amber dot, ringed so it reads on any surface. */
+.ha-view-changed {
+    display: inline-block;
+    flex: none;
+    inline-size: 0.4375rem;
+    block-size: 0.4375rem;
+    border-radius: 50%;
+    background-color: var(--color-warning-fill);
+    box-shadow: 0 0 0 2px var(--color-surface);
+}
+
 /* Active filters: white chips with a remove control. */
 .ha-grid-chip {
     display: inline-flex;
