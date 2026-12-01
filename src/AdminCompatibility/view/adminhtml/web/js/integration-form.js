@@ -87,7 +87,7 @@
 
                 const identity = new URL(result.identity_link_url);
                 if (identity.href !== new URL(authorize.dataset.integrationIdentity).href
-                    || !['https:', 'http:'].includes(identity.protocol) || identity.username || identity.password
+                    || identity.protocol !== 'https:' || identity.username || identity.password
                     || typeof result.oauth_consumer_key !== 'string' || !result.oauth_consumer_key
                 ) {
                     throw new Error('Unexpected identity link');
