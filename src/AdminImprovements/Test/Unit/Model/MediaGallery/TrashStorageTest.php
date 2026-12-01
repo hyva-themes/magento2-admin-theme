@@ -101,4 +101,23 @@ class TrashStorageTest extends TestCase
         $this->storage->discardUnpublishedRestore(self::FILE, self::KEY, false);
         self::assertSame('changed after publication', file_get_contents($original));
     }
+
+    public function testCleanupPreservesIndependentUploadAndItsThumbnail(): void
+    {
+        $original = $this->root . '/pub/media/' . self::FILE;
+        file_put_contents($original, 'first');
+        $identity = $this->storage->archive(self::FILE, self::KEY);
+        file_put_contents($original . '.replacement', 'other');
+        rename($original . '.replacement', $original);
+        $thumb = $this->root . '/pub/media/.thumbs/' . self::FILE;
+        mkdir(dirname($thumb), 0700, true);
+        file_put_contents($thumb, 'new thumbnail');
+        $this->storage->removeOriginal(self::FILE, self::KEY, $identity);
+        $this->storage->removeDerivedFiles(self::FILE);
+        self::assertSame('other', file_get_contents($original));
+        self::assertFileExists($thumb);
+        self::assertTrue($this->storage->hasConflictingFile(self::FILE, self::KEY));
+        $this->expectException(LocalizedException::class);
+        $this->storage->restore(self::FILE, self::KEY);
+    }
 }

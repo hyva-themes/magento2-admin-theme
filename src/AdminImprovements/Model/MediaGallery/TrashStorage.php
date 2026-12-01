@@ -302,9 +302,6 @@ class TrashStorage
 
     public function removeDerivedFiles(string $path): void
     {
-        if (!$this->isAvailable()) {
-            return;
-        }
         $media = $this->media();
         if ($media->isExist($path)) {
             return;
@@ -326,7 +323,7 @@ class TrashStorage
             if ($root !== false && $driver->getRealPath($media->getAbsolutePath($file)) === rtrim($root, '/') . '/' . $file
                 && $media->isFile($file) && !$media->isExist($path)
             ) {
-                $media->delete($file);
+                $media->getDriver()->deleteFile($media->getAbsolutePath($file));
             }
         }
     }

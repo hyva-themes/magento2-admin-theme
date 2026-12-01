@@ -251,6 +251,9 @@ class Trash
         if (isset($snapshot['source'])) {
             $this->storage->removeOriginal($row['path'], $row['file_key'], $snapshot['source'], $registered);
         }
+        if (!$registered) {
+            $this->storage->removeDerivedFiles($row['path']);
+        }
     }
 
     private function finishRestore(array $row): bool
