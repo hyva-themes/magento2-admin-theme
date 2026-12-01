@@ -433,6 +433,27 @@
         request = undefined;
     }
 
+    // Suggestions follow the page you're on: before anything is typed, the other pages in its menu section lead.
+    function sectionSuggestions() {
+        if (category !== 'all') return [];
+        const current = menu?.querySelector('.ha-nav-panel a[aria-current="page"]');
+        const panel = current?.closest('.ha-nav-panel');
+        if (!panel) return [];
+        const section = panel.querySelector('.ha-nav-panel-title')?.textContent.replace(/\s+/g, ' ').trim() ?? '';
+        return [...panel.querySelectorAll('a[href]:not([aria-current])')]
+            .filter(link => !link.closest('.ha-nav-panel-title') && link.textContent.trim())
+            .slice(0, 4)
+            .map(link => ({
+                title: link.textContent.replace(/\s+/g, ' ').trim(),
+                context: section ? [section] : [],
+                url: link.href,
+                target: link.target,
+                category: 'navigation',
+                type: messages.destination,
+                pin: recordReference(link.href),
+            }));
+    }
+
     async function search(query, shortcutUrls) {
         const controller = new AbortController();
         request = controller;
@@ -446,8 +467,15 @@
             if (!response.ok || !Array.isArray(data?.results)) throw new Error('Search failed');
             if (controller.signal.aborted) return;
 
-            const entries = data.results.filter(record => record && !shortcutUrls.has(pinKey(record)))
-                .map(record => makeRow(record, query)).filter(Boolean);
+            const records = [...(query ? [] : sectionSuggestions()), ...data.results];
+            const seenKeys = new Set(shortcutUrls);
+            const entries = records.filter(record => {
+                if (!record) return false;
+                const key = pinKey(record);
+                if (key && seenKeys.has(key)) return false;
+                if (key) seenKeys.add(key);
+                return true;
+            }).map(record => makeRow(record, query)).filter(Boolean);
             resultsHeading.textContent = query ? messages.resultsHeading : messages.suggestions;
             showResults(matches, entries);
             const empty = entries.length || shortcutUrls.size ? '' : query ? messages.empty : messages.noSuggestions;

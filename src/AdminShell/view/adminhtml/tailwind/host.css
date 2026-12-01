@@ -389,6 +389,11 @@
             whitespace-nowrap text-muted hover:text-ink;
     }
 
+    /* Hover is neutral; the brand tint is only for the current tab. */
+    .ha-tab:not([aria-current="page"]):hover {
+        @apply bg-control-hover;
+    }
+
     /* The current tab answers "where am I?", so it takes the brand tint. */
     .ha-tab[aria-current="page"] {
         @apply bg-accent-subtle text-accent-strong;

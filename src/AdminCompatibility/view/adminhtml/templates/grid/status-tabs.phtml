@@ -23,18 +23,26 @@ $filters = $query['filters'];
 $active = is_string($filters[$field] ?? null) ? $filters[$field] : '';
 $others = array_diff_key($filters, [$field => true]);
 $known = in_array($active, array_column($tabs['statuses'], 'status'), true);
+// The current tab gets an amber dot when other filters or a search narrow it further than the tab itself.
+$narrowed = $others !== [] || ($query['search'] ?? '') !== '';
+$changedMark = static fn (bool $current): string => $current && $narrowed
+    ? '<span class="ha-view-changed" aria-hidden="true"></span><span class="sr-only">'
+        . $escaper->escapeHtml(__('with more filters')) . '</span>'
+    : '';
 ?>
 <nav class="ha-tabs max-lg:px-0" aria-label="<?= $escaper->escapeHtmlAttr(__('Order status')) ?>" data-grid-status-tabs>
     <a class="ha-tab" href="<?= $escaper->escapeUrl($changeFilters($query['search'], $others)) ?>" data-grid-request
         <?= $active === '' ? 'aria-current="page"' : '' ?>>
         <?= $escaper->escapeHtml(__('All')) ?>
         <span class="ha-tab-count"><?= (int) $tabs['total'] ?></span>
+        <?= /* @noEscape */ $changedMark($active === '') ?>
     </a>
     <?php foreach ($tabs['statuses'] as $tab): ?>
         <a class="ha-tab" href="<?= $escaper->escapeUrl($changeFilters($query['search'], $others + [$field => $tab['status']])) ?>"
            data-grid-request<?= $active === $tab['status'] ? ' aria-current="page"' : '' ?>>
             <?= $escaper->escapeHtml($tab['label']) ?>
             <span class="ha-tab-count<?= $tab['count'] ? '' : ' opacity-55' ?>"><?= (int) $tab['count'] ?></span>
+            <?= /* @noEscape */ $changedMark($active === $tab['status']) ?>
         </a>
     <?php endforeach; ?>
     <?php if ($active !== '' && !$known): ?>
