@@ -14,3 +14,75 @@
     from { opacity: 0.94; }
     to { opacity: 1; }
 }
+
+/* Motion presets: one class per meaning, so the same moment always moves the same way.
+   Add the class to play once; add is-loop to repeat while the state lasts (only Rotate, Breathe and Pulse).
+   --hm-delay staggers them. Motion is never the only signal: the text or the state says it too. */
+@layer components {
+    .hm-appear { animation: hm-appear 320ms var(--ease-spring) var(--hm-delay, 0ms) both; }
+    .hm-bounce { animation: hm-bounce var(--duration-mark) var(--ease-out) var(--hm-delay, 0ms) both; }
+    .hm-pop { animation: hm-pop var(--duration-settle) var(--ease-spring) var(--hm-delay, 0ms) both; }
+    .hm-settle { animation: hm-settle 560ms var(--ease-out) var(--hm-delay, 0ms) both; }
+    .hm-wiggle { animation: hm-wiggle 520ms var(--ease-in-out) var(--hm-delay, 0ms) both; transform-origin: 50% 60%; }
+    .hm-shake { animation: hm-shake 380ms var(--ease-in-out) var(--hm-delay, 0ms) both; }
+    .hm-rotate { animation: hm-rotate 640ms var(--ease-out) var(--hm-delay, 0ms) both; }
+    .hm-breathe { animation: hm-breathe 2400ms var(--ease-in-out) var(--hm-delay, 0ms) both; }
+    /* Urgent and unseen: a ring, three times (or for as long as it stays urgent with is-loop). */
+    .hm-pulse { animation: hm-pulse 1800ms var(--ease-out) var(--hm-delay, 0ms) 3 both; }
+    .hm-twinkle .eye-pupil {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: hm-twinkle 700ms var(--ease-out) var(--hm-delay, 0ms) both;
+    }
+
+    :is(.hm-rotate, .hm-breathe, .hm-pulse).is-loop {
+        animation-iteration-count: infinite;
+    }
+}
+
+@keyframes hm-appear { from { transform: scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes hm-bounce { 0% { transform: scale(1); } 30% { transform: scale(0.82); } 65% { transform: scale(1.1); } 100% { transform: scale(1); } }
+@keyframes hm-pop { 0% { transform: scale(0); } 60% { transform: scale(1.25); } 100% { transform: scale(1); } }
+@keyframes hm-settle { from { transform: scale(1.12); opacity: 0.4; } to { transform: none; opacity: 1; } }
+@keyframes hm-wiggle { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-10deg); } 55% { transform: rotate(8deg); } 80% { transform: rotate(-3deg); } }
+@keyframes hm-shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-3px); } 45% { transform: translateX(3px); } 70% { transform: translateX(-1.5px); } }
+@keyframes hm-rotate { from { transform: rotate(-360deg); } to { transform: rotate(0); } }
+@keyframes hm-breathe { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(0.88); opacity: 0.7; } }
+@keyframes hm-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in oklab, currentColor 40%, transparent); } 70%, 100% { box-shadow: 0 0 0 8px transparent; } }
+@keyframes hm-twinkle { 0%, 100% { transform: scale(1); } 30% { transform: scale(0.55); } 65% { transform: scale(1.12); } }
+
+/* Reduced motion follows the system unless the person chose Full motion in Appearance, and always applies when
+   they chose Reduced. Presets don't play and transitions jump. */
+@media (prefers-reduced-motion: reduce) {
+    :root:not([data-motion="full"]) :is([class*="hm-"], [class*="hm-"] *) {
+        animation: none !important;
+    }
+}
+
+:root[data-motion="reduced"] {
+    scroll-behavior: auto;
+
+    & *,
+    & *::before,
+    & *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+
+    & :is([class*="hm-"], [class*="hm-"] *) {
+        animation: none !important;
+    }
+}
+
+/* Reduced motion also stops page transitions and the loader line (pseudo-elements the rule above can't reach). */
+:root[data-motion="reduced"]::view-transition-group(*),
+:root[data-motion="reduced"]::view-transition-old(*),
+:root[data-motion="reduced"]::view-transition-new(*) {
+    animation: none !important;
+}
+
+:root[data-motion="reduced"][data-navigating]::after {
+    animation: none !important;
+    transform: scaleX(1);
+}

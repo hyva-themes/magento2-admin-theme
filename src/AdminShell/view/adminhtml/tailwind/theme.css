@@ -78,7 +78,13 @@
     --color-stock-low: #a2000f;
     --color-stock-between: #824700;
     --color-stock-high: #00671d;
+    /* Solid tone fills: the live dot, progress and the toast's outcome tile. */
+    --color-success-fill: #007f35;
+    --color-warning-fill: #a15b00;
+    --color-info-fill: #007694;
     --color-overlay: rgb(22 45 99 / 0.18);
+    --color-focus-inverse: #fff;
+    --color-skeleton: #e6e6e8;
 
     /* Controls: 36px (30 small, 42 large, 44 on touch). */
     --size-control: 2.25rem;
@@ -98,17 +104,34 @@
     --radius-dialog: 1.125rem;
     --radius-pill: 999px;
 
-    /* Elevation is a height; every shadow carries the edition tint (tint-ink). */
-    --shadow-control: 0 1px 2px 0 rgb(24 25 27 / 0.05);
-    --shadow-frame-control: 0 0 0 1px rgb(22 45 99 / 0.07), 0 1px 2px rgb(22 45 99 / 0.07);
+    /* Elevation is a height: a hairline, a contact shadow and a soft drop, all in the palette tint (tint-ink).
+       Raised (xs) for fields and white buttons, Stage 6, Float 8 (menus, popovers, tooltips, toasts), Lifted 14
+       (held or dragged), Modal 24 (dialogs over the scrim). Inside the Stage, surfaces separate by tone instead. */
+    --shadow-control: 0 1px 2px 0 color-mix(in srgb, var(--color-tint-ink) 5%, transparent);
+    --shadow-frame-control: 0 0 0 1px color-mix(in srgb, var(--color-tint-ink) 7%, transparent),
+        0 1px 2px color-mix(in srgb, var(--color-tint-ink) 7%, transparent);
     --shadow-panel: none;
-    --shadow-workspace: 0 0 0 1px rgb(22 45 99 / 0.09), 0 2px 6px -2px rgb(22 45 99 / 0.11), 0 12px 32px -12px rgb(22 45 99 / 0.16);
+    --shadow-workspace: 0 0 0 1px color-mix(in srgb, var(--color-tint-ink) 8%, transparent),
+        0 1.75px 3.5px -0.5px color-mix(in srgb, var(--color-tint-ink) 9.8%, transparent),
+        0 10px 29px -8.6px color-mix(in srgb, var(--color-tint-ink) 17.7%, transparent);
     --shadow-navigation-selected: none;
-    --shadow-float: 0 0 0 1px rgb(22 45 99 / 0.07), 0 12px 28px -14px rgb(22 45 99 / 0.32);
-    --shadow-tooltip: 0 0 0 1px rgb(22 45 99 / 0.08), 0 4px 14px -4px rgb(22 45 99 / 0.22);
-    --shadow-overlay: 0 0 0 1px rgb(22 45 99 / 0.08), 0 12px 32px -8px rgb(22 45 99 / 0.24);
-    --shadow-modal: 0 0 0 1px rgb(22 45 99 / 0.09), 0 24px 64px -16px rgb(22 45 99 / 0.38);
-    --shadow-segment: 0 1px 2px rgb(24 25 27 / 0.08), 0 0 0 1px rgb(24 25 27 / 0.04);
+    --shadow-float: 0 0 0 1px color-mix(in srgb, var(--color-tint-ink) 8%, transparent),
+        0 2px 4px -0.67px color-mix(in srgb, var(--color-tint-ink) 9.4%, transparent),
+        0 12px 34px -9.9px color-mix(in srgb, var(--color-tint-ink) 19.6%, transparent);
+    --shadow-tooltip: var(--shadow-float);
+    --shadow-overlay: var(--shadow-float);
+    --shadow-lifted: 0 0 0 1px color-mix(in srgb, var(--color-tint-ink) 8%, transparent),
+        0 2.75px 5.5px -1.17px color-mix(in srgb, var(--color-tint-ink) 8.2%, transparent),
+        0 17px 46.5px -13.25px color-mix(in srgb, var(--color-tint-ink) 25.3%, transparent);
+    --shadow-modal: 0 0 0 1px color-mix(in srgb, var(--color-tint-ink) 8%, transparent),
+        0 4px 8px -2px color-mix(in srgb, var(--color-tint-ink) 6.2%, transparent),
+        0 24px 64px -17.8px color-mix(in srgb, var(--color-tint-ink) 34.8%, transparent);
+    --shadow-segment: 0 1px 3px color-mix(in srgb, var(--color-tint-ink) 12%, transparent),
+        0 0 0 0.5px color-mix(in srgb, var(--color-tint-ink) 6%, transparent);
+    --shadow-tab: 0 1px 2px color-mix(in srgb, var(--color-tint-ink) 6%, transparent);
+    --shadow-knob: 0 1px 3px color-mix(in srgb, var(--color-tint-ink) 10%, transparent),
+        0 1px 2px color-mix(in srgb, var(--color-tint-ink) 6%, transparent),
+        0 0 0 0.5px color-mix(in srgb, var(--color-tint-ink) 4%, transparent);
 
     /* Type: seven steps on a 14px base, every line height on the 4px grid. */
     --text-micro: 0.6875rem;
@@ -133,8 +156,28 @@
     --container-measure-prose: 42.5rem;
     --container-measure-detail: 75rem;
 
+    /* Motion: short for what the merchant caused (hover, press), longer for content that arrives.
+       Ease-out for most things; the spring overshoots slightly for things that land or snap. */
     --ease-admin: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     --ease-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+    --ease-spring-soft: cubic-bezier(0.3, 1.25, 0.5, 1);
+    --ease-in-out: cubic-bezier(0.45, 0, 0.55, 1);
+    --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+    --duration-fast: 120ms;
+    --duration-base: 180ms;
+    --duration-slow: 280ms;
+    --duration-settle: 420ms;
+    --duration-mark: 460ms;
+    --delay-tooltip: 300ms;
+    --delay-skeleton: 300ms;
+
+    /* Layers: sticky headers, peeks, menus, dialogs, then toasts above everything. */
+    --z-sticky: 6;
+    --z-peek: 45;
+    --z-dropdown: 60;
+    --z-modal: 200;
+    --z-toast: 300;
 }
 
 @layer theme {
@@ -145,8 +188,10 @@
         --focus-halo-error: color-mix(in oklab, var(--color-danger) 20%, transparent);
     }
 
-    /* Editions are themes: the accent and the frame tint change, nothing else. */
-    :root[data-theme="enterprise"] {
+    /* Palettes: the accent and the frame tint change, nothing else; shadows follow tint-ink on their own.
+       Each person picks one in Appearance (data-palette). Without a choice the edition decides (data-theme):
+       Commerce starts on Cosmos, Enterprise on Plum, Trade on Pine. */
+    :root:is([data-palette="plum"], [data-theme="enterprise"]:not([data-palette])) {
         --color-frame: #f7f8fc;
         --color-panel: #fcfcfe;
         --color-tint-ink: #2a2c63;
@@ -167,15 +212,9 @@
         --color-hairline-soft: rgb(42 44 99 / 0.06);
         --color-kbd: #f2f4fe;
         --color-overlay: rgb(42 44 99 / 0.18);
-        --shadow-frame-control: 0 0 0 1px rgb(42 44 99 / 0.07), 0 1px 2px rgb(42 44 99 / 0.07);
-        --shadow-workspace: 0 0 0 1px rgb(42 44 99 / 0.09), 0 2px 6px -2px rgb(42 44 99 / 0.11), 0 12px 32px -12px rgb(42 44 99 / 0.16);
-        --shadow-float: 0 0 0 1px rgb(42 44 99 / 0.07), 0 12px 28px -14px rgb(42 44 99 / 0.32);
-        --shadow-tooltip: 0 0 0 1px rgb(42 44 99 / 0.08), 0 4px 14px -4px rgb(42 44 99 / 0.22);
-        --shadow-overlay: 0 0 0 1px rgb(42 44 99 / 0.08), 0 12px 32px -8px rgb(42 44 99 / 0.24);
-        --shadow-modal: 0 0 0 1px rgb(42 44 99 / 0.09), 0 24px 64px -16px rgb(42 44 99 / 0.38);
     }
 
-    :root[data-theme="trade"] {
+    :root:is([data-palette="pine"], [data-theme="trade"]:not([data-palette])) {
         --color-frame: #f6faf9;
         --color-panel: #fcfdfd;
         --color-tint-ink: #22332c;
@@ -196,12 +235,52 @@
         --color-hairline-soft: rgb(34 51 44 / 0.06);
         --color-kbd: #f0faf5;
         --color-overlay: rgb(34 51 44 / 0.18);
-        --shadow-frame-control: 0 0 0 1px rgb(34 51 44 / 0.07), 0 1px 2px rgb(34 51 44 / 0.07);
-        --shadow-workspace: 0 0 0 1px rgb(34 51 44 / 0.09), 0 2px 6px -2px rgb(34 51 44 / 0.11), 0 12px 32px -12px rgb(34 51 44 / 0.16);
-        --shadow-float: 0 0 0 1px rgb(34 51 44 / 0.07), 0 12px 28px -14px rgb(34 51 44 / 0.32);
-        --shadow-tooltip: 0 0 0 1px rgb(34 51 44 / 0.08), 0 4px 14px -4px rgb(34 51 44 / 0.22);
-        --shadow-overlay: 0 0 0 1px rgb(34 51 44 / 0.08), 0 12px 32px -8px rgb(34 51 44 / 0.24);
-        --shadow-modal: 0 0 0 1px rgb(34 51 44 / 0.09), 0 24px 64px -16px rgb(34 51 44 / 0.38);
+    }
+
+    :root[data-palette="blossom"] {
+        --color-frame: #fcf7fa;
+        --color-panel: #fefcfd;
+        --color-tint-ink: #572444;
+        --color-accent: #d9009c;
+        --color-accent-subtle: #fff0f7;
+        --color-accent-muted: #ffdeef;
+        --color-accent-line: #ffc0e2;
+        --color-accent-strong: #ad007b;
+        --color-action: #d9009c;
+        --color-action-highlight: #ad007b;
+        --color-navigation-muted: #74395d;
+        --color-navigation-hint: #7e4869;
+        --color-navigation-hover: rgb(255 240 247 / 0.6);
+        --color-navigation-open: rgb(255 222 239 / 0.45);
+        --color-navigation-icon: #623e54;
+        --color-navigation-line: rgb(87 36 68 / 0.12);
+        --color-hairline: rgb(87 36 68 / 0.09);
+        --color-hairline-soft: rgb(87 36 68 / 0.06);
+        --color-kbd: #fef1f8;
+        --color-overlay: rgb(87 36 68 / 0.18);
+    }
+
+    :root[data-palette="graphite"] {
+        --color-frame: #fafafb;
+        --color-panel: #fdfdfd;
+        --color-tint-ink: #1d1e20;
+        --color-accent: #26272a;
+        --color-accent-subtle: #fafafb;
+        --color-accent-muted: #f4f4f5;
+        --color-accent-line: #e6e6e8;
+        --color-accent-strong: #18191b;
+        --color-action: #26272a;
+        --color-action-highlight: #18191b;
+        --color-navigation-muted: #2e2f31;
+        --color-navigation-hint: #3c3d41;
+        --color-navigation-hover: rgb(250 250 251 / 0.6);
+        --color-navigation-open: rgb(244 244 245 / 0.45);
+        --color-navigation-icon: #353639;
+        --color-navigation-line: rgb(29 30 32 / 0.12);
+        --color-hairline: rgb(29 30 32 / 0.09);
+        --color-hairline-soft: rgb(29 30 32 / 0.06);
+        --color-kbd: #fafafb;
+        --color-overlay: rgb(29 30 32 / 0.18);
     }
 
     @media (width < 48rem) {
