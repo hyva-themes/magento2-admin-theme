@@ -38,13 +38,13 @@ class ScopeContext implements ArgumentInterface
         private readonly StoreManagerInterface $storeManager,
         private readonly RequestInterface $request,
         private readonly UrlInterface $url,
-        private readonly ?ScopeConfigInterface $config = null
+        private readonly ScopeConfigInterface $config
     ) {
     }
 
     public function inheritConfirm(): string
     {
-        $value = strtolower((string) $this->config?->getValue(self::INHERIT_CONFIRM_PATH));
+        $value = strtolower((string) $this->config->getValue(self::INHERIT_CONFIRM_PATH));
         return in_array($value, self::INHERIT_CONFIRM, true) ? $value : 'a';
     }
 
