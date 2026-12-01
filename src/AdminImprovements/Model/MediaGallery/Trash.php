@@ -36,72 +36,82 @@ class Trash
 
     public function move(int $userId, array $ids): void
     {
-        $connection = $this->resource->getConnection();
-        $assetTable = $this->table(self::ASSET);
-        $keywordTable = $this->table(self::ASSET_KEYWORD);
-        $moved = [];
-        $connection->beginTransaction();
+        $db = $this->connection();
+        $table = $this->table(self::TABLE);
+        $volume = $this->storage->volumeId();
+        $claims = [];
+        $db->beginTransaction();
         try {
-            $assets = $connection->fetchAll(
-                $connection->select()->from($assetTable)->where('id IN (?)', $ids)->order('id')->forUpdate(true)
-            );
-            if (count($assets) !== count($ids)
-                || count(array_unique(array_column($assets, 'path'))) !== count($ids)
+            $assets = $db->fetchPairs($db->select()->from($this->table(self::ASSET), ['id', 'path'])
+                ->where('id IN (?)', $ids)->order('id')->forUpdate(true));
+            if (count($assets) !== count($ids) || count(array_unique($assets)) !== count($ids)
+                || $db->fetchOne($db->select()->from($table, ['trash_id'])->where('claimed_asset_id IN (?)', $ids)->limit(1))
             ) {
                 throw new LocalizedException(__('Some selected images are no longer available.'));
             }
+            foreach ($assets as $id => $path) {
+                $db->insert($table, [
+                    'user_id' => $userId, 'claimed_asset_id' => $id, 'path' => $path, 'snapshot' => '{}',
+                    'file_key' => bin2hex(random_bytes(16)), 'volume_id' => $volume, 'phase' => 'staging',
+                    'retry_at' => new \Zend_Db_Expr('TIMESTAMPADD(MINUTE, 5, CURRENT_TIMESTAMP)'),
+                ]);
+                $claims[] = (int) $db->lastInsertId($table);
+            }
+            $db->commit();
+        } catch (\Throwable $failure) {
+            $db->rollBack();
+            throw $failure;
+        }
 
+        // All originals survive staging. A rolled-back batch can discard its private copies.
+        $db->beginTransaction();
+        try {
+            $rows = $db->fetchAll($db->select()->from($table)->where('trash_id IN (?)', $claims)
+                ->where('phase = ?', 'staging')->order('trash_id')->forUpdate(true));
+            $assets = $db->fetchAssoc($db->select()->from($this->table(self::ASSET))
+                ->where('id IN (?)', $ids)->order('id')->forUpdate(true));
+            if (count($rows) !== count($ids) || count($assets) !== count($ids)) {
+                throw new LocalizedException(__('Some selected images are no longer available.'));
+            }
             $keywords = [];
-            foreach ($connection->fetchAll(
-                $connection->select()->from($keywordTable)->where('asset_id IN (?)', $ids)
-            ) as $record) {
+            foreach ($db->fetchAll($db->select()->from($this->table(self::ASSET_KEYWORD))
+                ->where('asset_id IN (?)', $ids)) as $record
+            ) {
                 $keywords[$record['asset_id']][] = (int) $record['keyword_id'];
             }
-
-            foreach ($assets as $asset) {
-                $path = (string) $asset['path'];
-                $key = bin2hex(random_bytes(16));
-                $snapshot = $this->serializer->serialize([
-                    'asset' => $asset,
-                    'keywords' => $keywords[$asset['id']] ?? [],
-                ]);
-                $connection->insert($this->table(self::TABLE), [
-                    'user_id' => $userId,
-                    'file_key' => $key,
-                    'path' => $path,
-                    'title' => $asset['title'],
-                    'snapshot' => $snapshot,
-                ]);
-                $this->storage->move($path, $key);
-                $moved[$key] = $path;
-            }
-            // Magento's path-based deletion also matches longer paths with the same prefix.
-            $connection->delete($assetTable, ['id IN (?)' => $ids]);
-            $connection->commit();
-        } catch (\Throwable $failure) {
-            foreach ($moved as $key => $path) {
-                try {
-                    $this->storage->restore($path, $key);
-                    $this->storage->purge($key);
-                } catch (\Throwable $restoreFailure) {
-                    $this->logger->critical('Could not roll back a media move', [
-                        'path' => $path,
-                        'file_key' => $key,
-                        'exception' => $restoreFailure,
-                    ]);
+            foreach ($rows as $row) {
+                $asset = $assets[$row['claimed_asset_id']];
+                if ($asset['path'] !== $row['path']) {
+                    throw new LocalizedException(__('The selected media path has changed.'));
                 }
+                $source = $this->storage->archive($row['path'], $row['file_key']);
+                $db->update($table, [
+                    'phase' => 'cleanup', 'retry_at' => null, 'title' => $asset['title'],
+                    'snapshot' => $this->serializer->serialize([
+                        'asset' => $asset, 'keywords' => $keywords[$asset['id']] ?? [], 'source' => $source,
+                    ]),
+                ], ['trash_id = ?' => $row['trash_id']]);
             }
-            $connection->rollBack();
+            $db->delete($this->table(self::ASSET), ['id IN (?)' => $ids]);
+            $db->commit();
+        } catch (\Throwable $failure) {
+            $db->rollBack();
+            $this->service($claims, $volume);
             throw $failure;
+        }
+
+        if (!$this->service($claims, $volume)) {
+            throw new LocalizedException(__('The images were archived. Media cleanup will be retried.'));
         }
     }
 
     public function getPage(int $userId, int $page): array
     {
-        $connection = $this->resource->getConnection();
-        $rows = $connection->fetchAll($connection->select()
+        $db = $this->resource->getConnection();
+        $rows = $db->fetchAll($db->select()
             ->from($this->table(self::TABLE), ['trash_id', 'path', 'title', 'trashed_at'])
-            ->where('user_id = ?', $userId)->where('restored = 0')->order(['trashed_at DESC', 'trash_id DESC'])
+            ->where('user_id = ?', $userId)->where('restored = 0')->where('phase IN (?)', ['archived', 'cleanup'])
+            ->where('trashed_at > ' . $this->cutoff())->order(['trashed_at DESC', 'trash_id DESC'])
             ->limit(self::PAGE_SIZE + 1, ($page - 1) * self::PAGE_SIZE));
 
         return ['items' => array_slice($rows, 0, self::PAGE_SIZE), 'hasMore' => count($rows) > self::PAGE_SIZE];
@@ -109,86 +119,191 @@ class Trash
 
     public function restore(int $userId, int $trashId): void
     {
-        $connection = $this->resource->getConnection();
-        $trashTable = $this->table(self::TABLE);
-        $restored = null;
-        $connection->beginTransaction();
+        $db = $this->connection();
+        $table = $this->table(self::TABLE);
+        $volume = $this->storage->volumeId();
+        $db->beginTransaction();
         try {
-            $row = $connection->fetchRow($connection->select()->from($trashTable)
-                ->where('trash_id = ?', $trashId)->where('user_id = ?', $userId)->where('restored = 0')->forUpdate(true));
+            $row = $db->fetchRow($db->select()->from($table)->where('trash_id = ?', $trashId)
+                ->where('user_id = ?', $userId)->where('restored = 0')->where('phase IN (?)', ['archived', 'cleanup', 'restoring'])
+                ->where('trashed_at > ' . $this->cutoff())->forUpdate(true));
             if (!$row) {
                 throw new LocalizedException(__('This item is no longer in Trash.'));
             }
-
-            $snapshot = $this->serializer->unserialize($row['snapshot']);
-            $asset = $snapshot['asset'];
-            $assetTable = $this->table(self::ASSET);
-            if ($connection->fetchOne($connection->select()->from($assetTable, ['id'])
-                ->where('path = ?', $row['path'])->limit(1))
-            ) {
-                throw new LocalizedException(__('A media asset already exists at the original location.'));
-            }
-            $connection->insert($assetTable, array_intersect_key($asset, $connection->describeTable($assetTable)));
-            $this->restoreKeywords($connection, (int) $asset['id'], $snapshot['keywords']);
-            $restored = $this->storage->restore($row['path'], $row['file_key']);
-            $connection->update($trashTable, ['restored' => 1], ['trash_id = ?' => $trashId]);
-            $connection->commit();
-        } catch (\Throwable $failure) {
-            try {
-                if ($restored !== null) {
-                    $this->storage->removeRestoredFile($row['path'], $restored);
+            $this->assertVolume($row, $volume);
+            if ($row['phase'] !== 'restoring') {
+                if (!$this->storage->hasArchive($row['file_key'])) {
+                    throw new LocalizedException(__('The original file is missing from Trash.'));
                 }
-            } finally {
-                $connection->rollBack();
+                if ($row['phase'] === 'cleanup') {
+                    $this->cleanup($row);
+                }
+                $snapshot = $this->serializer->unserialize($row['snapshot']);
+                if ($this->registeredAssets($row['path'], (int) $snapshot['asset']['id'])) {
+                    throw new LocalizedException(__('A media asset already exists at the original location.'));
+                }
+                $this->storage->assertCanRestore($row['path']);
+                $db->update($table, ['phase' => 'restoring', 'volume_id' => $volume, 'retry_at' => null],
+                    ['trash_id = ?' => $trashId]);
             }
+            $db->commit();
+        } catch (\Throwable $failure) {
+            $db->rollBack();
             throw $failure;
         }
-
-        try {
-            $this->storage->purge($row['file_key'], true);
-            $connection->delete($trashTable, ['trash_id = ?' => $trashId]);
-        } catch (\Throwable $failure) {
-            $this->logger->warning('Could not remove a restored media trash file', ['exception' => $failure]);
+        if (!$this->advance($trashId, $volume, true)) {
+            throw new LocalizedException(__('A media asset already exists at the original location.'));
         }
+        $this->service([$trashId], $volume);
     }
 
     public function purgeExpired(): void
     {
-        $connection = $this->resource->getConnection();
+        $db = $this->connection();
         $table = $this->table(self::TABLE);
-        $ids = $connection->fetchCol($connection->select()->from($table, ['trash_id'])
-            ->where('trashed_at < DATE_SUB(CURRENT_TIMESTAMP, INTERVAL ? DAY)', self::RETENTION_DAYS)
-            ->order(['trashed_at', 'trash_id'])->limit(500));
-        $contentTable = $this->table(self::CONTENT_ASSET);
-        $hasContent = $ids && $connection->isTableExists($contentTable);
-        foreach ($ids as $id) {
-            $connection->beginTransaction();
-            try {
-                $row = $connection->fetchRow($connection->select()->from($table)
-                    ->where('trash_id = ?', $id)->forUpdate(true));
-                if ($row) {
-                    if (!$row['restored'] && $hasContent) {
-                        $snapshot = $this->serializer->unserialize($row['snapshot']);
-                        $connection->delete($contentTable, ['asset_id = ?' => (int) $snapshot['asset']['id']]);
-                    }
-                    $this->storage->purge($row['file_key'], (bool) $row['restored']);
-                    $connection->delete($table, ['trash_id = ?' => $id]);
-                }
-                $connection->commit();
-            } catch (\Throwable $failure) {
-                $connection->rollBack();
-                $this->logger->error('Could not purge a media trash file', ['exception' => $failure, 'trash_id' => $id]);
-                continue;
-            }
+        if (!$this->storage->isAvailable() || !$db->fetchOne($db->select()->from($table, ['trash_id'])->limit(1))) {
+            return;
+        }
+        $volume = $this->storage->volumeId();
+        $until = microtime(true) + 20;
+        do {
+            $ids = $db->fetchCol($db->select()->from($table, ['trash_id'])
+                ->where('(volume_id IS NULL OR volume_id = ?)', $volume)
+                ->where('(retry_at IS NULL OR retry_at <= CURRENT_TIMESTAMP)')
+                ->where("(phase <> 'archived' OR restored = 1 OR trashed_at <= " . $this->cutoff() . ')')
+                ->order(['retry_at', 'trash_id'])->limit(100));
+            $this->service($ids, $volume);
+        } while ($ids && microtime(true) < $until);
+    }
 
-            if ($row && !$row['restored']) {
-                try {
-                    $this->storage->removeDerivedFiles($row['path']);
-                } catch (\Throwable $failure) {
-                    $this->logger->warning('Could not remove a derived file for expired media', ['exception' => $failure]);
-                }
+    private function service(array $ids, string $volume): bool
+    {
+        $ok = true;
+        foreach ($ids as $id) {
+            try {
+                $this->advance((int) $id, $volume);
+            } catch (\Throwable $failure) {
+                $ok = false;
+                $this->resource->getConnection()->update($this->table(self::TABLE), [
+                    'retry_at' => new \Zend_Db_Expr('TIMESTAMPADD(HOUR, 4, CURRENT_TIMESTAMP)'),
+                ], ['trash_id = ?' => $id]);
+                $this->logger->error('Media archive operation will be retried.', ['exception' => $failure, 'trash_id' => $id]);
             }
         }
+        return $ok;
+    }
+
+    private function advance(int $id, string $volume, bool $restoring = false): bool
+    {
+        $db = $this->connection();
+        $table = $this->table(self::TABLE);
+        $ok = true;
+        $db->beginTransaction();
+        try {
+            $row = $db->fetchRow($db->select()->from($table, ['*', 'expired' => new \Zend_Db_Expr('trashed_at <= ' . $this->cutoff())])
+                ->where('trash_id = ?', $id)->forUpdate(true));
+            if ($row) {
+                $where = ['trash_id = ?' => $id];
+                $this->assertVolume($row, $volume);
+                if ((int) $row['restored']) {
+                    $this->storage->removeRestoreStage($row['path'], $row['file_key']);
+                    $this->storage->purge($row['file_key']);
+                    $db->delete($table, $where);
+                } elseif ($restoring && $row['phase'] !== 'restoring') {
+                    $ok = false;
+                } elseif ($row['phase'] === 'staging') {
+                    $this->storage->purge($row['file_key']);
+                    $db->delete($table, $where);
+                } elseif ($row['phase'] === 'cleanup') {
+                    $this->cleanup($row);
+                    $db->update($table, ['phase' => 'archived', 'volume_id' => $volume, 'claimed_asset_id' => null,
+                        'retry_at' => null], $where);
+                } elseif ($row['phase'] === 'restoring') {
+                    $ok = $this->finishRestore($row);
+                } elseif ($row['phase'] === 'purging') {
+                    $this->storage->purge($row['file_key']);
+                    $db->delete($table, $where);
+                } elseif ($row['phase'] === 'archived' && $row['expired']) {
+                    $this->storage->removeDerivedFiles($row['path']);
+                    $snapshot = $this->serializer->unserialize($row['snapshot']);
+                    $assetId = (int) $snapshot['asset']['id'];
+                    $content = $this->table(self::CONTENT_ASSET);
+                    if ($db->isTableExists($content) && !$db->fetchOne($db->select()
+                        ->from($this->table(self::ASSET), ['id'])->where('id = ?', $assetId)->forUpdate(true))
+                    ) {
+                        $db->delete($content, ['asset_id = ?' => $assetId]);
+                    }
+                    $db->update($table, ['phase' => 'purging', 'volume_id' => $volume, 'retry_at' => null], $where);
+                }
+            }
+            $db->commit();
+            return $ok;
+        } catch (\Throwable $failure) {
+            $db->rollBack();
+            throw $failure;
+        }
+    }
+
+    private function cleanup(array $row): void
+    {
+        $snapshot = $this->serializer->unserialize($row['snapshot']);
+        $registered = in_array($row['path'], $this->registeredAssets($row['path'], (int) $snapshot['asset']['id']), true);
+        if (isset($snapshot['source'])) {
+            $this->storage->removeOriginal($row['path'], $row['file_key'], $snapshot['source'], $registered);
+        }
+    }
+
+    private function finishRestore(array $row): bool
+    {
+        $db = $this->resource->getConnection();
+        $snapshot = $this->serializer->unserialize($row['snapshot']);
+        $asset = $snapshot['asset'];
+        $assetTable = $this->table(self::ASSET);
+        $registered = $this->registeredAssets($row['path'], (int) $asset['id']);
+        if ($registered || $this->storage->hasConflictingFile($row['path'], $row['file_key'])
+            || ($row['expired'] && !$this->storage->ownsRestore($row['path'], $row['file_key']))
+        ) {
+            $this->storage->discardUnpublishedRestore($row['path'], $row['file_key'], in_array($row['path'], $registered, true));
+            $db->update($this->table(self::TABLE), ['phase' => 'archived', 'claimed_asset_id' => null, 'retry_at' => null],
+                ['trash_id = ?' => $row['trash_id']]);
+            return false;
+        }
+        $db->insert($assetTable, array_intersect_key($asset, $db->describeTable($assetTable)));
+        $this->restoreKeywords($db, (int) $asset['id'], $snapshot['keywords']);
+        $this->storage->restore($row['path'], $row['file_key']);
+        $db->update($this->table(self::TABLE), ['restored' => 1, 'claimed_asset_id' => null, 'retry_at' => null],
+            ['trash_id = ?' => $row['trash_id']]);
+        return true;
+    }
+
+    private function registeredAssets(string $path, int $assetId): array
+    {
+        $db = $this->resource->getConnection();
+        return $db->fetchCol($db->select()->from($this->table(self::ASSET), ['path'])
+            ->where('path = ?', $path)->orWhere('id = ?', $assetId));
+    }
+
+    private function assertVolume(array $row, string $volume): void
+    {
+        $available = $row['volume_id'] === null ? ((int) $row['restored'] || $this->storage->hasArchive($row['file_key']))
+            : $row['volume_id'] === $volume;
+        if (!$available) {
+            throw new LocalizedException(__('The archived file is unavailable on this node.'));
+        }
+    }
+
+    private function cutoff(): string
+    {
+        return 'TIMESTAMPADD(DAY, -' . self::RETENTION_DAYS . ', CURRENT_TIMESTAMP)';
+    }
+
+    private function connection(): AdapterInterface
+    {
+        $db = $this->resource->getConnection();
+        if ($db->getTransactionLevel()) {
+            throw new \LogicException('Media archive operations require independent transactions.');
+        }
+        return $db;
     }
 
     private function restoreKeywords(AdapterInterface $connection, int $assetId, array $keywords): void

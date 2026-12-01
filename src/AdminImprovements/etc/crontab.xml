@@ -11,7 +11,7 @@
         xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Cron:etc/crontab.xsd">
     <group id="default">
         <job name="hyva_admin_purge_media_trash" instance="Hyva\AdminImprovements\Cron\PurgeMediaTrash" method="execute">
-            <schedule>13 * * * *</schedule>
+            <schedule>*/5 * * * *</schedule>
         </job>
     </group>
 </config>

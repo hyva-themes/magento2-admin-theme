@@ -28,6 +28,10 @@
         <column xsi:type="varchar" name="title" length="255" nullable="true" comment="Original Asset Title"/>
         <column xsi:type="mediumtext" name="snapshot" nullable="false" comment="Original Asset Data"/>
         <column xsi:type="smallint" name="restored" unsigned="true" nullable="false" default="0" comment="Asset Restored"/>
+        <column xsi:type="varchar" name="phase" length="16" nullable="false" default="cleanup" comment="Pending Storage Operation"/>
+        <column xsi:type="varchar" name="volume_id" length="32" nullable="true" comment="Private Archive Volume"/>
+        <column xsi:type="int" name="claimed_asset_id" unsigned="true" nullable="true" comment="Asset Being Moved"/>
+        <column xsi:type="timestamp" name="retry_at" nullable="true" on_update="false" comment="Next Maintenance Attempt"/>
         <column xsi:type="timestamp" name="trashed_at" nullable="false" default="CURRENT_TIMESTAMP" comment="Trashed At"/>
         <constraint xsi:type="primary" referenceId="PRIMARY">
             <column name="trash_id"/>
@@ -38,6 +42,14 @@
         <constraint xsi:type="foreign" referenceId="HYVA_ADMIN_MEDIA_TRASH_USER_ID_ADMIN_USER_USER_ID"
                     table="hyva_admin_media_trash" column="user_id"
                     referenceTable="admin_user" referenceColumn="user_id" onDelete="SET NULL"/>
+        <constraint xsi:type="unique" referenceId="HYVA_ADMIN_MEDIA_TRASH_CLAIMED_ASSET">
+            <column name="claimed_asset_id"/>
+        </constraint>
+        <index referenceId="HYVA_ADMIN_MEDIA_TRASH_MAINTENANCE" indexType="btree">
+            <column name="volume_id"/>
+            <column name="phase"/>
+            <column name="retry_at"/>
+        </index>
         <index referenceId="HYVA_ADMIN_MEDIA_TRASH_TRASHED_AT" indexType="btree">
             <column name="trashed_at"/>
             <column name="trash_id"/>
