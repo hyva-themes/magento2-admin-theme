@@ -1217,7 +1217,7 @@
                 </item>
                 <item name="adminhtml_dashboard_index" xsi:type="array">
                     <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Report\DashboardPage</item>
-                    <item name="layout" xsi:type="string">hyva_admin_dashboard</item>
+                    <item name="replacementLayout" xsi:type="string">hyva_admin_dashboard</item>
                 </item>
                 <item name="adminhtml_system_currency_index" xsi:type="array">
                     <item name="resource" xsi:type="string">Magento_CurrencySymbol::currency_rates</item>

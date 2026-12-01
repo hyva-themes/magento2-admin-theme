@@ -32,6 +32,11 @@ class RouteRegistry
 
     public function layout(string $action): ?string
     {
-        return $this->routes[$action]['layout'] ?? null;
+        return $this->replacementLayout($action) ?? $this->routes[$action]['layout'] ?? null;
+    }
+
+    public function replacementLayout(string $action): ?string
+    {
+        return $this->routes[$action]['replacementLayout'] ?? null;
     }
 }

@@ -170,12 +170,16 @@ A custom workflow can register its Magento full action name, ACL and layout hand
         <argument name="routes" xsi:type="array">
             <item name="vendor_feature_record_index" xsi:type="array">
                 <item name="resource" xsi:type="string">Vendor_Feature::records</item>
-                <item name="layout" xsi:type="string">vendor_feature_native_records</item>
+                <item name="replacementLayout" xsi:type="string">vendor_feature_native_records</item>
             </item>
         </argument>
     </arguments>
 </type>
 ```
+
+Put the page's blocks inside `<referenceContainer name="hyva.admin.content">` in `view/adminhtml/layout/vendor_feature_native_records.xml`. A replacement starts with an empty main content area. Magento loads the global admin shell, the replacement handle and the Hyvä-prefixed action updates. The original route's blocks, scripts and supplemental layout handles load on **Original Magento page**. Include any required page-specific dependencies in the replacement XML with `<update handle="…"/>` or `<head>`.
+
+Use the `layout` key for an additive handle that needs the original route's blocks and containers.
 
 For a conditional route, use a `capability` item whose string value names a DI service or virtual type implementing [RouteCapabilityInterface](../../AdminFoundation/Model/Routing/RouteCapabilityInterface.php) or [ThemeRouteCapabilityInterface](../../AdminFoundation/Model/Routing/ThemeRouteCapabilityInterface.php). Magento resolves the service when handling that route. Check the original ACL and inspect the prepared page. Return `false` when Magento should render it.
 

@@ -9,20 +9,13 @@
 
 <page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-1column"
       xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
-    <update handle="hyva_admin_original_page"/>
     <head>
         <script src="Hyva_AdminCompatibility::js/picker.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/dashboard.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/dashboard-chart.js" defer="defer"/>
     </head>
     <body>
-        <referenceBlock name="dashboard" remove="true"/>
-        <referenceBlock name="store_switcher" remove="true"/>
-        <referenceBlock name="refresh_statistics" remove="true"/>
-        <referenceBlock name="admin_usage_notification" remove="true"/>
-        <referenceBlock name="tracking_notification" remove="true"/>
-        <referenceBlock name="release_notification" remove="true"/>
-        <referenceContainer name="content">
+        <referenceContainer name="hyva.admin.content">
             <block class="Magento\Backend\Block\Template" name="hyva.admin.dashboard"
                    template="Hyva_AdminCompatibility::dashboard/index.phtml">
                 <arguments>
