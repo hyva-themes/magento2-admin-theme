@@ -80,6 +80,7 @@
                 <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\CustomerFormPage</argument>
                 <argument name="listing_label" xsi:type="string">Customer activity</argument>
                 <argument name="page_route" xsi:type="string">customer/index/edit</argument>
+                <argument name="fill" xsi:type="boolean">false</argument>
             </arguments>
             <block name="hyva.admin.customer.cart.scope" as="scope" template="Hyva_AdminCompatibility::customer/cart-scope.phtml">
                 <arguments>

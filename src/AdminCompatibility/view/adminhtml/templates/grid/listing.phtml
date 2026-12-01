@@ -119,6 +119,8 @@ $export = $exports ? $block->getChildBlock('export') : null;
 $exportPrefix = $id . '-export-';
 $presentation = $block->getChildBlock('presentation');
 $pageHeader = $block->getData('page_header') !== false;
+// Only a listing that is the page stretches down to the footer; one placed inside a record's own layout keeps its size.
+$fill = $pageHeader && $block->getData('fill') !== false;
 $tabs = $block->getChildBlock('tabs');
 // A listing filtered by store view gets a scope picker beside its count, like the store switcher on records.
 $scopeFilter = null;
@@ -157,7 +159,7 @@ if ($export) {
 ?>
 <section class="<?= $escaper->escapeHtmlAttr($classes['wrapper'] ?? '') ?>"
          aria-label="<?= $escaper->escapeHtmlAttr($label) ?>" tabindex="-1" data-admin-grid
-         <?= $block->getData('page_header') !== false ? 'data-grid-fill' : '' ?>
+         <?= $fill ? 'data-grid-fill' : '' ?>
          data-grid-id="<?= $escaper->escapeHtmlAttr($id) ?>"
          <?= $scopeFilter ? 'data-admin-store-scope="' . $escaper->escapeHtmlAttr($scopeValue) . '"' : '' ?>
          data-grid-view-index="<?= $escaper->escapeHtmlAttr($bookmark['index'] ?? '') ?>"
