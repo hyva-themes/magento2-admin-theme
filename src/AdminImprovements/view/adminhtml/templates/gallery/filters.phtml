@@ -58,13 +58,13 @@ $clear = array_replace($state, ['search' => '', 'filters' => array_intersect_key
             </summary>
             <ul class="absolute end-0 z-30 mt-2 grid max-h-72 w-max max-w-[calc(100vw-2rem)] overflow-auto
                        rounded-panel border border-line bg-surface p-1.5 text-sm shadow-overlay">
-                <?php if (($query['library'] ?? '') === 'recents'): ?>
+                <?php if ($gallery['defaultOrder']): ?>
                     <li>
                         <a class="flex min-h-(--size-control) items-center rounded-control px-2 py-1.5
                                   hover:bg-control-hover aria-[current=true]:bg-accent-subtle"
                            href="<?= $escaper->escapeUrl($url(array_replace($state, ['sorting' => []]))) ?>"
                            data-grid-request <?= !$query['sorting'] ? 'aria-current="true"' : '' ?>>
-                            <?= $escaper->escapeHtml(__('Recently opened')) ?>
+                            <?= $escaper->escapeHtml($gallery['defaultOrder']) ?>
                         </a>
                     </li>
                 <?php endif; ?>

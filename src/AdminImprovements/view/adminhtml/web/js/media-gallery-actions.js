@@ -11,7 +11,6 @@
     const folderBrowserModule = new URL('media-folder-browser.js', document.currentScript.src);
     const gallerySelector = '[data-media-gallery]';
     const selectionSelector = '[data-gallery-select]';
-    const selectionActions = new Set(['delete-assets', 'add-keywords', 'move-assets', 'rename-asset', 'trash-assets']);
     const moveActions = new Set(['move-assets', 'move-folder']);
     const notices = new WeakMap();
     const selections = new WeakMap();
@@ -60,9 +59,9 @@
         const uploadInput = uploadDialog?.querySelector('input[type="file"][name="image"]');
         const uploadFiles = uploadDialog?.querySelector('[data-gallery-upload-files]');
         const deleteButton = toolbar.querySelector('[data-gallery-open="delete-assets"]');
-        const trashButton = toolbar.querySelector('[data-gallery-open="trash-assets"]');
-        const selectionButtons = [...toolbar.querySelectorAll('[data-gallery-open]')]
-            .filter(button => selectionActions.has(button.dataset.galleryOpen));
+        const selectionButtons = [...toolbar.querySelectorAll('[data-gallery-selection-action]')];
+        const selectionActions = new Set(selectionButtons.map(button => button.dataset.galleryOpen));
+        const extensionDelete = toolbar.querySelector('[data-gallery-delete-action]');
         const selectionPanel = toolbar.querySelector('[data-gallery-selection]');
         const selectionSummary = selectionPanel?.querySelector('[data-gallery-selection-summary]');
         const selection = selectionButtons.length ? selections.get(previous) ?? new Map() : new Map();
@@ -346,19 +345,19 @@
             if (!trigger) return;
             const action = trigger.dataset.galleryOpen;
             const ids = selectionActions.has(action) ? [...selection.keys()] : [];
-            if (action === 'trash-assets') {
-                requestTrash(ids, trigger);
+            if (trigger.dataset.galleryEvent) {
+                requestAction(trigger, ids, trigger);
             } else {
                 open(action, trigger, ids);
             }
         });
 
-        function requestTrash(ids, trigger) {
+        function requestAction(button, ids, trigger) {
             if (!ids.length || current || gallery.getAttribute('aria-busy') === 'true') return;
-            gallery.dispatchEvent(new CustomEvent('hyva:media-gallery:trash', { bubbles: true, detail: { ids, trigger } }));
+            gallery.dispatchEvent(new CustomEvent(button.dataset.galleryEvent, { bubbles: true, detail: { ids, trigger } }));
         }
 
-        gallery.addEventListener('hyva:media-gallery:trash-complete', event => {
+        gallery.addEventListener('hyva:media-gallery:action-complete', event => {
             const { ids, message } = event.detail;
             ids.forEach(id => selection.delete(String(id)));
             updateSelection();
@@ -430,8 +429,8 @@
         });
         if (boxes().length) import(selectionModule.href).then(({ bindGallerySelection }) => {
             if (!gallery.isConnected) return;
-            bindGallerySelection(gallery, selection, updateSelection, trashButton
-                ? trigger => requestTrash([...selection.keys()], trigger)
+            bindGallerySelection(gallery, selection, updateSelection, extensionDelete
+                ? trigger => requestAction(extensionDelete, [...selection.keys()], trigger)
                 : deleteButton ? trigger => open('delete-assets', trigger, [...selection.keys()]) : null);
             enhancedSelection = true;
             const selectVisible = gallery.querySelector('[data-gallery-select-visible]');

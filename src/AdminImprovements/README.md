@@ -39,11 +39,7 @@ The Configuration sidebar uses the same setting search model and retains its exi
 
 ## Media Gallery
 
-Open **Content → Media Gallery** when Magento's Enhanced Media Gallery is enabled. Favourites and recent images and folders are saved per admin. Move images to Trash to restore them within seven days. Magento's cron purges expired archives.
-
-Trash uses the local filesystem driver and a private archive in `var/hyva-admin/media-trash`. Keep that directory, including its hidden volume identifier, on persistent storage shared by every web and cron node serving the same media. Back up the database, media, and archive together. Run the Magento schema upgrade before serving this version.
-
-The five-minute cron resumes interrupted operations and removes expired files. Failed operations are logged with their trash ID and retried after four hours. If an archive is unavailable, restore the original mount and its volume identifier. Existing trash entries are adopted when their archived files are present. Origin thumbnails and renditions are removed when an item is moved. External CDN or proxy cache invalidation belongs to the media deployment.
+Open **Content → Media Gallery** when Magento's Enhanced Media Gallery is enabled. The gallery supports image upload, metadata editing, selection and folder management. Compatibility modules can add saved collections through the gallery's `libraries` argument and supply blocks for card actions, folder navigation, header controls and alternate views.
 
 Drop images onto the gallery or into **Upload Images** to review the filenames and destination before uploading. Select images using checkboxes, Shift-click, or a selection box drawn between cards. Arrow keys move focus, Shift+arrow selects a range, and Ctrl+A or Cmd+A selects the current page when an image has focus. Selections carry across pages.
 

@@ -4,8 +4,6 @@
  * See COPYING.txt for license details.
  */
 
-import { updateMediaSettings } from './media-library-client.js';
-
 export const openMediaAssetDetails = (() => {
     'use strict';
 
@@ -65,13 +63,11 @@ export const openMediaAssetDetails = (() => {
         const original = get('original');
         const tagInput = get('tag-input');
         const metadata = get('metadata');
-        const favourite = get('favourite');
         const replace = get('replace');
         const replacement = get('replacement');
         const imageEdit = get('image-edit');
         const commerceDetails = dialog.hasAttribute('data-details-commerce');
         const replaceConfig = JSON.parse(dialog.dataset.detailsReplaceConfig || 'null');
-        const library = JSON.parse(dialog.dataset.mediaLibrarySettings || 'null');
         const assetId = Number(id);
         const setError = message => {
             setMessage(error, message);
@@ -83,46 +79,6 @@ export const openMediaAssetDetails = (() => {
         let dirty = false;
         let deleting = false;
         let revision = 0;
-
-        function showFavourite(settings) {
-            if (lifecycle.signal.aborted) return;
-            const active = Boolean(settings.favourites?.includes(assetId));
-            favourite.setAttribute('aria-pressed', String(active));
-            favourite.querySelector('svg').setAttribute('fill', active ? 'currentColor' : 'none');
-            favourite.hidden = false;
-        }
-
-        function recordRecent() {
-            const recent = { id: assetId, url: asset.image_url || '', title: asset.title || asset.path || '' };
-            updateMediaSettings(library, settings => {
-                const assets = settings.recent_assets || [];
-                if (assets[0]?.id === assetId && assets[0].url === recent.url && assets[0].title === recent.title) {
-                    return null;
-                }
-                return { recent_assets: [recent, ...assets.filter(entry => entry.id !== assetId)] };
-            }).then(showFavourite).catch(() => {});
-        }
-
-        async function toggleFavourite() {
-            const active = favourite.getAttribute('aria-pressed') !== 'true';
-            favourite.disabled = true;
-            setMessage(error);
-            try {
-                const settings = await updateMediaSettings(library, saved => {
-                    const ids = saved.favourites || [];
-                    if (ids.includes(assetId) === active) return null;
-                    return { favourites: active ? [assetId, ...ids] : ids.filter(value => value !== assetId) };
-                });
-                showFavourite(settings);
-                gallery.dispatchEvent(new CustomEvent('hyva:media-library:favourite', {
-                    detail: { id: assetId, active: Boolean(settings.favourites?.includes(assetId)), dialog },
-                }));
-            } catch {
-                if (!lifecycle.signal.aborted) setError(dialog.dataset.favouriteError);
-            } finally {
-                if (!lifecycle.signal.aborted) favourite.disabled = false;
-            }
-        }
 
         async function loadAsset() {
             const url = safeUrl(dialog.dataset.detailsUrl, true);
@@ -371,7 +327,6 @@ export const openMediaAssetDetails = (() => {
                     detail: { id: assetId, trigger: button },
                 }));
             }
-            else if (button === favourite && library && asset) toggleFavourite();
             else if (button === get('add-tag')) {
                 addTag();
                 tagInput.focus();
@@ -379,19 +334,12 @@ export const openMediaAssetDetails = (() => {
                 tags = tags.filter(tag => tag !== button.dataset.detailsRemoveTag);
                 renderTags(get('edit-tags'), tags, true);
                 tagInput.focus();
-            } else if (button === get('trash') && asset) {
+            } else if ((button === get('delete') || button.dataset.detailsActionEvent) && asset) {
                 deleting = true;
                 dialog.close();
-                gallery.dispatchEvent(new CustomEvent('hyva:media-gallery:trash', {
+                gallery.dispatchEvent(new CustomEvent(button.dataset.detailsActionEvent || 'hyva:media-gallery:delete', {
                     bubbles: true,
-                    detail: { ids: [id], trigger, refreshOnCancel: dirty },
-                }));
-            } else if (button === get('delete') && asset) {
-                deleting = true;
-                dialog.close();
-                gallery.dispatchEvent(new CustomEvent('hyva:media-gallery:delete', {
-                    bubbles: true,
-                    detail: { assetId: id, path: asset.path, trigger, refreshOnCancel: dirty },
+                    detail: { assetId: id, ids: [id], path: asset.path, trigger, refreshOnCancel: dirty },
                 }));
             }
         }, listener);
@@ -425,10 +373,6 @@ export const openMediaAssetDetails = (() => {
             get('edit-actions').hidden = true;
         }
         get('content').hidden = true;
-        if (favourite) {
-            favourite.hidden = true;
-            favourite.disabled = false;
-        }
         if (get('footer')) get('footer').hidden = true;
         setMessage(error);
         setMessage(status, dialog.dataset.loading);
@@ -440,8 +384,9 @@ export const openMediaAssetDetails = (() => {
             get('content').hidden = false;
             if (get('footer')) get('footer').hidden = false;
             setMessage(status);
-            if (favourite && library) recordRecent();
-            gallery.dispatchEvent(new CustomEvent('hyva:media-gallery:opened', { detail: { id } }));
+            gallery.dispatchEvent(new CustomEvent('hyva:media-gallery:opened', {
+                bubbles: true, detail: { id, asset, dialog, signal: lifecycle.signal, setError, markDirty: () => { dirty = true; } },
+            }));
         }).catch(failure => {
             if (lifecycle.signal.aborted) return;
             setMessage(status);

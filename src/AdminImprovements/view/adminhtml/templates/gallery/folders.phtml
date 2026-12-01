@@ -17,8 +17,8 @@ use Magento\Framework\View\Element\Template;
 $icons = $viewModels->require(Icons::class);
 $folders = (array) $block->getData('folders');
 $current = $block->getData('folder');
+$folderViews = $block->getChildBlock('folderViews');
 $library = (string) $block->getData('library');
-$showActivity = $block->getData('show_native_activity') !== false;
 $pageUrl = $block->getData('page_url');
 $url = $block->getData('folder_url');
 $canDrop = $block->getData('can_drop');
@@ -26,7 +26,6 @@ $canMoveFolder = $block->getData('can_move_folder');
 $roots = $block->getData('roots');
 $directories = (string) $block->getData('directories_url');
 $hasBranches = $directories !== '' && in_array(true, array_column($folders, 'hasChildren'), true);
-$settings = $folders ? $block->getData('media_library')?->getFolderSettingsConfig() ?? [] : [];
 $linkClass = 'flex min-h-9 min-w-0 items-center gap-2 rounded-control px-2 py-1 text-sm text-muted'
     . ' hover:bg-control-hover hover:text-ink aria-[current=location]:bg-accent-subtle aria-[current=location]:font-semibold'
     . ' aria-[current=location]:text-accent data-[gallery-drop-active]:bg-accent-subtle'
@@ -106,41 +105,9 @@ $render = static function (array $nodes) use (
             <?= $icons->renderHtml('compatibility/image', 'size-4 shrink-0', ['stroke-width' => '1.7', 'stroke-linejoin' => 'round']) ?>
             <?= $escaper->escapeHtml(__('All assets')) ?>
         </a>
-        <?php foreach ($showActivity ? ['favourites' => __('Favourites'), 'recents' => __('Recents')] : [] as $mode => $label): ?>
-            <a class="<?= $escaper->escapeHtmlAttr($linkClass) ?>"
-               href="<?= $escaper->escapeUrl($pageUrl(['library' => $mode])) ?>" data-grid-request
-               data-grid-focus-key="<?= $escaper->escapeHtmlAttr('media-library:' . $mode) ?>"
-               <?= $mode === $library ? 'aria-current="location"' : '' ?>>
-                <?= $icons->renderHtml('compatibility/' . ($mode === 'favourites' ? 'heart' : 'clock'), 'size-4 shrink-0') ?>
-                <?= $escaper->escapeHtml($label) ?>
-            </a>
-        <?php endforeach; ?>
-        <?php if ($showActivity && $library === 'recents' && $recentFolders = $block->getData('recent_folders')): ?>
-            <div class="grid gap-0.5 px-2 py-1">
-                <p class="text-xs font-semibold text-muted"><?= $escaper->escapeHtml(__('Recent folders')) ?></p>
-                <ul class="grid gap-0.5">
-                    <?php foreach ($recentFolders as $path): ?>
-                        <li>
-                            <a class="<?= $escaper->escapeHtmlAttr($linkClass) ?> wrap-anywhere"
-                               href="<?= $escaper->escapeUrl($url($path)) ?>" data-grid-request><?= $escaper->escapeHtml($path) ?></a>
-                        </li>
-                    <?php endforeach; ?>
-                </ul>
-            </div>
-        <?php endif; ?>
-        <?php if ($settings): ?>
-            <div class="grid min-w-0 gap-0.5" role="group" aria-label="<?= $escaper->escapeHtmlAttr(__('Recent folders')) ?>"
-                 data-gallery-recent-folders="<?= $escaper->escapeHtmlAttr(json_encode($settings, JSON_THROW_ON_ERROR)) ?>"
-                 data-gallery-recent-url="<?= $escaper->escapeUrl($url('')) ?>" hidden>
-                <p class="px-2 pt-2 text-xs font-semibold text-muted"><?= $escaper->escapeHtml(__('Recent folders')) ?></p>
-                <ul class="grid min-w-0 gap-0.5"></ul>
-                <template>
-                    <li class="min-w-0">
-                        <a class="<?= $escaper->escapeHtmlAttr($linkClass) ?> wrap-anywhere" data-grid-request></a>
-                    </li>
-                </template>
-            </div>
-        <?php endif; ?>
+        <?= $folderViews ? $folderViews->addData([
+            'library' => $library, 'page_url' => $pageUrl, 'folder_url' => $url, 'link_class' => $linkClass, 'has_folders' => (bool) $folders,
+        ])->toHtml() : '' ?>
         <?php if ($folders): ?>
             <?php if ($hasBranches): ?>
                 <div class="flex flex-wrap gap-1 border-b border-line pb-1" data-gallery-folder-controls hidden>

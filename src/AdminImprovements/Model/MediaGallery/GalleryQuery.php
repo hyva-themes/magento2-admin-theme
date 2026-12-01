@@ -38,7 +38,7 @@ class GalleryQuery
     ) {
     }
 
-    public function normalise(array $params): ?array
+    public function normalise(array $params, array $libraries = []): ?array
     {
         $search = $params['search'] ?? '';
         $filters = $params['filters'] ?? [];
@@ -46,7 +46,7 @@ class GalleryQuery
         $paging = $params['paging'] ?? [];
         $library = $params['library'] ?? '';
         if (!is_string($search) || mb_strlen($search) > 200 || !is_array($filters) || count($filters) > 100
-            || !is_array($sorting) || !is_array($paging) || !in_array($library, ['', 'favourites', 'recents'], true)
+            || !is_array($sorting) || !is_array($paging) || ($library !== '' && !in_array($library, $libraries, true))
         ) {
             return null;
         }

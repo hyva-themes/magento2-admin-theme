@@ -14,7 +14,7 @@
             <argument name="routes" xsi:type="array">
                 <item name="media_gallery_media_index" xsi:type="array">
                     <item name="capability" xsi:type="string">Hyva\AdminImprovements\Model\MediaGallery\Gallery</item>
-                    <item name="layout" xsi:type="string">hyva_admin_media_gallery</item>
+                    <item name="replacementLayout" xsi:type="string">hyva_admin_media_gallery</item>
                 </item>
             </argument>
         </arguments>

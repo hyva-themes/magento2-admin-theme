@@ -40,14 +40,10 @@ The theme flag defaults to disabled. Verify a supported page after signing in, t
 
 ## Upgrading an existing installation
 
-Run `bin/magento setup:upgrade` before reopening the admin. The new Trash columns record work that Magento cron can resume. Preserve the private archive directory and its hidden volume identifier on each deployment. [Media Gallery operations](src/AdminImprovements/README.md#media-gallery)
-
 Review callback and identity link URLs under **System → Integrations**. Configure HTTPS URLs before activating or reauthorizing an OAuth integration. The callback must accept Magento’s credential POST at the configured URL without redirecting it.
 
 Quick Search migrates recognizable built-in record and action pins when the updated client runs on that browser. Other old pins are cleared. Users can pin their current results again. Recent Pages also clears saved record titles when the account’s effective grants change. Custom providers can supply a stable pin identifier and resolve it against the current admin’s permissions and store scope. [Search provider contract](src/AdminImprovements/README.md#register-a-provider)
 
 ## Media Gallery
 
-The [Media Gallery in Admin Improvements](src/AdminImprovements/README.md#media-gallery) saves favourites and recent images and folders per admin account. Images moved to that admin’s Trash can be restored for seven days. Run Magento’s cron to purge expired archives.
-
-The archive lives under `var/hyva-admin/media-trash`. Keep that directory persistent across deployments and use shared storage accessible to the admin and cron nodes in clustered installations. Back it up alongside the media and database. The built-in Trash uses local filesystem media storage.
+The standalone gallery supports browsing, uploading and managing assets. Compatibility modules can add saved collections, card actions and alternate views. [Media Gallery](src/AdminImprovements/README.md#media-gallery)

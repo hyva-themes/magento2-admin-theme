@@ -23,10 +23,9 @@ $detailsRoute = $block->getData('details_route') ?: 'media_gallery/image/details
 $saveDetailsRoute = $block->getData('details_save_route') ?: 'media_gallery/image/saveDetails';
 $commerceDetails = $block->getData('commerce_details');
 $pickerId = $block->getData('picker_dialog_id');
-$canTrash = !$pickerId && $block->getData('can_trash');
-$canDelete = !$pickerId && !$block->getData('recoverable_trash') && $authorization->isAllowed(Delete::ADMIN_RESOURCE);
+$canDelete = !$pickerId && $block->getData('can_delete') !== false && $authorization->isAllowed(Delete::ADMIN_RESOURCE);
 $mediaLibrary = $block->getData('media_library');
-$library = $mediaLibrary?->getSettingsConfig() ?? [];
+$extensionActions = $block->getChildHtml('detailActions');
 $replace = $pickerId ? [] : ($mediaLibrary?->getReplaceConfig() ?? []);
 $imageEditor = $block->getChildBlock('imageEditor');
 $canEditImage = $imageEditor && $imageEditor->getData('view_model')?->isAvailable();
@@ -53,10 +52,6 @@ $tagId = $pickerId ? $id . '-new-tag' : 'ha-media-gallery-new-tag';
         data-invalid-text="<?= $escaper->escapeHtmlAttr(__('Use letters A–Z, numbers, spaces, dots, commas, underscores, or dashes.')) ?>"
         data-invalid-tag="<?= $escaper->escapeHtmlAttr(__('Use letters A–Z, numbers, dots, commas, underscores, or dashes.')) ?>"
         data-remove-tag="<?= $escaper->escapeHtmlAttr(__('Remove tag %1')) ?>"
-        <?php if ($library): ?>
-            data-media-library-settings="<?= $escaper->escapeHtmlAttr(json_encode($library, JSON_THROW_ON_ERROR)) ?>"
-            data-favourite-error="<?= $escaper->escapeHtmlAttr(__('Could not update your favourites. Try again.')) ?>"
-        <?php endif; ?>
         <?php if ($replace): ?>
             data-details-replace-config="<?= $escaper->escapeHtmlAttr(json_encode($replace, JSON_THROW_ON_ERROR)) ?>"
             data-replacing="<?= $escaper->escapeHtmlAttr(__('Replacing image…')) ?>"
@@ -141,16 +136,10 @@ $tagId = $pickerId ? $id . '-new-tag' : 'ha-media-gallery-new-tag';
             <?php endif; ?>
         </div>
     </div>
-    <?php if ($canTrash || $canDelete || $canEdit || $canEditImage || $library || $replace): ?>
+    <?php if ($canDelete || $canEdit || $canEditImage || trim($extensionActions) !== '' || $replace): ?>
         <footer class="sticky bottom-0 z-1 border-t border-line bg-surface px-4 py-3 sm:px-5" data-details-footer hidden>
             <div class="flex flex-wrap items-center justify-end gap-2" data-details-read-actions>
-                <?php if ($library): ?>
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"
-                            data-details-favourite aria-pressed="false" hidden>
-                        <?= $icons->renderHtml('compatibility/heart', 'size-4') ?>
-                        <?= $escaper->escapeHtml(__('Favourite')) ?>
-                    </button>
-                <?php endif; ?>
+                <?= /* @noEscape */ $extensionActions ?>
                 <?php if ($replace): ?>
                     <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"
                             data-details-replace hidden><?= $escaper->escapeHtml(__('Replace image')) ?></button>
@@ -159,12 +148,9 @@ $tagId = $pickerId ? $id . '-new-tag' : 'ha-media-gallery-new-tag';
                     <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"
                             data-details-image-edit aria-haspopup="dialog" hidden><?= $escaper->escapeHtml(__('Edit image')) ?></button>
                 <?php endif; ?>
-                <?php if ($canTrash): ?>
+                <?php if ($canDelete): ?>
                     <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> text-danger"
-                            data-details-trash><?= $escaper->escapeHtml(__('Move to Trash')) ?></button>
-                <?php elseif ($canDelete): ?>
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> text-danger"
-                            data-details-delete><?= $escaper->escapeHtml($block->getData('native_trash') ? __('Move to Trash') : __('Delete asset')) ?></button>
+                            data-details-delete><?= $escaper->escapeHtml($block->getData('delete_label') ?? __('Delete asset')) ?></button>
                 <?php endif; ?>
                 <?php if ($canEdit): ?>
                     <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"

@@ -10,65 +10,8 @@
     const gallerySelector = '[data-media-gallery]';
     const folderSelector = '[data-gallery-folders]';
     const desktop = matchMedia('(min-width: 64rem)');
-    const trashModule = new URL('media-gallery-trash.js', document.currentScript.src);
-    const folderHistory = new WeakMap();
     const folderTrees = new WeakMap();
     let folderBranchId = 0;
-    let preferredView = 'grid';
-    let viewSettings;
-    let viewChange = 0;
-    let viewSaveFailed = false;
-
-    function renderView(gallery) {
-        const status = gallery?.querySelector('[data-gallery-view-status]');
-        if (!status) return;
-        gallery.dataset.galleryView = preferredView;
-        for (const button of gallery.querySelectorAll('[data-gallery-view-option]')) {
-            button.setAttribute('aria-pressed', String(button.dataset.galleryViewOption === preferredView));
-        }
-        status.textContent = viewSaveFailed ? status.dataset.galleryViewStatus : '';
-        status.hidden = !viewSaveFailed;
-    }
-
-    function bindView(gallery) {
-        const controls = gallery.querySelector('[data-gallery-view-controls]');
-        if (!controls) return;
-        const config = JSON.parse(controls.dataset.galleryViewControls);
-        renderView(gallery);
-
-        viewSettings ??= import(gallery.dataset.galleryLibraryModule)
-            .then(({ readMediaSettings }) => readMediaSettings(config.read))
-            .then(settings => {
-                if (!viewChange && settings.preferences?.view_mode === 'list') preferredView = 'list';
-                return settings;
-            })
-            .catch(() => {});
-        viewSettings.then(() => {
-            if (gallery.isConnected) renderView(gallery);
-        });
-
-        controls.addEventListener('click', async event => {
-            const mode = event.target.closest('[data-gallery-view-option]')?.dataset.galleryViewOption;
-            if ((mode !== 'list' && mode !== 'grid') || (mode === preferredView && !viewSaveFailed)) return;
-
-            const change = ++viewChange;
-            preferredView = mode;
-            viewSaveFailed = false;
-            renderView(gallery);
-            try {
-                const { updateMediaSettings } = await import(gallery.dataset.galleryLibraryModule);
-                await updateMediaSettings(config, settings => ({
-                    preferences: { ...settings.preferences, view_mode: mode },
-                }));
-            } catch {
-                if (change !== viewChange) return;
-                viewSaveFailed = true;
-                renderView(document.querySelector(gallerySelector));
-            }
-        });
-        return viewSettings;
-    }
-
     function bindFolderTree(gallery, folders, previous) {
         const tree = folders.querySelector('[data-gallery-folder-tree][data-directories-url]');
         if (!tree) return;
@@ -225,155 +168,16 @@
         [...tree.children].forEach(applyBranch);
     }
 
-    function bindRecentFolders(gallery, folders, previous, recordFolder) {
-        const recents = folders.querySelector('[data-gallery-recent-folders]');
-        if (!recents) return;
-        const config = JSON.parse(recents.dataset.galleryRecentFolders);
-        const roots = [...folders.querySelectorAll('[data-gallery-folder-tree] > li > a')].map(link =>
-            ({ path: link.dataset.galleryFolderLink })
-        );
-        const path = gallery.dataset.galleryFolder;
-        const recordVisit = recordFolder && path && path !== previous?.dataset.galleryFolder;
-        const template = recents.querySelector('template');
-        let loaded = false;
-
-        function render(recentPaths) {
-            const entries = recentPaths.map(({ path: folder }) => {
-                const item = template.content.cloneNode(true);
-                const link = item.querySelector('a');
-                const url = new URL(recents.dataset.galleryRecentUrl, location.href);
-                url.searchParams.set('filters[path]', folder);
-                link.dataset.gridFocusKey = 'media-folder:' + folder;
-                link.href = url.href;
-                link.textContent = folder;
-                if (folder === path) link.setAttribute('aria-current', 'location');
-                return item;
-            });
-            recents.querySelector('ul').replaceChildren(...entries);
-            recents.hidden = !entries.length;
-            folderHistory.set(gallery, recentPaths);
-        }
-
-        const saved = !recordVisit && path === previous?.dataset.galleryFolder && folderHistory.get(previous);
-        if (saved) {
-            render(saved);
-            return;
-        }
-
-        async function showRecents() {
-            if (loaded) return;
-            loaded = true;
-            try {
-                const { getMediaFolderChildren, readMediaSettings, rememberMediaFolder, resolveRecentMediaFolders }
-                    = await import(gallery.dataset.galleryLibraryModule);
-                const settings = recordVisit
-                    ? await rememberMediaFolder(config, path)
-                    : await readMediaSettings(config.read);
-                const signal = AbortSignal.timeout(15000);
-                const recentPaths = await resolveRecentMediaFolders(settings, roots, parent =>
-                    getMediaFolderChildren(config.directories, parent, signal)
-                );
-                if (!recents.isConnected) return;
-                render(recentPaths);
-            } catch {
-                loaded = false;
-            }
-        }
-
-        if (folders.open || recordVisit) showRecents();
-        folders.addEventListener('toggle', () => { if (folders.open) showRecents(); });
-    }
-
-    function bindActivity(gallery, previous, recordFolder) {
-        const { galleryActivityUrl, galleryActivityKey, galleryActivityError, galleryFolder, galleryLibrary } = gallery.dataset;
-        if (!galleryActivityUrl) return;
-        const url = new URL(galleryActivityUrl, location.href);
-        url.searchParams.set('isAjax', '1');
-        const status = gallery.querySelector('[data-gallery-activity-status]');
-
-        async function save(type, value, add = '1') {
-            const body = new URLSearchParams({ form_key: galleryActivityKey, type, value, add });
-            const response = await fetch(url, {
-                method: 'POST',
-                body,
-                mode: 'same-origin',
-                redirect: 'error',
-                cache: 'no-store',
-                keepalive: type !== 'favourites',
-                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-            });
-            const data = await response.json();
-            if (!response.ok || data?.success !== true) throw new Error(data?.message || galleryActivityError);
-            return data.activity;
-        }
-
-        if (recordFolder && galleryFolder && galleryFolder !== previous?.dataset.galleryFolder) {
-            save('folders', galleryFolder).catch(() => {});
-        }
-        gallery.addEventListener('hyva:media-gallery:opened', event => {
-            if (/^[1-9][0-9]*$/.test(event.detail.id)) save('recents', event.detail.id).catch(() => {});
-        });
-        gallery.addEventListener('click', async event => {
-            const button = event.target.closest('[data-gallery-favourite]');
-            if (!button || button.disabled || gallery.getAttribute('aria-busy') === 'true') return;
-
-            button.disabled = true;
-            status.textContent = '';
-            try {
-                const id = button.dataset.galleryFavourite;
-                const removing = button.getAttribute('aria-pressed') === 'true';
-                const { favourites } = await save('favourites', id, removing ? '0' : '1');
-                button.setAttribute('aria-pressed', String(favourites.includes(Number(id))));
-                if (removing && galleryLibrary === 'favourites' && gallery.isConnected) {
-                    gallery.dispatchEvent(new CustomEvent('hyva:admin-grid:refresh', { bubbles: true }));
-                }
-            } catch (error) {
-                status.textContent = error instanceof SyntaxError || error instanceof TypeError
-                    ? galleryActivityError : error.message;
-            } finally {
-                button.disabled = false;
-            }
-        });
-
-        const trashTrigger = gallery.querySelector('[data-gallery-native-trash-open]');
-        trashTrigger?.addEventListener('click', async () => {
-            if (trashTrigger.disabled || gallery.getAttribute('aria-busy') === 'true') return;
-            trashTrigger.disabled = true;
-            status.textContent = '';
-            try {
-                const { openMediaTrash } = await import(trashModule.href);
-                if (gallery.isConnected) openMediaTrash(gallery, trashTrigger);
-            } catch {
-                status.textContent = galleryActivityError;
-            } finally {
-                trashTrigger.disabled = false;
-            }
-        });
-    }
-
-    function enhance(gallery, previous, recordFolder = true) {
-        bindActivity(gallery, previous, recordFolder);
-        const settings = bindView(gallery);
+    function enhance(gallery, previous) {
         const folders = gallery.querySelector(folderSelector);
         if (!folders) return;
         folders.open = desktop.matches || previous?.querySelector(folderSelector)?.open === true;
         bindFolderTree(gallery, folders, previous);
-        bindRecentFolders(gallery, folders, previous, recordFolder);
-        const preferences = gallery.querySelector('[data-gallery-preferences]');
-        if (!preferences) return;
-        const roots = [...folders.querySelectorAll('[data-gallery-folder-tree] > li > a')].map(link => ({
-            path: link.dataset.galleryFolderLink,
-            text: link.textContent.trim(),
-        }));
-        import(preferences.dataset.galleryPreferencesModule).then(({ mountMediaGalleryPreferences }) => {
-            if (!gallery.isConnected) return;
-            return mountMediaGalleryPreferences(gallery, preferences, roots, previous ? null : settings);
-        }).catch(() => {});
     }
 
     document.querySelectorAll(gallerySelector).forEach(gallery => enhance(gallery));
     document.addEventListener('hyva:admin-grid:updated', event => {
-        if (event.target.matches(gallerySelector)) enhance(event.target, event.detail.previous, !event.detail.replace);
+        if (event.target.matches(gallerySelector)) enhance(event.target, event.detail.previous);
     });
     desktop.addEventListener('change', () => {
         document.querySelectorAll(folderSelector).forEach(folders => {

@@ -52,7 +52,7 @@ Advanced → System uses Magento’s prepared session limits, notification times
 
 Extensions can register [PreparedDisplayList](Model/Config/Renderer/PreparedDisplayList.php) for read-only note renderers that output a plain list.
 
-[JsonRows](Model/Config/Renderer/JsonRows.php) accepts prepared arrays stored as JSON and reuses the same field-array controls. For the Hyvä CMS configuration tables, daemon controls, and Media Optimisation, see the separate `Hyva_AdminCommerceCompatibility` module.
+[JsonRows](Model/Config/Renderer/JsonRows.php) accepts prepared arrays stored as JSON and reuses the same field-array controls. For the Hyvä CMS configuration tables, daemon controls, and Media Optimisation, see the CMS, Tailwind Compiler, and Media Optimization modules in `hyva-themes/commerce-admin-theme-compat`.
 
 ## Grids
 
@@ -160,7 +160,7 @@ Reports → PayPal Settlement uses Magento’s prepared transaction and fee fiel
 
 Content → Pages and Blocks use the same renderer. **Quick edit** and **Actions → Edit** use Magento’s prepared inline-editor fields and original controllers. Batch edit opens the selected rows on the current page, with an option to apply a value to all opened rows. A partial save keeps drafts and errors for the failed rows. The grid refreshes the current search, filters, and selection after saving. Authorized users can enable or disable selected Pages and delete selected Pages or Blocks after confirmation. Magento’s original controllers receive the selected IDs or active filters with exclusions.
 
-Eligible CMS Pages and Blocks can be created and edited with Magento’s prepared fields, including store assignment, Page design dates, and HTML content. Page Builder opens in the editor and returns its markup to the form. Untouched content keeps its exact source. When Magento rejects a supported Save or Save & Duplicate before persisting, the editor restores that form’s pending fields and content through refresh. Reset clears the draft. The Save menu uses Magento’s prepared Close and Duplicate actions. Eligible existing records show a Delete action with confirmation and submit to Magento’s signed controller. Duplicates preserve the source markup. For the installed Hyvä CMS editor and generated styles, see the separate `Hyva_AdminCommerceCompatibility` module.
+Eligible CMS Pages and Blocks can be created and edited with Magento’s prepared fields, including store assignment, Page design dates, and HTML content. Page Builder opens in the editor and returns its markup to the form. Untouched content keeps its exact source. When Magento rejects a supported Save or Save & Duplicate before persisting, the editor restores that form’s pending fields and content through refresh. Reset clears the draft. The Save menu uses Magento’s prepared Close and Duplicate actions. Eligible existing records show a Delete action with confirmation and submit to Magento’s signed controller. Duplicates preserve the source markup. For the installed Hyvä CMS editor and generated styles, see the separate `Hyva_AdminCmsCompatibility` module.
 
 When Page Builder is disabled, the visual editor can browse Magento’s Media Gallery, upload an image to an authorized folder, and insert configuration or custom variables. Users with folder creation permission can create and select a new upload folder from the picker. It saves Magento’s original media and variable directives so the storefront resolves them for the current store view. **Insert Widget** in Pages, Blocks, and Product descriptions uses prepared widget types, options, and searchable entity choices. Catalog Products List uses the shared condition editor for nested product rules and SKU selection. Click an existing widget and choose **Edit Widget** to load its saved options. Magento’s signed directive builder inserts the new widget at the cursor or replaces the selected widget after changes. Applying unchanged options preserves the saved directive. Widgets with unsupported controls use the original chooser on insert. Existing widgets with unsupported options offer **Open HTML source**.
 
@@ -270,7 +270,7 @@ Insert Image opens the shared searchable Magento media picker and inserts the or
 
 Insert Variable searches Magento’s signed list of configuration and custom variables and inserts the prepared directive at the HTML cursor.
 
-Marketing → Email Templates uses Magento’s prepared template list and fields. The editor loads Magento’s default templates, inserts prepared variables, shows where a template is used, and submits draft preview, save, and confirmed deletion to the original actions. Rejected ordinary New and Edit saves keep Magento’s error and the template draft, including loaded source metadata and plain-text conversion, in the native editor through refresh. Reset discards the draft. For the Hyvä CMS editor and previews in Email and Newsletter Templates, see the separate `Hyva_AdminCommerceCompatibility` module.
+Marketing → Email Templates uses Magento’s prepared template list and fields. The editor loads Magento’s default templates, inserts prepared variables, shows where a template is used, and submits draft preview, save, and confirmed deletion to the original actions. Rejected ordinary New and Edit saves keep Magento’s error and the template draft, including loaded source metadata and plain-text conversion, in the native editor through refresh. Reset discards the draft. For the Hyvä CMS editor and previews in Email and Newsletter Templates, see the separate `Hyva_AdminEmailTemplatesCompatibility` module.
 
 Saved and draft Email Template previews use the shared preview window. Magento’s original signed Popup renders HTML and plain text in its sandboxed frame.
 
@@ -290,7 +290,7 @@ System → Import uses Magento’s prepared fields and signed Check Data and Imp
 
 System → Export keeps Magento’s prepared entity filters. Stock Sources uses Magento’s column codes for exclusions, so a filtered export can omit columns such as Status. Customer date ranges use the browser’s date picker and submit dates in Magento’s admin locale. A date format the native form cannot translate opens through the Original Magento page link.
 
-System → All Users, User Roles, Locked Users, Import History, and Index Management also use prepared PHP grids. The native user editor keeps Magento’s password verification, user expiration dates, role assignment, and sign-in controls. Rejected Add and Edit saves recover account fields, status, role selections, and expiry dates through refresh. Each New User form has its own draft. Reset discards the pending changes, and retries require fresh password verification. Import History keeps both file downloads. Unlock, index mode changes, and index invalidation post the selected IDs to Magento. For Advanced Admin Permissions controls, see the separate `Hyva_AdminCommerceCompatibility` module.
+System → All Users, User Roles, Locked Users, Import History, and Index Management also use prepared PHP grids. The native user editor keeps Magento’s password verification, user expiration dates, role assignment, and sign-in controls. Rejected Add and Edit saves recover account fields, status, role selections, and expiry dates through refresh. Each New User form has its own draft. Reset discards the pending changes, and retries require fresh password verification. Import History keeps both file downloads. Unlock, index mode changes, and index invalidation post the selected IDs to Magento. For Advanced Admin Permissions controls, see the separate `Hyva_AdminAdvancedAdminPermissionsCompatibility` module.
 
 Before saving a user, the prepared Magento validator checks the account details and password reuse. A rejected check keeps the current form open. The acting administrator’s verification password goes only to the original Save action.
 
@@ -473,7 +473,7 @@ Drop one image onto the editable Category Image field or choose **Upload image**
 
 When Page Builder is disabled, Product and Category visual editors can insert images from the shared Media Gallery. The picker uses the selected store view for Magento’s image insert action and saves a portable media directive. Gallery, upload, and folder controls follow Magento’s permissions.
 
-For the Generate Hyvä Styles control on products and categories, see the separate `Hyva_AdminCommerceCompatibility` module.
+For the Generate Hyvä Styles control on products and categories, see the separate `Hyva_AdminCmsCompatibility` module.
 
 Drag a category by its handle to place it before, after, or inside another category. Hover over the center of a closed branch while dragging to expand it. Deeper branches load on demand. **Expand all** loads any remaining branches for the selected store in one request. **Collapse all** closes every branch. The move icon opens the position and confirmation dialog by keyboard. Moves use Magento’s signed action and tree permissions. After a move the tree refreshes and retains edits in the category form.
 

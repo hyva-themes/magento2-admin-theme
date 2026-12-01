@@ -298,7 +298,7 @@ export function createMediaPicker(dialog, { formKey, selectImage, afterSelect, o
     const deleteError = confirmation?.querySelector('[data-media-picker-delete-error]');
     const deleteUsage = confirmation?.querySelector('[data-media-picker-delete-usage]');
     const rootFolder = config.filesystem ? 'root' : '';
-    const recentFolders = dialog.querySelector('[data-media-picker-recent-folders]');
+    const folderExtension = dialog.querySelector('[data-media-picker-folder-extension]');
     const folderNames = new Map([[rootFolder, dialog.dataset.rootFolder]]);
     const directoryParents = new Map();
     const directoryRoots = new Set();
@@ -445,28 +445,18 @@ export function createMediaPicker(dialog, { formKey, selectImage, afterSelect, o
         if (busy || openingDetails) return;
         openingDetails = true;
         let details;
-        const listeners = new AbortController();
         try {
             const { openMediaAssetDetails } = await import('./media-asset-details.js');
             if (!dialog.open || !trigger.isConnected || busy) return;
             details = detailsTemplate.content.firstElementChild.cloneNode(true);
             document.body.append(details);
-            let unfavourited = false;
-            const onFavourite = event => {
-                if (event.detail.dialog === details) unfavourited = !event.detail.active;
-            };
-            if (view === 'favourites') {
-                dialog.addEventListener('hyva:media-library:favourite', onFavourite, { signal: listeners.signal });
-            }
             openMediaAssetDetails(details, dialog, trigger, id, dirty => {
-                listeners.abort();
                 details.remove();
                 if (!dialog.open) return;
-                if (dirty || unfavourited) load();
+                if (dirty) load();
                 (trigger.isConnected ? trigger : search).focus({ preventScroll: true });
             });
         } catch {
-            listeners.abort();
             details?.remove();
             if (dialog.open) message(dialog.dataset.detailsError, true);
         } finally {
@@ -598,29 +588,6 @@ export function createMediaPicker(dialog, { formKey, selectImage, afterSelect, o
         return items;
     }
 
-    async function renderRecentFolders(roots, signal) {
-        try {
-            const { readMediaSettings, resolveRecentMediaFolders } = await import('./media-library-client.js');
-            const settings = await readMediaSettings(config.folderSettings.read, signal);
-            const candidates = await resolveRecentMediaFolders(settings, roots, parent => getFolderNodes(parent, signal));
-            if (signal.aborted || node !== rootFolder || !dialog.open || !folderBrowser.open) return;
-            const buttons = candidates.map(({ path, text }) => {
-                const button = folderTemplate.content.firstElementChild.cloneNode(true);
-                button.classList.add('h-auto', 'wrap-anywhere', 'text-start');
-                button.textContent = path;
-                button.addEventListener('click', () => {
-                    search.focus();
-                    selectFolder(path, text);
-                });
-                return button;
-            });
-            recentFolders.lastElementChild.replaceChildren(...buttons);
-            recentFolders.hidden = !buttons.length;
-        } catch {
-            // Folder browsing remains available when personal settings are unavailable.
-        }
-    }
-
     async function loadFolderChoices() {
         loadingFolders?.abort();
         const active = new AbortController();
@@ -629,7 +596,7 @@ export function createMediaPicker(dialog, { formKey, selectImage, afterSelect, o
         const parent = selected
             ? directoryParents.get(selected) ?? selected.slice(0, Math.max(0, selected.lastIndexOf('/')))
             : null;
-        if (recentFolders) recentFolders.hidden = true;
+        if (folderExtension) folderExtension.hidden = true;
         renderFolders({ folders: [], parent });
         folderStatus.hidden = false;
         folderStatus.removeAttribute('data-error');
@@ -647,7 +614,19 @@ export function createMediaPicker(dialog, { formKey, selectImage, afterSelect, o
             });
             folderStatus.hidden = Boolean(items.length || selected);
             folderStatus.textContent = folderStatus.hidden ? '' : folderStatus.dataset.empty;
-            if (recentFolders && selected === rootFolder) renderRecentFolders(items, signal);
+            if (folderExtension && selected === rootFolder) {
+                import(folderExtension.dataset.mediaPickerFolderExtension).then(({ renderFolderChoices }) =>
+                    renderFolderChoices(folderExtension, items, {
+                        signal, template: folderTemplate,
+                        isCurrent: () => !signal.aborted && node === rootFolder && dialog.open && folderBrowser.open,
+                        getChildren: path => getFolderNodes(path, signal),
+                        select: (path, label) => {
+                            search.focus();
+                            selectFolder(path, label);
+                        },
+                    })
+                ).catch(() => {});
+            }
         } catch {
             if (active.signal.aborted || !folderBrowser.open || !dialog.open) return;
             folderStatus.setAttribute('data-error', '');
@@ -671,9 +650,9 @@ export function createMediaPicker(dialog, { formKey, selectImage, afterSelect, o
         }
         uploadControls?.sync();
         const loaded = await load();
-        if (loaded && id && recentFolders) {
-            import('./media-library-client.js')
-                .then(({ rememberMediaFolder }) => rememberMediaFolder(config.folderSettings, id))
+        if (loaded && id && folderExtension) {
+            import(folderExtension.dataset.mediaPickerFolderExtension)
+                .then(({ onFolderSelected }) => onFolderSelected(folderExtension, id))
                 .catch(() => {});
         }
         return loaded;
@@ -849,7 +828,7 @@ export function createMediaPicker(dialog, { formKey, selectImage, afterSelect, o
             folderBrowser.open = false;
             directory.textContent = folderNames.get(node);
         }
-        if (recentFolders) recentFolders.hidden = true;
+        if (folderExtension) folderExtension.hidden = true;
         newestFirst = false;
         search.value = '';
         uploadControls?.sync();

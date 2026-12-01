@@ -29,7 +29,6 @@ $size = $query['paging']['pageSize'];
 $label = __('Media Gallery');
 $summary = __('%1 assets', $total);
 $route = $block->getData('gallery_route') ?: 'media_gallery/media/index';
-$nativeActivity = $block->getData('show_native_activity') !== false;
 $getUrl = static fn (array $state = []): string => $block->getUrl($route, ['_query' => $state]);
 $folderUrl = static function (string $path) use ($query, $getUrl): string {
     $state = $query;
@@ -62,29 +61,27 @@ $actions = $block->getChildBlock('actions');
 $actionProvider = $actions->getData('action_provider');
 $actionModel = $actions->getData('view_model');
 $actionUrls = $actionModel->getUrls($folder, $gallery['folderRoots'], $actionProvider);
-$canSelect = (bool) array_intersect(MediaGalleryActions::SELECTION_ACTIONS, array_keys($actionUrls));
-$trash = $actionModel->getTrashUrls($actionProvider);
+$selectionActions = array_merge(MediaGalleryActions::SELECTION_ACTIONS, (array) $actions->getData('selection_actions'));
+$canSelect = (bool) array_intersect($selectionActions, array_keys($actionUrls));
+$deleteLabels = $actions->getData('deletion')?->getLabels() ?? [];
 $actions->addData([
+    'delete_labels' => $deleteLabels,
+    'selection_actions' => $selectionActions,
     'folder' => $folder,
     'folder_roots' => $gallery['folderRoots'],
     'action_urls' => $actionUrls,
-    'native_trash' => (bool) $trash,
 ]);
 $imageMenu = false;
 if ($details = $block->getChildBlock('details')) {
     $editor = $details->getChildBlock('imageEditor');
     $imageMenu = $editor && $editor->getData('view_model')?->isAvailable();
     $details->addData([
-        'can_trash' => isset($actionUrls['trash-assets']),
-        'recoverable_trash' => $actionProvider?->usesRecoverableDeletion() ?? false,
-        'native_trash' => (bool) $trash,
+        'delete_label' => $deleteLabels['label'] ?? null,
+        'can_delete' => isset($actionUrls['delete-assets']),
     ]);
 }
 if ($preferences = $block->getChildBlock('preferences')) {
     $preferences->addData(['has_folders' => (bool) $gallery['folderRoots'], 'all_folders_url' => $folderUrl('')]);
-}
-if ($trash) {
-    $block->getChildBlock('nativeTrash')->addData(['trash_urls' => $trash, 'activity_key' => $actions->getFormKey()]);
 }
 ?>
 <section class="group/gallery grid min-w-0 gap-5" aria-label="<?= $escaper->escapeHtmlAttr($label) ?>" tabindex="-1"
@@ -98,9 +95,6 @@ if ($trash) {
          data-gallery-details-module="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminCompatibility::js/media-asset-details.js')) ?>"
          data-gallery-folder="<?= $escaper->escapeHtmlAttr($folder) ?>"
          data-gallery-library="<?= $escaper->escapeHtmlAttr($library) ?>"
-         data-gallery-activity-url="<?= $escaper->escapeUrl($nativeActivity ? $actionModel->getActivityUrl() : '') ?>"
-         data-gallery-activity-key="<?= $escaper->escapeHtmlAttr($actions->getFormKey()) ?>"
-         data-gallery-activity-error="<?= $escaper->escapeHtmlAttr(__('This change could not be saved. Try again.')) ?>"
          data-gallery-parent-url="<?= $escaper->escapeUrl($parentUrl) ?>"
          data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
          data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
@@ -115,12 +109,6 @@ if ($trash) {
                 <?= $block->getChildHtml('library') ?>
                 <?= $block->getChildHtml('actions') ?>
             </div>
-            <?php if ($trash): ?>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"
-                        data-gallery-native-trash-open aria-haspopup="dialog" aria-controls="hyva-admin-media-trash">
-                    <?= $escaper->escapeHtml(__('Trash')) ?>
-                </button>
-            <?php endif; ?>
             <?= $block->getChildHtml('headerViews') ?>
         </div>
     </header>
@@ -134,8 +122,6 @@ if ($trash) {
             'can_move_folder' => isset($actionUrls['move-folder']),
             'roots' => $gallery['folderRoots'],
             'library' => $library,
-            'recent_folders' => $gallery['activity']['folders'],
-            'show_native_activity' => $nativeActivity,
             'page_url' => $getUrl,
         ])->toHtml() ?>
         <div class="relative grid min-w-0 gap-4" data-gallery-upload-target>
@@ -156,14 +142,12 @@ if ($trash) {
                 </div>
                 <?= $pagination->setData('grid_pagination', $paging + ['top' => true])->toHtml() ?>
             </div>
-            <p class="text-sm text-danger empty:hidden" role="status" data-gallery-activity-status></p>
+            <?= $block->getChildHtml('status') ?>
             <?= $block->getChildBlock('cards')->addData([
                 'items' => $gallery['items'],
                 'can_select' => $canSelect,
                 'can_move' => isset($actionUrls['move-assets']),
                 'has_image_menu' => $imageMenu,
-                'show_native_activity' => $nativeActivity,
-                'favourites' => array_fill_keys($gallery['activity']['favourites'], true),
             ])->toHtml() ?>
             <?php if ($paging['page_count'] > 1): ?>
                 <?= $pagination->setData('grid_pagination', $paging + ['top' => false])->toHtml() ?>
@@ -176,8 +160,5 @@ if ($trash) {
         </div>
     </div>
     <?= $block->getChildHtml('alternateView') ?>
-    <?php if ($trash): ?>
-        <?= $block->getChildHtml('nativeTrash') ?>
-    <?php endif; ?>
     <?= $block->getChildHtml('details') ?>
 </section>

@@ -41,14 +41,9 @@ export async function readMediaSettings(endpoint, signal) {
     return getSettings(endpoint, signal);
 }
 
-function validFolderPath(path) {
+export function validFolderPath(path) {
     return typeof path === 'string' && path.length <= 1024 && !/[\\\x00-\x1f\x7f]/.test(path)
         && path.split('/').every(part => part && part !== '.' && part !== '..');
-}
-
-function recentMediaFolders(settings) {
-    const folders = settings?.recent_folders;
-    return [...new Set((Array.isArray(folders) ? folders : []).slice(0, 8))].filter(validFolderPath);
 }
 
 async function loadMediaFolders(endpoint, parent, wholeTree, signal) {
@@ -104,28 +99,7 @@ export async function resolveMediaFolders(paths, roots, loadChildren) {
     return candidates.filter(Boolean);
 }
 
-export function resolveRecentMediaFolders(settings, roots, loadChildren) {
-    return resolveMediaFolders(recentMediaFolders(settings), roots, loadChildren);
-}
-
-export async function resolveStartingMediaFolder(settings, roots, loadChildren) {
-    const preferences = settings.preferences;
-    if (!preferences) return null;
-    const requested = preferences.default_folder_mode === 'fixed'
-        ? [preferences.default_folder] : recentMediaFolders(settings);
-    const folders = await resolveMediaFolders([...new Set([...requested, 'wysiwyg'])], roots, loadChildren);
-    return folders[0] ?? null;
-}
-
-export function rememberMediaFolder(config, path) {
-    return updateMediaSettings(config, settings => {
-        const folders = recentMediaFolders(settings);
-        if (folders[0] === path) return null;
-        return { recent_folders: [path, ...folders.filter(folder => folder !== path)].slice(0, 8) };
-    });
-}
-
-export async function searchMediaLibrary({ endpoint, settingsUrl }, view, params, signal) {
+export async function searchMediaLibrary({ endpoint, settingsUrl, collections }, view, params, signal) {
     const query = { all: '1', ...params };
     if (view === 'images') {
         return searchMediaAssets(endpoint, { contentType: 'image/', ...query }, signal);
@@ -134,14 +108,16 @@ export async function searchMediaLibrary({ endpoint, settingsUrl }, view, params
         return searchMediaAssets(endpoint, { ...query, duplicatesOnly: '1' }, signal);
     }
 
+    const collection = collections?.[view];
+    if (!collection) return { items: [], total_count: 0 };
     const settings = await readMediaSettings(settingsUrl, signal);
-    const entries = view === 'favourites' ? settings.favourites : settings.recent_assets;
+    const entries = settings[collection.setting];
     const ids = (Array.isArray(entries) ? entries : [])
-        .map(entry => view === 'favourites' ? entry : entry?.id)
+        .map(entry => collection.idField ? entry?.[collection.idField] : entry)
         .filter(id => Number.isSafeInteger(id) && id > 0);
     if (!ids.length) return { items: [], total_count: 0 };
     const data = await searchMediaAssets(endpoint, { ...query, ids: ids.join(',') }, signal);
-    if (view === 'recent') data.items.sort((a, b) => ids.indexOf(a?.id) - ids.indexOf(b?.id));
+    if (collection.ordered) data.items.sort((a, b) => ids.indexOf(a?.id) - ids.indexOf(b?.id));
     return data;
 }
 

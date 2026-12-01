@@ -26,22 +26,15 @@ $deleteId = $dialogId . '-delete-image';
 $details = !empty($config['details']) ? $block->getChildBlock('details') : null;
 $libraryView = $details ? $details->getData('media_library') : null;
 $library = $libraryView?->getLibraryConfig() ?? [];
-$folderSettings = $browseFolders ? $libraryView?->getSettingsConfig() ?? [] : [];
 $views = [
     'browse' => [__('Browse'), __('No matching images.')],
     'images' => [__('All images'), __('No images match across the library.')],
 ];
-if (isset($library['settingsUrl'])) {
-    $views += [
-        'favourites' => [__('Favourites'), __('No favourite images match this view.')],
-        'recent' => [__('Recently viewed'), __('No recently viewed images match this view.')],
-    ];
+foreach ($library['collections'] ?? [] as $key => $collection) {
+    $views[$key] = [$collection['label'], $collection['empty']];
 }
 if ($library) {
     $config['library'] = $library;
-}
-if ($folderSettings) {
-    $config['folderSettings'] = $folderSettings;
 }
 $detailsId = $dialogId . '-asset-details';
 $deleteWarning = $filesystem
@@ -129,14 +122,7 @@ if ($upload) {
                            data-load-error="<?= $escaper->escapeHtmlAttr(__('Media folders could not be loaded.')) ?>"
                            data-empty="<?= $escaper->escapeHtmlAttr(__('No folders available.')) ?>" hidden></p>
                         <div class="flex flex-wrap gap-1" data-media-picker-folders></div>
-                        <?php if ($folderSettings): ?>
-                            <div class="grid min-w-0 gap-1 border-t border-line pt-2" role="group"
-                                 aria-label="<?= $escaper->escapeHtmlAttr(__('Recent folders')) ?>"
-                                 data-media-picker-recent-folders hidden>
-                                <p class="text-xs font-semibold text-muted"><?= $escaper->escapeHtml(__('Recent folders')) ?></p>
-                                <div class="flex flex-wrap gap-1"></div>
-                            </div>
-                        <?php endif; ?>
+                        <?= $details ? $block->getChildHtml('folderViews') : '' ?>
                         <?php if ($deleteFolder): ?>
                             <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?> justify-self-start"
                                     aria-haspopup="dialog" aria-controls="<?= $escaper->escapeHtmlAttr($deleteId) ?>"

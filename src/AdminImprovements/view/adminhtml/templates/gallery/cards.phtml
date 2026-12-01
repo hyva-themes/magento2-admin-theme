@@ -19,8 +19,7 @@ $items = $block->getData('items');
 $selectable = $block->getData('can_select');
 $canMove = $block->getData('can_move');
 $imageMenu = $block->getData('has_image_menu');
-$showFavourite = $block->getData('show_native_activity') !== false;
-$favourites = (array) $block->getData('favourites');
+$cardActions = $block->getChildBlock('cardActions');
 $listPadding = match (true) {
     $imageMenu && $selectable => 'group-data-[gallery-view=list]/gallery:pe-36',
     $imageMenu, (bool) $selectable => 'group-data-[gallery-view=list]/gallery:pe-24',
@@ -91,18 +90,7 @@ $listPadding = match (true) {
                                data-gallery-path="<?= $escaper->escapeHtmlAttr($path) ?>">
                     </label>
                 <?php endif; ?>
-                <?php if ($showFavourite): ?>
-                    <button class="group/favourite absolute end-2 top-2 grid size-8 cursor-pointer place-items-center
-                               rounded-control border border-line bg-surface text-muted shadow-panel hover:text-accent
-                               aria-pressed:text-accent pointer-coarse:size-11 group-data-[gallery-view=list]/gallery:top-1/2
-                               group-data-[gallery-view=list]/gallery:-translate-y-1/2
-                               <?= $selectable ? 'group-data-[gallery-view=list]/gallery:end-12 pointer-coarse:group-data-[gallery-view=list]/gallery:end-14' : '' ?>"
-                        type="button" data-gallery-favourite="<?= (int) $item['id'] ?>"
-                        aria-pressed="<?= isset($favourites[$item['id']]) ? 'true' : 'false' ?>"
-                        aria-label="<?= $escaper->escapeHtmlAttr(__('Favourite %1', $title)) ?>">
-                        <?= $icons->renderHtml('compatibility/heart', 'size-4 group-aria-pressed/favourite:fill-current') ?>
-                    </button>
-                <?php endif; ?>
+                <?= $cardActions ? $cardActions->addData(['item' => $item, 'selectable' => $selectable, 'title' => $title])->toHtml() : '' ?>
                 <?php if ($imageMenu): ?>
                     <button class="absolute end-2 bottom-2 grid size-8 cursor-pointer place-items-center rounded-control
                                    border border-line bg-surface text-muted shadow-panel hover:text-ink pointer-coarse:size-11

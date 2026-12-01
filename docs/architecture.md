@@ -1,6 +1,6 @@
 # How Hyvä Admin renders a request
 
-Magento owns the admin session, router, controllers and data. Hyvä Admin changes how an eligible page presents the results. The package also has its own backend actions for features such as Quick Search and Media Gallery Trash. Each action must enforce its own request method, permissions and entity scope.
+Magento owns the admin session, router, controllers and data. Hyvä Admin changes how an eligible page presents the results. The package also has its own backend actions for features such as Quick Search. Each action must enforce its own request method, permissions and entity scope.
 
 ## From a menu click to a page
 

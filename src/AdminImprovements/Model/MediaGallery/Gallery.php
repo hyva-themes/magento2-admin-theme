@@ -56,12 +56,12 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
         private readonly Config $config,
         private readonly GetDirectoryTree $directories,
         private readonly GalleryQuery $query,
-        private readonly UserActivity $activity,
         private readonly FilterBuilder $filterBuilder,
         private readonly StoreManagerInterface $stores,
         private readonly UrlInterface $urls,
         private readonly LoggerInterface $logger,
-        private readonly string $resource = Index::ADMIN_RESOURCE
+        private readonly string $resource = Index::ADMIN_RESOURCE,
+        private readonly array $libraries = []
     ) {
     }
 
@@ -85,7 +85,7 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
             $input[$name] = $request->getParam($name);
         }
         try {
-            $params = $this->query->normalise($input);
+            $params = $this->query->normalise($input, array_keys($this->libraries));
             return $params !== null && !$request->getParam('filters_modifier') && $this->load($request, $params);
         } catch (\Exception $exception) {
             $this->logger->debug('Cannot translate the standalone media gallery', ['exception' => $exception]);
@@ -148,15 +148,17 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
         }
         $defaultSort = array_intersect_key($sortOptions[0], ['field' => true, 'direction' => true]);
         $sort = $params['sorting'] ?: $defaultSort;
-        $sortByRecency = $library === 'recents' && !$params['sorting'];
-        $params['sorting'] = $sortByRecency ? [] : $sort;
+        $provider = $this->libraries[$library] ?? null;
+        $defaultOrder = $provider?->getOrderLabel($library);
+        $useDefaultOrder = $defaultOrder && !$params['sorting'];
+        $params['sorting'] = $useDefaultOrder ? [] : $sort;
         $params['paging']['pageSize'] ??= (int) $paging->getData('config/pageSize');
         if (!$this->query->supportsSort($sort, $sortOptions)
             || !in_array($params['paging']['pageSize'], $pageSizes, true)
         ) {
             return false;
         }
-        $listingPage = $sortByRecency ? ['current' => 1, 'pageSize' => max($pageSizes)] : $params['paging'];
+        $listingPage = $useDefaultOrder ? ['current' => 1, 'pageSize' => max($pageSizes)] : $params['paging'];
         $request->setParams(['sorting' => $sort, 'paging' => $listingPage]);
         if ($folder !== '') {
             $provider->addFilter($this->filterBuilder->setField('path')
@@ -165,10 +167,10 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
                 ->create());
         }
 
-        $activity = $this->activity->get();
-        if ($library !== '') {
+        $ids = $provider?->getAssetIds($library) ?? [];
+        if ($provider) {
             $provider->addFilter($this->filterBuilder->setField('main_table.id')
-                ->setConditionType('in')->setValue($activity[$library] ?: [0])->create());
+                ->setConditionType('in')->setValue($ids ?: [0])->create());
         }
 
         $this->prepareComponent($listing);
@@ -183,8 +185,8 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
         }
 
         $items = $this->prepareItems($data['items']);
-        if ($sortByRecency) {
-            $positions = array_flip($activity['recents']);
+        if ($useDefaultOrder) {
+            $positions = array_flip($ids);
             usort($items, static fn (array $a, array $b): int => $positions[$a['id']] <=> $positions[$b['id']]);
             $pageSize = $params['paging']['pageSize'];
             $items = array_slice($items, ($params['paging']['current'] - 1) * $pageSize, $pageSize);
@@ -192,7 +194,7 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
 
         $this->gallery = [
             'items' => $items,
-            'activity' => $activity,
+            'defaultOrder' => $defaultOrder,
             'total' => (int) $data['totalRecords'],
             'query' => $params,
             'filters' => $this->query->withSelectedOptions($filters, $params['filters']),
