@@ -370,11 +370,14 @@
     :root {
         --size-field: var(--size-control);
         --size-row: 2.75rem;
+        /* Cell padding leaves room for the row's 30px controls inside the row height. */
+        --size-row-pad: 0.375rem;
     }
 
     :root[data-density="compact"] {
         --size-field: 2rem;
         --size-row: 2.25rem;
+        --size-row-pad: 0.125rem;
     }
 
     @media (width < 48rem) {
@@ -391,6 +394,7 @@
             --size-field: var(--size-control-touch);
             /* Grid rows grow to 52px so the row menu and checkbox are easy to hit. */
             --size-row: 3.25rem;
+            --size-row-pad: 0.375rem;
         }
     }
 
