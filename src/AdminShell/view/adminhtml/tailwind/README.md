@@ -32,3 +32,34 @@ In Dark mode, `compatibility-dark.css` applies the active Appearance palette to 
 Build a module’s fragment with `npm run build -- /path/to/module`. Ship the source, manifest, and compiled fragment.
 
 After deploying static content, run `bin/magento hyva:admin:styles:build --install` from the Magento root to merge the native Admin styles. Omit `--install` when the locked dependencies are already installed. The command compiles the declared sources together, generating the utilities once and preserving component rules. Deploy `pub/static/_cache/hyva-admin` to each application node. When the aggregate is missing or stale, native Admin pages use the shipped styles and show a warning under Needs attention.
+
+## Build a companion stylesheet
+
+For the Items companion, use the manifest above, put your source in `view/adminhtml/tailwind/module.css` and keep the templates using your classes under `view/adminhtml/templates`. For example, add a class to the reference cell and define its rule in the module source.
+
+```css
+@layer components {
+    .vendor-items-reference {
+        color: var(--color-ink);
+        font-variant-numeric: tabular-nums;
+    }
+}
+```
+
+From the Magento project root, build the fragment with the host toolchain. Use Node 20 or later. The second command writes the file named in the manifest, in this example `view/adminhtml/web/css/module.css`.
+
+```sh
+npm --prefix vendor/hyva-themes/magento2-admin-theme/src/AdminShell/view/adminhtml/tailwind ci --ignore-scripts
+npm --prefix vendor/hyva-themes/magento2-admin-theme/src/AdminShell/view/adminhtml/tailwind run build -- "$PWD/app/code/Vendor/ItemsHyva"
+```
+
+Ship the compiled file with the source and manifest. Magento can serve the separate stylesheet as soon as static assets are deployed. For utilities, declare complete class names in a scanned template, XML, JS or PHP file. A class assembled from dynamic strings needs an explicit complete candidate in a scanned source. Child-theme-only files can load separately compiled CSS through layout XML. Paths in a module manifest must resolve inside that module.
+
+## What the merge produces
+
+1. The registry reads manifests from enabled Magento modules in module order and places the Shell host first. It checks the schema and the existence of the compiled fragment. The fingerprint includes each manifest, source, compiled asset, declared extra input and scanned file.
+2. `hyva:admin:styles:build` produces a temporary input with the host and module CSS imports and their Tailwind scan paths. Tailwind compiles those inputs together, so shared utilities are generated once. The builder checks that the source fingerprint still matches after compilation.
+3. The command publishes `styles.css` and `manifest.json` under `pub/static/_cache/hyva-admin/<fingerprint>/`. Deploy both files and the matching module sources on each node. Native pages verify the manifest and CSS hash before choosing the aggregate. Additional page assets can still load separately.
+4. A missing or stale aggregate selects the shipped fragment URLs followed by page-specific styles and the Shell host. The compatibility shell always requests its adjusted host stylesheet. Use module-specific selectors and named cascade layers so both forms of delivery produce the intended result.
+
+To check a release, open a native page's Network panel and inspect the requested stylesheet. Verify a module-specific selector in the aggregate, then check a compatibility-shell page for `admin-compatibility.css`. If a fragment is missing, check that the module is enabled, the manifest names the deployed file and Magento's log has no invalid-manifest warning. If a utility is missing, check its complete class name and scan path before rebuilding. [Registry](../../../../AdminFoundation/Model/Style/Registry.php) · [Builder](../../../../AdminFoundation/Model/Style/Builder.php)

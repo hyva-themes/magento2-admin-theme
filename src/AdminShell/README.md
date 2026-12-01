@@ -6,7 +6,7 @@ Ordinary authenticated admin pages use the Hyvä Admin shell. Pages that require
 
 Enable `Hyva_AdminCompatibility` to translate standard UI listing pages and load the other prepared form and grid adapters.
 
-The Operations dashboard uses Magento’s reports and sales totals. When Commerce dashboard widgets are enabled, the same route opens Widget Dashboard for roles with its permission. The Content workspace has its own dashboard.
+The Operations dashboard in `Hyva_AdminCompatibility` uses Magento’s reports and sales totals. Store-restricted roles use Magento’s own reporting view. Sites with the separate Hyvä Commerce dashboard and its admin compatibility adapter can present the Widget Dashboard to permitted roles. A separate `Hyva_AdminContent` installation can also provide a Content workspace.
 
 Sign in, Password Help, and Reset a Password use responsive Hyvä Admin forms on Magento’s login layout. Magento still handles authentication, validation, CAPTCHA, email delivery, reset tokens, and messages. Disabling Hyvä Admin restores the original forms.
 
@@ -23,11 +23,10 @@ bin/magento config:set admin/hyva_admin/enabled 1
 bin/magento cache:clean config layout block_html
 ```
 
-Set **Dashboard** as Magento’s startup page to open it after signing in. Set the Commerce widget flag to `0` to test the Magento dashboard. Changing it to `1` restores the widget dashboard and its saved views.
+Set **Dashboard** as Magento’s startup page to open it after signing in.
 
 ```sh
 bin/magento config:set admin/startup/menu_item_id Magento_Backend::dashboard
-bin/magento config:set hyva_admin_dashboard/general/enable 0
 bin/magento cache:clean config
 ```
 
@@ -35,7 +34,9 @@ To disable Hyvä Admin and use the configured Magento theme, set `admin/hyva_adm
 
 ## Appearance
 
-The sidebar opens each menu level in place. The control beside the brand collapses it to an icon rail on desktop. On narrow screens it opens as a drawer. The navigation and main workspace scroll independently beneath the top bar. Use the top bar search or press **Ctrl+K** or **⌘K** to find a destination in your Magento menu. With **Global Search** permission, the same dialog searches records and settings through Magento’s signed action and preserves each provider’s permissions.
+The sidebar keeps recently visited record titles and links in the authenticated session. It clears that history when the user's role permissions or granted stores and websites change. Existing sessions start a new history after this upgrade. Moving a record to another store while the user’s grants stay the same can leave its earlier title in Recent for that session. Opening it runs the destination’s current access checks.
+
+The sidebar opens each menu level in place. The control beside the brand collapses it to an icon rail on desktop. On narrow screens it opens as a drawer. The navigation and main workspace scroll independently beneath the top bar. With `Hyva_AdminImprovements` enabled, open Quick Search from the sidebar or press **Ctrl+K** or **⌘K**. Signed-in admins see destinations, settings, actions and records permitted by their search providers.
 
 The notification bell shows Magento’s latest unread messages and links to the inbox. Authorized administrators can mark a message as read and update the count from the panel. On the first page after sign-in, Magento’s latest unread critical notification opens after any Dashboard notices. Read Details follows the notification link, and closing the dialog keeps the message unread.
 
@@ -53,11 +54,11 @@ In **Fallback pages**, turn off **Use compatibility styles** to show Magento's o
 
 The default palettes use neutral surfaces with a quiet blurple and pink gradient on the workspace and controls. The CSS custom properties in `view/adminhtml/tailwind/theme.css` define the defaults. Appearance overrides these properties and calculates readable foreground colours for custom backgrounds. Control animation follows the browser’s reduced-motion setting.
 
-[Roboto](https://github.com/google/fonts/tree/main/ofl/roboto) is bundled locally from [Fontsource 5.3.0](https://www.npmjs.com/package/@fontsource-variable/roboto/v/5.3.0) under the [SIL Open Font License](view/adminhtml/web/fonts/OFL.txt).
+The shell serves its Inter Hum font files locally. [Font definitions](view/adminhtml/web/css/fonts.css) · [SIL Open Font License](view/adminhtml/web/fonts/OFL.txt)
 
 ## Extending the shell
 
-Register an admin child theme with `Hyva/admin` as its parent. Select the child in **Admin Design** or set `admin/hyva_admin/theme` to the child path when the active admin theme is a legacy theme.
+[Register an admin child theme](../../docs/child-theme.md) with `Hyva/admin` as its parent. Select the child in **Admin Design** or set `admin/hyva_admin/theme` to the child path when the active admin theme is a legacy theme.
 
 Use `hyva.admin.sidebar`, `hyva.admin.sidebar.tools` (search and notifications above the menu), `hyva.admin.sidebar.footer` (Needs attention, the account menu and the collapse button), `hyva.admin.topbar.title`, `hyva.admin.topbar.controls`, and `hyva.admin.main` to place blocks with layout XML. On wide screens there is no top bar: the top bar containers only show on narrow screens, and the page title heads the content unless the page renders its own heading. The shell also exposes Magento’s `content`, `page.messages`, and `page.main.actions` containers and the `messages` and `formkey` blocks. Templates under `Magento_Backend/templates/admin` can be overridden through normal theme inheritance.
 
@@ -67,7 +68,7 @@ Add `view/adminhtml/layout/hyva_<handle>.xml` to extend a page under Hyvä Admin
 
 Use an optional Magento module to package support for an installed extension. [Admin compatibility modules](docs/compatibility-modules.md)
 
-Change the shell’s layout utilities through the `classes` array argument on `hyva.admin.shell`. Its `root`, `skip`, `sidebar`, `topbar`, `workspace`, `main`, and `content` items each contain a complete Tailwind class list. The `menu` and `hyva.admin.brand` blocks have their own `classes` arrays. Use `htmlClass` for the named containers that render wrappers. Declare your child theme’s XML and PHTML in a style manifest when you add utility classes that the shipped styles do not contain.
+Change the shell’s layout utilities through the `classes` array argument on `hyva.admin.shell`. Its `root`, `skip`, `sidebar`, `topbar`, `workspace`, `main`, and `content` items each contain a complete Tailwind class list. The `menu` and `hyva.admin.brand` blocks have their own `classes` arrays. Use `htmlClass` for the named containers that render wrappers. For additional Tailwind utilities, place the class sources in a module and declare those module-relative paths in its style manifest. A child theme can also load its own compiled CSS through layout XML.
 
 Use `Hyva\AdminShell\Ui\ControlClasses` for reusable Tailwind class lists for buttons, inputs, labels, and other controls. The list includes the semantic hooks that shared behaviors use.
 

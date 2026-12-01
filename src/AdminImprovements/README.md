@@ -21,7 +21,9 @@ Implement `Hyva\AdminImprovements\Api\QuickSearch\SearchProviderInterface` and r
 - `getCategory()` supplies a lowercase ID such as `returns`. To add results to an existing category, use its ID and label. Use `content` and **Content** for other content providers. `all` is reserved for **Everything**.
 - `getLabel()` returns the translated category label as a string. `isAllowed()` checks the current admin's permissions.
 - `search(SearchContext $context)` returns an array of `SearchResult` objects. Use `SearchResult::link($title, $signedAdminUrl, $contextLabels, $typeLabel)` for a destination.
-- An empty query requests suggestions. Use narrow, indexed record matches in **Everything** and reserve broader queries for `$context->deep`. Apply `$context->limit` to the query and honor `$context->storeId` and `$context->websiteId` wherever the data is scoped. A null store ID requests all records the current admin can access.
+- To support favourites, pass a stable, non-sensitive `pinId` to `SearchResult::link()`. Use an entity ID or a configuration identifier. The browser stores only that identifier and the provider code. On a request with `$context->pinIds`, return matching records with current display data, permissions and store restrictions. Action results use their registered action ID. Providers without pin identifiers continue to supply search results.
+- Use `$context->allowedStoreIds` and `$context->allowedWebsiteIds` to filter store-owned data for restricted roles, including **All Store Views**. A null list means unrestricted access. An empty list means no permitted stores.
+- An empty query without pin IDs requests suggestions. Use narrow, indexed record matches in **Everything** and reserve broader queries for `$context->deep`. Apply `$context->limit` to the query and honor `$context->storeId` and `$context->websiteId` wherever the data is scoped. A null store ID requests all records the current admin can access.
 
 To omit a tab while keeping its results in **Everything**, register the category ID in the `hiddenCategories` array on `Search`. The Navigation and Settings providers use this configuration.
 
@@ -38,6 +40,10 @@ The Configuration sidebar uses the same setting search model and retains its exi
 ## Media Gallery
 
 Open **Content → Media Gallery** when Magento's Enhanced Media Gallery is enabled. Favourites and recent images and folders are saved per admin. Move images to Trash to restore them within seven days. Magento's cron purges expired archives.
+
+Trash uses the local filesystem driver and a private archive in `var/hyva-admin/media-trash`. Keep that directory, including its hidden volume identifier, on persistent storage shared by every web and cron node serving the same media. Back up the database, media, and archive together. Run the Magento schema upgrade before serving this version.
+
+The five-minute cron resumes interrupted operations and removes expired files. Failed operations are logged with their trash ID and retried after four hours. If an archive is unavailable, restore the original mount and its volume identifier. Existing trash entries are adopted when their archived files are present. Origin thumbnails and renditions are removed when an item is moved. External CDN or proxy cache invalidation belongs to the media deployment.
 
 Drop images onto the gallery or into **Upload Images** to review the filenames and destination before uploading. Select images using checkboxes, Shift-click, or a selection box drawn between cards. Arrow keys move focus, Shift+arrow selects a range, and Ctrl+A or Cmd+A selects the current page when an image has focus. Selections carry across pages.
 
