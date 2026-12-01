@@ -26,7 +26,7 @@ if (!$form['deleteUrl']) {
         aria-haspopup="dialog" aria-controls="hyva-admin-category-delete" data-category-delete data-admin-tooltip>
     <?= $icons->renderHtml('compatibility/trash', 'size-4') ?>
 </button>
-<dialog id="hyva-admin-category-delete" class="m-auto w-[min(26rem,calc(100%-2rem))] backdrop:bg-black/45"
+<dialog id="hyva-admin-category-delete" class="ha-dialog m-auto w-[min(26rem,calc(100%-2rem))] backdrop:bg-overlay"
         aria-labelledby="hyva-admin-category-delete-title" aria-describedby="hyva-admin-category-delete-note">
     <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::PANEL) ?>">
         <h2 id="hyva-admin-category-delete-title" class="font-semibold">

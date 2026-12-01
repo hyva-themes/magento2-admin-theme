@@ -16,8 +16,8 @@ $data = $block->getParentBlock()->getData('view_model')->getPrepared();
 <div hidden data-tax-rate-form="<?= $escaper->escapeHtmlAttr($block->getParentBlock()->getData('form_id')) ?>"
      data-tax-rate-regions="<?= $escaper->escapeHtmlAttr(json_encode($data['regions'], JSON_THROW_ON_ERROR)) ?>"></div>
 <?php if ($data['delete']): ?>
-    <dialog class="m-auto w-[min(26rem,calc(100%-2rem))] rounded-panel border border-line bg-surface p-5 text-ink
-                   shadow-overlay backdrop:bg-black/45" data-tax-rate-delete-dialog aria-labelledby="tax-rate-delete-title">
+    <dialog class="ha-dialog m-auto w-[min(26rem,calc(100%-2rem))] rounded-dialog border border-line bg-surface p-5 text-ink
+                   shadow-modal backdrop:bg-overlay" data-tax-rate-delete-dialog aria-labelledby="tax-rate-delete-title">
         <h2 id="tax-rate-delete-title" class="font-semibold"><?= $escaper->escapeHtml(__('Delete Tax Rate')) ?></h2>
         <p class="mt-2 text-sm text-muted"><?= $escaper->escapeHtml(__('Are you sure you want to delete this tax rate?')) ?></p>
         <form action="<?= $escaper->escapeUrl($data['delete']) ?>" method="post" class="mt-5 flex justify-end gap-2">

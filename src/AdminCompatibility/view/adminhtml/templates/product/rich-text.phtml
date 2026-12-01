@@ -109,7 +109,7 @@ if ($field['allowDirectives'] ?? true) {
         </div>
         <div class="ha-rich-text min-w-0" data-rich-mount></div>
     </div>
-    <dialog class="m-auto w-[min(92vw,32rem)] max-w-none rounded-panel border border-line bg-surface p-5 text-ink backdrop:bg-black/40"
+    <dialog class="ha-dialog m-auto w-[min(92vw,32rem)] max-w-none rounded-dialog border border-line bg-surface p-5 text-ink backdrop:bg-overlay"
             data-rich-dialog aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-insert-label') ?>">
         <div class="grid gap-3">
             <label id="<?= $escaper->escapeHtmlAttr($id . '-insert-label') ?>"
@@ -145,7 +145,7 @@ if ($field['allowDirectives'] ?? true) {
         <?= $tableDialog->setData('dialog_id', $id . '-table-dialog')->toHtml() ?>
     <?php endif; ?>
     <?php if ($widgets): ?>
-        <dialog class="m-auto w-[min(96vw,64rem)] max-w-none overflow-hidden rounded-panel border border-line bg-surface text-ink backdrop:bg-black/40"
+        <dialog class="ha-dialog m-auto w-[min(96vw,64rem)] max-w-none overflow-hidden rounded-dialog border border-line bg-surface text-ink backdrop:bg-overlay"
                 data-rich-widget-dialog
                 data-url="<?= $escaper->escapeUrl($block->getUrl('hyva_admin_config/widget/index')) ?>"
                 aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-widgets') ?>">

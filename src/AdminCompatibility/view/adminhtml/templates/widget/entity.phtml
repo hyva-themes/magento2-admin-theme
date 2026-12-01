@@ -55,8 +55,8 @@ $summary = $selection ? implode(' · ', array_filter([
         <p class="m-0 text-sm text-muted"><?= $escaper->escapeHtml($field['notice']) ?></p>
     <?php endif; ?>
     <p class="m-0 text-sm text-danger" role="alert" data-widget-entity-missing hidden></p>
-    <dialog class="m-auto w-[min(43rem,calc(100%-2rem))] max-h-[calc(100dvh-2rem)] overflow-auto
-                   rounded-panel border border-line bg-surface p-4 text-ink shadow-overlay backdrop:bg-black/45 sm:p-6"
+    <dialog class="ha-dialog m-auto w-[min(43rem,calc(100%-2rem))] max-h-[calc(100dvh-2rem)] overflow-auto
+                   rounded-dialog border border-line bg-surface p-4 text-ink shadow-modal backdrop:bg-overlay sm:p-6"
             aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-heading') ?>">
         <div class="flex items-center justify-between gap-3">
             <h2 id="<?= $escaper->escapeHtmlAttr($id . '-heading') ?>" class="text-base font-semibold">

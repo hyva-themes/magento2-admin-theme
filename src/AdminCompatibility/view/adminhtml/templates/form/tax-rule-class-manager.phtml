@@ -17,8 +17,8 @@ $data = $block->getParentBlock()->getData('view_model')->getPrepared();
 <?php if (!$data['classActions']): ?>
     <?php return; ?>
 <?php endif; ?>
-<dialog class="m-auto w-[min(26rem,calc(100%-2rem))] rounded-panel border border-line bg-surface p-5 text-ink
-               shadow-overlay backdrop:bg-black/45" data-tax-class-manager aria-labelledby="tax-class-manager-title"
+<dialog class="ha-dialog m-auto w-[min(26rem,calc(100%-2rem))] rounded-dialog border border-line bg-surface p-5 text-ink
+               shadow-modal backdrop:bg-overlay" data-tax-class-manager aria-labelledby="tax-class-manager-title"
         data-new-label="<?= $escaper->escapeHtmlAttr(__('New Tax Class')) ?>"
         data-error="<?= $escaper->escapeHtmlAttr(__('The tax class could not be updated.')) ?>">
     <h2 id="tax-class-manager-title" data-tax-class-title class="font-semibold"><?= $escaper->escapeHtml(__('Manage Tax Classes')) ?></h2>

@@ -55,8 +55,8 @@ if ($upload) {
 }
 ?>
 <dialog id="<?= $escaper->escapeHtmlAttr($dialogId) ?>" aria-labelledby="<?= $escaper->escapeHtmlAttr($dialogId . '-title') ?>"
-        class="m-auto max-h-[calc(100dvh-2rem)] w-[min(48rem,calc(100%-2rem))] rounded-panel border border-line
-               bg-surface p-4 text-ink shadow-overlay backdrop:bg-black/45 sm:p-5"
+        class="ha-dialog m-auto max-h-[calc(100dvh-2rem)] w-[min(48rem,calc(100%-2rem))] rounded-dialog border border-line
+               bg-surface p-4 text-ink shadow-modal backdrop:bg-overlay sm:p-5"
         data-media-picker data-media-config="<?= $escaper->escapeHtmlAttr(json_encode($config, JSON_THROW_ON_ERROR)) ?>"
         data-loading="<?= $escaper->escapeHtmlAttr(__('Loading media…')) ?>"
         data-load-error="<?= $escaper->escapeHtmlAttr(__('The Media Gallery could not be loaded.')) ?>"
@@ -215,8 +215,8 @@ if ($upload) {
                     data-folder-error="<?= $escaper->escapeHtmlAttr(__('The folder could not be deleted.')) ?>"
                     data-folder-success="<?= $escaper->escapeHtmlAttr(__('Folder deleted.')) ?>"
                 <?php endif; ?>
-                class="m-auto max-h-[calc(100dvh-2rem)] w-[min(26rem,calc(100%-2rem))] overflow-auto
-                       rounded-panel border border-line bg-surface p-5 text-ink shadow-overlay backdrop:bg-overlay">
+                class="ha-dialog m-auto max-h-[calc(100dvh-2rem)] w-[min(26rem,calc(100%-2rem))] overflow-auto
+                       rounded-dialog border border-line bg-surface p-5 text-ink shadow-modal backdrop:bg-overlay">
             <h2 id="<?= $escaper->escapeHtmlAttr($deleteId . '-title') ?>" class="text-lg font-semibold wrap-anywhere"
                 data-media-picker-confirm-title></h2>
             <p id="<?= $escaper->escapeHtmlAttr($deleteId . '-warning') ?>" class="mt-2 text-sm text-muted"

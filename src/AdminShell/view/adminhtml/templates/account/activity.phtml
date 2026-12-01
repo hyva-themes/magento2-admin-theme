@@ -54,7 +54,7 @@ $action = __('Log out all other sessions');
     </p>
     <?php if ($canLogout): ?>
         <dialog id="ha-account-session-logout" aria-labelledby="ha-account-session-logout-title" data-account-logout-dialog
-                class="m-auto max-h-[calc(100dvh-2rem)] w-[min(28rem,calc(100%-2rem))] overflow-auto rounded-panel border border-line bg-surface p-5 text-ink shadow-overlay backdrop:bg-overlay">
+                class="ha-dialog m-auto max-h-[calc(100dvh-2rem)] w-[min(28rem,calc(100%-2rem))] overflow-auto rounded-dialog border border-line bg-surface p-5 text-ink shadow-modal backdrop:bg-overlay">
             <h2 id="ha-account-session-logout-title" class="text-lg font-semibold"><?= $escaper->escapeHtml($action) ?></h2>
             <p class="mt-2 text-sm text-muted"><?= $escaper->escapeHtml(__('Are you sure that you want to log out all other sessions?')) ?></p>
             <form method="post" action="<?= $escaper->escapeUrl($block->getUrl('security/session/logoutAll')) ?>"

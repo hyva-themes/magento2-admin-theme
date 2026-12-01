@@ -229,7 +229,7 @@ $renderRow = static function (array $row) use (
         <p class="text-xs text-muted" role="status" data-variation-source-pending hidden>
             <?= $escaper->escapeHtml(__('Save the product or reset the pending source changes before changing associations.')) ?>
         </p>
-        <dialog class="m-auto max-h-[calc(100dvh-2rem)] w-[min(34rem,calc(100%-2rem))] overflow-auto rounded-panel border border-line bg-surface text-ink shadow-overlay backdrop:bg-overlay"
+        <dialog class="ha-dialog m-auto max-h-[calc(100dvh-2rem)] w-[min(34rem,calc(100%-2rem))] overflow-auto rounded-dialog border border-line bg-surface text-ink shadow-modal backdrop:bg-overlay"
                 aria-labelledby="hyva-variant-source-title" data-variation-source-dialog>
             <header class="grid gap-1 border-b border-line px-4 py-3">
                 <h3 class="text-base font-semibold" id="hyva-variant-source-title"><?= $escaper->escapeHtml(__('Source quantities')) ?></h3>
@@ -292,7 +292,7 @@ $renderRow = static function (array $row) use (
         </template>
     <?php endif; ?>
     <?php if ($valueEditors): ?>
-        <dialog class="m-auto max-h-[calc(100dvh-2rem)] w-[min(34rem,calc(100%-2rem))] overflow-auto rounded-panel border border-line bg-surface text-ink shadow-overlay backdrop:bg-overlay"
+        <dialog class="ha-dialog m-auto max-h-[calc(100dvh-2rem)] w-[min(34rem,calc(100%-2rem))] overflow-auto rounded-dialog border border-line bg-surface text-ink shadow-modal backdrop:bg-overlay"
                 aria-labelledby="hyva-variant-values-title" data-variation-values-dialog>
             <header class="grid gap-1 border-b border-line px-4 py-3">
                 <h3 class="text-base font-semibold" id="hyva-variant-values-title">
@@ -352,7 +352,7 @@ $renderRow = static function (array $row) use (
         <?php endforeach; ?>
     </div>
     <dialog data-configurations-dialog
-            class="m-auto w-[min(97vw,82rem)] max-w-none overflow-hidden rounded-panel border border-line bg-surface text-ink backdrop:bg-overlay"
+            class="ha-dialog m-auto w-[min(97vw,82rem)] max-w-none overflow-hidden rounded-dialog border border-line bg-surface text-ink backdrop:bg-overlay"
             aria-label="<?= $escaper->escapeHtmlAttr(__('Product configurations')) ?>">
         <header class="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
             <h3 class="text-base font-semibold"><?= $escaper->escapeHtml(__('Product configurations')) ?></h3>

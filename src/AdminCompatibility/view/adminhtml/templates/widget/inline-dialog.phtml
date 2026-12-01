@@ -16,8 +16,8 @@ if (!$types) {
     return;
 }
 ?>
-<dialog class="m-auto max-h-[calc(100dvh-2rem)] w-[min(43rem,calc(100%-2rem))] overflow-auto rounded-panel border border-line
-               bg-surface p-4 text-ink shadow-overlay backdrop:bg-black/45 sm:p-6"
+<dialog class="ha-dialog m-auto max-h-[calc(100dvh-2rem)] w-[min(43rem,calc(100%-2rem))] overflow-auto rounded-dialog border border-line
+               bg-surface p-4 text-ink shadow-modal backdrop:bg-overlay sm:p-6"
         id="hyva-admin-inline-widget" aria-labelledby="ha-inline-widget-title" data-inline-widget
         data-options-url="<?= $escaper->escapeUrl($block->getData('options_url') ?? $block->getUrl('hyva_admin_config/widget/options')) ?>"
         data-insert-label="<?= $escaper->escapeHtmlAttr(__('Insert Widget')) ?>"
@@ -76,7 +76,7 @@ if (!$types) {
     </div>
 </dialog>
 <?php if ($legacyUrl = $block->getData('legacy_url')): ?>
-    <dialog class="m-auto w-[min(96vw,64rem)] max-w-none overflow-hidden rounded-panel border border-line bg-surface text-ink backdrop:bg-black/40"
+    <dialog class="ha-dialog m-auto w-[min(96vw,64rem)] max-w-none overflow-hidden rounded-dialog border border-line bg-surface text-ink backdrop:bg-overlay"
             aria-labelledby="ha-inline-widget-legacy-title" data-inline-widget-legacy
             data-url="<?= $escaper->escapeUrl($legacyUrl) ?>">
         <header class="flex items-center justify-between gap-3 border-b border-line px-4 py-2">

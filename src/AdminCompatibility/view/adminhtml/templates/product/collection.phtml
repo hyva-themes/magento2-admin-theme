@@ -98,7 +98,7 @@ $classes = [
     'thumbnailDrag' => 'touch-none cursor-grab select-none active:cursor-grabbing',
     'image' => 'absolute inset-0 block size-full object-cover',
     'pickerIdentity' => 'flex min-w-0 flex-wrap items-center gap-2',
-    'dialog' => 'm-auto w-[min(94vw,42rem)] overflow-auto rounded-panel border border-line bg-surface p-4 text-ink backdrop:bg-black/40',
+    'dialog' => 'ha-dialog m-auto w-[min(94vw,42rem)] overflow-auto rounded-dialog border border-line bg-surface p-4 text-ink backdrop:bg-overlay',
 ];
 if (in_array($section['id'], ['related', 'linked'], true)) {
     $classes['productCards'] .= ' max-sm:grid-cols-[repeat(auto-fill,minmax(min(100%,9.25rem),1fr))]';

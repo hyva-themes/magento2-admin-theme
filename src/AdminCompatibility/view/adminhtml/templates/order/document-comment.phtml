@@ -43,7 +43,7 @@ $comment = $block->getData('comment');
    data-saved="<?= $escaper->escapeHtmlAttr(__('Comment saved.')) ?>"
    data-uncertain="<?= $escaper->escapeHtmlAttr(__('Could not confirm the update. Reload the page to check the comments before trying again.')) ?>"></p>
 <?php if ($comment['edit']): ?>
-    <dialog class="m-auto max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100%-2rem))] overflow-auto rounded-panel border border-line bg-surface p-5 text-ink shadow-overlay backdrop:bg-overlay"
+    <dialog class="ha-dialog m-auto max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100%-2rem))] overflow-auto rounded-dialog border border-line bg-surface p-5 text-ink shadow-modal backdrop:bg-overlay"
             aria-labelledby="hyva-document-comment-edit-name" data-document-comment-dialog>
         <h2 class="text-lg font-semibold" id="hyva-document-comment-edit-name"><?= $escaper->escapeHtml(__('Edit comment')) ?></h2>
         <form class="mt-4 grid gap-4" method="post" action="<?= $escaper->escapeUrl($comment['edit']) ?>" data-document-comment-edit-form>

@@ -22,8 +22,8 @@ $popup = $block->getData('popup');
         data-defaults="<?= $escaper->escapeHtmlAttr(json_encode($popup['defaults'], JSON_THROW_ON_ERROR)) ?>"
         data-error="<?= $escaper->escapeHtmlAttr(__('Magento could not create this category.')) ?>"
         data-saving="<?= $escaper->escapeHtmlAttr(__('Creating category…')) ?>"
-        class="m-auto max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100%-2rem))] rounded-panel
-               border border-line bg-surface p-0 text-ink shadow-overlay backdrop:bg-black/45">
+        class="ha-dialog m-auto max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100%-2rem))] rounded-dialog
+               border border-line bg-surface p-0 text-ink shadow-modal backdrop:bg-overlay">
     <form action="<?= $escaper->escapeUrl($popup['action']) ?>" method="post"
           class="grid max-h-[calc(100dvh-2rem)] min-h-0 grid-rows-[auto_minmax(0,1fr)_auto]" data-product-category-form>
         <header class="flex items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-5">

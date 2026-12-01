@@ -62,8 +62,8 @@ $row = static function (array $source, int $index) use ($sources, $labels, $icon
                 aria-haspopup="dialog" aria-controls="hyva-stock-source-picker" data-stock-source-open hidden>
             <?= $escaper->escapeHtml($sources['addLabel']) ?>
         </button>
-        <dialog class="m-auto max-h-[min(88dvh,42rem)] w-[min(94vw,36rem)] overflow-auto rounded-panel border border-line
-                       bg-surface p-4 text-ink backdrop:bg-black/40"
+        <dialog class="ha-dialog m-auto max-h-[min(88dvh,42rem)] w-[min(94vw,36rem)] overflow-auto rounded-dialog border border-line
+                       bg-surface p-4 text-ink backdrop:bg-overlay"
                 id="hyva-stock-source-picker" aria-labelledby="hyva-stock-source-picker-title" data-stock-source-picker
                 data-url="<?= $escaper->escapeUrl($picker['url']) ?>"
                 data-namespace="<?= $escaper->escapeHtmlAttr($picker['namespace']) ?>"

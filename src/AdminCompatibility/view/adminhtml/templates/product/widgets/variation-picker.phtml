@@ -19,7 +19,7 @@ $picker = $block->getData('picker');
 ?>
 <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" type="button"
         data-variation-picker-open><?= $escaper->escapeHtml($picker['label']) ?></button>
-<dialog class="m-auto w-[min(94vw,42rem)] max-h-[90svh] overflow-auto rounded-panel border border-line bg-surface p-4 text-ink backdrop:bg-overlay"
+<dialog class="ha-dialog m-auto w-[min(94vw,42rem)] max-h-[90svh] overflow-auto rounded-dialog border border-line bg-surface p-4 text-ink backdrop:bg-overlay"
         aria-labelledby="hyva-variation-picker-title" data-variation-picker
         data-config="<?= $escaper->escapeHtmlAttr(json_encode($picker, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE)) ?>"
         data-loading="<?= $escaper->escapeHtmlAttr(__('Loading products…')) ?>"

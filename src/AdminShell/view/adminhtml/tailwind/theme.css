@@ -341,10 +341,11 @@
         }
     }
 
-    /* Touch keeps 44px controls and rows in either density. */
+    /* Touch: buttons, menu rows, fields and grid rows reach 44px in either density. */
     @media (pointer: coarse) {
         :root,
         :root[data-density="compact"] {
+            --size-control: var(--size-control-touch);
             --size-field: var(--size-control-touch);
             --size-row: var(--size-control-touch);
         }

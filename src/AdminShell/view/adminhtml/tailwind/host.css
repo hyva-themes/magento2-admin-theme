@@ -487,6 +487,76 @@
 
 }
 
+/* Dialogs sit at the Modal height over a tinted scrim with a 3px blur. From 640px they are a modal in the middle
+   of the page that rises 8px and scales from 98%; below 640px they become a bottom drawer sized to their content,
+   rounded on top, that slides up. Unlayered so the drawer shape wins over each dialog's own size utilities. */
+dialog:modal::backdrop {
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
+}
+
+.ha-dialog {
+    border-width: 0;
+    border-radius: var(--radius-dialog);
+    box-shadow: var(--shadow-modal);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .ha-dialog[open],
+    .ha-appearance-dialog[open] {
+        animation: ha-dialog-in var(--duration-slow) var(--ease-out);
+    }
+
+    :is(.ha-dialog, .ha-appearance-dialog)[open]::backdrop {
+        animation: ha-scrim-in var(--duration-slow) var(--ease-out);
+    }
+}
+
+@keyframes ha-dialog-in {
+    from { opacity: 0; transform: translateY(8px) scale(0.98); }
+}
+
+@keyframes ha-scrim-in {
+    from { opacity: 0; }
+}
+
+@media (width < 40rem) {
+    .ha-dialog,
+    .ha-appearance-dialog {
+        --sheet-gap: 3rem;
+        inset: auto 0 0;
+        width: 100%;
+        max-width: 100%;
+        max-height: calc(100dvh - var(--sheet-gap) - env(safe-area-inset-top));
+        margin: auto 0 0;
+        border-radius: var(--radius-dialog) var(--radius-dialog) 0 0;
+        padding-bottom: max(env(safe-area-inset-bottom), 0px);
+    }
+
+    /* A decorative grab handle; the close button stays for keyboard and screen reader users. */
+    .ha-dialog::before,
+    .ha-appearance-dialog::before {
+        display: block;
+        width: 2.25rem;
+        height: 0.25rem;
+        margin: 0.5rem auto 0;
+        border-radius: var(--radius-pill);
+        background: var(--color-line-strong);
+        content: "";
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .ha-dialog[open],
+        .ha-appearance-dialog[open] {
+            animation: ha-drawer-in var(--duration-slow) var(--ease-out);
+        }
+    }
+}
+
+@keyframes ha-drawer-in {
+    from { transform: translateY(100%); }
+}
+
 /* Page transitions between admin pages (cross-document view transitions). The menu and top bar are their own
    transition groups, so they hold still while only the page content changes. */
 @view-transition {

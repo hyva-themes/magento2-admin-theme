@@ -18,7 +18,7 @@ $icons = $viewModels->require(Icons::class);
 $picker = $block->getData('picker');
 $titleId = $block->getData('title_id');
 ?>
-<dialog class="m-auto max-h-[min(88dvh,42rem)] w-[min(94vw,36rem)] overflow-auto rounded-panel border border-line bg-surface p-4 text-ink backdrop:bg-black/40"
+<dialog class="ha-dialog m-auto max-h-[min(88dvh,42rem)] w-[min(94vw,36rem)] overflow-auto rounded-dialog border border-line bg-surface p-4 text-ink backdrop:bg-overlay"
         aria-labelledby="<?= $escaper->escapeHtmlAttr($titleId) ?>" data-source-picker>
     <div class="grid gap-3">
         <div class="flex flex-wrap items-center justify-between gap-2">

@@ -11,7 +11,7 @@ use Magento\Framework\Escaper;
 /** @var Escaper $escaper */
 ?>
 <p class="px-2 text-sm text-muted empty:hidden" role="status" data-category-move-status></p>
-<dialog class="m-auto w-[min(28rem,calc(100%-2rem))] overflow-visible backdrop:bg-black/45"
+<dialog class="ha-dialog m-auto w-[min(28rem,calc(100%-2rem))] overflow-visible backdrop:bg-overlay"
         aria-labelledby="hyva-category-move-title" data-category-move-dialog>
     <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::PANEL) ?> grid gap-4">
         <div>

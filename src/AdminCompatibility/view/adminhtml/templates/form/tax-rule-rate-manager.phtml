@@ -19,8 +19,8 @@ if (!$rate) {
 $id = 'hyva-admin-tax-rate-manager-form';
 $fieldBlock = $block->getChildBlock('field');
 ?>
-<dialog id="hyva-admin-tax-rate-manager" class="m-auto max-h-[calc(100dvh-2rem)] w-[min(40rem,calc(100%-2rem))]
-               overflow-y-auto rounded-panel border border-line bg-surface p-0 text-ink shadow-overlay backdrop:bg-black/45"
+<dialog id="hyva-admin-tax-rate-manager" class="ha-dialog m-auto max-h-[calc(100dvh-2rem)] w-[min(40rem,calc(100%-2rem))]
+               overflow-y-auto rounded-dialog border border-line bg-surface p-0 text-ink shadow-modal backdrop:bg-overlay"
         aria-labelledby="hyva-admin-tax-rate-manager-title" data-tax-rate-manager
         data-load="<?= $escaper->escapeUrl($rate['load']) ?>"
         data-delete="<?= $escaper->escapeUrl($rate['delete']) ?>"
