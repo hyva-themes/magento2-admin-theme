@@ -47,7 +47,24 @@
 
     // Toasts sit absolutely at the bottom of the list; their offsets come from here, so the stack can fan out
     // and tuck back with a transform instead of jumping between layouts.
+    // Rise 12px above the composer (or its pill) and line up with it, wherever the shell puts it;
+    // without a composer, 16px from the bottom of the window.
+    function place() {
+        const composer = document.querySelector('[data-admin-composer]:not([hidden])');
+        const anchor = composer && [...composer.children].find(child => !child.hidden);
+        if (!anchor) {
+            ['left', 'width', 'padding-bottom'].forEach(name => region.style.removeProperty(name));
+            return;
+        }
+        const area = composer.getBoundingClientRect();
+        const top = anchor.getBoundingClientRect().top;
+        region.style.setProperty('left', area.left + 'px');
+        region.style.setProperty('width', area.width + 'px');
+        region.style.setProperty('padding-bottom', Math.max(16, window.innerHeight - top + 12) + 'px');
+    }
+
     function layout() {
+        place();
         const toasts = [...list.children].filter(toast => toast.dataset.leaving === undefined);
         let offset = 0;
         toasts.forEach((toast, index) => {
@@ -202,6 +219,14 @@
         paused = value;
         for (const toast of timers.keys()) value ? hold(toast) : tick(toast);
     }
+    window.addEventListener('resize', place);
+    window.addEventListener('hyva-admin-appearance-change', () => requestAnimationFrame(place));
+    document.addEventListener('click', event => {
+        if (event.target.closest?.('[data-admin-composer]')) requestAnimationFrame(place);
+    });
+    document.addEventListener('keydown', event => {
+        if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'j') requestAnimationFrame(place);
+    });
     document.addEventListener('visibilitychange', () => setPaused(document.hidden));
     window.addEventListener('blur', () => setPaused(true));
     window.addEventListener('focus', () => setPaused(false));

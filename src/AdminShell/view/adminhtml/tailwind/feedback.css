@@ -330,15 +330,7 @@
         }
     }
 
-    /* Toasts rise 12px above the composer (or its pill) and line up with it; 16px from the bottom without it. */
-    :root[data-composer-shown='bar'] .ha-toasts {
-        padding-bottom: calc(1rem + 3rem + 0.75rem);
-    }
-
-    :root[data-composer-shown='pill'] .ha-toasts {
-        padding-bottom: calc(1rem + 2.5rem + 0.75rem);
-    }
-
+    /* Toasts follow the composer: toasts.js measures where it sits and places them 12px above it. */
     :root[data-composer='corner'] .ha-toasts {
         @apply justify-items-end;
     }
