@@ -10,18 +10,19 @@ use Magento\Framework\Escaper;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
-$assets = ['area' => 'adminhtml', 'theme' => 'Hyva/admin'];
+$assetUrl = static fn (string $file): string =>
+    $block->getViewFileUrl($file, ['area' => 'adminhtml', 'theme' => 'Hyva/admin']);
 $view = $block->getData('view');
 $scripts = match ($view) {
-    'sign-in' => ['js/sign-in.js'],
-    'resetforgottenpassword' => ['js/reset-password.js'],
-    'authenticator' => ['js/authenticator.js'],
-    'security-key' => ['js/security-key.js'],
+    'sign-in' => ['Hyva_AdminShell::js/sign-in.js'],
+    'resetforgottenpassword' => ['Hyva_AdminShell::js/reset-password.js'],
+    'authenticator' => ['Hyva_AdminShell::js/authenticator.js'],
+    'security-key' => ['Hyva_AdminShell::js/security-key.js'],
     default => $block->getData('verification_scripts') ?? [],
 };
 foreach (['captcha', 'recaptcha'] as $challenge) {
     if ($block->getData($challenge)) {
-        $scripts[] = 'js/' . $challenge . '.js';
+        $scripts[] = 'Hyva_AdminShell::js/' . $challenge . '.js';
     }
 }
 $title = match ($view) {
@@ -33,7 +34,9 @@ $title = match ($view) {
 ?>
 <!doctype html>
 <html lang="<?= $escaper->escapeHtmlAttr($block->getData('language')) ?>"
-    <?php if ($direction = $block->getData('direction')): ?>dir="<?= $escaper->escapeHtmlAttr($direction) ?>"<?php endif; ?>>
+    <?php if ($direction = $block->getData('direction')): ?>
+        dir="<?= $escaper->escapeHtmlAttr($direction) ?>"
+    <?php endif; ?>>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -41,13 +44,13 @@ $title = match ($view) {
     <meta name="robots" content="noindex,nofollow">
     <title><?= $escaper->escapeHtml($title) ?></title>
     <link rel="preload" as="font" type="font/woff2" crossorigin
-          href="<?= $escaper->escapeUrl($block->getViewFileUrl('fonts/inter-hum-latin.woff2', $assets)) ?>">
-    <link rel="stylesheet" href="<?= $escaper->escapeUrl($block->getViewFileUrl('css/sign-in.css', $assets)) ?>">
+          href="<?= $escaper->escapeUrl($assetUrl('Hyva_AdminShell::fonts/inter-hum-latin.woff2')) ?>">
+    <link rel="stylesheet" href="<?= $escaper->escapeUrl($assetUrl('Hyva_AdminShell::css/sign-in.css')) ?>">
     <?php if ($block->getData('verification')): ?>
-        <link rel="stylesheet" href="<?= $escaper->escapeUrl($block->getViewFileUrl('css/verification.css', $assets)) ?>">
+        <link rel="stylesheet" href="<?= $escaper->escapeUrl($assetUrl('Hyva_AdminShell::css/verification.css')) ?>">
     <?php endif; ?>
     <?php foreach ($scripts as $script): ?>
-        <script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl($script, $assets)) ?>"></script>
+        <script defer src="<?= $escaper->escapeUrl($assetUrl($script)) ?>"></script>
     <?php endforeach; ?>
 </head>
 <body>

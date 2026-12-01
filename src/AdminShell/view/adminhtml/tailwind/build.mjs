@@ -84,15 +84,10 @@ async function buildShipped(moduleRoot) {
             .match(/^\/\*\*.*?\*\/\n\n/s)?.[0] ?? '';
         await compileStyles(
             '@import "./verification.css";',
-            join(moduleRoot, 'theme/admin/web/css/verification.css'),
+            join(moduleRoot, 'view/adminhtml/web/css/verification.css'),
             verificationNotice
         );
-        await compileStyles('@import "./sign-in.css";', join(moduleRoot, 'theme/admin/web/css/sign-in.css'));
-        const loginFonts = join(moduleRoot, 'theme/admin/web/fonts');
-        mkdirSync(loginFonts, { recursive: true });
-        for (const font of ['inter-hum-latin.woff2', 'inter-hum-latin-ext.woff2']) {
-            copyFileSync(join(moduleRoot, 'view/adminhtml/web/fonts', font), join(loginFonts, font));
-        }
+        await compileStyles('@import "./sign-in.css";', join(moduleRoot, 'view/adminhtml/web/css/sign-in.css'));
         const alpine = join(shell, 'view/adminhtml/web/js/alpine-csp.min.js');
         mkdirSync(dirname(alpine), { recursive: true });
         copyFileSync(join(dependencies, '@alpinejs/csp/dist/cdn.min.js'), alpine);

@@ -188,7 +188,7 @@
     .messages .message::before {
         @apply mt-px size-[18px] shrink-0 bg-current;
         content: "";
-        mask: url("../Hyva_AdminFoundation/svg/login/circle-alert.svg") center / contain no-repeat;
+        mask: url("../../Hyva_AdminFoundation/svg/login/circle-alert.svg") center / contain no-repeat;
     }
 
     .messages .message-success {
@@ -196,7 +196,7 @@
     }
 
     .messages .message-success::before {
-        mask-image: url("../Hyva_AdminFoundation/svg/login/circle-check.svg");
+        mask-image: url("../../Hyva_AdminFoundation/svg/login/circle-check.svg");
     }
 
     .messages :is(.message-notice, .message-info) {
