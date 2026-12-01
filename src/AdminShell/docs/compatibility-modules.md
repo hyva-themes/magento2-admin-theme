@@ -142,7 +142,7 @@ Use the same enable and cache commands, then open **Content → Pages** and chec
 
 In developer mode, filter the console for `[Hyvä Admin]` when a page falls back. The warning identifies the route, how Magento rendered it, and the reason. For example, `config-unsupported-frontend-model` names the `system.xml` field and PHP class to adapt.
 
-- Register a [configuration field renderer](../../AdminCompatibility/Model/Config/Renderer/FieldRendererInterface.php) in the [renderer registry’s](../../AdminCompatibility/Model/Config/RendererRegistry.php) `frontendModels` DI argument, keyed by the original frontend model’s class. Continue to use the prepared value, settings, and original save.
+- A module can declare a native field renderer in its own `system.xml` using `<attribute type="hyva_admin_renderer">Vendor\Module\Model\Config\Renderer</attribute>`. The class implements [FieldRendererInterface](../../AdminCompatibility/Model/Config/Renderer/FieldRendererInterface.php) and receives the prepared Magento element. To keep the module independent of the admin theme, choose `Hyva\AdminCompatibility\Model\Config\Renderer\LayoutControl` and implement `getHyvaAdminField($element)` on the original frontend block. Return an array with the `controlBlock` alias and the values the template needs. Declare that child block under `hyva.admin.config.field` in `hyva_admin_configuration.xml`. Existing integrations can also register a renderer by original frontend model in the [renderer registry](../../AdminCompatibility/Model/Config/RendererRegistry.php).
 - Register a [legacy grid column renderer](../../AdminCompatibility/Model/Grid/Column/LegacyRendererInterface.php) in [LegacyColumns](../../AdminCompatibility/Model/Grid/LegacyColumns.php) under a unique key in `renderers`. The renderer decides which prepared columns it supports. Other columns continue through the shared grid.
 - Register [native form fields and validators](../../../docs/form-extensions.md) when a custom control participates in the original Save. Use a named optional slot for independent panels and actions.
 - Add blocks, scripts, and templates in `view/adminhtml/layout/hyva_<handle>.xml`. That handle can also run on the compatibility shell. Attach native controls to named blocks that exist on the native layout. Child themes can override those controls through Magento inheritance.
@@ -160,21 +160,22 @@ Magento’s navigation buttons, split-button options and toolbar links appear al
 
 A stock data provider can scope a listing using Magento’s `filter_url_params`. Discovery keeps supported route and query values through filtering, paging, and grid refreshes. A bulk action or export must carry the same scope to its original controller.
 
-## Enable native PHTML for a handle
+## Supply a native page in layout XML
 
-A companion can register an existing PHTML page by its exact full action name in `etc/adminhtml/di.xml`. Magento merges these defaults with the merchant’s **Native Handles** setting.
+An extension can supply an entire page in `view/adminhtml/layout/hyva_<full_action_name>.xml`. Include `hyva_admin_replacement_content` and put the native blocks in `hyva.admin.content`. The original controller authorizes the request. The native page uses its own action layout and the shared admin shell. Original Magento continues to use the ordinary action layout.
 
 ```xml
-<type name="Hyva\AdminFoundation\Model\Routing\NativeHandles">
-    <arguments>
-        <argument name="defaultHandles" xsi:type="array">
-            <item name="vendor_reports_summary_index" xsi:type="string">vendor_reports_summary_index</item>
-        </argument>
-    </arguments>
-</type>
+<update handle="hyva_admin_replacement_content"/>
+<body>
+    <referenceContainer name="hyva.admin.content">
+        <block name="vendor.reports.summary" template="Vendor_Reports::summary.phtml"/>
+    </referenceContainer>
+</body>
 ```
 
-On this handle, the native theme can render the page’s templates and preserve PHTML blocks around a successfully discovered grid. The page’s controller ACL and the blocks’ layout visibility still apply.
+For a listing, include `hyva_admin_discovered_grid`, move `hyva.admin.grid` to `hyva.admin.content`, and set the block's string argument `listing` to the UI component namespace. The renderer prepares the original listing's authorized data provider, columns, filters and actions. Surround the grid with native layout blocks for any additional controls.
+
+Merchants can opt a plain PHTML page into the shell with the **Native Handles** textarea. An extension that supplies a replacement layout works with the textarea empty.
 
 ## Own a route
 
@@ -200,3 +201,17 @@ Use the `layout` key for an additive handle that needs the original route's bloc
 For a conditional route, use a `capability` item whose string value names a DI service or virtual type implementing [RouteCapabilityInterface](../../AdminFoundation/Model/Routing/RouteCapabilityInterface.php) or [ThemeRouteCapabilityInterface](../../AdminFoundation/Model/Routing/ThemeRouteCapabilityInterface.php). Magento resolves the service when handling that route. Check the original ACL and inspect the prepared page. Return `false` when Magento should render it.
 
 Test as both a full administrator and a role without the original action’s permission.
+
+### Sales payment details
+
+A custom group in the shared Payment Methods configuration section can declare `<attribute type="hyva_admin_native_group">1</attribute>` in `system.xml`. The native editor checks that it can render each child field.
+
+A payment method that uses Magento's default payment information block can opt in to the native summary with `<hyva_admin_simple_payment>1</hyva_admin_simple_payment>` under its payment method in `etc/config.xml`. For a server-rendered payment detail, set the original block's `hyva_admin_native_template` layout argument to its exact native-compatible template. Repeat the declaration on any custom child templates. Use a layout move in the corresponding native handle to place the existing block in one of the following containers.
+
+| Native handle | Container |
+| --- | --- |
+| `hyva_admin_order_view` | `hyva.admin.order.payment.extensions` |
+| `hyva_admin_sales_document_create` | `hyva.admin.document.create.before.totals` |
+| `hyva_admin_sales_document_view` | `hyva.admin.document.payment.extensions` |
+
+Declare boolean credit memo choices under `default/admin/hyva_admin/creditmemo_flags` in `etc/config.xml`, using each Magento form field name as the configuration key with value `1`. A rejected submission restores its checked or unchecked value on the signed retry page.

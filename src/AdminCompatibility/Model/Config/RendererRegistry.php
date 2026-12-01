@@ -16,6 +16,7 @@ use Magento\Config\Block\System\Config\Form\Fieldset;
 use Magento\Config\Model\Config\Structure\Element\AbstractComposite;
 use Magento\Config\Model\Config\Structure\Element\Field;
 use Magento\Config\Model\Config\Structure\Element\Group;
+use Magento\Framework\ObjectManagerInterface;
 
 class RendererRegistry
 {
@@ -43,6 +44,7 @@ class RendererRegistry
 
     public function __construct(
         private readonly FallbackDiagnostics $diagnostics,
+        private readonly ObjectManagerInterface $objects,
         private readonly array $types = [],
         private readonly array $frontendModels = [],
         private readonly array $frontendClasses = [],
@@ -96,6 +98,14 @@ class RendererRegistry
             $this->diagnostics->record('config-unsupported-validator', ['path' => $path, 'validator' => $validator]);
             return null;
         }
+        if (isset($configuration['hyva_admin_renderer'])) {
+            $class = $configuration['hyva_admin_renderer'];
+            if (is_string($class) && is_subclass_of($class, FieldRendererInterface::class)) {
+                return $this->objects->get($class);
+            }
+            $this->diagnostics->record('config-unsupported-field-renderer', ['path' => $path]);
+            return null;
+        }
         if (PaypalActivation::supports($configuration)) {
             return $this->types[$type] ?? $this->unsupportedFieldType($path, $type);
         }
@@ -131,6 +141,12 @@ class RendererRegistry
     public function getValidationRules(array $configuration): array
     {
         $class = trim($configuration['frontend_class'] ?? '');
+        if ($class === 'countries' && ($configuration['type'] ?? '') === 'select'
+            && ($configuration['hyva_admin_renderer'] ?? '') === Renderer\Control::class
+            && ($configuration['source_model'] ?? '') === \Magento\Directory\Model\Config\Source\Country::class
+        ) {
+            $class = '';
+        }
         if ($class === 'not-required'
             && (PaymentSection::supportsSharedCredentialField($configuration) || PayflowCredentials::supports($configuration))
         ) {

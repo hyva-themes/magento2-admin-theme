@@ -98,6 +98,7 @@ $tone = match ($document['state']) {
     </dl>
 
     <?= $block->getChildBlock('context')->setData('order', $document)->toHtml() ?>
+    <?= $block->getChildHtml('payment_extensions') ?>
 
     <?php if ($document['trackingShipmentId']): ?>
         <?= $block->getChildBlock('tracking')->setData('document', $document)->toHtml() ?>

@@ -122,6 +122,7 @@ $requirePreview = !empty($draft['requirePreview']);
                 </fieldset>
             <?php endif; ?>
 
+            <?= $block->getChildHtml('before_totals') ?>
             <?php if (!$shipment): ?>
                 <?= $block->getChildBlock('totals')->setData('order', $draft + [
                     'totalsLabel' => $invoice ? __('Invoice totals') : __('Refund totals'),

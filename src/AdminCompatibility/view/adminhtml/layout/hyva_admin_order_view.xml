@@ -43,7 +43,9 @@
                 </block>
                 <block name="hyva.admin.order.context" as="context" template="Hyva_AdminCompatibility::order/context.phtml"/>
                 <block class="Magento\Backend\Block\Template" name="hyva.admin.order.activity" as="activity" template="Hyva_AdminCompatibility::order/activity.phtml"/>
-                <block name="hyva.admin.order.overview.side" as="overview_side" template="Hyva_AdminCompatibility::order/overview-side.phtml"/>
+                <block name="hyva.admin.order.overview.side" as="overview_side" template="Hyva_AdminCompatibility::order/overview-side.phtml">
+                    <container name="hyva.admin.order.payment.extensions" as="payment_extensions"/>
+                </block>
                 <block name="hyva.admin.order.assistance" as="assistance" template="Hyva_AdminCompatibility::customer/assistance.phtml">
                     <arguments>
                         <argument name="standalone" xsi:type="boolean">true</argument>

@@ -21,16 +21,12 @@ class NativeHandles
     public function __construct(
         private readonly ScopeConfigInterface $config,
         private readonly ProcessorFactory $updates,
-        private readonly HyvaHandles $handles,
-        private readonly array $defaultHandles = []
+        private readonly HyvaHandles $handles
     ) {
     }
 
     public function contains(string $action): bool
     {
-        if (in_array($action, $this->defaultHandles, true)) {
-            return true;
-        }
         $configured = trim((string) $this->config->getValue(self::XML_PATH));
         $handles = preg_split('/\s*[,\r\n]+\s*/', $configured, -1, PREG_SPLIT_NO_EMPTY);
         return in_array($action, $handles, true);

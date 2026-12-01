@@ -32,7 +32,7 @@ class SelectThemeTest extends TestCase
             'merchant handle on first line' => ['adminhtml_reports_index', [], null, true],
             'merchant handle after comma' => ['adminhtml_tools_list', [], null, true],
             'merchant handle after newline' => ['adminhtml_tools_help', [], null, true],
-            'default handle from companion' => ['vendor_docs_help_index', [], null, true],
+            'unlisted page' => ['vendor_docs_help_index', [], null, false],
             'untranslated grid alongside PHTML' => [
                 'adminhtml_reports_index', [], null, false, '<uiComponent name="listing"/>',
             ],
@@ -93,7 +93,7 @@ class SelectThemeTest extends TestCase
             $this->createStub(Initial::class),
             $this->createStub(FallbackDiagnostics::class),
             $registry,
-            new NativeHandles($config, $updates, new HyvaHandles(), ['vendor_docs_help_index'])
+            new NativeHandles($config, $updates, new HyvaHandles())
         );
         $design = $this->createStub(Design::class);
         $selector->aroundSetDesignTheme($design, static function ($theme) use ($expectedNative, $native, $design) {

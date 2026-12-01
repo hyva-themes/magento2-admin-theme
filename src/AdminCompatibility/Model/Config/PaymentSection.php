@@ -249,13 +249,13 @@ class PaymentSection
         $standard = $express ? $this->getActiveStandardSettings($section, $active) : [];
         $requested = $form->getRequest()->getParam('group');
         foreach ($section->getChildren() as $group) {
-            if ($this->isOfflineGroup($group)) {
+            if ($this->isNativeMethodGroup($group)) {
                 $this->addGroup($paths, $group);
             } elseif ($this->isMerchantGroup($group)) {
                 $paths[$group->getPath()] = true;
             } elseif ($group->getId() === 'other_payment_methods' && $group->getFrontendModel() === Fieldset::class) {
                 foreach ($group->getChildren() as $method) {
-                    if ($this->isOfflineGroup($method)) {
+                    if ($this->isNativeMethodGroup($method)) {
                         $paths[$group->getPath()] = true;
                         $this->addGroup($paths, $method);
                         continue;
@@ -755,9 +755,10 @@ class PaymentSection
         return $hasFields;
     }
 
-    private function isOfflineGroup(mixed $group): bool
+    private function isNativeMethodGroup(mixed $group): bool
     {
-        return $group instanceof Group && in_array($group->getId(), self::OFFLINE_METHODS, true)
+        return $group instanceof Group
+            && (in_array($group->getId(), self::OFFLINE_METHODS, true) || !empty($group->getData()['hyva_admin_native_group']))
             && $this->renderers->supportsChildren($group);
     }
 

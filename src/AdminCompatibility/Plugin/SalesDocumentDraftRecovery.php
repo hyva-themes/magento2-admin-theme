@@ -18,6 +18,7 @@ use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Controller\Result\JsonFactory;
 use Magento\Framework\Controller\Result\Redirect;
 use Magento\Framework\Data\Form\FormKey\Validator;
+use Magento\Framework\DataObject;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Registry;
 use Magento\Sales\Controller\Adminhtml\Order\Creditmemo\NewAction;
@@ -170,6 +171,9 @@ class SalesDocumentDraftRecovery
         $draft = $this->drafts->forRequest($this->request, 'creditmemo');
         if ($draft) {
             $loader->setCreditmemo(['items' => $draft['items']]);
+            if (!empty($draft['flags'])) {
+                $this->request->setParam('hyva_admin_creditmemo_draft_flags', new DataObject($draft['flags']));
+            }
         }
     }
 }

@@ -69,9 +69,7 @@ class DiscoveredListingControls
                     $control instanceof Bookmark => $component === 'Magento_Ui/js/grid/controls/bookmarks/bookmarks',
                     $control instanceof Search => $component === 'Magento_Ui/js/grid/search/search',
                     $control instanceof Paging => $component === 'Magento_Ui/js/grid/paging/paging',
-                    $control instanceof Filters => $component === 'Magento_Ui/js/grid/filters/filters'
-                        || (is_string($component)
-                            && $component === ($this->listings[$listing->getName()]['filtersComponent'] ?? null)),
+                    $control instanceof Filters => $component === 'Magento_Ui/js/grid/filters/filters',
                     $control instanceof $massActionType => in_array($component, [
                         'Magento_Ui/js/grid/massactions', 'Magento_Ui/js/grid/tree-massactions',
                     ], true),

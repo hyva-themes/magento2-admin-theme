@@ -83,6 +83,7 @@ $iconNames = [
                     <dt><?= $escaper->escapeHtml($field['label']) ?></dt><dd class="whitespace-pre-line" data-order-payment-detail><?= $escaper->escapeHtml($field['value']) ?></dd>
                 <?php endforeach; ?>
             </dl>
+            <?= $block->getChildHtml('payment_extensions') ?>
             <div class="grid gap-1 border-t border-line pt-3 text-[.8125rem]">
                 <div class="flex items-center justify-between gap-2">
                     <span class="font-medium text-ink"><?= $escaper->escapeHtml(__('Billing address')) ?></span>

@@ -113,6 +113,17 @@ class OrderPaymentDetails
         return $details;
     }
 
+    private function hasUntranslatedPaymentInfo(LayoutInterface $layout): bool
+    {
+        foreach ($layout->getChildNames('payment_additional_info') as $name) {
+            $block = $layout->getBlock($name);
+            if (!$block || !$block->getTemplate() || $block->getData('hyva_admin_native_template') !== $block->getTemplate()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private function prepareBlock(Order $order, LayoutInterface $layout, string $expected, string $template): ?Info
     {
         $block = $layout->getBlock('order_payment');
@@ -120,7 +131,7 @@ class OrderPaymentDetails
             || !in_array($block::class, [Payment::class, Payment::class . '\\Interceptor'], true)
             || (string) $block->getTemplate() !== '' || $layout->getChildNames('order_payment')
             || $layout->getBlock('order_payment_additional') || $layout->getChildNames('order_payment_additional')
-            || $layout->getBlock('payment_additional_info') || $layout->getChildNames('payment_additional_info')
+            || $layout->getBlock('payment_additional_info') || $this->hasUntranslatedPaymentInfo($layout)
         ) {
             return null;
         }

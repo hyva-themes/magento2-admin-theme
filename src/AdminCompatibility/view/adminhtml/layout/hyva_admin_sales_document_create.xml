@@ -32,6 +32,7 @@
                 <arguments>
                     <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\DocumentCreatePage</argument>
                 </arguments>
+                <container name="hyva.admin.document.create.before.totals" as="before_totals"/>
                 <block name="hyva.admin.sales.draft.context" as="context" template="Hyva_AdminCompatibility::order/context.phtml"/>
                 <block name="hyva.admin.sales.draft.items" as="items" template="Hyva_AdminCompatibility::order/create/items.phtml">
                     <block name="hyva.admin.sales.draft.items.options" as="item_options"

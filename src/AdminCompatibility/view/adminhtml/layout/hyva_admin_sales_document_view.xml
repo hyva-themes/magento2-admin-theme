@@ -25,6 +25,7 @@
                 <arguments>
                     <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\DocumentPage</argument>
                 </arguments>
+                <container name="hyva.admin.document.payment.extensions" as="payment_extensions"/>
                 <block class="Magento\Backend\Block\Template" name="hyva.admin.document.confirm" as="confirm"
                        template="Hyva_AdminCompatibility::grid/action-confirm.phtml">
                     <arguments>

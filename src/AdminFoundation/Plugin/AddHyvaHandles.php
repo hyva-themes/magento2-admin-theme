@@ -38,6 +38,18 @@ class AddHyvaHandles
         }
 
         $action = strtolower($this->request->getFullActionName());
+        if ($native && in_array(HyvaHandles::REPLACEMENT_CONTENT, $layoutHandles, true)
+            && in_array($action, $layoutHandles, true) && in_array('default', $layoutHandles, true)
+        ) {
+            foreach ($layoutHandles as $handle) {
+                if ($handle === $action || ($handle !== 'default' && !str_starts_with($handle, 'hyva_'))) {
+                    $subject->removeHandle($handle);
+                }
+            }
+            $subject->addHandle(['hyva_default', 'hyva_' . $action]);
+            return;
+        }
+
         $replacement = $this->routes->replacementLayout($action);
         if ($native && $replacement && in_array($replacement, $layoutHandles, true)
             && in_array($action, $layoutHandles, true) && in_array('default', $layoutHandles, true)
@@ -47,6 +59,14 @@ class AddHyvaHandles
             }
             $subject->addHandle(['hyva_default', 'hyva_admin_replacement_content', $replacement]);
         }
-        $subject->addHandle($this->hyvaHandles->for($layoutHandles, $action));
+        $overrides = $this->hyvaHandles->for($layoutHandles, $action);
+        if (!$native && in_array('hyva_' . $action, $overrides, true) && preg_match('/^[a-z0-9_]+$/D', $action)) {
+            // A compatibility-shell page must keep its working Magento form if native preparation failed.
+            $declaration = '*[@id="hyva_' . $action . '"]/update[@handle="' . HyvaHandles::REPLACEMENT_CONTENT . '"]';
+            if ($subject->getFileLayoutUpdatesXml()->xpath($declaration)) {
+                $overrides = array_diff($overrides, ['hyva_' . $action]);
+            }
+        }
+        $subject->addHandle($overrides);
     }
 }

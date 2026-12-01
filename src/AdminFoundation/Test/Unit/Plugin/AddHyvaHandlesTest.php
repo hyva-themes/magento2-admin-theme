@@ -32,6 +32,15 @@ class AddHyvaHandlesTest extends TestCase
                 $page, true, false, ['default', 'hyva_default', 'hyva_admin_replacement_content', 'replacement',
                     'hyva_' . $action, 'hyva_vendor_toolbar', 'hyva_replacement'],
             ],
+            'declared replacement keeps its native grid controls and drops the stock page' => [
+                ['default', $action, 'stock_toolbar', 'hyva_admin_replacement_content', 'hyva_admin_discovered_grid'],
+                true, false, ['default', 'hyva_admin_replacement_content', 'hyva_admin_discovered_grid',
+                    'hyva_default', 'hyva_' . $action],
+            ],
+            'a rejected native form retains its original controls in the compatibility shell' => [
+                ['default', $action, HyvaHandles::COMPATIBILITY_SHELL],
+                false, false, ['default', $action, HyvaHandles::COMPATIBILITY_SHELL, 'hyva_default'],
+            ],
             'original Magento request' => [$page, true, true, $page],
             'legacy theme' => [$page, false, false, $page],
             'secondary layout on the same request' => [
@@ -54,8 +63,12 @@ class AddHyvaHandlesTest extends TestCase
         $theme = $this->createStub(ThemeInterface::class);
         $theme->method('getFullPath')->willReturn($native ? SelectTheme::SHELL_THEME : 'adminhtml/Magento/backend');
         $merge = $this->getMockBuilder(Merge::class)
-            ->disableOriginalConstructor()->onlyMethods(['getTheme'])->getMock();
+            ->disableOriginalConstructor()->onlyMethods(['getTheme', 'getFileLayoutUpdatesXml'])->getMock();
         $merge->expects($legacy ? self::never() : self::once())->method('getTheme')->willReturn($theme);
+        $merge->method('getFileLayoutUpdatesXml')->willReturn(simplexml_load_string(
+            '<layouts><handle id="hyva_' . $action . '"><update handle="' . HyvaHandles::REPLACEMENT_CONTENT
+            . '"/></handle></layouts>'
+        ));
         $merge->addHandle($handles);
         $registry = new RouteRegistry($this->createStub(ObjectManagerInterface::class), [
             $action => ['replacementLayout' => 'replacement'],

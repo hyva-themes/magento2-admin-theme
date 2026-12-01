@@ -21,13 +21,13 @@
                 options.forEach(({ label, value }) => {
                     control.add(new Option(label, value, false, previous.value === value || previous.value === label));
                 });
-                validation.add('required-entry');
+                if (widget.requiredWhenListed !== false) validation.add('required-entry');
             } else {
                 control.type = 'text';
             }
             control.className = [...previous.classList].filter(name => name !== 'ha-picker-source').join(' ');
             control.disabled = previous.disabled;
-            control.required = options.length > 0 || widget.required;
+            control.required = (options.length > 0 && widget.requiredWhenListed !== false) || widget.required;
             control.dataset.validation = [...validation].join(' ');
             for (const name of ['id', 'name', 'data-config-input', 'data-config-locked', 'aria-describedby']) {
                 if (previous.hasAttribute(name)) {

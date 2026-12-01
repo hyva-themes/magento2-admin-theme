@@ -44,6 +44,7 @@ class DiscoverUiPage implements ResetAfterRequestInterface
     private const GRID_QUERY = ['search', 'filters', 'sorting', 'paging', UiBookmarks::VIEW, UiBookmarks::COLUMNS];
 
     private ?string $checkedAction = null;
+    private ?string $replacementAction = null;
 
     public function __construct(
         private readonly Http $request,
@@ -69,6 +70,7 @@ class DiscoverUiPage implements ResetAfterRequestInterface
     public function _resetState(): void
     {
         $this->checkedAction = null;
+        $this->replacementAction = null;
     }
 
     public function beforeCreate(PageFactory|ResultFactory $factory, mixed $type = false): void
@@ -122,7 +124,20 @@ class DiscoverUiPage implements ResetAfterRequestInterface
             $updates->load([$action, ...$this->hyvaHandles->for([$action], $action)]);
             $xml = $updates->asSimplexml();
             $pageLayout = $updates->getPageLayout();
-            if (!$xml->xpath('.//uiComponent')) {
+            $replacement = $xml->xpath('./update[@handle="' . HyvaHandles::REPLACEMENT_CONTENT . '"]');
+            if ($replacement && $resource) {
+                $listing = $xml->xpath('.//referenceBlock[@name="hyva.admin.grid"]/arguments/argument[@name="listing"]');
+                if (!$listing) {
+                    $this->themeSelector->selectDiscoveredTheme($this->design, $theme);
+                    $this->replacementAction = $action;
+                    return true;
+                }
+                $component = (string) end($listing);
+                if (!preg_match('/^[a-zA-Z0-9_]+$/D', $component)) {
+                    return false;
+                }
+                $elements = [$component, [$component => ''], []];
+            } elseif (!$xml->xpath('.//uiComponent')) {
                 if ($pageLayout && $pageLayout !== 'admin-1column') {
                     return false;
                 }
@@ -135,8 +150,9 @@ class DiscoverUiPage implements ResetAfterRequestInterface
                 $this->themeSelector->selectDiscoveredTheme($this->design, $theme);
                 $this->listing->prepare($legacy['component'], $legacy['grid'], $legacy);
                 return true;
+            } else {
+                $elements = $this->getPageElements($action, $xml);
             }
-            $elements = $this->getPageElements($action, $xml);
             if ($elements === null) {
                 return false;
             }
@@ -183,6 +199,9 @@ class DiscoverUiPage implements ResetAfterRequestInterface
                 )) !== null
             ) {
                 $this->themeSelector->selectDiscoveredTheme($this->design, $theme);
+                if ($replacement) {
+                    $this->replacementAction = $action;
+                }
                 $this->listing->prepare($component, $source->getGrid() + ['routeParams' => $path, 'scopeQuery' => $query], $companions);
 
                 return true;
@@ -207,6 +226,9 @@ class DiscoverUiPage implements ResetAfterRequestInterface
     private function bind(Page $page): void
     {
         $action = strtolower($this->request->getFullActionName());
+        if ($action === $this->replacementAction) {
+            $page->addHandle(HyvaHandles::REPLACEMENT_CONTENT);
+        }
         $this->form->bind($page, $action);
         $this->listing->bind($page, $action);
     }

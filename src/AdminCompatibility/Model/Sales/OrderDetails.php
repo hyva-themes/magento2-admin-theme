@@ -76,8 +76,13 @@ class OrderDetails
 
     private function supportsPayment(Order $order): bool
     {
-        return in_array($order->getPayment()?->getMethod(), self::METHODS, true)
-            || $this->payments->supportsPaypal($order);
+        if (in_array($order->getPayment()?->getMethod(), self::METHODS, true) || $this->payments->supportsPaypal($order)) {
+            return true;
+        }
+        $method = $order->getPayment()?->getMethodInstance();
+
+        return $method && $method->getInfoBlockType() === \Magento\Payment\Block\Info::class
+            && (bool) $method->getConfigData('hyva_admin_simple_payment', $order->getStoreId());
     }
 
     public function supportsContents(Order $order, array $additionalItemTypes = [], bool $includePickup = false): bool

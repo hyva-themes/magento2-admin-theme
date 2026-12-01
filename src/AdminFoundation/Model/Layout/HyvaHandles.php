@@ -11,6 +11,7 @@ namespace Hyva\AdminFoundation\Model\Layout;
 
 class HyvaHandles
 {
+    public const REPLACEMENT_CONTENT = 'hyva_admin_replacement_content';
     public const COMPATIBILITY_SHELL = 'hyva_admin_compatibility_shell';
 
     public function for(array $handles, string $action): array
