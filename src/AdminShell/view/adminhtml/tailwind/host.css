@@ -224,17 +224,18 @@
     .ha-appearance-palette > span {
         @apply size-8 rounded-full;
         background: var(--swatch);
-        box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 4px transparent;
+        /* A hairline inside each swatch keeps dark ones (Graphite) visible on a dark dialog. */
+        box-shadow: inset 0 0 0 1px var(--color-hairline), 0 0 0 2px var(--color-surface), 0 0 0 4px transparent;
         transition: box-shadow var(--duration-fast) var(--ease-out);
     }
 
     .ha-appearance-palette:hover > span {
-        box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 4px color-mix(in srgb, var(--swatch) 30%, transparent);
+        box-shadow: inset 0 0 0 1px var(--color-hairline), 0 0 0 2px var(--color-surface), 0 0 0 4px color-mix(in srgb, var(--swatch) 30%, transparent);
     }
 
     .ha-appearance-palette:has(:checked) > span,
     .ha-appearance-palette[data-checked] > span {
-        box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--swatch);
+        box-shadow: inset 0 0 0 1px var(--color-hairline), 0 0 0 2px var(--color-surface), 0 0 0 4px var(--swatch);
     }
 
     .ha-appearance-palette:has(:focus-visible) {

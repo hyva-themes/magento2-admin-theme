@@ -283,6 +283,48 @@
         --color-overlay: rgb(29 30 32 / 0.18);
     }
 
+    /* Dark keeps the palette: each one brings a light accent that reads on the deep frame, and a fill for buttons. */
+    :root[data-appearance="dark"]:is([data-palette="plum"], [data-theme="enterprise"]:not([data-palette])) {
+        --color-accent: #929aff;
+        --color-accent-strong: #b2bbff;
+        --color-action: #6660ff;
+        --color-action-highlight: #5940ff;
+        --color-focus: #929aff;
+        --color-navigation-accent: #b2bbff;
+        --color-navigation-icon: #929aff;
+    }
+
+    :root[data-appearance="dark"]:is([data-palette="pine"], [data-theme="trade"]:not([data-palette])) {
+        --color-accent: #9cc6b0;
+        --color-accent-strong: #c1e0cf;
+        --color-action: #467f64;
+        --color-action-highlight: #30674e;
+        --color-focus: #9cc6b0;
+        --color-navigation-accent: #c1e0cf;
+        --color-navigation-icon: #9cc6b0;
+    }
+
+    :root[data-appearance="dark"][data-palette="blossom"] {
+        --color-accent: #ff8fcb;
+        --color-accent-strong: #ffc0e2;
+        --color-action: #d9009c;
+        --color-action-highlight: #ad007b;
+        --color-focus: #ff8fcb;
+        --color-navigation-accent: #ffc0e2;
+        --color-navigation-icon: #ff8fcb;
+    }
+
+    :root[data-appearance="dark"][data-palette="graphite"] {
+        --color-accent: #d4d5d7;
+        --color-accent-strong: #f4f4f5;
+        --color-accent-ink: #18191b;
+        --color-action: #e6e6e8;
+        --color-action-highlight: #f4f4f5;
+        --color-focus: #d4d5d7;
+        --color-navigation-accent: #f4f4f5;
+        --color-navigation-icon: #d4d5d7;
+    }
+
     /* Surroundings (Appearance): how strongly the frame, the menu and the panels take the palette.
        Soft is the palette's own frame; Light is neutral grey; Deep adds more of the palette. The Stage stays white. */
     :root[data-surroundings="light"]:not([data-appearance="dark"]) {
