@@ -32,7 +32,7 @@ bin/magento cache:clean config
 
 To disable Hyvä Admin and use the configured Magento theme, set `admin/hyva_admin/enabled` to `0` and clean the same cache types.
 
-Under **Stores → Configuration → Advanced → Admin → Hyvä Admin → Native Modules**, enter comma-separated Magento module names such as `Vendor_Reports, Vendor_Tools`. On a full GET page owned by one of those controllers, the native theme can render the module's original blocks and PHTML directly. Use this for templates compatible with the native theme's assets. Registered route adapters retain their own eligibility checks, and **Original Magento page** still opens the legacy theme.
+Under **Stores → Configuration → Advanced → Admin → Hyvä Admin → Native Modules**, enter comma-separated Magento module names such as `Vendor_Reports, Vendor_Tools`. On a full GET page owned by one of those modules, the native theme can render its PHTML directly. A supported listing can also keep the module’s PHTML alongside the native grid. Pages with untranslated Magento UI components use the compatibility shell so their grids and forms can initialize. Registered route adapters retain their own eligibility checks, and **Original Magento page** still opens the legacy theme.
 
 ## Appearance
 

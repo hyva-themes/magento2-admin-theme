@@ -170,7 +170,8 @@ if ($export) {
          data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
          data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
     <?php foreach ($grid['beforeListing'] ?? [] as $content): ?>
-        <?= $presentation->setData('content', $content)->toHtml() ?>
+        <?= isset($content['blockAlias']) ? $block->getChildHtml($content['blockAlias'])
+            : $presentation->setData('content', $content)->toHtml() ?>
     <?php endforeach; ?>
     <?= $block->getChildHtml('scope') ?>
     <?php if ($pageHeader): ?>
@@ -417,7 +418,8 @@ if ($export) {
     </div>
     <?= $block->getChildHtml('after_grid') ?>
     <?php foreach ($grid['afterListing'] ?? [] as $content): ?>
-        <?= $presentation->setData('content', $content)->toHtml() ?>
+        <?= isset($content['blockAlias']) ? $block->getChildHtml($content['blockAlias'])
+            : $presentation->setData('content', $content)->toHtml() ?>
     <?php endforeach; ?>
     <?php if (!empty($grid['bulk']) || !empty($grid['hasPostActions']) || !empty($grid['hasConfirmedLinks']) || $block->getData('confirm_toolbar_actions')): ?>
         <?= $block->getChildBlock('action_confirm')->setData('grid_id', $id)->toHtml() ?>

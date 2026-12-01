@@ -23,7 +23,7 @@
                 </field>
                 <field id="native_modules" translate="label comment" type="text" sortOrder="25" showInDefault="1" canRestore="1">
                     <label>Native Modules</label>
-                    <comment>Enter comma-separated Magento module names, e.g. Vendor_Reports, Vendor_Tools. These modules' admin pages can render their existing blocks and PHTML templates in the native theme. Use modules whose templates work with Hyvä Admin.</comment>
+                    <comment>Enter comma-separated Magento module names, e.g. Vendor_Reports, Vendor_Tools. Hyvä can render their PHTML pages and templates alongside supported grids. Other Magento UI grids and forms keep their original controls.</comment>
                 </field>
                 <field id="inherit_confirm" translate="label comment" type="select" sortOrder="30" showInDefault="1" canRestore="1">
                     <label>Inherit Confirmation</label>

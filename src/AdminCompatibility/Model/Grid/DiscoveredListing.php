@@ -72,9 +72,12 @@ class DiscoveredListing implements SourceInterface
             $handles[] = $this->handles[$this->component];
         }
         $handles[] = 'hyva_admin_grid_component_' . hash('sha256', $this->component);
-        if (count($this->companions['replaced']) > 1) {
-            // Magento caches the removed layout elements by handle across admin roles.
-            $handles[] = 'hyva_admin_grid_companions_' . hash('sha256', implode('|', $this->companions['replaced']));
+        $native = $this->companions['native'] ?? [];
+        if ($native || count($this->companions['replaced']) > 1) {
+            // The layout cache is shared across roles with different visible companion blocks.
+            $handles[] = 'hyva_admin_grid_companions_' . hash('sha256', json_encode([
+                $this->companions['replaced'], $native,
+            ], JSON_THROW_ON_ERROR));
         }
         $page->addHandle($handles);
     }
@@ -82,6 +85,11 @@ class DiscoveredListing implements SourceInterface
     public function getReplacedElements(LayoutInterface $layout): array
     {
         return $this->page?->getLayout() === $layout ? $this->companions['replaced'] : [];
+    }
+
+    public function getNativeCompanions(LayoutInterface $layout): array
+    {
+        return $this->page?->getLayout() === $layout ? ($this->companions['native'] ?? []) : [];
     }
 
     public function getGrid(): array

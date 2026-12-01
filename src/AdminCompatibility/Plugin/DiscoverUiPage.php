@@ -174,7 +174,13 @@ class DiscoverUiPage implements ResetAfterRequestInterface
             }
             $source = $this->listings->create($component, $resource);
             if ($source->prepare($this->request, $scope)
-                && ($companions = $this->companions->prepare($theme, $component, $siblings, $toolbar)) !== null
+                && ($companions = $this->companions->prepare(
+                    $theme,
+                    $component,
+                    $siblings,
+                    $toolbar,
+                    (string) $this->request->getControllerModule()
+                )) !== null
             ) {
                 $this->themeSelector->selectDiscoveredTheme($this->design, $theme);
                 $this->listing->prepare($component, $source->getGrid() + ['routeParams' => $path, 'scopeQuery' => $query], $companions);

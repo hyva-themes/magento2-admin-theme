@@ -3,8 +3,10 @@ declare(strict_types=1);
 
 namespace Hyva\AdminFoundation\Test\Unit\Plugin;
 
+use Hyva\AdminFoundation\Model\Layout\HyvaHandles;
 use Hyva\AdminFoundation\Model\Layout\ResetTheme;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
+use Hyva\AdminFoundation\Model\Routing\NativeModules;
 use Hyva\AdminFoundation\Model\Routing\RouteRegistry;
 use Hyva\AdminFoundation\Plugin\SelectTheme;
 use Magento\Backend\Model\Auth\Session;
@@ -16,6 +18,8 @@ use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\View\Design\Theme\ThemeProviderInterface;
 use Magento\Framework\View\Design\ThemeInterface;
+use Magento\Framework\View\Layout\ProcessorFactory;
+use Magento\Framework\View\Model\Layout\Merge;
 use Magento\Theme\Model\View\Design;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -26,6 +30,7 @@ class SelectThemeTest extends TestCase
     {
         return [
             'module owns the controller' => ['Vendor_Reports', [], null, true],
+            'untranslated grid alongside PHTML' => ['Vendor_Reports', [], null, false, '<uiComponent name="listing"/>'],
             'different module on the shared route' => ['Vendor_ReportsApi', [], null, false],
             'original page requested' => ['Vendor_Reports', [], '1', false],
             'registered route denied' => ['Vendor_Reports', ['resource' => 'Vendor_Reports::reports'], null, false],
@@ -38,7 +43,8 @@ class SelectThemeTest extends TestCase
         string $module,
         array $route,
         ?string $original,
-        bool $expectedNative
+        bool $expectedNative,
+        string $extraContent = ''
     ): void {
         $action = 'adminhtml_reports_index';
         $request = $this->createStub(Http::class);
@@ -67,9 +73,16 @@ class SelectThemeTest extends TestCase
         $authorization = $this->createStub(AuthorizationInterface::class);
         $authorization->method('isAllowed')->willReturn(false);
         $registry = new RouteRegistry($this->createStub(ObjectManagerInterface::class), [$action => $route]);
+        $update = $this->createStub(Merge::class);
+        $update->method('asSimplexml')->willReturn(simplexml_load_string(
+            '<layout><referenceContainer name="content"><block template="Vendor_Reports::intro.phtml"/>'
+            . $extraContent . '</referenceContainer></layout>'
+        ));
+        $updates = $this->createStub(ProcessorFactory::class);
+        $updates->method('create')->willReturn($update);
         $selector = new SelectTheme(
             $config, $request, $session, $authorization, $themes, new ResetTheme(), $this->createStub(Initial::class),
-            $this->createStub(FallbackDiagnostics::class), $registry
+            $this->createStub(FallbackDiagnostics::class), $registry, new NativeModules($config, $updates, new HyvaHandles())
         );
         $design = $this->createStub(Design::class);
         $selector->aroundSetDesignTheme($design, static function ($theme) use ($expectedNative, $native, $design) {

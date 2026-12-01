@@ -29,6 +29,12 @@ class ReplaceDiscoveredComponents implements ObserverInterface
         if (!$layout instanceof Layout) {
             return;
         }
+        foreach ($this->listing->getNativeCompanions($layout) as $name => $alias) {
+            $move = $layout->getNode()->addChild('move');
+            $move->addAttribute('element', $name);
+            $move->addAttribute('destination', 'hyva.admin.grid');
+            $move->addAttribute('as', $alias);
+        }
         foreach ([...$this->listing->getReplacedElements($layout), ...$this->form->getReplacedElements($layout)] as $name) {
             $reference = $layout->getNode()->addChild('referenceBlock');
             $reference->addAttribute('name', $name);
