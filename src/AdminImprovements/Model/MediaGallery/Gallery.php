@@ -116,12 +116,12 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
 
         $context = $this->contexts->create(['namespace' => self::LISTING, 'pageLayout' => $this->layouts->create()]);
         $listing = $this->factory->create(self::LISTING, null, ['context' => $context]);
-        $provider = $listing->getContext()->getDataProvider();
-        $resource = $provider?->getConfigData()['aclResource'] ?? Index::ADMIN_RESOURCE;
+        $dataProvider = $listing->getContext()->getDataProvider();
+        $resource = $dataProvider?->getConfigData()['aclResource'] ?? Index::ADMIN_RESOURCE;
         if ($resource === Index::ADMIN_RESOURCE) {
             $resource = $this->resource;
         }
-        if (!$listing instanceof Listing || !$provider instanceof DataProvider
+        if (!$listing instanceof Listing || !$dataProvider instanceof DataProvider
             || !$this->authorization->isAllowed($resource)
         ) {
             return false;
@@ -148,8 +148,8 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
         }
         $defaultSort = array_intersect_key($sortOptions[0], ['field' => true, 'direction' => true]);
         $sort = $params['sorting'] ?: $defaultSort;
-        $provider = $this->libraries[$library] ?? null;
-        $defaultOrder = $provider?->getOrderLabel($library);
+        $collection = $this->libraries[$library] ?? null;
+        $defaultOrder = $collection?->getOrderLabel($library);
         $useDefaultOrder = $defaultOrder && !$params['sorting'];
         $params['sorting'] = $useDefaultOrder ? [] : $sort;
         $params['paging']['pageSize'] ??= (int) $paging->getData('config/pageSize');
@@ -161,15 +161,15 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
         $listingPage = $useDefaultOrder ? ['current' => 1, 'pageSize' => max($pageSizes)] : $params['paging'];
         $request->setParams(['sorting' => $sort, 'paging' => $listingPage]);
         if ($folder !== '') {
-            $provider->addFilter($this->filterBuilder->setField('path')
+            $dataProvider->addFilter($this->filterBuilder->setField('path')
                 ->setConditionType('like')
                 ->setValue(str_replace('%', '\\x{25}', preg_quote($folder)))
                 ->create());
         }
 
-        $ids = $provider?->getAssetIds($library) ?? [];
-        if ($provider) {
-            $provider->addFilter($this->filterBuilder->setField('main_table.id')
+        $ids = $collection?->getAssetIds($library) ?? [];
+        if ($collection) {
+            $dataProvider->addFilter($this->filterBuilder->setField('main_table.id')
                 ->setConditionType('in')->setValue($ids ?: [0])->create());
         }
 
