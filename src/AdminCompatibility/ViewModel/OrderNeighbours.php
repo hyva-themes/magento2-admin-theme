@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\ViewModel;
 
+use Hyva\AdminCompatibility\Model\AdminStoreScope;
 use Magento\Backend\Model\UrlInterface;
 use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
@@ -20,7 +21,8 @@ class OrderNeighbours implements ArgumentInterface
 {
     public function __construct(
         private readonly ResourceConnection $resource,
-        private readonly UrlInterface $url
+        private readonly UrlInterface $url,
+        private readonly AdminStoreScope $scope
     ) {
     }
 
@@ -29,17 +31,22 @@ class OrderNeighbours implements ArgumentInterface
      */
     public function get(int $orderId): array
     {
-        if ($orderId <= 0) {
+        $stores = $this->scope->storeIds();
+        if ($orderId <= 0 || $stores === []) {
             return ['previous' => null, 'next' => null];
         }
         $connection = $this->resource->getConnection('sales');
         $table = $this->resource->getTableName('sales_order', 'sales');
-        $find = function (string $operator, string $direction) use ($connection, $table, $orderId): ?string {
-            $id = $connection->fetchOne($connection->select()
+        $find = function (string $operator, string $direction) use ($connection, $table, $orderId, $stores): ?string {
+            $select = $connection->select()
                 ->from($table, ['entity_id'])
                 ->where("entity_id {$operator} ?", $orderId)
                 ->order("entity_id {$direction}")
-                ->limit(1));
+                ->limit(1);
+            if ($stores !== null) {
+                $select->where('store_id IN (?)', $stores);
+            }
+            $id = $connection->fetchOne($select);
 
             return $id ? $this->url->getUrl('sales/order/view', ['order_id' => (int) $id]) : null;
         };

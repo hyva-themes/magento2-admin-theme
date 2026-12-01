@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Report;
 
+use Hyva\AdminCompatibility\Model\AdminStoreScope;
 use Magento\Backend\Model\Auth\Session;
 use Magento\Backend\Model\UrlInterface;
 use Magento\Framework\App\ResourceConnection;
@@ -36,7 +37,8 @@ class DashboardOperations implements ArgumentInterface
         private readonly Session $session,
         private readonly TimezoneInterface $timezone,
         private readonly UrlInterface $urls,
-        private readonly LoggerInterface $logger
+        private readonly LoggerInterface $logger,
+        private readonly AdminStoreScope $storeScope
     ) {
     }
 
@@ -61,6 +63,9 @@ class DashboardOperations implements ArgumentInterface
         ];
 
         try {
+            if ($this->storeScope->storeIds() !== null) {
+                return $result;
+            }
             if ($this->authorization->isAllowed(self::ORDERS)) {
                 $this->addOrders($result, $this->storeIds($scope));
             }

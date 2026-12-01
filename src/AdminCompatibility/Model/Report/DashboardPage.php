@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Report;
 
+use Hyva\AdminCompatibility\Model\AdminStoreScope;
 use Hyva\AdminCompatibility\Model\Grid\LegacyColumns;
 use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
@@ -67,12 +68,16 @@ class DashboardPage implements ThemeRouteCapabilityInterface, ArgumentInterface
         private readonly UrlInterface $urls,
         private readonly LoggerInterface $logger,
         private readonly DashboardUsageNotice $usageNotice,
-        private readonly DashboardReleaseNotice $releaseNotice
+        private readonly DashboardReleaseNotice $releaseNotice,
+        private readonly AdminStoreScope $storeScope
     ) {
     }
 
     public function prepareForTheme(RequestInterface $request, ThemeInterface $theme): bool
     {
+        if ($this->storeScope->storeIds() !== null) {
+            return false;
+        }
         if ($this->prepared !== null) {
             return true;
         }

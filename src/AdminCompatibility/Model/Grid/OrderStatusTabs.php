@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Grid;
 
+use Hyva\AdminCompatibility\Model\AdminStoreScope;
 use Magento\Framework\App\Cache\Type\Block;
 use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\Serialize\Serializer\Json;
@@ -30,7 +31,8 @@ class OrderStatusTabs implements ArgumentInterface
         private readonly OrderConfig $orderConfig,
         private readonly LoggerInterface $logger,
         private readonly Block $cache,
-        private readonly Json $json
+        private readonly Json $json,
+        private readonly AdminStoreScope $scope
     ) {
     }
 
@@ -40,6 +42,9 @@ class OrderStatusTabs implements ArgumentInterface
     public function getTabs(): ?array
     {
         try {
+            if ($this->scope->storeIds() !== null) {
+                return null;
+            }
             $counts = $this->getCounts();
         } catch (\Throwable $error) {
             $this->logger->debug('Cannot count orders by status.', ['exception' => $error]);

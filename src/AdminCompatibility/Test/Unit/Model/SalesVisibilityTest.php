@@ -4,16 +4,27 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Test\Unit\Model;
 
 use Hyva\AdminCompatibility\Model\AdminStoreScope;
+use Hyva\AdminCompatibility\Model\Grid\OrderStatusTabs;
+use Hyva\AdminCompatibility\Model\Report\DashboardOperations;
+use Hyva\AdminCompatibility\Model\Report\DashboardPage;
 use Hyva\AdminCompatibility\Model\Sales\TrackingDetails;
+use Hyva\AdminCompatibility\ViewModel\OrderNeighbours;
 use Hyva\AdminShell\Model\CurrentAdminRole;
 use Magento\Authorization\Model\Role;
 use Magento\Backend\Model\Auth\Session;
+use Magento\Backend\Model\UrlInterface;
+use Magento\Framework\App\Cache\Type\Block;
 use Magento\Framework\App\Request\Http;
+use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\DataObject;
+use Magento\Framework\DB\Adapter\AdapterInterface;
+use Magento\Framework\DB\Select;
 use Magento\Framework\Module\Manager;
 use Magento\Framework\ObjectManagerInterface;
+use Magento\Framework\Stdlib\DateTime\TimezoneInterface;
 use Magento\Framework\TestFramework\Unit\Helper\ObjectManager;
+use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Sales\Api\ShipmentTrackRepositoryInterface;
 use Magento\Sales\Model\Order;
 use Magento\Sales\Model\Order\Shipment;
@@ -91,6 +102,68 @@ class SalesVisibilityTest extends TestCase
     public static function reassignedRoles(): array
     {
         return ['removed' => [null], 'reassigned' => [15]];
+    }
+
+    public function testRestrictedRolesSkipTheGlobalStatusCache(): void
+    {
+        $scope = $this->createStub(AdminStoreScope::class);
+        $scope->method('storeIds')->willReturn([3]);
+        $cache = $this->createMock(Block::class);
+        $cache->expects(self::never())->method('load');
+        $tabs = (new ObjectManager($this))->getObject(OrderStatusTabs::class, ['scope' => $scope, 'cache' => $cache]);
+        self::assertNull($tabs->getTabs());
+    }
+
+    public function testRestrictedDashboardUsesMagentoReporting(): void
+    {
+        $scope = $this->createStub(AdminStoreScope::class);
+        $scope->method('storeIds')->willReturn([]);
+        $page = (new ObjectManager($this))->getObject(DashboardPage::class, ['storeScope' => $scope]);
+        self::assertFalse($page->prepareForTheme($this->createStub(Http::class), $this->createStub(ThemeInterface::class)));
+    }
+
+    public function testRestrictedDashboardOperationsSkipOrderAndStockQueries(): void
+    {
+        $scope = $this->createStub(AdminStoreScope::class);
+        $scope->method('storeIds')->willReturn([3]);
+        $resource = $this->createMock(ResourceConnection::class);
+        $resource->expects(self::never())->method('getConnection');
+        $timezone = $this->createStub(TimezoneInterface::class);
+        $timezone->method('date')->willReturn(new \DateTime('2026-01-01 12:00:00'));
+        $acl = $this->createStub(AuthorizationInterface::class);
+        $acl->method('isAllowed')->willReturn(true);
+        $model = (new ObjectManager($this))->getObject(DashboardOperations::class, [
+            'authorization' => $acl, 'resource' => $resource, 'storeScope' => $scope, 'timezone' => $timezone,
+        ]);
+        $result = $model->prepare('');
+        self::assertSame([], $result['cards']);
+        self::assertSame([], $result['attention']);
+    }
+
+    public function testBothNeighbourLookupsApplyEffectiveStores(): void
+    {
+        $scope = $this->createStub(AdminStoreScope::class);
+        $scope->method('storeIds')->willReturn([7, 8]);
+        $select = $this->createStub(Select::class);
+        foreach (['from', 'order', 'limit'] as $method) {
+            $select->method($method)->willReturnSelf();
+        }
+        $conditions = [];
+        $select->method('where')->willReturnCallback(static function ($condition, $value) use (&$conditions, $select) {
+            $conditions[] = [$condition, $value];
+            return $select;
+        });
+        $connection = $this->createStub(AdapterInterface::class);
+        $connection->method('select')->willReturn($select);
+        $connection->method('fetchOne')->willReturn(false);
+        $resource = $this->createStub(ResourceConnection::class);
+        $resource->method('getConnection')->willReturn($connection);
+        $neighbours = new OrderNeighbours($resource, $this->createStub(UrlInterface::class), $scope);
+        self::assertSame(['previous' => null, 'next' => null], $neighbours->get(10));
+        self::assertSame([
+            ['entity_id < ?', 10], ['store_id IN (?)', [7, 8]],
+            ['entity_id > ?', 10], ['store_id IN (?)', [7, 8]],
+        ], $conditions);
     }
 
     public static function trackingScopes(): array
