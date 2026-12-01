@@ -34,6 +34,7 @@ class SelectTheme implements ResetAfterRequestInterface
 {
     public const XML_PATH_ENABLED = 'admin/hyva_admin/enabled';
     public const XML_PATH_THEME = 'admin/hyva_admin/theme';
+    public const XML_PATH_NATIVE_MODULES = 'admin/hyva_admin/native_modules';
     public const SHELL_THEME = 'adminhtml/Hyva/admin';
     public const LEGACY_PARAM = 'hyva_admin_legacy';
 
@@ -80,6 +81,9 @@ class SelectTheme implements ResetAfterRequestInterface
         $fallback = $usesReset ? $this->getLegacyTheme($subject) : $theme;
         $initialDesign = null;
         $route = $this->routes[$action] ?? $this->registry->capability($action);
+        if ($route === null && $this->registry->layout($action) === null && $this->isNativeModulePage()) {
+            return $proceed($this->getCandidateTheme() ?? $fallback, $area);
+        }
         if ($route && $this->canUseShell($route)) {
             $candidate = $usesReset && $this->resetTheme->matches($selected, self::SHELL_THEME)
                 ? $selected
@@ -166,6 +170,20 @@ class SelectTheme implements ResetAfterRequestInterface
 
         return $theme && $this->resetTheme->matches($theme, self::SHELL_THEME) && $this->allowsTheme($theme)
             ? $theme : null;
+    }
+
+    private function isNativeModulePage(): bool
+    {
+        $configured = (string) $this->config->getValue(self::XML_PATH_NATIVE_MODULES);
+        $modules = preg_split('/[\s,]+/', $configured, -1, PREG_SPLIT_NO_EMPTY);
+        if (!in_array($this->request->getControllerModule(), $modules, true)) {
+            return false;
+        }
+
+        $destination = $this->request->getHeader('Sec-Fetch-Dest');
+        return (!$destination || $destination === 'document')
+            && !$this->request->isAjax()
+            && !$this->request->getHeader('X-Hyva-Admin-Grid');
     }
 
     private function allowsTheme(ThemeInterface $theme): bool

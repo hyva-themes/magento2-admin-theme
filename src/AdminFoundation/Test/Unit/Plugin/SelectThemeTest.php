@@ -1,0 +1,80 @@
+<?php
+declare(strict_types=1);
+
+namespace Hyva\AdminFoundation\Test\Unit\Plugin;
+
+use Hyva\AdminFoundation\Model\Layout\ResetTheme;
+use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
+use Hyva\AdminFoundation\Model\Routing\RouteRegistry;
+use Hyva\AdminFoundation\Plugin\SelectTheme;
+use Magento\Backend\Model\Auth\Session;
+use Magento\Framework\App\Area;
+use Magento\Framework\App\Config\Initial;
+use Magento\Framework\App\Config\ScopeConfigInterface;
+use Magento\Framework\App\Request\Http;
+use Magento\Framework\AuthorizationInterface;
+use Magento\Framework\ObjectManagerInterface;
+use Magento\Framework\View\Design\Theme\ThemeProviderInterface;
+use Magento\Framework\View\Design\ThemeInterface;
+use Magento\Theme\Model\View\Design;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+class SelectThemeTest extends TestCase
+{
+    public static function modulePages(): array
+    {
+        return [
+            'module owns the controller' => ['Vendor_Reports', [], null, true],
+            'different module on the shared route' => ['Vendor_ReportsApi', [], null, false],
+            'original page requested' => ['Vendor_Reports', [], '1', false],
+            'registered route denied' => ['Vendor_Reports', ['resource' => 'Vendor_Reports::reports'], null, false],
+            'controller selects the layout' => ['Vendor_Reports', ['replacementLayout' => 'reports'], null, false],
+        ];
+    }
+
+    #[DataProvider('modulePages')]
+    public function testModuleCanSelectNativeForUnregisteredPages(
+        string $module,
+        array $route,
+        ?string $original,
+        bool $expectedNative
+    ): void {
+        $action = 'adminhtml_reports_index';
+        $request = $this->createStub(Http::class);
+        $request->method('getFullActionName')->willReturn($action);
+        $request->method('getControllerModule')->willReturn($module);
+        $request->method('isGet')->willReturn(true);
+        $request->method('isDispatched')->willReturn(true);
+        $request->method('getParam')->willReturn($original);
+        $session = $this->createStub(Session::class);
+        $session->method('isLoggedIn')->willReturn(true);
+        $config = $this->createStub(ScopeConfigInterface::class);
+        $config->method('isSetFlag')->willReturn(true);
+        $config->method('getValue')->willReturnCallback(static fn (string $path) => match ($path) {
+            SelectTheme::XML_PATH_NATIVE_MODULES => 'Vendor_Tools, Vendor_Reports',
+            SelectTheme::XML_PATH_THEME => 'Hyva/admin',
+            default => null,
+        });
+        $native = $this->createStub(ThemeInterface::class);
+        $native->method('getArea')->willReturn(Area::AREA_ADMINHTML);
+        $native->method('getId')->willReturn(1);
+        $native->method('getFullPath')->willReturn(SelectTheme::SHELL_THEME);
+        $themes = $this->createStub(ThemeProviderInterface::class);
+        $themes->method('getThemeByFullPath')->willReturnCallback(
+            static fn (string $path) => $path === SelectTheme::SHELL_THEME ? $native : null
+        );
+        $authorization = $this->createStub(AuthorizationInterface::class);
+        $authorization->method('isAllowed')->willReturn(false);
+        $registry = new RouteRegistry($this->createStub(ObjectManagerInterface::class), [$action => $route]);
+        $selector = new SelectTheme(
+            $config, $request, $session, $authorization, $themes, new ResetTheme(), $this->createStub(Initial::class),
+            $this->createStub(FallbackDiagnostics::class), $registry
+        );
+        $design = $this->createStub(Design::class);
+        $selector->aroundSetDesignTheme($design, static function ($theme) use ($expectedNative, $native, $design) {
+            self::assertSame($expectedNative ? $native : 'Magento/backend', $theme);
+            return $design;
+        }, 'Magento/backend', Area::AREA_ADMINHTML);
+    }
+}
