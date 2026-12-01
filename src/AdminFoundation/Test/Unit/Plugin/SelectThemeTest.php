@@ -6,7 +6,7 @@ namespace Hyva\AdminFoundation\Test\Unit\Plugin;
 use Hyva\AdminFoundation\Model\Layout\HyvaHandles;
 use Hyva\AdminFoundation\Model\Layout\ResetTheme;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
-use Hyva\AdminFoundation\Model\Routing\NativeModules;
+use Hyva\AdminFoundation\Model\Routing\NativeHandles;
 use Hyva\AdminFoundation\Model\Routing\RouteRegistry;
 use Hyva\AdminFoundation\Plugin\SelectTheme;
 use Magento\Backend\Model\Auth\Session;
@@ -26,30 +26,33 @@ use PHPUnit\Framework\TestCase;
 
 class SelectThemeTest extends TestCase
 {
-    public static function modulePages(): array
+    public static function handlePages(): array
     {
         return [
-            'module owns the controller' => ['Vendor_Reports', [], null, true],
-            'untranslated grid alongside PHTML' => ['Vendor_Reports', [], null, false, '<uiComponent name="listing"/>'],
-            'different module on the shared route' => ['Vendor_ReportsApi', [], null, false],
-            'original page requested' => ['Vendor_Reports', [], '1', false],
-            'registered route denied' => ['Vendor_Reports', ['resource' => 'Vendor_Reports::reports'], null, false],
-            'controller selects the layout' => ['Vendor_Reports', ['replacementLayout' => 'reports'], null, false],
+            'merchant handle on first line' => ['adminhtml_reports_index', [], null, true],
+            'merchant handle after comma' => ['adminhtml_tools_list', [], null, true],
+            'merchant handle after newline' => ['adminhtml_tools_help', [], null, true],
+            'default handle from companion' => ['vendor_docs_help_index', [], null, true],
+            'untranslated grid alongside PHTML' => [
+                'adminhtml_reports_index', [], null, false, '<uiComponent name="listing"/>',
+            ],
+            'another action of the same controller' => ['adminhtml_reports_edit', [], null, false],
+            'original page requested' => ['adminhtml_reports_index', [], '1', false],
+            'registered route denied' => ['adminhtml_reports_index', ['resource' => 'Vendor_Reports::reports'], null, false],
+            'controller selects layout' => ['adminhtml_reports_index', ['replacementLayout' => 'reports'], null, false],
         ];
     }
 
-    #[DataProvider('modulePages')]
-    public function testModuleCanSelectNativeForUnregisteredPages(
-        string $module,
+    #[DataProvider('handlePages')]
+    public function testHandleCanSelectNativeForUnregisteredPages(
+        string $action,
         array $route,
         ?string $original,
         bool $expectedNative,
         string $extraContent = ''
     ): void {
-        $action = 'adminhtml_reports_index';
         $request = $this->createStub(Http::class);
         $request->method('getFullActionName')->willReturn($action);
-        $request->method('getControllerModule')->willReturn($module);
         $request->method('isGet')->willReturn(true);
         $request->method('isDispatched')->willReturn(true);
         $request->method('getParam')->willReturn($original);
@@ -58,7 +61,7 @@ class SelectThemeTest extends TestCase
         $config = $this->createStub(ScopeConfigInterface::class);
         $config->method('isSetFlag')->willReturn(true);
         $config->method('getValue')->willReturnCallback(static fn (string $path) => match ($path) {
-            SelectTheme::XML_PATH_NATIVE_MODULES => 'Vendor_Tools, Vendor_Reports',
+            SelectTheme::XML_PATH_NATIVE_HANDLES => "adminhtml_reports_index, adminhtml_tools_list\r\n adminhtml_tools_help",
             SelectTheme::XML_PATH_THEME => 'Hyva/admin',
             default => null,
         });
@@ -81,8 +84,16 @@ class SelectThemeTest extends TestCase
         $updates = $this->createStub(ProcessorFactory::class);
         $updates->method('create')->willReturn($update);
         $selector = new SelectTheme(
-            $config, $request, $session, $authorization, $themes, new ResetTheme(), $this->createStub(Initial::class),
-            $this->createStub(FallbackDiagnostics::class), $registry, new NativeModules($config, $updates, new HyvaHandles())
+            $config,
+            $request,
+            $session,
+            $authorization,
+            $themes,
+            new ResetTheme(),
+            $this->createStub(Initial::class),
+            $this->createStub(FallbackDiagnostics::class),
+            $registry,
+            new NativeHandles($config, $updates, new HyvaHandles(), ['vendor_docs_help_index'])
         );
         $design = $this->createStub(Design::class);
         $selector->aroundSetDesignTheme($design, static function ($theme) use ($expectedNative, $native, $design) {

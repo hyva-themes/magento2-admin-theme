@@ -10,7 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Grid;
 
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
-use Hyva\AdminFoundation\Model\Routing\NativeModules;
+use Hyva\AdminFoundation\Model\Routing\NativeHandles;
 use Magento\Backend\Block\Widget\Button;
 use Magento\Backend\Block\Widget\Button\SplitButton;
 use Magento\Backend\Block\Widget\Button\Toolbar\Container as ToolbarButton;
@@ -33,7 +33,7 @@ class ListingCompanions
         private readonly AuthorizationInterface $authorization,
         private readonly PreparedHtml $html,
         private readonly FallbackDiagnostics $diagnostics,
-        private readonly NativeModules $nativeModules
+        private readonly NativeHandles $nativeHandles
     ) {
     }
 
@@ -42,7 +42,7 @@ class ListingCompanions
         string $component,
         array $siblings,
         array $toolbar = [],
-        string $controllerModule = ''
+        string $action = ''
     ): ?array {
         if (count($siblings) === 1 && !$toolbar) {
             return ['replaced' => [$component], 'before' => [], 'after' => [], 'buttons' => []];
@@ -58,7 +58,7 @@ class ListingCompanions
         $layout->prepare($update);
 
         $result = ['replaced' => [$component, ...array_keys($toolbar)], 'before' => [], 'after' => [], 'buttons' => []];
-        $nativePage = $controllerModule !== '' && $this->nativeModules->contains($controllerModule);
+        $nativePage = $action !== '' && $this->nativeHandles->contains($action);
         $region = 'before';
         $children = $layout->getChildNames('content');
         $mismatch = [...array_diff(array_keys($siblings), $children), ...array_diff($children, array_keys($siblings))];
@@ -79,7 +79,7 @@ class ListingCompanions
             }
 
             $output = trim($layout->renderElement($name));
-            if ($nativePage && $block instanceof Template && $this->hasNativeTemplate($block)
+            if ($nativePage && $block instanceof Template && str_ends_with((string) $block->getTemplate(), '.phtml')
                 && !$this->usesLegacyScripts($output)
             ) {
                 $alias = 'companion.' . $name;
@@ -105,13 +105,6 @@ class ListingCompanions
 
         $result['buttons'] = $this->toolbarButtons($layout, $siblings, $component);
         return $result['buttons'] === null ? null : $result;
-    }
-
-    private function hasNativeTemplate(Template $block): bool
-    {
-        $template = (string) $block->getTemplate();
-        $module = strstr($template, '::', true) ?: $block->getModuleName();
-        return str_ends_with($template, '.phtml') && $this->nativeModules->contains($module);
     }
 
     private function usesLegacyScripts(string $html): bool

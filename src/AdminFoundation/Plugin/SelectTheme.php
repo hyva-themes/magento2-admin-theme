@@ -11,7 +11,7 @@ namespace Hyva\AdminFoundation\Plugin;
 
 use Hyva\AdminFoundation\Model\Layout\ResetTheme;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
-use Hyva\AdminFoundation\Model\Routing\NativeModules;
+use Hyva\AdminFoundation\Model\Routing\NativeHandles;
 use Hyva\AdminFoundation\Model\Routing\PostPageCapabilityInterface;
 use Hyva\AdminFoundation\Model\Routing\RouteCapabilityInterface;
 use Hyva\AdminFoundation\Model\Routing\RouteRegistry;
@@ -35,7 +35,7 @@ class SelectTheme implements ResetAfterRequestInterface
 {
     public const XML_PATH_ENABLED = 'admin/hyva_admin/enabled';
     public const XML_PATH_THEME = 'admin/hyva_admin/theme';
-    public const XML_PATH_NATIVE_MODULES = NativeModules::XML_PATH;
+    public const XML_PATH_NATIVE_HANDLES = NativeHandles::XML_PATH;
     public const SHELL_THEME = 'adminhtml/Hyva/admin';
     public const LEGACY_PARAM = 'hyva_admin_legacy';
 
@@ -54,7 +54,7 @@ class SelectTheme implements ResetAfterRequestInterface
         private readonly Initial $initialConfig,
         private readonly FallbackDiagnostics $diagnostics,
         private readonly RouteRegistry $registry,
-        private readonly NativeModules $nativeModules,
+        private readonly NativeHandles $nativeHandles,
         private readonly array $routes = [],
         private readonly array $themeRequestFilters = []
     ) {
@@ -83,10 +83,10 @@ class SelectTheme implements ResetAfterRequestInterface
         $fallback = $usesReset ? $this->getLegacyTheme($subject) : $theme;
         $initialDesign = null;
         $route = $this->routes[$action] ?? $this->registry->capability($action);
-        if ($route === null && $this->registry->layout($action) === null && $this->isNativeModulePage()) {
+        if ($route === null && $this->registry->layout($action) === null && $this->isNativeHandlePage($action)) {
             $candidate = $this->getCandidateTheme();
             if ($candidate && $this->duringRoutePreparation(
-                fn () => $this->nativeModules->canRenderLayout($action, $candidate)
+                fn () => $this->nativeHandles->canRenderLayout($action, $candidate)
             )) {
                 return $proceed($candidate, $area);
             }
@@ -180,9 +180,9 @@ class SelectTheme implements ResetAfterRequestInterface
             ? $theme : null;
     }
 
-    private function isNativeModulePage(): bool
+    private function isNativeHandlePage(string $action): bool
     {
-        if (!$this->nativeModules->contains((string) $this->request->getControllerModule())) {
+        if (!$this->nativeHandles->contains($action)) {
             return false;
         }
 

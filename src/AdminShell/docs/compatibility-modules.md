@@ -160,6 +160,22 @@ Magento’s navigation buttons, split-button options and toolbar links appear al
 
 A stock data provider can scope a listing using Magento’s `filter_url_params`. Discovery keeps supported route and query values through filtering, paging, and grid refreshes. A bulk action or export must carry the same scope to its original controller.
 
+## Enable native PHTML for a handle
+
+A companion can register an existing PHTML page by its exact full action name in `etc/adminhtml/di.xml`. Magento merges these defaults with the merchant’s **Native Handles** setting.
+
+```xml
+<type name="Hyva\AdminFoundation\Model\Routing\NativeHandles">
+    <arguments>
+        <argument name="defaultHandles" xsi:type="array">
+            <item name="vendor_reports_summary_index" xsi:type="string">vendor_reports_summary_index</item>
+        </argument>
+    </arguments>
+</type>
+```
+
+On this handle, the native theme can render the page’s templates and preserve PHTML blocks around a successfully discovered grid. The page’s controller ACL and the blocks’ layout visibility still apply.
+
 ## Own a route
 
 A custom workflow can register its Magento full action name, ACL and layout handle together in `etc/adminhtml/di.xml`.

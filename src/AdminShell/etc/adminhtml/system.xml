@@ -21,9 +21,9 @@
                     <label>Admin Theme</label>
                     <comment>Use Hyva/admin or the path of a theme that inherits it.</comment>
                 </field>
-                <field id="native_modules" translate="label comment" type="text" sortOrder="25" showInDefault="1" canRestore="1">
-                    <label>Native Modules</label>
-                    <comment>Enter comma-separated Magento module names, e.g. Vendor_Reports, Vendor_Tools. Hyvä can render their PHTML pages and templates alongside supported grids. Other Magento UI grids and forms keep their original controls.</comment>
+                <field id="native_handles" translate="label comment" type="textarea" sortOrder="25" showInDefault="1" canRestore="1">
+                    <label>Native Handles</label>
+                    <comment>Enter exact full action names, one per line or separated by commas. For example, vendor_reports_summary_index. Hyvä can render PHTML on these pages and alongside supported grids.</comment>
                 </field>
                 <field id="inherit_confirm" translate="label comment" type="select" sortOrder="30" showInDefault="1" canRestore="1">
                     <label>Inherit Confirmation</label>

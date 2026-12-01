@@ -49,6 +49,24 @@ class PreparedAdminAction
         return null;
     }
 
+    public function confirmedPost(mixed $handler, ?string $buttonResource = null): ?array
+    {
+        if (!is_string($handler) || !preg_match(
+            '~\AdeleteConfirm\(\s*(.+),\s*\{\s*data\s*:\s*\{\s*\}\s*\}\s*\)\s*;?\z~sD',
+            trim($handler),
+            $match
+        )) {
+            return null;
+        }
+        $args = json_decode('[' . $match[1] . ']', true);
+        if (!is_array($args) || count($args) !== 2 || !is_string($args[0]) || trim($args[0]) === ''
+            || !is_string($args[1]) || !($resource = $this->getResource($args[1], 'POST', $buttonResource))
+        ) {
+            return null;
+        }
+        return ['url' => $args[1], 'resource' => $resource, 'postMessage' => $args[0]];
+    }
+
     /** An ordinary toolbar link may point to documentation or to a signed admin GET. */
     public function toolbarLink(string $url, ?string $buttonResource = null): ?array
     {

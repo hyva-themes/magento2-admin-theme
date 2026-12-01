@@ -15,10 +15,11 @@ use Hyva\AdminCompatibility\Model\Grid\ListingCompanions;
 use Hyva\AdminCompatibility\Model\Grid\PreparedAdminAction;
 use Hyva\AdminCompatibility\Model\Grid\PreparedHtml;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
-use Hyva\AdminFoundation\Model\Routing\NativeModules;
+use Hyva\AdminFoundation\Model\Routing\NativeHandles;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\Element\Template;
+use Magento\Framework\View\Element\Text;
 use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\Framework\View\Layout\ProcessorInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -28,7 +29,7 @@ class ListingCompanionsTest extends TestCase
 {
     public function testUsesLiveBlockInLayoutOrderAlongsideTranslatedMarkup(): void
     {
-        $result = $this->prepare('Acme_Records', 'Acme_Records::intro.phtml', '<h2 class="intro">Records</h2>');
+        $result = $this->prepare('acme_records_index', 'Other_Module::intro.phtml', '<h2 class="intro">Records</h2>');
 
         self::assertSame(['intro' => 'companion.intro'], $result['native']);
         self::assertSame([['blockAlias' => 'companion.intro']], $result['before']);
@@ -41,7 +42,7 @@ class ListingCompanionsTest extends TestCase
         $html = '<h2 onclick="this.hidden = true">Records</h2>'
             . '<script type="application/json">{"example":"require([1])"}</script>'
             . '<script>document.querySelector("h2").classList.add("ready");</script>';
-        $result = $this->prepare('Acme_Records', 'Acme_Records::intro.phtml', $html);
+        $result = $this->prepare('acme_records_index', 'Acme_Records::intro.phtml', $html);
 
         self::assertSame(['intro' => 'companion.intro'], $result['native']);
     }
@@ -49,28 +50,27 @@ class ListingCompanionsTest extends TestCase
     public static function unsupported(): array
     {
         return [
-            ['Other_Module', 'Acme_Records::intro.phtml', '<h2>Records</h2>'],
-            ['Acme_Records', 'Other_Module::intro.phtml', '<h2>Records</h2>'],
-            ['Acme_Records', 'Acme_Records::intro.phtml', '<div data-mage-init="{}"></div>'],
-            ['Acme_Records', 'Acme_Records::intro.phtml', '<div data-bind="scope: listing"></div>'],
-            ['Acme_Records', 'Acme_Records::intro.phtml', '<script>require(["jquery"])</script>'],
-            ['Acme_Records', 'Acme_Records::intro.phtml', '<script type="text/x-magento-init">{}</script>'],
-            ['Acme_Records', 'Acme_Records::intro.phtml', '<button onclick="require([1])">Open</button>'],
+            ['acme_records_edit', 'Acme_Records::intro.phtml', '<h2>Records</h2>'],
+            ['acme_records_index', 'Other_Module::intro.html', '<h2>Records</h2>'],
+            ['acme_records_index', 'Acme_Records::intro.phtml', '<div data-mage-init="{}"></div>'],
+            ['acme_records_index', 'Acme_Records::intro.phtml', '<div data-bind="scope: listing"></div>'],
+            ['acme_records_index', 'Acme_Records::intro.phtml', '<script>require(["jquery"])</script>'],
+            ['acme_records_index', 'Acme_Records::intro.phtml', '<script type="text/x-magento-init">{}</script>'],
+            ['acme_records_index', 'Acme_Records::intro.phtml', '<button onclick="require([1])">Open</button>'],
         ];
     }
 
     #[DataProvider('unsupported')]
-    public function testUnsupportedCompanionsRetainFallback(string $owner, string $template, string $html): void
+    public function testUnsupportedCompanionsRetainFallback(string $action, string $template, string $html): void
     {
-        self::assertNull($this->prepare($owner, $template, $html));
+        self::assertNull($this->prepare($action, $template, $html));
     }
 
-    private function prepare(string $owner, string $template, string $html): ?array
+    private function prepare(string $action, string $template, string $html): ?array
     {
         $intro = $this->createStub(Template::class);
         $intro->method('getTemplate')->willReturn($template);
-        $summary = $this->createStub(Template::class);
-        $summary->method('getTemplate')->willReturn('Other_Module::summary.phtml');
+        $summary = $this->createStub(Text::class);
 
         $layout = $this->createStub(LegacyLayout::class);
         $layout->method('getChildNames')->willReturnMap([
@@ -82,8 +82,8 @@ class ListingCompanionsTest extends TestCase
         $layouts->method('create')->willReturn($layout);
         $updates = $this->createStub(ProcessorFactory::class);
         $updates->method('create')->willReturn($this->createStub(ProcessorInterface::class));
-        $modules = $this->createStub(NativeModules::class);
-        $modules->method('contains')->willReturnCallback(static fn (string $name): bool => $name === 'Acme_Records');
+        $handles = $this->createStub(NativeHandles::class);
+        $handles->method('contains')->willReturnCallback(static fn (string $name): bool => $name === 'acme_records_index');
         $companions = new ListingCompanions(
             $updates,
             $layouts,
@@ -91,12 +91,12 @@ class ListingCompanionsTest extends TestCase
             $this->createStub(AuthorizationInterface::class),
             new PreparedHtml(),
             $this->createStub(FallbackDiagnostics::class),
-            $modules
+            $handles
         );
 
         return $companions->prepare($this->createStub(ThemeInterface::class), 'listing', [
             'intro' => '<block name="intro"/>', 'listing' => '<block name="listing"/>',
             'summary' => '<block name="summary"/>',
-        ], controllerModule: $owner);
+        ], action: $action);
     }
 }

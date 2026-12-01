@@ -179,7 +179,7 @@ class DiscoverUiPage implements ResetAfterRequestInterface
                     $component,
                     $siblings,
                     $toolbar,
-                    (string) $this->request->getControllerModule()
+                    $action
                 )) !== null
             ) {
                 $this->themeSelector->selectDiscoveredTheme($this->design, $theme);

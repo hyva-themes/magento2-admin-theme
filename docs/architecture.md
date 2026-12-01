@@ -21,7 +21,7 @@ Registered route?
   |
   `-- no  --> Can Hyvä discover and render this grid or form?
                 +-- yes --> Native Hyvä page
-                `-- no  --> Is the controller's module configured as native?
+                `-- no  --> Is the full action handle enabled for native PHTML?
                               +-- yes, GET without UI components --> Render its layout and PHTML in Hyvä
                               `-- otherwise -----------------------> Check fallback
 

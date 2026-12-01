@@ -18,7 +18,16 @@ $icons = $viewModels->require(Icons::class);
 $button = $block->getData('button');
 $classes = trim(($button['primary'] ? ControlClasses::PRIMARY_BUTTON : ControlClasses::BUTTON) . ' ' . ($button['class'] ?? ''));
 ?>
-<?php if (empty($button['options'])): ?>
+<?php if (isset($button['postMessage'])): ?>
+    <button type="button" class="<?= $escaper->escapeHtmlAttr($classes) ?>"
+            <?php if (!empty($button['id'])): ?>id="<?= $escaper->escapeHtmlAttr($button['id']) ?>"<?php endif; ?>
+            <?php if (!empty($button['title'])): ?>title="<?= $escaper->escapeHtmlAttr($button['title']) ?>"<?php endif; ?>
+            data-grid-action-post="<?= $escaper->escapeUrl($button['url']) ?>"
+            data-grid-action-title="<?= $escaper->escapeHtmlAttr($button['label']) ?>"
+            data-grid-action-message="<?= $escaper->escapeHtmlAttr($button['postMessage']) ?>">
+        <?= $escaper->escapeHtml($button['label']) ?>
+    </button>
+<?php elseif (empty($button['options'])): ?>
     <a class="<?= $escaper->escapeHtmlAttr($classes) ?>"
        <?php if (!empty($button['id'])): ?>id="<?= $escaper->escapeHtmlAttr($button['id']) ?>"<?php endif; ?>
        <?php if (!empty($button['title'])): ?>title="<?= $escaper->escapeHtmlAttr($button['title']) ?>"<?php endif; ?>

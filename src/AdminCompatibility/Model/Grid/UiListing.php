@@ -389,7 +389,7 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
             'inlineEdit' => $editor,
             'bulk' => $bulk,
             'exports' => $exports,
-            'hasPostActions' => $actions['hasPostActions'],
+            'hasPostActions' => $actions['hasPostActions'] || array_column($buttons, 'postMessage') !== [],
             'hasConfirmedLinks' => $actions['hasConfirmedLinks'],
         ];
 

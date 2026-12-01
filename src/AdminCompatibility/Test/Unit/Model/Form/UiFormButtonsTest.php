@@ -1,0 +1,58 @@
+<?php
+declare(strict_types=1);
+
+namespace Hyva\AdminCompatibility\Test\Unit\Model\Form;
+
+use Hyva\AdminCompatibility\Model\Form\UiFormButtons;
+use Hyva\AdminCompatibility\Model\Grid\PreparedAdminAction;
+use Magento\Backend\Model\UrlInterface;
+use Magento\Cms\Controller\Adminhtml\Page\Delete;
+use Magento\Framework\App\Action\HttpPostActionInterface;
+use Magento\Framework\App\Request\HttpMethodMap;
+use Magento\Framework\App\Route\ConfigInterface;
+use Magento\Framework\App\Router\ActionList;
+use Magento\Framework\AuthorizationInterface;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\UiComponent\Control\ButtonProviderFactory;
+use PHPUnit\Framework\TestCase;
+
+class UiFormButtonsTest extends TestCase
+{
+    public function testEscapedDeleteUrlMustResolveToAnAuthorizedAdminPost(): void
+    {
+        $urls = $this->createStub(UrlInterface::class);
+        $urls->method('getBaseUrl')->willReturn('https://shop.test/');
+        $urls->method('getAreaFrontName')->willReturn('admin');
+        $urls->method('useSecretKey')->willReturn(true);
+        $urls->method('getSecretKey')->willReturn('signed');
+        $routes = $this->createStub(ConfigInterface::class);
+        $routes->method('getRouteByFrontName')->willReturn('cms');
+        $routes->method('getModulesByFrontName')->willReturn(['Magento_Cms']);
+        $actions = $this->createStub(ActionList::class);
+        $actions->method('get')->willReturn(Delete::class);
+        $methods = $this->createStub(HttpMethodMap::class);
+        $methods->method('getMap')->willReturn(['POST' => HttpPostActionInterface::class]);
+        $acl = $this->createMock(AuthorizationInterface::class);
+        $acl->expects(self::once())->method('isAllowed')->with(Delete::ADMIN_RESOURCE)->willReturn(true);
+        $buttons = new UiFormButtons(
+            $this->createStub(ButtonProviderFactory::class),
+            $acl,
+            new PreparedAdminAction($urls, $routes, $actions, $methods)
+        );
+        $url = 'https://shop.test/admin/cms/page/delete/page_id/12/key/signed/';
+        $prompt = "Delete this page's content?";
+        $escaper = new Escaper();
+        $toolbar = static fn (string $target): ?array => $buttons->translate([
+            'save' => ['label' => 'Save', 'data_attribute' => ['mage-init' => ['button' => ['event' => 'save']]]],
+            'delete' => ['label' => 'Delete', 'on_click' => sprintf(
+                "deleteConfirm('%s', '%s', {data: {}})",
+                $escaper->escapeJs($prompt),
+                $escaper->escapeJs($target)
+            )],
+        ], 'cms_page_form', '');
+
+        self::assertSame(['label' => 'Delete', 'prompt' => $prompt, 'url' => $url], $toolbar($url)['deletePost']);
+        self::assertNull($toolbar(str_replace('shop.test', 'other.test', $url)));
+        self::assertNull($toolbar(str_replace('signed', 'wrong', $url)));
+    }
+}

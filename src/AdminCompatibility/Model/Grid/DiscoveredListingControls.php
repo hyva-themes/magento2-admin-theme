@@ -69,7 +69,9 @@ class DiscoveredListingControls
                     $control instanceof Bookmark => $component === 'Magento_Ui/js/grid/controls/bookmarks/bookmarks',
                     $control instanceof Search => $component === 'Magento_Ui/js/grid/search/search',
                     $control instanceof Paging => $component === 'Magento_Ui/js/grid/paging/paging',
-                    $control instanceof Filters => $component === 'Magento_Ui/js/grid/filters/filters',
+                    $control instanceof Filters => $component === 'Magento_Ui/js/grid/filters/filters'
+                        || (is_string($component)
+                            && $component === ($this->listings[$listing->getName()]['filtersComponent'] ?? null)),
                     $control instanceof $massActionType => in_array($component, [
                         'Magento_Ui/js/grid/massactions', 'Magento_Ui/js/grid/tree-massactions',
                     ], true),
@@ -114,13 +116,16 @@ class DiscoveredListingControls
             }
             $url = $this->buttonUrl($listing, $button);
             $link = $url !== null ? $this->actions->toolbarLink($url, $acl) : null;
+            if ($link === null && !isset($button['url'])) {
+                $link = $this->actions->confirmedPost($button['on_click'] ?? null, $acl);
+            }
             if ($link === null) {
                 $this->diagnostics->record('grid.controls.button_action', $context);
                 return null;
             }
             if ($link['resource'] === null || $this->authorization->isAllowed($link['resource'])) {
                 $buttons[] = [
-                    'url' => $url,
+                    'url' => $link['url'],
                     'label' => $button['label'],
                     'primary' => (bool) array_intersect(
                         ['primary', 'action-primary'],
@@ -130,7 +135,7 @@ class DiscoveredListingControls
                     'class' => $button['class'] ?? '',
                     'title' => $button['title'] ?? null,
                     'sort' => (int) ($button['sort_order'] ?? 0),
-                ];
+                ] + array_intersect_key($link, ['postMessage' => true]);
             }
         }
         usort($buttons, static fn (array $left, array $right): int => $left['sort'] <=> $right['sort']);
