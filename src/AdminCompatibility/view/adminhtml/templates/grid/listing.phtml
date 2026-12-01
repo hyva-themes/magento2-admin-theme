@@ -387,7 +387,8 @@ if ($export) {
         <?= $block->getChildBlock('massaction')->addData(['bulk' => $grid['bulk'], 'total' => $total])->toHtml() ?>
     <?php endif; ?>
     <?php $block->getChildBlock('table')->setData('grid', ['columns' => $visible] + $grid)
-        ->setData('primary', $primary)->setData('grid_id', $id)->setData('sort_url', $sortUrl); ?>
+        ->setData('primary', $primary)->setData('grid_id', $id)->setData('sort_url', $sortUrl)
+        ->setData('clear_url', $hasQuery ? $changeFilters('', []) : null); ?>
     <?= $block->getChildHtml('table') ?>
     <div class="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 lg:px-4.5 lg:py-2.5"
          data-grid-footer>

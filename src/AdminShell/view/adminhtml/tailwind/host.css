@@ -9,6 +9,7 @@
 @import "./navigation.css";
 @import "./motion.css";
 @import "./scope.css";
+@import "./feedback.css";
 @source not "../../../theme/admin/web";
 
 @layer base {
@@ -465,24 +466,26 @@
         @apply mb-4;
     }
 
+    /* Page messages read as Alerts: a tinted fill with a hairline in the tone; only the icon takes the tone,
+       the words stay dark so the message reads first. Links in them stay underlined. */
     .ha-notices .message {
-        @apply rounded-panel border border-line bg-subtle px-4 py-3 text-body text-ink;
+        @apply ha-alert;
     }
 
     .ha-notices .message-error {
-        @apply border-danger-line bg-danger-subtle text-danger;
+        @apply ha-alert-error;
     }
 
     .ha-notices .message-warning {
-        @apply border-warning-line bg-warning-subtle text-warning;
+        @apply ha-alert-warning;
     }
 
     .ha-notices .message-success {
-        @apply border-success-line bg-success-subtle text-success;
+        @apply ha-alert-success;
     }
 
     .ha-notices :is(.message-notice, .message-info) {
-        @apply border-info-line bg-info-subtle text-info;
+        @apply ha-alert-info;
     }
 
 }

@@ -19,12 +19,16 @@
                 </argument>
                 <argument name="status_tones" xsi:type="array">
                     <item name="status" xsi:type="array">
+                        <!-- Order family: Pending neutral, Processing info, On hold warning, Complete success,
+                             Canceled neutral (an outcome, not an error). Awaiting payment and review need a look. -->
                         <item name="complete" xsi:type="string">success</item>
-                        <item name="processing" xsi:type="string">success</item>
-                        <item name="pending" xsi:type="string">warning</item>
+                        <item name="processing" xsi:type="string">info</item>
+                        <item name="pending" xsi:type="string">neutral</item>
                         <item name="pending_payment" xsi:type="string">warning</item>
+                        <item name="payment_review" xsi:type="string">warning</item>
                         <item name="holded" xsi:type="string">warning</item>
-                        <item name="canceled" xsi:type="string">danger</item>
+                        <item name="canceled" xsi:type="string">neutral</item>
+                        <item name="closed" xsi:type="string">neutral</item>
                         <item name="fraud" xsi:type="string">danger</item>
                     </item>
                 </argument>

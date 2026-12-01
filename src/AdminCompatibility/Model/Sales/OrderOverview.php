@@ -113,7 +113,8 @@ class OrderOverview
             $need = max(0.0, $ordered - $canceled - $refunded);
             $needsShipping = !$item->getIsVirtual() && $need > 0;
             [$label, $tone] = match (true) {
-                $canceled >= $ordered => [__('Canceled'), 'danger'],
+                // Canceled is an outcome, not an error.
+                $canceled >= $ordered => [__('Canceled'), 'neutral'],
                 $refunded >= $ordered => [__('Refunded'), 'neutral'],
                 (bool) $item->getIsVirtual() => (float) $item->getQtyInvoiced() >= $need ? [__('Invoiced'), 'success'] : [__('Not invoiced'), 'neutral'],
                 $shippedQty >= $need => [__('Shipped'), 'success'],
