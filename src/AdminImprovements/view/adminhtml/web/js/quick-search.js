@@ -365,9 +365,17 @@
         return [...results.querySelectorAll('.ha-quick-search-row')].filter(row => !row.closest('[hidden]'));
     }
 
+    const enterLabel = dialog.querySelector('[data-quick-search-enter-label]');
+    function describeEnter(row) {
+        if (!enterLabel) return;
+        const kind = !row ? 'open' : row.classList.contains('is-action') ? 'review' : row.target === '_blank' ? 'newTab' : 'open';
+        enterLabel.textContent = enterLabel.dataset[kind] ?? enterLabel.dataset.open;
+    }
+
     function setActive(row, scroll = true) {
         if (active && active !== row) active.setAttribute('aria-selected', 'false');
         active = row ?? null;
+        describeEnter(active);
         if (active) {
             active.setAttribute('aria-selected', 'true');
             input.setAttribute('aria-activedescendant', active.id);
