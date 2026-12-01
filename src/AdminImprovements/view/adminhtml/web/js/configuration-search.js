@@ -60,8 +60,8 @@
     async function loadResults(query, currentRequest) {
         try {
             const url = new URL(widget.dataset.settingSearchUrl, window.location.href);
-            url.searchParams.set('q', query);
             const response = await fetch(url, {
+                method: 'POST', body: new URLSearchParams({ q: query, form_key: widget.dataset.formKey }),
                 headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
                 mode: 'same-origin',
                 signal: currentRequest.signal,

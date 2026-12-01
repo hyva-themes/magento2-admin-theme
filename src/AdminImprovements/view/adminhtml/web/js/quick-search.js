@@ -385,10 +385,10 @@
         request = controller;
         try {
             const url = new URL(messages.searchUrl, location.href);
-            url.searchParams.set('q', query);
-            url.searchParams.set('category', category);
-            url.searchParams.set('store', store.value);
-            const response = await fetch(url, { ...requestOptions, signal: controller.signal });
+            const body = new URLSearchParams({
+                q: query, category, store: store.value, form_key: form.elements.namedItem('form_key').value,
+            });
+            const response = await fetch(url, { ...requestOptions, method: 'POST', body, signal: controller.signal });
             const data = await response.json();
             if (!response.ok || !Array.isArray(data?.results)) throw new Error('Search failed');
             if (controller.signal.aborted) return;

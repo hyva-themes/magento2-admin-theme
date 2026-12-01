@@ -13,11 +13,11 @@ use Hyva\AdminCompatibility\Model\Config\PaymentSection;
 use Hyva\AdminImprovements\Model\QuickSearch\Search;
 use Hyva\AdminImprovements\Model\QuickSearch\StoreScope;
 use Magento\Backend\App\Action;
-use Magento\Framework\App\Action\HttpGetActionInterface;
+use Magento\Framework\App\Action\HttpPostActionInterface;
 use Magento\Framework\Controller\Result\Json;
 use Magento\Framework\Controller\Result\JsonFactory;
 
-class Index extends Action implements HttpGetActionInterface
+class Index extends Action implements HttpPostActionInterface
 {
     public function __construct(
         Action\Context $context,
@@ -37,11 +37,11 @@ class Index extends Action implements HttpGetActionInterface
     {
         $result = $this->jsonFactory->create()->setHeader('Cache-Control', 'private, no-store', true);
         $request = $this->getRequest();
-        $query = $request->getParam('q', '');
-        $category = $request->getParam('category', 'all');
+        $query = $request->getPostValue('q', '');
+        $category = $request->getPostValue('category', 'all');
 
         try {
-            $store = $this->scope->resolve($request->getParam('store'));
+            $store = $this->scope->resolve($request->getPostValue('store'));
         } catch (\InvalidArgumentException) {
             return $result->setHttpResponseCode(400)->setData(['results' => [], 'partial' => false]);
         }

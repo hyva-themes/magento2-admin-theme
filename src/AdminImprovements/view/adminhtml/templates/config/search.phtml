@@ -24,6 +24,7 @@ if ($url === null) {
 }
 ?>
 <div data-configuration-search
+     data-form-key="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>"
      data-setting-search-url="<?= $escaper->escapeUrl($url) ?>"
      data-search-idle="<?= $escaper->escapeHtmlAttr(__('Enter at least two characters to search.')) ?>"
      data-search-loading="<?= $escaper->escapeHtmlAttr(__('Searching configuration…')) ?>"
