@@ -556,10 +556,6 @@
         @apply m-0 min-w-0 wrap-anywhere text-ink;
     }
 
-    .ha-cue-ask-stops dd:first-of-type {
-        @apply text-muted line-through;
-    }
-
     .ha-cue-ask-acts {
         @apply flex justify-end gap-2;
     }
