@@ -16,8 +16,8 @@ $id = $field['id'] . '-warning';
 ?>
 <input class="<?= $escaper->escapeHtmlAttr(Classes::INPUT) ?>" <?= /* @noEscape */ $block->getData('control_attributes') ?>
        type="text" inputmode="numeric" value="<?= $escaper->escapeHtmlAttr($field['value']) ?>">
-<dialog class="m-auto max-h-[calc(100dvh-2rem)] w-[min(29rem,calc(100%-2rem))] overflow-auto rounded-panel border border-line
-               bg-surface p-5 text-ink shadow-overlay backdrop:bg-overlay" data-session-size-warning
+<dialog class="ha-dialog m-auto max-h-[calc(100dvh-2rem)] w-[min(29rem,calc(100%-2rem))] overflow-auto rounded-dialog border border-line
+               bg-surface p-5 text-ink shadow-modal backdrop:bg-overlay" data-session-size-warning
         aria-labelledby="<?= $escaper->escapeHtmlAttr($id) ?>" aria-describedby="<?= $escaper->escapeHtmlAttr($id . '-description') ?>">
     <h2 class="text-lg font-semibold" id="<?= $escaper->escapeHtmlAttr($id) ?>">
         <?= $escaper->escapeHtml($field['confirmation']['title']) ?>

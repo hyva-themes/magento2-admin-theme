@@ -23,8 +23,8 @@ $manual = $allowed && $data['manual'];
         <?= $escaper->escapeHtml($data['label']) ?>
     </button>
 <?php endif; ?>
-<dialog id="hyva-admin-customer-assistance" class="m-auto w-[min(27rem,calc(100%-2rem))] overflow-auto
-               rounded-panel border border-line bg-surface p-5 text-ink shadow-overlay backdrop:bg-overlay"
+<dialog id="hyva-admin-customer-assistance" class="ha-dialog m-auto w-[min(27rem,calc(100%-2rem))] overflow-auto
+               rounded-dialog border border-line bg-surface p-5 text-ink shadow-modal backdrop:bg-overlay"
         aria-labelledby="hyva-admin-customer-assistance-title" aria-describedby="hyva-admin-customer-assistance-description"
         data-customer-assistance data-request-error="<?= $escaper->escapeHtmlAttr(__('Could not enter the storefront. Reload the customer before trying again.')) ?>"
         data-popup-error="<?= $escaper->escapeHtmlAttr(__('Allow pop-ups to open the storefront in a new tab.')) ?>"

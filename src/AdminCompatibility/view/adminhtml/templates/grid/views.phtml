@@ -27,8 +27,8 @@ $button = $escaper->escapeHtmlAttr(ControlClasses::BUTTON);
         data-form-key="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>"
         data-view-param="<?= $escaper->escapeHtmlAttr($block->getData('view_param')) ?>"
         data-snapshot="<?= $escaper->escapeHtmlAttr(json_encode($snapshot, JSON_THROW_ON_ERROR)) ?>"
-        class="m-auto max-h-[calc(100dvh-2rem)] w-[min(29rem,calc(100%-2rem))] overflow-auto
-               rounded-panel border border-line bg-surface p-5 text-ink shadow-overlay backdrop:bg-overlay sm:p-6">
+        class="ha-dialog m-auto max-h-[calc(100dvh-2rem)] w-[min(29rem,calc(100%-2rem))] overflow-auto
+               rounded-dialog border border-line bg-surface p-5 text-ink shadow-modal backdrop:bg-overlay sm:p-6">
     <div class="flex items-center justify-between gap-3">
         <h2 id="<?= $escaper->escapeHtmlAttr($id) ?>" class="text-lg font-semibold"><?= $escaper->escapeHtml(__('Saved views')) ?></h2>
         <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>" type="button"

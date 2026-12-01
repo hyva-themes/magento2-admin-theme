@@ -14,8 +14,8 @@ use Magento\Framework\Escaper;
 $notice = $block->getData('notice');
 ?>
 <dialog data-dashboard-usage aria-labelledby="hyva-dashboard-usage-title"
-        class="m-auto max-h-[calc(100dvh-2rem)] w-[min(34rem,calc(100%-2rem))]
-               overflow-auto rounded-panel border border-line bg-surface p-5 text-ink shadow-overlay backdrop:bg-overlay">
+        class="ha-dialog m-auto max-h-[calc(100dvh-2rem)] w-[min(34rem,calc(100%-2rem))]
+               overflow-auto rounded-dialog border border-line bg-surface p-5 text-ink shadow-modal backdrop:bg-overlay">
     <h2 id="hyva-dashboard-usage-title" class="text-lg font-semibold wrap-anywhere" tabindex="-1" autofocus>
         <?= $escaper->escapeHtml($notice['title']) ?>
     </h2>

@@ -14,8 +14,8 @@ use Magento\Framework\Escaper;
 /** @var ViewModelRegistry $viewModels */
 $icons = $viewModels->require(Icons::class);
 ?>
-<dialog class="m-auto max-h-[calc(100dvh-2rem)] w-[min(40rem,calc(100%-2rem))] rounded-panel border border-line
-               bg-surface text-ink shadow-overlay backdrop:bg-overlay"
+<dialog class="ha-dialog m-auto max-h-[calc(100dvh-2rem)] w-[min(40rem,calc(100%-2rem))] rounded-dialog border border-line
+               bg-surface text-ink shadow-modal backdrop:bg-overlay"
         aria-labelledby="hyva-tracking-details-title" data-tracking-dialog
         data-loading="<?= $escaper->escapeHtmlAttr(__('Loading tracking information…')) ?>"
         data-error="<?= $escaper->escapeHtmlAttr(__('Could not load tracking information. Try again or open the original tracking page.')) ?>">

@@ -115,8 +115,8 @@ $urls = array_intersect_key($urls, $labels);
                     <?php if (in_array($action, $selectedActions, true)): ?>
                         aria-describedby="<?= $escaper->escapeHtmlAttr($id . '-selection') ?>"
                     <?php endif; ?>
-                    class="m-auto max-h-[calc(100dvh-2rem)] w-[min(28rem,calc(100%-2rem))] overflow-auto
-                           rounded-panel border border-line bg-surface p-5 text-ink shadow-overlay backdrop:bg-overlay">
+                    class="ha-dialog m-auto max-h-[calc(100dvh-2rem)] w-[min(28rem,calc(100%-2rem))] overflow-auto
+                           rounded-dialog border border-line bg-surface p-5 text-ink shadow-modal backdrop:bg-overlay">
                 <h2 id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>" class="text-lg font-semibold">
                     <?= $escaper->escapeHtml($labels[$action]) ?>
                 </h2>

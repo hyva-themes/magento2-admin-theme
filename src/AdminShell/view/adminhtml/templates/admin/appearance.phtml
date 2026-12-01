@@ -160,7 +160,18 @@ $optionClasses = 'ha-appearance-choice ha-appearance-option';
             <?php foreach (['density' => [__('Density'), __('How tightly lists and fields are packed.'), $density, 2],
                 'motion' => [__('Motion'), __('Reduced stops the presets and makes transitions jump.'), $motion, 3]] as $name => [$title, $hint, $options, $columns]): ?>
                 <fieldset class="<?= $escaper->escapeHtmlAttr($sectionClasses) ?>">
-                    <legend class="<?= $escaper->escapeHtmlAttr($legendClasses) ?>"><?= $escaper->escapeHtml($title) ?></legend>
+                    <legend class="<?= $escaper->escapeHtmlAttr($legendClasses) ?>">
+                        <?= $escaper->escapeHtml($title) ?>
+                        <?php if ($name === 'motion'): ?>
+                            <button type="button" class="ha-toggletip-button" popovertarget="hyva-admin-appearance-motion-tip"
+                                    aria-label="<?= $escaper->escapeHtmlAttr(__('About motion')) ?>">
+                                <?= $icons->renderHtml('compatibility/circle-info', 'size-3.5') ?>
+                            </button>
+                            <span class="ha-toggletip" id="hyva-admin-appearance-motion-tip" popover role="status">
+                                <?= $escaper->escapeHtml(__('System follows your device’s reduce motion setting. Every change is also shown in words or state, so nothing is lost with less motion.')) ?>
+                            </span>
+                        <?php endif; ?>
+                    </legend>
                     <p class="<?= $escaper->escapeHtmlAttr($helpClasses) ?>"><?= $escaper->escapeHtml($hint) ?></p>
                     <div class="grid gap-2.5 <?= $columns === 3 ? 'grid-cols-3' : 'grid-cols-2' ?>">
                         <?php foreach ($options as $value => [$label, $help]): ?>
@@ -248,13 +259,30 @@ $optionClasses = 'ha-appearance-choice ha-appearance-option';
                        name="compatibilityStyles" aria-describedby="hyva-admin-appearance-compatibility-help" checked>
             </div>
         </div>
-        <footer class="sticky bottom-0 z-1 flex items-center justify-between gap-3 border-t border-line bg-surface px-5 py-3.5">
-            <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" type="button" @click="resetAppearance">
-                <?= $escaper->escapeHtml(__('Reset to defaults')) ?>
-            </button>
-            <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" type="submit">
-                <?= $escaper->escapeHtml(__('Done')) ?>
-            </button>
+        <footer class="sticky bottom-0 z-1 flex items-center justify-between gap-3 border-t border-line bg-subtle px-5 py-3.5">
+            <div class="contents" data-appearance-actions>
+                <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" type="button" @click="askResetAppearance"
+                        data-appearance-reset>
+                    <?= $escaper->escapeHtml(__('Reset to defaults')) ?>
+                </button>
+                <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" type="submit">
+                    <?= $escaper->escapeHtml(__('Done')) ?>
+                </button>
+            </div>
+            <?php // Reset asks first, in place: a dialog never opens another dialog. ?>
+            <div class="flex w-full flex-wrap items-center justify-end gap-2" data-appearance-reset-confirm hidden role="group"
+                 aria-labelledby="hyva-admin-appearance-reset-question">
+                <p class="m-0 me-auto text-small font-medium text-ink" id="hyva-admin-appearance-reset-question">
+                    <?= $escaper->escapeHtml(__('Reset every appearance setting?')) ?>
+                </p>
+                <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" type="button" @click="cancelResetAppearance"
+                        data-appearance-reset-cancel>
+                    <?= $escaper->escapeHtml(__('Keep settings')) ?>
+                </button>
+                <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" type="button" @click="resetAppearance">
+                    <?= $escaper->escapeHtml(__('Reset')) ?>
+                </button>
+            </div>
         </footer>
     </form>
 </dialog>

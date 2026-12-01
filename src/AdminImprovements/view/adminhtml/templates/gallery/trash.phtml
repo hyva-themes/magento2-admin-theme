@@ -15,8 +15,8 @@ use Magento\Framework\View\Element\Template;
 $urls = $block->getData('trash_urls');
 $button = $escaper->escapeHtmlAttr(ControlClasses::BUTTON);
 ?>
-<dialog class="m-auto max-h-[calc(100dvh-2rem)] w-[min(42rem,calc(100%-2rem))] overflow-auto
-               rounded-panel border border-line bg-surface p-5 text-ink shadow-overlay backdrop:bg-overlay"
+<dialog class="ha-dialog m-auto max-h-[calc(100dvh-2rem)] w-[min(42rem,calc(100%-2rem))] overflow-auto
+               rounded-dialog border border-line bg-surface p-5 text-ink shadow-modal backdrop:bg-overlay"
         id="hyva-admin-media-trash" aria-labelledby="hyva-admin-media-trash-title"
         data-media-trash
         data-list-url="<?= $escaper->escapeUrl($urls['list']) ?>"

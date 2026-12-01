@@ -51,7 +51,7 @@ if ($sizes) {
     $dimensions['girth'] = __('Girth');
 }
 ?>
-<dialog class="m-auto w-[min(55rem,calc(100%-1rem))] max-h-[calc(100dvh-1rem)] rounded-panel border border-line bg-surface text-ink shadow-overlay backdrop:bg-overlay
+<dialog class="ha-dialog m-auto w-[min(55rem,calc(100%-1rem))] max-h-[calc(100dvh-1rem)] rounded-dialog border border-line bg-surface text-ink shadow-modal backdrop:bg-overlay
                sm:w-[min(55rem,calc(100%-2rem))]"
         aria-labelledby="hyva-shipping-label-title" aria-describedby="hyva-shipping-label-description" data-packaging-dialog
         <?php if ($draft): ?>data-packaging-return-url="<?= $escaper->escapeUrl($packaging['returnUrl']) ?>"<?php endif; ?>>

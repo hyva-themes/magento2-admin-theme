@@ -149,6 +149,105 @@
         box-shadow: 0 0 0 2px var(--color-frame);
     }
 
+    /* ---------- Toast ---------- */
+
+    /* Rises at the bottom of the window, centred; white with the Float shadow; newest in front. */
+    .ha-toasts {
+        @apply pointer-events-none fixed inset-x-0 bottom-0 grid justify-items-center gap-2 px-4;
+        z-index: var(--z-toast);
+        padding-bottom: max(1rem, env(safe-area-inset-bottom));
+    }
+
+    .ha-toast-list {
+        @apply m-0 grid w-[min(26rem,100%)] list-none gap-2 p-0;
+    }
+
+    .ha-toast {
+        @apply pointer-events-auto flex min-h-14 items-center gap-3 rounded-panel bg-surface py-2.5 ps-2.5 pe-2 text-body text-ink;
+        box-shadow: var(--shadow-float);
+    }
+
+    .ha-toast-tile {
+        @apply grid size-9 flex-none place-items-center rounded-tile bg-muted-surface text-secondary;
+    }
+
+    .ha-toast-tile.is-success {
+        @apply bg-success-subtle text-success;
+    }
+
+    .ha-toast-icon {
+        @apply size-4.5;
+    }
+
+    .ha-toast-text {
+        @apply m-0 min-w-0 grow wrap-anywhere;
+    }
+
+    /* The close button carries the countdown ring; hover, focus or leaving the window pauses it. */
+    .ha-toast-close {
+        @apply relative grid size-9 flex-none cursor-pointer place-items-center rounded-full text-muted hover:bg-control-hover
+            hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus;
+    }
+
+    .ha-toast-x {
+        @apply size-3.5;
+    }
+
+    .ha-toast-ring {
+        @apply absolute inset-0 size-full -rotate-90;
+    }
+
+    .ha-toast-ring circle {
+        fill: none;
+        stroke: var(--color-line-strong);
+        stroke-width: 2;
+        stroke-dasharray: 100.53;
+        stroke-dashoffset: 0;
+        stroke-linecap: round;
+        animation: ha-toast-countdown var(--ha-toast-duration, 5s) linear forwards;
+    }
+
+    .ha-toast[data-paused] .ha-toast-ring circle {
+        animation-play-state: paused;
+    }
+
+    .ha-toast-clear {
+        @apply pointer-events-auto order-first cursor-pointer rounded-pill bg-surface px-3 py-1 text-caption font-medium
+            text-secondary hover:text-ink;
+        box-shadow: var(--shadow-float);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .ha-toast {
+            animation: ha-toast-in var(--duration-slow) var(--ease-out);
+        }
+    }
+
+    /* ---------- Toggletip ---------- */
+
+    /* Opens on click, never on hover: a sentence or two and at most one link, on the light Float surface.
+       Built on the native popover, so Escape and a click outside close it and focus returns to the button. */
+    .ha-toggletip-button {
+        @apply inline-grid size-5 cursor-pointer place-items-center rounded-full align-middle text-muted hover:bg-control-hover
+            hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus;
+    }
+
+    .ha-toggletip {
+        @apply fixed m-0 w-max max-w-[min(18rem,calc(100vw-1rem))] rounded-control border-0 bg-surface px-3 py-2 text-small
+            font-normal text-ink shadow-float;
+        inset: auto;
+    }
+
+    .ha-toggletip a[href] {
+        @apply font-medium text-accent-strong underline decoration-current/35 underline-offset-3 hover:decoration-current;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .ha-toggletip:popover-open {
+            animation: ha-toggletip-in var(--duration-base) var(--ease-out);
+        }
+    }
+
     /* ---------- Skeleton ---------- */
 
     /* Bars follow the text's line rhythm so a loading row matches the real one. One light sweep runs across every
@@ -263,6 +362,18 @@
 @keyframes ha-skeleton-sweep {
     from { background-position: -40rem 0; }
     to { background-position: calc(100vw + 40rem) 0; }
+}
+
+@keyframes ha-toast-in {
+    from { opacity: 0; transform: translateY(12px) scale(0.98); }
+}
+
+@keyframes ha-toast-countdown {
+    to { stroke-dashoffset: 100.53; }
+}
+
+@keyframes ha-toggletip-in {
+    from { opacity: 0; transform: translateY(-2px); }
 }
 
 @keyframes ha-rise {

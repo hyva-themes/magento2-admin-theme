@@ -27,8 +27,8 @@ if (!$action) {
         aria-haspopup="dialog" aria-controls="hyva-admin-cms-delete" data-admin-tooltip data-cms-delete>
     <?= $icons->renderHtml('compatibility/trash', 'size-4') ?>
 </button>
-<dialog id="hyva-admin-cms-delete" class="m-auto max-h-[calc(100dvh-2rem)] w-[min(26rem,calc(100%-2rem))]
-        overflow-auto rounded-panel border border-line bg-surface p-5 text-ink shadow-overlay backdrop:bg-overlay"
+<dialog id="hyva-admin-cms-delete" class="ha-dialog m-auto max-h-[calc(100dvh-2rem)] w-[min(26rem,calc(100%-2rem))]
+        overflow-auto rounded-dialog border border-line bg-surface p-5 text-ink shadow-modal backdrop:bg-overlay"
         role="alertdialog" aria-labelledby="hyva-admin-cms-delete-title" aria-describedby="hyva-admin-cms-delete-message">
     <h2 id="hyva-admin-cms-delete-title" class="text-lg font-semibold wrap-anywhere">
         <?= $escaper->escapeHtml(__('Delete %1?', $form['title'])) ?>

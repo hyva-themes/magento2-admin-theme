@@ -213,4 +213,20 @@
     });
     window.visualViewport?.addEventListener('resize', () => active && schedulePosition());
     window.visualViewport?.addEventListener('scroll', () => active && schedulePosition());
+
+    // Toggletips: place an open .ha-toggletip popover under its button, or above it when there's no room.
+    document.addEventListener('toggle', event => {
+        const tip = event.target;
+        if (!(tip instanceof HTMLElement) || !tip.classList.contains('ha-toggletip') || event.newState !== 'open') return;
+        const button = document.querySelector('[popovertarget="' + CSS.escape(tip.id) + '"]');
+        if (!button) return;
+        const anchor = button.getBoundingClientRect();
+        const box = tip.getBoundingClientRect();
+        const margin = 8;
+        const below = anchor.bottom + 6;
+        const top = below + box.height + margin > window.innerHeight ? anchor.top - box.height - 6 : below;
+        const left = Math.min(Math.max(margin, anchor.left + anchor.width / 2 - box.width / 2), window.innerWidth - box.width - margin);
+        tip.style.setProperty('top', Math.max(margin, top) + 'px');
+        tip.style.setProperty('left', left + 'px');
+    }, true);
 })();

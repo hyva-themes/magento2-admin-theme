@@ -566,6 +566,7 @@
             if (appearance && this.$refs.appearanceDialog) {
                 sidebar.querySelectorAll('details[data-side-pop][open]').forEach(details => { details.open = false; });
                 this.syncAppearance();
+                this.toggleResetAppearance(false);
                 this.$refs.appearanceDialog.showModal();
             }
         },
@@ -664,9 +665,28 @@
             return low.validity.valid && high.validity.valid ? { low: low.valueAsNumber, high: high.valueAsNumber } : null;
         },
 
+        askResetAppearance() {
+            this.toggleResetAppearance(true);
+        },
+
+        cancelResetAppearance() {
+            this.toggleResetAppearance(false);
+        },
+
+        toggleResetAppearance(asking) {
+            const dialog = this.$refs.appearanceDialog;
+            const confirm = dialog?.querySelector('[data-appearance-reset-confirm]');
+            const actions = dialog?.querySelector('[data-appearance-actions]');
+            if (!confirm || !actions) return;
+            confirm.hidden = !asking;
+            actions.hidden = asking;
+            dialog.querySelector(asking ? '[data-appearance-reset-cancel]' : '[data-appearance-reset]')?.focus();
+        },
+
         resetAppearance() {
             appearance.reset();
             this.syncAppearance();
+            this.toggleResetAppearance(false);
         },
     };
 

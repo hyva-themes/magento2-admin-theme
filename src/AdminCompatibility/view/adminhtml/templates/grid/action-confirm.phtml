@@ -16,8 +16,8 @@ $id = $block->getData('grid_id') . '-confirm-action';
 <dialog data-grid-action-confirm role="alertdialog"
         aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-title') ?>"
         aria-describedby="<?= $escaper->escapeHtmlAttr($id . '-message') ?>"
-        class="m-auto max-h-[calc(100dvh-2rem)] w-[min(26rem,calc(100%-2rem))]
-               overflow-auto rounded-panel border border-line bg-surface p-5 text-ink shadow-overlay backdrop:bg-overlay">
+        class="ha-dialog m-auto max-h-[calc(100dvh-2rem)] w-[min(26rem,calc(100%-2rem))]
+               overflow-auto rounded-dialog border border-line bg-surface p-5 text-ink shadow-modal backdrop:bg-overlay">
     <h2 class="text-lg font-semibold wrap-anywhere" id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>" data-grid-confirm-title></h2>
     <p class="mt-2 text-sm wrap-anywhere text-muted" id="<?= $escaper->escapeHtmlAttr($id . '-message') ?>" data-grid-confirm-message></p>
     <form class="mt-5 flex flex-wrap justify-end gap-2" method="post" data-grid-confirm-form>

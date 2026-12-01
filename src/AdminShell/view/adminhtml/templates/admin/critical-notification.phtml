@@ -13,8 +13,8 @@ use Magento\Framework\Escaper;
 /** @var Escaper $escaper */
 $url = $escaper->escapeUrl($block->getNoticeMessageUrl());
 ?>
-<dialog class="m-auto max-h-[calc(100dvh-2rem)] w-[min(28rem,calc(100%-2rem))] overflow-auto rounded-panel
-               border border-line bg-surface p-5 text-ink shadow-overlay backdrop:bg-overlay"
+<dialog class="ha-dialog m-auto max-h-[calc(100dvh-2rem)] w-[min(28rem,calc(100%-2rem))] overflow-auto rounded-dialog
+               border border-line bg-surface p-5 text-ink shadow-modal backdrop:bg-overlay"
         aria-labelledby="ha-critical-notification-title" aria-describedby="ha-critical-notification-message"
         data-admin-critical-notification>
     <h2 id="ha-critical-notification-title" class="m-0 text-lg font-semibold">

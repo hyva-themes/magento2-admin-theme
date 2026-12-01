@@ -25,8 +25,8 @@ if (!$block->getViewModel()->isAllowed()) {
             aria-label="<?= $escaper->escapeHtmlAttr(__('Translate page labels')) ?>">
         <?= $icons->renderHtml('shell/languages', 'size-4.5') ?>
     </button>
-    <dialog class="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[min(34rem,calc(100%-2rem))]
-                   overflow-auto rounded-panel border border-line bg-surface text-ink shadow-overlay backdrop:bg-overlay"
+    <dialog class="ha-dialog fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[min(34rem,calc(100%-2rem))]
+                   overflow-auto rounded-dialog border border-line bg-surface text-ink shadow-modal backdrop:bg-overlay"
             aria-labelledby="hyva-admin-inline-translation-title">
         <form class="grid gap-3 p-4" data-inline-translation-form method="post"
               action="<?= $escaper->escapeUrl($block->getUrl('adminhtml/ajax/translate')) ?>"

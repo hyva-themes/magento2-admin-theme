@@ -45,8 +45,8 @@ $applyLabel = match ($linkType) {
     default => $category ? __('Use Selected Categories') : __('Use Selected SKUs'),
 };
 ?>
-<dialog class="m-auto max-h-[calc(100dvh-2rem)] w-[min(30rem,calc(100%-2rem))] overflow-auto
-               rounded-panel border border-line bg-surface p-4 text-ink shadow-overlay backdrop:bg-overlay sm:p-5"
+<dialog class="ha-dialog m-auto max-h-[calc(100dvh-2rem)] w-[min(30rem,calc(100%-2rem))] overflow-auto
+               rounded-dialog border border-line bg-surface p-4 text-ink shadow-modal backdrop:bg-overlay sm:p-5"
         id="<?= $escaper->escapeHtmlAttr($dialogId) ?>" aria-labelledby="<?= $escaper->escapeHtmlAttr($dialogId . '-title') ?>"
         <?= /* @noEscape */ $picker ?>
         data-url="<?= $escaper->escapeUrl($block->getData('sku_url') ?? '') ?>"
