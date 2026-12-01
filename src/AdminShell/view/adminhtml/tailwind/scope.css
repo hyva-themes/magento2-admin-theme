@@ -525,13 +525,47 @@
     }
 
     @media (hover: hover) and (pointer: fine) {
-        .ha-cue-node.has-inherit:not(:hover, :focus-within) .ha-cue-inherit {
+        .ha-cue-node.has-inherit:not(:hover, :focus-within, .is-confirming) .ha-cue-inherit {
             @apply sr-only;
         }
 
         .ha-cue-node.has-inherit:is(:hover, :focus-within) {
             @apply bg-control-hover;
         }
+    }
+
+    /* B1: Inherit turns into Confirm in place and stays visible until it's clicked or the card closes. */
+    .ha-cue-node.is-confirming .ha-cue-inherit {
+        @apply bg-danger-subtle text-danger shadow-[inset_0_0_0_1px_var(--color-danger-line)];
+    }
+
+    /* B2: the question at the bottom of the card, in the toast's structure; the tree doesn't move. */
+    .ha-cue-ask {
+        @apply mt-3 grid gap-2.5 rounded-control bg-subtle p-3;
+    }
+
+    .ha-cue-ask-stops {
+        @apply m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-small;
+    }
+
+    .ha-cue-ask-stops dt {
+        @apply text-caption font-medium text-muted;
+    }
+
+    .ha-cue-ask-stops dd {
+        @apply m-0 min-w-0 wrap-anywhere text-ink;
+    }
+
+    .ha-cue-ask-stops dd:first-of-type {
+        @apply text-muted line-through;
+    }
+
+    .ha-cue-ask-acts {
+        @apply flex justify-end gap-2;
+    }
+
+    .ha-cue-btn.is-primary {
+        @apply border-action bg-action text-accent-ink hover:border-action-highlight hover:bg-action-highlight;
     }
 
     /* The store row reads on one line: its level word and its value or note side by side. */

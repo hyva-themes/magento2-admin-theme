@@ -21,6 +21,11 @@
                     <label>Admin Theme</label>
                     <comment>Use Hyva/admin or the path of a theme that inherits it.</comment>
                 </field>
+                <field id="inherit_confirm" translate="label comment" type="select" sortOrder="30" showInDefault="1" canRestore="1">
+                    <label>Inherit Confirmation</label>
+                    <source_model>Hyva\AdminShell\Model\Config\Source\InheritConfirm</source_model>
+                    <comment>How removing an override from a field's scope card is confirmed.</comment>
+                </field>
             </group>
         </section>
     </system>

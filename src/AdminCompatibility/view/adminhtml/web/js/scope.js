@@ -435,6 +435,74 @@
         });
     }
 
+    /* The confirmation the installation uses (Hyvä Admin › Inherit Confirmation): A inherits at once with Undo
+       in the toast; B1 turns Inherit into Confirm in place, its tooltip naming the value that goes; B2 asks at
+       the bottom of the card with Now and After. Nothing in the tree moves in either B. */
+    function confirmInherit(aside, button, row) {
+        const words = context.words;
+        const mode = context.inheritConfirm ?? 'a';
+        const value = (valueOf(aside.wrapper ?? aside.root, aside.checkbox, words) ?? '').replace(/^“|”$/g, '');
+        const apply = () => {
+            setInherit(aside, true);
+            closeCue();
+            aside.trigger.focus();
+        };
+        if (mode === 'b1') {
+            if (button.dataset.confirming !== undefined) {
+                apply();
+                return;
+            }
+            button.dataset.confirming = '';
+            row.classList.add('is-confirming');
+            button.replaceChildren(document.createTextNode(words.confirm));
+            button.title = format(words.confirmTip, value || words.empty, hereWord());
+            button.setAttribute('aria-label', button.title);
+            return;
+        }
+        if (mode === 'b2') {
+            const body = aside.cue.querySelector('[data-cue-body]');
+            body.querySelector('.ha-cue-ask')?.remove();
+            const from = parentKind(aside.checkbox, words);
+            const ask = document.createElement('div');
+            ask.className = 'ha-cue-ask';
+            ask.setAttribute('role', 'group');
+            const stops = document.createElement('dl');
+            stops.className = 'ha-cue-ask-stops';
+            for (const [term, text] of [[words.now, value || words.empty],
+                [words.after, format(words.followsLevel, levelSentence(from))]]) {
+                const dt = document.createElement('dt');
+                dt.textContent = term;
+                const dd = document.createElement('dd');
+                dd.textContent = text;
+                stops.append(dt, dd);
+            }
+            const note = document.createElement('p');
+            note.className = 'ha-cue-note';
+            note.textContent = format(words.inheritAsk, levelSentence(from));
+            const buttons = document.createElement('div');
+            buttons.className = 'ha-cue-ask-acts';
+            const cancel = document.createElement('button');
+            cancel.type = 'button';
+            cancel.className = 'ha-cue-btn';
+            cancel.textContent = words.cancel;
+            cancel.addEventListener('click', () => {
+                ask.remove();
+                button.focus();
+            });
+            const confirm = document.createElement('button');
+            confirm.type = 'button';
+            confirm.className = 'ha-cue-btn is-primary';
+            confirm.textContent = words.inheritShort;
+            confirm.addEventListener('click', apply);
+            buttons.append(cancel, confirm);
+            ask.append(stops, note, buttons);
+            body.append(ask);
+            cancel.focus();
+            return;
+        }
+        inheritWithToast(aside);
+    }
+
     function renderCue(aside) {
         const words = context.words;
         const { info, cue } = aside;
@@ -494,7 +562,7 @@
                 inherit.title = format(words.inheritTip, levelSentence(parentKind(aside.checkbox, words)));
                 inherit.setAttribute('aria-label', inherit.title);
                 inherit.append(replaceIcon(), document.createTextNode(words.inheritShort));
-                inherit.addEventListener('click', () => inheritWithToast(aside));
+                inherit.addEventListener('click', () => confirmInherit(aside, inherit, row));
                 rowActs.append(inherit);
                 row.classList.add('has-inherit');
             }

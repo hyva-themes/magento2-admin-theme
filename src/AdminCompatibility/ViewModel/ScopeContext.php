@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\ViewModel;
 
+use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\UrlInterface;
@@ -28,12 +29,23 @@ class ScopeContext implements ArgumentInterface
     public const DEFAULT = 'default';
     public const WEBSITE = 'website';
     public const VIEW = 'view';
+    // How Inherit is confirmed in the Cue Card, while the team compares them: A inherits at once with Undo in a
+    // change toast, B1 turns Inherit into Confirm in place, B2 asks at the bottom of the card.
+    public const INHERIT_CONFIRM_PATH = 'admin/hyva_admin/inherit_confirm';
+    public const INHERIT_CONFIRM = ['a', 'b1', 'b2'];
 
     public function __construct(
         private readonly StoreManagerInterface $storeManager,
         private readonly RequestInterface $request,
-        private readonly UrlInterface $url
+        private readonly UrlInterface $url,
+        private readonly ?ScopeConfigInterface $config = null
     ) {
+    }
+
+    public function inheritConfirm(): string
+    {
+        $value = strtolower((string) $this->config?->getValue(self::INHERIT_CONFIRM_PATH));
+        return in_array($value, self::INHERIT_CONFIRM, true) ? $value : 'a';
     }
 
     /**

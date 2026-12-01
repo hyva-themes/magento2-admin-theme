@@ -37,6 +37,7 @@ $iconFor = static fn (string $level): string => match ($level) {
 };
 $context = [
     'level' => $level,
+    'inheritConfirm' => $scope->inheritConfirm(),
     'parent' => $scene['parent'],
     'websiteLevel' => $scene['websiteLevel'],
     'chain' => $scene['chain'],
@@ -76,6 +77,10 @@ $context = [
         'undo' => (string) __('Undo'),
         'keepChange' => (string) __('Keep change'),
         'followsLevel' => (string) __('Follows %1'),
+        'confirm' => (string) __('Confirm'),
+        'confirmTip' => (string) __('Removes %1 set for this %2'),
+        'after' => (string) __('After'),
+        'cancel' => (string) __('Cancel'),
         'technical' => (string) __('Technical details'),
         'copy' => (string) __('Copy'),
         'copied' => (string) __('Copied'),
