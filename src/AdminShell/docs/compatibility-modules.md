@@ -64,15 +64,16 @@ For distribution through Composer, use type `magento2-module`, autoload `registr
 
 Create `etc/adminhtml/di.xml` in the companion. The array key must match the original `bodyTmpl` exactly. The diagram follows a view with **Reference** visible. Every listing that uses this template receives the mapping.
 
-```mermaid
-graph TD
-    accTitle: Registering and resolving an Items listing cell
-    accDescr: The companion registers its PHTML mapping in admin DI. Hyvä checks the prepared listing and the visible columns. A supported view renders the native reference cell. An unsupported view runs the Magento grid in the shell.
-    Module["Vendor_ItemsHyva registration and module sequence"] --> DI["Admin DI registers the bodyTmpl to PHTML mapping"]
-    Owner["Magento prepares the Items listing and reference column"] --> Check{"Can the effective grid view render natively?"}
-    DI --> Check
-    Check -->|Yes| Native["Hyvä grid renders the visible reference with its PHTML"]
-    Check -->|No| Original["Magento grid renders its original Knockout cells inside the shell"]
+```text
+Vendor_Items                      Vendor_ItemsHyva
+Original Knockout cell            Maps its bodyTmpl to PHTML in admin DI
+         |                                  |
+         +----------------+-----------------+
+                          |
+                          v
+              Can Hyvä render this grid view?
+                  |-- Yes -> Native grid uses the PHTML cell
+                  +-- No  -> Magento grid uses Knockout inside the shell
 ```
 
 ```xml

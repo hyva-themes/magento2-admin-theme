@@ -4,23 +4,31 @@ Magento owns the admin session, router, controllers and data. Hyvä Admin change
 
 ## From a menu click to a page
 
-```mermaid
-flowchart TD
-    accTitle: Renderer selection for an authenticated Magento admin page
-    accDescr: An explicit original-page request goes straight to Magento. Otherwise an eligible theme can render a registered route or a discovered form or grid. When native rendering is unavailable, eligible full documents keep their Magento controls inside the compatibility shell.
-    request["Admin page request"] --> originalChoice{"Original page requested?"}
-    originalChoice -->|Yes| original["Original Magento page"]
-    originalChoice -->|No| theme{"Hyvä theme available and enabled?"}
-    theme -->|No| original
-    theme -->|Yes| route{"Registered route?"}
-    route -->|Yes| registered{"Route accepts this request?"}
-    route -->|No| discovery{"Supported grid or form discovered?"}
-    registered -->|Yes| native["Native Hyvä Admin page"]
-    discovery -->|Yes| native
-    registered -->|No| document{"Eligible for the compatibility shell?"}
-    discovery -->|No| document
-    document -->|Yes| shell["Magento controls in the Hyvä shell"]
-    document -->|No| original
+```text
+Admin page request
+  |
+  v
+Original page requested? -- yes --> Original Magento page
+  | no
+  v
+Hyvä theme enabled and available? -- no --> Original Magento page
+  | yes
+  v
+Registered route?
+  +-- yes --> Does the route accept the request?
+  |             +-- yes --> Native Hyvä page
+  |             `-- no  --> Check fallback
+  |
+  `-- no  --> Can Hyvä discover and render this grid or form?
+                +-- yes --> Native Hyvä page
+                `-- no  --> Check fallback
+
+Check fallback
+  |
+  v
+Eligible for the compatibility shell?
+  +-- yes --> Magento controls in the Hyvä shell
+  `-- no  --> Original Magento page
 ```
 
 1. Magento dispatches the original route. Foundation checks the area, enable flag, authenticated session, explicit original-page choice and selected theme. For a registered route it checks its resource or calls its capability service. A capability can inspect the request, current theme and prepared data before choosing a renderer. Most native pages use GET. A small set of capabilities also accepts specific POST page results.
