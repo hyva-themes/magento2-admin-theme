@@ -101,6 +101,7 @@
                     </container>
                 </container>
                 <block name="hyva.admin.appearance" as="appearance" template="Hyva_AdminShell::admin/appearance.phtml"/>
+                <block name="hyva.admin.composer" as="composer" template="Hyva_AdminShell::admin/composer.phtml"/>
                 <block name="hyva.admin.navigation.state" as="navigation_state" template="Hyva_AdminShell::admin/navigation-state.phtml"/>
             </block>
         </referenceContainer>

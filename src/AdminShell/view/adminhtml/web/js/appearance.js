@@ -17,6 +17,7 @@
         scheme: 'system', navigation: 'tree', palettes: {}, stock: defaultStock, compatibilityStyles: true,
         palette: null, surroundings: 'soft', density: 'comfortable', motion: 'system',
         contrast: false, switchIcons: false, underlineLinks: false,
+        composer: true, composerPosition: 'centre', composerTucked: false,
     };
     const schemes = ['system', 'light', 'dark'];
     const navigationModels = ['tree', 'adaptive'];
@@ -26,8 +27,9 @@
         surroundings: ['light', 'soft', 'deep'],
         density: ['comfortable', 'compact'],
         motion: ['system', 'full', 'reduced'],
+        composerPosition: ['centre', 'corner'],
     };
-    const switches = ['contrast', 'switchIcons', 'underlineLinks'];
+    const switches = ['contrast', 'switchIcons', 'underlineLinks', 'composer', 'composerTucked'];
     const colours = {
         accent: ['--color-accent', '--color-accent-ink', '--color-action', '--color-action-highlight'],
         navigation: [
@@ -65,7 +67,7 @@
             ...Object.fromEntries(Object.entries(choices).map(([name, values]) => [
                 name, values.includes(saved?.[name]) ? saved[name] : defaults[name],
             ])),
-            ...Object.fromEntries(switches.map(name => [name, saved?.[name] === true])),
+            ...Object.fromEntries(switches.map(name => [name, typeof saved?.[name] === 'boolean' ? saved[name] : defaults[name]])),
         };
     }
 
@@ -124,6 +126,7 @@
         setAttribute('contrast', preferences.contrast ? 'more' : null);
         setAttribute('switch-icons', preferences.switchIcons ? '' : null);
         setAttribute('underline-links', preferences.underlineLinks ? '' : null);
+        setAttribute('composer', preferences.composer ? preferences.composerPosition : 'off');
         Object.keys(colours).forEach(name => applyColour(name, palette[name]));
         const { low, high } = preferences.stock;
         if (root.dataset.stockLow !== String(low) || root.dataset.stockHigh !== String(high)) {

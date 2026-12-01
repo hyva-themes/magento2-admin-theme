@@ -2,7 +2,7 @@
   "schema": 1,
   "source": "view/adminhtml/tailwind/host.css",
   "asset": "css/admin.css",
-  "scan": ["theme/admin", "Ui/ControlClasses.php", "view/adminhtml/layout", "view/adminhtml/templates/admin", "view/adminhtml/web/js/shell.js", "view/adminhtml/web/js/tooltips.js", "view/adminhtml/web/js/toasts.js"],
+  "scan": ["theme/admin", "Ui/ControlClasses.php", "view/adminhtml/layout", "view/adminhtml/templates/admin", "view/adminhtml/web/js/shell.js", "view/adminhtml/web/js/tooltips.js", "view/adminhtml/web/js/toasts.js", "view/adminhtml/web/js/composer.js"],
   "inputs": [
     "view/adminhtml/tailwind/build.mjs",
     "view/adminhtml/tailwind/feedback.css",

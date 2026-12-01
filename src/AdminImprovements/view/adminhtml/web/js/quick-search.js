@@ -55,14 +55,19 @@
     }
 
     let search;
-    const open = () => {
+    const open = (term = '') => {
         if (document.querySelector('dialog[open]')) return;
         search ??= mountSearch(trigger, template, recordReference);
-        search.open();
+        search.open(typeof term === 'string' ? term : '');
     };
 
     trigger.hidden = false;
-    trigger.addEventListener('click', open);
+    trigger.addEventListener('click', () => open());
+    // Other parts of the admin (the composer) can open Quick Search with a term already typed.
+    document.addEventListener('hyva-admin:quick-search-open', event => {
+        event.preventDefault();
+        open(event.detail?.term ?? '');
+    });
     document.addEventListener('keydown', event => {
         if (event.repeat || event.isComposing || event.defaultPrevented || search?.running
             || (!event.metaKey && !event.ctrlKey) || event.altKey || event.key.toLowerCase() !== 'k') return;
@@ -546,10 +551,10 @@
         }
     }
 
-    function open() {
+    function open(term = '') {
         opener = document.activeElement;
         menuPins = undefined;
-        input.value = '';
+        input.value = term.slice(0, 200);
         const scoped = pageStore();
         if (scoped !== null) store.value = scoped;
         syncStoreLabel();

@@ -186,6 +186,42 @@ $optionClasses = 'ha-appearance-choice ha-appearance-option';
                     </div>
                 </fieldset>
             <?php endforeach; ?>
+            <fieldset class="<?= $escaper->escapeHtmlAttr($sectionClasses) ?>" data-appearance-composer>
+                <legend class="<?= $escaper->escapeHtmlAttr($legendClasses) ?>"><?= $escaper->escapeHtml(__('Composer')) ?></legend>
+                <p class="<?= $escaper->escapeHtmlAttr($helpClasses) ?>">
+                    <?= $escaper->escapeHtml(__('The bar at the bottom of the page. Notifications rise above it and follow where it sits.')) ?>
+                </p>
+                <div class="ha-appearance-toggle">
+                    <span class="grid min-w-0 gap-0.5">
+                        <label class="font-semibold text-ink" for="hyva-admin-appearance-composer"><?= $escaper->escapeHtml(__('Show the composer')) ?></label>
+                        <small id="hyva-admin-appearance-composer-help"><?= $escaper->escapeHtml(__('When it’s off, open it with Ctrl J (⌘ J on a Mac).')) ?></small>
+                    </span>
+                    <input class="ha-switch" id="hyva-admin-appearance-composer" type="checkbox" role="switch" name="composer"
+                           data-appearance-switch aria-describedby="hyva-admin-appearance-composer-help">
+                </div>
+                <div class="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label="<?= $escaper->escapeHtmlAttr(__('Composer position')) ?>">
+                    <?php foreach (['centre' => [__('Centre'), __('Under the page you’re on')], 'corner' => [__('Bottom right'), __('Out of the way')]] as $value => [$label, $help]): ?>
+                        <label class="<?= $escaper->escapeHtmlAttr($optionClasses) ?>">
+                            <input class="sr-only" type="radio" name="composerPosition" value="<?= $escaper->escapeHtmlAttr($value) ?>" data-composer-option>
+                            <span class="ha-appearance-preview" data-preview="composer-<?= $escaper->escapeHtmlAttr($value) ?>" aria-hidden="true">
+                                <i></i><i></i><b></b>
+                            </span>
+                            <span class="ha-appearance-choice-label grid! gap-0!">
+                                <span><?= $escaper->escapeHtml($label) ?></span>
+                                <small><?= $escaper->escapeHtml($help) ?></small>
+                            </span>
+                        </label>
+                    <?php endforeach; ?>
+                </div>
+                <div class="ha-appearance-toggle">
+                    <span class="grid min-w-0 gap-0.5">
+                        <label class="font-semibold text-ink" for="hyva-admin-appearance-composer-tucked"><?= $escaper->escapeHtml(__('Start tucked away')) ?></label>
+                        <small id="hyva-admin-appearance-composer-tucked-help"><?= $escaper->escapeHtml(__('Opens as a small pill until you need it.')) ?></small>
+                    </span>
+                    <input class="ha-switch" id="hyva-admin-appearance-composer-tucked" type="checkbox" role="switch" name="composerTucked"
+                           data-appearance-switch data-composer-option aria-describedby="hyva-admin-appearance-composer-tucked-help">
+                </div>
+            </fieldset>
             <fieldset class="<?= $escaper->escapeHtmlAttr($sectionClasses) ?>">
                 <legend class="<?= $escaper->escapeHtmlAttr($legendClasses) ?>"><?= $escaper->escapeHtml(__('Accessibility')) ?></legend>
                 <div class="grid gap-2">

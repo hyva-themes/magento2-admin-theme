@@ -591,13 +591,17 @@
             });
             const compatibilityStyles = dialog.querySelector('[name="compatibilityStyles"]');
             if (compatibilityStyles) compatibilityStyles.checked = appearance.compatibilityStyles;
-            ['surroundings', 'density', 'motion'].forEach(name => {
+            ['surroundings', 'density', 'motion', 'composerPosition'].forEach(name => {
                 dialog.querySelectorAll(`input[name="${name}"]`).forEach(input => {
                     input.checked = input.value === appearance.get(name);
                 });
             });
             dialog.querySelectorAll('[data-appearance-switch]').forEach(input => {
                 input.checked = appearance.get(input.name) === true;
+            });
+            // Position and Start tucked away grey out while the composer is off.
+            dialog.querySelectorAll('[data-composer-option]').forEach(input => {
+                input.disabled = !appearance.get('composer');
             });
             this.syncPalette();
             this.validateStock();
@@ -633,11 +637,12 @@
                 appearance.setPalette(event.target.value);
                 this.syncAppearance();
             }
-            if (['surroundings', 'density', 'motion'].includes(event.target.name)) {
+            if (['surroundings', 'density', 'motion', 'composerPosition'].includes(event.target.name)) {
                 appearance.set(event.target.name, event.target.value);
             }
             if (event.target.hasAttribute('data-appearance-switch')) {
                 appearance.set(event.target.name, event.target.checked);
+                if (event.target.name === 'composer') this.syncAppearance();
             }
             if (event.target.hasAttribute('data-stock-threshold')) {
                 const stock = this.validateStock();
