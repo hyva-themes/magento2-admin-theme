@@ -7,7 +7,9 @@
 /* Toasts (Hum Backstage): an outcome rises at the bottom of the window as a light toast with a tinted tile and
    leaves on its own after 5 seconds, shown as a countdown ring around the close button. Hover, focus or leaving
    the window pauses it. Errors and warnings stay on the page as Alerts until the problem is fixed, so only
-   success messages become toasts. Up to three stack, newest in front; Clear all appears with two or more. */
+   success messages become toasts. Up to three stack, newest in front with the others tucked behind (10px up and
+   5% smaller each); hovering or focusing the stack fans it out and pauses every countdown, and Clear all appears.
+   Drag a toast sideways past 80px, or flick it, to dismiss it. */
 (() => {
     'use strict';
 
@@ -39,13 +41,51 @@
     document.body.append(region);
 
     let paused = document.hidden;
+    let expanded = false;
     const timers = new Map();
+    const gap = 8;
+
+    // Toasts sit absolutely at the bottom of the list; their offsets come from here, so the stack can fan out
+    // and tuck back with a transform instead of jumping between layouts.
+    function layout() {
+        const toasts = [...list.children].filter(toast => toast.dataset.leaving === undefined);
+        let offset = 0;
+        toasts.forEach((toast, index) => {
+            const y = expanded ? -offset : -10 * index;
+            const scale = expanded ? 1 : 1 - 0.05 * index;
+            toast.style.setProperty('--ha-toast-y', y + 'px');
+            toast.style.setProperty('--ha-toast-scale', String(scale));
+            toast.style.setProperty('z-index', String(limit + 1 - index));
+            toast.toggleAttribute('data-tucked', !expanded && index > 0);
+            offset += toast.offsetHeight + gap;
+        });
+        const front = toasts[0]?.offsetHeight ?? 0;
+        list.style.setProperty('height', (expanded ? Math.max(0, offset - gap) : front + 10 * Math.max(0, toasts.length - 1)) + 'px');
+        clear.hidden = !expanded || toasts.length < 2;
+    }
+
+    function setExpanded(value) {
+        if (expanded === value) return;
+        expanded = value;
+        region.toggleAttribute('data-expanded', value);
+        layout();
+        for (const toast of timers.keys()) value ? hold(toast) : tick(toast);
+    }
+
+    list.addEventListener('pointerenter', () => setExpanded(true));
+    region.addEventListener('pointerleave', event => {
+        if (!region.contains(document.activeElement) && !swiping) setExpanded(false);
+    });
+    region.addEventListener('focusin', () => setExpanded(true));
+    region.addEventListener('focusout', event => {
+        if (!region.contains(event.relatedTarget) && !region.matches(':hover')) setExpanded(false);
+    });
 
     function tick(toast) {
         const timer = timers.get(toast);
         if (!timer) return;
         clearTimeout(timer.handle);
-        if (paused || toast.matches(':hover, :focus-within')) {
+        if (paused || expanded) {
             toast.dataset.paused = '';
             return;
         }
@@ -70,14 +110,20 @@
         toast.dataset.leaving = '';
         const remove = () => {
             toast.remove();
-            clear.hidden = list.children.length < 2;
+            if (!list.children.length) setExpanded(false);
+            layout();
             if (hadFocus && !automatic) (list.firstElementChild?.querySelector('button') ?? document.body).focus?.();
         };
         const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches
             && document.documentElement.dataset.motion !== 'reduced';
-        if (motion && toast.animate) {
-            toast.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(8px) scale(0.98)' }],
-                { duration: 160, easing: 'cubic-bezier(0.4, 0, 1, 1)' }).onfinish = remove;
+        const swipe = Number(toast.dataset.swipe || 0);
+        if (swipe) toast.style.setProperty('--ha-toast-x', '0px');
+        if (motion && toast.animate && swipe) {
+            toast.animate([{ translate: swipe + 'px 0', opacity: 1 }, { translate: Math.sign(swipe) * 420 + 'px 0', opacity: 0 }],
+                { duration: 180, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' }).onfinish = remove;
+        } else if (motion && toast.animate) {
+            toast.animate([{ opacity: 1 }, { opacity: 0, translate: '0 8px', scale: '0.95' }],
+                { duration: 180, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' }).onfinish = remove;
         } else {
             remove();
         }
@@ -97,16 +143,47 @@
         close.setAttribute('aria-label', labels.dismiss);
         close.addEventListener('click', () => dismiss(toast, false));
         toast.style.setProperty('--ha-toast-duration', duration + 'ms');
-        toast.addEventListener('pointerenter', () => hold(toast));
-        toast.addEventListener('pointerleave', () => tick(toast));
-        toast.addEventListener('focusin', () => hold(toast));
-        toast.addEventListener('focusout', () => setTimeout(() => tick(toast)));
         list.prepend(toast);
-        while (list.children.length > limit) dismiss(list.lastElementChild, true);
-        clear.hidden = list.children.length < 2;
+        const live = () => [...list.children].filter(item => item.dataset.leaving === undefined);
+        while (live().length > limit) dismiss(live().at(-1), true);
+        layout();
         timers.set(toast, { remaining: duration, started: Date.now(), handle: null });
         tick(toast);
     }
+
+    // Swipe to dismiss: the toast follows the pointer sideways and lifts while held; past 80px or a flick it
+    // slides off, anything less springs back. A drag never counts as a click on its buttons.
+    let swiping = null;
+    list.addEventListener('pointerdown', event => {
+        const toast = event.target.closest('.ha-toast');
+        if (!toast || event.button !== 0 || event.target.closest('button')) return;
+        swiping = { toast, x: event.clientX, time: event.timeStamp, dx: 0, velocity: 0 };
+        toast.setPointerCapture(event.pointerId);
+        toast.dataset.held = '';
+    });
+    list.addEventListener('pointermove', event => {
+        if (!swiping) return;
+        const dx = event.clientX - swiping.x;
+        const elapsed = Math.max(1, event.timeStamp - swiping.time);
+        swiping.velocity = (dx - swiping.dx) / elapsed;
+        swiping.dx = dx;
+        swiping.time = event.timeStamp;
+        swiping.toast.style.setProperty('--ha-toast-x', dx + 'px');
+    });
+    const endSwipe = () => {
+        if (!swiping) return;
+        const { toast, dx, velocity } = swiping;
+        swiping = null;
+        delete toast.dataset.held;
+        if (Math.abs(dx) > 80 || Math.abs(velocity) > 0.6) {
+            toast.dataset.swipe = String(dx);
+            dismiss(toast, false);
+        } else {
+            toast.style.setProperty('--ha-toast-x', '0px');
+        }
+    };
+    list.addEventListener('pointerup', endSwipe);
+    list.addEventListener('pointercancel', endSwipe);
 
     function collect() {
         for (const message of pageMessages.querySelectorAll('.message-success')) {
