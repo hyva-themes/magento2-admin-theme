@@ -387,6 +387,54 @@
         return element;
     }
 
+    // Small Lucide icons for the Cue Card's row actions (built in the DOM, so no markup strings).
+    function svgIcon(...shapes) {
+        const ns = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(ns, 'svg');
+        for (const [name, value] of Object.entries({ viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
+            'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' })) {
+            svg.setAttribute(name, value);
+        }
+        for (const shape of shapes) {
+            const element = document.createElementNS(ns, shape.rect ? 'rect' : 'path');
+            Object.entries(shape.rect ?? { d: shape }).forEach(([name, value]) => element.setAttribute(name, value));
+            svg.append(element);
+        }
+        return svg;
+    }
+    const replaceIcon = () => svgIcon('M14 4a1 1 0 0 1 1-1', 'M15 10a1 1 0 0 1-1-1', 'M21 4a1 1 0 0 0-1-1',
+        'M21 9a1 1 0 0 1-1 1', 'm3 7 3 3 3-3', 'M6 10V5a2 2 0 0 1 2-2h2',
+        { rect: { x: 3, y: 14, width: 7, height: 7, rx: 1 } });
+    const goIcon = () => svgIcon('M7 7h10v10', 'M7 17 17 7');
+
+    /* Inherit, then Undo: one click removes the override; the change toast shows Before and Now and offers Undo
+       for 8 seconds before the change is kept. (A, B1 and B2 are still open with the team; this is A.) */
+    function inheritWithToast(aside) {
+        const words = context.words;
+        const from = parentKind(aside.checkbox, words);
+        const fromLevel = from === 'system' || from === 'global' ? 'default' : from;
+        const before = (valueOf(aside.wrapper ?? aside.root, aside.checkbox, words) ?? '').replace(/^“|”$/g, '');
+        setInherit(aside, true);
+        closeCue();
+        aside.trigger.focus();
+        window.hyvaAdminToasts?.change({
+            icon: replaceIcon(),
+            eyebrow: aside.label || '',
+            title: words.valueInherited,
+            before: {
+                label: words.before, value: before,
+                scope: levelName(context.level) || words[context.level], icon: ICONS[context.level]?.cloneNode(true),
+            },
+            now: {
+                label: words.now, value: format(words.followsLevel, levelSentence(from)),
+                scope: words[fromLevel] ?? '', icon: ICONS[fromLevel]?.cloneNode(true),
+            },
+            undoLabel: words.undo,
+            keepLabel: words.keepChange,
+            undo: () => setInherit(aside, false),
+        });
+    }
+
     function renderCue(aside) {
         const words = context.words;
         const { info, cue } = aside;
@@ -409,6 +457,13 @@
         if (info.state === 'locked') effective = info.at === 'global' ? 'default' : info.at;
 
         const chain = context.chain;
+        const hereIndex = chain.findIndex(level => level.level === context.level);
+        // While the field is overridden, the level it would inherit from offers Inherit on hover or focus.
+        let inheritLevel = null;
+        if (info.state === 'own' && aside.checkbox) {
+            const from = parentKind(aside.checkbox, words);
+            inheritLevel = from === 'system' || from === 'global' ? 'default' : from;
+        }
         chain.forEach((level, depth) => {
             const classes = [`d${depth}`];
             const isHere = level.level === context.level;
@@ -429,7 +484,33 @@
                 line = { text: words.notUsed };
                 classes.push('is-na');
             }
-            tree.append(node(level.level, level.name, kindWord, line, classes));
+            const row = node(level.level, level.name, kindWord, line, classes);
+            const rowActs = document.createElement('span');
+            rowActs.className = 'ha-cue-row-acts';
+            if (level.level === inheritLevel) {
+                const inherit = document.createElement('button');
+                inherit.type = 'button';
+                inherit.className = 'ha-cue-inherit';
+                inherit.title = format(words.inheritTip, levelSentence(parentKind(aside.checkbox, words)));
+                inherit.setAttribute('aria-label', inherit.title);
+                inherit.append(replaceIcon(), document.createTextNode(words.inheritShort));
+                inherit.addEventListener('click', () => inheritWithToast(aside));
+                rowActs.append(inherit);
+                row.classList.add('has-inherit');
+            }
+            // Go to: every level above you that can hold a value. Clicking the tree itself changes nothing.
+            if (depth < hereIndex && level.url) {
+                const go = document.createElement('a');
+                go.className = 'ha-cue-go';
+                go.href = level.url;
+                go.dataset.sceneLeave = '';
+                go.title = format(words.goTo, level.name);
+                go.setAttribute('aria-label', go.title);
+                go.append(goIcon());
+                rowActs.append(go);
+            }
+            if (rowActs.childNodes.length) row.append(rowActs);
+            tree.append(row);
         });
         body.append(heading, tree);
 
@@ -448,21 +529,6 @@
                 setInherit(aside, false);
                 closeCue();
                 controlsOf(aside.wrapper ?? aside.root, aside.checkbox)[0]?.focus();
-            });
-            acts.append(note, button);
-        } else if (info.state === 'own' && aside.checkbox) {
-            const from = parentKind(aside.checkbox, words);
-            const note = document.createElement('span');
-            note.className = 'ha-cue-note';
-            note.textContent = format(words.inheritAsk, levelSentence(from));
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.className = 'ha-cue-btn';
-            button.textContent = format(words.inherit, levelSentence(from));
-            button.addEventListener('click', () => {
-                setInherit(aside, true);
-                closeCue();
-                aside.trigger.focus();
             });
             acts.append(note, button);
         } else if (info.state === 'locked') {
@@ -511,7 +577,8 @@
         show(aside.cue);
         aside.trigger.setAttribute('aria-expanded', 'true');
         place(aside.cue, aside.trigger, { width: 400 });
-        (aside.cue.querySelector('.ha-cue-btn, .ha-cue-link') ?? aside.cue.querySelector('[data-cue-close]'))?.focus();
+        (aside.cue.querySelector('.ha-cue-btn, .ha-cue-link, .ha-cue-inherit')
+            ?? aside.cue.querySelector('[data-cue-close]'))?.focus();
     }
 
     function initAside(root) {

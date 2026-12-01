@@ -499,6 +499,54 @@
         @apply text-caption text-muted italic;
     }
 
+    /* Row actions: Inherit on the level you'd inherit from (on hover or focus, only while overridden), and Go to
+       on every level above you. Neutral until hovered; the tree itself isn't clickable. */
+    .ha-cue-row-acts {
+        @apply ms-auto flex shrink-0 items-center gap-1 self-center;
+    }
+
+    .ha-cue-inherit {
+        @apply inline-flex h-6.5 cursor-pointer items-center gap-1 rounded-control-sm bg-surface px-2 text-caption font-[560]
+            text-ink shadow-[inset_0_0_0_1px_var(--color-line-strong)] hover:bg-control-hover focus-visible:outline-2
+            focus-visible:outline-focus pointer-coarse:h-9;
+    }
+
+    .ha-cue-inherit svg {
+        @apply size-3.5;
+    }
+
+    .ha-cue-go {
+        @apply grid size-6.5 place-items-center rounded-control-sm text-muted hover:bg-control-hover hover:text-ink
+            focus-visible:outline-2 focus-visible:outline-focus pointer-coarse:size-9;
+    }
+
+    .ha-cue-go svg {
+        @apply size-3.5;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+        .ha-cue-node.has-inherit:not(:hover, :focus-within) .ha-cue-inherit {
+            @apply sr-only;
+        }
+
+        .ha-cue-node.has-inherit:is(:hover, :focus-within) {
+            @apply bg-control-hover;
+        }
+    }
+
+    /* The store row reads on one line: its level word and its value or note side by side. */
+    .ha-cue-node.is-here .ha-cue-l {
+        @apply flex flex-wrap items-baseline gap-x-1.5;
+    }
+
+    .ha-cue-node.is-here .ha-cue-n {
+        @apply basis-full;
+    }
+
+    .ha-cue-node.is-here :is(.ha-cue-v, .ha-cue-f)::before {
+        @apply me-1.5 text-muted not-italic content-['·'];
+    }
+
     .ha-cue-acts {
         @apply grid gap-2.5 border-t border-line pt-3;
     }

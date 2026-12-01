@@ -15,7 +15,7 @@
 
     const pageMessages = document.querySelector('.ha-page-messages');
     const labels = document.getElementById('hyva-admin-toast-labels')?.dataset;
-    if (!pageMessages || !labels) return;
+    if (!labels) return;
 
     const duration = 5000;
     const limit = 3;
@@ -123,6 +123,7 @@
         if (!toast.isConnected || toast.dataset.leaving !== undefined) return;
         clearTimeout(timers.get(toast)?.handle);
         timers.delete(toast);
+        toast.onLeave?.();
         const hadFocus = toast.contains(document.activeElement);
         toast.dataset.leaving = '';
         const remove = () => {
@@ -146,6 +147,17 @@
         }
     }
 
+    function add(toast, time) {
+        toast.style.setProperty('--ha-toast-duration', time + 'ms');
+        list.prepend(toast);
+        const live = () => [...list.children].filter(item => item.dataset.leaving === undefined);
+        while (live().length > limit) dismiss(live().at(-1), true);
+        layout();
+        timers.set(toast, { remaining: time, started: Date.now(), handle: null });
+        tick(toast);
+        return toast;
+    }
+
     function show(text) {
         const toast = document.createElement('li');
         toast.className = 'ha-toast';
@@ -159,14 +171,93 @@
         const close = toast.querySelector('button');
         close.setAttribute('aria-label', labels.dismiss);
         close.addEventListener('click', () => dismiss(toast, false));
-        toast.style.setProperty('--ha-toast-duration', duration + 'ms');
-        list.prepend(toast);
-        const live = () => [...list.children].filter(item => item.dataset.leaving === undefined);
-        while (live().length > limit) dismiss(live().at(-1), true);
-        layout();
-        timers.set(toast, { remaining: duration, started: Date.now(), handle: null });
-        tick(toast);
+        return add(toast, duration);
     }
+
+    /* Change toast: for a change that can be reversed. A heading (the tile, the field as eyebrow, the outcome as
+       title), Before and Now on the scope line, and a footer like a Dialog's: Undo on the left, Keep change on the
+       right as a countdown button that fills over 8 seconds and then keeps the change. No close button. */
+    const changeDuration = 8000;
+    function change(options) {
+        const toast = document.createElement('li');
+        toast.className = 'ha-toast is-change';
+        toast.setAttribute('role', 'status');
+        const head = document.createElement('div');
+        head.className = 'ha-toast-head';
+        const tile = document.createElement('span');
+        tile.className = 'ha-toast-tile hm-appear';
+        if (options.icon instanceof Node) tile.append(options.icon);
+        const heading = document.createElement('div');
+        heading.className = 'ha-toast-heading';
+        if (options.eyebrow) {
+            const eyebrow = document.createElement('span');
+            eyebrow.className = 'ha-toast-eyebrow';
+            eyebrow.textContent = options.eyebrow;
+            heading.append(eyebrow);
+        }
+        const title = document.createElement('p');
+        title.className = 'ha-toast-title';
+        title.textContent = options.title ?? '';
+        heading.append(title);
+        head.append(tile, heading);
+
+        const details = document.createElement('dl');
+        details.className = 'ha-toast-details';
+        for (const stop of [options.before, options.now].filter(Boolean)) {
+            const term = document.createElement('dt');
+            term.textContent = stop.label;
+            const value = document.createElement('dd');
+            const scope = document.createElement('span');
+            scope.className = 'ha-toast-scope' + (stop === options.before ? '' : ' is-now');
+            if (stop.icon instanceof Node) scope.append(stop.icon);
+            const text = document.createElement('span');
+            text.className = 'ha-toast-stop-text';
+            const main = document.createElement(stop === options.before ? 's' : 'span');
+            main.textContent = stop.value ?? '';
+            const from = document.createElement('small');
+            from.textContent = stop.scope ?? '';
+            text.append(main, from);
+            value.append(scope, text);
+            details.append(term, value);
+        }
+
+        const foot = document.createElement('div');
+        foot.className = 'ha-toast-foot';
+        const undo = document.createElement('button');
+        undo.type = 'button';
+        undo.className = 'ha-toast-undo';
+        undo.textContent = options.undoLabel ?? '';
+        const keep = document.createElement('button');
+        keep.type = 'button';
+        keep.className = 'ha-countdown';
+        // The label is drawn twice, brand on the tint and white on the fill, clipped together as the fill grows.
+        const label = options.keepLabel ?? '';
+        keep.innerHTML = '<span class="ha-countdown-label"></span><span class="ha-countdown-fill" aria-hidden="true">'
+            + '<span class="ha-countdown-label"></span></span>';
+        keep.querySelectorAll('.ha-countdown-label').forEach(span => { span.textContent = label; });
+        foot.append(undo, keep);
+        toast.append(head, details, foot);
+
+        let settled = false;
+        const settle = kept => {
+            if (settled) return;
+            settled = true;
+            if (kept) options.keep?.();
+            else options.undo?.();
+        };
+        undo.addEventListener('click', () => {
+            settle(false);
+            dismiss(toast, false);
+        });
+        keep.addEventListener('click', () => {
+            settle(true);
+            dismiss(toast, false);
+        });
+        toast.onLeave = () => settle(true);
+        return add(toast, changeDuration);
+    }
+
+    window.hyvaAdminToasts = { show, change };
 
     // Swipe to dismiss: the toast follows the pointer sideways and lifts while held; past 80px or a flick it
     // slides off, anything less springs back. A drag never counts as a click on its buttons.
@@ -212,8 +303,10 @@
         }
     }
 
-    collect();
-    new MutationObserver(collect).observe(pageMessages, { childList: true, subtree: true });
+    if (pageMessages) {
+        collect();
+        new MutationObserver(collect).observe(pageMessages, { childList: true, subtree: true });
+    }
 
     function setPaused(value) {
         paused = value;

@@ -246,6 +246,120 @@
         }
     }
 
+    /* Change toast: a heading, Before and Now on the scope line, and a Dialog-style footer. */
+    .ha-toast.is-change {
+        @apply flex-col items-stretch gap-0 overflow-hidden p-0;
+    }
+
+    .ha-toast-head {
+        @apply flex items-center gap-3 px-3 pt-3 pb-2.5;
+    }
+
+    .ha-toast-head .ha-toast-tile {
+        @apply bg-accent-subtle text-accent-strong;
+    }
+
+    .ha-toast-heading {
+        @apply grid min-w-0;
+    }
+
+    .ha-toast-eyebrow {
+        @apply truncate text-caption text-muted;
+    }
+
+    .ha-toast-title {
+        @apply m-0 font-semibold text-ink;
+    }
+
+    /* A full-width divider, then the stops; their tiles centre under the toast's tile so the text starts on
+       the title's edge. */
+    .ha-toast-details {
+        @apply m-0 grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2 border-t border-line px-3 py-2.5;
+    }
+
+    .ha-toast-details dt {
+        @apply text-caption font-medium text-muted;
+    }
+
+    .ha-toast-details dd {
+        @apply m-0 flex min-w-0 items-center gap-2;
+    }
+
+    .ha-toast-scope {
+        @apply grid size-6 flex-none place-items-center rounded-full bg-muted-surface text-muted;
+    }
+
+    .ha-toast-scope.is-now {
+        @apply bg-action text-accent-ink;
+    }
+
+    .ha-toast-scope svg {
+        @apply size-3.5;
+    }
+
+    .ha-toast-stop-text {
+        @apply grid min-w-0 text-small leading-5;
+    }
+
+    .ha-toast-stop-text > :first-child {
+        @apply truncate text-ink;
+    }
+
+    .ha-toast-stop-text s {
+        @apply text-muted;
+    }
+
+    .ha-toast-stop-text small {
+        @apply truncate text-caption text-muted;
+    }
+
+    /* Undo is the exception people reach for; Keep change sits where the eye ends. */
+    .ha-toast-foot {
+        @apply flex items-center justify-between gap-2 border-t border-line bg-subtle px-3 py-2.5;
+    }
+
+    .ha-toast-undo {
+        @apply min-h-(--size-control-sm) cursor-pointer rounded-control-sm px-2.5 text-small font-[560] text-ink
+            hover:bg-control-hover focus-visible:outline-2 focus-visible:outline-focus;
+    }
+
+    /* Countdown button: a brand fill grows left to right over the toast's time on a brand tint. The label is
+       drawn twice, brand on the tint and white on the fill, so it reads at every point. It ends as a solid
+       primary button; pausing the toast pauses the fill. */
+    .ha-countdown {
+        @apply relative grid min-h-(--size-control-sm) cursor-pointer place-items-center overflow-hidden rounded-control-sm
+            bg-accent-muted px-3 text-small font-[560] text-accent-strong focus-visible:outline-2
+            focus-visible:outline-offset-2 focus-visible:outline-focus;
+    }
+
+    .ha-countdown-fill {
+        @apply absolute inset-0 grid place-items-center bg-action text-accent-ink;
+        clip-path: inset(0 100% 0 0);
+        animation: ha-countdown var(--ha-toast-duration, 8s) linear forwards;
+    }
+
+    :root[dir='rtl'] .ha-countdown-fill {
+        clip-path: inset(0 0 0 100%);
+        animation-name: ha-countdown-rtl;
+    }
+
+    .ha-toast[data-paused] .ha-countdown-fill {
+        animation-play-state: paused;
+    }
+
+    /* With reduced motion the fill shows full from the start; the toast still leaves after its time. */
+    @media (prefers-reduced-motion: reduce) {
+        .ha-countdown-fill {
+            animation: none;
+            clip-path: none;
+        }
+    }
+
+    :root[data-motion='reduced'] .ha-countdown-fill {
+        animation: none !important;
+        clip-path: none;
+    }
+
     /* ---------- Composer ---------- */
 
     /* Floats 16px above the bottom of the Stage while the page scrolls, so it never pushes content down. 460px
@@ -496,6 +610,14 @@
 
 @keyframes ha-toast-in {
     from { opacity: 0; translate: 0 16px; scale: 0.96; }
+}
+
+@keyframes ha-countdown {
+    to { clip-path: inset(0 0 0 0); }
+}
+
+@keyframes ha-countdown-rtl {
+    to { clip-path: inset(0 0 0 0); }
 }
 
 @keyframes ha-toast-countdown {
