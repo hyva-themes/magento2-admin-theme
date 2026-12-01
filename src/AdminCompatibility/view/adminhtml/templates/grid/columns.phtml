@@ -20,8 +20,8 @@ $choices = $block->getData('choices');
 ?>
 <dialog data-grid-settings="columns" aria-labelledby="<?= $escaper->escapeHtmlAttr($id) ?>"
         data-column-param="<?= $escaper->escapeHtmlAttr($block->getData('column_param')) ?>"
-        class="m-auto max-h-[calc(100dvh-2rem)] w-[min(29rem,calc(100%-2rem))] overflow-auto
-               rounded-panel border border-line bg-surface p-5 text-ink shadow-overlay backdrop:bg-overlay sm:p-6">
+        class="ha-dialog m-auto max-h-[calc(100dvh-2rem)] w-[min(29rem,calc(100%-2rem))] overflow-auto
+               rounded-dialog border border-line bg-surface p-5 text-ink shadow-modal backdrop:bg-overlay sm:p-6">
     <div class="flex items-center justify-between gap-3">
         <h2 id="<?= $escaper->escapeHtmlAttr($id) ?>" class="text-lg font-semibold"><?= $escaper->escapeHtml(__('Columns')) ?></h2>
         <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>" type="button"
@@ -37,7 +37,11 @@ $choices = $block->getData('choices');
                 <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" type="search" data-grid-column-search autofocus>
             </label>
         <?php endif; ?>
-        <div class="grid max-h-72 gap-0.5 overflow-y-auto">
+        <p class="-mb-2 text-small text-muted" id="<?= $escaper->escapeHtmlAttr($id . '-order-hint') ?>">
+            <?= $escaper->escapeHtml(__('Tick the columns to show. To change their order, focus a column and press Alt with ↑ or ↓.')) ?>
+        </p>
+        <div class="grid max-h-72 gap-0.5 overflow-y-auto" data-grid-column-list
+             aria-describedby="<?= $escaper->escapeHtmlAttr($id . '-order-hint') ?>">
             <?php foreach ($choices as $column): ?>
                 <label class="flex min-h-(--size-control) items-center gap-3 rounded-control px-2 py-1.5 text-sm hover:bg-control-hover"
                        data-grid-column-choice>
@@ -48,9 +52,14 @@ $choices = $block->getData('choices');
             <?php endforeach; ?>
             <p class="p-2 text-sm text-muted" role="status" data-grid-column-empty hidden><?= $escaper->escapeHtml(__('No matching columns.')) ?></p>
         </div>
+        <p class="sr-only" role="status" data-grid-column-announce
+           data-message="<?= $escaper->escapeHtmlAttr(__('%1, position %2 of %3')) ?>"></p>
         <div class="flex flex-wrap justify-end gap-2 border-t border-line pt-3">
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-grid-reset-column-choice>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> me-auto" data-grid-reset-column-choice>
                 <?= $escaper->escapeHtml(__('Reset columns')) ?>
+            </button>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-grid-settings-cancel>
+                <?= $escaper->escapeHtml(__('Cancel')) ?>
             </button>
             <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>">
                 <?= $escaper->escapeHtml(__('Apply')) ?>

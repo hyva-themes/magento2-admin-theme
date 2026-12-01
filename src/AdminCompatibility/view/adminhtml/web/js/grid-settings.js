@@ -40,9 +40,40 @@
             } else {
                 const visible = [...dialog.querySelectorAll('[data-grid-column-option]:checked')].map(input => input.value);
                 url.searchParams.set(dialog.dataset.columnParam, visible.join(',') || '-');
+                grid.dispatchEvent(new CustomEvent('hyva:admin-grid:column-order', { bubbles: true, detail: { order: visible } }));
             }
             refresh(grid, dialog, trigger, url, reset);
         }
+
+        // Order: the list follows the grid's current column order; Alt+↑/↓ moves the focused column.
+        const list = dialog.querySelector('[data-grid-column-list]');
+        const announce = dialog.querySelector('[data-grid-column-announce]');
+        function sortChoices() {
+            const order = [...grid.querySelectorAll('[data-grid-header]')].map(header => header.dataset.gridHeader);
+            const rank = key => (order.indexOf(key) + 1) || order.length + 1;
+            const empty = list?.querySelector('[data-grid-column-empty]');
+            [...choices].sort((a, b) => rank(a.querySelector('input').value) - rank(b.querySelector('input').value))
+                .forEach(choice => list?.insertBefore(choice, empty));
+        }
+        trigger.addEventListener('click', sortChoices);
+        list?.addEventListener('keydown', event => {
+            if (!event.altKey || !['ArrowUp', 'ArrowDown'].includes(event.key)) return;
+            const choice = event.target.closest('[data-grid-column-choice]');
+            if (!choice) return;
+            event.preventDefault();
+            const shown = [...list.querySelectorAll('[data-grid-column-choice]:not([hidden])')];
+            const index = shown.indexOf(choice);
+            const target = shown[index + (event.key === 'ArrowUp' ? -1 : 1)];
+            if (!target) return;
+            target.insertAdjacentElement(event.key === 'ArrowUp' ? 'beforebegin' : 'afterend', choice);
+            event.target.focus();
+            const position = [...list.querySelectorAll('[data-grid-column-choice]')].indexOf(choice) + 1;
+            if (announce) {
+                announce.textContent = announce.dataset.message.replace('%1', choice.textContent.trim())
+                    .replace('%2', String(position)).replace('%3', String(choices.length));
+            }
+        });
+        dialog.querySelector('[data-grid-settings-cancel]')?.addEventListener('click', () => dialog.close());
 
         dialog.querySelector('[data-grid-reset-column-choice]').addEventListener('click', () => apply(true));
         dialog.addEventListener('submit', event => {
