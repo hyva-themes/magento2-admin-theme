@@ -204,7 +204,8 @@ class ScopedGallery
 
     private function roleAttributes(Product $product): array
     {
-        return array_filter($product->getMediaAttributes(), static fn (AbstractAttribute $attribute): bool =>
+        // Not static: the check reads $this->preservedData.
+        return array_filter($product->getMediaAttributes(), fn (AbstractAttribute $attribute): bool =>
             $attribute->isScopeStore() && $attribute->getBackendType() === 'varchar'
             && !$product->isLockedAttribute($attribute->getAttributeCode())
             && !$attribute->getIsRequired() && !$this->preservedData->usesDefinitionDefault($attribute));
