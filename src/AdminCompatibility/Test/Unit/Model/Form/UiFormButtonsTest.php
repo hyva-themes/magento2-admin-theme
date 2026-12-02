@@ -55,4 +55,26 @@ class UiFormButtonsTest extends TestCase
         self::assertNull($toolbar(str_replace('shop.test', 'other.test', $url)));
         self::assertNull($toolbar(str_replace('signed', 'wrong', $url)));
     }
+
+    public function testConfirmedDeleteAndScopedNavigationKeepTheirValidatedTargets(): void
+    {
+        $actions = $this->createStub(PreparedAdminAction::class);
+        $actions->method('getNavigationUrl')->willReturnMap([["location.href = '/reply';", '/reply']]);
+        $actions->method('getResource')->willReturnMap([
+            ['/reply', 'GET', null, 'Vendor_Blog::save'],
+            ['/delete', 'POST', null, 'Vendor_Blog::delete'],
+        ]);
+        $acl = $this->createStub(AuthorizationInterface::class);
+        $acl->method('isAllowed')->willReturn(true);
+        $buttons = new UiFormButtons($this->createStub(ButtonProviderFactory::class), $acl, $actions);
+        $toolbar = ['save' => ['label' => 'Save', 'data_attribute' => ['mage-init' => ['button' => ['event' => 'save']]]]];
+        $prepared = $buttons->translate($toolbar + [
+            'reply' => ['label' => 'Reply', 'on_click' => "location.href = '/reply';"],
+            'delete' => ['label' => 'Delete', 'on_click' => "deleteConfirm('Confirm?', '/delete')"],
+        ], 'comment', '/save');
+        self::assertSame([['label' => 'Reply', 'url' => '/reply']], $prepared['links']);
+        self::assertSame('/delete', $prepared['deletePost']['url']);
+        self::assertNull($buttons->translate($toolbar + ['reply' => ['label' => 'Reply', 'on_click' => 'vendor.open()']], 'comment', '/save'));
+        self::assertNull($buttons->translate($toolbar + ['reply' => ['label' => 'Reply', 'url' => '/unknown']], 'comment', '/save'));
+    }
 }

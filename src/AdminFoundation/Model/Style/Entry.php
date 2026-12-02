@@ -18,15 +18,15 @@ class Entry
     public function __construct(
         public readonly string $module,
         public readonly string $root,
-        public readonly string $source,
-        public readonly string $asset,
+        public readonly ?string $source,
+        public readonly ?string $asset,
         public readonly array $scan,
         public readonly array $inputs
     ) {
     }
 
-    public function getAssetIdentifier(): string
+    public function getAssetIdentifier(): ?string
     {
-        return $this->module . '::' . $this->asset;
+        return $this->asset === null ? null : $this->module . '::' . $this->asset;
     }
 }

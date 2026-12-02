@@ -28,10 +28,11 @@ $urgent = array_filter($messages, static fn (array $message): bool => in_array(
     [MessageInterface::SEVERITY_CRITICAL, MessageInterface::SEVERITY_MAJOR],
     true
 ));
-if (!$block->getData('compatibility') && !$viewModels->require(Styles::class)->hasAggregate()) {
+$styles = $viewModels->require(Styles::class);
+if (!$block->getData('compatibility') && !$styles->hasAggregate()) {
     $warning = (string) __(
         'Hyvä Admin CSS has not been merged. Run %1 to build the merged stylesheet.',
-        'bin/magento hyva:admin:styles:build --install'
+        'bin/magento hyva:admin:styles:build --theme ' . $styles->getThemeCode()
     );
     $messages[] = [
         'severity' => MessageInterface::SEVERITY_MAJOR,

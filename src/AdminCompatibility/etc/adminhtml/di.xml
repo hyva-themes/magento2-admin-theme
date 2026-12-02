@@ -17,6 +17,13 @@
             <argument name="actions" xsi:type="object">Magento\Framework\App\Router\ActionList\Proxy</argument>
         </arguments>
     </type>
+    <type name="Hyva\AdminCompatibility\Model\Form\FieldExtensions">
+        <arguments>
+            <argument name="valueAdapters" xsi:type="array">
+                <item name="Magento_Ui/js/form/element/date#date#datetime" xsi:type="object">Hyva\AdminCompatibility\Model\Form\UiDateTime</item>
+            </argument>
+        </arguments>
+    </type>
     <type name="Hyva\AdminCompatibility\Model\Config\RendererRegistry">
         <arguments>
             <argument name="types" xsi:type="array">

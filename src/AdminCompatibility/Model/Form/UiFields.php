@@ -72,13 +72,15 @@ class UiFields
         $groups = [];
         $hidden = [];
         $names = ['form_key' => true, 'back' => true];
+        $namespace = (string) $form->getContext()->getNamespace();
         foreach ($this->ordered($form) as $group) {
             if ($group instanceof DataSource) {
                 continue;
             }
             $config = (array) $group->getData('config');
             if (!$this->isCore($group, Fieldset::class) || $this->hasBehavior($config)
-                || !empty($config['dataScope']) || !($label = $this->text($config['label'] ?? null))
+                || !empty($config['dataScope']) || ($label = $this->text($config['label'] ?? '')) === null
+                || ($label === '' && array_diff(array_keys($config), ['label', 'sortOrder', 'visible']))
                 || ($record === null && $group->getData('js_config/component') !== 'Magento_Ui/js/form/components/fieldset')
                 || (isset($config['visible']) && !$config['visible'])
                 || !empty($config['disabled'])
@@ -114,12 +116,28 @@ class UiFields
                         }
                         return null;
                     }
+                    $adapter = is_string($componentName)
+                        ? $this->extensions->valueAdapter($namespace . '.' . $name, $componentName, $config) : null;
+                    $adapted = null;
+                    if ($adapter !== null) {
+                        $adapted = $adapter->prepare($config, $record[$name] ?? $config['value'] ?? null, $record !== null);
+                        if ($adapted === null || !$this->isCore($component, Field::class)
+                            || ($javascript['extends'] ?? $parentElement) !== $parentElement || isset($switchers['targets'][$id])
+                            || $this->extensions->resolveTemplate($adapted->template, $theme) === null
+                        ) {
+                            if ($unsupported !== null) {
+                                $unsupported($component, 'form-field-renderer-unsupported');
+                            }
+                            return null;
+                        }
+                        $config['nativePresentation'] = ['nativeTemplate' => $adapted->template, 'parameters' => $adapted->parameters];
+                    }
                     $element = $config['formElement'] ?? '';
                     $declared = $config['component'] ?? $javascript['component'] ?? '';
                     $standard = is_string($element) && isset(self::ELEMENTS[$element])
                         && $declared === 'Magento_Ui/js/form/element/' . self::ELEMENTS[$element][1];
-                    $nativeTemplate = !$standard && is_string($declared)
-                        ? $this->extensions->template($declared, $config, $theme) : null;
+                    $nativeTemplate = $config['nativePresentation']['nativeTemplate'] ?? (!$standard && is_string($declared)
+                        ? $this->extensions->template($declared, $config, $theme) : null);
                     $allowedJs = !isset($javascript['component']) || $javascript['component'] === $componentName
                         ? ['extends', 'component'] : ['extends'];
                     if (!$standard && $nativeTemplate === null) {
@@ -129,7 +147,12 @@ class UiFields
                     ) {
                         $rules = $config['validation'] ?? [];
                         $validation = is_string($element) && is_array($rules)
-                            ? $this->extensions->validation($element, $rules, [...self::VALIDATION, ...array_keys($patterns)])
+                            ? $this->extensions->validation(
+                                $element,
+                                $rules,
+                                [...self::VALIDATION, ...array_keys($patterns)],
+                                $namespace . '.' . $name
+                            )
                             : null;
                         if ($validation === null) {
                             $reason = 'form-field-validator-unsupported';
@@ -142,7 +165,8 @@ class UiFields
                                 $patterns,
                                 $switchers['targets'][$id] ?? [],
                                 $nativeTemplate,
-                                $validation
+                                $validation,
+                                $adapted
                             );
                         }
                     }
@@ -179,11 +203,12 @@ class UiFields
         array $patterns,
         array $effects,
         ?string $nativeTemplate,
-        array $extensionValidation
+        array $extensionValidation,
+        ?NativeFieldValue $adapted = null
     ): ?array {
-        $element = $config['formElement'] ?? '';
+        $element = $adapted ? 'input' : ($config['formElement'] ?? '');
         $validation = $config['validation'] ?? [];
-        $value = $record[$name] ?? $config['value'] ?? $config['default'] ?? '';
+        $value = $adapted?->value ?? $record[$name] ?? $config['value'] ?? $config['default'] ?? '';
         if (!is_string($element) || !isset(self::ELEMENTS[$element])
             || ($element !== 'multiselect' && !is_scalar($value))
             || $this->hasBehavior($config) || (!empty($config['disabled']) && empty($effects['enabled'])
@@ -197,6 +222,7 @@ class UiFields
         }
         [$type] = self::ELEMENTS[$element];
         if (($config['template'] ?? 'ui/form/field') !== ($type === 'hidden' ? 'ui/form/element/hidden' : 'ui/form/field')
+            || ($adapted === null && $type !== 'hidden' && $this->hasUntranslatedFieldContent($config))
             || ($nativeTemplate === null && !in_array($config['elementTmpl'] ?? '', ['', 'ui/form/element/' . $element], true))
         ) {
             return null;
@@ -255,10 +281,14 @@ class UiFields
             'disabled' => !empty($config['disabled']),
             'validation' => array_diff_key($validation, $patternRules),
             'omitUntouched' => false,
-            'preserveDisabled' => !empty($config['disabled']) && empty($effects['enabled']),
+            'preserveDisabled' => $adapted === null && !empty($config['disabled']) && empty($effects['enabled']),
         ] + ($config['nativePresentation'] ?? []) + $extensionValidation;
         if ($nativeTemplate !== null) {
             $field['nativeTemplate'] = $nativeTemplate;
+        } elseif ($renderControl && $field['required'] && in_array($type, ['text', 'textarea'], true)
+            && !$extensionValidation && empty($field['displayText'])
+        ) {
+            $field['rejectBlankText'] = true;
         }
         if ($renderControl && !$visible) {
             $field['hidden'] = true;
@@ -312,6 +342,16 @@ class UiFields
     private function isCore(UiComponentInterface $component, string $class): bool
     {
         return ($component instanceof InterceptorInterface ? get_parent_class($component) : $component::class) === $class;
+    }
+
+    private function hasUntranslatedFieldContent(array $config): bool
+    {
+        foreach (['additionalInfo', 'addbefore', 'addafter'] as $name) {
+            if (!in_array($config[$name] ?? null, [null, false, '', 0, 0.0], true)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private function hasBehavior(array $config): bool

@@ -14,44 +14,51 @@ use InvalidArgumentException;
 use Magento\Framework\Component\ComponentRegistrar;
 use Magento\Framework\Filesystem\Driver\File;
 use Magento\Framework\Module\ModuleListInterface;
+use Magento\Framework\ObjectManager\ResetAfterRequestInterface;
 use Psr\Log\LoggerInterface;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use Throwable;
 
-class Registry
+class Registry implements ResetAfterRequestInterface
 {
     public const HOST = 'Hyva_AdminShell';
     public const HOST_ASSET = self::HOST . '::css/admin.css';
     private const MANIFEST = 'view/adminhtml/tailwind/hyva-admin.json';
     private const SCHEMA = 1;
 
-    private ?array $entries = null;
+    private array $entries = [];
 
     public function __construct(
         private readonly ModuleListInterface $moduleList,
         private readonly ComponentRegistrar $registrar,
         private readonly File $file,
-        private readonly LoggerInterface $logger
+        private readonly LoggerInterface $logger,
+        private readonly ThemeSources $themeSources
     ) {
     }
 
     /** @return array<string, Entry> */
-    public function getEntries(): array
+    public function getEntries(bool $scanOnlyModules = true): array
     {
-        if ($this->entries !== null) {
-            return $this->entries;
+        if (isset($this->entries[(int) $scanOnlyModules])) {
+            return $this->entries[(int) $scanOnlyModules];
         }
 
         $entries = [];
         foreach ($this->moduleList->getNames() as $module) {
             $root = (string) $this->registrar->getPath(ComponentRegistrar::MODULE, $module);
-            if ($root === '' || !$this->file->isExists($root . '/' . self::MANIFEST)) {
+            if ($root === '') {
                 continue;
             }
 
             try {
-                $entries[$module] = $this->readEntry($module, $root);
+                if ($this->file->isExists($root . '/' . self::MANIFEST)) {
+                    $entries[$module] = $this->readEntry($module, $root, $scanOnlyModules);
+                } elseif ($scanOnlyModules && $this->file->search('hyva_*.xml', $root . '/view/adminhtml/layout')) {
+                    $root = (string) $this->file->getRealPath($root);
+                    $entries[$module] = new Entry($module, $root, null, null, $this->conventionalScan($root), []);
+                }
             } catch (Throwable $exception) {
                 $this->logger->warning('Invalid Hyvä Admin style manifest for ' . $module, [
                     'exception' => $exception,
@@ -63,12 +70,30 @@ class Registry
             $entries = [self::HOST => $entries[self::HOST]] + $entries;
         }
 
-        return $this->entries = $entries;
+        return $this->entries[(int) $scanOnlyModules] = $entries;
     }
 
-    public function fingerprint(): ?string
+    public function sources(string $theme): array
     {
-        $entries = $this->getEntries();
+        return $this->getEntries() + $this->themeSources->getEntries($theme);
+    }
+
+    public function releaseKey(string $theme, string $version): string
+    {
+        return hash('sha256', json_encode([$theme, $version, $this->moduleList->getNames()], JSON_THROW_ON_ERROR));
+    }
+
+    public function _resetState(): void
+    {
+        $this->entries = [];
+    }
+
+    public function fingerprint(string $theme = ThemeSources::BASE, bool $refresh = false): ?string
+    {
+        if ($refresh) {
+            $this->entries = [];
+        }
+        $entries = $this->sources($theme);
         if (!isset($entries[self::HOST])) {
             return null;
         }
@@ -83,10 +108,10 @@ class Registry
             return null;
         }
 
-        return hash('sha256', json_encode([self::SCHEMA, $hashes], JSON_THROW_ON_ERROR));
+        return hash('sha256', json_encode([self::SCHEMA, $theme, $hashes], JSON_THROW_ON_ERROR));
     }
 
-    private function readEntry(string $module, string $root): Entry
+    private function readEntry(string $module, string $root, bool $discover): Entry
     {
         $root = (string) $this->file->getRealPath($root);
         $manifest = json_decode(
@@ -114,14 +139,35 @@ class Registry
         }
 
         $this->existingPath($root, 'view/adminhtml/web/' . $asset, true);
+        $scan = array_map($this->relativePath(...), $manifest['scan']);
+        if ($discover) {
+            foreach ($this->conventionalScan($root) as $candidate) {
+                foreach ($scan as $declared) {
+                    if ($candidate === $declared || str_starts_with($declared, $candidate . '/')
+                        || str_starts_with($candidate, $declared . '/')) {
+                        continue 2;
+                    }
+                }
+                $scan[] = $candidate;
+            }
+        }
         return new Entry(
             $module,
             $root,
             $source,
             $asset,
-            array_map($this->relativePath(...), $manifest['scan']),
+            array_values(array_unique($scan)),
             array_map($this->relativePath(...), $manifest['inputs'])
         );
+    }
+
+    private function conventionalScan(string $root): array
+    {
+        $paths = ['view/adminhtml/layout', 'view/adminhtml/templates', 'view/adminhtml/ui_component'];
+        return array_values(array_filter(
+            $paths,
+            fn (string $path): bool => $this->file->isDirectory($root . '/' . $path)
+        ));
     }
 
     private function relativePath(mixed $path): string
@@ -148,7 +194,9 @@ class Registry
     private function hashInputs(Entry $entry): array
     {
         $inputs = [];
-        $files = [self::MANIFEST, $entry->source, 'view/adminhtml/web/' . $entry->asset, ...$entry->inputs];
+        $files = $entry->asset === null
+            ? []
+            : [self::MANIFEST, $entry->source, 'view/adminhtml/web/' . $entry->asset, ...$entry->inputs];
         foreach ($files as $relative) {
             $inputs[$relative] = $this->hashFile($this->existingPath($entry->root, $relative, true));
         }

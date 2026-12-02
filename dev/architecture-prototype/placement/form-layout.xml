@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceContainer name="content">
+            <block class="Magento\Framework\View\Element\Text" name="placement.after" after="FIXTURE_COMPONENT">
+                <arguments><argument name="text" xsi:type="string">After linked group editor</argument></arguments>
+            </block>
+            <uiComponent name="FIXTURE_COMPONENT" as="group_editor" aclResource="Hyva_LinkedProducts::group_view"/>
+            <block class="Magento\Framework\View\Element\Text" name="placement.before" before="FIXTURE_COMPONENT">
+                <arguments><argument name="text" xsi:type="string">Before linked group editor</argument></arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

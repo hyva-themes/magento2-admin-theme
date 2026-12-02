@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <remove src="Magento_Backend::js/bootstrap/editor.js"/>
+        <remove src="prototype/windows/themes/default.css"/>
+    </head>
+    <body>
+        <referenceBlock name="google.maps.api" remove="true"/>
+        <referenceBlock name="wysiwyg.setup" remove="true"/>
+        <referenceBlock name="pagebuilder.babel.polyfill" remove="true"/>
+        <referenceBlock name="pagebuilder_modal_form" remove="true"/>
+        <referenceBlock name="pagebuilder_stage_template" remove="true"/>
+    </body>
+</page>

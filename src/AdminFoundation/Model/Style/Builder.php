@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminFoundation\Model\Style;
 
+use Hyva\TwPhp\V4\Compiler;
 use Magento\Framework\App\Filesystem\DirectoryList;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Filesystem;
@@ -26,40 +27,52 @@ class Builder
     ) {
     }
 
-    public function build(bool $install): string
+    public function build(bool $install, ?string $engine = null, string $theme = ThemeSources::BASE): string
     {
-        $fingerprint = $this->registry->fingerprint();
+        $engine ??= $install ? 'node' : 'php';
+        if (!in_array($engine, ['php', 'node'], true) || ($install && $engine !== 'node')) {
+            throw new LocalizedException(__('Use --engine=php or --engine=node. --install is available with Node.'));
+        }
+        $fingerprint = $this->registry->fingerprint($theme);
         if ($fingerprint === null) {
             throw new LocalizedException(__('The host or a registered Admin style source is unavailable.'));
         }
 
-        $entries = $this->registry->getEntries();
+        $entries = $this->registry->sources($theme);
         $host = $entries[Registry::HOST];
         $compilerDirectory = $this->fileDriver->getParentDirectory($host->root . '/' . $host->source);
-        if ($install) {
-            $this->shell->execute('npm --prefix %s ci --ignore-scripts 2>&1', [$compilerDirectory]);
-        }
-        if (!$this->fileDriver->isFile($compilerDirectory . '/node_modules/tailwindcss/package.json')) {
-            throw new LocalizedException(__('Install the locked Tailwind dependencies with --install.'));
-        }
-
         $var = $this->filesystem->getDirectoryWrite(DirectoryList::VAR_DIR);
         $build = 'hyva-admin/styles/' . bin2hex(random_bytes(12));
         try {
             $input = $build . '/input.css';
-            $output = $build . '/styles.css';
             $var->writeFile($input, $this->createSource($entries));
-            $this->shell->execute('node %s --aggregate %s %s 2>&1', [
-                $compilerDirectory . '/build.mjs',
-                $var->getAbsolutePath($input),
-                $var->getAbsolutePath($output),
-            ]);
-            $css = $var->readFile($output);
-            if ($css === '' || $this->registry->fingerprint() !== $fingerprint) {
+            if ($engine === 'php') {
+                $compiler = new Compiler([
+                    'base' => $compilerDirectory,
+                    'input' => $var->getAbsolutePath($input),
+                    'node' => false,
+                ]);
+                $css = $compiler->build(null, null, true);
+            } else {
+                if ($install) {
+                    $this->shell->execute('npm --prefix %s ci --ignore-scripts 2>&1', [$compilerDirectory]);
+                }
+                if (!$this->fileDriver->isFile($compilerDirectory . '/node_modules/tailwindcss/package.json')) {
+                    throw new LocalizedException(__('Install the locked Node dependencies with --engine=node --install.'));
+                }
+                $output = $build . '/styles.css';
+                $this->shell->execute('node %s --aggregate %s %s 2>&1', [
+                    $compilerDirectory . '/build.mjs',
+                    $var->getAbsolutePath($input),
+                    $var->getAbsolutePath($output),
+                ]);
+                $css = $var->readFile($output);
+            }
+            if ($css === '' || $this->registry->fingerprint($theme, true) !== $fingerprint) {
                 throw new LocalizedException(__('Admin styles could not be compiled from stable inputs.'));
             }
 
-            return $this->aggregate->publish($fingerprint, $css);
+            return $this->aggregate->publish($fingerprint, $css, $engine, $theme);
         } finally {
             if ($var->isDirectory($build)) {
                 $var->delete($build);
@@ -72,7 +85,9 @@ class Builder
     {
         $imports = $scan = [];
         foreach ($entries as $entry) {
-            $imports[] = '@import ' . $this->quotePath($entry->root . '/' . $entry->source) . ';';
+            if ($entry->source !== null) {
+                $imports[] = '@import ' . $this->quotePath($entry->root . '/' . $entry->source) . ';';
+            }
             foreach ($entry->scan as $path) {
                 $scan[] = '@source ' . $this->quotePath($entry->root . '/' . $path) . ';';
             }

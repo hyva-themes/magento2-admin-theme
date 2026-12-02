@@ -87,7 +87,9 @@ $withSections = count($data['groups']) >= 3;
     <?php foreach ($data['groups'] as $group): ?>
         <?php // Tinted cards with short fields two to a row, as on the product page; the floated legend sits inside. ?>
         <fieldset class="@container m-0 min-w-0 scroll-mt-20 rounded-panel border-0 bg-subtle px-4.5 pt-4 pb-4.5" data-editor-find-section>
-            <legend class="float-start w-full p-0 pb-1 text-[.9375rem] font-semibold text-ink"><?= $escaper->escapeHtml($group['label']) ?></legend>
+            <?php if ($group['label'] !== ''): ?>
+                <legend class="float-start w-full p-0 pb-1 text-[.9375rem] font-semibold text-ink"><?= $escaper->escapeHtml($group['label']) ?></legend>
+            <?php endif; ?>
             <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_GROUP) ?> clear-both gap-x-4 pt-3 ha-field-pairs
                         [&>:not(.ha-field)]:col-span-full" data-editor-find-fields>
                 <?php foreach ($group['fields'] as $field): ?>

@@ -687,8 +687,8 @@ class FormFields
         $editable = $element === 'hidden' || !empty($config['visible']) || !isset($config['visible']);
         $fixedComponent = $root ? null : (self::EXISTING_PRODUCT_FIELDS[$scope] ?? null);
         $standard = in_array($component, self::STANDARD_COMPONENTS[$element] ?? [], true) || $component === $fixedComponent;
-        $nativeTemplate = !$standard && isset(self::STANDARD_COMPONENTS[$element]) && $element !== 'hidden'
-            ? $this->extensions->template($component, $config) : null;
+        $nativeTemplate = $config['nativePresentation']['nativeTemplate'] ?? (!$standard
+            && isset(self::STANDARD_COMPONENTS[$element]) && $element !== 'hidden' ? $this->extensions->template($component, $config) : null);
         $extensionValidation = $this->extensions->validation($element, $validation, $supportedRules);
         $unsupportedRules = array_diff(array_keys($validation), $supportedRules);
         if (!preg_match('/\A[a-zA-Z0-9_]+(?:\.[a-zA-Z0-9_]+)*\z/', $scope)

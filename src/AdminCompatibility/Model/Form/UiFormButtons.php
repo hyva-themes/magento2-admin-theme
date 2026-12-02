@@ -45,7 +45,11 @@ class UiFormButtons
             if ($translation === null) {
                 return null;
             }
-            $result = array_replace($result, $translation);
+            if (isset($translation['link'])) {
+                $result['links'][] = $translation['link'];
+            } else {
+                $result = array_replace($result, $translation);
+            }
         }
 
         return isset($result['saveLabel']) ? $result : null;
@@ -68,6 +72,13 @@ class UiFormButtons
             $url ??= $this->actions->getNavigationUrl($click);
             return is_string($url) && $this->isAllowedAction($url, 'GET')
                 ? ['backUrl' => $url, 'backLabel' => $label] : null;
+        }
+        if (!in_array($name, ['back', 'delete', 'reset', 'save', 'save_and_continue'], true)
+            && !$data && ($url === null || $click === null)
+        ) {
+            $url ??= $this->actions->getNavigationUrl($click);
+            return is_string($url) && $this->isAllowedAction($url, 'GET')
+                ? ['link' => ['label' => $label, 'url' => $url]] : null;
         }
         if ($url !== null) {
             return null;
@@ -116,8 +127,8 @@ class UiFormButtons
     {
         $literal = '\'((?:[^\'\x22\x5c\x00-\x1f]|\x5cu[0-9a-fA-F]{4})+)\'';
         if (!is_string($handler) || !preg_match(
-            '~\AdeleteConfirm\(\s*' . $literal . '\s*,\s*' . $literal . '\s*,'
-            . '\s*\{(?:"data"|data):\s*\{\}\}\s*\);?\z~D',
+            '~\AdeleteConfirm\(\s*' . $literal . '\s*,\s*' . $literal
+            . '(?:\s*,\s*\{(?:"data"|data):\s*\{\}\})?\s*\);?\z~D',
             $handler,
             $matches
         )) {

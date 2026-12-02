@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Observer;
 
 use Hyva\AdminCompatibility\Model\Grid\DiscoveredListing;
+use Hyva\AdminCompatibility\Model\Grid\PreparedAdminAction;
 use Magento\Backend\App\AbstractAction;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\Event\Observer;
@@ -17,8 +18,10 @@ use Magento\Framework\Event\ObserverInterface;
 
 class RecordGridController implements ObserverInterface
 {
-    public function __construct(private readonly DiscoveredListing $listing)
-    {
+    public function __construct(
+        private readonly DiscoveredListing $listing,
+        private readonly PreparedAdminAction $actions
+    ) {
     }
 
     public function execute(Observer $observer): void
@@ -29,10 +32,11 @@ class RecordGridController implements ObserverInterface
             return;
         }
 
-        $resource = $controller instanceof AbstractAction ? $controller::ADMIN_RESOURCE : null;
+        $resource = $controller instanceof AbstractAction
+            ? $this->actions->resourceForController($controller::class, $request->getMethod()) : null;
         $this->listing->recordController(
             $controller instanceof AbstractAction ? strtolower($request->getFullActionName()) : '',
-            $resource !== AbstractAction::ADMIN_RESOURCE && is_string($resource) && $resource !== '' ? $resource : null
+            $resource !== '' ? $resource : null
         );
     }
 }

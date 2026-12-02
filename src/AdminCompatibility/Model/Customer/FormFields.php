@@ -341,7 +341,8 @@ class FormFields
         }
         $component = $config['component'] ?? '';
         $standard = $component === 'Magento_Ui/js/form/element/' . self::ELEMENTS[$element];
-        $template = !$standard && is_string($component) ? $this->extensions->template($component, $config) : null;
+        $template = $config['nativePresentation']['nativeTemplate'] ?? (!$standard && is_string($component)
+            ? $this->extensions->template($component, $config) : null);
         $constraints = $this->extensions->validation($element, $rules, self::VALIDATION);
         if ((!$standard && $template === null) || $constraints === null
             || ($config['template'] ?? 'ui/form/field') !== 'ui/form/field'

@@ -200,6 +200,10 @@ class UiForm
             $fields['groups']
         ));
         foreach (array_diff_key($record, array_fill_keys($names, true)) as $name => $value) {
+            // Magento's form serializer omits null provider properties when it flattens the record.
+            if ($value === null && $this->isFieldName($name)) {
+                continue;
+            }
             if (!$this->isFieldName($name) || !is_scalar($value)) {
                 return false;
             }

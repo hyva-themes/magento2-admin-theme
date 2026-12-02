@@ -145,6 +145,12 @@
                 }
                 return;
             }
+            if (grid.hasAttribute('data-grid-page-navigation')) {
+                if (followHistory || reload) location.reload();
+                else if (replace) location.replace(url);
+                else location.assign(url);
+                return;
+            }
             clearTimeout(pageJumpTimer);
             request?.abort();
             const active = new AbortController();

@@ -71,6 +71,9 @@ class DiscoveredListing implements SourceInterface
         if (isset($this->handles[$this->component])) {
             $handles[] = $this->handles[$this->component];
         }
+        if (preg_match('/^[a-zA-Z0-9_]+$/D', $this->component)) {
+            $handles[] = 'hyva_admin_native_grid_' . $this->component;
+        }
         $handles[] = 'hyva_admin_grid_component_' . hash('sha256', $this->component);
         $native = $this->companions['native'] ?? [];
         if ($native || count($this->companions['replaced']) > 1) {

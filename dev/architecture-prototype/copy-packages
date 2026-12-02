@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -euo pipefail
+site=$1
+[[ "$site" == /tmp/hyva-admin-prototype.* && -f "$site/app/etc/env.php" ]]
+prototype=$(cd "$(dirname "$0")/../../.." && pwd)
+# Magento validates rendered template paths against the application root.
+rsync -aL --exclude=.git --exclude=node_modules --exclude=/hyva-themes/magento2-admin-theme \
+    --exclude=/hyva-themes/commerce-admin-theme-compat /var/www/html/vendor/ "$site/vendor/"
+mkdir -p "$site/app/code" "$site/app/design" "$site/lib"
+rsync -aL /var/www/html/app/code/ "$site/app/code/"
+rsync -aL /var/www/html/app/design/ "$site/app/design/"
+rsync -aL /var/www/html/lib/ "$site/lib/"
+mkdir -p "$site/dev/tests/unit/framework"
+rsync -a /var/www/html/dev/tests/unit/framework/ "$site/dev/tests/unit/framework/"
+for package in magento2-admin-theme commerce-admin-theme-compat; do
+    mkdir -p "$site/vendor/hyva-themes/$package"
+    rsync -a --delete --exclude=.git --exclude=node_modules "$prototype/$package/" "$site/vendor/hyva-themes/$package/"
+done

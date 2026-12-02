@@ -33,6 +33,9 @@ $disabled = $field['disabled'] ? ' disabled' : '';
 $omission = $field['omitUntouched'] ? ' data-product-unset' : '';
 $attrs = ' id="' . $escaper->escapeHtmlAttr($id) . '"' . $disabled . $omission;
 $attrs .= $field['required'] ? ' required' : '';
+if (!empty($field['rejectBlankText'])) {
+    $attrs .= ' data-ui-required-text="' . $escaper->escapeHtmlAttr(__('This is a required field.')) . '"';
+}
 $attrs .= !empty($field['readOnly']) ? ' readonly' : '';
 $attrs .= isset($field['placeholder']) ? ' placeholder="' . $escaper->escapeHtmlAttr($field['placeholder']) . '"' : '';
 $attrs .= $notice !== '' ? ' aria-describedby="' . $escaper->escapeHtmlAttr($id . '-help') . '"' : '';

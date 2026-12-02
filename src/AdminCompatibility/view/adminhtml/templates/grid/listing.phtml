@@ -159,6 +159,7 @@ if ($export) {
 ?>
 <section class="<?= $escaper->escapeHtmlAttr($classes['wrapper'] ?? '') ?>"
          aria-label="<?= $escaper->escapeHtmlAttr($label) ?>" tabindex="-1" data-admin-grid
+         <?= $block->getData('page_navigation') ? 'data-grid-page-navigation' : '' ?>
          <?= $fill ? 'data-grid-fill' : '' ?>
          data-grid-id="<?= $escaper->escapeHtmlAttr($id) ?>"
          <?= $scopeFilter ? 'data-admin-store-scope="' . $escaper->escapeHtmlAttr($scopeValue) . '"' : '' ?>

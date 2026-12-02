@@ -104,14 +104,9 @@
                 if (field instanceof HTMLFieldSetElement) field.disabled = liveview.checked;
             });
             form.querySelectorAll('[data-cms-external-editor]').forEach(field => { field.hidden = !liveview.checked; });
-            if (preview) {
-                preview.disabled = !liveview.checked;
-                preview.setCustomValidity(!preview.value || /^[a-z0-9_/-]+(.html)?$/.test(preview.value)
-                    ? '' : form.dataset.invalidPreview);
-            }
+            if (preview) preview.disabled = !liveview.checked;
         };
         liveview.addEventListener('change', updateEditor);
-        preview?.addEventListener('input', updateEditor);
         updateEditor();
     }
 

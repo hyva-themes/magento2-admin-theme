@@ -29,6 +29,11 @@ $hasReset = !empty($data['reset']);
 $hasMore = $additionalSave !== '' || $hasReset || !empty($data['deleteUrl']) || $delete;
 ?>
 <?= $editor->getChildHtml('actions') ?>
+<?php foreach ($data['links'] ?? [] as $link): ?>
+    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" href="<?= $escaper->escapeUrl($link['url']) ?>">
+        <?= $escaper->escapeHtml($link['label']) ?>
+    </a>
+<?php endforeach; ?>
 <?php if ($hasMore): ?>
     <details class="relative" data-toolbar-more>
         <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'tinted', true)) ?> list-none [&::-webkit-details-marker]:hidden"

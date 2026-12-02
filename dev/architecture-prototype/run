@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+project=${WARDEN_ENV_NAME:-next}
+php_container=${project}-php-fpm-1
+db_container=${project}-db-1
+demo=/var/www/html/local-src/admin-architecture-prototype/magento2-admin-theme/dev/architecture-prototype
+sandbox=$(docker exec "$php_container" mktemp -d /tmp/hyva-admin-prototype.XXXXXXXX)
+db_name=hyva-admin-demo-${sandbox##*.}
+db_image=$(docker inspect "$db_container" --format '{{.Config.Image}}')
+PROTOTYPE_DB_PASSWORD=$(openssl rand -hex 24)
+export PROTOTYPE_DB_PASSWORD
+export MARIADB_ROOT_PASSWORD=$PROTOTYPE_DB_PASSWORD
+
+db_id=
+cleanup() {
+    if [[ -n "$db_id" ]]; then docker rm -f "$db_id" >/dev/null; fi
+    docker exec "$php_container" rm -rf -- "$sandbox" >/dev/null
+}
+trap cleanup EXIT
+db_id=$(docker run -d --rm --name "$db_name" --network "${project}_default" --tmpfs /var/lib/mysql \
+    -e MARIADB_ROOT_PASSWORD -e MARIADB_DATABASE=prototype "$db_image")
+ready=false
+for ((i=0; i<60; i++)); do
+    if docker exec "$db_name" sh -c 'MYSQL_PWD=$MARIADB_ROOT_PASSWORD mariadb -h127.0.0.1 -uroot -e "SELECT 1" prototype' >/dev/null 2>&1; then
+        ready=true
+        break
+    fi
+    sleep 1
+done
+if [[ "$ready" != true ]]; then
+    echo 'The temporary database did not start.' >&2
+    exit 1
+fi
+echo 'Creating the disposable Magento database and filesystem…'
+docker exec "$php_container" php "$demo/snapshot-db.php" |
+    docker exec -i "$db_name" sh -c 'MYSQL_PWD=$MARIADB_ROOT_PASSWORD mariadb -uroot prototype'
+docker exec -e PROTOTYPE_DB_PASSWORD "$php_container" php "$demo/prepare-site.php" "$sandbox" "$db_name"
+docker exec "$php_container" bash "$demo/copy-packages" "$sandbox"
+docker exec "$php_container" php -r '(require $argv[1])($argv[2]);' "$demo/placement/prepare.php" "$sandbox"
+docker exec -w "$sandbox" "$php_container" php "$demo/configure-cms.php"
+PROTOTYPE_ADMIN_PASSWORD=$(openssl rand -hex 18)Z9
+export PROTOTYPE_ADMIN_PASSWORD
+docker exec -w "$sandbox" -e PROTOTYPE_ADMIN_PASSWORD "$php_container" sh -c \
+    'php bin/magento admin:user:create --admin-user=architecture-probe --admin-password="$PROTOTYPE_ADMIN_PASSWORD" --admin-email=architecture-probe@example.invalid --admin-firstname=Architecture --admin-lastname=Probe'
+for scenario in form-builder cms-block placement-supported placement-unsupported placement-supported; do
+    docker exec -w "$sandbox" -e PROTOTYPE_ADMIN_PASSWORD "$php_container" php "$demo/render.php" "$sandbox" "$scenario"
+done
+docker exec -w "$sandbox" "$php_container" sh -c 'php vendor/bin/phpunit --no-configuration     --bootstrap dev/tests/unit/framework/bootstrap.php --do-not-cache-result     vendor/hyva-themes/magento2-admin-theme/src/*/Test/Unit vendor/hyva-themes/commerce-admin-theme-compat/src/*/Test/Unit'
+docker exec -w "$sandbox" "$php_container" sh -c '
+    php -d auto_prepend_file=/var/www/html/refs/tw-php/autoload.php bin/magento setup:static-content:deploy \
+        -f --area adminhtml --theme Hyva/admin --jobs 1 --no-parent --no-javascript --no-images \
+        --no-fonts --no-html --no-misc --no-less en_US > var/prototype-deploy.log 2>&1 ||
+        { cat var/prototype-deploy.log >&2; exit 1; }'
+docker exec -w "$sandbox" "$php_container" php "$demo/verify-deployment.php"

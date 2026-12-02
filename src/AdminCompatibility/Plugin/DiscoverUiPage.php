@@ -136,7 +136,7 @@ class DiscoverUiPage implements ResetAfterRequestInterface
                 if (!preg_match('/^[a-zA-Z0-9_]+$/D', $component)) {
                     return false;
                 }
-                $elements = [$component, [$component => ''], []];
+                $elements = [$component, [$component => ''], [], null, []];
             } elseif (!$xml->xpath('.//uiComponent')) {
                 if ($pageLayout && $pageLayout !== 'admin-1column') {
                     return false;
@@ -156,7 +156,7 @@ class DiscoverUiPage implements ResetAfterRequestInterface
             if ($elements === null) {
                 return false;
             }
-            [$component, $siblings, $toolbar] = $elements;
+            [$component, $siblings, $toolbar, $unsupportedFormSibling, $formHandles] = $elements;
             $definition = $this->uiConfig->create(['componentName' => $component])->get($component);
             if (!$resource) {
                 // Older controllers authorize in _isAllowed() before creating their page.
@@ -178,7 +178,16 @@ class DiscoverUiPage implements ResetAfterRequestInterface
                     $this->diagnostics->record('form.discovery.page_layout', ['component' => $component, 'layout' => $pageLayout]);
                     return false;
                 }
-                return $this->prepareForm($action, $component, $resource, $siblings, $theme);
+                if ($unsupportedFormSibling !== null) {
+                    $this->rejectLayout('form.discovery.layout_companions', $action, $unsupportedFormSibling, [
+                        'component' => $component,
+                    ]);
+                    return false;
+                }
+                return $this->prepareForm($action, $component, $resource, count($siblings) > 1, $theme, $formHandles);
+            }
+            if ($formHandles) {
+                return false;
             }
             $path = $this->request->getUserParams();
             unset($path['key']);
@@ -258,20 +267,11 @@ class DiscoverUiPage implements ResetAfterRequestInterface
         string $action,
         string $component,
         string $resource,
-        array $siblings,
-        ThemeInterface $theme
+        bool $hasSiblings,
+        ThemeInterface $theme,
+        array $layoutHandles
     ): bool {
         if ($this->request->getHeader('X-Hyva-Admin-Grid')) {
-            return false;
-        }
-        if (count($siblings) !== 1) {
-            if ($this->diagnostics->canReport()) {
-                foreach (array_diff_key($siblings, [$component => true]) as $xml) {
-                    $this->rejectLayout('form.discovery.layout_companions', $action, new \SimpleXMLElement($xml), [
-                        'component' => $component,
-                    ]);
-                }
-            }
             return false;
         }
         $prepared = $this->forms->prepare($component, $resource, $this->request, theme: $theme);
@@ -280,15 +280,20 @@ class DiscoverUiPage implements ResetAfterRequestInterface
         }
 
         $this->themeSelector->selectDiscoveredTheme($this->design, $theme);
-        $this->form->prepare($action, $component, $prepared);
+        $this->form->prepare($action, $component, $prepared, $hasSiblings, $layoutHandles);
         return true;
     }
 
     private function getPageElements(string $action, \SimpleXMLElement $xml): ?array
     {
         $component = null;
+        $names = [];
         $siblings = [];
         $toolbar = [];
+        $unsupportedFormSibling = null;
+        $forms = $xml->xpath('./update[@handle="editor"]') ? $xml->xpath('.//referenceContainer[@name="content"]/uiComponent') : [];
+        $plainForm = count($forms) === 1 && $this->layoutPresentation->supportsFormWithoutWysiwyg((string) $forms[0]['name']);
+        $formHandles = $plainForm ? [LayoutPresentation::PLAIN_FORM => true] : [];
         foreach ($xml->children() as $region) {
             if ($region->getName() === 'update' && $region->count() === 0 && count($region->attributes()) === 1
                 && preg_match('/\A[\w-]+\z/', (string) $region['handle'])
@@ -297,7 +302,9 @@ class DiscoverUiPage implements ResetAfterRequestInterface
             }
             if ($region->getName() === 'head') {
                 foreach ($region->children() as $asset) {
-                    if (!in_array($asset->getName(), LayoutPresentation::HEAD_DIRECTIVES, true)) {
+                    if (!in_array($asset->getName(), LayoutPresentation::HEAD_DIRECTIVES, true)
+                        || ($plainForm && !$this->layoutPresentation->plainFormHeadAsset($asset))
+                    ) {
                         return $this->rejectLayout('grid.layout.head_directive', $action, $asset);
                     }
                 }
@@ -317,15 +324,20 @@ class DiscoverUiPage implements ResetAfterRequestInterface
                 if ($this->layoutPresentation->isSharedElement($container)) {
                     continue;
                 }
+                if ($plainForm && $this->layoutPresentation->isStandardEditorRegion($container)) {
+                    continue;
+                }
                 if ($tag === 'referenceContainer' && $name !== '' && count($container->attributes()) === 1
                     && ($container->count() === 0 || in_array($name, DiscoveredForm::OPTIONAL_SLOTS, true))
                 ) {
                     continue;
                 }
                 $isToolbar = $name === 'page.actions.toolbar' && in_array($tag, ['referenceBlock', 'referenceContainer'], true);
+                $formHeader = $name === LayoutPresentation::HEADER_LEFT
+                    && $tag === 'referenceContainer' && count($container->attributes()) === 1;
                 $content = $tag === 'referenceContainer' && $name === 'content'
                     && !array_diff(array_keys(iterator_to_array($container->attributes())), ['name', 'htmlTag', 'htmlClass', 'htmlId']);
-                if (!$content && (!$isToolbar || count($container->attributes()) !== 1)) {
+                if (!$content && !$formHeader && (!$isToolbar || count($container->attributes()) !== 1)) {
                     return $this->rejectLayout('grid.layout.body_directive', $action, $container);
                 }
                 foreach ($container->children() as $child) {
@@ -336,10 +348,18 @@ class DiscoverUiPage implements ResetAfterRequestInterface
                         continue;
                     }
                     $name = (string) $child['name'];
-                    $attributes = iterator_to_array($child->attributes());
-                    if (!preg_match('/\A[a-zA-Z0-9_.-]+\z/', $name) || (isset($siblings[$name]) || isset($toolbar[$name]))) {
+                    if (!preg_match('/\A[a-zA-Z0-9_.-]+\z/', $name) || isset($names[$name])) {
                         return $this->rejectLayout('grid.layout.element_name', $action, $child);
                     }
+                    $names[$name] = true;
+                    if ($formHeader) {
+                        if (!$this->layoutPresentation->supportsFormBlock(LayoutPresentation::HEADER_LEFT, $child)) {
+                            return $this->rejectLayout('form.discovery.layout_companions', $action, $child);
+                        }
+                        $formHandles[LayoutPresentation::HEADER_HANDLE] = true;
+                        continue;
+                    }
+                    $attributes = iterator_to_array($child->attributes());
                     if (!$isToolbar && $child->getName() === 'uiComponent' && $component === null
                         && !array_diff(array_keys($attributes), ['name', 'as', 'before', 'after', 'ifconfig', 'aclResource']) && $child->count() === 0
                         && preg_match('/\A[a-zA-Z0-9_]+\z/', $name)
@@ -362,6 +382,11 @@ class DiscoverUiPage implements ResetAfterRequestInterface
                             $toolbar[$name] = $child->asXML();
                         } else {
                             $siblings[$name] = $child->asXML();
+                            if ($unsupportedFormSibling === null && !$this->layoutPresentation->isPlainTextBlock($child)
+                                && !$this->layoutPresentation->supportsFormBlock('content', $child)
+                            ) {
+                                $unsupportedFormSibling = $child;
+                            }
                         }
                     } else {
                         return $this->rejectLayout('grid.layout.content_directive', $action, $child);
@@ -375,7 +400,7 @@ class DiscoverUiPage implements ResetAfterRequestInterface
             return null;
         }
 
-        return [$component, $siblings, $toolbar];
+        return [$component, $siblings, $toolbar, $unsupportedFormSibling, array_keys($formHandles)];
     }
 
     private function rejectLayout(
