@@ -38,14 +38,16 @@ foreach (['/order_shipment/', '/order_invoice/'] as $route) {
         }
     }
 }
+// "Placed 22 Nov 2026, 14:08 · Oakline NL · Test shopper · PostNL Evening": the store view, not its whole path.
+$storeLines = preg_split('/\s*\R\s*/', trim((string) ($order['store'] ?? ''))) ?: [];
 $meta = array_filter([
-    $order['date'],
-    trim(preg_replace('/\s*\R\s*/', ' / ', (string) ($order['store'] ?? ''))),
+    (string) __('Placed %1', $order['placed'] ?? $order['date']),
+    (string) end($storeLines),
     $order['customer'] ?? '',
     $order['shippingMethod'] ?? '',
 ], static fn ($value): bool => trim((string) $value) !== '');
 ?>
-<article class="mx-auto grid min-w-0 max-w-[96rem] gap-5" aria-labelledby="hyva-order-title"
+<article class="grid min-w-0 gap-5" aria-labelledby="hyva-order-title"
          data-order-detail data-order-id="<?= (int) $order['id'] ?>"
          data-admin-store-scope="<?= (int) ($order['storeId'] ?? 0) ?: '' ?>">
     <header class="grid min-w-0 gap-2" data-order-toolbar>
@@ -67,7 +69,8 @@ $meta = array_filter([
                         <?= /* @noEscape */ StatusPill::render($block, $order['fulfilment']['label'], $order['fulfilment']['tone']) ?>
                     <?php endif; ?>
                     <?php // The order status adds to these only when it is out of the ordinary (on hold, canceled…). ?>
-                    <?php if (empty($order['paymentStatus']) || !in_array($order['state'], ['new', 'processing', 'complete', 'pending_payment'], true)): ?>
+                    <?php if ((empty($order['paymentStatus']) || !in_array($order['state'], ['new', 'processing', 'complete', 'pending_payment'], true))
+                        && strcasecmp((string) ($order['paymentStatus']['label'] ?? ''), (string) $order['status']) !== 0): ?>
                         <?= /* @noEscape */ StatusPill::render($block, $order['status'], $tone, data: ['order-status' => null]) ?>
                     <?php endif; ?>
                 </span>
@@ -115,16 +118,12 @@ $meta = array_filter([
                         <?php endforeach; ?>
                     </span>
                 <?php endif; ?>
+                <?php // Customer assistance opens from the Customer card's menu; only its dialog lives here. ?>
                 <?php foreach ($assistance as $action): ?>
-                    <?= $block->getChildBlock('assistance')->setData('assistance', $action['assistance'])->toHtml() ?>
+                    <?= $block->getChildBlock('assistance')->setData('assistance', $action['assistance'])->setData('standalone', false)->toHtml() ?>
                 <?php endforeach; ?>
-                <?php if ($secondaryUrl !== '' && ($secondary = $byUrl($secondaryUrl))): ?>
-                    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'tinted')) ?>" href="<?= $escaper->escapeUrl($secondary['url']) ?>">
-                        <?= $escaper->escapeHtml(str_contains((string) $secondaryUrl, '/order_creditmemo/') ? __('Refund') : $secondary['label']) ?>
-                    </a>
-                <?php endif; ?>
                 <?php if ($more || $order['transactions']): ?>
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'tinted', true)) ?>"
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'secondary', true)) ?>"
                             aria-label="<?= $escaper->escapeHtmlAttr(__('More order actions')) ?>"
                             popovertarget="hyva-order-more" data-grid-actions-trigger data-admin-tooltip>
                         <?= $icons->ellipsisHtml('size-4') ?>
@@ -160,6 +159,11 @@ $meta = array_filter([
                         <?php endif; ?>
                     </div>
                 <?php endif; ?>
+                <?php if ($secondaryUrl !== '' && ($secondary = $byUrl($secondaryUrl))): ?>
+                    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" href="<?= $escaper->escapeUrl($secondary['url']) ?>">
+                        <?= $escaper->escapeHtml(str_contains((string) $secondaryUrl, '/order_creditmemo/') ? __('Refund') : $secondary['label']) ?>
+                    </a>
+                <?php endif; ?>
                 <?php if ($primaryUrl !== '' && ($primary = $byUrl($primaryUrl))): ?>
                     <?php
                     $shipping = str_contains((string) $primaryUrl, '/order_shipment/');
@@ -190,7 +194,8 @@ $meta = array_filter([
         <?php endif; ?>
     </header>
 
-    <?php if ($order['documentTabs']): ?>
+    <?php // The overview lists its documents in the side column; the tabs only lead back from a document list. ?>
+    <?php if ($order['documentTabs'] && $order['documentTab'] !== ''): ?>
         <?php $tabClass = 'ha-tab'; ?>
         <nav class="ha-tabs px-0" data-order-sections
              aria-label="<?= $escaper->escapeHtmlAttr(__('Order sections')) ?>">
@@ -207,7 +212,8 @@ $meta = array_filter([
     <?php if ($order['documentTab'] !== ''): ?>
         <?= $block->getChildHtml('document_grid') ?>
     <?php else: ?>
-        <div class="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <?php /* One column on small screens; from xl, items with activity under them, beside the order information. */ ?>
+        <div class="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_20rem] xl:grid-rows-[auto_1fr]">
             <div class="grid min-w-0 gap-4">
                 <section class="ha-card" aria-labelledby="hyva-order-items" data-order-summary>
                     <div class="ha-card-head">
@@ -248,7 +254,30 @@ $meta = array_filter([
                             </li>
                         <?php endforeach; ?>
                     </ul>
-                    <?= $block->getChildBlock('totals')->setData('order', $order)->setData('embedded', true)->toHtml() ?>
+                    <?php
+                    // Subtotal, shipping with its method, any discount and tax, then the total; Paid always, Refunded
+                    // and Due only when there is something to say.
+                    $totals = [];
+                    foreach ($order['totals'] as $total) {
+                        $code = $total['code'] ?? '';
+                        if (in_array($code, ['refunded', 'due'], true) && abs((float) ($total['amount'] ?? 0)) < 0.005) {
+                            continue;
+                        }
+                        $total['label'] = match ($code) {
+                            'shipping' => ($order['shippingMethod'] ?? '') !== ''
+                                ? (string) __('Shipping, %1', $order['shippingMethod']) : (string) __('Shipping'),
+                            'grand_total' => (string) __('Total'),
+                            'paid' => (string) __('Paid'),
+                            'refunded' => (string) __('Refunded'),
+                            'due' => (string) __('Due'),
+                            default => $total['label'],
+                        };
+                        $total['strong'] = $code === 'grand_total' || ($code === '' && $total['strong']);
+                        $total['emphasis'] = $code === 'grand_total';
+                        $totals[] = $total;
+                    }
+                    ?>
+                    <?= $block->getChildBlock('totals')->setData('order', ['totals' => $totals] + $order)->setData('embedded', true)->toHtml() ?>
                 </section>
 
                 <?php if ($order['gifts'] && ($gifts = $block->getChildBlock('gifts'))): ?>
@@ -265,9 +294,15 @@ $meta = array_filter([
                     </section>
                 <?php endif; ?>
 
+            </div>
+            <div class="min-w-0 xl:col-start-1 xl:row-start-2">
                 <?= $block->getChildBlock('activity')->setData('order', $order)->toHtml() ?>
             </div>
-            <?= $block->getChildBlock('overview_side')->setData('order', $order)->toHtml() ?>
+            <div class="min-w-0 xl:col-start-2 xl:row-span-2 xl:row-start-1">
+                <?= $block->getChildBlock('overview_side')->setData('order', $order)
+                    ->setData('assistance_label', ($first = reset($assistance)) ? ($first['assistance']['label'] ?? null) : null)
+                    ->toHtml() ?>
+            </div>
         </div>
     <?php endif; ?>
 </article>

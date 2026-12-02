@@ -117,6 +117,9 @@ class OrderDetails
             'status' => (string) $order->getStatusLabel(),
             'state' => (string) $order->getState(),
             'date' => $info->formatDate($order->getCreatedAt(), \IntlDateFormatter::MEDIUM, true),
+            // The page header reads "Placed 22 Nov 2026, 14:08": the date and the time, without seconds.
+            'placed' => $info->formatDate($order->getCreatedAt(), \IntlDateFormatter::MEDIUM) . ', '
+                . $info->formatTime($order->getCreatedAt(), \IntlDateFormatter::SHORT),
             'actions' => $actions,
         ];
         if (!$includeOverview) {
@@ -392,6 +395,8 @@ class OrderDetails
                     return null;
                 }
                 $rows[] = [
+                    'code' => 'tax',
+                    'amount' => (float) $source->getTaxAmount(),
                     'label' => $tax->displayFullSummary() ? __('Total Tax') : __('Tax'),
                     'value' => $this->price($order, $source->getTaxAmount(), $source->getBaseTaxAmount()),
                     'strong' => false,
@@ -400,8 +405,10 @@ class OrderDetails
                 continue;
             }
             $rows[] = [
+                'code' => (string) $total->getCode(),
                 'label' => (string) $total->getLabel(),
                 'value' => $this->price($order, $total->getValue(), $total->getBaseValue()),
+                'amount' => (float) $total->getValue(),
                 'strong' => (bool) $total->getStrong(),
             ];
         }
