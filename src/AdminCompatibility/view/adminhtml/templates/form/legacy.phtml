@@ -90,6 +90,14 @@ $withSections = count($data['groups']) >= 3;
             <?php if ($group['label'] !== ''): ?>
                 <legend class="float-start w-full p-0 pb-1 text-[.9375rem] font-semibold text-ink"><?= $escaper->escapeHtml($group['label']) ?></legend>
             <?php endif; ?>
+            <?php if (isset($group['section'])): ?>
+                <div class="clear-both pt-3">
+                    <?= /* @noEscape */ $block->getLayout()->createBlock(Template::class)->setTemplate($group['section']['template'])
+                        ->setData('section', $group['section']['data'])->toHtml() ?>
+                </div>
+                </fieldset>
+                <?php continue; ?>
+            <?php endif; ?>
             <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_GROUP) ?> clear-both gap-x-4 pt-3 ha-field-pairs
                         [&>:not(.ha-field)]:col-span-full" data-editor-find-fields>
                 <?php foreach ($group['fields'] as $field): ?>

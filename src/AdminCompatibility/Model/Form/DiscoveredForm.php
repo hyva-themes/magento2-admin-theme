@@ -52,7 +52,7 @@ class DiscoveredForm implements ArgumentInterface
         $page->addHandle([
             'hyva_admin_discovered_form',
             'hyva_admin_form_component_' . hash('sha256', $this->component),
-            'hyva_admin_native_form_' . $this->component,
+            'hyva_' . $this->component,
             ...$this->layoutHandles,
         ]);
     }

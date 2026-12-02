@@ -4,6 +4,20 @@ Contribute ordinary fields in the owning module’s Magento UI component XML. Hy
 
 A read-only template that simply displays the field value can use the shared text renderer. It escapes the displayed value and preserves the original input name on submission. A widget with formatting logic or interaction can register its own renderer.
 
+## How a page is chosen
+
+Hyvä decides in this order for every admin page.
+
+1. A compatibility module owns the route or the UI component. That page is used.
+2. Otherwise the translation layer builds the page from Magento's merged layout and UI component configuration.
+3. Otherwise the complete original Magento page renders in the compatibility shell.
+
+A module only writes something for step 2 when the translation layer stops at one of its controls. In developer mode the fallback report names that control and its JavaScript component, and `dev/architecture-prototype/probe.php` prints the report for any admin route. Describe that one control in `etc/adminhtml/di.xml` as shown below. Nothing else on the page has to be rebuilt.
+
+To change how a translated page looks, add `view/adminhtml/layout/hyva_<ui_component_name>.xml`, for example `hyva_sales_order_grid.xml` or `hyva_vendor_item_form.xml`. The handle is only added when the component renders natively.
+
+A grid needs no registration: columns, filters, row actions and mass actions come from the listing's UI component XML.
+
 ## Register a custom control
 
 For an input declared with `Vendor_Items/js/form/reference`, put the following in your compatibility module’s `etc/adminhtml/di.xml`.
@@ -44,7 +58,7 @@ The PHTML receives the host’s field data and escaped input attributes. Use the
 
 Use `FieldRendererInterface::templateFor()` when a component has more than one configuration. Return a template only for configurations the adapter supports. A renderer owns its input behaviour, including dependent controls. The host owns field names, scope, inheritance and submit actions. Magento’s original save must still validate the input. A discovered form with an unsupported active field or validation rule uses the original form.
 
-`PatternValidation` maps a single additional enabled input rule to an HTML pattern and its message. Register the renderer and validator independently if a module uses just one. Supply any JavaScript and styles for the control from the module’s layout. A discovered form loads `hyva_admin_native_form_<ui_component_name>` after successful preparation.
+`PatternValidation` maps a single additional enabled input rule to an HTML pattern and its message. Register the renderer and validator independently if a module uses just one. Supply any JavaScript and styles for the control from the module’s layout. A discovered form loads `hyva_<ui_component_name>` after successful preparation.
 
 ## Adapt a provider value for a discovered form
 
@@ -64,15 +78,39 @@ Implement `FieldValueAdapterInterface::prepare(array $configuration, mixed $valu
 
 The Magefan adapter uses the shared link template. The original provider identifies the target and supplies the text. For an admin author, the adapter translates Magefan’s signed link into Magento’s canonical user-edit route. A permitted admin link and an email address render as links. A link outside the merchant's permissions renders as text. These display fields contribute no editable inputs. Magento’s normal text, status and supported date/time fields use the built-in controls.
 
-### Keep a form on Magento after decorating JavaScript
+### JavaScript that changes a stock field
 
-If a RequireJS mixin changes a known field without changing its merged XML, the server can see the same field configuration before and after installation. In the decorating module’s admin DI, register the shared refusal adapter for that field under `FieldExtensions.valueAdapters`.
+A RequireJS mixin or a `map` replacement can change a known field without changing its merged XML. Hyvä reads every enabled module's `requirejs-config.js` and keeps a discovered form on Magento when a mixin or replacement targets a module that form uses. The author of the mixin does not have to know about Hyvä. In developer mode the fallback report names the mixin, for example `form-javascript-mixin` with `Prototype_FieldMixin/js/trim-on-change-mixin`.
+
+Two cases need no declaration. A mixin on `Magento_Ui/js/lib/validation/validator` that only calls `addRule()` with new rule names is accepted, because a field has to name a rule before it runs and an unknown rule name already keeps the form on Magento. A mixin on a module the form does not use is ignored.
+
+When a companion has checked that the native form behaves the same, it declares the mixin compatible in `etc/adminhtml/di.xml`. Use the replacement module's id for a `map` entry.
 
 ```xml
-<item name="blog_comment_form.text" xsi:type="object">Hyva\AdminCompatibility\Model\Form\UseOriginalForm</item>
+<type name="Hyva\AdminCompatibility\Model\Form\Compatibility">
+    <arguments>
+        <argument name="compatibleMixins" xsi:type="array">
+            <item name="Vendor_Items/js/form/trim-mixin" xsi:type="boolean">true</item>
+        </argument>
+    </arguments>
+</type>
 ```
 
-This keeps the complete discovered form on Magento. A key such as `Magefan_Blog/js/form/element/link` applies the decision to that component wherever it occurs in discovered forms. A native adapter can replace the registration once it supports the changed behaviour.
+### Keep a form on Magento
+
+The same type takes an explicit list of what must stay on the original renderer. A key is a UI component name, `<ui component>.<field>`, or an AMD component id, which applies wherever that component occurs in discovered forms.
+
+```xml
+<type name="Hyva\AdminCompatibility\Model\Form\Compatibility">
+    <arguments>
+        <argument name="useOriginal" xsi:type="array">
+            <item name="blog_comment_form.text" xsi:type="boolean">true</item>
+        </argument>
+    </arguments>
+</type>
+```
+
+Remove the entry once a native adapter supports the behaviour.
 
 ### Controllers with dynamic ACLs
 
@@ -118,9 +156,54 @@ A compatibility module can register an existing PHP block/template pair once und
 
 Register a template when it can run with the native theme's assets. Magento still creates the actual block and controls its name, alias, placement, ACL and conditional output. The entry works across discovered forms. A changed class or template identifier or an unrecognised child causes original rendering. An override under the same template identifier remains the responsibility of the overriding extension or theme.
 
+## Describe a control that is not stock Magento
+
+Magento's "choose records in a modal listing and show them as rows" fieldset is translated automatically: a button, a modal with one `insertListing`, and one `dynamicRows` grid fed by that listing. The native picker takes its labels, description, request parameters and posted input names from that configuration. It supports product listings, which map `id` from `entity_id`.
+
+When a module swaps in its own JavaScript component for one of those controls, the translation layer stops there. Say what the component is under `controls`, keyed by its AMD id.
+
+```xml
+<type name="Hyva\AdminCompatibility\Model\Form\Compatibility">
+    <arguments>
+        <argument name="controls" xsi:type="array">
+            <!-- Behaves like the stock rows grid. -->
+            <item name="Vendor_Items/js/form/member-rows" xsi:type="array">
+                <item name="as" xsi:type="string">Magento_Ui/js/dynamic-rows/dynamic-rows-grid</item>
+            </item>
+            <!-- Display only. The native form does not need it. -->
+            <item name="Vendor_Items/js/form/member-banner" xsi:type="array">
+                <item name="ignore" xsi:type="boolean">true</item>
+            </item>
+        </argument>
+    </arguments>
+</type>
+```
+
+`as` names the stock component the control behaves like. `ignore` drops a display-only control. `options` passes named settings to the translator; the picker accepts `linkAttributes`, `empty` and `description`. The Linked Products companion is the worked example: four entries, no PHP, template or layout file.
+
+Write a section class, described next, only when a fieldset has behaviour no stock pattern covers.
+
+## Own one fieldset of a discovered form
+
+A fieldset built from a picker, a modal listing or dynamic rows cannot be translated field by field. Register a section for that fieldset alone. Magento's merged configuration still renders every other fieldset, including fields other modules add to them.
+
+```xml
+<type name="Hyva\AdminCompatibility\Model\Form\Compatibility">
+    <arguments>
+        <argument name="sections" xsi:type="array">
+            <item name="hyva_linked_group_form.linked" xsi:type="object">Hyva\AdminLinkedProductsCompatibility\Model\Form\LinkedProductGroupSection</item>
+        </argument>
+    </arguments>
+</type>
+```
+
+Implement `FormSectionInterface::translate(UiComponentInterface $section, ?array $record, string $namespace): ?NativeSection`. The record is `null` while Hyvä checks the form's structure. Check the fieldset's children and return `null` for a structure the section does not recognise, which keeps the complete form on Magento. Return a `NativeSection` with the PHTML template, its data and the provider record keys whose inputs the template posts. Hyvä leaves those keys out of the values it carries for the provider, and rejects the form if a field elsewhere uses the same name.
+
+The template receives the data as `$block->getData('section')` and renders inside the form, so its inputs post to the original save action with every other field. Load its script from `hyva_<ui_component_name>.xml`. A section registered here takes precedence over the automatic picker for that fieldset.
+
 ## Add a panel to a discovered form
 
-For a UI component named `vendor_item_form`, add `view/adminhtml/layout/hyva_admin_native_form_vendor_item_form.xml` to the companion module. The actions, sidebar and after-form slots accept independent blocks. Put fields that participate in Save into the prepared form so validation, names and scope remain available.
+For a UI component named `vendor_item_form`, add `view/adminhtml/layout/hyva_vendor_item_form.xml` to the companion module. The actions, sidebar and after-form slots accept independent blocks. Put fields that participate in Save into the prepared form so validation, names and scope remain available.
 
 ```xml
 <?xml version="1.0"?>

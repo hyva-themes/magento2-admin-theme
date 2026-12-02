@@ -108,7 +108,9 @@ class DiscoverUiPage implements ResetAfterRequestInterface
         if (!$theme) {
             return false;
         }
-        if ($this->request->getBeforeForwardInfo()) {
+        // Magento's "new" actions forward to "edit". Only a discovered form accepts that forward.
+        $forwarded = (bool) $this->request->getBeforeForwardInfo();
+        if ($forwarded && !$this->isNewRecordForward()) {
             $this->diagnostics->record('grid.discovery.forwarded_request', ['handle' => $action]);
             return false;
         }
@@ -125,6 +127,10 @@ class DiscoverUiPage implements ResetAfterRequestInterface
             $xml = $updates->asSimplexml();
             $pageLayout = $updates->getPageLayout();
             $replacement = $xml->xpath('./update[@handle="' . HyvaHandles::REPLACEMENT_CONTENT . '"]');
+            if ($forwarded && ($replacement || !$xml->xpath('.//uiComponent'))) {
+                $this->diagnostics->record('grid.discovery.forwarded_request', ['handle' => $action]);
+                return false;
+            }
             if ($replacement && $resource) {
                 $listing = $xml->xpath('.//referenceBlock[@name="hyva.admin.grid"]/arguments/argument[@name="listing"]');
                 if (!$listing) {
@@ -186,7 +192,7 @@ class DiscoverUiPage implements ResetAfterRequestInterface
                 }
                 return $this->prepareForm($action, $component, $resource, count($siblings) > 1, $theme, $formHandles);
             }
-            if ($formHandles) {
+            if ($formHandles || $forwarded) {
                 return false;
             }
             $path = $this->request->getUserParams();
@@ -242,6 +248,15 @@ class DiscoverUiPage implements ResetAfterRequestInterface
         $this->listing->bind($page, $action);
     }
 
+    private function isNewRecordForward(): bool
+    {
+        $before = $this->request->getBeforeForwardInfo();
+        return ($before['action_name'] ?? null) === 'new' && $this->request->getActionName() === 'edit'
+            && ($before['controller_name'] ?? null) === $this->request->getControllerName()
+            && ($before['route_name'] ?? null) === $this->request->getRouteName()
+            && !array_diff_key((array) ($before['params'] ?? []), ['key' => true]);
+    }
+
     private function isPage(PageFactory|ResultFactory $factory, mixed $type): bool
     {
         return $factory instanceof PageFactory ? !$type : $type === ResultFactory::TYPE_PAGE;
@@ -280,7 +295,7 @@ class DiscoverUiPage implements ResetAfterRequestInterface
         }
 
         $this->themeSelector->selectDiscoveredTheme($this->design, $theme);
-        $this->form->prepare($action, $component, $prepared, $hasSiblings, $layoutHandles);
+        $this->form->prepare($action, $component, $prepared, $hasSiblings, [...$layoutHandles, ...($prepared['handles'] ?? [])]);
         return true;
     }
 

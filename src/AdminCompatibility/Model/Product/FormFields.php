@@ -187,6 +187,24 @@ class FormFields
                     $details = $sections['product-details'] ?? null;
                     $section['sortOrder'] = (int) ($details?->getData('config')['sortOrder'] ?? 10) + 2;
                 }
+                foreach ((array) ($translated['fieldsets'] ?? []) as $nested) {
+                    // Plain fieldsets inside a translated section still come from Magento's merged configuration.
+                    $child = $group?->getChildComponents()[$nested] ?? null;
+                    $extra = $child instanceof Fieldset && ($child->getData('config')['dataScope'] ?? '') === 'data.product'
+                        ? $this->fields($child, $name . '/' . $nested, $source['product'], false, $product, '', $bundle)
+                        : null;
+                    if ($extra === null) {
+                        $this->diagnostics->record('form-group-unsupported', [
+                            'component' => 'product_form', 'group' => $name, 'field' => (string) $nested,
+                        ]);
+                        return null;
+                    }
+                    if ($extra) {
+                        $translated['fields'] = [...($translated['fields'] ?? []), ...$this->withCreationDefaults($extra, $product)];
+                        $translated['fieldsFirst'] = true;
+                    }
+                }
+                unset($translated['fieldsets']);
                 if (!empty($translated['fields']) || !empty($translated['template'])) {
                     $groups[] = $translated + $section;
                 }

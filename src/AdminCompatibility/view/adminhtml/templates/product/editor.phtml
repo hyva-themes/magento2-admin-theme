@@ -256,10 +256,14 @@ $asideCards = array_filter($asideCards, static fn (array $card): bool => $card['
                             <?php if (isset($group['salableQuantities']) && ($readout = $block->getChildBlock('salableQuantity'))): ?>
                                 <?= $readout->setData('rows', $group['salableQuantities'])->toHtml() ?>
                             <?php endif; ?>
+                            <?php foreach (!empty($group['fieldsFirst']) ? $group['fields'] : [] as $field): ?>
+                                <?php $fieldBlock->setData('field', $field); ?>
+                                <?= $block->getChildHtml('field', false) ?>
+                            <?php endforeach; ?>
                             <?php if (isset($group['template']) && ($content = $block->getChildBlock('section'))): ?>
                                 <?= $content->setTemplate($group['template'])->addData(['section' => $group, 'form' => $form])->toHtml() ?>
                             <?php endif; ?>
-                            <?php foreach ($group['fields'] as $field): ?>
+                            <?php foreach (empty($group['fieldsFirst']) ? $group['fields'] : [] as $field): ?>
                                 <?php $fieldBlock->setData('field', $field); ?>
                                 <?= $block->getChildHtml('field', false) ?>
                             <?php endforeach; ?>

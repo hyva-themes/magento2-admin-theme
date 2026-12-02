@@ -25,7 +25,7 @@ class DiscoveredListingHandlesTest extends TestCase
         $page->expects(self::once())->method('addHandle')->with([
             'hyva_admin_discovered_grid',
             'vendor_shared_presentation',
-            'hyva_admin_native_grid_hyva_form_listing',
+            'hyva_hyva_form_listing',
             'hyva_admin_grid_component_' . hash('sha256', 'hyva_form_listing'),
         ]);
         $listing->bind($page, 'hyva_form_builder_forms_index');

@@ -17,6 +17,19 @@
             <argument name="actions" xsi:type="object">Magento\Framework\App\Router\ActionList\Proxy</argument>
         </arguments>
     </type>
+    <type name="Hyva\AdminCompatibility\Model\Form\Compatibility">
+        <arguments>
+            <argument name="compatibleMixins" xsi:type="array">
+                <!-- Reached only through "imports", which already keep a form on Magento. -->
+                <item name="Magento_PageBuilder/js/form/element/conditional-disable-mixin" xsi:type="boolean">true</item>
+                <item name="Magento_PageBuilder/js/form/element/dependent-value-mixin" xsi:type="boolean">true</item>
+                <!-- Redefines required-entry for margin and padding objects only. Scalar values use the stock rule. -->
+                <item name="Magento_PageBuilder/js/form/element/validator-rules-mixin" xsi:type="boolean">true</item>
+                <!-- Waits for Page Builder stages before saving. A native form has none. -->
+                <item name="Magento_PageBuilder/js/form/form-mixin" xsi:type="boolean">true</item>
+            </argument>
+        </arguments>
+    </type>
     <type name="Hyva\AdminCompatibility\Model\Form\FieldExtensions">
         <arguments>
             <argument name="valueAdapters" xsi:type="array">

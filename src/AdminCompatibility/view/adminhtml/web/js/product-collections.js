@@ -1040,6 +1040,15 @@
                     url.searchParams.set('paging[pageSize]', pageSize);
                     const keyword = input.value.trim();
                     if (keyword) url.searchParams.set('filters[' + searchBy.value + ']', keyword);
+                    for (const param of picker.params ?? []) {
+                        // Magento sends these form values to the listing. Read them live so the picker follows edits.
+                        const control = param.field
+                            && (form.elements.namedItem(param.field + '[]') ?? form.elements.namedItem(param.field));
+                        const value = control instanceof HTMLSelectElement
+                            ? Array.from(control.selectedOptions, option => option.value).join(',')
+                            : control instanceof HTMLInputElement || control instanceof HTMLTextAreaElement ? control.value : param.value;
+                        if (value) url.searchParams.set(param.name, value);
+                    }
                     if (picker.linked) {
                         const name = picker.attributeField ?? 'product[link_attributes][]';
                         const attributes = Array.from(form.elements.namedItem(name)?.selectedOptions ?? [], option => option.value).join(',');

@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Form;
 
 use Hyva\AdminCompatibility\Model\Grid\PreparedAdminAction;
+use Hyva\AdminCompatibility\Model\Ui\JsOverrides;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\App\RequestInterface;
@@ -38,7 +39,9 @@ class UiForm
         private readonly UiFormButtons $buttons,
         private readonly ProviderDraft $providerDraft,
         private readonly FallbackDiagnostics $diagnostics,
-        private readonly LoggerInterface $logger
+        private readonly LoggerInterface $logger,
+        private readonly Compatibility $compatibility,
+        private readonly JsOverrides $javascript
     ) {
     }
 
@@ -73,6 +76,9 @@ class UiForm
         $form = $this->components->create($namespace, null, ['context' => $context, 'structure' => $this->structures->create()]);
         if (!$form instanceof Form || !$this->supportsForm($form, $namespace)) {
             return $this->reject($namespace, 'form-component-unsupported', ['class' => $form::class]);
+        }
+        if ($this->compatibility->usesOriginal($namespace)) {
+            return $this->reject($namespace, 'form-original-requested');
         }
 
         $provider = $context->getDataProvider();
@@ -109,6 +115,13 @@ class UiForm
         }
         $form->unsetData('buttons');
         $this->prepareComponent($form);
+        $conflicts = $this->javascript->conflicts($form, $theme);
+        foreach ($conflicts as $conflict) {
+            $this->reject($namespace, $conflict['code'], array_diff_key($conflict, ['code' => true]));
+        }
+        if ($conflicts) {
+            return null;
+        }
         $rejectControl = fn (UiComponentInterface $control, string $reason = 'form-controls-unsupported') => $this->reject(
             $namespace,
             $reason,
@@ -199,7 +212,7 @@ class UiForm
             static fn (array $group): array => array_column($group['fields'], 'name'),
             $fields['groups']
         ));
-        foreach (array_diff_key($record, array_fill_keys($names, true)) as $name => $value) {
+        foreach (array_diff_key($record, array_fill_keys([...$names, ...$fields['owned'] ?? []], true)) as $name => $value) {
             // Magento's form serializer omits null provider properties when it flattens the record.
             if ($value === null && $this->isFieldName($name)) {
                 continue;

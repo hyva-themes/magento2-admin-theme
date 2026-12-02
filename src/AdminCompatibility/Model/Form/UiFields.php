@@ -33,7 +33,9 @@ class UiFields
 
     public function __construct(
         private readonly UiDynamicRows $dynamicRows,
-        private readonly FieldExtensions $extensions
+        private readonly FieldExtensions $extensions,
+        private readonly Compatibility $compatibility,
+        private readonly ListingPicker $picker
     ) {
     }
 
@@ -71,6 +73,8 @@ class UiFields
     ): ?array {
         $groups = [];
         $hidden = [];
+        $owned = [];
+        $handles = [];
         $names = ['form_key' => true, 'back' => true];
         $namespace = (string) $form->getContext()->getNamespace();
         foreach ($this->ordered($form) as $group) {
@@ -78,6 +82,36 @@ class UiFields
                 continue;
             }
             $config = (array) $group->getData('config');
+            // A module's own section comes first. Otherwise a stock listing picker is translated without registration.
+            $section = $this->compatibility->section($namespace, (string) $group->getName());
+            $automatic = $section === null && $allowDynamicRows && $this->picker->matches($group);
+            if ($section !== null || $automatic) {
+                $label = $this->text($config['label'] ?? '');
+                $blocked = null;
+                $native = null;
+                if ($label !== null && $this->isCore($group, Fieldset::class) && empty($config['dataScope'])) {
+                    $native = $automatic
+                        ? $this->picker->translate($group, $record, $blocked)
+                        : $section->translate($group, $record, $namespace);
+                }
+                if ($native === null || $this->extensions->resolveTemplate($native->template, $theme) === null
+                    || array_filter($native->recordKeys, static fn (mixed $key): bool => !is_string($key) || isset($names[$key]))
+                ) {
+                    if ($unsupported !== null) {
+                        $unsupported($blocked ?? $group, $automatic ? 'form-control-unsupported' : 'form-section-unsupported');
+                    }
+                    return null;
+                }
+                $handles = [...$handles, ...$native->handles];
+                $names += array_fill_keys($native->recordKeys, true);
+                $owned = [...$owned, ...$native->recordKeys];
+                $groups[] = [
+                    'label' => $native->label ?? $label,
+                    'fields' => [],
+                    'section' => ['template' => $native->template, 'data' => $native->data],
+                ];
+                continue;
+            }
             if (!$this->isCore($group, Fieldset::class) || $this->hasBehavior($config)
                 || !empty($config['dataScope']) || ($label = $this->text($config['label'] ?? '')) === null
                 || ($label === '' && array_diff(array_keys($config), ['label', 'sortOrder', 'visible']))
@@ -109,6 +143,12 @@ class UiFields
                     $javascript = (array) $component->getData('js_config');
                     $componentName = $config['component'] ?? $javascript['component'] ?? '';
                     $parentElement = $config['formElement'] ?? null;
+                    if ($this->compatibility->usesOriginal($namespace . '.' . $name, is_string($componentName) ? $componentName : '')) {
+                        if ($unsupported !== null) {
+                            $unsupported($component, 'form-original-requested');
+                        }
+                        return null;
+                    }
                     $config = $this->extensions->prepareField($config, $theme);
                     if ($config === null) {
                         if ($unsupported !== null) {
@@ -192,7 +232,7 @@ class UiFields
         if (!$groups && $unsupported !== null) {
             $unsupported($form);
         }
-        return $groups ? ['groups' => $groups, 'hidden' => $hidden] : null;
+        return $groups ? ['groups' => $groups, 'hidden' => $hidden, 'owned' => $owned, 'handles' => array_values(array_unique($handles))] : null;
     }
 
     private function translateField(
