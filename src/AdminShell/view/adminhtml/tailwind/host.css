@@ -357,6 +357,15 @@
             whitespace-nowrap text-secondary hover:text-ink;
     }
 
+    /* An unselected segment answers the pointer with a soft fill, then the selected one slides in with the same shape. */
+    .ha-segmented > :is(a, button):not([aria-current="page"], [aria-pressed="true"]):hover {
+        @apply bg-surface/60;
+    }
+
+    .ha-segmented > :is(a, button) {
+        transition: background-color .15s ease, color .15s ease, box-shadow .15s ease;
+    }
+
     .ha-segmented > :is([aria-current="page"], [aria-pressed="true"]) {
         @apply bg-surface text-ink shadow-segment;
     }

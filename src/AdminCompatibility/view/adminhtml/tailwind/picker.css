@@ -152,7 +152,8 @@
     .ha-picker-choice {
         @apply min-h-(--size-control) cursor-pointer rounded-control border border-line bg-surface px-2.5 py-1.5
             text-sm text-ink hover:bg-control-hover disabled:cursor-not-allowed disabled:opacity-65
-            aria-checked:border-action aria-checked:bg-accent-subtle aria-checked:font-semibold;
+            aria-checked:border-action aria-checked:bg-accent-subtle aria-checked:font-semibold
+            aria-pressed:border-action aria-pressed:bg-accent-subtle aria-pressed:font-semibold;
     }
 
     .ha-picker-option {

@@ -253,7 +253,8 @@
             this.labels = labels;
             this.switch = select.hasAttribute('data-config-yesno');
             const options = [...select.options];
-            const inlineChoices = !this.switch && !select.multiple && select.hasAttribute('data-config-choices')
+            // Two or three choices show as buttons: one of them for a select, any of them (toggles) for a multiselect.
+            const inlineChoices = !this.switch && select.hasAttribute('data-config-choices')
                 && options.length >= 2 && options.length <= 3
                 && options.every(option => option.parentElement === select && option.value && isSelectable(option));
             const wrapper = element('div', 'ha-picker');
@@ -285,16 +286,16 @@
                 track.setAttribute('aria-hidden', 'true');
                 this.trigger.append(track);
             } else if (inlineChoices) {
-                this.trigger.setAttribute('role', 'radiogroup');
+                this.trigger.setAttribute('role', select.multiple ? 'group' : 'radiogroup');
                 this.choices = options.map(option => {
                     const button = element('button', 'ha-picker-choice', option.label);
-                    button.setAttribute('role', 'radio');
+                    if (!select.multiple) button.setAttribute('role', 'radio');
                     button.addEventListener('click', () => this.choose(option));
                     this.trigger.append(button);
 
                     return { option, button };
                 });
-                this.trigger.addEventListener('keydown', event => this.navigateChoices(event));
+                if (!select.multiple) this.trigger.addEventListener('keydown', event => this.navigateChoices(event));
             } else {
                 this.trigger.setAttribute('aria-haspopup', 'dialog');
                 this.trigger.setAttribute('aria-controls', dialog.dialog.id);
@@ -391,8 +392,14 @@
             if (this.choices) {
                 for (const [index, { option, button }] of this.choices.entries()) {
                     button.disabled = this.select.disabled || !isSelectable(option);
-                    button.setAttribute('aria-checked', String(option.selected));
-                    button.tabIndex = option.selected || (this.select.selectedIndex < 0 && index === 0) ? 0 : -1;
+                    if (this.select.multiple) {
+                        // Toggles: each is its own stop in the tab order and says whether it is on.
+                        button.setAttribute('aria-pressed', String(option.selected));
+                        button.tabIndex = 0;
+                    } else {
+                        button.setAttribute('aria-checked', String(option.selected));
+                        button.tabIndex = option.selected || (this.select.selectedIndex < 0 && index === 0) ? 0 : -1;
+                    }
                 }
             } else {
                 this.trigger.disabled = this.select.disabled;
