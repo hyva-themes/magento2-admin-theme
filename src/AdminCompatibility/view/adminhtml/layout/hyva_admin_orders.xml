@@ -44,6 +44,12 @@
                     <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\OrderStatusTabs</argument>
                 </arguments>
             </block>
+            <block name="hyva.admin.orders.grid.tiles" as="summary" template="Hyva_AdminCompatibility::grid/order-tiles.phtml"
+                   aclResource="Magento_Sales::sales_order">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\OrderStatusTiles</argument>
+                </arguments>
+            </block>
         </referenceBlock>
     </body>
 </page>

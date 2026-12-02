@@ -503,3 +503,30 @@
     display: block;
 }
 
+
+/* Orders: the work waiting, as tiles above the list. The current tile takes the brand tint, like the current tab. */
+@layer components {
+    .ha-order-tiles {
+        @apply m-0 grid list-none grid-cols-2 gap-3 p-0 lg:grid-cols-4;
+    }
+
+    .ha-order-tile {
+        @apply h-full outline-offset-2 focus-visible:outline-2 focus-visible:outline-focus;
+    }
+
+    .ha-order-tile[aria-current="true"] {
+        @apply bg-accent-subtle shadow-[inset_0_0_0_1px_var(--color-accent-line)];
+    }
+
+    .ha-order-tile[aria-current="true"] .ha-kpi-label {
+        @apply text-accent-strong;
+    }
+
+    .ha-order-tile.is-danger .ha-kpi-value {
+        @apply text-danger;
+    }
+
+    .ha-order-tile-dot {
+        @apply me-1 inline-block size-2 rounded-full bg-warning align-middle shadow-[0_0_0_3px_var(--color-warning-subtle)];
+    }
+}

@@ -1,0 +1,50 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Model\Grid\OrderStatusTiles;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$source = $block->getData('view_model');
+$query = $block->getData('query');
+$changeFilters = $block->getData('change_filters');
+$field = (string) ($block->getData('filter_field') ?: 'status');
+if (!$source instanceof OrderStatusTiles || !is_callable($changeFilters) || !isset($block->getData('filters')[$field])) {
+    return;
+}
+$filters = $query['filters'];
+$store = $filters['store_id'] ?? null;
+$store = is_array($store) ? reset($store) : $store;
+$tiles = $source->getTiles(is_numeric($store) ? (int) $store : null);
+if (!$tiles) {
+    return;
+}
+$active = is_string($filters[$field] ?? null) ? $filters[$field] : '';
+$others = array_diff_key($filters, [$field => true]);
+?>
+<ul class="ha-order-tiles" aria-label="<?= $escaper->escapeHtmlAttr(__('Orders that need work')) ?>" data-grid-order-tiles>
+    <?php foreach ($tiles as $tile): ?>
+        <?php
+        $current = $active === $tile['status'];
+        // Selecting the current tile again clears its filter.
+        $url = $changeFilters($query['search'], $current ? $others : $others + [$field => $tile['status']]);
+        ?>
+        <li>
+            <a class="ha-kpi ha-order-tile is-<?= $escaper->escapeHtmlAttr($tile['tone']) ?>" href="<?= $escaper->escapeUrl($url) ?>"
+               data-grid-request <?= $current ? 'aria-current="true"' : '' ?>>
+                <span class="ha-kpi-label">
+                    <?php if ($tile['tone'] === 'warning'): ?><span class="ha-order-tile-dot" aria-hidden="true"></span><?php endif; ?>
+                    <?= $escaper->escapeHtml($tile['label']) ?>
+                </span>
+                <span class="ha-kpi-value"><?= (int) $tile['count'] ?></span>
+                <span class="ha-kpi-note"><?= $escaper->escapeHtml($tile['note']) ?></span>
+            </a>
+        </li>
+    <?php endforeach; ?>
+</ul>
