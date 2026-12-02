@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Creates a disposable Magento installation from this prototype and prints "<sandbox> <database container>".
+set -euo pipefail
+
+project=${WARDEN_ENV_NAME:-next}
+php_container=${project}-php-fpm-1
+db_container=${project}-db-1
+here=$(cd "$(dirname "$0")" && pwd)
+root=$here
+while [[ "$root" != / && ! -f "$root/bin/magento" ]]; do root=$(dirname "$root"); done
+[[ -f "$root/bin/magento" ]] || { echo 'Run from inside the Magento project.' >&2; exit 1; }
+sections=/var/www/html${here#"$root"}
+demo=$(dirname "$sections")
+docker exec "$php_container" test -f "$sections/verify.php" || { echo 'The container cannot see this prototype yet.' >&2; exit 1; }
+
+sandbox=$(docker exec "$php_container" mktemp -d /tmp/hyva-admin-prototype.XXXXXXXX)
+db_name=hyva-admin-demo-${sandbox##*.}
+db_image=$(docker inspect "$db_container" --format '{{.Config.Image}}')
+PROTOTYPE_DB_PASSWORD=$(openssl rand -hex 24)
+export PROTOTYPE_DB_PASSWORD
+export MARIADB_ROOT_PASSWORD=$PROTOTYPE_DB_PASSWORD
+ok=false
+cleanup() {
+    if [[ "$ok" != true ]]; then
+        docker rm -f "$db_name" >/dev/null 2>&1 || true
+        docker exec "$php_container" rm -rf -- "$sandbox" >/dev/null
+    fi
+}
+trap cleanup EXIT
+docker run -d --rm --name "$db_name" --network "${project}_default" --tmpfs /var/lib/mysql \
+    -e MARIADB_ROOT_PASSWORD -e MARIADB_DATABASE=prototype "$db_image" >/dev/null
+ready=false
+for ((i=0; i<60; i++)); do
+    if docker exec "$db_name" sh -c 'MYSQL_PWD=$MARIADB_ROOT_PASSWORD mariadb -h127.0.0.1 -uroot -e "SELECT 1" prototype' >/dev/null 2>&1; then
+        ready=true
+        break
+    fi
+    sleep 1
+done
+[[ "$ready" == true ]] || { echo 'The temporary database did not start.' >&2; exit 1; }
+docker exec "$php_container" php "$demo/snapshot-db.php" |
+    docker exec -i "$db_name" sh -c 'MYSQL_PWD=$MARIADB_ROOT_PASSWORD mariadb -uroot prototype'
+docker exec -e PROTOTYPE_DB_PASSWORD "$php_container" php "$demo/prepare-site.php" "$sandbox" "$db_name"
+docker exec "$php_container" bash "$demo/copy-packages" "$sandbox"
+password=$(openssl rand -hex 18)Z9
+docker exec -w "$sandbox" -e PROTOTYPE_ADMIN_PASSWORD="$password" "$php_container" sh -c '
+    umask 077 && mkdir -p var/sections && printf %s "$PROTOTYPE_ADMIN_PASSWORD" > var/sections/password &&
+    php bin/magento admin:user:create --admin-user=sections-probe --admin-password="$PROTOTYPE_ADMIN_PASSWORD" \
+        --admin-email=sections-probe@example.invalid --admin-firstname=Sections --admin-lastname=Probe >/dev/null'
+ok=true
+echo "$sandbox $db_name"

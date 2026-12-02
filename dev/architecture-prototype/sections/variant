@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Runs inside the disposable installation: syncs the prototype packages and enables one set of fixture modules.
+set -euo pipefail
+[[ "$PWD" == /tmp/hyva-admin-prototype.* && "$(realpath app/code)" == "$PWD/app/code" && -f var/sections/password ]]
+here=$(cd "$(dirname "$0")" && pwd)
+prototype=$(cd "$here/../../../.." && pwd)
+case "$1" in
+    base) wanted=() ;;
+    field) wanted=(Prototype_GroupNote) ;;
+    rules) wanted=(Prototype_GroupNote Prototype_RuleMixin) ;;
+    mixin) wanted=(Prototype_FieldMixin) ;;
+    mixin-compat) wanted=(Prototype_FieldMixin HyvaPrototype_FieldMixinCompat) ;;
+    original) wanted=(Prototype_KeepOriginal) ;;
+    *) exit 2 ;;
+esac
+for package in magento2-admin-theme commerce-admin-theme-compat; do
+    target=vendor/hyva-themes/$package
+    [[ "$(realpath "$target")" == "$PWD/$target" ]]
+    rsync -a --no-owner --no-group --delete --exclude=.git --exclude=node_modules "$prototype/$package/" "$target/"
+done
+for source in "$here"/modules/*/; do
+    name=$(basename "$source")
+    vendor=$(sed -n "s/.*'\(.*\)_$name'.*/\1/p" "$source/registration.php")
+    mkdir -p "app/code/$vendor/$name"
+    rsync -a --no-owner --no-group --delete "$source" "app/code/$vendor/$name/"
+done
+php -r '
+    $file = "app/etc/config.php";
+    $config = require $file;
+    $fixtures = ["Prototype_GroupNote", "Prototype_RuleMixin", "Prototype_FieldMixin", "HyvaPrototype_FieldMixinCompat", "Prototype_KeepOriginal"];
+    foreach ($fixtures as $module) {
+        $config["modules"][$module] = (int) in_array($module, array_slice($argv, 1), true);
+    }
+    file_put_contents($file, "<?php\nreturn " . var_export($config, true) . ";\n");
+' "${wanted[@]+"${wanted[@]}"}"
+rm -rf var/cache var/page_cache var/view_preprocessed generated/code generated/metadata
+mkdir -p var/cache generated/code generated/metadata

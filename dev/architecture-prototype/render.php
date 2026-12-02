@@ -100,7 +100,7 @@ $dom->loadHTML($result['html'], LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING
 $xpath = new DOMXPath($dom);
 if ($scenario === 'form-builder') {
     $input = $xpath->query('//*[@data-admin-grid]//input[@placeholder="Search forms by name"]');
-    if ($input->length !== 1 || !in_array('hyva_admin_native_grid_hyva_form_listing', $result['handles'], true)) {
+    if ($input->length !== 1 || !in_array('hyva_hyva_form_listing', $result['handles'], true)) {
         throw new RuntimeException('Expected exactly one search control from the Form Builder component handle.');
     }
     echo "PASS  Form Builder: the original Magento listing rendered with the search placeholder from one XML overlay.\n";

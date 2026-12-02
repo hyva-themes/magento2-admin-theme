@@ -39,7 +39,7 @@ return static function (ObjectManagerInterface $objects, callable $render, strin
     $native = $xpath->query('//form[@data-legacy-form]');
     if ($action === 'supported') {
         $check(in_array('hyva_admin_form_in_place', $handles, true) && in_array('hyva_admin_discovered_form', $handles, true)
-            && in_array('hyva_admin_native_form_' . $namespace, $handles, true), 'Expected the placement and form handles.');
+            && in_array('hyva_' . $namespace, $handles, true), 'Expected the placement and form handles.');
         $check($layout->getBlock($namespace) instanceof ListText
             && $layout->getParentName('hyva.admin.discovered.form') === $namespace, 'Lost the original ordering anchor.');
         $start = strpos($html, '<form ');

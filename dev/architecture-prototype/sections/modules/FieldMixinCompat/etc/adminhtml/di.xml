@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<!-- The companion's author reviewed the mixin: native text inputs already submit trimmed values here. -->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="Hyva\AdminCompatibility\Model\Form\Compatibility">
+        <arguments>
+            <argument name="compatibleMixins" xsi:type="array">
+                <item name="Prototype_FieldMixin/js/trim-on-change-mixin" xsi:type="boolean">true</item>
+            </argument>
+        </arguments>
+    </type>
+</config>
