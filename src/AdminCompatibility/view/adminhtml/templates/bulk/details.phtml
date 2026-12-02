@@ -19,13 +19,11 @@ if (!$detail) {
     return;
 }
 ?>
-<section class="mx-auto grid w-full max-w-6xl gap-5" aria-label="<?= $escaper->escapeHtmlAttr(__('Bulk action details')) ?>" data-bulk-details>
-    <div class="flex flex-wrap items-center justify-between gap-3">
-        <h1 class="text-2xl font-semibold"><?= $escaper->escapeHtml(__('Action Details')) ?></h1>
-        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" href="<?= $escaper->escapeUrl($detail['back']) ?>">
-            <?= $escaper->escapeHtml(__('Back to Bulk Actions')) ?>
-        </a>
-    </div>
+<section class="grid w-full gap-5" aria-label="<?= $escaper->escapeHtmlAttr(__('Bulk action details')) ?>" data-bulk-details>
+    <?= $block->getLayout()->createBlock(\Magento\Framework\View\Element\Template::class)
+        ->setTemplate('Hyva_AdminCompatibility::editor/header.phtml')
+        ->setData(['back_url' => $detail['back'], 'back_label' => __('Bulk Actions'), 'title' => __('Action Details')])
+        ->toHtml() ?>
     <dl class="grid gap-3 border-y border-line py-4 text-sm sm:grid-cols-3">
         <?php foreach ($detail['summary'] as $field): ?>
             <div class="min-w-0">

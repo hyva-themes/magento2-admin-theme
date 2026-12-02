@@ -17,7 +17,7 @@ if (!$details) {
     return;
 }
 ?>
-<article class="mx-auto grid min-w-0 max-w-[96rem] gap-5 sm:gap-6"
+<article class="w-full grid min-w-0 gap-5 sm:gap-6"
          aria-labelledby="hyva-paypal-title" data-paypal-details>
     <header class="flex min-w-0 flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
         <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
@@ -41,7 +41,7 @@ if (!$details) {
         </nav>
     </header>
     <?php foreach ($details['sections'] as $section): ?>
-        <section class="min-w-0 rounded-panel border border-line bg-surface p-4 sm:p-5">
+        <section class="min-w-0 rounded-panel p-4 sm:p-5 bg-subtle">
             <h2 class="text-base font-semibold"><?= $escaper->escapeHtml($section['label']) ?></h2>
             <dl class="mt-3 divide-y divide-line text-sm">
                 <?php foreach ($section['fields'] as $field): ?>

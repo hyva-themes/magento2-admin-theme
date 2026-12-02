@@ -19,7 +19,7 @@ if (!$data) {
 $group = $data['group'];
 $fieldBlock = $block->getChildBlock('field');
 ?>
-<form class="mx-auto grid min-w-0 max-w-2xl gap-5" method="post" action="<?= $escaper->escapeUrl($data['action']) ?>"
+<form class="w-full grid min-w-0 gap-5" method="post" action="<?= $escaper->escapeUrl($data['action']) ?>"
       aria-labelledby="hyva-store-delete-title" data-legacy-form data-store-delete
       <?php if ($data['confirmation']): ?>data-legacy-confirmation='{"always":true,"values":{}}'<?php endif; ?>
       data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
@@ -28,8 +28,8 @@ $fieldBlock = $block->getChildBlock('field');
         <?= $escaper->escapeHtml($data['title']) ?>
     </h2>
     <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
-    <fieldset class="m-0 grid min-w-0 gap-3 rounded-panel border border-line bg-surface px-4 py-3 sm:px-6">
-        <legend class="px-2 font-semibold"><?= $escaper->escapeHtml($group['label']) ?></legend>
+    <fieldset class="m-0 grid min-w-0 gap-3 rounded-panel ha-form-card">
+        <legend class="ha-card-legend"><?= $escaper->escapeHtml($group['label']) ?></legend>
         <?php foreach ($group['fields'] as $field): ?>
             <?= $fieldBlock->setData('field', $field)->toHtml() ?>
         <?php endforeach; ?>

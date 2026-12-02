@@ -15,11 +15,11 @@ $group = $block->getData('group');
 $role = $block->getData('role');
 $fieldBlock = $block->getChildBlock('field');
 ?>
-<fieldset class="m-0 min-w-0 rounded-panel border border-line bg-surface px-4 pt-2 pb-5 sm:px-6"
+<fieldset class="m-0 min-w-0 rounded-panel ha-form-card"
           <?php if ($role === 'behavior'): ?>data-import-behavior="<?= $escaper->escapeHtmlAttr($block->getData('code')) ?>"<?php endif; ?>
           <?php if ($role === 'upload'): ?>data-import-upload<?php endif; ?>
           <?= $role !== 'settings' ? 'hidden disabled' : '' ?>>
-    <legend class="px-2 text-base font-semibold"><?= $escaper->escapeHtml($group['label']) ?></legend>
+    <legend class="ha-card-legend"><?= $escaper->escapeHtml($group['label']) ?></legend>
     <div class="grid min-w-0 gap-4 pt-2 sm:grid-cols-2">
         <?php foreach ($group['fields'] as $field): ?>
             <?php if ($field['type'] === 'file'): ?>

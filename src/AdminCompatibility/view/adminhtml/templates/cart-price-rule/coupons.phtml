@@ -30,7 +30,7 @@ $filters = [
 ?>
 <?php if ($data): ?>
     <?php $pageUrl = $data['pageUrl']; ?>
-    <section class="mx-auto grid min-w-0 max-w-3xl gap-4 rounded-panel border border-line bg-surface p-4 sm:p-6"
+    <section class="w-full grid min-w-0 gap-4 rounded-panel p-4 sm:p-6 bg-subtle"
              aria-labelledby="ha-cart-coupons-title" data-cart-coupons
              data-error="<?= $escaper->escapeHtmlAttr(__('The request could not be completed. Refresh the list to verify the coupon codes.')) ?>">
         <h2 id="ha-cart-coupons-title" class="text-base font-semibold text-ink"><?= $escaper->escapeHtml($editor['couponPanel']) ?></h2>

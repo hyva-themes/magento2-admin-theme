@@ -15,13 +15,23 @@ $details = $block->getData('details');
 $theme = $details['editor'];
 $labels = $theme['labels'];
 ?>
-<section class="mx-auto grid min-w-0 max-w-4xl gap-5" aria-label="<?= $escaper->escapeHtmlAttr($details['title']) ?>" data-virtual-theme>
+<section class="w-full grid min-w-0 gap-5" aria-label="<?= $escaper->escapeHtmlAttr($details['title']) ?>" data-virtual-theme>
     <form method="post" enctype="multipart/form-data" action="<?= $escaper->escapeUrl($theme['action']) ?>"
           class="grid min-w-0 gap-5" data-legacy-form>
-        <div class="flex flex-wrap items-center gap-2 border-b border-line pb-3">
-            <a href="<?= $escaper->escapeUrl($details['back']) ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> mr-auto">
-                <?= $escaper->escapeHtml(__('Back to Themes')) ?>
-            </a>
+        <?= $block->getLayout()->createBlock(\Magento\Framework\View\Element\Template::class)
+        ->setTemplate('Hyva_AdminCompatibility::editor/header.phtml')
+        ->setData(['back_url' => $details['back'], 'back_label' => __('Themes'), 'title' => $details['title'], 'meta_html' => '<span class="sr-only" role="status" data-legacy-edit-state data-unsaved="' . $escaper->escapeHtmlAttr(__('Unsaved changes')) . '" data-saving="' . $escaper->escapeHtmlAttr(__('Saving…')) . '"></span>'])
+        ->toHtml() ?>
+        <div class="ha-product-savebar ha-editor-savebar sticky top-2 z-4 flex min-h-11 min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5
+                    rounded-panel bg-surface py-1.5 ps-3.5 pe-1.5 shadow-float" role="region"
+             aria-label="<?= $escaper->escapeHtmlAttr(__('Theme editor controls')) ?>" data-editor-toolbar data-legacy-form-toolbar
+             data-dirty-source="[data-legacy-edit-state]">
+            <p class="ha-product-savebar-state" aria-hidden="true" data-editor-state>
+                <span class="ha-product-savebar-dot"></span>
+                <span data-editor-state-clean><?= $escaper->escapeHtml(__('No unsaved changes')) ?></span>
+                <b class="font-semibold" data-editor-state-dirty hidden><?= $escaper->escapeHtml(__('Unsaved changes')) ?></b>
+            </p>
+            <div class="ms-auto flex shrink-0 flex-wrap items-center justify-end gap-1.5">
             <?php if ($theme['delete']): ?>
                 <button type="button" aria-haspopup="dialog" aria-controls="hyva-theme-delete" data-legacy-open-delete
                         class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> text-danger">
@@ -31,13 +41,14 @@ $labels = $theme['labels'];
             <a href="<?= $escaper->escapeUrl($theme['reset']) ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>">
                 <?= $escaper->escapeHtml($labels['reset_button']) ?>
             </a>
-            <button type="submit" data-legacy-save class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>">
-                <?= $escaper->escapeHtml($labels['save_button']) ?>
-            </button>
             <button type="submit" formaction="<?= $escaper->escapeUrl($theme['continue']) ?>"
                     class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>">
                 <?= $escaper->escapeHtml($labels['save_and_continue_button']) ?>
             </button>
+            <button type="submit" data-legacy-save class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>">
+                <?= $escaper->escapeHtml($labels['save_button']) ?>
+            </button>
+            </div>
         </div>
         <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
         <input type="hidden" name="theme[theme_id]" value="<?= $escaper->escapeHtmlAttr($theme['id']) ?>">

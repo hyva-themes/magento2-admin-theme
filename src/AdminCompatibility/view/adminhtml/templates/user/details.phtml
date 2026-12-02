@@ -22,8 +22,8 @@ $mfa = $data['mfa'];
      data-password-message="<?= $escaper->escapeHtmlAttr(__('Please enter %1 or more characters, using both numeric and alphabetic.', $data['minimum'])) ?>"
      data-confirmation-message="<?= $escaper->escapeHtmlAttr(__('Please make sure your passwords match.')) ?>"
      data-replace-role="<?= $escaper->escapeHtmlAttr(__('Remove the existing role and assign this role instead?')) ?>"></div>
-<fieldset class="m-0 min-w-0 rounded-panel border border-line bg-surface px-4 pt-2 pb-5 sm:px-6">
-    <legend class="px-2 text-base font-semibold text-ink"><?= $escaper->escapeHtml(__('User Role')) ?></legend>
+<fieldset class="m-0 min-w-0 rounded-panel ha-form-card">
+    <legend class="ha-card-legend"><?= $escaper->escapeHtml(__('User Role')) ?></legend>
     <?php if ($roles['multiple']): ?>
         <input type="hidden" name="hyva_roles_submitted" value="1">
     <?php endif; ?>
@@ -52,8 +52,8 @@ $mfa = $data['mfa'];
 </fieldset>
 <?= $block->getChildBlock('scope')->setData('scope', $data['scope'])->toHtml() ?>
 <?php if ($mfa): ?>
-    <fieldset class="m-0 min-w-0 rounded-panel border border-line bg-surface px-4 pt-2 pb-5 sm:px-6">
-        <legend class="px-2 text-base font-semibold text-ink"><?= $escaper->escapeHtml(__('Two-Factor Authentication')) ?></legend>
+    <fieldset class="m-0 min-w-0 rounded-panel ha-form-card">
+        <legend class="ha-card-legend"><?= $escaper->escapeHtml(__('Two-Factor Authentication')) ?></legend>
         <?php if ($mfa['forced']): ?>
             <p class="text-sm text-muted"><?= $escaper->escapeHtml(__('Providers required for all administrators')) ?></p>
             <ul class="ms-4 mt-2 list-disc space-y-1">

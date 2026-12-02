@@ -17,8 +17,8 @@ if (!$scope) {
 }
 $id = str_replace('.', '-', $block->getNameInLayout());
 ?>
-<fieldset class="m-0 grid min-w-0 gap-4 rounded-panel border border-line bg-surface px-4 pt-3 pb-5 sm:px-6" data-permission-scope>
-    <legend class="px-2 text-base font-semibold text-ink"><?= $escaper->escapeHtml($scope['title']) ?></legend>
+<fieldset class="m-0 grid min-w-0 gap-4 rounded-panel ha-form-card" data-permission-scope>
+    <legend class="ha-card-legend"><?= $escaper->escapeHtml($scope['title']) ?></legend>
     <input type="hidden" name="<?= $escaper->escapeHtmlAttr($scope['submittedName']) ?>" value="1">
     <?php if ($scope['intro']): ?>
         <p class="text-sm text-muted"><?= $escaper->escapeHtml($scope['intro']) ?></p>
@@ -39,7 +39,7 @@ $id = str_replace('.', '-', $block->getNameInLayout());
     </div>
     <fieldset class="grid gap-1" data-permission-scope-panel="<?= $escaper->escapeHtmlAttr($scope['websiteMode']) ?>"
               <?= $scope['mode'] !== $scope['websiteMode'] ? 'hidden' : '' ?>>
-        <legend class="mb-1 font-semibold"><?= $escaper->escapeHtml(__('Allowed Websites')) ?></legend>
+        <legend class="ha-card-legend"><?= $escaper->escapeHtml(__('Allowed Websites')) ?></legend>
         <?php foreach ($scope['websites'] as $website): ?>
             <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?>">
                 <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>"
@@ -51,7 +51,7 @@ $id = str_replace('.', '-', $block->getNameInLayout());
     </fieldset>
     <fieldset class="grid gap-2" data-permission-scope-panel="<?= $escaper->escapeHtmlAttr($scope['storeMode']) ?>"
               <?= $scope['mode'] !== $scope['storeMode'] ? 'hidden' : '' ?>>
-        <legend class="mb-1 font-semibold"><?= $escaper->escapeHtml(__('Allowed Store Views')) ?></legend>
+        <legend class="ha-card-legend"><?= $escaper->escapeHtml(__('Allowed Store Views')) ?></legend>
         <?php foreach ($scope['websites'] as $website): ?>
             <div class="grid gap-2 rounded-control border border-line p-3">
                 <div class="font-semibold"><?= $escaper->escapeHtml($website['name']) ?></div>

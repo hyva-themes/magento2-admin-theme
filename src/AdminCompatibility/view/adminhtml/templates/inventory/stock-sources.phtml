@@ -47,13 +47,13 @@ $row = static function (array $source, int $index) use ($sources, $labels, $icon
     <?php
 };
 ?>
-<fieldset class="m-0 min-w-0 rounded-panel border border-line bg-surface px-4 pt-2 pb-5 sm:px-6"
+<fieldset class="m-0 min-w-0 rounded-panel ha-form-card"
           data-stock-sources
           data-input-limit="<?= (int) ini_get('max_input_vars') ?>"
           data-added-label="<?= $escaper->escapeHtmlAttr(__('%1 sources assigned')) ?>"
           data-removed-label="<?= $escaper->escapeHtmlAttr(__('%1 unassigned')) ?>"
           data-position-label="<?= $escaper->escapeHtmlAttr(__('%1 moved to position %2')) ?>">
-    <legend class="px-2 text-base font-semibold text-ink"><?= $escaper->escapeHtml($sources['label']) ?></legend>
+    <legend class="ha-card-legend"><?= $escaper->escapeHtml($sources['label']) ?></legend>
     <?php if ($sources['notice'] !== ''): ?>
         <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>"><?= $escaper->escapeHtml($sources['notice']) ?></p>
     <?php endif; ?>

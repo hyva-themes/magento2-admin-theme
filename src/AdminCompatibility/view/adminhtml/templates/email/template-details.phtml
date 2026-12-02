@@ -23,7 +23,7 @@ $data = $block->getParentBlock()->getData('view_model')->getPrepared();
               data-error="<?= $escaper->escapeHtmlAttr(__('The default template could not be loaded. Try again.')) ?>"
               data-loaded="<?= $escaper->escapeHtmlAttr(__('Default template loaded. Review the fields before saving.')) ?>"
               data-missing="<?= $escaper->escapeHtmlAttr(__('Choose a default template to load.')) ?>">
-        <legend class="px-2 font-semibold"><?= $escaper->escapeHtml(__('Load Default Template')) ?></legend>
+        <legend class="ha-card-legend"><?= $escaper->escapeHtml(__('Load Default Template')) ?></legend>
         <div class="flex flex-wrap items-end gap-2">
             <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?> grow">
                 <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>" for="hyva-email-default-template">
@@ -51,7 +51,7 @@ $data = $block->getParentBlock()->getData('view_model')->getPrepared();
     </fieldset>
 <?php endif; ?>
 <section aria-label="<?= $escaper->escapeHtmlAttr(__('Currently Used For')) ?>"
-         class="rounded-panel border border-line bg-surface p-4"
+         class="rounded-panel p-4 bg-subtle"
          data-email-template-usage="<?= $escaper->escapeHtmlAttr(json_encode($data['usage'], JSON_THROW_ON_ERROR)) ?>"
          hidden>
     <h2 class="font-semibold"><?= $escaper->escapeHtml(__('Currently Used For')) ?></h2>

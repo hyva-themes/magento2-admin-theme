@@ -28,7 +28,7 @@ $autocomplete = [
 ];
 $minimum = $block->getMinimumPasswordLength();
 ?>
-<form id="edit_form" class="mx-auto grid max-w-4xl gap-6" action="<?= $escaper->escapeUrl($form->getAction()) ?>" method="post"
+<form id="edit_form" class="w-full grid gap-6" action="<?= $escaper->escapeUrl($form->getAction()) ?>" method="post"
       data-admin-account data-password-minimum="<?= $escaper->escapeHtmlAttr((string) $minimum) ?>"
       data-password-message="<?= $escaper->escapeHtmlAttr(__('Please enter %1 or more characters, using both numeric and alphabetic.', $minimum)) ?>"
       data-confirmation-message="<?= $escaper->escapeHtmlAttr(__('Please make sure your passwords match.')) ?>">
@@ -47,9 +47,9 @@ $minimum = $block->getMinimumPasswordLength();
         </div>
     </div>
     <?php foreach ($form->getElements() as $fieldset): ?>
-        <fieldset class="min-w-0 rounded-panel border border-line bg-surface px-5 pt-3 pb-5">
-            <legend class="px-2 text-base font-semibold text-ink"><?= $escaper->escapeHtml($fieldset->getLegend()) ?></legend>
-            <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_GROUP) ?>">
+        <fieldset class="min-w-0 rounded-panel ha-form-card">
+            <legend class="ha-card-legend"><?= $escaper->escapeHtml($fieldset->getLegend()) ?></legend>
+            <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_GROUP) ?> ha-field-pairs gap-x-4 [&>:not(.ha-field)]:col-span-full">
                 <?php foreach ($fieldset->getElements() as $field): ?>
                     <?php
                     $id = (string) $field->getId();
