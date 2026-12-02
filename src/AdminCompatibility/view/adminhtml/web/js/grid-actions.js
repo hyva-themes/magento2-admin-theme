@@ -160,7 +160,9 @@
         const rect = anchor.getBoundingClientRect();
         const width = menu.offsetWidth;
         const height = menu.offsetHeight;
-        const left = Math.max(8, Math.min(rect.right - width, innerWidth - width - 8));
+        // Menus open towards the page by default (end-aligned); a menu under a heading opens from its trigger's start.
+        const start = menu.dataset.menuAlign === 'start' && document.dir !== 'rtl' ? rect.left : rect.right - width;
+        const left = Math.max(8, Math.min(start, innerWidth - width - 8));
         const below = rect.bottom + 4;
         const top = below + height <= innerHeight - 8 ? below : Math.max(8, rect.top - height - 4);
         menu.style.left = left + 'px';

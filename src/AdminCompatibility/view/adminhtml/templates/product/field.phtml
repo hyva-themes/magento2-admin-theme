@@ -67,7 +67,9 @@ if (isset($field['nativePattern'])) {
     <?php endif; ?>
     <?php return; ?>
 <?php endif; ?>
-<div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD . (in_array($type, ['textarea', 'wysiwyg'], true) ? ' col-span-full' : '')) ?>"
+<?php // Short fields pair up two to a row; long text, lists and custom controls take the full width. ?>
+<div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD . (in_array($type, ['textarea', 'wysiwyg', 'multiselect'], true)
+    || isset($field['nativeTemplate']) || !empty($field['displayText']) ? ' col-span-full' : '')) ?>"
      data-product-field data-scope-field
      data-product-field-code="<?= $escaper->escapeHtmlAttr($field['scope']) ?>"<?= !empty($field['redirectWhenChanged']) ? ' data-product-url-redirect' : '' ?>
     <?php if (isset($field['condition'])): ?>

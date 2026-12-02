@@ -6,51 +6,110 @@
  */
 
 use Hyva\AdminCompatibility\Block\Adminhtml\Form\Toolbar;
-use Hyva\AdminCompatibility\Ui\EditorToolbar;
-use Hyva\AdminCompatibility\Ui\StatusPill;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Magento\Framework\Escaper;
 
-/** @var Escaper $escaper */
-/** @var Toolbar $toolbar */
+/**
+ * The product's context under its name, like the store view picker on a grid: the store view being edited and the
+ * attribute set, each a quiet menu. The menus drive hidden selects, so leaving with unsaved changes still asks first
+ * and an attribute set change still previews the new form.
+ *
+ * @var Escaper $escaper
+ * @var Toolbar $toolbar
+ * @var ViewModelRegistry $viewModels
+ */
+$icons = $viewModels->require(Icons::class);
 $toolbar = $block->getParentBlock();
 $editor = $toolbar->getEditor();
 $presentation = $toolbar->getPresentation();
 $form = $presentation['form'];
-$attributeSets = $presentation['attributeSets'];
-$badges = $presentation['badges'] ?? [];
+$stores = $presentation['stores'] ?? [];
+$attributeSets = $presentation['attributeSets'] ?? [];
+$menu = 'fixed inset-auto m-0 max-h-[min(60dvh,26rem)] w-64 max-w-[calc(100vw-1rem)] overflow-auto rounded-panel border border-line bg-surface p-1 text-ink shadow-overlay';
+$storeLabel = '';
+foreach ($stores as $options) {
+    foreach ($options as $store) {
+        if ((int) $store['id'] === (int) $form['store']) {
+            $storeLabel = (string) $store['label'];
+        }
+    }
+}
+$setLabel = '';
+foreach ($attributeSets as $set) {
+    if ((int) $set['value'] === (int) $form['set']) {
+        $setLabel = (string) $set['label'];
+    }
+}
 ?>
-<?php if ($badges): ?>
-    <span class="ms-[calc(var(--size-control)+.625rem)] me-auto mb-2 flex shrink-0 flex-wrap items-center gap-1.5 self-end @max-[43rem]:hidden" data-product-badges>
-        <?php foreach ($badges as [$badge, $tone]): ?>
-            <?= /* @noEscape */ StatusPill::render($block, $badge, $tone) ?>
-        <?php endforeach; ?>
-    </span>
-<?php endif; ?>
-<?php if ($storeBlock = $block->getChildBlock('store')): ?>
-    <?php $storeBlock->setData('toolbar', $toolbar); ?>
-    <?= $block->getChildHtml('store') ?>
-<?php endif; ?>
-<?php if ($attributeSets): ?>
-    <div class="<?= $escaper->escapeHtmlAttr(EditorToolbar::CONTEXT_FIELD) ?>">
-        <label class="<?= $escaper->escapeHtmlAttr(EditorToolbar::CONTEXT_LABEL) ?>" for="hyva-admin-product-set">
-            <?= $escaper->escapeHtml(__('Attribute Set')) ?>
-        </label>
-        <div class="<?= $escaper->escapeHtmlAttr(EditorToolbar::CONTEXT_CONTROL) ?>">
-            <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
-                    id="hyva-admin-product-set" data-config-picker
-                    <?= $form['id'] ? 'data-product-attribute-set' : 'data-product-context' ?>>
-                <?php foreach ($attributeSets as $set): ?>
-                    <?php $value = $form['id'] ? (int) $set['value'] : $editor->getUrl(
-                        'catalog/product/new',
-                        ['set' => $set['value'], 'type' => $form['type']]
-                    ); ?>
-                    <option value="<?= $escaper->escapeHtmlAttr($value) ?>"
-                        <?= (int) $set['value'] === $form['set'] ? 'selected' : '' ?>>
-                        <?= $escaper->escapeHtml($set['label']) ?>
+<p class="ha-product-context" data-product-context-line>
+    <?php if ($stores): ?>
+        <button type="button" class="ha-scope-trigger" popovertarget="hyva-admin-product-store-menu" data-grid-actions-trigger
+                aria-label="<?= $escaper->escapeHtmlAttr(__('Store view: %1', $storeLabel)) ?>">
+            <?= $icons->renderHtml('compatibility/store', 'size-3.5') ?>
+            <span class="truncate"><?= $escaper->escapeHtml($storeLabel) ?></span>
+            <?= $icons->renderHtml('compatibility/chevron-down', 'size-3.5', ['stroke-width' => '1.75']) ?>
+        </button>
+        <span id="hyva-admin-product-store-menu" popover="auto" data-grid-actions-menu data-menu-align="start" role="menu"
+              class="<?= $escaper->escapeHtmlAttr($menu) ?>" aria-label="<?= $escaper->escapeHtmlAttr(__('Store view')) ?>">
+            <?php foreach ($stores as $group => $options): ?>
+                <?php if ($group !== ''): ?>
+                    <span class="ha-scope-group" role="presentation"><?= $escaper->escapeHtml($group) ?></span>
+                <?php endif; ?>
+                <?php foreach ($options as $store): ?>
+                    <button type="button" class="ha-scope-option w-full text-start" role="menuitemradio"
+                            aria-checked="<?= (int) $store['id'] === (int) $form['store'] ? 'true' : 'false' ?>"
+                            data-product-pick="hyva-admin-product-store" data-value="<?= $escaper->escapeUrl($store['url']) ?>">
+                        <?= $escaper->escapeHtml($store['label']) ?>
+                    </button>
+                <?php endforeach; ?>
+            <?php endforeach; ?>
+        </span>
+        <select id="hyva-admin-product-store" hidden aria-hidden="true" tabindex="-1" data-product-store data-product-context>
+            <?php foreach ($stores as $options): ?>
+                <?php foreach ($options as $store): ?>
+                    <option value="<?= $escaper->escapeUrl($store['url']) ?>"<?= (int) $store['id'] === (int) $form['store'] ? ' selected' : '' ?>>
+                        <?= $escaper->escapeHtml($store['label']) ?>
                     </option>
                 <?php endforeach; ?>
-            </select>
-        </div>
-    </div>
-<?php endif; ?>
+            <?php endforeach; ?>
+        </select>
+    <?php endif; ?>
+    <?php if ($stores && $attributeSets): ?>
+        <span aria-hidden="true">·</span>
+    <?php endif; ?>
+    <?php if ($attributeSets): ?>
+        <button type="button" class="ha-scope-trigger" popovertarget="hyva-admin-product-set-menu" data-grid-actions-trigger
+                aria-label="<?= $escaper->escapeHtmlAttr(__('Attribute set: %1', $setLabel)) ?>">
+            <span class="text-muted"><?= $escaper->escapeHtml(__('Attribute set')) ?></span>
+            <span class="truncate"><?= $escaper->escapeHtml($setLabel) ?></span>
+            <?= $icons->renderHtml('compatibility/chevron-down', 'size-3.5', ['stroke-width' => '1.75']) ?>
+        </button>
+        <span id="hyva-admin-product-set-menu" popover="auto" data-grid-actions-menu data-menu-align="start" role="menu"
+              class="<?= $escaper->escapeHtmlAttr($menu) ?>" aria-label="<?= $escaper->escapeHtmlAttr(__('Attribute set')) ?>">
+            <?php foreach ($attributeSets as $set): ?>
+                <?php $value = $form['id'] ? (int) $set['value'] : $editor->getUrl(
+                    'catalog/product/new',
+                    ['set' => $set['value'], 'type' => $form['type']]
+                ); ?>
+                <button type="button" class="ha-scope-option w-full text-start" role="menuitemradio"
+                        aria-checked="<?= (int) $set['value'] === (int) $form['set'] ? 'true' : 'false' ?>"
+                        data-product-pick="hyva-admin-product-set" data-value="<?= $escaper->escapeHtmlAttr($value) ?>">
+                    <?= $escaper->escapeHtml($set['label']) ?>
+                </button>
+            <?php endforeach; ?>
+        </span>
+        <select id="hyva-admin-product-set" hidden aria-hidden="true" tabindex="-1"
+                <?= $form['id'] ? 'data-product-attribute-set' : 'data-product-context' ?>>
+            <?php foreach ($attributeSets as $set): ?>
+                <?php $value = $form['id'] ? (int) $set['value'] : $editor->getUrl(
+                    'catalog/product/new',
+                    ['set' => $set['value'], 'type' => $form['type']]
+                ); ?>
+                <option value="<?= $escaper->escapeHtmlAttr($value) ?>"<?= (int) $set['value'] === $form['set'] ? ' selected' : '' ?>>
+                    <?= $escaper->escapeHtml($set['label']) ?>
+                </option>
+            <?php endforeach; ?>
+        </select>
+    <?php endif; ?>
+</p>

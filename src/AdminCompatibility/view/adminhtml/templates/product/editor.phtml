@@ -35,6 +35,12 @@ $attributeAssignment = $native && $block->getAuthorization()->isAllowed(Attribut
 $productName = ($form['name'] ?? '') ?: __('Product #%1', $form['id']);
 $productsUrl = $block->getUrl('catalog/product/index');
 $formGroups = $form['groups'] ?? [];
+// On a store view Magento leaves the first fieldset without a label; it is still the product's details.
+foreach ($formGroups as $index => $group) {
+    if (trim((string) ($group['label'] ?? '')) === '') {
+        $formGroups[$index]['label'] = $index === 0 ? __('Product details') : __('More details');
+    }
+}
 $firstSection = $formGroups[0]['label'] ?? __('Product details');
 $sectionLink = 'block rounded-control px-2.5 py-1.5 text-[.8125rem] font-medium wrap-anywhere text-muted'
     . ' hover:bg-control-hover hover:text-ink'
@@ -64,6 +70,11 @@ if (isset($fieldsByName['product[status]'])) {
 }
 if ($visibility = $optionLabel($fieldsByName['product[visibility]'] ?? null)) {
     $badges[] = [$visibility, 'neutral'];
+}
+$typeLabels = ['simple' => __('Simple product'), 'configurable' => __('Configurable'), 'virtual' => __('Virtual product'),
+    'bundle' => __('Bundle'), 'grouped' => __('Grouped'), 'downloadable' => __('Downloadable')];
+if (isset($typeLabels[$form['type'] ?? ''])) {
+    $badges[] = [$typeLabels[$form['type']], 'neutral'];
 }
 // Direction B keeps availability, stock and categories beside the form instead of inside their sections.
 $asideCards = $native ? [
@@ -97,14 +108,6 @@ foreach ($formGroups as $group) {
     }
 }
 $asideCards = array_filter($asideCards, static fn (array $card): bool => $card['fields'] !== []);
-$storeLabel = '';
-foreach ($stores as $options) {
-    foreach ($options as $store) {
-        if ($store['id'] === $form['store']) {
-            $storeLabel = (string) $store['label'];
-        }
-    }
-}
 ?>
 <div class="<?= $escaper->escapeHtmlAttr($classes['wrapper'] ?? '') ?>" data-product-editor
      <?= !empty($form['restoredDraft']) ? 'data-product-dirty' : '' ?>
@@ -139,28 +142,21 @@ foreach ($stores as $options) {
         ]); ?>
         <?= $block->getChildHtml('toolbar') ?>
     <?php endif; ?>
-    <?php if ($native): ?>
-        <div class="hidden min-w-0 items-center gap-2 rounded-panel bg-ink py-1.5 ps-3.5 pe-1.5 text-[.84375rem] text-surface
-                    group-data-[product-dirty]/editor:flex group-data-[product-saving]/editor:hidden" data-product-savebar>
-            <?= $icons->renderHtml('records/circle-alert', 'size-4 shrink-0') ?>
-            <p class="m-0 min-w-0 truncate">
-                <b class="font-semibold"><?= $escaper->escapeHtml(__('Unsaved changes')) ?></b>
-                <?php if ($storeLabel !== ''): ?>
-                    <span class="opacity-75"> · <?= $escaper->escapeHtml($storeLabel) ?></span>
-                <?php endif; ?>
-            </p>
-            <a class="ms-auto inline-flex h-8 shrink-0 items-center rounded-control px-3 font-medium hover:bg-surface/15"
-               href="" data-product-leave><?= $escaper->escapeHtml(__('Discard')) ?></a>
+    <?php // The scope banner explains overrides, so it shows while a store view is being edited. On the default
+          // scope it stays in the page, hidden: it carries the scope context the field tags read. ?>
+    <?php // The original Magento page in the frame brings its own scope switcher and Save. ?>
+    <?php if ($native && $stores && !empty($form['id'])): ?>
+        <div class="min-w-0"<?= (int) $form['store'] > 0 ? '' : ' hidden' ?>>
+            <?= $block->getLayout()->createBlock(\Magento\Framework\View\Element\Template::class)
+                ->setTemplate('Hyva_AdminCompatibility::scope/scene.phtml')
+                ->setData(['route' => 'catalog/product/edit', 'params' => ['id' => $form['id']], 'website_level' => false])
+                ->toHtml() ?>
         </div>
     <?php endif; ?>
-    <?php if ($stores && !empty($form['id'])): ?>
-        <?= $block->getLayout()->createBlock(\Magento\Framework\View\Element\Template::class)
-            ->setTemplate('Hyva_AdminCompatibility::scope/scene.phtml')
-            ->setData(['route' => 'catalog/product/edit', 'params' => ['id' => $form['id']], 'website_level' => false])
-            ->toHtml() ?>
-    <?php endif; ?>
-    <div class="<?= $escaper->escapeHtmlAttr($classes['workspace'] ?? '') ?>" data-product-workspace>
-        <aside class="<?= $escaper->escapeHtmlAttr($classes['sidebar'] ?? '') ?> <?= $native ? 'max-lg:hidden' : '' ?>">
+    <?php // In the original Magento page the frame takes the whole width; its section list stays in the page, hidden,
+          // because the frame script still reads and fills it. ?>
+    <div class="<?= $escaper->escapeHtmlAttr($native ? ($classes['workspace'] ?? '') : 'grid min-w-0') ?>" data-product-workspace>
+        <aside class="<?= $escaper->escapeHtmlAttr($classes['sidebar'] ?? '') ?> <?= $native ? 'max-lg:hidden' : '' ?>"<?= $native ? '' : ' hidden' ?>>
             <div data-product-sidebar-search>
                 <div data-product-search-wrap hidden>
                     <label class="relative block text-sm">

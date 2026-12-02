@@ -29,7 +29,9 @@ if ($label === '' && $path === '') {
     return;
 }
 $id = 'hyva-scope-' . $block->getData('id');
-$kind = match (mb_strtoupper(trim($label, '[] '))) {
+// The scope is the bracketed part ("[STORE VIEW]"); some installs put the attribute code in front of it.
+$scopeText = preg_match('/\[([^\]]+)\]/u', $label, $bracketed) ? $bracketed[1] : $label;
+$kind = match (mb_strtoupper(trim($scopeText, '[] '))) {
     'GLOBAL', mb_strtoupper(trim((string) __('[GLOBAL]'), '[] ')) => 'global',
     'WEBSITE', mb_strtoupper(trim((string) __('[WEBSITE]'), '[] ')) => 'website',
     'STORE', mb_strtoupper(trim((string) __('[STORE]'), '[] ')) => 'store',

@@ -1,0 +1,96 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Block\Adminhtml\Form\Toolbar;
+use Hyva\AdminCompatibility\Ui\StatusPill;
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Magento\Framework\Escaper;
+
+/**
+ * The product editor's top: a header that scrolls away (back to Products, the product with its state, the store view
+ * and attribute set, the storefront link and More) and a save bar that stays: whether there are unsaved changes, a
+ * way to show only those changes, Discard and Save.
+ *
+ * @var Toolbar $block
+ * @var Escaper $escaper
+ * @var ViewModelRegistry $viewModels
+ */
+$icons = $viewModels->require(Icons::class);
+$presentation = $block->getPresentation();
+$native = !empty($presentation['native']);
+$identity = $block->getChildBlock('identity');
+$back = $presentation['back'] ?? null;
+$badges = $presentation['badges'] ?? [];
+$context = '';
+// The original Magento page in the frame has its own store view switcher, so the header names it only natively.
+if ($native && !empty($presentation['hasContext']) && ($contextBlock = $block->getChildBlock('context'))) {
+    $context = $contextBlock->setData('toolbar', $block)->toHtml();
+}
+$actions = $block->getChildBlock('actions');
+?>
+<header class="ha-product-header" data-product-header>
+    <?php if ($back): ?>
+        <a class="ha-back-link" href="<?= $escaper->escapeUrl($back['url']) ?>" data-product-leave>
+            <?= $icons->arrowLeftHtml('size-4 rtl:rotate-180') ?>
+            <?= $escaper->escapeHtml(__('Products')) ?>
+        </a>
+    <?php endif; ?>
+    <div class="ha-product-header-row">
+        <div class="ha-product-identity">
+            <?= $identity?->getChildHtml('thumbnail') ?>
+            <div class="grid min-w-0 gap-1.5">
+                <h1 class="ha-heading truncate" data-admin-tooltip-overflow><?= $escaper->escapeHtml($presentation['title']) ?></h1>
+                <?php if ($badges): ?>
+                    <span class="flex flex-wrap items-center gap-1.5" data-product-badges>
+                        <?php foreach ($badges as [$badge, $tone]): ?>
+                            <?= /* @noEscape */ StatusPill::render($block, $badge, $tone) ?>
+                        <?php endforeach; ?>
+                    </span>
+                <?php endif; ?>
+                <?= /* @noEscape */ $context ?>
+            </div>
+        </div>
+        <?php if ($actions): ?>
+            <div class="flex shrink-0 items-center gap-2">
+                <?= $actions->setData('part', 'header')->toHtml() ?>
+            </div>
+        <?php endif; ?>
+    </div>
+</header>
+<?php // The original Magento page in the frame has its own Save, so the save bar belongs to the native form only. ?>
+<?php if ($native): ?>
+<div class="<?= $escaper->escapeHtmlAttr($presentation['frameClass'] ?? '') ?>" role="region"
+     aria-label="<?= $escaper->escapeHtmlAttr($presentation['label']) ?>" data-editor-toolbar data-product-toolbar
+     <?= !empty($presentation['hasContext']) ? 'data-has-context' : '' ?>>
+    <?php if ($native): ?>
+        <div class="min-w-0 lg:hidden"><?= $identity?->getChildHtml('navigation') ?></div>
+        <p class="ha-product-savebar-state" aria-hidden="true">
+            <span class="ha-product-savebar-dot"></span>
+            <span class="group-data-[product-dirty]/editor:hidden"><?= $escaper->escapeHtml(__('No unsaved changes')) ?></span>
+            <b class="hidden font-semibold group-data-[product-dirty]/editor:inline"><?= $escaper->escapeHtml(__('Unsaved changes')) ?></b>
+            <span class="hidden text-muted" data-product-overridden
+                  data-one="<?= $escaper->escapeHtmlAttr(__('1 field overridden')) ?>"
+                  data-many="<?= $escaper->escapeHtmlAttr(__('%1 fields overridden')) ?>"></span>
+        </p>
+    <?php endif; ?>
+    <?php if ($native): ?>
+        <button type="button" class="ha-product-changes-toggle" aria-pressed="false" data-product-changes-filter hidden>
+            <?= $escaper->escapeHtml(__('Show changes only')) ?> <span class="ha-tab-count" data-product-changes-count>0</span>
+        </button>
+    <?php endif; ?>
+    <div class="ms-auto flex shrink-0 items-center gap-1.5">
+        <?php if ($native): ?>
+            <a class="hidden h-(--size-control) items-center rounded-control px-3 text-sm font-medium text-secondary hover:bg-control-hover hover:text-ink
+                      group-data-[product-dirty]/editor:inline-flex group-data-[product-saving]/editor:hidden"
+               href="" data-product-leave><?= $escaper->escapeHtml(__('Discard')) ?></a>
+        <?php endif; ?>
+        <?= $actions?->setData('part', 'bar')->toHtml() ?>
+    </div>
+    <?= $block->getChildHtml('after') ?>
+</div>
+<?php endif; ?>
