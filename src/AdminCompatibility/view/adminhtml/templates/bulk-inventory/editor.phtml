@@ -31,7 +31,7 @@ $notice = match ($mode) {
     default => __('Products are added to new sources with zero quantity.'),
 };
 ?>
-<form action="<?= $escaper->escapeUrl($data['action']) ?>" method="post" class="mx-auto grid w-full max-w-3xl gap-6" data-bulk-inventory
+<form action="<?= $escaper->escapeUrl($data['action']) ?>" method="post" class="grid w-full gap-6" data-bulk-inventory
       data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
       data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
     <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">

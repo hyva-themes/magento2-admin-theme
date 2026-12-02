@@ -71,7 +71,7 @@ $renderNodes = static function (array $nodes) use (&$renderNodes, $tree, $block,
     <?php
 };
 ?>
-<section class="mx-auto mb-5 grid min-w-0 max-w-3xl gap-3" data-url-rewrite-selection>
+<section class="w-full mb-5 grid min-w-0 gap-3" data-url-rewrite-selection>
     <?php if (!$selection['form']): ?>
         <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> w-fit"
            href="<?= $escaper->escapeUrl($tree['products'] ?? $block->getUrl('adminhtml/url_rewrite/index')) ?>">

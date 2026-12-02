@@ -13,7 +13,7 @@ use Magento\Framework\Escaper;
 /** @var Escaper $escaper */
 $formKey = $escaper->escapeHtmlAttr($block->getFormKey());
 ?>
-<div class="mx-auto grid w-full min-w-0 max-w-5xl gap-4">
+<div class="grid w-full min-w-0 gap-4">
     <?php if (!$block->getIsReadonly()): ?>
         <form method="post" enctype="multipart/form-data"
               action="<?= $escaper->escapeUrl($block->getUrl('tax/rate/importPost')) ?>"

@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+<!--
+    Lets a page use the whole width of the workspace instead of the 77rem reading column. Add it with
+    <update handle="hyva_admin_full_width"/> to pages that lay out side by side: the dashboard, orders and sales
+    documents. Grids already fill the width through hyva_admin_native_grid.
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <!-- A body class rather than a content-class override: compatibility-shell pages add the shell after the
+             page's own handles, so an argument override would lose there. -->
+        <attribute name="class" value="ha-page-full"/>
+    </body>
+</page>

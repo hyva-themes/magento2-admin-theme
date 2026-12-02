@@ -24,7 +24,7 @@ $replacing = $page['mode'] === 'replace';
 $link = 'text-sm font-medium text-accent underline-offset-2 hover:underline';
 $heading = 'm-0 text-base font-semibold text-ink';
 ?>
-<section class="mx-auto grid w-full max-w-5xl min-w-0 gap-5 pb-8" data-order-review
+<section class="grid w-full min-w-0 gap-5 pb-8" data-order-review
          data-order-quote="<?= (int) $page['quote'] ?>"
          data-ready="<?= $page['ready'] ? 'true' : 'false' ?>"
          data-submitting="<?= $escaper->escapeHtmlAttr($replacing ? __('Replacing the order…') : __('Submitting the order…')) ?>">

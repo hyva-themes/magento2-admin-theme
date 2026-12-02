@@ -19,7 +19,7 @@ if ($data === null) {
 $group = $block->getChildBlock('group');
 ?>
 <form method="post" enctype="multipart/form-data" action="<?= $escaper->escapeUrl($data['validate']) ?>"
-      class="mx-auto grid w-full min-w-0 max-w-5xl gap-4" data-import-form
+      class="grid w-full min-w-0 gap-4" data-import-form
       data-import-start="<?= $escaper->escapeUrl($data['start']) ?>"
       data-import-entities="<?= $escaper->escapeHtmlAttr(json_encode($data['entities'], JSON_THROW_ON_ERROR)) ?>"
       data-import-checking="<?= $escaper->escapeHtmlAttr(__('Checking data…')) ?>"

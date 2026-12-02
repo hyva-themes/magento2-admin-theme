@@ -23,7 +23,7 @@ if (($page['stage'] ?? null) !== 'addresses') {
     return;
 }
 ?>
-<form class="mx-auto grid w-full max-w-5xl min-w-0 gap-5 pb-8" method="post" action="<?= $escaper->escapeUrl($page['action']) ?>"
+<form class="grid w-full min-w-0 gap-5 pb-8" method="post" action="<?= $escaper->escapeUrl($page['action']) ?>"
       data-order-draft-addresses data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
       data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>"
       <?php if ($page['vat']): ?>
