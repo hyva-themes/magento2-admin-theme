@@ -16,16 +16,7 @@ $presentation = $toolbar->getPresentation();
 $navigation = $presentation['mobileNavigation'];
 $firstSection = $presentation['firstSection'];
 ?>
-<div class="<?= $escaper->escapeHtmlAttr(EditorToolbar::META) ?>">
-    <?php if ($navigation): ?>
-        <span class="hidden text-muted @min-[68rem]:inline" aria-hidden="true">/</span>
-        <span class="truncate font-medium text-muted" data-cms-active-section data-admin-tooltip-overflow>
-            <?= $escaper->escapeHtml($firstSection) ?>
-        </span>
-    <?php endif; ?>
-    <span class="hidden shrink-0 items-center gap-1.5 text-accent group-data-[cms-edited]/editor:flex
-                 group-data-[cms-submitting]/editor:hidden" aria-hidden="true">
-        <span class="size-1.5 rounded-full bg-accent"></span>
-        <span class="hidden @min-[60rem]:inline"><?= $escaper->escapeHtml(__('Unsaved changes')) ?></span>
-    </span>
-</div>
+<?php // The header names the record; the section in view is named by the section list, and unsaved changes by the save bar. ?>
+<?php if ($navigation): ?>
+    <span class="sr-only" data-cms-active-section><?= $escaper->escapeHtml($firstSection) ?></span>
+<?php endif; ?>

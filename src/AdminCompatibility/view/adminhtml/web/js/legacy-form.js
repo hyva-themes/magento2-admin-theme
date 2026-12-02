@@ -26,7 +26,7 @@
         const save = form.querySelector('[data-legacy-save]');
         if (!save) continue;
         const toolbar = form.querySelector('[data-legacy-form-toolbar]');
-        const state = toolbar?.querySelector('[data-legacy-edit-state]');
+        const state = form.querySelector('[data-legacy-edit-state]');
         const pane = toolbar?.closest('.ha-main');
         const deleteTrigger = form.querySelector('[data-legacy-open-delete]');
         const deleteDialog = deleteTrigger && document.getElementById(deleteTrigger.getAttribute('aria-controls'));
@@ -39,7 +39,9 @@
         const syncState = () => {
             if (state) state.textContent = submitting ? state.dataset.saving : (dirty ? state.dataset.unsaved : '');
         };
-        const trackChange = () => {
+        const trackChange = event => {
+            // The field search sits in the form; looking for a field is not an edit.
+            if (event?.target instanceof Element && event.target.closest('[data-editor-sections]')) return;
             dirty = true;
             syncState();
         };

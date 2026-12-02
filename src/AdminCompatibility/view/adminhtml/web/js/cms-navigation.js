@@ -17,7 +17,7 @@
     const mobileNavigation = mobile.querySelector('[data-cms-toolbar-navigation]');
     const search = navigation.querySelector('[data-cms-search]');
     const status = navigation.querySelector('[data-cms-search-status]');
-    const captions = toolbar.querySelectorAll('[data-cms-active-section]');
+    const captions = editor.querySelectorAll('[data-cms-active-section]');
     const summary = mobile.querySelector('summary');
     const defaultCaption = captions[0].textContent.trim();
     const noResults = form.querySelector('[data-cms-no-results]');

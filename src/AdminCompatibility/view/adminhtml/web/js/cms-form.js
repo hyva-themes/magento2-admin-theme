@@ -17,9 +17,9 @@
     const deleteTrigger = toolbar.querySelector('[data-cms-delete]');
     const deleteDialog = deleteTrigger && document.getElementById(deleteTrigger.getAttribute('aria-controls'));
     const deleteButton = deleteDialog?.querySelector('button[type=submit]');
-    const dirty = toolbar.querySelector('[data-cms-dirty]');
+    const dirty = editor.querySelector('[data-cms-dirty]');
     const error = toolbar.querySelector('[data-cms-error]');
-    const state = toolbar.querySelector('[data-cms-state]');
+    const state = editor.querySelector('[data-cms-state]');
     const enabled = form.querySelector('input[type=checkbox][name=is_active]');
     const content = form.querySelector('[data-rich-source][name=content]');
     const original = content?.value;

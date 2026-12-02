@@ -52,21 +52,24 @@ foreach ($form['groups'] as $group) {
         ]); ?>
         <?= $block->getChildHtml('toolbar') ?>
     <?php endif; ?>
+    <?php // On the default scope the banner stays in the page, hidden: it carries the scope context the field tags read. ?>
     <?php if ($stores && !empty($form['id'])): ?>
+        <div class="min-w-0"<?= (int) $form['store'] > 0 ? '' : ' hidden' ?>>
         <?= $block->getLayout()->createBlock(\Magento\Framework\View\Element\Template::class)
             ->setTemplate('Hyva_AdminCompatibility::scope/scene.phtml')
             ->setData(['route' => 'catalog/category/edit', 'params' => ['id' => $form['id']], 'website_level' => false])
             ->toHtml() ?>
+        </div>
     <?php endif; ?>
-    <div class="grid min-w-0 grid-cols-2 items-start gap-x-2 gap-y-4
-                @min-[56rem]/category:grid-cols-[minmax(9rem,12rem)_minmax(0,1fr)_minmax(13rem,16rem)]
-                @min-[56rem]/category:gap-x-5 @min-[70rem]/category:gap-x-8">
+    <?php // Narrow-only classes use @max: the shared stylesheet loads later and its plain grid-cols-2 would win. ?>
+    <div class="grid min-w-0 items-start gap-x-2 gap-y-4 @max-[56rem]/category:grid-cols-2
+                @min-[56rem]/category:grid-cols-[minmax(11rem,14rem)_minmax(0,1fr)_minmax(13rem,16rem)]
+                @min-[56rem]/category:gap-x-5 @min-[70rem]/category:gap-x-6">
         <?= $block->getChildHtml('navigation') ?>
         <?= $block->getChildHtml('tree') ?>
         <form id="hyva-admin-category-edit" action="<?= $escaper->escapeUrl($block->getSaveUrl($form)) ?>"
-                  method="post" class="col-span-full row-start-2 grid min-w-0 gap-5
-                                       @min-[56rem]/category:col-span-1 @min-[56rem]/category:col-start-2
-                                       @min-[56rem]/category:row-start-1" data-category-form
+                  method="post" class="grid min-w-0 gap-5 @max-[56rem]/category:col-span-full @max-[56rem]/category:row-start-2
+                                       @min-[56rem]/category:col-start-2 @min-[56rem]/category:row-start-1" data-category-form
                   <?php if ($form['draft']): ?>
                       data-category-draft data-original-url-key="<?= $escaper->escapeHtmlAttr($form['originalUrlKey']) ?>"
                         <?= $form['contentDraft'] ? 'data-content-draft="1"' : '' ?>
@@ -85,15 +88,18 @@ foreach ($form['groups'] as $group) {
                 <?php $sectionId = 'category-section-' . $group['id']; ?>
                 <section id="<?= $escaper->escapeHtmlAttr($sectionId) ?>"
                          aria-labelledby="<?= $escaper->escapeHtmlAttr($sectionId . '-title') ?>"
-                         class="min-w-0 scroll-mt-18 rounded-panel border border-line bg-surface" data-category-section>
+                         class="@container min-w-0 scroll-mt-18 rounded-panel bg-subtle" data-category-section data-editor-find-section>
                     <h2 id="<?= $escaper->escapeHtmlAttr($sectionId . '-title') ?>"
-                        class="border-b border-line px-4 py-3 text-base font-semibold sm:px-6"
+                        class="px-4.5 pt-4 pb-1 text-[.9375rem] font-semibold"
                         data-category-section-title tabindex="-1">
                         <?= $escaper->escapeHtml($group['label']) ?>
                     </h2>
-                    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_GROUP) ?> px-4 py-5 sm:px-6">
+                    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_GROUP) ?> gap-x-4 px-4.5 pt-3 pb-4.5 ha-field-pairs"
+                         data-editor-find-fields>
                         <?php if ($group['id'] === 'content' && $form['imageField']): ?>
-                            <?= $block->getChildBlock('image')->setData('field', $form['imageField'])->toHtml() ?>
+                            <div class="col-span-full min-w-0">
+                                <?= $block->getChildBlock('image')->setData('field', $form['imageField'])->toHtml() ?>
+                            </div>
                         <?php endif; ?>
                         <?php foreach ($group['fields'] as $field): ?>
                             <?php $hasWidgetField = $hasWidgetField || !empty($field['pageBuilder'])
@@ -112,7 +118,9 @@ foreach ($form['groups'] as $group) {
                                 <?= $renderer->setData('field', $field)->toHtml() ?>
                                 <?php continue; ?>
                             <?php endif; ?>
-                            <div class="grid min-w-0 content-start gap-1.5" data-scope-field>
+                            <?php $wide = in_array($field['type'], ['textarea', 'wysiwyg', 'multiselect'], true)
+                                || isset($field['nativeTemplate']) || !empty($field['displayText']) || !empty($field['pageBuilder']); ?>
+                            <div class="grid min-w-0 content-start gap-1.5<?= $wide ? ' col-span-full' : '' ?>" data-scope-field>
                                 <fieldset id="<?= $escaper->escapeHtmlAttr($fieldsetId) ?>" class="m-0 min-w-0 border-0 p-0"
                                           <?= !empty($inherit['checked']) || $redirect ? ' disabled' : '' ?>
                                           <?= $redirect ? ' data-category-redirect' : '' ?>>
@@ -145,8 +153,8 @@ foreach ($form['groups'] as $group) {
             <?= $block->getChildHtml('sections') ?>
             <?= $block->getChildHtml('styles') ?>
             <?php if (!empty($form['legacySections'])): ?>
-                <section id="category-section-more" aria-labelledby="hyva-admin-category-more" data-category-section
-                         class="min-w-0 rounded-panel border border-line bg-surface p-4 sm:px-6 sm:py-5">
+                <section id="category-section-more" aria-labelledby="hyva-admin-category-more" data-category-section data-editor-find-section
+                         class="min-w-0 rounded-panel bg-subtle px-4.5 py-4">
                     <h2 id="hyva-admin-category-more" class="text-base font-semibold" data-category-section-title tabindex="-1">
                         <?= $escaper->escapeHtml(__('More category tools')) ?>
                     </h2>
@@ -160,6 +168,9 @@ foreach ($form['groups'] as $group) {
                     </ul>
                 </section>
             <?php endif; ?>
+            <p class="rounded-panel bg-subtle px-4.5 py-5 text-sm text-muted" data-editor-find-empty hidden>
+                <?= $escaper->escapeHtml(__('No fields match your search.')) ?>
+            </p>
         </form>
     </div>
     <?php if ($hasWidgetField): ?>

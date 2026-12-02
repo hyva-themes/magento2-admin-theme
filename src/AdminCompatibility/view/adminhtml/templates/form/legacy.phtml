@@ -6,7 +6,6 @@
  */
 
 use Hyva\AdminCompatibility\Block\Adminhtml\Form\Toolbar;
-use Hyva\AdminCompatibility\Ui\EditorToolbar;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Backend\Block\Template;
@@ -38,9 +37,15 @@ $actions = $optional?->render($block, 'optional_actions') ?? '';
 <?php if ($sidebar !== ''): ?>
 <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(14rem,20rem)]">
 <?php endif; ?>
+<?php
+// Three sections or more get the section list with field search beside them.
+$sectionsId = str_replace('.', '-', $block->getNameInLayout()) . '-sections';
+$withSections = count($data['groups']) >= 3;
+?>
 <form action="<?= $escaper->escapeUrl($data['action']) ?>" method="post" data-legacy-form
+      data-legacy-sections="<?= $escaper->escapeHtmlAttr($sectionsId) ?>"
     <?php if ($block->getData('form_id')): ?>id="<?= $escaper->escapeHtmlAttr($block->getData('form_id')) ?>"<?php endif; ?>
-      class="mx-auto grid w-full min-w-0 max-w-3xl gap-5"
+      class="grid w-full min-w-0 gap-5"
     <?php if (!empty($data['switchers'])): ?>
         data-ui-switchers="<?= $escaper->escapeHtmlAttr(json_encode($data['switchers'], JSON_THROW_ON_ERROR)) ?>"
     <?php endif; ?>
@@ -53,8 +58,6 @@ $actions = $optional?->render($block, 'optional_actions') ?? '';
       data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
       data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
     <?php Toolbar::forLegacyEditor($block)->setData('presentation', [
-        'frameClass' => EditorToolbar::FRAME . " @max-[36rem]:grid-cols-1 @max-[36rem]:[grid-template-areas:'identity'_'save']",
-        'actionClass' => ' flex-wrap @min-[36rem]:max-w-[54cqw]',
         'label' => __('Editor controls'),
         'title' => $heading,
         'heading' => 'p',
@@ -63,6 +66,7 @@ $actions = $optional?->render($block, 'optional_actions') ?? '';
             'url' => $back,
             'label' => $data['backLabel'] ?? __($block->getData('back_label') ?: 'Back'),
         ] : null,
+        'discard' => empty($data['readOnly']) ? '' : null,
         'form' => $data,
         'deleteId' => $deleteId,
     ]); ?>
@@ -71,11 +75,21 @@ $actions = $optional?->render($block, 'optional_actions') ?? '';
     <?php foreach ($data['hidden'] as $field): ?>
         <?= $fieldBlock->setData('field', $field)->toHtml() ?>
     <?php endforeach; ?>
+    <div class="ha-editor-layout">
+    <?php if ($withSections): ?>
+        <?= $block->getLayout()->createBlock(\Magento\Framework\View\Element\Template::class)
+            ->setTemplate('Hyva_AdminCompatibility::editor/sections.phtml')
+            ->setData(['target' => '[data-legacy-sections="' . $sectionsId . '"]', 'id' => $sectionsId])
+            ->toHtml() ?>
+    <?php endif; ?>
+    <div class="grid min-w-0 gap-5">
     <?= $block->getChildHtml('before_fields') ?>
     <?php foreach ($data['groups'] as $group): ?>
-        <fieldset class="m-0 min-w-0 rounded-panel border border-line bg-surface px-4 pt-2 pb-5 sm:px-6">
-            <legend class="px-2 text-base font-semibold text-ink"><?= $escaper->escapeHtml($group['label']) ?></legend>
-            <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_GROUP) ?> pt-2">
+        <?php // Tinted cards with short fields two to a row, as on the product page; the floated legend sits inside. ?>
+        <fieldset class="@container m-0 min-w-0 scroll-mt-20 rounded-panel border-0 bg-subtle px-4.5 pt-4 pb-4.5" data-editor-find-section>
+            <legend class="float-start w-full p-0 pb-1 text-[.9375rem] font-semibold text-ink"><?= $escaper->escapeHtml($group['label']) ?></legend>
+            <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_GROUP) ?> clear-both gap-x-4 pt-3 ha-field-pairs
+                        [&>:not(.ha-field)]:col-span-full" data-editor-find-fields>
                 <?php foreach ($group['fields'] as $field): ?>
                     <?php if ($field['type'] === 'dynamic_rows'): ?>
                         <?= $block->getChildBlock('dynamic_rows')->setData('field', $field)->toHtml() ?>
@@ -91,6 +105,13 @@ $actions = $optional?->render($block, 'optional_actions') ?? '';
         </fieldset>
     <?php endforeach; ?>
     <?= $block->getChildHtml('after_fields') ?>
+    <?php if ($withSections): ?>
+        <p class="rounded-panel bg-subtle px-4.5 py-5 text-sm text-muted" data-editor-find-empty hidden>
+            <?= $escaper->escapeHtml(__('No fields match your search.')) ?>
+        </p>
+    <?php endif; ?>
+    </div>
+    </div>
     <?php if ($confirmation): ?>
         <dialog class="ha-dialog m-auto w-[min(26rem,calc(100%-2rem))] rounded-dialog border border-line bg-surface p-5 text-ink
                        shadow-modal backdrop:bg-overlay" data-legacy-confirm-dialog
