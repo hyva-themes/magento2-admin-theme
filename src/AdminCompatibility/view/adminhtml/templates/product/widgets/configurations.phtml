@@ -56,7 +56,8 @@ $renderRow = static function (array $row) use (
     $editValueLabel,
     $sourceMatrix,
     $sourceLabel,
-    $sourceEditors
+    $sourceEditors,
+    $icons
 ): void {
     $status = (int) ($row['status'] ?? 0);
     $productId = (int) ($row['id'] ?? 0);
