@@ -343,12 +343,9 @@
 }
 
 /* Shared editor header and save bar (toolbar/frame.phtml): categories, CMS, customers and the other forms look like the
-   product editor. The header line under the name holds the record's state; the bar is compact, like the product's. */
+   product editor. The header line under the name (.ha-editor-meta) holds the record's state; the bar is compact, like
+   the product's. */
 @layer components {
-    .ha-editor-meta {
-        @apply flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-small text-muted;
-    }
-
     .ha-editor-savebar[data-dirty] .ha-product-savebar-dot {
         @apply bg-warning shadow-[0_0_0_3px_var(--color-warning-subtle)];
     }

@@ -63,7 +63,7 @@ $discard = $presentation['discard'] ?? null;
                     </<?= /* @noEscape */ $heading ?>>
                 <?php endif; ?>
                 <?php if (trim($status . $metadata) !== ''): ?>
-                    <div class="ha-editor-meta"><?= /* @noEscape */ $status ?><?= /* @noEscape */ $metadata ?></div>
+                    <div class="ha-editor-meta flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-small text-muted"><?= /* @noEscape */ $status ?><?= /* @noEscape */ $metadata ?></div>
                 <?php endif; ?>
                 <?php if (trim($context) !== ''): ?>
                     <?= /* @noEscape */ $context ?>

@@ -35,7 +35,7 @@ $metaHtml = (string) $block->getData('meta_html');
     <div class="grid min-w-0 gap-1.5">
         <h1 class="ha-heading truncate" data-admin-tooltip-overflow><?= $escaper->escapeHtml($block->getData('title')) ?></h1>
         <?php if ($meta !== '' || $metaHtml !== ''): ?>
-            <div class="ha-editor-meta"><?= $escaper->escapeHtml($meta) ?><?= /* @noEscape */ $metaHtml ?></div>
+            <div class="ha-editor-meta flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-small text-muted"><?= $escaper->escapeHtml($meta) ?><?= /* @noEscape */ $metaHtml ?></div>
         <?php endif; ?>
     </div>
 </header>
