@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\FormCard;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
@@ -25,7 +26,7 @@ foreach ($form['groups'] as $group) {
     }
 }
 ?>
-<section hidden class="ha-form-card grid gap-3" data-editor-recovery
+<section hidden class="<?= $escaper->escapeHtmlAttr(FormCard::CARD) ?> grid gap-3" data-editor-recovery
          data-record="<?= $escaper->escapeHtmlAttr(hash('sha256', $key)) ?>"
          data-key="<?= $escaper->escapeHtmlAttr($key) ?>"
          data-session="<?= $escaper->escapeHtmlAttr(hash('sha256', $block->getFormKey())) ?>"

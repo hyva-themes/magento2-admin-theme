@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\FormCard;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
@@ -13,13 +14,13 @@ use Magento\Framework\View\Element\Template;
 /** @var Escaper $escaper */
 $fields = $block->getData('fields');
 ?>
-<fieldset class="grid min-w-0 gap-4 rounded-panel ha-form-card" data-theme-css
+<fieldset class="<?= $escaper->escapeHtmlAttr(FormCard::CARD) ?> grid gap-4" data-theme-css
           data-upload-url="<?= $escaper->escapeUrl($fields['upload']) ?>"
           data-uploading="<?= $escaper->escapeHtmlAttr(__('Uploading CSS file.')) ?>"
           data-loaded="<?= $escaper->escapeHtmlAttr(__('CSS loaded in the editor. Save the theme to apply it.')) ?>"
           data-upload-error="<?= $escaper->escapeHtmlAttr(__('The CSS file could not be uploaded.')) ?>"
           data-edited="<?= $escaper->escapeHtmlAttr(__('The editor changed during upload. Upload the file again to replace your edits.')) ?>">
-    <legend class="ha-card-legend"><?= $escaper->escapeHtml($fields['heading']) ?></legend>
+    <legend class="<?= $escaper->escapeHtmlAttr(FormCard::LEGEND) ?>"><?= $escaper->escapeHtml($fields['heading']) ?></legend>
     <?php if ($fields['assets']): ?>
         <div class="grid gap-1.5 text-sm">
             <h3 class="font-medium text-muted"><?= $escaper->escapeHtml($fields['assetLabel']) ?></h3>

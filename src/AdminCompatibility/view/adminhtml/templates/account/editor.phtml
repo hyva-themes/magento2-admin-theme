@@ -7,6 +7,7 @@
 
 use Hyva\AdminCompatibility\Block\Adminhtml\Account\Editor;
 use Hyva\AdminCompatibility\Model\Form\AccountDraft;
+use Hyva\AdminCompatibility\Ui\FormCard;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 
@@ -47,8 +48,8 @@ $minimum = $block->getMinimumPasswordLength();
         </div>
     </div>
     <?php foreach ($form->getElements() as $fieldset): ?>
-        <fieldset class="min-w-0 rounded-panel ha-form-card">
-            <legend class="ha-card-legend"><?= $escaper->escapeHtml($fieldset->getLegend()) ?></legend>
+        <fieldset class="<?= $escaper->escapeHtmlAttr(FormCard::CARD) ?>">
+            <legend class="<?= $escaper->escapeHtmlAttr(FormCard::LEGEND) ?>"><?= $escaper->escapeHtml($fieldset->getLegend()) ?></legend>
             <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_GROUP) ?> ha-field-pairs gap-x-4 [&>:not(.ha-field)]:col-span-full">
                 <?php foreach ($fieldset->getElements() as $field): ?>
                     <?php

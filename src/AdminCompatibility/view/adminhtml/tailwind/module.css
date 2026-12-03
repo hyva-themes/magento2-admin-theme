@@ -475,20 +475,3 @@
         white-space: normal;
     }
 }
-
-/* A form section card, the same on every page: tinted, borderless, with its legend as the card's title.
-   The legend floats so it sits inside the padding like a heading instead of in the fieldset's border. */
-@layer components {
-    .ha-form-card {
-        @apply m-0 min-w-0 rounded-panel border-0 bg-subtle px-4.5 pt-4 pb-4.5;
-        container-type: inline-size;
-    }
-
-    .ha-card-legend {
-        @apply float-start w-full p-0 pb-1 text-[.9375rem] font-semibold text-ink;
-    }
-}
-
-.ha-card-legend + * {
-    clear: both;
-}

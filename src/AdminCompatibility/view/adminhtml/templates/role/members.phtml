@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\FormCard;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
@@ -18,10 +19,10 @@ if ($members === null) {
 $input = ControlClasses::INPUT;
 $button = ControlClasses::BUTTON;
 ?>
-<fieldset class="m-0 grid min-w-0 gap-3 rounded-panel ha-form-card"
+<fieldset class="<?= $escaper->escapeHtmlAttr(FormCard::CARD) ?> grid gap-3"
           data-role-members data-url="<?= $escaper->escapeUrl($members['url']) ?>"
           data-load-error="<?= $escaper->escapeHtmlAttr(__('Could not load role users. Try applying the filters again.')) ?>">
-    <legend class="ha-card-legend"><?= $escaper->escapeHtml(__('Role Users')) ?></legend>
+    <legend class="<?= $escaper->escapeHtmlAttr(FormCard::LEGEND) ?>"><?= $escaper->escapeHtml(__('Role Users')) ?></legend>
     <div class="grid min-w-0 gap-3 sm:grid-cols-3" data-role-member-filters>
         <label class="grid min-w-0 gap-1.5">
             <span class="font-semibold"><?= $escaper->escapeHtml(__('User Name')) ?></span>

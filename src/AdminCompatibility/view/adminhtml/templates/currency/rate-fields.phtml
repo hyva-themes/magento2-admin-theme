@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\FormCard;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
@@ -13,8 +14,8 @@ use Magento\Framework\View\Element\Template;
 /** @var Escaper $escaper */
 $from = $block->getData('source');
 ?>
-<fieldset class="m-0 min-w-0 rounded-panel ha-form-card">
-    <legend class="ha-card-legend"><?= $escaper->escapeHtml(__('From %1', $from)) ?></legend>
+<fieldset class="<?= $escaper->escapeHtmlAttr(FormCard::CARD) ?>">
+    <legend class="<?= $escaper->escapeHtmlAttr(FormCard::LEGEND) ?>"><?= $escaper->escapeHtml(__('From %1', $from)) ?></legend>
     <div class="grid gap-x-6 gap-y-4 pt-2 sm:grid-cols-2 xl:grid-cols-3">
         <?php foreach ($block->getData('rates') as $rate): ?>
             <?php $to = $rate['to']; ?>
