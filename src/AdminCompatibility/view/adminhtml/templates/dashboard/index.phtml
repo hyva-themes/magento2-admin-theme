@@ -45,12 +45,12 @@ $toneClasses = [
 <div class="grid w-full min-w-0 gap-5 pb-6" data-admin-dashboard
      data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
-    <header class="ha-page-header">
+    <header class="flex min-w-0 flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <div class="min-w-0">
-            <h1 class="ha-heading" tabindex="-1" data-dashboard-title>
+            <h1 class="<?= $escaper->escapeHtmlAttr(ControlClasses::HEADING) ?>" tabindex="-1" data-dashboard-title>
                 <?= $escaper->escapeHtml($home['greeting'] ?? __('Dashboard')) ?>
             </h1>
-            <p class="ha-page-subtitle">
+            <p class="mt-1 text-small text-muted">
                 <?= $escaper->escapeHtml(implode(' · ', array_filter([$home['today'] ?? '', $scopeLabel]))) ?>
             </p>
         </div>
@@ -99,12 +99,12 @@ $toneClasses = [
             aria-label="<?= $escaper->escapeHtmlAttr(__('Today’s work')) ?>" data-dashboard-cards>
             <?php foreach ($home['cards'] as $card): ?>
                 <li class="min-w-0">
-                    <a class="ha-kpi h-full" href="<?= $escaper->escapeUrl($card['url']) ?>">
-                        <span class="ha-kpi-label"><?= $escaper->escapeHtml($card['label']) ?></span>
-                        <span class="ha-kpi-value<?= ($card['tone'] ?? null) === 'danger' ? ' text-danger' : '' ?>">
+                    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::KPI) ?> h-full" href="<?= $escaper->escapeUrl($card['url']) ?>">
+                        <span class="text-small font-medium text-secondary"><?= $escaper->escapeHtml($card['label']) ?></span>
+                        <span class="text-display font-bold tracking-[-.01em] tabular-nums<?= ($card['tone'] ?? null) === 'danger' ? ' text-danger' : '' ?>">
                             <?= (int) $card['value'] ?>
                         </span>
-                        <span class="ha-kpi-note"><?= $escaper->escapeHtml($card['note']) ?></span>
+                        <span class="text-caption text-muted"><?= $escaper->escapeHtml($card['note']) ?></span>
                     </a>
                 </li>
             <?php endforeach; ?>
@@ -144,7 +144,7 @@ $toneClasses = [
                     <div class="ha-card-head">
                         <h2 class="ha-card-title" id="hyva-dashboard-attention"><?= $escaper->escapeHtml(__('Needs attention')) ?></h2>
                         <?php if ($home['attention']): ?>
-                            <span class="ha-tab-count bg-action! text-accent-ink!"><?= count($home['attention']) ?></span>
+                            <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::TAB_COUNT) ?> bg-action! text-accent-ink!"><?= count($home['attention']) ?></span>
                         <?php endif; ?>
                     </div>
                     <?php if ($home['attention']): ?>

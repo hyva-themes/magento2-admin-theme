@@ -9,6 +9,7 @@ use Hyva\AdminCompatibility\Block\Adminhtml\Form\Toolbar;
 use Hyva\AdminCompatibility\Ui\StatusPill;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 
 /**
@@ -35,7 +36,7 @@ $actions = $block->getChildBlock('actions');
 ?>
 <header class="ha-product-header" data-product-header>
     <?php if ($back): ?>
-        <a class="ha-back-link" href="<?= $escaper->escapeUrl($back['url']) ?>" data-product-leave>
+        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BACK_LINK) ?>" href="<?= $escaper->escapeUrl($back['url']) ?>" data-product-leave>
             <?= $icons->arrowLeftHtml('size-4 rtl:rotate-180') ?>
             <?= $escaper->escapeHtml(__('Products')) ?>
         </a>
@@ -44,7 +45,7 @@ $actions = $block->getChildBlock('actions');
         <div class="ha-product-identity">
             <?= $identity?->getChildHtml('thumbnail') ?>
             <div class="grid min-w-0 gap-1.5">
-                <h1 class="ha-heading truncate" data-admin-tooltip-overflow><?= $escaper->escapeHtml($presentation['title']) ?></h1>
+                <h1 class="<?= $escaper->escapeHtmlAttr(ControlClasses::HEADING) ?> truncate" data-admin-tooltip-overflow><?= $escaper->escapeHtml($presentation['title']) ?></h1>
                 <?php if ($badges): ?>
                     <span class="flex flex-wrap items-center gap-1.5" data-product-badges>
                         <?php foreach ($badges as [$badge, $tone]): ?>
@@ -80,7 +81,7 @@ $actions = $block->getChildBlock('actions');
     <?php endif; ?>
     <?php if ($native): ?>
         <button type="button" class="ha-product-changes-toggle" aria-pressed="false" data-product-changes-filter hidden>
-            <?= $escaper->escapeHtml(__('Show changes only')) ?> <span class="ha-tab-count" data-product-changes-count>0</span>
+            <?= $escaper->escapeHtml(__('Show changes only')) ?> <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::TAB_COUNT) ?>" data-product-changes-count>0</span>
         </button>
     <?php endif; ?>
     <div class="ms-auto flex shrink-0 items-center gap-1.5">

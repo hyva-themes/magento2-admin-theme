@@ -32,15 +32,6 @@
 }
 
 @layer components {
-    /* Direction B building blocks shared by Home, lists and record pages. */
-    .ha-page-header {
-        @apply flex min-w-0 flex-wrap items-end justify-between gap-x-4 gap-y-3;
-    }
-
-    .ha-heading {
-        @apply m-0 text-display font-bold tracking-[-.01em] wrap-anywhere text-ink max-sm:text-title-lg;
-    }
-
     /* Appearance dialog (level 3); appearance.phtml carries its utilities. Small sketches of each choice: the menu
        (first block) beside the page (second block). */
     .ha-appearance-preview {
@@ -242,21 +233,10 @@
         flex: 1 0 auto;
     }
 
-    /* The page title heads the content on wide screens when the page has no heading of its own. */
-    .ha-page-heading-row {
-        @apply mb-5 max-md:hidden;
-    }
-
+    /* The page title (page-heading.phtml) heads the content on wide screens when the page has no heading of its own:
+       a heading from ControlClasses::HEADING carries ha-heading. */
     .ha-main-content:has(:is(h1, .ha-heading):not(.ha-page-heading), [data-editor-toolbar]) .ha-page-heading-row {
         display: none;
-    }
-
-    .ha-page-subtitle {
-        @apply mt-1 text-small text-muted;
-    }
-
-    .ha-back-link {
-        @apply inline-flex w-max items-center gap-1.5 rounded-control text-[.8125rem] font-medium text-muted hover:text-ink;
     }
 
     /* Card: tone, not borders. bg-subtle on the white Stage, radius 14, inset-card 20 (16 on phones). */
@@ -318,56 +298,6 @@
 
     .ha-segmented > label > input {
         @apply sr-only;
-    }
-
-    /* Direction E tabs: small pills, the current one raised in white with accent text. */
-    .ha-tabs {
-        @apply flex min-w-0 gap-1 overflow-x-auto px-4.5 py-3 [scrollbar-width:none];
-    }
-
-    .ha-tab {
-        @apply relative inline-flex h-7.5 shrink-0 items-center gap-1.5 rounded-lg px-3 text-[.8125rem] font-medium
-            whitespace-nowrap text-muted hover:text-ink;
-    }
-
-    /* Hover is neutral; the brand tint is only for the current tab. */
-    .ha-tab:not([aria-current="page"]):hover {
-        @apply bg-control-hover;
-    }
-
-    /* The current tab answers "where am I?", so it takes the brand tint. */
-    .ha-tab[aria-current="page"] {
-        @apply bg-accent-subtle text-accent-strong;
-    }
-
-    .ha-tab-count {
-        @apply inline-grid h-4.5 min-w-4.5 place-items-center rounded-pill bg-control-hover px-1.5 text-micro font-semibold
-            text-secondary tabular-nums;
-    }
-
-    .ha-tab[aria-current="page"] .ha-tab-count {
-        @apply bg-accent-muted text-accent-strong;
-    }
-
-    /* Metric: label, a figure (28/36 bold, tabular) and a meta line, on the card tone. */
-    .ha-kpi {
-        @apply grid min-w-0 content-start gap-1 rounded-panel bg-subtle px-5 py-4 text-ink max-sm:px-4;
-    }
-
-    a.ha-kpi:hover {
-        @apply bg-muted-surface;
-    }
-
-    .ha-kpi-label {
-        @apply text-small font-medium text-secondary;
-    }
-
-    .ha-kpi-value {
-        @apply text-display font-bold tracking-[-.01em] tabular-nums;
-    }
-
-    .ha-kpi-note {
-        @apply text-caption text-muted;
     }
 
     .ha-footer-attribution a {
