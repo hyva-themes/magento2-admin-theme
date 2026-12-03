@@ -94,4 +94,10 @@ class ControlClasses
         return self::BUTTON_FRAME . ' ' . $base . ' ' . $style . $touch
             . ($icon ? ' ' . $width . ' flex-none px-0' . ($touch ? ' pointer-coarse:min-w-11' : '') : ' ' . $padding);
     }
+
+    // Rows in the sidebar's account menu; the icon takes the row's hover colour.
+    public const SIDE_MENU_ITEM = 'group/menu-item flex min-h-8 w-full cursor-pointer items-center gap-2.5 rounded-control'
+        . ' border-0 bg-transparent px-2 py-1.5 text-start text-small/4.5 font-normal text-ink no-underline'
+        . ' hover:bg-accent-subtle hover:text-accent-strong';
+    public const SIDE_MENU_ICON = 'size-4 flex-none text-muted group-hover/menu-item:text-current';
 }
