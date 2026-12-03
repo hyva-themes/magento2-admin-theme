@@ -111,7 +111,7 @@ class ControlClasses
     // placement rules in navigation.css, which must beat these utilities.
     private const SIDE_POP_BASE = 'ha-side-pop fixed inset-auto start-(--side-pop-x,.75rem) top-(--side-pop-y,auto) z-40 m-0'
         . ' grid max-h-[min(70dvh,34rem)] overflow-auto overscroll-contain rounded-panel border border-line bg-surface'
-        . ' text-start text-small font-normal whitespace-normal text-ink shadow-overlay not-open:hidden';
+        . ' text-start text-small font-normal whitespace-normal text-ink shadow-(--shadow-overlay) not-open:hidden';
     public const SIDE_POP = self::SIDE_POP_BASE . ' w-[min(22rem,calc(100vw-1.5rem))] p-0';
     public const ACCOUNT_POP = self::SIDE_POP_BASE . ' w-[min(16rem,calc(100vw-1.5rem))] p-1.5';
 
