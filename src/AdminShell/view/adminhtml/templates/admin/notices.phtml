@@ -57,25 +57,25 @@ if (($styleError = $styles->getBuildError()) !== null) {
         <span class="ha-side-count" data-admin-notices-count aria-hidden="true" hidden></span>
     </summary>
     <section id="hyva-admin-notices-panel" aria-labelledby="hyva-admin-notices-title" class="ha-side-pop" popover="manual">
-        <div class="ha-side-pop-head">
-            <h2 class="ha-side-pop-title" id="hyva-admin-notices-title"><?= $escaper->escapeHtml($label) ?></h2>
+        <div class="sticky top-0 z-1 flex items-center justify-between gap-2 bg-surface px-3.5 pt-3 pb-2">
+            <h2 class="m-0 text-small/4.5 font-semibold text-ink" id="hyva-admin-notices-title"><?= $escaper->escapeHtml($label) ?></h2>
             <?php if ($urgent): ?>
-                <span class="ha-side-pop-meta text-danger"><?= $escaper->escapeHtml(__('%1 urgent', count($urgent))) ?></span>
+                <span class="text-caption font-medium text-danger"><?= $escaper->escapeHtml(__('%1 urgent', count($urgent))) ?></span>
             <?php endif; ?>
         </div>
         <?php if ($messages): ?>
-            <ul class="ha-side-pop-list">
+            <ul class="m-0 grid list-none gap-0.5 px-1.5 pt-0 pb-1.5">
                 <?php foreach ($messages as $message): ?>
-                    <?php [$severity, $tone] = match ($message['severity']) {
-                        MessageInterface::SEVERITY_CRITICAL => [__('Critical'), 'danger'],
-                        MessageInterface::SEVERITY_MAJOR => [__('Warning'), 'warning'],
-                        default => [__('Notice'), 'neutral'],
+                    <?php [$severity, $dot, $tone] = match ($message['severity']) {
+                        MessageInterface::SEVERITY_CRITICAL => [__('Critical'), 'bg-danger', 'text-danger'],
+                        MessageInterface::SEVERITY_MAJOR => [__('Warning'), 'bg-warning', 'text-warning'],
+                        default => [__('Notice'), 'bg-muted', 'text-ink'],
                     }; ?>
-                    <li class="ha-side-pop-item" data-tone="<?= $escaper->escapeHtmlAttr($tone) ?>">
-                        <span class="ha-side-pop-dot" aria-hidden="true"></span>
-                        <div class="ha-side-pop-copy">
-                        <p class="ha-side-pop-severity"><?= $escaper->escapeHtml($severity) ?></p>
-                        <div class="ha-side-pop-text wrap-anywhere [&_a]:text-accent [&_a]:underline [&_a]:underline-offset-3"
+                    <li class="flex min-w-0 items-start gap-2.5 rounded-control p-2 hover:bg-subtle">
+                        <span class="mx-0.5 mt-1.5 size-2 flex-none rounded-full <?= $escaper->escapeHtmlAttr($dot) ?>" aria-hidden="true"></span>
+                        <div class="grid min-w-0 flex-1 gap-0.5 wrap-anywhere">
+                        <p class="m-0 text-caption font-semibold <?= $escaper->escapeHtmlAttr($tone) ?>"><?= $escaper->escapeHtml($severity) ?></p>
+                        <div class="m-0 text-caption/4.5 text-muted wrap-anywhere [&_a]:text-accent [&_a]:underline [&_a]:underline-offset-3"
                              data-admin-notice-preview="<?= $escaper->escapeHtmlAttr($message['text']) ?>">
                             <?= /* @noEscape */ $message['html'] ?>
                         </div>
@@ -90,16 +90,16 @@ if (($styleError = $styles->getBuildError()) !== null) {
             </div>
         <?php endif; ?>
         <div data-admin-notice-history hidden>
-            <h3 class="ha-side-pop-section"><?= $escaper->escapeHtml(__('Recent messages')) ?></h3>
-            <ul class="ha-side-pop-list"></ul>
+            <h3 class="m-0 px-3.5 pt-2 pb-1 text-caption font-semibold text-muted"><?= $escaper->escapeHtml(__('Recent messages')) ?></h3>
+            <ul class="m-0 grid list-none gap-0.5 px-1.5 pt-0 pb-1.5"></ul>
             <template>
-                <li class="ha-side-pop-item grid! gap-1">
-                    <span class="ha-side-pop-severity data-[type=error]:text-danger data-[type=warning]:text-warning"
+                <li class="grid min-w-0 items-start gap-1 rounded-control p-2 hover:bg-subtle">
+                    <span class="m-0 text-caption font-semibold text-ink data-[type=error]:text-danger data-[type=warning]:text-warning"
                           data-error="<?= $escaper->escapeHtmlAttr(__('Error')) ?>"
                           data-warning="<?= $escaper->escapeHtmlAttr(__('Warning')) ?>"
                           data-notice="<?= $escaper->escapeHtmlAttr(__('Notice')) ?>"
                           data-success="<?= $escaper->escapeHtmlAttr(__('Success')) ?>"></span>
-                    <p class="ha-side-pop-text wrap-anywhere"></p>
+                    <p class="m-0 text-caption/4.5 text-muted wrap-anywhere"></p>
                 </li>
             </template>
         </div>
