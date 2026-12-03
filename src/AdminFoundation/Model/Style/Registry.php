@@ -41,6 +41,7 @@ class Registry implements ResetAfterRequestInterface
         'view/adminhtml/theme', 'Ui/ControlClasses.php', 'view/adminhtml/layout', 'view/adminhtml/templates/admin',
         'view/adminhtml/templates/dashboard', 'view/adminhtml/web/js/shell.js', 'view/adminhtml/web/js/tooltips.js',
         'view/adminhtml/web/js/toasts.js', 'view/adminhtml/web/js/composer.js',
+        'view/adminhtml/web/js/notifications.js',
     ];
     private const CONVENTIONAL_SCAN = [
         'view/adminhtml/layout', 'view/adminhtml/page_layout', 'view/adminhtml/templates',
