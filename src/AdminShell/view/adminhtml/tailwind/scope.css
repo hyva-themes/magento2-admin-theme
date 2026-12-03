@@ -632,14 +632,13 @@
     .ha-cue:popover-open,
     .ha-count.is-roll,
     .ha-aside-word.is-in,
-    .ha-aside.is-glint,
-    /* A field template nested in another field wrapper (categories reuse the product field) shows one edge. */
-    [data-scope-field] [data-scope-field]::before {
-        display: none;
-    }
-
     [data-scope-field].is-fresh::before {
         animation: none;
+    }
+
+    .ha-aside.is-glint {
+        animation: none;
+        background-image: none;
     }
 
     .ha-aside,
