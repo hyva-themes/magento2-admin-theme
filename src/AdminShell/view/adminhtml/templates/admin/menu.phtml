@@ -173,7 +173,7 @@ $recent = $recentPages->getHistory($block);
                     <h2 class="ha-nav-panel-title m-0 flex min-w-0 items-center gap-2.5 p-0 text-[.9375rem]/5 font-semibold text-navigation-accent">
                         <span class="grid size-7 flex-none place-items-center rounded-control bg-accent-subtle text-accent group-data-[navigation-layout=tree]/navigation:hidden"><?= /* @noEscape */ $menuIcon($id, 'size-4') ?></span>
                         <?php if ($entry['url'] !== '#'): ?>
-                            <?= /* @noEscape */ $link($entry, 'ha-nav-panel-link') ?>
+                            <?= /* @noEscape */ $link($entry, 'ha-nav-panel-link min-w-0 rounded-control text-inherit aria-[current=page]:text-navigation-accent') ?>
                         <?php else: ?>
                             <span class="min-w-0 truncate"><?= $escaper->escapeHtml($label($entry)) ?></span>
                         <?php endif; ?>
@@ -186,7 +186,7 @@ $recent = $recentPages->getHistory($block);
                             <?php if ($group['heading'] !== null): ?>
                                 <h3 class="ha-nav-group-title m-0 px-2.5 pb-1 text-caption font-semibold text-navigation-muted group-data-[navigation-layout=tree]/navigation:pt-1" data-nav-heading>
                                     <?php if ($group['heading']['url'] !== '#'): ?>
-                                        <?= /* @noEscape */ $link($group['heading'], 'ha-nav-heading-link') ?>
+                                        <?= /* @noEscape */ $link($group['heading'], 'ha-nav-heading-link min-w-0 rounded-control text-inherit aria-[current=page]:text-navigation-accent') ?>
                                     <?php else: ?>
                                         <?= $escaper->escapeHtml($label($group['heading'])) ?>
                                     <?php endif; ?>
