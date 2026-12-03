@@ -28,7 +28,8 @@ class UiExports
         ?UiComponentInterface $component,
         string $namespace,
         array $scope = [],
-        ?Columns $columns = null
+        ?Columns $columns = null,
+        array $sorting = []
     ): array {
         if (!$component instanceof ExportButton) {
             return [];
@@ -46,6 +47,10 @@ class UiExports
         }
         $scope = array_replace($parameters, $scope);
         $fields = $scope + ListingInput::postFields($component, $namespace);
+        if ($sorting) {
+            $fields['sorting[field]'] = $sorting['field'];
+            $fields['sorting[direction]'] = $sorting['direction'];
+        }
         $links = [];
         foreach ($config['options'] ?? [] as $option) {
             $route = self::ROUTES[$option['value'] ?? ''] ?? null;

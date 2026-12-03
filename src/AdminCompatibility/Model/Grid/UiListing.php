@@ -317,7 +317,7 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
             return $this->reject('grid.controls.inline_editor', ['control' => $columns->getName()]);
         }
         $export = $this->find($listing, ExportButton::class);
-        $exports = $this->exports?->translate($export, $this->namespace, $scope, $columns) ?? [];
+        $exports = $this->exports?->translate($export, $this->namespace, $scope, $columns, $query['sorting']) ?? [];
         if ($this->discover && $export && !$export->getData('config/componentDisabled')
             && $export->getData('config/visible') !== false
         ) {
