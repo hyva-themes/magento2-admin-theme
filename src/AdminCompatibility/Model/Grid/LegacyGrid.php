@@ -223,7 +223,6 @@ class LegacyGrid
             'total' => $total,
             'filters' => $metadata['filters'],
             'searchable' => false,
-            // The current size stays in the list, so a grid on Magento's default of 20 still shows it.
             'pageSizes' => $paged ? $this->pageSizes((int) ($query['paging']['pageSize'] ?? 0)) : [],
             'clearQuery' => ['grid_reset' => 1],
             'query' => $query,

@@ -16,7 +16,7 @@ class ListingInput
 {
     // Rows per page offered in the grid footer (Hum Backstage data grid). Any size from 1 to 999 is still accepted,
     // so a saved view with another size keeps working and shows its size beside these.
-    public const PAGE_SIZES = [10, 25, 50];
+    public const PAGE_SIZES = [10, 20, 25, 50];
     // Magento's own default paging options; a listing that only declares these gets the sizes above instead.
     public const MAGENTO_PAGE_SIZES = [20, 30, 50, 100, 200];
 
