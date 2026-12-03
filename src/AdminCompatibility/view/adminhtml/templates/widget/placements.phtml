@@ -5,13 +5,14 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\FormCard;
 use Hyva\AdminShell\Ui\ControlClasses;
 
 $data = $block->getParentBlock()->getData('view_model')->getPrepared();
 $placement = $data['placements'];
 $entity = $block->getChildBlock('entity');
 ?>
-<fieldset class="m-0 grid min-w-0 gap-4 rounded-panel ha-form-card"
+<fieldset class="<?= $escaper->escapeHtmlAttr(FormCard::CARD) ?> grid gap-4"
           data-widget-placements="<?= $escaper->escapeHtmlAttr(json_encode($placement, JSON_THROW_ON_ERROR)) ?>"
           data-widget-validate="<?= $escaper->escapeUrl($data['validationUrl']) ?>"
           data-widget-options-error="<?= $escaper->escapeHtmlAttr(__('Could not load choices. Try again.')) ?>"
@@ -20,7 +21,7 @@ $entity = $block->getChildBlock('entity');
           data-widget-target-required="<?= $escaper->escapeHtmlAttr(__('Choose at least one target before saving.')) ?>"
           data-widget-validation-error="<?= $escaper->escapeHtmlAttr(__('Could not validate this widget. Refresh and try again.')) ?>"
           data-widget-changed="<?= $escaper->escapeHtmlAttr(__('The widget changed during validation. Save again.')) ?>">
-    <legend class="ha-card-legend"><?= $escaper->escapeHtml(__('Layout Updates')) ?></legend>
+    <legend class="<?= $escaper->escapeHtmlAttr(FormCard::LEGEND) ?>"><?= $escaper->escapeHtml(__('Layout Updates')) ?></legend>
     <div class="grid gap-4" data-widget-layout-rows></div>
     <p class="m-0 text-sm text-muted" data-widget-empty><?= $escaper->escapeHtml(__('No layout updates yet.')) ?></p>
     <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> justify-self-start" data-widget-add>
@@ -41,7 +42,7 @@ $entity = $block->getChildBlock('entity');
     <?php endforeach; ?>
     <template data-widget-row>
         <fieldset class="m-0 grid min-w-0 gap-3 rounded-control border border-line p-3 sm:grid-cols-2" data-widget-row-fieldset>
-            <legend class="ha-card-legend" data-widget-row-label><?= $escaper->escapeHtml(__('Layout Update')) ?></legend>
+            <legend class="<?= $escaper->escapeHtmlAttr(FormCard::LEGEND) ?>" data-widget-row-label><?= $escaper->escapeHtml(__('Layout Update')) ?></legend>
             <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
                 <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>" data-widget-for="kind">
                     <?= $escaper->escapeHtml(__('Display On')) ?>

@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\FormCard;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Backend\Block\Template;
@@ -28,8 +29,8 @@ $fieldBlock = $block->getChildBlock('field');
         <?= $escaper->escapeHtml($data['title']) ?>
     </h2>
     <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
-    <fieldset class="m-0 grid min-w-0 gap-3 rounded-panel ha-form-card">
-        <legend class="ha-card-legend"><?= $escaper->escapeHtml($group['label']) ?></legend>
+    <fieldset class="<?= $escaper->escapeHtmlAttr(FormCard::CARD) ?> grid gap-3">
+        <legend class="<?= $escaper->escapeHtmlAttr(FormCard::LEGEND) ?>"><?= $escaper->escapeHtml($group['label']) ?></legend>
         <?php foreach ($group['fields'] as $field): ?>
             <?= $fieldBlock->setData('field', $field)->toHtml() ?>
         <?php endforeach; ?>

@@ -18,6 +18,13 @@
         return node;
     }
 
+    // The icons are cloned from the shell's template; these utilities size and place each one.
+    const iconClasses = {
+        close: 'size-3.5 shrink-0',
+        chevron: 'me-[.15rem] mb-[.2rem] size-[.4rem] shrink-0 rotate-45',
+        selected: 'me-[.2rem] h-[.65rem] w-[.35rem] shrink-0 rotate-45 [:not([aria-selected=true])>&]:hidden',
+    };
+
     function isSelectable(option) {
         return !option.disabled && !(option.parentElement?.tagName === 'OPTGROUP' && option.parentElement.disabled);
     }
@@ -25,9 +32,15 @@
     class OptionsDialog {
         constructor(labels, classes) {
             this.classes = classes;
-            this.dialog = element('dialog', 'ha-picker-dialog');
+            this.dialog = element('dialog', 'ha-picker-dialog fixed m-0 w-full max-w-none overflow-hidden rounded-t-panel border'
+                + ' border-line bg-surface text-ink shadow-overlay [inset:auto_0_0] max-h-[min(75dvh,36rem)]'
+                + ' open:flex open:flex-col backdrop:bg-overlay data-[mode=popover]:rounded-panel'
+                + ' data-[mode=popover]:[inset:var(--picker-edge)_auto_auto_var(--picker-left)]'
+                + ' data-[mode=popover]:w-(--picker-width) data-[mode=popover]:max-h-[min(28rem,var(--picker-height))]'
+                + ' data-[mode=popover]:backdrop:bg-transparent'
+                + ' data-[mode=popover]:data-[side=top]:[inset-block:auto_var(--picker-edge)]');
             this.dialog.id = 'hyva-admin-picker';
-            this.title = element('h2', 'ha-picker-title');
+            this.title = element('h2', 'min-w-0 text-sm font-semibold wrap-anywhere');
             this.title.id = 'hyva-admin-picker-title';
             this.dialog.setAttribute('aria-labelledby', this.title.id);
             this.icons = document.querySelector('template[data-hyva-admin-picker-icons]')?.content;
@@ -36,24 +49,25 @@
             close.setAttribute('aria-label', labels.close);
             close.setAttribute('data-admin-tooltip', '');
             if (icon) close.append(icon);
-            const header = element('header', 'ha-picker-header');
+            const header = element('header', 'flex shrink-0 items-center justify-between gap-3 border-b border-line'
+                + ' bg-control-hover px-5 py-3');
             header.append(this.title, close);
 
-            this.search = element('input', classes.input + ' ha-picker-search');
+            this.search = element('input', classes.input);
             this.search.type = 'search';
             this.search.placeholder = labels.search;
             this.search.setAttribute('aria-label', labels.search);
             this.search.autocomplete = 'off';
-            this.searchArea = element('div', 'ha-picker-search-area');
+            this.searchArea = element('div', 'shrink-0 px-5 pt-4 pb-1');
             this.searchArea.append(this.search);
-            this.list = element('div', 'ha-picker-options');
+            this.list = element('div', 'min-h-0 overflow-auto overscroll-contain px-4 pt-3 pb-4 [scrollbar-width:thin]');
             this.list.setAttribute('role', 'listbox');
             this.list.setAttribute('aria-labelledby', this.title.id);
-            this.empty = element('p', classes.help + ' ha-picker-empty', labels.empty);
+            this.empty = element('p', classes.help + ' p-3', labels.empty);
             this.empty.setAttribute('role', 'status');
 
-            this.done = element('button', classes.primary + ' ha-picker-done', labels.done);
-            const footer = element('footer', 'ha-picker-footer');
+            this.done = element('button', classes.primary, labels.done);
+            const footer = element('footer', 'flex shrink-0 items-center justify-end gap-3 border-t border-line px-5 py-3');
             footer.append(this.done);
             this.dialog.append(header, this.searchArea, this.list, this.empty, footer);
             document.body.append(this.dialog);
@@ -101,10 +115,10 @@
             this.active = null;
             for (const node of control.select.children) {
                 if (node.tagName === 'OPTGROUP') {
-                    const group = element('div', 'ha-picker-group');
+                    const group = element('div', '');
                     group.setAttribute('role', 'group');
                     group.setAttribute('aria-label', node.label);
-                    const heading = element('div', 'ha-picker-heading', node.label);
+                    const heading = element('div', 'px-3 pt-3 pb-1.5 text-xs font-semibold text-muted wrap-anywhere', node.label);
                     heading.setAttribute('aria-hidden', 'true');
                     group.append(heading);
                     const rows = [...node.children].filter(child => child.tagName === 'OPTION')
@@ -130,11 +144,16 @@
         }
 
         icon(name) {
-            return this.icons?.querySelector('[data-picker-icon="' + name + '"]')?.cloneNode(true);
+            const icon = this.icons?.querySelector('[data-picker-icon="' + name + '"]')?.cloneNode(true);
+            icon?.classList.add(...iconClasses[name].split(' '));
+            return icon;
         }
 
         addOption(option, container, groupLabel = '') {
-            const button = element('button', 'ha-picker-option', option.label);
+            const button = element('button', 'flex min-h-(--size-control) w-full cursor-pointer items-center justify-between'
+                + ' gap-2.5 rounded-control px-3 py-2 text-start wrap-anywhere focus-visible:-outline-offset-2'
+                + ' enabled:hover:bg-control-hover disabled:cursor-default disabled:text-muted'
+                + ' aria-selected:bg-accent-subtle aria-selected:font-semibold', option.label);
             const icon = this.icon('selected');
             if (icon) button.append(icon);
             button.setAttribute('role', 'option');
@@ -257,18 +276,17 @@
             const inlineChoices = !this.switch && select.hasAttribute('data-config-choices')
                 && options.length >= 2 && options.length <= 3
                 && options.every(option => option.parentElement === select && option.value && isSelectable(option));
-            const wrapper = element('div', 'ha-picker');
-            this.wrapper = wrapper;
             const inline = select.classList.contains('ha-input-inline');
-            if (inline) {
-                wrapper.classList.add('ha-picker-inline');
-            }
-            this.trigger = inlineChoices ? element('div', 'ha-picker-choices') : element('button',
-                this.switch ? 'ha-picker-switch group' : 'ha-picker-trigger ' + dialog.classes[inline ? 'inline' : 'input']);
+            const wrapper = element('div', inline ? 'ha-picker ha-picker-inline relative grid min-w-[min(11rem,100%)]'
+                : 'ha-picker relative grid min-w-0');
+            this.wrapper = wrapper;
+            this.trigger = inlineChoices ? element('div', 'flex min-w-0 flex-wrap gap-1.5') : element('button',
+                this.switch ? 'ha-picker-switch group' : 'flex cursor-pointer items-center justify-between gap-2.5 text-start '
+                    + dialog.classes[inline ? 'inline' : 'input']);
             this.trigger.id = select.id + '-trigger';
-            this.value = element('span', 'ha-picker-value');
+            this.value = element('span', 'min-w-0 truncate');
             this.value.id = select.id + '-picker-value';
-            this.error = element('span', dialog.classes.error + ' ha-picker-error');
+            this.error = element('span', dialog.classes.error + ' mt-1');
             this.error.id = select.id + '-picker-error';
 
             const fieldLabels = [...select.labels];
@@ -288,7 +306,11 @@
             } else if (inlineChoices) {
                 this.trigger.setAttribute('role', select.multiple ? 'group' : 'radiogroup');
                 this.choices = options.map(option => {
-                    const button = element('button', 'ha-picker-choice', option.label);
+                    const button = element('button', 'min-h-(--size-control) cursor-pointer rounded-control border border-line'
+                        + ' bg-surface px-2.5 py-1.5 text-sm text-ink hover:bg-control-hover disabled:cursor-not-allowed'
+                        + ' disabled:opacity-65 aria-checked:border-action aria-checked:bg-accent-subtle'
+                        + ' aria-checked:font-semibold aria-pressed:border-action aria-pressed:bg-accent-subtle'
+                        + ' aria-pressed:font-semibold', option.label);
                     if (!select.multiple) button.setAttribute('role', 'radio');
                     button.addEventListener('click', () => this.choose(option));
                     this.trigger.append(button);

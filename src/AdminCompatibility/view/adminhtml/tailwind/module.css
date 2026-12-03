@@ -290,18 +290,6 @@
 /* Product editor (Hum Backstage): a header that scrolls away, a save bar that stays, two-column field cards, and the
    scope of each text field as a chip inside the field. */
 @layer components {
-    .ha-product-header {
-        @apply grid min-w-0 gap-2;
-    }
-
-    .ha-product-header-row {
-        @apply flex min-w-0 flex-wrap items-center justify-between gap-3;
-    }
-
-    .ha-product-identity {
-        @apply flex min-w-0 items-center gap-3;
-    }
-
     .ha-product-savebar-state {
         @apply m-0 flex min-w-0 items-center gap-2 text-[.84375rem] text-secondary;
     }
@@ -316,20 +304,6 @@
 
     [data-product-editor][data-product-dirty] .ha-product-savebar-dot {
         @apply bg-warning shadow-[0_0_0_3px_var(--color-warning-subtle)];
-    }
-
-    /* Store view and attribute set under the name, like the store view picker on a grid. */
-    .ha-product-context {
-        @apply m-0 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-small text-muted;
-    }
-
-    .ha-product-changes-toggle {
-        @apply inline-flex h-7 shrink-0 items-center gap-1.5 rounded-control px-2.5 text-[.8125rem] font-medium text-secondary
-            hover:bg-control-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-focus;
-    }
-
-    .ha-product-changes-toggle[aria-pressed="true"] {
-        @apply bg-accent-subtle text-accent-strong;
     }
 
     /* Scope words always show on the product form, as in the design: Global, Website, Default, Overridden. */
@@ -369,12 +343,9 @@
 }
 
 /* Shared editor header and save bar (toolbar/frame.phtml): categories, CMS, customers and the other forms look like the
-   product editor. The header line under the name holds the record's state; the bar is compact, like the product's. */
+   product editor. The header line under the name (.ha-editor-meta) holds the record's state; the bar is compact, like
+   the product's. */
 @layer components {
-    .ha-editor-meta {
-        @apply flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-small text-muted;
-    }
-
     .ha-editor-savebar[data-dirty] .ha-product-savebar-dot {
         @apply bg-warning shadow-[0_0_0_3px_var(--color-warning-subtle)];
     }
@@ -441,20 +412,8 @@
 }
 
 /* A long form with its section list (editor/sections.phtml): search and sections in a column beside the form on wide
-   screens, a sticky strip of section tabs above it on narrow ones. Grid and position are unlayered so utilities from
-   a later stylesheet cannot undo them. */
-@layer components {
-    .ha-editor-sections {
-        @apply z-3 grid min-w-0 content-start gap-2 bg-canvas;
-    }
-
-    .ha-editor-section-link {
-        @apply flex shrink-0 items-center rounded-control px-2.5 py-1.5 text-[.8125rem] font-medium whitespace-nowrap text-muted
-            hover:bg-control-hover hover:text-ink pointer-coarse:min-h-11
-            aria-[current=location]:bg-accent-subtle aria-[current=location]:font-semibold aria-[current=location]:text-ink;
-    }
-}
-
+   screens, a sticky strip of section tabs above it on narrow ones. The rest of their look is utilities in the template
+   and editor-sections.js; grid and position are unlayered here so utilities from a later stylesheet cannot undo them. */
 .ha-editor-layout {
     display: grid;
     gap: 1.25rem;
@@ -500,21 +459,4 @@
     .ha-editor-section-link {
         white-space: normal;
     }
-}
-
-/* A form section card, the same on every page: tinted, borderless, with its legend as the card's title.
-   The legend floats so it sits inside the padding like a heading instead of in the fieldset's border. */
-@layer components {
-    .ha-form-card {
-        @apply m-0 min-w-0 rounded-panel border-0 bg-subtle px-4.5 pt-4 pb-4.5;
-        container-type: inline-size;
-    }
-
-    .ha-card-legend {
-        @apply float-start w-full p-0 pb-1 text-[.9375rem] font-semibold text-ink;
-    }
-}
-
-.ha-card-legend + * {
-    clear: both;
 }

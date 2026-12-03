@@ -32,7 +32,7 @@ $canBrowse = false;
     <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
     <input type="hidden" name="scope" value="<?= $escaper->escapeHtmlAttr($data['scope']) ?>">
     <input type="hidden" name="scope_id" value="<?= $escaper->escapeHtmlAttr($data['scopeId']) ?>">
-    <header class="ha-product-header ha-editor-header" data-editor-header>
+    <header class="ha-editor-header grid min-w-0 gap-2" data-editor-header>
         <a class="ha-back-link" href="<?= $escaper->escapeUrl($data['backUrl']) ?>">
             <?= $icons->arrowLeftHtml('size-4 rtl:rotate-180') ?>
             <?= $escaper->escapeHtml(__('Design Configuration')) ?>
@@ -41,7 +41,7 @@ $canBrowse = false;
             <?php $pageTitle = $block->getLayout()->getBlock('page.title'); ?>
             <?php $name = $pageTitle instanceof \Magento\Theme\Block\Html\Title ? (string) $pageTitle->getPageHeading() : ''; ?>
             <h1 class="ha-heading truncate" data-admin-tooltip-overflow><?= $escaper->escapeHtml($name !== '' ? $name : $data['scopeTitle']) ?></h1>
-            <p class="ha-editor-meta"><?= $escaper->escapeHtml($data['scopeTitle']) ?> · <?= $escaper->escapeHtml(__('Theme and page defaults')) ?></p>
+            <p class="ha-editor-meta flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-small text-muted"><?= $escaper->escapeHtml($data['scopeTitle']) ?> · <?= $escaper->escapeHtml(__('Theme and page defaults')) ?></p>
         </div>
     </header>
     <div class="ha-product-savebar ha-editor-savebar sticky top-2 z-4 flex min-h-11 min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5

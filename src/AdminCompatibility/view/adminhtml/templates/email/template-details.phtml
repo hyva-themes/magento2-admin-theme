@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\FormCard;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
@@ -23,7 +24,7 @@ $data = $block->getParentBlock()->getData('view_model')->getPrepared();
               data-error="<?= $escaper->escapeHtmlAttr(__('The default template could not be loaded. Try again.')) ?>"
               data-loaded="<?= $escaper->escapeHtmlAttr(__('Default template loaded. Review the fields before saving.')) ?>"
               data-missing="<?= $escaper->escapeHtmlAttr(__('Choose a default template to load.')) ?>">
-        <legend class="ha-card-legend"><?= $escaper->escapeHtml(__('Load Default Template')) ?></legend>
+        <legend class="<?= $escaper->escapeHtmlAttr(FormCard::LEGEND) ?>"><?= $escaper->escapeHtml(__('Load Default Template')) ?></legend>
         <div class="flex flex-wrap items-end gap-2">
             <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?> grow">
                 <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>" for="hyva-email-default-template">

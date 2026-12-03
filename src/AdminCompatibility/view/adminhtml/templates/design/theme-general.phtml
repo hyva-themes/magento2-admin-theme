@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\FormCard;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
@@ -15,8 +16,8 @@ $fields = $block->getData('fields');
 $title = $fields['title'];
 $preview = $fields['preview'];
 ?>
-<fieldset class="grid min-w-0 gap-4 rounded-panel ha-form-card">
-    <legend class="ha-card-legend"><?= $escaper->escapeHtml($fields['heading']) ?></legend>
+<fieldset class="<?= $escaper->escapeHtmlAttr(FormCard::CARD) ?> grid gap-4">
+    <legend class="<?= $escaper->escapeHtmlAttr(FormCard::LEGEND) ?>"><?= $escaper->escapeHtml($fields['heading']) ?></legend>
     <?php if ($fields['fields']): ?>
         <dl class="grid gap-2 text-sm sm:grid-cols-2">
             <?php foreach ($fields['fields'] as $field): ?>

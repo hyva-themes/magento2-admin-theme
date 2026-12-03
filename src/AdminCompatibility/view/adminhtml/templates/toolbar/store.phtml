@@ -38,7 +38,7 @@ foreach ($stores as $options) {
 }
 $menu = 'fixed inset-auto m-0 max-h-[min(60dvh,26rem)] w-64 max-w-[calc(100vw-1rem)] overflow-auto rounded-panel border border-line bg-surface p-1 text-ink shadow-overlay';
 ?>
-<p class="ha-product-context">
+<p class="m-0 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-small text-muted">
     <button type="button" class="ha-scope-trigger" popovertarget="<?= $escaper->escapeHtmlAttr($id) ?>-menu" data-grid-actions-trigger
             aria-label="<?= $escaper->escapeHtmlAttr(__('Store view: %1', $current)) ?>">
         <?= $icons->renderHtml('compatibility/store', 'size-3.5') ?>

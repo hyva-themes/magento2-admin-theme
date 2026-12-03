@@ -49,6 +49,10 @@
         const link = document.createElement('a');
         const label = document.createElement('strong');
         const path = document.createElement('span');
+        link.className = 'grid gap-0.5 rounded-control px-2.5 py-1.75 text-ink wrap-anywhere hover:bg-control-hover'
+            + ' focus-visible:bg-control-hover';
+        label.className = 'text-[.8125rem] font-semibold';
+        path.className = 'text-xs text-muted';
         link.href = href.href;
         label.textContent = title;
         path.textContent = context.join(' / ');
