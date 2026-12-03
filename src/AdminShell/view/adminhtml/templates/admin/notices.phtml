@@ -28,6 +28,10 @@ $urgent = array_filter($messages, static fn (array $message): bool => in_array(
     [MessageInterface::SEVERITY_CRITICAL, MessageInterface::SEVERITY_MAJOR],
     true
 ));
+// The card takes the tone of the most urgent message.
+$cardTone = $urgent
+    ? 'bg-danger-subtle text-danger [box-shadow:inset_0_0_0_1px_var(--color-danger-line)]'
+    : 'bg-warning-subtle text-warning [box-shadow:inset_0_0_0_1px_var(--color-warning-line)]';
 $styles = $viewModels->require(Styles::class);
 if (($styleError = $styles->getBuildError()) !== null) {
     $warning = (string) __(
@@ -42,17 +46,18 @@ if (($styleError = $styles->getBuildError()) !== null) {
     ];
 }
 ?>
-<details class="ha-attention relative min-w-0" data-side-pop data-side-pop-align="end" data-admin-notices
-         data-tone="<?= $urgent ? 'urgent' : 'notice' ?>" data-session="<?= $escaper->escapeHtmlAttr(hash('sha256', $block->getFormKey())) ?>"
+<details class="relative min-w-0" data-side-pop data-side-pop-align="end" data-admin-notices
+         data-session="<?= $escaper->escapeHtmlAttr(hash('sha256', $block->getFormKey())) ?>"
          data-count-label="<?= $escaper->escapeHtmlAttr(__('Needs attention (%1)', '%count%')) ?>"
          <?= $messages || $globalNotices !== '' ? '' : 'hidden' ?>>
-    <summary class="ha-attention-card" aria-label="<?= $escaper->escapeHtmlAttr($label) ?>" aria-controls="hyva-admin-notices-panel">
-        <span class="ha-attention-icon" aria-hidden="true">
+    <summary class="ha-attention-card mb-1 flex min-h-9 min-w-0 cursor-pointer list-none items-center gap-2.5 rounded-control px-2.5 [&::-webkit-details-marker]:hidden group-data-[sidebar-compact=true]/shell:px-0 <?= $escaper->escapeHtmlAttr($cardTone) ?>"
+             aria-label="<?= $escaper->escapeHtmlAttr($label) ?>" aria-controls="hyva-admin-notices-panel">
+        <span class="grid flex-none" aria-hidden="true">
             <?= $icons->renderHtml('shell/triangle-alert', 'size-4.5') ?>
         </span>
-        <span class="ha-attention-copy">
-            <b><?= $escaper->escapeHtml($label) ?></b>
-            <small data-admin-notices-preview></small>
+        <span class="ha-attention-copy min-w-0 flex-1 gap-[.0625rem]">
+            <b class="truncate text-[.84375rem]/4.5 font-semibold"><?= $escaper->escapeHtml($label) ?></b>
+            <small class="hidden" data-admin-notices-preview></small>
         </span>
         <span class="ha-side-count h-4.5 min-w-4.5 flex-none rounded-pill bg-danger px-[.3125rem] text-center text-micro/4.5 font-semibold text-white in-data-[appearance=dark]:text-frame" data-admin-notices-count aria-hidden="true" hidden></span>
     </summary>

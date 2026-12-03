@@ -436,58 +436,14 @@
         font: 500 0.6875rem/1rem var(--font-sans);
     }
 
-    /* Needs attention: a tinted card that previews the first message. */
-    .ha-attention-card {
-        display: flex;
-        align-items: center;
-        gap: 0.625rem;
-        min-inline-size: 0;
-        min-block-size: 2.25rem;
-        margin-block-end: 0.25rem;
-        padding: 0 0.625rem;
-        border-radius: 0.625rem;
-        background: var(--color-warning-subtle);
-        box-shadow: inset 0 0 0 1px var(--color-warning-line);
-        color: var(--color-warning);
-        list-style: none;
-        cursor: pointer;
-    }
-
-    .ha-attention[data-tone='urgent'] .ha-attention-card {
-        background: var(--color-danger-subtle);
-        box-shadow: inset 0 0 0 1px var(--color-danger-line);
-        color: var(--color-danger);
-    }
-
-    .ha-attention-card::-webkit-details-marker {
-        display: none;
-    }
-
+    /* Needs attention: a tinted card in the tone of its most urgent message. The rest of its styles sit in
+       notices.phtml; display stays here so the compact rail can hide the words. */
     .ha-attention-card:hover {
         filter: brightness(0.98);
     }
 
-    .ha-attention-icon {
-        display: grid;
-        flex: none;
-    }
-
     .ha-attention-copy {
         display: grid;
-        flex: 1;
-        gap: 0.0625rem;
-        min-inline-size: 0;
-    }
-
-    .ha-attention-copy b {
-        overflow: hidden;
-        font: 600 0.84375rem/1.125rem var(--font-sans);
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    .ha-attention-copy small {
-        display: none;
     }
 
     /* Panels that open beside the menu (level 2: menus, flyouts and toasts). */
@@ -557,7 +513,6 @@
         justify-content: center;
         inline-size: 2.25rem;
         margin-inline: auto;
-        padding: 0;
     }
 
     .ha-shell[data-sidebar-compact='true'] .ha-attention-card .ha-side-count {
