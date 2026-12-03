@@ -1,0 +1,46 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+?>
+<div class="grid max-w-4xl gap-4" data-product-conflict>
+    <p><?= $escaper->escapeHtml($block->getData('product_exists')
+        ? __('The saved product changed while you were editing. Open the current product to compare and reapply your changes.')
+        : __('This product was deleted while you were editing. You can copy your draft below.')) ?></p>
+    <?php if ($block->getData('product_exists')): ?>
+        <div>
+            <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'primary')) ?>" target="_blank" rel="noopener"
+               href="<?= $escaper->escapeUrl($block->getUrl('catalog/product/edit', $block->getData('edit_params'))) ?>">
+                <?= $escaper->escapeHtml(__('Open current product in a new tab')) ?>
+            </a>
+        </div>
+    <?php endif; ?>
+    <?php if ($edited = $block->getData('edited')): ?>
+        <dl class="grid gap-3">
+            <?php foreach ($edited as $field): ?>
+                <div>
+                    <dt class="font-semibold"><?= $escaper->escapeHtml($field['label']) ?></dt>
+                    <dd class="whitespace-pre-wrap break-words select-all"><?= $escaper->escapeHtml($field['value']) ?></dd>
+                </div>
+            <?php endforeach; ?>
+        </dl>
+    <?php endif; ?>
+    <?php if ($assignments = $block->getData('assignments')): ?>
+        <details>
+            <summary class="cursor-pointer font-semibold"><?= $escaper->escapeHtml(__('Copy submitted inventory, assignments and options')) ?></summary>
+            <textarea class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> mt-2 font-mono" rows="12" readonly
+                      aria-label="<?= $escaper->escapeHtmlAttr(__('Submitted inventory, assignments and options')) ?>"><?= $escaper->escapeHtml(
+                json_encode($assignments, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE)
+            ) ?></textarea>
+        </details>
+    <?php endif; ?>
+</div>

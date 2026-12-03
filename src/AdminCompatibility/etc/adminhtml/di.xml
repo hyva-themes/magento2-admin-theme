@@ -199,6 +199,7 @@
         </arguments>
     </type>
     <type name="Magento\Catalog\Controller\Adminhtml\Product\Save">
+        <plugin name="hyva_admin_product_edit_revision" type="Hyva\AdminCompatibility\Plugin\ProductEditSave" sortOrder="-200"/>
         <plugin name="hyva_admin_scoped_gallery_draft" type="Hyva\AdminCompatibility\Plugin\ScopedGallerySave"/>
         <plugin name="hyva_admin_configurable_conversion" type="Hyva\AdminCompatibility\Plugin\SaveConfigurableConversion" sortOrder="-100"/>
         <plugin name="hyva_admin_generated_variation_media" type="Hyva\AdminCompatibility\Plugin\SaveGeneratedVariationMedia" sortOrder="-90"/>

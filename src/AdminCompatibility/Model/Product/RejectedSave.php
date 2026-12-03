@@ -23,7 +23,7 @@ use Magento\Store\Model\Store;
 
 class RejectedSave
 {
-    private const PROOF = 'hyva_admin_product_draft';
+    public const PROOF = 'hyva_admin_product_draft';
     private const GALLERY_UNCHANGED = 'hyva_admin_scoped_gallery_unchanged';
     private const STORE = 'catalog_product';
     private const TYPES = [Type::TYPE_SIMPLE, Type::TYPE_VIRTUAL];

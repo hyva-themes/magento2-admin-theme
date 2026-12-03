@@ -8,6 +8,7 @@
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Block\Adminhtml\Product\Editor;
+use Hyva\AdminCompatibility\Model\Product\EditRevision;
 use Hyva\AdminCompatibility\Model\Product\Translator\FixedProductTax;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminShell\Ui\ControlClasses;
@@ -21,6 +22,11 @@ use Magento\Framework\Escaper;
 $icons = $viewModels->require(Icons::class);
 $form = $block->getFormData();
 if ($form === null) {
+    return;
+}
+if (isset($form['conflictReview'])) {
+    echo $block->getLayout()->createBlock(\Magento\Framework\View\Element\Template::class)
+        ->setTemplate('Hyva_AdminCompatibility::product/conflict.phtml')->addData($form['conflictReview'])->toHtml();
     return;
 }
 $switcher = $block->getChildBlock('store_switcher');
@@ -213,6 +219,10 @@ $asideCards = array_filter($asideCards, static fn (array $card): bool => $card['
                   <?php endif; ?>
                   data-limit-message="<?= $escaper->escapeHtmlAttr(__('There are too many values to save at once. Remove some selections or rows and retry.')) ?>"
                   data-invalid-whitespace="<?= $escaper->escapeHtmlAttr(__('Remove spaces from the beginning and end of the value.')) ?>">
+                <?php if (isset($form['editRevision'])): ?>
+                    <input type="hidden" name="<?= $escaper->escapeHtmlAttr(EditRevision::FIELD) ?>"
+                           value="<?= $escaper->escapeHtmlAttr($form['editRevision']) ?>">
+                <?php endif; ?>
                 <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
                 <input type="hidden" name="<?= $escaper->escapeHtmlAttr(FixedProductTax::START) ?>" value="1">
                 <?php foreach ($form['hidden'] as $name => $value): ?>

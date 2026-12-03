@@ -10,6 +10,8 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Routing;
 
 use Hyva\AdminCompatibility\Model\Product\Form;
+use Hyva\AdminCompatibility\Model\Product\EditConflictDraft;
+use Hyva\AdminCompatibility\Model\Product\EditRevision;
 use Hyva\AdminCompatibility\Model\Product\RejectedSave;
 use Hyva\AdminCompatibility\Model\Product\ScopedComposite;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
@@ -59,6 +61,8 @@ class ProductFormPage implements RouteCapabilityInterface
         private readonly EavConfig $eav,
         private readonly Registry $registry,
         private readonly RejectedSave $rejectedSave,
+        private readonly EditRevision $editRevision,
+        private readonly EditConflictDraft $conflicts,
         private readonly IsSourceItemManagementAllowedForProductTypeInterface $sourceManagement,
         private readonly FallbackDiagnostics $diagnostics
     ) {
@@ -113,6 +117,12 @@ class ProductFormPage implements RouteCapabilityInterface
                 'type' => $type ?: $productType,
                 'native' => false,
             ];
+            $conflict = $this->conflicts->take($request->getParam(EditConflictDraft::PARAM), (int) $id, (int) $store);
+            if ($conflict) {
+                $this->prepared['conflictReview'] = $this->editRevision->reviewData(
+                    (int) $id, (int) $store, $conflict['post'], $this->editRevision->read($product, $conflict['revision']), true
+                );
+            }
             $fallback = match (true) {
                 !in_array($productType, self::NATIVE_TYPES, true) => 'product-editor-unsupported-type',
                 (int) $store !== Store::DEFAULT_STORE_ID
@@ -129,19 +139,30 @@ class ProductFormPage implements RouteCapabilityInterface
                 $this->diagnostics->record($fallback, ['productType' => $productType]);
                 return true;
             }
-            $draft = $this->draft->get('catalog_product');
+            $draft = $conflict['post'] ?? $this->draft->get('catalog_product');
             if ($draft && !$this->rejectedSave->appliesTo($product)) {
                 $this->diagnostics->record('product-editor-original-draft');
                 return true;
             }
 
             $product = $this->builder->build($request);
-            $prepared = $product instanceof Product ? $this->form->prepare($product) : null;
+            $unrelatedDraft = $conflict ? $this->draft->get('catalog_product') : null;
+            if ($unrelatedDraft !== null) {
+                $this->draft->clear('catalog_product');
+            }
+            try {
+                $prepared = $product instanceof Product ? $this->form->prepare($product) : null;
+            } finally {
+                if ($unrelatedDraft !== null) {
+                    $this->draft->set('catalog_product', $unrelatedDraft);
+                }
+            }
             if ($setPreview && empty($prepared['attributeSets'])) {
                 $this->diagnostics->record('product-editor-unsupported-attribute-set-preview');
                 return false;
             }
             if ($prepared !== null && $this->hasInventoryControls($prepared, $productType, true)) {
+                $revision = $conflict['revision'] ?? $this->editRevision->issue($product, $prepared);
                 if ($draft) {
                     $prepared = $this->rejectedSave->restore($product, $prepared, $draft);
                     if ($prepared === null) {
@@ -149,8 +170,9 @@ class ProductFormPage implements RouteCapabilityInterface
                         return true;
                     }
                 }
+                unset($this->prepared['conflictReview']);
                 $prepared = $this->rejectedSave->addProof($product, $prepared);
-                $this->prepared = ['native' => true] + $this->prepared + $prepared;
+                $this->prepared = ['native' => true, 'editRevision' => $revision] + $this->prepared + $prepared;
             } elseif ($prepared !== null) {
                 $this->diagnostics->record('product-editor-missing-inventory-controls', ['productType' => $productType]);
             } else {
