@@ -4,7 +4,7 @@
  * See COPYING.txt for license details.
  */
 
-/* Status and feedback (Hum Backstage): Badge, Alert, Toast and Empty state.
+/* Status and feedback (Hum Backstage): Alert, Toast and Empty state.
    Status is always a word, with colour as a second cue; motion is never the only signal. */
 
 /* ---------- Alert ---------- */
@@ -73,24 +73,6 @@
 }
 
 @layer components {
-    /* ---------- Badge ---------- */
-
-    /* A short, non-interactive label for a record's state. 22px, 12px medium; is-sm is the 18px Count height. */
-    .ha-badge {
-        --ha-badge-tone: var(--color-secondary);
-        @apply inline-flex h-5.5 max-w-full min-w-0 items-center gap-1.5 rounded-pill px-2 text-caption font-medium whitespace-nowrap;
-        background-color: var(--color-muted-surface);
-        box-shadow: inset 0 0 0 1px var(--color-hairline);
-        color: var(--ha-badge-tone);
-    }
-
-    .ha-badge.is-sm {
-        @apply h-4.5 px-1.5 text-micro font-semibold;
-    }
-
-    .ha-badge-success { --ha-badge-tone: var(--color-success); background-color: var(--color-success-subtle); box-shadow: none; }
-    .ha-badge-error { --ha-badge-tone: var(--color-danger); background-color: var(--color-danger-subtle); box-shadow: none; }
-
     /* ---------- Toast ---------- */
 
     /* Rises at the bottom of the window, centred; white with the Float shadow; newest in front. toasts.js puts
