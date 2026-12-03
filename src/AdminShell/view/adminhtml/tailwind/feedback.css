@@ -186,10 +186,6 @@
         translate: none;
     }
 
-    [data-appearance-composer] :is(label:has(> [data-composer-option]:disabled), .ha-appearance-toggle:has([data-composer-option]:disabled)) {
-        @apply cursor-not-allowed opacity-55;
-    }
-
     /* ---------- Toggletip ---------- */
 
     /* Opens on click, never on hover: a sentence or two and at most one link, on the light Float surface.

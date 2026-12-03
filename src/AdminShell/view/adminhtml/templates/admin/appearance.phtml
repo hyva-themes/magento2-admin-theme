@@ -63,9 +63,25 @@ $stockColours = [
 $sectionClasses = 'm-0 grid min-w-0 gap-2.5 border-0 p-0';
 $legendClasses = 'mb-0.5 p-0 text-[.84375rem] font-semibold text-ink';
 $helpClasses = '-mt-1.5 text-[.78125rem]/[1.125rem] text-muted';
-$optionClasses = 'ha-appearance-choice ha-appearance-option';
+// Choice cards: a sketch and a label (the checked one tinted and outlined); options are the text-only ones.
+$choiceBase = 'grid min-w-0 cursor-pointer gap-2 rounded-[.75rem] bg-subtle text-[.8125rem] text-ink outline-2 outline-transparent'
+    . ' transition-[background-color,outline-color] hover:bg-accent-subtle has-checked:bg-accent-subtle'
+    . ' has-checked:text-accent-strong has-checked:outline-accent has-focus-visible:outline-focus';
+$choiceClasses = $choiceBase . ' p-1.5 pb-2';
+$optionClasses = $choiceBase . ' content-start px-2 pt-2 pb-2.5';
+$choiceLabelClasses = 'flex min-w-0 items-center gap-1.5 px-1 font-medium';
+$smallClasses = 'text-[.75rem]/4 font-normal text-muted';
+$swatchClasses = 'flex min-h-12 min-w-0 cursor-pointer items-center rounded-[.75rem] bg-subtle py-2 text-[.8125rem]'
+    . ' hover:bg-accent-subtle';
+$toggleClasses = 'flex items-start justify-between gap-4 rounded-[.75rem] bg-subtle px-3.5 py-3 text-[.8125rem]';
+// Position and Start tucked away grey out while the composer is off (shell.js disables their inputs).
+$composerOffClasses = 'has-disabled:cursor-not-allowed has-disabled:opacity-55';
+$paletteClasses = 'ha-appearance-palette relative grid size-10 cursor-pointer place-items-center rounded-full'
+    . ' has-focus-visible:outline-2 has-focus-visible:outline-offset-0 has-focus-visible:outline-focus';
 ?>
-<dialog class="ha-appearance-dialog" id="hyva-admin-appearance" aria-labelledby="hyva-admin-appearance-title" x-ref="appearanceDialog">
+<dialog class="ha-appearance-dialog fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[min(31rem,calc(100%-2rem))] overflow-auto
+               overscroll-contain rounded-[1rem] border-0 bg-surface p-0 text-ink shadow-overlay backdrop:bg-overlay"
+        id="hyva-admin-appearance" aria-labelledby="hyva-admin-appearance-title" x-ref="appearanceDialog">
     <form method="dialog" @input="changeAppearanceColour" @change="changeAppearanceSetting">
         <header class="sticky top-0 z-1 flex items-start justify-between gap-3 bg-surface px-5 pt-4.5 pb-3">
             <div class="grid gap-0.5">
@@ -86,12 +102,12 @@ $optionClasses = 'ha-appearance-choice ha-appearance-option';
                 <legend class="<?= $escaper->escapeHtmlAttr($legendClasses) ?>"><?= $escaper->escapeHtml(__('Colour mode')) ?></legend>
                 <div class="grid grid-cols-3 gap-2.5">
                     <?php foreach ($schemes as $value => [$label, $icon]): ?>
-                        <label class="ha-appearance-choice">
+                        <label class="<?= $escaper->escapeHtmlAttr($choiceClasses) ?>">
                             <input class="sr-only" type="radio" name="scheme" value="<?= $escaper->escapeHtmlAttr($value) ?>">
                             <span class="ha-appearance-preview" data-preview="<?= $escaper->escapeHtmlAttr($value) ?>" aria-hidden="true">
                                 <i></i><i></i>
                             </span>
-                            <span class="ha-appearance-choice-label"><?= $icons->renderHtml($icon, 'size-3.5') ?><?= $escaper->escapeHtml($label) ?></span>
+                            <span class="<?= $escaper->escapeHtmlAttr($choiceLabelClasses) ?>"><?= $icons->renderHtml($icon, 'size-3.5') ?><?= $escaper->escapeHtml($label) ?></span>
                         </label>
                     <?php endforeach; ?>
                 </div>
@@ -101,20 +117,20 @@ $optionClasses = 'ha-appearance-choice ha-appearance-option';
                 <p class="<?= $escaper->escapeHtmlAttr($helpClasses) ?>">
                     <?= $escaper->escapeHtml(__('Buttons, links, selection and the current menu item.')) ?>
                 </p>
-                <div class="ha-appearance-palettes">
+                <div class="flex flex-wrap items-center gap-1">
                     <?php foreach ($palettes as $value => $label): ?>
-                        <label class="ha-appearance-palette" data-swatch="<?= $escaper->escapeHtmlAttr($value) ?>">
+                        <label class="<?= $escaper->escapeHtmlAttr($paletteClasses) ?>" data-swatch="<?= $escaper->escapeHtmlAttr($value) ?>">
                             <input class="sr-only" type="radio" name="palette" value="<?= $escaper->escapeHtmlAttr($value) ?>"
                                    aria-label="<?= $escaper->escapeHtmlAttr($label) ?>">
                             <span aria-hidden="true"></span>
                         </label>
                     <?php endforeach; ?>
-                    <label class="ha-appearance-palette is-custom" data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Custom')) ?>">
-                        <input class="ha-appearance-palette-picker" type="color" name="accent"
+                    <label class="<?= $escaper->escapeHtmlAttr($paletteClasses) ?> is-custom" data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Custom')) ?>">
+                        <input class="absolute inset-0 size-full cursor-pointer opacity-0" type="color" name="accent"
                                aria-label="<?= $escaper->escapeHtmlAttr(__('Custom palette colour')) ?>">
                         <span aria-hidden="true"></span>
                     </label>
-                    <span class="ha-appearance-palette-name" data-palette-name aria-hidden="true"></span>
+                    <span class="ms-2 border-s border-line ps-3 text-[.8125rem] font-medium text-secondary empty:hidden" data-palette-name aria-hidden="true"></span>
                 </div>
             </fieldset>
             <fieldset class="<?= $escaper->escapeHtmlAttr($sectionClasses) ?>">
@@ -129,9 +145,9 @@ $optionClasses = 'ha-appearance-choice ha-appearance-option';
                             <span class="ha-appearance-preview" data-preview="surroundings-<?= $escaper->escapeHtmlAttr($value) ?>" aria-hidden="true">
                                 <i></i><i></i>
                             </span>
-                            <span class="ha-appearance-choice-label grid! gap-0!">
+                            <span class="<?= $escaper->escapeHtmlAttr($choiceLabelClasses) ?> grid! gap-0!">
                                 <span><?= $escaper->escapeHtml($label) ?></span>
-                                <small><?= $escaper->escapeHtml($help) ?></small>
+                                <small class="<?= $escaper->escapeHtmlAttr($smallClasses) ?>"><?= $escaper->escapeHtml($help) ?></small>
                             </span>
                         </label>
                     <?php endforeach; ?>
@@ -144,14 +160,14 @@ $optionClasses = 'ha-appearance-choice ha-appearance-option';
                 </p>
                 <div class="grid grid-cols-2 gap-2.5">
                     <?php foreach ($navigation as $value => [$label, $help]): ?>
-                        <label class="ha-appearance-choice">
+                        <label class="<?= $escaper->escapeHtmlAttr($choiceClasses) ?>">
                             <input class="sr-only" type="radio" name="navigation" value="<?= $escaper->escapeHtmlAttr($value) ?>">
                             <span class="ha-appearance-preview" data-preview="<?= $escaper->escapeHtmlAttr($value) ?>" aria-hidden="true">
                                 <i></i><i></i><b></b>
                             </span>
-                            <span class="ha-appearance-choice-label grid! gap-0!">
+                            <span class="<?= $escaper->escapeHtmlAttr($choiceLabelClasses) ?> grid! gap-0!">
                                 <span><?= $escaper->escapeHtml($label) ?></span>
-                                <small><?= $escaper->escapeHtml($help) ?></small>
+                                <small class="<?= $escaper->escapeHtmlAttr($smallClasses) ?>"><?= $escaper->escapeHtml($help) ?></small>
                             </span>
                         </label>
                     <?php endforeach; ?>
@@ -177,9 +193,9 @@ $optionClasses = 'ha-appearance-choice ha-appearance-option';
                         <?php foreach ($options as $value => [$label, $help]): ?>
                             <label class="<?= $escaper->escapeHtmlAttr($optionClasses) ?>">
                                 <input class="sr-only" type="radio" name="<?= $escaper->escapeHtmlAttr($name) ?>" value="<?= $escaper->escapeHtmlAttr($value) ?>">
-                                <span class="ha-appearance-choice-label grid! gap-0! pt-1">
+                                <span class="<?= $escaper->escapeHtmlAttr($choiceLabelClasses) ?> grid! gap-0! pt-1">
                                     <span><?= $escaper->escapeHtml($label) ?></span>
-                                    <small><?= $escaper->escapeHtml($help) ?></small>
+                                    <small class="<?= $escaper->escapeHtmlAttr($smallClasses) ?>"><?= $escaper->escapeHtml($help) ?></small>
                                 </span>
                             </label>
                         <?php endforeach; ?>
@@ -191,32 +207,32 @@ $optionClasses = 'ha-appearance-choice ha-appearance-option';
                 <p class="<?= $escaper->escapeHtmlAttr($helpClasses) ?>">
                     <?= $escaper->escapeHtml(__('The bar at the bottom of the page. Notifications rise above it and follow where it sits.')) ?>
                 </p>
-                <div class="ha-appearance-toggle">
+                <div class="<?= $escaper->escapeHtmlAttr($toggleClasses) ?>">
                     <span class="grid min-w-0 gap-0.5">
                         <label class="font-semibold text-ink" for="hyva-admin-appearance-composer"><?= $escaper->escapeHtml(__('Show the composer')) ?></label>
-                        <small id="hyva-admin-appearance-composer-help"><?= $escaper->escapeHtml(__('When it’s off, open it with Ctrl J (⌘ J on a Mac).')) ?></small>
+                        <small class="<?= $escaper->escapeHtmlAttr($smallClasses) ?>" id="hyva-admin-appearance-composer-help"><?= $escaper->escapeHtml(__('When it’s off, open it with Ctrl J (⌘ J on a Mac).')) ?></small>
                     </span>
                     <input class="ha-switch" id="hyva-admin-appearance-composer" type="checkbox" role="switch" name="composer"
                            data-appearance-switch aria-describedby="hyva-admin-appearance-composer-help">
                 </div>
                 <div class="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label="<?= $escaper->escapeHtmlAttr(__('Composer position')) ?>">
                     <?php foreach (['centre' => [__('Centre'), __('Under the page you’re on')], 'corner' => [__('Bottom right'), __('Out of the way')]] as $value => [$label, $help]): ?>
-                        <label class="<?= $escaper->escapeHtmlAttr($optionClasses) ?>">
+                        <label class="<?= $escaper->escapeHtmlAttr($optionClasses . ' ' . $composerOffClasses) ?>">
                             <input class="sr-only" type="radio" name="composerPosition" value="<?= $escaper->escapeHtmlAttr($value) ?>" data-composer-option>
                             <span class="ha-appearance-preview" data-preview="composer-<?= $escaper->escapeHtmlAttr($value) ?>" aria-hidden="true">
                                 <i></i><i></i><b></b>
                             </span>
-                            <span class="ha-appearance-choice-label grid! gap-0!">
+                            <span class="<?= $escaper->escapeHtmlAttr($choiceLabelClasses) ?> grid! gap-0!">
                                 <span><?= $escaper->escapeHtml($label) ?></span>
-                                <small><?= $escaper->escapeHtml($help) ?></small>
+                                <small class="<?= $escaper->escapeHtmlAttr($smallClasses) ?>"><?= $escaper->escapeHtml($help) ?></small>
                             </span>
                         </label>
                     <?php endforeach; ?>
                 </div>
-                <div class="ha-appearance-toggle">
+                <div class="<?= $escaper->escapeHtmlAttr($toggleClasses . ' ' . $composerOffClasses) ?>">
                     <span class="grid min-w-0 gap-0.5">
                         <label class="font-semibold text-ink" for="hyva-admin-appearance-composer-tucked"><?= $escaper->escapeHtml(__('Start tucked away')) ?></label>
-                        <small id="hyva-admin-appearance-composer-tucked-help"><?= $escaper->escapeHtml(__('Opens as a small pill until you need it.')) ?></small>
+                        <small class="<?= $escaper->escapeHtmlAttr($smallClasses) ?>" id="hyva-admin-appearance-composer-tucked-help"><?= $escaper->escapeHtml(__('Opens as a small pill until you need it.')) ?></small>
                     </span>
                     <input class="ha-switch" id="hyva-admin-appearance-composer-tucked" type="checkbox" role="switch" name="composerTucked"
                            data-appearance-switch data-composer-option aria-describedby="hyva-admin-appearance-composer-tucked-help">
@@ -227,10 +243,10 @@ $optionClasses = 'ha-appearance-choice ha-appearance-option';
                 <div class="grid gap-2">
                     <?php foreach ($accessibility as $name => [$label, $help]): ?>
                         <?php $switchId = 'hyva-admin-appearance-' . $name; ?>
-                        <div class="ha-appearance-toggle">
+                        <div class="<?= $escaper->escapeHtmlAttr($toggleClasses) ?>">
                             <span class="grid min-w-0 gap-0.5">
                                 <label class="font-semibold text-ink" for="<?= $escaper->escapeHtmlAttr($switchId) ?>"><?= $escaper->escapeHtml($label) ?></label>
-                                <small id="<?= $escaper->escapeHtmlAttr($switchId . '-help') ?>"><?= $escaper->escapeHtml($help) ?></small>
+                                <small class="<?= $escaper->escapeHtmlAttr($smallClasses) ?>" id="<?= $escaper->escapeHtmlAttr($switchId . '-help') ?>"><?= $escaper->escapeHtml($help) ?></small>
                             </span>
                             <input class="ha-switch" id="<?= $escaper->escapeHtmlAttr($switchId) ?>" type="checkbox" role="switch"
                                    name="<?= $escaper->escapeHtmlAttr($name) ?>" data-appearance-switch
@@ -246,10 +262,10 @@ $optionClasses = 'ha-appearance-choice ha-appearance-option';
                 </p>
                 <div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-2">
                     <?php foreach ($colours as $value => [$label, $help]): ?>
-                        <label class="ha-appearance-swatch">
+                        <label class="<?= $escaper->escapeHtmlAttr($swatchClasses) ?> justify-between gap-3 px-3">
                             <span class="grid min-w-0">
                                 <span class="font-medium text-ink"><?= $escaper->escapeHtml($label) ?></span>
-                                <small><?= $escaper->escapeHtml($help) ?></small>
+                                <small class="<?= $escaper->escapeHtmlAttr($smallClasses) ?>"><?= $escaper->escapeHtml($help) ?></small>
                             </span>
                             <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::COLOR_INPUT) ?>" type="color" name="<?= $escaper->escapeHtmlAttr($value) ?>">
                         </label>
@@ -274,20 +290,20 @@ $optionClasses = 'ha-appearance-choice ha-appearance-option';
                    data-message="<?= $escaper->escapeHtmlAttr(__('High stock must be greater than low stock.')) ?>"></p>
                 <div class="grid grid-cols-3 gap-2">
                     <?php foreach ($stockColours as $value => [$label, $help]): ?>
-                        <label class="ha-appearance-swatch ha-appearance-swatch-compact">
+                        <label class="<?= $escaper->escapeHtmlAttr($swatchClasses) ?> justify-start gap-2 px-2.5">
                             <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::COLOR_INPUT) ?>" type="color" name="<?= $escaper->escapeHtmlAttr($value) ?>">
                             <span class="grid min-w-0">
                                 <span class="font-medium text-ink"><?= $escaper->escapeHtml($label) ?></span>
-                                <small><?= $escaper->escapeHtml($help) ?></small>
+                                <small class="<?= $escaper->escapeHtmlAttr($smallClasses) ?>"><?= $escaper->escapeHtml($help) ?></small>
                             </span>
                         </label>
                     <?php endforeach; ?>
                 </div>
             </fieldset>
-            <div class="ha-appearance-toggle">
+            <div class="<?= $escaper->escapeHtmlAttr($toggleClasses) ?>">
                 <span class="grid min-w-0 gap-0.5">
                     <label class="font-semibold text-ink" for="hyva-admin-appearance-compatibility"><?= $escaper->escapeHtml(__('Compatibility styles')) ?></label>
-                    <small id="hyva-admin-appearance-compatibility-help">
+                    <small class="<?= $escaper->escapeHtmlAttr($smallClasses) ?>" id="hyva-admin-appearance-compatibility-help">
                         <?= $escaper->escapeHtml(__('Pages that haven’t been redesigned yet get the admin’s styling. Turn off to see them in Magento’s original style.')) ?>
                     </small>
                 </span>
