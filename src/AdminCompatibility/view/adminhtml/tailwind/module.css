@@ -415,20 +415,8 @@
 }
 
 /* A long form with its section list (editor/sections.phtml): search and sections in a column beside the form on wide
-   screens, a sticky strip of section tabs above it on narrow ones. Grid and position are unlayered so utilities from
-   a later stylesheet cannot undo them. */
-@layer components {
-    .ha-editor-sections {
-        @apply z-3 grid min-w-0 content-start gap-2 bg-canvas;
-    }
-
-    .ha-editor-section-link {
-        @apply flex shrink-0 items-center rounded-control px-2.5 py-1.5 text-[.8125rem] font-medium whitespace-nowrap text-muted
-            hover:bg-control-hover hover:text-ink pointer-coarse:min-h-11
-            aria-[current=location]:bg-accent-subtle aria-[current=location]:font-semibold aria-[current=location]:text-ink;
-    }
-}
-
+   screens, a sticky strip of section tabs above it on narrow ones. The rest of their look is utilities in the template
+   and editor-sections.js; grid and position are unlayered here so utilities from a later stylesheet cannot undo them. */
 .ha-editor-layout {
     display: grid;
     gap: 1.25rem;

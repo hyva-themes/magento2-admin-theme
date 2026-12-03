@@ -28,7 +28,10 @@
             if (!text) continue;
             if (!section.id) section.id = 'hyva-admin-section-' + (++uid);
             const link = document.createElement('a');
-            link.className = 'ha-editor-section-link';
+            link.className = 'ha-editor-section-link flex shrink-0 items-center rounded-control px-2.5 py-1.5 text-[.8125rem]'
+                + ' font-medium whitespace-nowrap text-muted hover:bg-control-hover hover:text-ink pointer-coarse:min-h-11'
+                + ' aria-[current=location]:bg-accent-subtle aria-[current=location]:font-semibold'
+                + ' aria-[current=location]:text-ink';
             link.href = '#' + section.id;
             link.textContent = text;
             nav.append(link);

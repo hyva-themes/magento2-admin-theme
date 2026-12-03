@@ -27,7 +27,7 @@ $target = (string) $block->getData('target');
 $id = (string) ($block->getData('id') ?: 'hyva-admin-editor-sections');
 $label = (string) ($block->getData('label') ?: __('Sections'));
 ?>
-<aside class="ha-editor-sections" aria-label="<?= $escaper->escapeHtmlAttr($label) ?>" data-editor-sections="<?= $escaper->escapeHtmlAttr($target) ?>">
+<aside class="ha-editor-sections z-3 grid min-w-0 content-start gap-2 bg-canvas" aria-label="<?= $escaper->escapeHtmlAttr($label) ?>" data-editor-sections="<?= $escaper->escapeHtmlAttr($target) ?>">
     <label class="relative block text-sm">
         <span class="sr-only"><?= $escaper->escapeHtml(__('Find a field or value')) ?></span>
         <?= $icons->renderHtml('records/search', 'pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted') ?>
