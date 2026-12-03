@@ -4,9 +4,9 @@
  * See COPYING.txt for license details.
  */
 
-/* Scope (Hum Backstage): the store view switcher, the Scene, the Aside and the Cue Card. Scope tiles are round
-   wherever a scope icon stands for a level, so a scope always looks like a stop on the same line. Motion is
-   quiet, because a merchant may override one field after another; nothing moves the layout. */
+/* Scope (Hum Backstage): the Scene, the Aside and the Cue Card; the store view switcher is styled in its template.
+   Scope tiles are round wherever a scope icon stands for a level, so a scope always looks like a stop on the same
+   line. Motion is quiet, because a merchant may override one field after another; nothing moves the layout. */
 
 @layer components {
     /* ---------- Count pill ---------- */
@@ -17,146 +17,6 @@
 
     .ha-count.is-roll {
         animation: ha-scope-roll var(--duration-roll, 280ms) var(--ease-admin);
-    }
-
-    /* ---------- Store view switcher ---------- */
-    .ha-sv {
-        @apply flex min-w-0;
-    }
-
-    .ha-sv-btn {
-        @apply inline-flex min-h-(--size-control) max-w-[min(20rem,calc(100vw-2rem))] min-w-0 cursor-pointer items-center gap-2 rounded-control
-            border border-line-strong bg-surface ps-3 pe-2.5 text-body font-[560] tracking-[-.003em] text-ink shadow-control
-            hover:border-line-hover disabled:cursor-not-allowed disabled:opacity-65 pointer-coarse:min-h-11;
-        transition: background-color 120ms var(--ease-admin), border-color 120ms var(--ease-admin);
-    }
-
-    .ha-sv-btn:hover:not(:disabled) {
-        background-color: color-mix(in oklab, var(--color-surface) 92%, var(--color-ink));
-    }
-
-    .ha-sv-btn-icon {
-        @apply size-4 shrink-0 text-secondary;
-    }
-
-    .ha-sv-k {
-        @apply shrink-0 font-normal text-muted;
-    }
-
-    .ha-sv-n {
-        @apply min-w-0 truncate;
-    }
-
-    .ha-sv-chevron {
-        @apply size-4 shrink-0 text-muted;
-        transition: rotate 180ms var(--ease-admin);
-    }
-
-    .ha-sv-btn[aria-expanded="true"] .ha-sv-chevron {
-        rotate: 180deg;
-    }
-
-    .ha-sv-menu {
-        @apply fixed inset-auto z-100 m-0 flex flex-col overflow-hidden rounded-panel border-0 bg-surface p-1.5 text-ink shadow-float;
-    }
-
-    .ha-sv-menu:popover-open {
-        animation: ha-scope-enter 180ms var(--ease-admin);
-    }
-
-    .ha-sv-search {
-        @apply relative mb-1.5 block shrink-0;
-    }
-
-    .ha-sv-search-icon {
-        @apply pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted;
-    }
-
-    .ha-sv-search-input {
-        @apply h-(--size-control-sm) w-full rounded-control-sm border border-line-strong bg-surface ps-8 pe-2.5 text-small text-ink
-            shadow-control placeholder:text-hint focus:border-focus focus:outline-none max-md:text-large;
-    }
-
-    .ha-sv-search-input:focus {
-        box-shadow: 0 0 0 1px var(--color-focus), 0 0 0 4px var(--focus-halo);
-    }
-
-    .ha-sv-list {
-        @apply grid min-h-0 content-start gap-0.5 overflow-y-auto overscroll-contain;
-    }
-
-    .ha-sv-gh {
-        @apply sticky top-0 z-1 flex items-center justify-between gap-3 bg-surface px-2 pt-2.5 pb-1 text-caption font-semibold
-            text-muted;
-    }
-
-    .ha-sv-gh > span:first-child {
-        @apply inline-flex min-w-0 items-center gap-1.5 truncate;
-    }
-
-    .ha-sv-gh-icon {
-        @apply size-3.5 shrink-0;
-    }
-
-    .ha-sv-item {
-        @apply flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-control border-0 bg-transparent px-2 py-1.5 text-start
-            text-ink outline-none;
-    }
-
-    .ha-sv-item.is-active {
-        @apply bg-muted-surface;
-    }
-
-    .ha-sv-item:focus-visible {
-        box-shadow: inset 0 0 0 2px var(--color-focus);
-    }
-
-    .ha-sv-item[aria-checked="true"] {
-        @apply bg-accent-subtle;
-    }
-
-    .ha-sv-item[aria-checked="true"].is-active {
-        @apply bg-accent-muted;
-    }
-
-    .ha-sv-ic {
-        @apply grid size-7 shrink-0 place-items-center rounded-full bg-muted-surface text-secondary;
-    }
-
-    .ha-sv-item[aria-checked="true"] .ha-sv-ic {
-        @apply bg-accent-muted text-accent-strong;
-    }
-
-    .ha-sv-t {
-        @apply grid min-w-0 flex-1;
-    }
-
-    .ha-sv-t b {
-        @apply truncate text-body font-medium;
-    }
-
-    .ha-sv-item[aria-checked="true"] .ha-sv-t b {
-        @apply font-semibold text-accent-strong;
-    }
-
-    .ha-sv-t small {
-        @apply truncate text-caption text-muted;
-    }
-
-    .ha-sv-t mark {
-        @apply rounded-[3px] bg-accent-subtle text-inherit;
-    }
-
-    .ha-sv-item[aria-checked="true"] .ha-sv-t mark {
-        @apply bg-accent-muted;
-    }
-
-    .ha-sv-ck {
-        @apply size-4 shrink-0 text-accent;
-    }
-
-    .ha-sv-none {
-        @apply m-0 px-2 py-6 text-center text-small text-muted;
     }
 
     /* ---------- Scene ---------- */
@@ -628,7 +488,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .ha-sv-menu:popover-open,
     .ha-cue:popover-open,
     .ha-count.is-roll,
     .ha-aside-word.is-in,
@@ -641,8 +500,7 @@
         background-image: none;
     }
 
-    .ha-aside,
-    .ha-sv-chevron {
+    .ha-aside {
         transition: none;
     }
 }

@@ -83,10 +83,10 @@
 
         const visible = () => items.filter(item => !item.hidden);
         const setActive = item => {
-            active?.classList.remove('is-active');
+            active?.removeAttribute('data-active');
             active = item ?? null;
             if (!active) return;
-            active.classList.add('is-active');
+            active.toggleAttribute('data-active', true);
             active.scrollIntoView({ block: 'nearest' });
             if (!search || document.activeElement !== search) active.focus();
         };
@@ -181,9 +181,9 @@
         menu.addEventListener('mousemove', event => {
             const item = event.target.closest('[data-sv-item]');
             if (item && item !== active) {
-                active?.classList.remove('is-active');
+                active?.removeAttribute('data-active');
                 active = item;
-                item.classList.add('is-active');
+                item.toggleAttribute('data-active', true);
             }
         });
         menu.addEventListener('keydown', event => {
