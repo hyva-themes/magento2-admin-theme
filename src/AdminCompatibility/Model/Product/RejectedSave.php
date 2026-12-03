@@ -39,7 +39,6 @@ class RejectedSave
     ];
     private const STRUCTURAL = [
         'website_ids', 'copy_to_stores', 'quantity_and_stock_status', 'product_has_weight',
-        'url_key',
     ];
 
     public function __construct(
@@ -281,7 +280,7 @@ class RejectedSave
                     $stylesCleared = $wasEnabled && $stylesValue === '0';
                     $contentDraft = $contentDraft || (!$wasEnabled && $stylesValue === '1');
                 }
-                if (!$this->restoreField($posted, $expected, $field, !$product->getId(), $bundleModes)) {
+                if (!$this->restoreField($posted, $expected, $field, $bundleModes)) {
                     return null;
                 }
             }
@@ -459,18 +458,17 @@ class RejectedSave
         array &$posted,
         array &$expected,
         array &$field,
-        bool $creating,
         array $bundleModes
     ): bool {
         $name = $field['name'];
         if (!empty($field['redirectWhenChanged'])) {
-            // The prepared redirect value has no effect while the URL key is unchanged.
             if (!array_key_exists($name, $posted)) {
                 return true;
             }
             if (!in_array($posted[$name], ['', (string) $field['valueMap']['true']], true)) {
                 return false;
             }
+            $field['value'] = $posted[$name];
             unset($posted[$name]);
             return true;
         }
@@ -496,7 +494,7 @@ class RejectedSave
         }
         if ((!$rootField && !str_starts_with($name, 'product[')) || isset($field['condition'])
             || isset($field['disabledBy']) || $field['type'] === 'hidden'
-            || (!$rootField && in_array($root, self::STRUCTURAL, true) && (!$creating || $root !== 'url_key'))
+            || (!$rootField && in_array($root, self::STRUCTURAL, true))
         ) {
             if (array_key_exists($name, $posted) || !$field['omitUntouched']) {
                 $expected[$name] = (string) $field['value'];

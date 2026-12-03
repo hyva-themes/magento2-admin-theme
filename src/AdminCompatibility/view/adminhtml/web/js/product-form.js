@@ -66,13 +66,14 @@
     const urlKey = form.elements.namedItem('product[url_key]');
     const redirect = form.querySelector('[data-product-url-redirect] input[type="checkbox"]');
     if (urlKey && redirect) {
-        const initialUrlKey = urlKey.value;
         const inheritUrlKey = form.elements.namedItem('use_default[url_key]');
         const syncRedirect = () => {
-            redirect.disabled = urlKey.value === initialUrlKey || Boolean(inheritUrlKey?.checked);
+            // Magento gives the redirect checkbox the saved URL key as its value.
+            redirect.disabled = urlKey.value === redirect.value || Boolean(inheritUrlKey?.checked);
         };
         urlKey.addEventListener('input', syncRedirect);
         inheritUrlKey?.addEventListener('change', syncRedirect);
+        syncRedirect();
     }
     const hasWeight = form.elements.namedItem('product[product_has_weight]');
     const weight = form.elements.namedItem('product[weight]');
