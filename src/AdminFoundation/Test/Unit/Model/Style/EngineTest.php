@@ -32,6 +32,18 @@ class EngineTest extends TestCase
         self::assertStringNotContainsString("\n\n", $css, 'Minified');
     }
 
+    public function testLeavesOutColorMixFallbacks(): void
+    {
+        $css = (new Engine())->compile(
+            '@import "tailwindcss" source(none); @source inline("bg-red-500/50");'
+            . ' @layer components { .vendor-tint { color: color-mix(in oklab, var(--color-red-500) 40%, white); } }',
+            sys_get_temp_dir()
+        );
+
+        self::assertStringContainsString('color-mix(', $css);
+        self::assertStringNotContainsString('@supports (color: color-mix', $css);
+    }
+
     public function testReportsCompileErrors(): void
     {
         $this->expectException(LocalizedException::class);

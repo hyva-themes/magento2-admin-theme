@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminFoundation\Model\Style;
 
 use Hyva\TwPhp\V4\Compiler;
+use Hyva\TwPhp\V4\Polyfills;
 use Magento\Framework\Exception\LocalizedException;
 use Throwable;
 
@@ -47,6 +48,9 @@ class Engine
                 'allowNode' => false,
                 'safe' => true,
                 'cacheDir' => $cacheDirectory,
+                // No color-mix() fallbacks: every browser without color-mix() also lacks the Popover API the admin
+                // needs, and the static fallbacks would bake light-theme colours into dark mode.
+                'polyfills' => Polyfills::AT_PROPERTY,
             ]);
             $output = $compiler->build(null, null, true);
         } catch (Throwable $exception) {
