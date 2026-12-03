@@ -164,57 +164,6 @@
         padding: 0.375rem 0.25rem 0.75rem 0.5rem;
     }
 
-    .ha-nav-panel-head .ha-nav-panel-title {
-        padding: 0;
-        min-inline-size: 0;
-    }
-
-    .ha-nav-close {
-        display: grid;
-        place-items: center;
-        inline-size: 1.75rem;
-        block-size: 1.75rem;
-        flex: none;
-        border: 0;
-        border-radius: var(--radius-control);
-        background: none;
-        color: var(--color-navigation-muted);
-        cursor: pointer;
-    }
-
-    .ha-nav-close:hover {
-        background: var(--color-navigation-hover);
-        color: var(--color-navigation-accent);
-    }
-
-    /* Outlined like the item pins; pinned reads from the accent tint, as an active menu item does. */
-    .ha-nav-keep[aria-pressed='true'],
-    .ha-nav-keep[aria-pressed='true']:hover {
-        background: var(--color-accent-muted);
-        color: var(--color-accent-strong);
-    }
-
-    .ha-nav-panel-title {
-        display: flex;
-        align-items: center;
-        gap: 0.625rem;
-        margin: 0;
-        padding: 0.375rem 0.5rem 0.75rem;
-        color: var(--color-navigation-accent);
-        font: 600 0.9375rem/1.25rem var(--font-sans);
-    }
-
-    .ha-nav-panel-icon {
-        display: grid;
-        place-items: center;
-        inline-size: 1.75rem;
-        block-size: 1.75rem;
-        flex: none;
-        border-radius: var(--radius-control);
-        background: var(--color-accent-subtle);
-        color: var(--color-accent);
-    }
-
     .ha-nav-panel-link,
     .ha-nav-heading-link {
         min-inline-size: 0;
@@ -231,13 +180,6 @@
     .ha-nav-group + .ha-nav-group {
         padding-block-start: 0.75rem;
         border-block-start: 1px solid var(--color-navigation-line);
-    }
-
-    .ha-nav-group-title {
-        margin: 0;
-        padding: 0 0.625rem 0.25rem;
-        color: var(--color-navigation-muted);
-        font: 600 0.75rem/1rem var(--font-sans);
     }
 
     .ha-nav-item {
@@ -339,37 +281,7 @@
         content: none;
     }
 
-    /* Menu-only chrome: search and notifications above the menus; attention, account and collapse below. */
-    .ha-sidebar-tools,
-    .ha-sidebar-foot {
-        grid-column: 1;
-        display: grid;
-        gap: 0.125rem;
-        min-inline-size: 0;
-        margin-inline: 0.625rem;
-    }
-
-    .ha-sidebar-tools {
-        grid-row: 2;
-        padding-block: 0.25rem 0.5rem;
-        border-block-end: 1px solid var(--color-navigation-line);
-    }
-
-    .ha-sidebar-foot {
-        grid-row: 4;
-        padding-block: 0.5rem 0.75rem;
-    }
-
-    /* The mark takes the theme's accent, so it follows light and dark mode and a custom accent colour.
-       At rest its two cards sit a pixel apart; hovering or focusing the logo draws them together. */
-    .ha-brand-mark {
-        color: var(--color-accent);
-    }
-
-    .ha-footer-mark {
-        color: var(--color-brand-mark);
-    }
-
+    /* At rest the logo's two cards sit a pixel apart; hovering or focusing the logo draws them together. */
     .ha-brand-outline,
     .ha-brand-solid {
         transition: transform var(--duration-mark) var(--ease-spring);
@@ -660,10 +572,6 @@
     }
 
     /* Compact (icon rail): rows keep their icon, with counts riding on it. */
-    .ha-shell[data-sidebar-compact='true'] :is(.ha-sidebar-tools, .ha-sidebar-foot) {
-        margin-inline: 0.5rem;
-    }
-
     .ha-shell[data-sidebar-compact='true'] .ha-side-row {
         justify-content: center;
         padding: 0;
@@ -730,8 +638,7 @@
         display: block;
     }
 
-    .ha-navigation[data-navigation-layout='tree'] .ha-nav-panel-head:not(:has(.ha-nav-panel-link)),
-    .ha-navigation[data-navigation-layout='tree'] .ha-nav-panel-head .ha-nav-panel-icon {
+    .ha-navigation[data-navigation-layout='tree'] .ha-nav-panel-head:not(:has(.ha-nav-panel-link)) {
         display: none;
     }
 
@@ -742,10 +649,6 @@
     .ha-navigation[data-navigation-layout='tree'] .ha-nav-group + .ha-nav-group {
         padding-block-start: 0.25rem;
         border-block-start: 0;
-    }
-
-    .ha-navigation[data-navigation-layout='tree'] .ha-nav-group-title {
-        padding-block-start: 0.25rem;
     }
 
     .ha-navigation[data-navigation-layout='tree'] .ha-nav-item {
@@ -799,11 +702,6 @@
         .ha-sidebar-columns,
         .ha-shell[data-sidebar-compact='true'] .ha-sidebar-columns {
             grid-template-columns: 4.75rem minmax(0, 1fr);
-        }
-
-        /* The drawer has its own close button, so the panel's would only repeat it. */
-        .ha-nav-close {
-            display: none;
         }
 
         .ha-sidebar[data-navigation-open] .ha-nav-panel-head {
