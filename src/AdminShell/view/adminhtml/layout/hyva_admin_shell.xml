@@ -66,7 +66,7 @@
                     </container>
                     <!-- Menu-only chrome: what used to sit in the top bar lives in the menu. -->
                     <container name="hyva.admin.sidebar.tools" label="Admin Sidebar Tools"
-                               htmlTag="div" htmlClass="col-start-1 row-start-2 mx-2.5 grid min-w-0 gap-0.5 border-b border-navigation-line pt-1 pb-2 group-data-[sidebar-compact=true]/shell:mx-2" after="hyva.admin.sidebar.header">
+                               htmlTag="div" htmlClass="col-start-1 row-start-2 mx-2.5 grid min-w-0 gap-0.5 border-b border-navigation-line pt-1 pb-2 sidebar-compact:mx-2" after="hyva.admin.sidebar.header">
                         <block class="Magento\Backend\Block\Template" name="hyva.admin.inline.translation"
                                template="Hyva_AdminShell::admin/inline-translation.phtml" after="-">
                             <arguments>
@@ -75,7 +75,7 @@
                         </block>
                     </container>
                     <container name="hyva.admin.sidebar.footer" label="Admin Sidebar Footer"
-                               htmlTag="div" htmlClass="col-start-1 row-start-4 mx-2.5 grid min-w-0 gap-0.5 pt-2 pb-3 group-data-[sidebar-compact=true]/shell:mx-2" after="-">
+                               htmlTag="div" htmlClass="col-start-1 row-start-4 mx-2.5 grid min-w-0 gap-0.5 pt-2 pb-3 sidebar-compact:mx-2" after="-">
                         <block class="Magento\Backend\Block\Template" name="hyva.admin.notices"
                                template="Hyva_AdminShell::admin/notices.phtml" before="-">
                             <arguments>

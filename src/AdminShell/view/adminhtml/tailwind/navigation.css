@@ -4,6 +4,9 @@
  * See COPYING.txt for license details.
  */
 
+/* The icon-rail sidebar, for layout XML classes: their htmlClass values may not contain '='. */
+@custom-variant sidebar-compact (&:is(.ha-shell[data-sidebar-compact='true'] *));
+
 @layer components {
     .ha-navigation-scrim {
         display: none;
