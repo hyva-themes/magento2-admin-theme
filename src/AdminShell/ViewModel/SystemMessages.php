@@ -19,7 +19,7 @@ use Psr\Log\LoggerInterface;
 
 class SystemMessages implements ArgumentInterface
 {
-    private const TAGS = ['a', 'br', 'div', 'em', 'li', 'ol', 'p', 'span', 'strong', 'ul'];
+    private const TAGS = ['a', 'br', 'code', 'div', 'em', 'li', 'ol', 'p', 'span', 'strong', 'ul'];
 
     public function __construct(
         private readonly SynchronizedFactory $collection,
