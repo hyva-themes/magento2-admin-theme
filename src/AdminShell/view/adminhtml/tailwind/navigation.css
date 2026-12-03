@@ -436,35 +436,6 @@
         font: 500 0.6875rem/1rem var(--font-sans);
     }
 
-    .ha-side-count {
-        flex: none;
-        min-inline-size: 1.125rem;
-        block-size: 1.125rem;
-        padding: 0 0.3125rem;
-        border-radius: 999px;
-        background: var(--color-danger);
-        color: #fff;
-        font: 600 0.6875rem/1.125rem var(--font-sans);
-        text-align: center;
-    }
-
-    /* In dark mode the danger colour is a light red, so the number takes the dark surface colour. */
-    :root[data-appearance='dark'] .ha-side-count {
-        color: var(--color-frame);
-    }
-
-    .ha-side-chevron {
-        inline-size: 1rem;
-        block-size: 1rem;
-        flex: none;
-        color: var(--color-navigation-muted);
-    }
-
-    .ha-side-menu {
-        position: relative;
-        min-inline-size: 0;
-    }
-
     /* Needs attention: a tinted card that previews the first message. */
     .ha-attention-card {
         display: flex;
@@ -762,11 +733,6 @@
 }
 
 @media (width < 48rem) {
-    /* The drawer is always the icon rail with its panel, so there is nothing to collapse. */
-    .ha-side-collapse {
-        display: none;
-    }
-
     .ha-side-pop {
         inset: auto 0.75rem 0.75rem;
         inline-size: auto;

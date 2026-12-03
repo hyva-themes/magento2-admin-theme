@@ -27,7 +27,7 @@ $action = $canMark ? $block->getUrl('adminhtml/notification/ajaxMarkAsRead') : '
 $formKey = $canMark ? $block->getFormKey() : '';
 $label = $count > 0 ? __('Notifications (%1 unread)', $count) : __('Notifications');
 ?>
-<details class="ha-side-menu ha-head-menu" data-side-pop data-admin-notifications
+<details class="ha-head-menu relative min-w-0" data-side-pop data-admin-notifications
          data-unread="<?= (int) $count ?>" data-count-max="<?= (int) $max ?>"
          data-label="<?= $escaper->escapeHtmlAttr(__('Notifications')) ?>"
          data-unread-label="<?= $escaper->escapeHtmlAttr(__('Notifications (%1 unread)', '%count%')) ?>"

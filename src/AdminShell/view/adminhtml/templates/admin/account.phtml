@@ -23,12 +23,12 @@ $name = trim($user->getFirstName() . ' ' . $user->getLastName()) ?: $user->getUs
 $role = $user->getRole()?->getRoleName();
 $initial = mb_strtoupper(mb_substr($user->getUserName(), 0, 1));
 ?>
-<details class="ha-side-menu ha-account" data-side-pop data-side-pop-align="end">
+<details class="ha-account relative min-w-0" data-side-pop data-side-pop-align="end">
     <summary class="ha-side-row ha-account-button" aria-label="<?= $escaper->escapeHtmlAttr(__('Account: %1', $user->getUserName())) ?>"
              data-admin-tooltip="<?= $escaper->escapeHtmlAttr($user->getUserName()) ?>">
         <?= $icons->renderHtml('shell/user', 'ha-side-icon') ?>
         <span class="ha-side-label"><?= $escaper->escapeHtml($user->getUserName()) ?></span>
-        <?= $icons->renderHtml('shell/chevron-up', 'ha-side-chevron') ?>
+        <?= $icons->renderHtml('shell/chevron-up', 'ha-side-chevron size-4 flex-none text-navigation-muted') ?>
     </summary>
     <div class="ha-side-pop ha-account-menu" popover="manual">
         <div class="mb-1.5 flex min-w-0 items-center gap-2.5 border-b border-line px-2 pt-2 pb-2.5">

@@ -42,7 +42,7 @@ if (($styleError = $styles->getBuildError()) !== null) {
     ];
 }
 ?>
-<details class="ha-side-menu ha-attention" data-side-pop data-side-pop-align="end" data-admin-notices
+<details class="ha-attention relative min-w-0" data-side-pop data-side-pop-align="end" data-admin-notices
          data-tone="<?= $urgent ? 'urgent' : 'notice' ?>" data-session="<?= $escaper->escapeHtmlAttr(hash('sha256', $block->getFormKey())) ?>"
          data-count-label="<?= $escaper->escapeHtmlAttr(__('Needs attention (%1)', '%count%')) ?>"
          <?= $messages || $globalNotices !== '' ? '' : 'hidden' ?>>
@@ -54,7 +54,7 @@ if (($styleError = $styles->getBuildError()) !== null) {
             <b><?= $escaper->escapeHtml($label) ?></b>
             <small data-admin-notices-preview></small>
         </span>
-        <span class="ha-side-count" data-admin-notices-count aria-hidden="true" hidden></span>
+        <span class="ha-side-count h-4.5 min-w-4.5 flex-none rounded-pill bg-danger px-[.3125rem] text-center text-micro/4.5 font-semibold text-white in-data-[appearance=dark]:text-frame" data-admin-notices-count aria-hidden="true" hidden></span>
     </summary>
     <section id="hyva-admin-notices-panel" aria-labelledby="hyva-admin-notices-title" class="ha-side-pop" popover="manual">
         <div class="sticky top-0 z-1 flex items-center justify-between gap-2 bg-surface px-3.5 pt-3 pb-2">
