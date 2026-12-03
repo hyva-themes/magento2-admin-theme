@@ -31,7 +31,7 @@ $urgent = array_filter($messages, static fn (array $message): bool => in_array(
 $styles = $viewModels->require(Styles::class);
 if (($styleError = $styles->getBuildError()) !== null) {
     $warning = (string) __(
-        'Hyvä Admin styles could not be built: %1 Pages use the last working stylesheet, or the default one, until a build succeeds. Run %2 to see the full error.',
+        'Hyvä Admin styles could not be built: %1 Pages use the last stylesheet that built until a build succeeds. Run %2 to see the full error.',
         rtrim($styleError, '.') . '.',
         'bin/magento hyva:admin:build --theme ' . $styles->getThemeCode()
     );

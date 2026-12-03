@@ -20,17 +20,21 @@ use Magento\Framework\Filesystem\Driver\File as FileDriver;
 use Throwable;
 
 /**
- * Published admin stylesheets under pub/static/_cache/hyva-admin.
+ * Published admin stylesheets under pub/static/_cache/admin.
  *
- * Each build writes `<fingerprint>/native-<sha>.css` (native pages) and `<fingerprint>/compat-<sha>.css` (the
- * compatibility shell, with rem lengths rescaled for Magento's root size) and points three files at them:
- * `<fingerprint>/manifest.json`, the production release pointer and the theme's last-good pointer.
+ * Each build writes `<build>/native-<hash>.css` (native pages) and `<build>/compat-<hash>.css` (the compatibility
+ * shell, with rem lengths rescaled for Magento's root size), where `<build>` and `<hash>` are the first 16 characters
+ * of the input fingerprint and of the stylesheet's SHA-256. Three files point at them: `<build>/manifest.json`, the
+ * production release pointer and the theme's last-good pointer.
  */
 class Aggregate
 {
     public const NATIVE = 'native';
     public const COMPAT = 'compat';
-    private const DIRECTORY = '_cache/hyva-admin';
+    private const DIRECTORY = '_cache/admin';
+    /** Where builds were published before 2026-12; removed on the next publish. */
+    private const LEGACY_DIRECTORY = '_cache/hyva-admin';
+    private const NAME_LENGTH = 16;
     private const MANIFEST = 'manifest.json';
     private const SURFACES = [self::NATIVE, self::COMPAT];
     private const STALE_BUILD_SECONDS = 86400;
@@ -53,7 +57,9 @@ class Aggregate
                 return $release === null ? null : $this->resolve($release, $surface);
             }
             $fingerprint = $this->registry->fingerprint($theme);
-            return $fingerprint === null ? null : $this->resolve(self::DIRECTORY . '/' . $fingerprint . '/' . self::MANIFEST, $surface, $fingerprint);
+            return $fingerprint === null
+                ? null
+                : $this->resolve($this->buildDirectory($fingerprint) . '/' . self::MANIFEST, $surface, $fingerprint);
         } catch (Throwable) {
             return null;
         }
@@ -77,11 +83,11 @@ class Aggregate
             throw new FileSystemException(__('Deploy static content before publishing production admin styles.'));
         }
         $directory = $this->filesystem->getDirectoryWrite(DirectoryList::STATIC_VIEW);
-        $path = self::DIRECTORY . '/' . $fingerprint;
+        $path = $this->buildDirectory($fingerprint);
         $manifest = ['source' => $fingerprint, 'theme' => $theme];
         foreach ([self::NATIVE => $native, self::COMPAT => $compat] as $surface => $css) {
             $digest = hash('sha256', $css);
-            $this->writeAtomic($directory, $path . '/' . $surface . '-' . $digest . '.css', $css);
+            $this->writeAtomic($directory, $this->stylesheet($fingerprint, $surface, $digest), $css);
             $manifest[$surface] = ['css' => $digest, 'bytes' => strlen($css)];
         }
         $json = json_encode($manifest, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES) . "\n";
@@ -92,7 +98,17 @@ class Aggregate
         $this->writeAtomic($directory, $this->lastManifest($theme), $json);
         $this->prune($directory);
 
-        return $directory->getAbsolutePath($path . '/' . self::NATIVE . '-' . $manifest[self::NATIVE]['css'] . '.css');
+        return $directory->getAbsolutePath($this->stylesheet($fingerprint, self::NATIVE, $manifest[self::NATIVE]['css']));
+    }
+
+    private function buildDirectory(string $fingerprint): string
+    {
+        return self::DIRECTORY . '/' . substr($fingerprint, 0, self::NAME_LENGTH);
+    }
+
+    private function stylesheet(string $fingerprint, string $surface, string $digest): string
+    {
+        return $this->buildDirectory($fingerprint) . '/' . $surface . '-' . substr($digest, 0, self::NAME_LENGTH) . '.css';
     }
 
     private function resolve(string $manifestPath, string $surface, ?string $fingerprint = null): ?string
@@ -110,7 +126,7 @@ class Aggregate
         if (!$this->isDigest($source) || !$this->isDigest($digest) || ($fingerprint !== null && $source !== $fingerprint)) {
             return null;
         }
-        $stylesheet = self::DIRECTORY . '/' . $source . '/' . $surface . '-' . $digest . '.css';
+        $stylesheet = $this->stylesheet($source, $surface, $digest);
 
         return $this->hasSize($directory, $stylesheet, $manifest[$surface]['bytes'] ?? null) ? $stylesheet : null;
     }
@@ -151,17 +167,20 @@ class Aggregate
                 foreach ($directory->read(self::DIRECTORY . '/' . $pointers) as $pointer) {
                     $manifest = json_decode((string) $directory->readFile($pointer), true);
                     if (is_array($manifest) && $this->isDigest($manifest['source'] ?? null)) {
-                        $referenced[$manifest['source']] = true;
+                        $referenced[substr($manifest['source'], 0, self::NAME_LENGTH)] = true;
                     }
                 }
             }
             foreach ($directory->read(self::DIRECTORY) as $build) {
                 $name = basename($build);
-                if ($this->isDigest($name) && !isset($referenced[$name]) && $directory->isDirectory($build)
+                if (preg_match('/^[0-9a-f]{16}$/D', $name) && !isset($referenced[$name]) && $directory->isDirectory($build)
                     && time() - (int) ($directory->stat($build)['mtime'] ?? time()) > self::STALE_BUILD_SECONDS
                 ) {
                     $directory->delete($build);
                 }
+            }
+            if ($directory->isDirectory(self::LEGACY_DIRECTORY)) {
+                $directory->delete(self::LEGACY_DIRECTORY);
             }
         } catch (Throwable) {
             // Pruning is housekeeping: a failure leaves old files behind and nothing else.

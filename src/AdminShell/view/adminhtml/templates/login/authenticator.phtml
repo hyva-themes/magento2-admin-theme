@@ -23,17 +23,17 @@ $enrollment = isset($auth['qrCodeUrl']);
 };
 $logout = $block->getUrl('adminhtml/auth/logout');
 ?>
-<a class="ha-login-back" href="<?= $escaper->escapeUrl($logout) ?>">
-    <?= $icons->renderHtml('login/arrow-left', 'ha-login-icon') ?><?= $escaper->escapeHtml(__('Back to sign in')) ?>
+<a class="back" href="<?= $escaper->escapeUrl($logout) ?>">
+    <?= $icons->renderHtml('login/arrow-left', 'icon') ?><?= $escaper->escapeHtml(__('Back to sign in')) ?>
 </a>
-<h1 class="ha-login-title" id="sign-in-title"><?= $escaper->escapeHtml($title) ?></h1>
-<p class="ha-login-sub"><?= $escaper->escapeHtml($intro) ?></p>
+<h1 class="title" id="sign-in-title"><?= $escaper->escapeHtml($title) ?></h1>
+<p class="intro"><?= $escaper->escapeHtml($intro) ?></p>
 <?php if ($enrollment): ?>
-    <div class="ha-login-qr">
+    <div class="qr">
         <img src="<?= $escaper->escapeUrl($auth['qrCodeUrl']) ?>" width="180" height="180"
              alt="<?= $escaper->escapeHtmlAttr(__('Authenticator setup QR code')) ?>">
-        <span id="hyva-authenticator-setup-label"><?= $escaper->escapeHtml(__('Or enter this setup key')) ?></span>
-        <code aria-labelledby="hyva-authenticator-setup-label"><?= $escaper->escapeHtml($auth['secretCode']) ?></code>
+        <span id="authenticator-setup-label"><?= $escaper->escapeHtml(__('Or enter this setup key')) ?></span>
+        <code aria-labelledby="authenticator-setup-label"><?= $escaper->escapeHtml($auth['secretCode']) ?></code>
     </div>
 <?php endif; ?>
 <form method="post" action="<?= $escaper->escapeUrl($auth['postUrl']) ?>" data-admin-authenticator
@@ -41,20 +41,20 @@ $logout = $block->getUrl('adminhtml/auth/logout');
       data-waiting="<?= $escaper->escapeHtmlAttr(__('Verifying…')) ?>"
       data-verification-error="<?= $escaper->escapeHtmlAttr(__('That code didn’t work. Codes change every 30 seconds, so use the newest one.')) ?>">
     <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
-    <p class="ha-login-alert" id="hyva-authenticator-error" role="alert" hidden></p>
-    <label class="ha-login-sr" for="tfa_code"><?= $escaper->escapeHtml(__('6-digit code')) ?></label>
-    <input type="text" id="tfa_code" name="tfa_code" class="ha-login-input ha-login-code" inputmode="numeric"
-           autocomplete="one-time-code" maxlength="6" aria-describedby="hyva-authenticator-error" required
+    <p class="alert" id="authenticator-error" role="alert" hidden></p>
+    <label class="sr-only" for="tfa_code"><?= $escaper->escapeHtml(__('6-digit code')) ?></label>
+    <input type="text" id="tfa_code" name="tfa_code" class="input code" inputmode="numeric"
+           autocomplete="one-time-code" maxlength="6" aria-describedby="authenticator-error" required
            data-login-code<?= $enrollment ? '' : ' autofocus' ?>>
-    <div class="ha-login-otp" role="group" aria-label="<?= $escaper->escapeHtmlAttr(__('6-digit code')) ?>"
+    <div class="otp" role="group" aria-label="<?= $escaper->escapeHtmlAttr(__('6-digit code')) ?>"
          data-login-otp hidden>
         <?php for ($digit = 1; $digit <= 6; $digit++): ?>
             <input inputmode="numeric" maxlength="<?= $digit === 1 ? 6 : 1 ?>" autocomplete="<?= $digit === 1 ? 'one-time-code' : 'off' ?>"
                    aria-label="<?= $escaper->escapeHtmlAttr(__('Digit %1', $digit)) ?>">
         <?php endfor; ?>
     </div>
-    <div class="ha-login-form">
-        <button type="submit" class="ha-login-button"><?= $escaper->escapeHtml(__('Verify')) ?></button>
+    <div class="form">
+        <button type="submit" class="button"><?= $escaper->escapeHtml(__('Verify')) ?></button>
     </div>
 </form>
 <?php if (!$enrollment): ?>

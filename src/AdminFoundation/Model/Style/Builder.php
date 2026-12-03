@@ -128,12 +128,22 @@ class Builder
             if ($entry->source !== null) {
                 $imports[] = '@import ' . $this->quotePath($entry->root . '/' . $entry->source) . ';';
             }
-            foreach ($entry->scan as $path) {
-                $scan[] = '@source ' . $this->quotePath($entry->root . '/' . $path) . ';';
+            foreach ($entry->scan as $path => $extensions) {
+                $scan[] = '@source ' . $this->quotePath($this->pattern($path, $extensions)) . ';';
             }
         }
 
         return implode("\n", [...$imports, ...$scan]) . "\n";
+    }
+
+    /** @param string[] $extensions */
+    private function pattern(string $path, array $extensions): string
+    {
+        if ($extensions === [] || is_file($path)) {
+            return $path;
+        }
+
+        return $path . '/**/*.' . (count($extensions) === 1 ? $extensions[0] : '{' . implode(',', $extensions) . '}');
     }
 
     private function quotePath(string $path): string

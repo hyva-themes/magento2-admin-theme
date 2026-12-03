@@ -10,10 +10,10 @@ use Magento\Framework\Escaper;
 /** @var ViewModelRegistry $viewModels */
 $icons = $viewModels->require(Icons::class);
 ?>
-<a class="ha-login-back" href="<?= $escaper->escapeUrl($block->getUrl('adminhtml/auth/logout')) ?>">
-    <?= $icons->renderHtml('login/arrow-left', 'ha-login-icon') ?><?= $escaper->escapeHtml(__('Back to sign in')) ?>
+<a class="back" href="<?= $escaper->escapeUrl($block->getUrl('adminhtml/auth/logout')) ?>">
+    <?= $icons->renderHtml('login/arrow-left', 'icon') ?><?= $escaper->escapeHtml(__('Back to sign in')) ?>
 </a>
-<h1 class="ha-login-title" id="sign-in-title"><?= $escaper->escapeHtml(__('Set up two-step verification')) ?></h1>
-<p class="ha-login-sub">
+<h1 class="title" id="sign-in-title"><?= $escaper->escapeHtml(__('Set up two-step verification')) ?></h1>
+<p class="intro">
     <?= $escaper->escapeHtml(__('Check your admin email for a setup link. Open it to continue.')) ?>
 </p>

@@ -14,7 +14,7 @@
     const config = document.getElementById('hyva-admin-styles-build');
     if (!config) return;
 
-    const { url, formKey, theme, surface, state, fallback } = config.dataset;
+    const { url, formKey, theme, surface } = config.dataset;
     const screen = () => document.querySelector('[data-hyva-admin-building]');
 
     const load = (href) => new Promise((resolve, reject) => {
@@ -43,23 +43,18 @@
         window.dispatchEvent(new CustomEvent('hyva-admin-styles-ready', { detail: { href: link.href } }));
     };
 
-    const fail = async (message) => {
+    // A page with a stylesheet keeps it; a page without one reports the error on the build screen.
+    const fail = (message) => {
         console.warn(`Hyvä Admin styles could not be built: ${message}`);
         const element = screen();
-        if (state !== 'missing' || !element) return;
-        let link = null;
-        try {
-            link = await load(fallback);
-        } catch (error) {
-            console.warn(error.message);
-        }
+        if (!element) return;
         element.dataset.state = 'failed';
         element.setAttribute('aria-busy', 'false');
         element.querySelector('[data-hyva-admin-building-error]').textContent = message;
         element.querySelector('[data-hyva-admin-building-failure]').hidden = false;
-        const button = element.querySelector('[data-hyva-admin-building-continue]');
-        button.addEventListener('click', () => reveal(link ?? document.createElement('link')), { once: true });
-        button.focus();
+        const retry = element.querySelector('[data-hyva-admin-building-retry]');
+        retry.addEventListener('click', () => window.location.reload(), { once: true });
+        retry.focus();
     };
 
     const body = new URLSearchParams({ form_key: formKey, theme, surface });

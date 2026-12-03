@@ -37,8 +37,13 @@ class BuilderTest extends TestCase
         $this->registry = $this->createMock(Registry::class);
         $this->registry->method('fingerprint')->willReturn('fp');
         $this->registry->method('sources')->willReturn([
-            Registry::HOST => new Entry(Registry::HOST, '/shell', Registry::HOST_SOURCE, ['view/adminhtml/layout'], []),
-            'Vendor_Css' => new Entry('Vendor_Css', '/vendor', Registry::MODULE_SOURCE, ['view/adminhtml/templates'], []),
+            Registry::HOST => new Entry(Registry::HOST, '/shell', 'view/adminhtml/tailwind/host.css', [
+                '/shell/view/adminhtml/layout' => ['xml'],
+            ], []),
+            'Vendor_Css' => new Entry('Vendor_Css', '/vendor', 'view/adminhtml/tailwind/module.css', [
+                '/vendor/view/adminhtml/templates' => ['phtml', 'xml'],
+                '/vendor/view/adminhtml/web/js' => [],
+            ], []),
         ]);
         $this->aggregate = $this->createMock(Aggregate::class);
         $this->engine = $this->createMock(Engine::class);
@@ -54,7 +59,9 @@ class BuilderTest extends TestCase
         $this->engine->expects(self::once())->method('compile')->with(
             self::callback(static fn (string $css): bool => str_contains($css, '@import "/shell/view/adminhtml/tailwind/host.css";')
                 && str_contains($css, '@import "/vendor/view/adminhtml/tailwind/module.css";')
-                && str_contains($css, '@source "/vendor/view/adminhtml/templates";')
+                && str_contains($css, '@source "/shell/view/adminhtml/layout/**/*.xml";')
+                && str_contains($css, '@source "/vendor/view/adminhtml/templates/**/*.{phtml,xml}";')
+                && str_contains($css, '@source "/vendor/view/adminhtml/web/js";')
                 && strpos($css, 'host.css') < strpos($css, 'module.css')),
             '/shell/view/adminhtml/tailwind',
             '/var/cache'
@@ -68,7 +75,7 @@ class BuilderTest extends TestCase
 
     public function testEnsureDoesNothingWhenTheStylesheetIsCurrent(): void
     {
-        $this->aggregate->method('getValidPath')->willReturn('_cache/hyva-admin/x/native.css');
+        $this->aggregate->method('getValidPath')->willReturn('_cache/admin/x/native.css');
         $this->engine->expects(self::never())->method('compile');
         $this->locks->expects(self::never())->method('lock');
 
@@ -87,7 +94,7 @@ class BuilderTest extends TestCase
 
     public function testEnsureSkipsTheBuildAnotherRequestFinished(): void
     {
-        $this->aggregate->method('getValidPath')->willReturnOnConsecutiveCalls(null, '_cache/hyva-admin/x/native.css');
+        $this->aggregate->method('getValidPath')->willReturnOnConsecutiveCalls(null, '_cache/admin/x/native.css');
         $this->locks->method('lock')->willReturn(true);
         $this->engine->expects(self::never())->method('compile');
 

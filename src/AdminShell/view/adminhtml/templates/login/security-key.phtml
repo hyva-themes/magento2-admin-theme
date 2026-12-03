@@ -25,11 +25,11 @@ $verifyIdentity = $key['verifyIdentity'];
     default => [__('Use your security key'), __('Confirm with Touch ID, Face ID, Windows Hello or your security key.')],
 };
 ?>
-<a class="ha-login-back" href="<?= $escaper->escapeUrl($block->getUrl('adminhtml/auth/logout')) ?>">
-    <?= $icons->renderHtml('login/arrow-left', 'ha-login-icon') ?><?= $escaper->escapeHtml(__('Back to sign in')) ?>
+<a class="back" href="<?= $escaper->escapeUrl($block->getUrl('adminhtml/auth/logout')) ?>">
+    <?= $icons->renderHtml('login/arrow-left', 'icon') ?><?= $escaper->escapeHtml(__('Back to sign in')) ?>
 </a>
-<h1 class="ha-login-title" id="sign-in-title"><?= $escaper->escapeHtml($title) ?></h1>
-<p class="ha-login-sub"><?= $escaper->escapeHtml($intro) ?></p>
+<h1 class="title" id="sign-in-title"><?= $escaper->escapeHtml($title) ?></h1>
+<p class="intro"><?= $escaper->escapeHtml($intro) ?></p>
 <form method="post" action="<?= $escaper->escapeUrl($key['postUrl']) ?>" data-admin-security-key
       data-success-url="<?= $escaper->escapeUrl($key['successUrl']) ?>"
       <?= $enrollment ? 'data-security-key-enrollment' : '' ?>
@@ -39,16 +39,16 @@ $verifyIdentity = $key['verifyIdentity'];
       data-cancelled="<?= $escaper->escapeHtmlAttr(__('Try again when your security key is ready.')) ?>"
       data-error="<?= $escaper->escapeHtmlAttr($enrollment ? __('Could not register your security key. Try again.') : __('Invalid key or key is not registered.')) ?>">
     <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
-    <div class="ha-login-wait">
-        <div class="ha-login-orb"><?= $icons->renderHtml('login/fingerprint', 'ha-login-icon') ?></div>
+    <div class="wait">
+        <div class="orb"><?= $icons->renderHtml('login/fingerprint', 'icon') ?></div>
         <p role="status" hidden></p>
     </div>
-    <div class="ha-login-form">
-        <p class="ha-login-alert" role="alert" hidden></p>
-        <button type="submit" class="ha-login-button" disabled>
+    <div class="form">
+        <p class="alert" role="alert" hidden></p>
+        <button type="submit" class="button" disabled>
             <?= $escaper->escapeHtml($enrollment ? __('Register security key') : __('Verify security key')) ?>
         </button>
-        <noscript><p class="ha-login-alert"><?= $escaper->escapeHtml(__('Enable JavaScript to use your security key.')) ?></p></noscript>
+        <noscript><p class="alert"><?= $escaper->escapeHtml(__('Enable JavaScript to use your security key.')) ?></p></noscript>
     </div>
 </form>
 <?php if (!$enrollment && !$verifyIdentity): ?>

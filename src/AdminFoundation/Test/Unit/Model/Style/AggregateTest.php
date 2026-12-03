@@ -39,7 +39,10 @@ class AggregateTest extends TestCase
         $aggregate = $this->aggregate(State::MODE_DEVELOPER, '', $this->fingerprint);
         $native = $aggregate->publish($this->fingerprint, '.n{}', '.c{}');
 
-        self::assertStringEndsWith('/native-' . hash('sha256', '.n{}') . '.css', $native);
+        self::assertStringEndsWith(
+            '/pub/static/_cache/admin/' . substr($this->fingerprint, 0, 16) . '/native-' . substr(hash('sha256', '.n{}'), 0, 16) . '.css',
+            $native
+        );
         self::assertSame('.n{}', file_get_contents($native));
         $compat = $aggregate->getValidPath('Hyva/admin', Aggregate::COMPAT);
         self::assertSame('.c{}', file_get_contents($this->root . '/pub/static/' . $compat));
@@ -67,6 +70,16 @@ class AggregateTest extends TestCase
     {
         $this->expectException(FileSystemException::class);
         $this->aggregate(State::MODE_PRODUCTION, '', null)->publish($this->fingerprint, '.n{}', '.c{}');
+    }
+
+    public function testPublishingRemovesTheFormerCacheDirectory(): void
+    {
+        mkdir($this->root . '/pub/static/_cache/hyva-admin/old', 0777, true);
+        file_put_contents($this->root . '/pub/static/_cache/hyva-admin/old/native.css', '.old{}');
+
+        $this->aggregate(State::MODE_DEVELOPER, '', $this->fingerprint)->publish($this->fingerprint, '.n{}', '.c{}');
+
+        self::assertDirectoryDoesNotExist($this->root . '/pub/static/_cache/hyva-admin');
     }
 
     private function aggregate(string $mode, string $version, ?string $fingerprint): Aggregate

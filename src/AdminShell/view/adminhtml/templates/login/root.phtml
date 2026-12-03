@@ -5,30 +5,23 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminShell\Model\LoginAssets;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
-/** @var Template $block */
-/** @var Escaper $escaper */
-$assetUrl = static fn (string $file): string =>
-    $block->getViewFileUrl($file, ['area' => 'adminhtml', 'theme' => 'Hyva/admin']);
-$view = $block->getData('view');
-$scripts = match ($view) {
-    'sign-in' => ['Hyva_AdminShell::js/sign-in.js'],
-    'resetforgottenpassword' => ['Hyva_AdminShell::js/reset-password.js'],
-    'authenticator' => ['Hyva_AdminShell::js/authenticator.js'],
-    'security-key' => ['Hyva_AdminShell::js/security-key.js'],
-    default => $block->getData('verification_scripts') ?? [],
-};
-foreach (['captcha', 'recaptcha'] as $challenge) {
-    if ($block->getData($challenge)) {
-        $scripts[] = 'Hyva_AdminShell::js/' . $challenge . '.js';
-    }
-}
-$title = match ($view) {
+/**
+ * The standalone document for the sign-in, password and two-step verification pages. Its stylesheet, scripts and
+ * fonts are plain files published to the root of pub/static, so nothing on the page names the admin theme.
+ *
+ * @var Template $block
+ * @var Escaper $escaper
+ */
+/** @var LoginAssets $assets */
+$assets = $block->getData('login_assets');
+$title = match ($block->getData('view')) {
     'forgotpassword' => __('Reset your password'),
     'resetforgottenpassword' => __('Choose a new password'),
-    'sign-in' => __('Sign in to Hyvä Admin'),
+    'sign-in' => __('Sign in'),
     default => __('Two-step verification'),
 };
 ?>
@@ -44,13 +37,11 @@ $title = match ($view) {
     <meta name="robots" content="noindex,nofollow">
     <title><?= $escaper->escapeHtml($title) ?></title>
     <link rel="preload" as="font" type="font/woff2" crossorigin
-          href="<?= $escaper->escapeUrl($assetUrl('Hyva_AdminShell::fonts/inter-hum-latin.woff2')) ?>">
-    <link rel="stylesheet" href="<?= $escaper->escapeUrl($assetUrl('Hyva_AdminShell::css/sign-in.css')) ?>">
-    <?php if ($block->getData('verification')): ?>
-        <link rel="stylesheet" href="<?= $escaper->escapeUrl($assetUrl('Hyva_AdminShell::css/verification.css')) ?>">
-    <?php endif; ?>
-    <?php foreach ($scripts as $script): ?>
-        <script defer src="<?= $escaper->escapeUrl($assetUrl($script)) ?>"></script>
+          href="<?= $escaper->escapeUrl($assets->getUrl(LoginAssets::FONT)) ?>">
+    <link rel="stylesheet" href="<?= $escaper->escapeUrl($assets->getUrl(LoginAssets::STYLESHEET)) ?>">
+    <script defer src="<?= $escaper->escapeUrl($assets->getUrl(LoginAssets::SCRIPT)) ?>"></script>
+    <?php foreach ($block->getData('verification_scripts') ?? [] as $script): ?>
+        <script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl($script)) ?>"></script>
     <?php endforeach; ?>
 </head>
 <body>
