@@ -24,7 +24,7 @@ bin/magento config:set admin/hyva_admin/enabled 1
 bin/magento cache:clean config layout block_html
 ```
 
-The theme flag defaults to disabled. Verify a supported page after signing in, then compare **Original Magento page** in the footer. Setting `admin/hyva_admin/enabled` to `0` and cleaning the same caches restores the original presentation. Foundation and Shell supply the base experience. Compatibility adds the translators. Improvements and the upstream grid integration are optional. Static-content deployment builds native CSS for the selected Hyvä admin theme when the theme is enabled. To build a specific child directly, run `bin/magento hyva:admin:styles:build --theme Vendor/theme`. Publish the generated static cache and Magento content version on every web node.
+The theme flag defaults to disabled. Verify a supported page after signing in, then compare **Original Magento page** in the footer. Setting `admin/hyva_admin/enabled` to `0` and cleaning the same caches restores the original presentation. Foundation and Shell supply the base experience. Compatibility adds the translators. Improvements and the upstream grid integration are optional. Static-content deployment builds the admin stylesheet for the selected Hyvä admin theme when the theme is enabled. Otherwise the first admin page builds it. No Node is needed. To build a specific child directly, run `bin/magento hyva:admin:build --theme Vendor/theme`. Share `pub/static/_cache/hyva-admin` and the Magento content version between web nodes.
 
 ## Developer guides
 
@@ -35,7 +35,7 @@ The theme flag defaults to disabled. Verify a supported page after signing in, t
 | Brand the admin and override its templates | [Create a child theme](docs/child-theme.md) |
 | Integrate an existing Magento extension | [Build a compatibility module](src/AdminShell/docs/compatibility-modules.md) |
 | Add custom form controls, validation or panels | [Extend a native form](docs/form-extensions.md) |
-| Compile module CSS and publish the merged stylesheet | [Admin styles](src/AdminShell/view/adminhtml/tailwind/README.md) |
+| Add module styles and build the admin stylesheet | [Admin styles](src/AdminShell/view/adminhtml/tailwind/README.md) |
 | Extend the search palette or operate the gallery | [Admin Improvements](src/AdminImprovements/README.md) |
 
 ## Upgrading an existing installation

@@ -13,6 +13,8 @@ use Magento\Framework\App\DeploymentConfig;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\Module\ModuleListInterface;
 use Magento\Framework\View\Design\Theme\ThemeProviderInterface;
+use Psr\Log\LoggerInterface;
+use Throwable;
 
 class BuildDeployedStyles
 {
@@ -22,7 +24,8 @@ class BuildDeployedStyles
         private readonly Builder $builder,
         private readonly ScopeConfigInterface $scopeConfig,
         private readonly ThemeProviderInterface $themes,
-        private readonly ResetTheme $resetTheme
+        private readonly ResetTheme $resetTheme,
+        private readonly LoggerInterface $logger
     ) {
     }
 
@@ -43,7 +46,14 @@ class BuildDeployedStyles
         }
         foreach (array_unique($themes) as $theme) {
             if ($this->isSelected($theme, $options[Options::THEME] ?? ['all'], $options[Options::EXCLUDE_THEME] ?? [])) {
-                $this->builder->build(false, $this->config->get('hyva_admin/styles/engine', 'php'), $theme);
+                try {
+                    $this->builder->build($theme);
+                } catch (Throwable $exception) {
+                    // The admin builds its stylesheet on first use instead; a style error must not fail the deployment.
+                    $this->logger->error('Hyvä Admin styles were not built during deployment for ' . $theme, [
+                        'exception' => $exception,
+                    ]);
+                }
             }
         }
         return $result;

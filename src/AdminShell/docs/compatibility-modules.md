@@ -146,7 +146,7 @@ In developer mode, filter the console for `[Hyvä Admin]` when a page falls back
 - Register a [legacy grid column renderer](../../AdminCompatibility/Model/Grid/Column/LegacyRendererInterface.php) in [LegacyColumns](../../AdminCompatibility/Model/Grid/LegacyColumns.php) under a unique key in `renderers`. The renderer decides which prepared columns it supports. Other columns continue through the shared grid.
 - Register [native form fields and validators](../../../docs/form-extensions.md) when a custom control participates in the original Save. Use a named optional slot for independent panels and actions.
 - Add blocks, scripts, and templates in `view/adminhtml/layout/hyva_<handle>.xml`. That handle can also run on the compatibility shell. Attach native controls to named blocks that exist on the native layout. Child themes can override those controls through Magento inheritance.
-- Ship Tailwind styles as a module fragment. Register the source and compiled stylesheet in `view/adminhtml/tailwind/hyva-admin.json` and use the shell’s tokens. [Admin asset registration](../view/adminhtml/tailwind/README.md)
+- Use Tailwind classes in the module’s templates; the admin stylesheet build scans modules with a `hyva_*.xml` layout. Put other rules in `view/adminhtml/tailwind/module.css` and use the shell’s tokens. [Admin asset registration](../view/adminhtml/tailwind/README.md)
 
 ## Extend other listing controls
 

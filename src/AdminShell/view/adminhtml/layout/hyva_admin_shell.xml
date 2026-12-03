@@ -24,6 +24,13 @@
                 <argument name="view_model" xsi:type="object">Hyva\AdminFoundation\ViewModel\Styles</argument>
             </arguments>
         </block>
+        <referenceContainer name="after.body.start">
+            <block name="hyva.admin.building" template="Hyva_AdminShell::admin/building.phtml" before="-">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Hyva\AdminFoundation\ViewModel\Styles</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
         <referenceContainer name="page.wrapper">
             <block name="hyva.admin.shell" template="Hyva_AdminShell::admin/shell.phtml">
                 <arguments>

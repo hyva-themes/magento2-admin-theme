@@ -9,6 +9,9 @@ declare(strict_types=1);
 
 namespace Hyva\AdminFoundation\Model\Style;
 
+/**
+ * A module or theme that contributes to the admin stylesheet. Paths are relative to the root.
+ */
 class Entry
 {
     /**
@@ -19,14 +22,8 @@ class Entry
         public readonly string $module,
         public readonly string $root,
         public readonly ?string $source,
-        public readonly ?string $asset,
         public readonly array $scan,
         public readonly array $inputs
     ) {
-    }
-
-    public function getAssetIdentifier(): ?string
-    {
-        return $this->asset === null ? null : $this->module . '::' . $this->asset;
     }
 }

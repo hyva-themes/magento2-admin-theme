@@ -48,7 +48,7 @@ for scenario in form-builder cms-block placement-supported placement-unsupported
 done
 docker exec -w "$sandbox" "$php_container" sh -c 'php vendor/bin/phpunit --no-configuration     --bootstrap dev/tests/unit/framework/bootstrap.php --do-not-cache-result     vendor/hyva-themes/magento2-admin-theme/src/*/Test/Unit vendor/hyva-themes/commerce-admin-theme-compat/src/*/Test/Unit'
 docker exec -w "$sandbox" "$php_container" sh -c '
-    php -d auto_prepend_file=/var/www/html/refs/tw-php/autoload.php bin/magento setup:static-content:deploy \
+    php bin/magento setup:static-content:deploy \
         -f --area adminhtml --theme Hyva/admin --jobs 1 --no-parent --no-javascript --no-images \
         --no-fonts --no-html --no-misc --no-less en_US > var/prototype-deploy.log 2>&1 ||
         { cat var/prototype-deploy.log >&2; exit 1; }'

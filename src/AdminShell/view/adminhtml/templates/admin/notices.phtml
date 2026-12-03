@@ -29,10 +29,11 @@ $urgent = array_filter($messages, static fn (array $message): bool => in_array(
     true
 ));
 $styles = $viewModels->require(Styles::class);
-if (!$block->getData('compatibility') && !$styles->hasAggregate()) {
+if (($styleError = $styles->getBuildError()) !== null) {
     $warning = (string) __(
-        'Hyvä Admin CSS has not been merged. Run %1 to build the merged stylesheet.',
-        'bin/magento hyva:admin:styles:build --theme ' . $styles->getThemeCode()
+        'Hyvä Admin styles could not be built: %1 Pages use the last working stylesheet, or the default one, until a build succeeds. Run %2 to see the full error.',
+        rtrim($styleError, '.') . '.',
+        'bin/magento hyva:admin:build --theme ' . $styles->getThemeCode()
     );
     $messages[] = [
         'severity' => MessageInterface::SEVERITY_MAJOR,

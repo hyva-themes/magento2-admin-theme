@@ -1,0 +1,84 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+declare(strict_types=1);
+
+namespace Hyva\AdminFoundation\Test\Unit\Model\Style;
+
+use Hyva\AdminFoundation\Model\Style\Aggregate;
+use Hyva\AdminFoundation\Model\Style\Registry;
+use Magento\Framework\App\State;
+use Magento\Framework\App\View\Deployment\Version\StorageInterface;
+use Magento\Framework\Exception\FileSystemException;
+use Magento\Framework\Filesystem\Driver\File;
+use PHPUnit\Framework\TestCase;
+
+class AggregateTest extends TestCase
+{
+    private string $root;
+    private string $fingerprint;
+
+    protected function setUp(): void
+    {
+        $this->root = sys_get_temp_dir() . '/hyva-aggregate-' . bin2hex(random_bytes(6));
+        mkdir($this->root . '/pub/static', 0777, true);
+        $this->fingerprint = hash('sha256', 'inputs');
+    }
+
+    protected function tearDown(): void
+    {
+        exec('rm -rf ' . escapeshellarg($this->root));
+    }
+
+    public function testDevelopmentUsesTheBuildOfTheCurrentInputs(): void
+    {
+        $aggregate = $this->aggregate(State::MODE_DEVELOPER, '', $this->fingerprint);
+        $native = $aggregate->publish($this->fingerprint, '.n{}', '.c{}');
+
+        self::assertStringEndsWith('/native-' . hash('sha256', '.n{}') . '.css', $native);
+        self::assertSame('.n{}', file_get_contents($native));
+        $compat = $aggregate->getValidPath('Hyva/admin', Aggregate::COMPAT);
+        self::assertSame('.c{}', file_get_contents($this->root . '/pub/static/' . $compat));
+        self::assertNull($aggregate->getValidPath('Hyva/admin', 'other'));
+
+        $changed = $this->aggregate(State::MODE_DEVELOPER, '', hash('sha256', 'edited'));
+        self::assertNull($changed->getValidPath(), 'Inputs changed since the build');
+        self::assertNotNull($changed->getLastPath(), 'The last build stays available');
+        self::assertNull($changed->getLastPath('Vendor/child'), 'Per theme');
+    }
+
+    public function testProductionUsesTheReleasePointerAndChecksTheSize(): void
+    {
+        $aggregate = $this->aggregate(State::MODE_PRODUCTION, '1700000000', null);
+        $path = $aggregate->publish($this->fingerprint, '.n{}', '.c{}');
+        self::assertNotNull($aggregate->getValidPath());
+
+        self::assertNull($this->aggregate(State::MODE_PRODUCTION, '1800000000', null)->getValidPath(), 'Another release');
+
+        file_put_contents($path, '.tampered{}');
+        self::assertNull($aggregate->getValidPath());
+    }
+
+    public function testProductionNeedsADeployedVersion(): void
+    {
+        $this->expectException(FileSystemException::class);
+        $this->aggregate(State::MODE_PRODUCTION, '', null)->publish($this->fingerprint, '.n{}', '.c{}');
+    }
+
+    private function aggregate(string $mode, string $version, ?string $fingerprint): Aggregate
+    {
+        $registry = $this->createStub(Registry::class);
+        $registry->method('fingerprint')->willReturn($fingerprint);
+        $registry->method('releaseKey')->willReturnCallback(static fn (string $theme, string $v): string => hash('sha256', $theme . $v));
+        $state = $this->createStub(State::class);
+        $state->method('getMode')->willReturn($mode);
+        $storage = $this->createStub(StorageInterface::class);
+        $storage->method('load')->willReturn($version);
+
+        return new Aggregate(BuildStateTest::filesystem($this->root), $registry, new File(), $state, $storage);
+    }
+}

@@ -20,14 +20,38 @@ use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use Throwable;
 
+/**
+ * Finds the modules that contribute to the admin stylesheet, by convention.
+ *
+ * A module takes part when it is enabled and has `view/adminhtml/tailwind/module.css` or a
+ * `view/adminhtml/layout/hyva_*.xml` file. Its templates, layout, UI components, JavaScript and view-related PHP are
+ * scanned for Tailwind classes. Magento core and other modules are not scanned: their class names (grid, hidden,
+ * container) are also Tailwind utilities.
+ */
 class Registry implements ResetAfterRequestInterface
 {
     public const HOST = 'Hyva_AdminShell';
-    public const HOST_ASSET = self::HOST . '::css/admin.css';
-    private const MANIFEST = 'view/adminhtml/tailwind/hyva-admin.json';
-    private const SCHEMA = 1;
+    public const HOST_SOURCE = self::TAILWIND . '/host.css';
+    public const MODULE_SOURCE = self::TAILWIND . '/module.css';
+    private const TAILWIND = 'view/adminhtml/tailwind';
+    /** Before 2.0 a module declared its sources in this file. Its paths are still read; the compiled asset is not. */
+    private const LEGACY_MANIFEST = self::TAILWIND . '/hyva-admin.json';
+    private const SCHEMA = 2;
+    private const HOST_SCAN = [
+        'view/adminhtml/theme', 'Ui/ControlClasses.php', 'view/adminhtml/layout', 'view/adminhtml/templates/admin',
+        'view/adminhtml/templates/dashboard', 'view/adminhtml/web/js/shell.js', 'view/adminhtml/web/js/tooltips.js',
+        'view/adminhtml/web/js/toasts.js', 'view/adminhtml/web/js/composer.js',
+    ];
+    private const CONVENTIONAL_SCAN = [
+        'view/adminhtml/layout', 'view/adminhtml/page_layout', 'view/adminhtml/templates',
+        'view/adminhtml/ui_component', 'view/adminhtml/web/js', 'view/base/templates', 'view/base/web/js',
+        'Block', 'Ui', 'ViewModel',
+    ];
 
-    private array $entries = [];
+    /** @var array<string, Entry>|null */
+    private ?array $entries = null;
+    /** @var array<string, ?string> */
+    private array $fingerprints = [];
 
     public function __construct(
         private readonly ModuleListInterface $moduleList,
@@ -38,11 +62,11 @@ class Registry implements ResetAfterRequestInterface
     ) {
     }
 
-    /** @return array<string, Entry> */
-    public function getEntries(bool $scanOnlyModules = true): array
+    /** @return array<string, Entry> the host first, then modules in module order */
+    public function getEntries(): array
     {
-        if (isset($this->entries[(int) $scanOnlyModules])) {
-            return $this->entries[(int) $scanOnlyModules];
+        if ($this->entries !== null) {
+            return $this->entries;
         }
 
         $entries = [];
@@ -53,14 +77,12 @@ class Registry implements ResetAfterRequestInterface
             }
 
             try {
-                if ($this->file->isExists($root . '/' . self::MANIFEST)) {
-                    $entries[$module] = $this->readEntry($module, $root, $scanOnlyModules);
-                } elseif ($scanOnlyModules && $this->file->search('hyva_*.xml', $root . '/view/adminhtml/layout')) {
-                    $root = (string) $this->file->getRealPath($root);
-                    $entries[$module] = new Entry($module, $root, null, null, $this->conventionalScan($root), []);
+                $entry = $this->readEntry($module, $root);
+                if ($entry !== null) {
+                    $entries[$module] = $entry;
                 }
             } catch (Throwable $exception) {
-                $this->logger->warning('Invalid Hyvä Admin style manifest for ' . $module, [
+                $this->logger->warning('Hyvä Admin cannot read the style sources of ' . $module, [
                     'exception' => $exception,
                 ]);
             }
@@ -70,9 +92,10 @@ class Registry implements ResetAfterRequestInterface
             $entries = [self::HOST => $entries[self::HOST]] + $entries;
         }
 
-        return $this->entries[(int) $scanOnlyModules] = $entries;
+        return $this->entries = $entries;
     }
 
+    /** @return array<string, Entry> */
     public function sources(string $theme): array
     {
         return $this->getEntries() + $this->themeSources->getEntries($theme);
@@ -85,89 +108,128 @@ class Registry implements ResetAfterRequestInterface
 
     public function _resetState(): void
     {
-        $this->entries = [];
+        $this->entries = null;
+        $this->fingerprints = [];
     }
 
+    /**
+     * A digest of every input path with its size and modification time. It changes when a source, scanned file or
+     * module is added, removed or edited.
+     */
     public function fingerprint(string $theme = ThemeSources::BASE, bool $refresh = false): ?string
     {
         if ($refresh) {
-            $this->entries = [];
-        }
-        $entries = $this->sources($theme);
-        if (!isset($entries[self::HOST])) {
-            return null;
+            $this->_resetState();
+        } elseif (array_key_exists($theme, $this->fingerprints)) {
+            return $this->fingerprints[$theme];
         }
 
+        return $this->fingerprints[$theme] = $this->computeFingerprint($theme);
+    }
+
+    private function computeFingerprint(string $theme): ?string
+    {
         try {
-            $hashes = [];
+            $entries = $this->sources($theme);
+            if (!isset($entries[self::HOST])) {
+                return null;
+            }
+            $inputs = [];
             foreach ($entries as $module => $entry) {
-                $hashes[$module] = $this->hashInputs($entry);
+                $inputs[$module] = $this->describeInputs($entry);
             }
         } catch (Throwable $exception) {
             $this->logger->warning('Unable to fingerprint Hyvä Admin styles', ['exception' => $exception]);
             return null;
         }
 
-        return hash('sha256', json_encode([self::SCHEMA, $theme, $hashes], JSON_THROW_ON_ERROR));
+        return hash('sha256', json_encode([self::SCHEMA, $theme, $inputs], JSON_THROW_ON_ERROR));
     }
 
-    private function readEntry(string $module, string $root, bool $discover): Entry
+    private function readEntry(string $module, string $root): ?Entry
     {
         $root = (string) $this->file->getRealPath($root);
-        $manifest = json_decode(
-            $this->file->fileGetContents($root . '/' . self::MANIFEST),
-            true,
-            512,
-            JSON_THROW_ON_ERROR
-        );
-
-        if (($manifest['schema'] ?? null) !== self::SCHEMA
-            || !is_array($manifest['scan'] ?? null)
-            || !is_array($manifest['inputs'] ?? null)
-            || !array_is_list($manifest['scan'])
-            || !array_is_list($manifest['inputs'])
-        ) {
-            throw new InvalidArgumentException('Expected a schema 1 manifest with scan and inputs arrays.');
+        if ($module === self::HOST) {
+            return new Entry($module, $root, self::HOST_SOURCE, $this->existing($root, self::HOST_SCAN), $this->stylesheets($root));
         }
 
-        $asset = $this->relativePath($manifest['asset'] ?? null);
-        $source = $this->relativePath($manifest['source'] ?? null);
-        if (!str_starts_with($asset, 'css/') || !str_ends_with($asset, '.css')
-            || !str_ends_with($source, '.css')
-        ) {
-            throw new InvalidArgumentException('Expected a CSS source and an asset in view/adminhtml/web/css.');
-        }
-
-        $this->existingPath($root, 'view/adminhtml/web/' . $asset, true);
-        $scan = array_map($this->relativePath(...), $manifest['scan']);
-        if ($discover) {
-            foreach ($this->conventionalScan($root) as $candidate) {
-                foreach ($scan as $declared) {
-                    if ($candidate === $declared || str_starts_with($declared, $candidate . '/')
-                        || str_starts_with($candidate, $declared . '/')) {
-                        continue 2;
-                    }
-                }
-                $scan[] = $candidate;
+        $source = $this->file->isFile($root . '/' . self::MODULE_SOURCE) ? self::MODULE_SOURCE : null;
+        $scan = $this->existing($root, self::CONVENTIONAL_SCAN);
+        if ($this->file->isFile($root . '/' . self::LEGACY_MANIFEST)) {
+            $manifest = json_decode(
+                $this->file->fileGetContents($root . '/' . self::LEGACY_MANIFEST),
+                true,
+                512,
+                JSON_THROW_ON_ERROR
+            );
+            if (!is_array($manifest)) {
+                throw new InvalidArgumentException('Expected a JSON object in ' . self::LEGACY_MANIFEST);
             }
+            $source ??= isset($manifest['source']) ? $this->relativePath($manifest['source']) : null;
+            foreach ((array) ($manifest['scan'] ?? []) as $path) {
+                $scan[] = $this->relativePath($path);
+            }
+            $scan = $this->existing($root, $this->withoutNested($scan));
+        } elseif ($source === null && !$this->file->search('hyva_*.xml', $root . '/view/adminhtml/layout')) {
+            return null;
         }
-        return new Entry(
-            $module,
-            $root,
-            $source,
-            $asset,
-            array_values(array_unique($scan)),
-            array_map($this->relativePath(...), $manifest['inputs'])
-        );
+        if ($source !== null && !$this->file->isFile($root . '/' . $source)) {
+            throw new InvalidArgumentException('Missing module style source ' . $source);
+        }
+
+        return new Entry($module, $root, $source, $scan, $this->stylesheets($root));
     }
 
-    private function conventionalScan(string $root): array
+    /**
+     * Keep only paths that exist inside the module.
+     *
+     * @param string[] $paths
+     * @return string[]
+     */
+    private function existing(string $root, array $paths): array
     {
-        $paths = ['view/adminhtml/layout', 'view/adminhtml/templates', 'view/adminhtml/ui_component'];
-        return array_values(array_filter(
-            $paths,
-            fn (string $path): bool => $this->file->isDirectory($root . '/' . $path)
-        ));
+        return array_values(array_filter($paths, function (string $path) use ($root): bool {
+            $real = $this->file->getRealPath($root . '/' . $path);
+            return $real !== false && str_starts_with($real, $root . '/');
+        }));
+    }
+
+    /**
+     * Drop paths that sit inside another listed path.
+     *
+     * @param string[] $paths
+     * @return string[]
+     */
+    private function withoutNested(array $paths): array
+    {
+        $paths = array_values(array_unique($paths));
+        return array_values(array_filter($paths, static function (string $path) use ($paths): bool {
+            foreach ($paths as $other) {
+                if ($other !== $path && str_starts_with($path, $other . '/')) {
+                    return false;
+                }
+            }
+            return true;
+        }));
+    }
+
+    /**
+     * The module's Tailwind stylesheets. Any of them can be imported by the entry, so all are build inputs.
+     *
+     * @return string[]
+     */
+    private function stylesheets(string $root): array
+    {
+        if (!$this->file->isDirectory($root . '/' . self::TAILWIND)) {
+            return [];
+        }
+        $files = array_map(
+            static fn (string $path): string => self::TAILWIND . '/' . basename($path),
+            $this->file->search('*.css', $root . '/' . self::TAILWIND)
+        );
+        sort($files);
+
+        return $files;
     }
 
     private function relativePath(mixed $path): string
@@ -175,55 +237,42 @@ class Registry implements ResetAfterRequestInterface
         if (!is_string($path) || !preg_match('~^[\w.-]+(?:/[\w.-]+)*$~D', $path)
             || array_intersect(explode('/', $path), ['.', '..'])
         ) {
-            throw new InvalidArgumentException('Style manifest paths must be relative to the module.');
+            throw new InvalidArgumentException('Style source paths must be relative to the module.');
         }
 
         return $path;
     }
 
-    private function existingPath(string $root, string $relative, bool $requireFile): string
-    {
-        $path = $this->file->getRealPath($root . '/' . $relative);
-        if ($path === false || !str_starts_with($path, $root . '/') || ($requireFile && !$this->file->isFile($path))) {
-            throw new InvalidArgumentException('Missing module style input ' . $relative);
-        }
-
-        return $path;
-    }
-
-    private function hashInputs(Entry $entry): array
+    /** @return array<string, string> relative path => "size:mtime" */
+    private function describeInputs(Entry $entry): array
     {
         $inputs = [];
-        $files = $entry->asset === null
-            ? []
-            : [self::MANIFEST, $entry->source, 'view/adminhtml/web/' . $entry->asset, ...$entry->inputs];
-        foreach ($files as $relative) {
-            $inputs[$relative] = $this->hashFile($this->existingPath($entry->root, $relative, true));
-        }
-
-        foreach ($entry->scan as $relative) {
-            $path = $this->existingPath($entry->root, $relative, false);
-            if ($this->file->isFile($path)) {
-                $inputs[$relative] = $this->hashFile($path);
+        foreach ([...$entry->inputs, ...$entry->scan] as $relative) {
+            $path = $entry->root . '/' . $relative;
+            if (is_file($path)) {
+                $inputs[$relative] = $this->describeFile($path);
                 continue;
             }
-
+            if (!is_dir($path)) {
+                $inputs[$relative] = 'missing';
+                continue;
+            }
             $directory = new RecursiveDirectoryIterator($path, FilesystemIterator::SKIP_DOTS);
             foreach (new RecursiveIteratorIterator($directory) as $file) {
                 if ($file->isFile() && !$file->isLink()) {
-                    $filePath = $file->getPathname();
-                    $name = substr($filePath, strlen($path) + 1);
-                    $inputs[$relative . '/' . $name] = $this->hashFile($filePath);
+                    $inputs[$relative . '/' . substr($file->getPathname(), strlen($path) + 1)]
+                        = $file->getSize() . ':' . $file->getMTime();
                 }
             }
         }
-
         ksort($inputs);
+
         return $inputs;
     }
 
-    private function hashFile(string $path): string
+    private function describeFile(string $path): string
     {
-        return hash('sha256', $this->file->fileGetContents($path));
+        clearstatcache(true, $path);
+        return filesize($path) . ':' . filemtime($path);
     }
 }

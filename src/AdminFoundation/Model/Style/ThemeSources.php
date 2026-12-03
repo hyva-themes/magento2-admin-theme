@@ -52,7 +52,7 @@ class ThemeSources
                     }
                 }
             }
-            $entries[$name] = new Entry($name, $root, null, null, $scan, []);
+            $entries[$name] = new Entry($name, $root, null, $scan, []);
         }
         if (!$foundBase) {
             throw new InvalidArgumentException('Expected a child of the Hyva/admin theme: ' . $theme);
