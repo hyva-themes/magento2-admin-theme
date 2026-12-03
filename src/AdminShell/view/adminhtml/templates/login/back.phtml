@@ -15,9 +15,6 @@ use Magento\Framework\Escaper;
 /** @var ViewModelRegistry $viewModels */
 $icons = $viewModels->require(Icons::class);
 ?>
-<a class="-ms-2 -mt-1 mb-2 inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[13px]/4.5
-          font-medium text-sign-in-secondary hover:bg-sign-in-accent-subtle hover:text-sign-in-accent-strong"
-   href="<?= $escaper->escapeUrl($block->getUrl('adminhtml', ['_nosecret' => true])) ?>">
-    <?= $icons->renderHtml('login/arrow-left', 'size-4') ?>
-    <?= $escaper->escapeHtml(__('Back to sign in')) ?>
+<a class="back" href="<?= $escaper->escapeUrl($block->getUrl('adminhtml', ['_nosecret' => true])) ?>">
+    <?= $icons->renderHtml('login/arrow-left', 'icon') ?><?= $escaper->escapeHtml(__('Back to sign in')) ?>
 </a>

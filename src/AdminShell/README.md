@@ -70,7 +70,7 @@ Add `view/adminhtml/layout/hyva_<handle>.xml` to extend a page under Hyvä Admin
 
 Use an optional Magento module to package support for an installed extension. [Admin compatibility modules](docs/compatibility-modules.md)
 
-Change the shell’s layout utilities through the `classes` array argument on `hyva.admin.shell`. Its `root`, `skip`, `sidebar`, `topbar`, `workspace`, `main`, and `content` items each contain a complete Tailwind class list. The `menu` and `hyva.admin.brand` blocks have their own `classes` arrays. Use `htmlClass` for the named containers that render wrappers. For additional Tailwind utilities, place the class sources in a module and add a `view/adminhtml/layout/hyva_*.xml` or `view/adminhtml/tailwind/module.css` so the stylesheet build scans it. A child theme can also load its own compiled CSS through layout XML.
+Change the shell’s layout utilities through the `classes` array argument on `hyva.admin.shell`. Its `root`, `skip`, `sidebar`, `topbar`, `workspace`, `main`, and `content` items each contain a complete Tailwind class list. The `menu` and `hyva.admin.brand` blocks have their own `classes` arrays. Use `htmlClass` for the named containers that render wrappers. For additional Tailwind utilities, place the class sources in a module and add a `view/adminhtml/tailwind/hyva-admin.json` manifest so the stylesheet build scans them. A child theme can also load its own compiled CSS through layout XML.
 
 Use `Hyva\AdminShell\Ui\ControlClasses` for reusable Tailwind class lists for buttons, inputs, labels, and other controls. The list includes the semantic hooks that shared behaviors use.
 
@@ -80,7 +80,7 @@ Get the icon view model with `$icons = $viewModels->require(\Hyva\AdminFoundatio
 
 The layout collector rewrites selected stock layout files for themes that inherit the reset. It preserves their handles and writes fingerprinted XML under `var/hyva-admin/layout`. Magento’s server-side session timeout continues to apply.
 
-Hyvä Admin compiles one stylesheet from the Shell and every enabled module that takes part, in PHP. Static-content deployment, `bin/magento hyva:admin:build` or the first admin page builds it. The sign-in pages use a prebuilt stylesheet. [Style registration and build guide](view/adminhtml/tailwind/README.md)
+Hyvä Admin compiles one stylesheet from the Shell and every enabled module that takes part, in PHP. Static-content deployment, `bin/magento hyva:admin:build` or the first admin page builds it. The sign-in pages use a plain, hand-written stylesheet published as `/static/version…/styles.css`. [Style registration and build guide](view/adminhtml/tailwind/README.md)
 
 ## Phase 2 reference
 

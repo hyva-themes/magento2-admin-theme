@@ -1,0 +1,8 @@
+{
+    "scan": {
+        "view/adminhtml/templates": ["phtml"],
+        "view/adminhtml/layout": ["xml"],
+        "view/adminhtml/web/js": ["js"],
+        "ViewModel": ["php"]
+    }
+}

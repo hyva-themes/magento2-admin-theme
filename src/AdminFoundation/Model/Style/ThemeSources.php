@@ -48,7 +48,7 @@ class ThemeSources
             foreach (['templates', 'layout', 'page_layout', 'ui_component'] as $directory) {
                 foreach ([$root . '/' . $directory, ...$this->file->search('*/' . $directory, $root)] as $path) {
                     if ($this->file->isDirectory($path)) {
-                        $scan[] = substr($path, strlen($root) + 1);
+                        $scan[$path] = [];
                     }
                 }
             }

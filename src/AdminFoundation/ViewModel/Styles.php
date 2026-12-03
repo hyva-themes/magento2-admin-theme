@@ -26,7 +26,8 @@ use Magento\Framework\View\Element\Block\ArgumentInterface;
  * - current: the stylesheet built from the current sources (or for the current release in production);
  * - stale: an older build of the theme. The page uses it and asks the server to rebuild in the background;
  * - missing: no build yet. The page shows the "Building the admin theme" screen until the build is ready;
- * - failed: no build and the last attempt failed. The page uses the host stylesheet shipped with the package.
+ * - failed: the last attempt failed less than a minute ago. The page uses the theme's last build; without one it
+ *   shows the build screen, which reports the error.
  */
 class Styles implements ArgumentInterface, ResetAfterRequestInterface
 {
@@ -34,10 +35,6 @@ class Styles implements ArgumentInterface, ResetAfterRequestInterface
     public const STATE_STALE = 'stale';
     public const STATE_MISSING = 'missing';
     public const STATE_FAILED = 'failed';
-    private const SHIPPED = [
-        Aggregate::NATIVE => 'Hyva_AdminShell::css/admin.css',
-        Aggregate::COMPAT => 'Hyva_AdminShell::css/admin-compatibility.css',
-    ];
 
     /** @var array<string, array{state: string, url: ?string}> */
     private array $resolved = [];
@@ -74,16 +71,16 @@ class Styles implements ArgumentInterface, ResetAfterRequestInterface
         return $this->resolve($compatibility)['state'];
     }
 
-    /** Whether the page should show the build screen and wait for its stylesheet. */
+    /** Whether the page has no stylesheet: it shows the build screen and waits for one. */
     public function isBuilding(bool $compatibility = false): bool
     {
-        return $this->getState($compatibility) === self::STATE_MISSING;
+        return $this->resolve($compatibility)['url'] === null;
     }
 
-    /** Whether the page should ask the server to build its stylesheet. */
+    /** Whether the page should ask the server for its stylesheet. */
     public function needsBuild(bool $compatibility = false): bool
     {
-        return in_array($this->getState($compatibility), [self::STATE_STALE, self::STATE_MISSING], true);
+        return $this->isBuilding($compatibility) || $this->getState($compatibility) === self::STATE_STALE;
     }
 
     /**
@@ -95,25 +92,15 @@ class Styles implements ArgumentInterface, ResetAfterRequestInterface
      */
     public function getUrls(bool $compatibility = false, array $additionalAssets = []): array
     {
-        $resolved = $this->resolve($compatibility);
+        $url = $this->resolve($compatibility)['url'];
         $additional = array_map($this->assets->getUrl(...), array_values($additionalAssets));
-        if ($resolved['url'] !== null) {
-            return [$resolved['url'], ...$additional];
-        }
 
-        return $resolved['state'] === self::STATE_FAILED
-            ? [...$additional, $this->getShippedUrl($compatibility)]
-            : $additional;
+        return $url !== null ? [$url, ...$additional] : $additional;
     }
 
     public function getStylesheetUrl(bool $compatibility = false): ?string
     {
         return $this->resolve($compatibility)['url'];
-    }
-
-    public function getShippedUrl(bool $compatibility = false): string
-    {
-        return $this->assets->getUrl(self::SHIPPED[$this->surface($compatibility)]);
     }
 
     /** @return array<string, string> data attributes for the build script */
@@ -125,7 +112,6 @@ class Styles implements ArgumentInterface, ResetAfterRequestInterface
             'theme' => $this->getThemeCode(),
             'surface' => $this->surface($compatibility),
             'state' => $this->getState($compatibility),
-            'fallback' => $this->getShippedUrl($compatibility),
         ];
     }
 
@@ -156,7 +142,6 @@ class Styles implements ArgumentInterface, ResetAfterRequestInterface
         $canBuild = $this->buildState->canRetry($theme, $this->registry->fingerprint($theme));
         $last = $this->aggregate->getLastPath($theme, $surface);
         if ($last !== null) {
-            // An older build is better than the shipped host: it has every module's styles.
             return $this->resolved[$surface] = [
                 'state' => $canBuild ? self::STATE_STALE : self::STATE_FAILED,
                 'url' => $this->getUrlForPath($last),

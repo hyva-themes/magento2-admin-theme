@@ -25,8 +25,8 @@ use PHPUnit\Framework\TestCase;
 
 class StylesTest extends TestCase
 {
-    private const CURRENT = '_cache/hyva-admin/a/native-1.css';
-    private const LAST = '_cache/hyva-admin/b/native-2.css';
+    private const CURRENT = '_cache/admin/a/native-1.css';
+    private const LAST = '_cache/admin/b/native-2.css';
 
     public static function states(): array
     {
@@ -35,7 +35,7 @@ class StylesTest extends TestCase
             'outdated build is used while rebuilding' => [null, self::LAST, true, Styles::STATE_STALE, ['static/' . self::LAST, 'static/Vendor_Module::page.css'], true],
             'no build shows the build screen' => [null, null, true, Styles::STATE_MISSING, ['static/Vendor_Module::page.css'], true],
             'failed build keeps the last stylesheet' => [null, self::LAST, false, Styles::STATE_FAILED, ['static/' . self::LAST, 'static/Vendor_Module::page.css'], false],
-            'failed first build falls back to the shipped host' => [null, null, false, Styles::STATE_FAILED, ['static/Vendor_Module::page.css', 'static/Hyva_AdminShell::css/admin.css'], false],
+            'failed first build shows the error on the build screen' => [null, null, false, Styles::STATE_FAILED, ['static/Vendor_Module::page.css'], true],
         ];
     }
 
@@ -48,16 +48,16 @@ class StylesTest extends TestCase
         self::assertSame($state, $styles->getState());
         self::assertSame($urls, $styles->getUrls(false, ['Vendor_Module::page.css']));
         self::assertSame($build, $styles->needsBuild());
-        self::assertSame($state === Styles::STATE_MISSING, $styles->isBuilding());
+        self::assertSame($current === null && $last === null, $styles->isBuilding());
     }
 
-    public function testBuildConfigNamesTheSurfaceAndFallback(): void
+    public function testBuildConfigNamesTheSurface(): void
     {
         $config = $this->styles(null, null, true)->getBuildConfig(true);
 
         self::assertSame('compat', $config['surface']);
         self::assertSame('Hyva/admin', $config['theme']);
-        self::assertSame('static/Hyva_AdminShell::css/admin-compatibility.css', $config['fallback']);
+        self::assertArrayNotHasKey('fallback', $config, 'No stylesheet ships with the package');
         self::assertSame('admin/hyva_admin_styles/build/index', $config['url']);
         self::assertSame('key', $config['form-key']);
     }
