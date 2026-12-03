@@ -4,7 +4,8 @@
  * See COPYING.txt for license details.
  */
 
-/* Scope (Hum Backstage): the Scene, the Aside and the Cue Card; the store view switcher is styled in its template.
+/* Scope (Hum Backstage): the Scene, the Aside and the Cue Card; the store view switcher is styled in its template,
+   the Cue Card mostly in its template and scope.js.
    Scope tiles are round wherever a scope icon stands for a level, so a scope always looks like a stop on the same
    line. Motion is quiet, because a merchant may override one field after another; nothing moves the layout. */
 
@@ -127,48 +128,7 @@
     }
 
     /* ---------- Cue Card ---------- */
-    .ha-cue {
-        @apply fixed inset-auto z-100 m-0 grid content-start gap-3 overflow-y-auto overscroll-contain rounded-panel border-0 bg-surface p-4
-            text-ink shadow-float;
-    }
-
-    .ha-cue:popover-open {
-        animation: ha-scope-enter 180ms var(--ease-admin);
-    }
-
-    .ha-cue-head {
-        @apply flex items-start justify-between gap-3 text-large font-semibold tracking-[-.005em];
-    }
-
-    .ha-cue-close {
-        @apply -me-1 -mt-0.5 grid size-7 shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-muted
-            hover:bg-control-hover hover:text-ink;
-    }
-
-    .ha-cue-scope {
-        @apply flex items-start gap-2 text-small text-secondary;
-    }
-
-    .ha-cue-scope b {
-        @apply font-semibold text-ink;
-    }
-
-    .ha-cue-body {
-        @apply grid gap-3 border-t border-line pt-3;
-    }
-
-    .ha-cue-sec {
-        @apply text-caption font-semibold text-muted;
-    }
-
-    .ha-cue-tree {
-        @apply grid gap-0.5;
-    }
-
-    .ha-cue-node {
-        @apply relative flex items-start gap-2.5 rounded-control py-1.5 pe-2;
-    }
-
+    /* The Cue Card is styled in scope/hint.phtml and scope.js. Its tree indents each level by depth. */
     .ha-cue-node.d0 { padding-inline-start: 0.5rem; }
     .ha-cue-node.d1 { padding-inline-start: 1.75rem; }
     .ha-cue-node.d2 { padding-inline-start: 3rem; }
@@ -190,74 +150,10 @@
     .ha-cue-node.d2::before { inset-inline-start: 2.4375rem; }
     .ha-cue-node.d3::before { inset-inline-start: 3.6875rem; }
 
-    .ha-cue-node.is-here {
-        @apply bg-accent-subtle;
-    }
-
-    .ha-cue-node.is-na {
-        @apply opacity-60;
-    }
-
-    .ha-cue-ic {
-        @apply grid size-5.5 shrink-0 place-items-center rounded-full bg-surface text-secondary
-            shadow-[inset_0_0_0_1px_var(--color-line-strong)];
-    }
-
-    .ha-cue-ic svg {
-        @apply size-3;
-    }
-
-    .ha-cue-node.is-eff .ha-cue-ic {
-        @apply bg-action text-accent-ink shadow-none;
-    }
-
-    .ha-cue-l {
-        @apply grid min-w-0 gap-px;
-    }
-
-    .ha-cue-n {
-        @apply flex min-w-0 flex-wrap items-center gap-1.5 text-small font-medium;
-    }
-
-    .ha-badge-accent {
-        @apply inline-flex h-4.5 items-center rounded-pill bg-accent-muted px-1.5 text-micro font-semibold text-accent-strong;
-    }
-
-    .ha-cue-k {
-        @apply text-caption text-muted;
-    }
-
-    .ha-cue-v {
-        @apply text-small wrap-anywhere text-ink;
-    }
-
-    .ha-cue-f {
-        @apply text-caption text-muted italic;
-    }
-
-    /* Row actions: Inherit on the level you'd inherit from (on hover or focus, only while overridden), and Go to
-       on every level above you. Neutral until hovered; the tree itself isn't clickable. */
-    .ha-cue-row-acts {
-        @apply ms-auto flex shrink-0 items-center gap-1 self-center;
-    }
-
+    /* Inherit shows on the level you'd inherit from on hover or focus, only while overridden. Its height and
+       padding stay here, where the rule that hides it can win over them. */
     .ha-cue-inherit {
-        @apply inline-flex h-6.5 cursor-pointer items-center gap-1 rounded-control-sm bg-surface px-2 text-caption font-[560]
-            text-ink shadow-[inset_0_0_0_1px_var(--color-line-strong)] hover:bg-control-hover focus-visible:outline-2
-            focus-visible:outline-focus pointer-coarse:h-9;
-    }
-
-    .ha-cue-inherit svg {
-        @apply size-3.5;
-    }
-
-    .ha-cue-go {
-        @apply grid size-6.5 place-items-center rounded-control-sm text-muted hover:bg-control-hover hover:text-ink
-            focus-visible:outline-2 focus-visible:outline-focus pointer-coarse:size-9;
-    }
-
-    .ha-cue-go svg {
-        @apply size-3.5;
+        @apply h-6.5 px-2 pointer-coarse:h-9;
     }
 
     @media (hover: hover) and (pointer: fine) {
@@ -268,88 +164,6 @@
         .ha-cue-node.has-inherit:is(:hover, :focus-within) {
             @apply bg-control-hover;
         }
-    }
-
-    /* B1: Inherit turns into Confirm in place and stays visible until it's clicked or the card closes. */
-    .ha-cue-node.is-confirming .ha-cue-inherit {
-        @apply bg-danger-subtle text-danger shadow-[inset_0_0_0_1px_var(--color-danger-line)];
-    }
-
-    /* B2: the question at the bottom of the card, in the toast's structure; the tree doesn't move. */
-    .ha-cue-ask {
-        @apply mt-3 grid gap-2.5 rounded-control bg-subtle p-3;
-    }
-
-    .ha-cue-ask-stops {
-        @apply m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-small;
-    }
-
-    .ha-cue-ask-stops dt {
-        @apply text-caption font-medium text-muted;
-    }
-
-    .ha-cue-ask-stops dd {
-        @apply m-0 min-w-0 wrap-anywhere text-ink;
-    }
-
-    .ha-cue-ask-acts {
-        @apply flex justify-end gap-2;
-    }
-
-    .ha-cue-btn.is-primary {
-        @apply border-action bg-action text-accent-ink hover:border-action-highlight hover:bg-action-highlight;
-    }
-
-    /* The store row reads on one line: its level word and its value or note side by side. */
-    .ha-cue-node.is-here .ha-cue-l {
-        @apply flex flex-wrap items-baseline gap-x-1.5;
-    }
-
-    .ha-cue-node.is-here .ha-cue-n {
-        @apply basis-full;
-    }
-
-    .ha-cue-node.is-here :is(.ha-cue-v, .ha-cue-f)::before {
-        @apply me-1.5 text-muted not-italic content-['·'];
-    }
-
-    .ha-cue-acts {
-        @apply grid gap-2.5 border-t border-line pt-3;
-    }
-
-    .ha-cue-note {
-        @apply text-small text-secondary;
-    }
-
-    .ha-cue-btn {
-        @apply inline-flex min-h-(--size-control-sm) w-max max-w-full cursor-pointer items-center rounded-control-sm border
-            border-line-strong bg-surface px-3 text-small font-[560] tracking-[-.003em] text-ink shadow-control hover:border-line-hover
-            hover:bg-control-hover pointer-coarse:min-h-11;
-    }
-
-    .ha-cue-link {
-        @apply w-max text-small font-medium text-accent no-underline hover:text-accent-strong hover:underline hover:underline-offset-3;
-    }
-
-    .ha-cue-tech {
-        @apply border-t border-line pt-2.5 text-caption text-muted;
-    }
-
-    .ha-cue-tech > summary {
-        @apply cursor-pointer font-medium hover:text-ink;
-    }
-
-    .ha-cue-tech-row {
-        @apply mt-2 flex flex-wrap items-center gap-2;
-    }
-
-    .ha-cue-tech code {
-        @apply min-w-0 rounded-check bg-subtle px-1.5 py-0.5 font-mono text-caption wrap-anywhere text-secondary;
-    }
-
-    .ha-cue-copy {
-        @apply inline-flex h-6 cursor-pointer items-center rounded-control-sm border border-line-strong bg-surface px-2 text-caption
-            font-medium text-ink hover:bg-control-hover;
     }
 
     .ha-cue :focus-visible {
@@ -389,7 +203,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .ha-cue:popover-open,
     .ha-aside-word.is-in,
     [data-scope-field].is-fresh::before {
         animation: none;
