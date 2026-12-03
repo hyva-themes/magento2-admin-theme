@@ -446,35 +446,6 @@
         display: grid;
     }
 
-    /* Panels that open beside the menu (level 2: menus, flyouts and toasts). */
-    .ha-side-pop {
-        position: fixed;
-        inset: auto;
-        margin: 0;
-        padding: 0;
-        inset-inline-start: var(--side-pop-x, 0.75rem);
-        inset-block-start: var(--side-pop-y, auto);
-        inset-block-end: auto;
-        z-index: 40;
-        display: grid;
-        inline-size: min(22rem, calc(100vw - 1.5rem));
-        max-block-size: min(70dvh, 34rem);
-        overflow: auto;
-        overscroll-behavior: contain;
-        border: 1px solid var(--color-line);
-        border-radius: var(--radius-panel);
-        background: var(--color-surface);
-        box-shadow: var(--shadow-overlay);
-        color: var(--color-ink);
-        font: 400 0.8125rem/1.25rem var(--font-sans);
-        text-align: start;
-        white-space: normal;
-    }
-
-    .ha-side-pop[popover]:not(:popover-open) {
-        display: none;
-    }
-
     .ha-side-unread::after {
         display: inline-block;
         inline-size: 0.375rem;
@@ -490,12 +461,6 @@
     .ha-side-pop-link:hover {
         text-decoration: underline;
         text-underline-offset: 3px;
-    }
-
-    /* Account menu */
-    .ha-account-menu {
-        inline-size: min(16rem, calc(100vw - 1.5rem));
-        padding: 0.375rem;
     }
 
     /* Compact (icon rail): rows keep their icon, with counts riding on it. */
@@ -682,6 +647,7 @@
         grid-template-columns: 16.25rem minmax(0, 1fr);
     }
 
+    /* Unlayered, like the phone rule below, so both beat the placement utilities in ControlClasses::SIDE_POP. */
     .ha-side-pop {
         inset-block-start: var(--side-pop-y, 0.75rem);
     }

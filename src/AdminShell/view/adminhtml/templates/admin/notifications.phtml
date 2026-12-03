@@ -40,7 +40,7 @@ $label = $count > 0 ? __('Notifications (%1 unread)', $count) : __('Notification
             <?= $escaper->escapeHtml($count > $max ? $max . '+' : $count) ?>
         </span>
     </summary>
-    <section class="ha-side-pop" popover="manual" aria-labelledby="hyva-notifications-title">
+    <section class="<?= $escaper->escapeHtmlAttr(ControlClasses::SIDE_POP) ?>" popover="manual" aria-labelledby="hyva-notifications-title">
         <div class="sticky top-0 z-1 flex items-center justify-between gap-2 bg-surface px-3.5 pt-3 pb-2">
             <h2 class="m-0 text-small/4.5 font-semibold text-ink" id="hyva-notifications-title"><?= $escaper->escapeHtml(__('Notifications')) ?></h2>
             <span class="text-caption font-medium text-muted" data-notification-count><?= $escaper->escapeHtml(__('%1 unread', $count)) ?></span>

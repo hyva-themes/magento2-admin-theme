@@ -61,7 +61,7 @@ if (($styleError = $styles->getBuildError()) !== null) {
         </span>
         <span class="ha-side-count h-4.5 min-w-4.5 flex-none rounded-pill bg-danger px-[.3125rem] text-center text-micro/4.5 font-semibold text-white in-data-[appearance=dark]:text-frame" data-admin-notices-count aria-hidden="true" hidden></span>
     </summary>
-    <section id="hyva-admin-notices-panel" aria-labelledby="hyva-admin-notices-title" class="ha-side-pop" popover="manual">
+    <section id="hyva-admin-notices-panel" aria-labelledby="hyva-admin-notices-title" class="<?= $escaper->escapeHtmlAttr(ControlClasses::SIDE_POP) ?>" popover="manual">
         <div class="sticky top-0 z-1 flex items-center justify-between gap-2 bg-surface px-3.5 pt-3 pb-2">
             <h2 class="m-0 text-small/4.5 font-semibold text-ink" id="hyva-admin-notices-title"><?= $escaper->escapeHtml($label) ?></h2>
             <?php if ($urgent): ?>
