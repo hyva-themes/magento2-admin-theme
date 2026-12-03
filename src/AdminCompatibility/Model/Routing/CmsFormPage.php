@@ -71,7 +71,12 @@ class CmsFormPage implements RouteCapabilityInterface
                 if ($stock) {
                     $this->data->clear($key);
                 }
-                $editor = $this->form->prepare($kind, (int) $id, $matches ? $stock : $context['values']);
+                $editor = $this->form->prepare(
+                    $kind,
+                    (int) $id,
+                    $matches ? $stock : $context['values'],
+                    $context['pageRevision'] === null ? $context['flow'] : null
+                );
                 if ($editor !== null) {
                     $this->prepared = $this->draft->decorate($kind, (int) $id, $editor, $context);
                 }

@@ -1636,6 +1636,7 @@
         </arguments>
     </type>
     <type name="Magento\Cms\Controller\Adminhtml\Page\Save">
+        <plugin name="hyva_admin_cms_page_edit_save" type="Hyva\AdminCompatibility\Plugin\CmsPageEditSave" sortOrder="-15"/>
         <plugin name="hyva_admin_cms_save_draft" type="Hyva\AdminCompatibility\Plugin\CmsSaveDraft" sortOrder="-10"/>
     </type>
     <type name="Magento\Cms\Controller\Adminhtml\Block\Save">

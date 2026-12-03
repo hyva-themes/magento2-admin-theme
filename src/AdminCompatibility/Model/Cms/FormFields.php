@@ -98,7 +98,7 @@ class FormFields
         if ($preserveContent && $stylesField !== '' && isset($record[$stylesField]) && $group?->getComponent($stylesField)) {
             $duplicateFields[$stylesField] = empty($record[$stylesField]) ? '0' : '1';
         }
-        $inputCount = 7;
+        $inputCount = $id && $idField === 'page_id' ? 8 : 7;
         $namespace = (string) $form->getContext()->getNamespace();
 
         foreach ($this->ordered($form) as $group) {
