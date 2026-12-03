@@ -15,6 +15,7 @@
     <update handle="hyva_admin_product_widgets"/>
     <update handle="hyva_admin_product_configurations"/>
     <head>
+        <script src="Hyva_AdminCompatibility::js/edit-recovery.js" defer="defer"/>
         <remove src="jquery/uppy/dist/uppy.fileupload-ui.css"/>
         <remove src="prototype/windows/themes/default.css"/>
         <remove src="Magento_Backend::js/bootstrap/editor.js"/>
@@ -123,6 +124,12 @@
                                    template="Hyva_AdminCompatibility::gallery/details.phtml">
                             </block>
                         </block>
+                    </block>
+                    <block class="Magento\Backend\Block\Template" name="hyva.admin.product.edit.recovery" as="editRecovery"
+                           template="Hyva_AdminCompatibility::form/edit-recovery.phtml">
+                        <arguments>
+                            <argument name="recovery" xsi:type="object">Hyva\AdminCompatibility\ViewModel\EditorRecovery</argument>
+                        </arguments>
                     </block>
                     <block name="hyva.admin.product.field" as="field" template="Hyva_AdminCompatibility::product/field.phtml">
                         <block name="hyva.admin.product.scope-hint" as="scopeHint" template="Hyva_AdminCompatibility::scope/hint.phtml"/>

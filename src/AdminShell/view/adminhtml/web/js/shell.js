@@ -9,6 +9,15 @@
     const menu = shell.querySelector('.ha-navigation');
     const sidebar = shell.querySelector('.ha-sidebar');
     const appearance = window.hyvaAdminAppearance;
+    const editorSession = document.querySelector('[data-admin-notices]')?.dataset.session;
+    try {
+        for (const name of Object.keys(sessionStorage).filter(key => key.startsWith('hyva-admin:pending-edit:'))) {
+            const draft = JSON.parse(sessionStorage.getItem(name));
+            if (!draft || draft.expires <= Date.now() || (draft.afterSave && draft.session === editorSession)) {
+                sessionStorage.removeItem(name);
+            }
+        }
+    } catch { /* Storage is optional on restricted browsers. */ }
     const desktop = window.matchMedia('(min-width: 48rem)');
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const scope = document.querySelector('meta[name="hyva-admin-appearance-scope"]')?.content;

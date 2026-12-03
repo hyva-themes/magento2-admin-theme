@@ -77,6 +77,7 @@ foreach ($form['groups'] as $group) {
               data-dates="<?= $escaper->escapeHtmlAttr(json_encode($form['dates'], JSON_THROW_ON_ERROR)) ?>"
               data-invalid-whitespace="<?= $escaper->escapeHtmlAttr(__('Remove spaces from the beginning and end of the value.')) ?>"
               data-invalid-content="<?= $escaper->escapeHtmlAttr(__('Use the original Magento page linked below to edit Page Builder content.')) ?>">
+            <?= $block->getChildHtml('editRecovery') ?>
             <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
             <?php foreach ($form['hidden'] as $name => $value): ?>
                 <?php $inputName = is_array($value) ? $name . '[]' : $name; ?>

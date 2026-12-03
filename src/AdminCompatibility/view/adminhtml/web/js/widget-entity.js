@@ -14,6 +14,7 @@
         const multiple = picker.dataset.widgetEntityMultiple;
         const clear = filter ? picker.querySelector('[data-widget-entity-clear]') : null;
         const dialog = picker.querySelector('dialog');
+        const viewport = window.visualViewport;
         const owned = selector => [...dialog.querySelectorAll(selector)].filter(element => element.closest('dialog') === dialog);
         const [list] = owned('[data-widget-entity-list]');
         const [template] = owned('[data-widget-entity-choice]');
@@ -117,10 +118,18 @@
             load(1);
         }
 
+        function sizeSheet() {
+            dialog.style.setProperty('--ha-dialog-viewport-height', `${viewport.height}px`);
+        }
+
         trigger.addEventListener('click', () => {
             if (multiple) {
                 draft = selected();
                 updateDraft();
+            }
+            if (viewport) {
+                sizeSheet();
+                viewport.addEventListener('resize', sizeSheet);
             }
             dialog.showModal();
             search();
@@ -128,6 +137,8 @@
         owned('[data-widget-entity-close]')[0].addEventListener('click', () => dialog.close());
         dialog.addEventListener('close', () => {
             pending?.abort();
+            viewport?.removeEventListener('resize', sizeSheet);
+            dialog.style.removeProperty('--ha-dialog-viewport-height');
             trigger.focus();
         });
         owned('[data-widget-entity-search]')[0].addEventListener('click', search);

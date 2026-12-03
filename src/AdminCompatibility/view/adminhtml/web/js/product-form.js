@@ -417,6 +417,7 @@
                 event.preventDefault();
                 setSaving(true);
                 form.inert = true;
+                work.push(new Promise(resolve => setTimeout(resolve, 0)));
                 Promise.all(work).then(() => validationUrl ? validateProduct(validationUrl) : undefined).then(() => {
                     form.inert = false;
                     setSaving(false);

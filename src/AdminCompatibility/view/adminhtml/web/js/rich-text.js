@@ -559,6 +559,7 @@
                 void openEditor(true);
             }
         });
+        source.addEventListener('hyva:admin-editor:recover-value', setSourceMode);
         source.addEventListener('invalid', setSourceMode);
         mode.hidden = false;
         if (root.dataset.visualMode === 'default') void openEditor(false);

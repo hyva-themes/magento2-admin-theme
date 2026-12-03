@@ -544,7 +544,7 @@ dialog:modal::backdrop {
         inset: auto 0 0;
         width: 100%;
         max-width: 100%;
-        max-height: calc(100dvh - var(--sheet-gap) - env(safe-area-inset-top));
+        max-height: calc(min(100dvh, var(--ha-dialog-viewport-height, 100dvh)) - var(--sheet-gap) - env(safe-area-inset-top));
         margin: auto 0 0;
         border-radius: var(--radius-dialog) var(--radius-dialog) 0 0;
         padding-bottom: max(env(safe-area-inset-bottom), 0px);
