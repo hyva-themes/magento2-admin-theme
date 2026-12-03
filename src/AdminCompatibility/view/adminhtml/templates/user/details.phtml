@@ -22,7 +22,7 @@ $mfa = $data['mfa'];
      data-password-message="<?= $escaper->escapeHtmlAttr(__('Please enter %1 or more characters, using both numeric and alphabetic.', $data['minimum'])) ?>"
      data-confirmation-message="<?= $escaper->escapeHtmlAttr(__('Please make sure your passwords match.')) ?>"
      data-replace-role="<?= $escaper->escapeHtmlAttr(__('Remove the existing role and assign this role instead?')) ?>"></div>
-<fieldset class="m-0 min-w-0 rounded-panel ha-form-card">
+<fieldset class="m-0 grid min-w-0 rounded-panel ha-form-card">
     <legend class="ha-card-legend"><?= $escaper->escapeHtml(__('User Role')) ?></legend>
     <?php if ($roles['multiple']): ?>
         <input type="hidden" name="hyva_roles_submitted" value="1">
