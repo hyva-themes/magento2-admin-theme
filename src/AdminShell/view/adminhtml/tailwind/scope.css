@@ -211,10 +211,6 @@
         @apply flex shrink-0 flex-wrap items-center gap-2;
     }
 
-    .ha-scene-end[hidden] {
-        display: none;
-    }
-
     /* On a brand surface the segmented track follows the surface (tone-brand). */
     .ha-scene-filter {
         @apply bg-accent-muted;
@@ -242,10 +238,6 @@
             text-small font-[560] text-accent-strong hover:bg-accent-muted pointer-coarse:min-h-11;
     }
 
-    .ha-scene-reset[hidden] {
-        display: none;
-    }
-
     /* Allow overrides: a toggle that opens every inherited field at once. */
     .ha-scene-unlock {
         @apply inline-flex min-h-(--size-control-sm) cursor-pointer items-center gap-1.5 rounded-control-sm border-0 bg-transparent px-2.5
@@ -268,10 +260,6 @@
 
     .ha-scene-empty {
         @apply m-0 rounded-control bg-surface px-3 py-2.5 text-small text-muted;
-    }
-
-    .ha-scene-empty[hidden] {
-        display: none;
     }
 
     @container ha-scene (width < 32.5rem) {
@@ -324,10 +312,6 @@
             hover:text-ink pointer-coarse:size-7;
     }
 
-    .ha-aside-reset[hidden] {
-        display: none;
-    }
-
     .ha-aside-reset:focus-visible {
         outline: 2px solid var(--color-focus);
         outline-offset: 2px;
@@ -337,11 +321,6 @@
     [data-scope-changed] .ha-aside::after {
         @apply ms-0.5 inline-block size-1.5 rounded-full bg-[var(--color-warning)];
         content: "";
-    }
-
-    .ha-aside-icon[hidden],
-    .ha-aside-lock[hidden] {
-        display: none;
     }
 
     .ha-aside-icon,
@@ -390,10 +369,6 @@
     .ha-cue {
         @apply fixed inset-auto z-100 m-0 grid content-start gap-3 overflow-y-auto overscroll-contain rounded-panel border-0 bg-surface p-4
             text-ink shadow-float;
-    }
-
-    .ha-cue[hidden] {
-        display: none;
     }
 
     .ha-cue:popover-open {

@@ -4,7 +4,7 @@
  * See COPYING.txt for license details.
  */
 
-/* Status and feedback (Hum Backstage): Badge, Count, Alert, Skeleton and Empty state.
+/* Status and feedback (Hum Backstage): Badge, Alert, Toast and Empty state.
    Status is always a word, with colour as a second cue; motion is never the only signal. */
 
 /* ---------- Alert ---------- */
@@ -73,27 +73,6 @@
 }
 
 @layer components {
-    .ha-alert-title {
-        @apply m-0 font-semibold text-ink;
-    }
-
-    .ha-alert-text {
-        @apply m-0 text-secondary;
-    }
-
-    .ha-alert-actions {
-        @apply mt-2.5 flex flex-wrap items-center gap-3;
-    }
-
-    /* One line with the action on the right, for cards, tables and narrow places. */
-    .ha-alert.is-compact {
-        @apply items-center rounded-control px-3 py-2 text-small;
-    }
-
-    .ha-panel .ha-alert {
-        @apply rounded-control;
-    }
-
     /* ---------- Badge ---------- */
 
     /* A short, non-interactive label for a record's state. 22px, 12px medium; is-sm is the 18px Count height. */
@@ -109,45 +88,8 @@
         @apply h-4.5 px-1.5 text-micro font-semibold;
     }
 
-    .ha-badge-info { --ha-badge-tone: var(--color-info); background-color: var(--color-info-subtle); box-shadow: none; }
     .ha-badge-success { --ha-badge-tone: var(--color-success); background-color: var(--color-success-subtle); box-shadow: none; }
-    .ha-badge-warning { --ha-badge-tone: var(--color-warning); background-color: var(--color-warning-subtle); box-shadow: none; }
     .ha-badge-error { --ha-badge-tone: var(--color-danger); background-color: var(--color-danger-subtle); box-shadow: none; }
-
-    /* Kinds rather than states ("Draft", "Enterprise"). */
-    .ha-badge-outline {
-        @apply bg-transparent;
-        box-shadow: inset 0 0 0 1px var(--color-line-strong);
-    }
-
-    /* A 6px dot in the text colour for states that change; decorative, the word carries the state. */
-    .ha-badge.is-dot::before {
-        @apply size-1.5 flex-none rounded-full bg-current content-[''];
-    }
-
-    /* Payment and fulfilment are two badges side by side, never inferred from order status. */
-    .ha-status-group {
-        @apply inline-flex flex-wrap items-center gap-1.5;
-    }
-
-    /* ---------- Count ---------- */
-
-    /* One counter pill everywhere: tabs, views, menus and Needs attention. 18px, 11px semibold, tabular. */
-    .ha-count.is-soft {
-        @apply bg-accent-muted text-accent-strong;
-    }
-
-    .ha-count.is-accent {
-        @apply bg-action text-accent-ink;
-    }
-
-    .ha-count.is-error {
-        @apply bg-danger-fill text-white;
-    }
-
-    .ha-count.is-ring {
-        box-shadow: 0 0 0 2px var(--color-frame);
-    }
 
     /* ---------- Toast ---------- */
 
@@ -492,44 +434,9 @@
         }
     }
 
-    /* ---------- Skeleton ---------- */
-
-    /* Bars follow the text's line rhythm so a loading row matches the real one. One light sweep runs across every
-       placeholder in step, and nothing shows for the first 300ms so quick loads never flash. */
-    .ha-skeleton {
-        @apply block h-2.5 max-w-full rounded-pill;
-        margin-block: 0.3125rem;
-        background-color: var(--color-skeleton);
-    }
-
-    .ha-skeleton.is-title {
-        @apply h-3.5;
-        margin-block: 0.4375rem;
-    }
-
-    .ha-skeleton.is-circle {
-        @apply size-8 rounded-full;
-        margin-block: 0;
-    }
-
-    .ha-skeleton-group {
-        animation: ha-skeleton-wait 1ms var(--delay-skeleton) both;
-    }
-
-    @media (prefers-reduced-motion: no-preference) {
-        .ha-skeleton {
-            background-image: linear-gradient(90deg, transparent 0, rgb(255 255 255 / 0.55) 50%, transparent 100%);
-            background-size: 40rem 100%;
-            background-repeat: no-repeat;
-            background-attachment: fixed;
-            animation: ha-skeleton-sweep 1.6s var(--ease-in-out) infinite;
-        }
-    }
-
     /* ---------- Empty state ---------- */
 
-    /* Why there's nothing here, and what to do next. The icon tile is white with a hairline and a soft halo;
-       is-success and is-error colour only the icon. */
+    /* Why there's nothing here, and what to do next. The icon tile is white with a hairline and a soft halo. */
     .ha-empty {
         @apply mx-auto grid max-w-[26rem] justify-items-center gap-1.5 px-4 py-10 text-center;
     }
@@ -543,14 +450,6 @@
         box-shadow: var(--shadow-frame-control), 0 0 0 6px color-mix(in srgb, var(--color-tint-ink) 4%, transparent);
     }
 
-    .ha-empty-icon.is-success {
-        @apply text-success;
-    }
-
-    .ha-empty-icon.is-error {
-        @apply text-danger;
-    }
-
     .ha-empty-title {
         @apply m-0 text-large font-semibold text-ink;
     }
@@ -561,11 +460,6 @@
 
     .ha-empty-actions {
         @apply mt-3 flex flex-wrap justify-center gap-2;
-    }
-
-    /* Active filters, named as outline badges. */
-    .ha-empty-filters {
-        @apply mt-1 flex flex-wrap justify-center gap-1.5;
     }
 
     /* The entrance plays when an empty state first shows: the tile appears, then the words rise in 4px. */
@@ -582,30 +476,7 @@
         .ha-empty.is-entering > :nth-child(3) { --ha-rise-step: 1; }
         .ha-empty.is-entering > :nth-child(4) { --ha-rise-step: 2; }
         .ha-empty.is-entering > :nth-child(5) { --ha-rise-step: 3; }
-
-        /* Status changes cross-fade; live work pulses its dot; a count bumps once when it goes up. */
-        .ha-badge.is-changed {
-            animation: ha-fade-in var(--duration-base) var(--ease-out);
-        }
-
-        .ha-badge.is-dot.is-live::before {
-            animation: hm-pulse 1800ms var(--ease-out) infinite;
-        }
-
-        .ha-count.is-bump {
-            animation: hm-bounce var(--duration-mark) var(--ease-out);
-        }
     }
-}
-
-@keyframes ha-skeleton-wait {
-    from { visibility: hidden; }
-    to { visibility: visible; }
-}
-
-@keyframes ha-skeleton-sweep {
-    from { background-position: -40rem 0; }
-    to { background-position: calc(100vw + 40rem) 0; }
 }
 
 @keyframes ha-toast-in {
@@ -634,18 +505,4 @@
 
 @keyframes ha-rise {
     from { opacity: 0; transform: translateY(4px); }
-}
-
-@keyframes ha-fade-in {
-    from { opacity: 0.4; }
-}
-
-:root[data-appearance="dark"] .ha-skeleton {
-    --color-skeleton: #26272a;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-    :root[data-appearance="dark"] .ha-skeleton {
-        background-image: linear-gradient(90deg, transparent 0, rgb(255 255 255 / 0.06) 50%, transparent 100%);
-    }
 }

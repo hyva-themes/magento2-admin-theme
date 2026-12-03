@@ -436,10 +436,6 @@
         box-shadow: 0 0 0 2px var(--color-navigation);
     }
 
-    .ha-head-badge[hidden] {
-        display: none;
-    }
-
     .ha-shell[data-sidebar-compact='true'] .ha-sidebar-header {
         flex-direction: column;
         gap: 0.25rem;
@@ -499,10 +495,6 @@
         display: none;
     }
 
-    .ha-side-row[hidden] {
-        display: none;
-    }
-
     .ha-side-row:hover,
     details[open] > .ha-side-row {
         background: var(--color-navigation-hover);
@@ -549,10 +541,6 @@
         color: var(--color-frame);
     }
 
-    .ha-side-count[hidden] {
-        display: none;
-    }
-
     .ha-side-chevron {
         inline-size: 1rem;
         block-size: 1rem;
@@ -581,10 +569,6 @@
     .ha-side-menu {
         position: relative;
         min-inline-size: 0;
-    }
-
-    .ha-side-menu[hidden] {
-        display: none;
     }
 
     /* Needs attention: a tinted card that previews the first message. */
@@ -638,15 +622,6 @@
     }
 
     .ha-attention-copy small {
-        display: none;
-        overflow: hidden;
-        color: color-mix(in oklab, currentColor 72%, var(--color-navigation-text));
-        font: 400 0.75rem/1rem var(--font-sans);
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    .ha-attention-copy small:empty {
         display: none;
     }
 
@@ -817,10 +792,6 @@
         color: var(--color-muted);
     }
 
-    .ha-side-pop-empty[hidden] {
-        display: none;
-    }
-
     .ha-side-pop-foot {
         padding: 0.625rem 0.875rem;
         border-block-start: 1px solid var(--color-line);
@@ -927,18 +898,6 @@
 
     .ha-shell[data-sidebar-compact='true'] :is(.ha-side-label, .ha-side-kbd, .ha-side-chevron, .ha-attention-copy) {
         display: none;
-    }
-
-    .ha-shell[data-sidebar-compact='true'] .ha-side-row .ha-side-count {
-        position: absolute;
-        inset-block-start: 0.125rem;
-        inset-inline-start: calc(50% + 0.25rem);
-        min-inline-size: 1rem;
-        block-size: 1rem;
-        padding: 0 0.25rem;
-        font-size: 0.625rem;
-        line-height: 1rem;
-        box-shadow: 0 0 0 2px var(--color-navigation);
     }
 
     .ha-shell[data-sidebar-compact='true'] .ha-attention-card {
