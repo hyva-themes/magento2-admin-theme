@@ -33,15 +33,15 @@ if ($native && !empty($presentation['hasContext']) && ($contextBlock = $block->g
 }
 $actions = $block->getChildBlock('actions');
 ?>
-<header class="ha-product-header" data-product-header>
+<header class="grid min-w-0 gap-2" data-product-header>
     <?php if ($back): ?>
         <a class="ha-back-link" href="<?= $escaper->escapeUrl($back['url']) ?>" data-product-leave>
             <?= $icons->arrowLeftHtml('size-4 rtl:rotate-180') ?>
             <?= $escaper->escapeHtml(__('Products')) ?>
         </a>
     <?php endif; ?>
-    <div class="ha-product-header-row">
-        <div class="ha-product-identity">
+    <div class="flex min-w-0 flex-wrap items-center justify-between gap-3">
+        <div class="flex min-w-0 items-center gap-3">
             <?= $identity?->getChildHtml('thumbnail') ?>
             <div class="grid min-w-0 gap-1.5">
                 <h1 class="ha-heading truncate" data-admin-tooltip-overflow><?= $escaper->escapeHtml($presentation['title']) ?></h1>
@@ -79,7 +79,9 @@ $actions = $block->getChildBlock('actions');
         </p>
     <?php endif; ?>
     <?php if ($native): ?>
-        <button type="button" class="ha-product-changes-toggle" aria-pressed="false" data-product-changes-filter hidden>
+        <button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-control px-2.5 text-[.8125rem] font-medium
+                                     text-secondary hover:bg-control-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-focus
+                                     aria-pressed:bg-accent-subtle aria-pressed:text-accent-strong" aria-pressed="false" data-product-changes-filter hidden>
             <?= $escaper->escapeHtml(__('Show changes only')) ?> <span class="ha-tab-count" data-product-changes-count>0</span>
         </button>
     <?php endif; ?>

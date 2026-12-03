@@ -25,7 +25,7 @@ $backUrl = (string) $block->getData('back_url');
 $meta = (string) $block->getData('meta');
 $metaHtml = (string) $block->getData('meta_html');
 ?>
-<header class="ha-product-header ha-editor-header" data-editor-header>
+<header class="ha-editor-header grid min-w-0 gap-2" data-editor-header>
     <?php if ($backUrl !== ''): ?>
         <a class="ha-back-link" href="<?= $escaper->escapeUrl($backUrl) ?>">
             <?= $icons->arrowLeftHtml('size-4 rtl:rotate-180') ?>

@@ -21,7 +21,7 @@ $field = $block->getChildBlock('field');
       class="grid w-full min-w-0 gap-5"
       data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
       data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
-    <header class="ha-product-header ha-editor-header" data-editor-header>
+    <header class="ha-editor-header grid min-w-0 gap-2" data-editor-header>
         <a class="ha-back-link" href="<?= $escaper->escapeUrl($data['backUrl']) ?>">
             <?= $icons->arrowLeftHtml('size-4 rtl:rotate-180') ?>
             <?= $escaper->escapeHtml(__('Widgets')) ?>

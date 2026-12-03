@@ -42,7 +42,7 @@ foreach ($attributeSets as $set) {
     }
 }
 ?>
-<p class="ha-product-context" data-product-context-line>
+<p class="m-0 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-small text-muted" data-product-context-line>
     <?php if ($stores): ?>
         <button type="button" class="ha-scope-trigger" popovertarget="hyva-admin-product-store-menu" data-grid-actions-trigger
                 aria-label="<?= $escaper->escapeHtmlAttr(__('Store view: %1', $storeLabel)) ?>">

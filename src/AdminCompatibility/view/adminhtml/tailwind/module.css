@@ -290,18 +290,6 @@
 /* Product editor (Hum Backstage): a header that scrolls away, a save bar that stays, two-column field cards, and the
    scope of each text field as a chip inside the field. */
 @layer components {
-    .ha-product-header {
-        @apply grid min-w-0 gap-2;
-    }
-
-    .ha-product-header-row {
-        @apply flex min-w-0 flex-wrap items-center justify-between gap-3;
-    }
-
-    .ha-product-identity {
-        @apply flex min-w-0 items-center gap-3;
-    }
-
     .ha-product-savebar-state {
         @apply m-0 flex min-w-0 items-center gap-2 text-[.84375rem] text-secondary;
     }
@@ -316,20 +304,6 @@
 
     [data-product-editor][data-product-dirty] .ha-product-savebar-dot {
         @apply bg-warning shadow-[0_0_0_3px_var(--color-warning-subtle)];
-    }
-
-    /* Store view and attribute set under the name, like the store view picker on a grid. */
-    .ha-product-context {
-        @apply m-0 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-small text-muted;
-    }
-
-    .ha-product-changes-toggle {
-        @apply inline-flex h-7 shrink-0 items-center gap-1.5 rounded-control px-2.5 text-[.8125rem] font-medium text-secondary
-            hover:bg-control-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-focus;
-    }
-
-    .ha-product-changes-toggle[aria-pressed="true"] {
-        @apply bg-accent-subtle text-accent-strong;
     }
 
     /* Scope words always show on the product form, as in the design: Global, Website, Default, Overridden. */

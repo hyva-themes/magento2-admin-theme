@@ -45,7 +45,7 @@ $actions = $block->getChildHtml('actions');
 $dirtySource = (string) ($block->getData('dirty_source') ?? $presentation['dirtySource'] ?? '');
 $discard = $presentation['discard'] ?? null;
 ?>
-<header class="ha-product-header ha-editor-header" data-editor-header>
+<header class="ha-editor-header grid min-w-0 gap-2" data-editor-header>
     <?php if ($back): ?>
         <a class="ha-back-link" href="<?= $escaper->escapeUrl($back['url']) ?>"
            <?php if (preg_match('/\Adata-[a-z0-9-]+\z/', $backMarker)): ?><?= $escaper->escapeHtmlAttr($backMarker) ?><?php endif; ?>>
@@ -53,8 +53,8 @@ $discard = $presentation['discard'] ?? null;
             <?= $escaper->escapeHtml($back['text'] ?? $back['label']) ?>
         </a>
     <?php endif; ?>
-    <div class="ha-product-header-row">
-        <div class="ha-product-identity">
+    <div class="flex min-w-0 flex-wrap items-center justify-between gap-3">
+        <div class="flex min-w-0 items-center gap-3">
             <?= $identity?->getChildHtml('thumbnail') ?>
             <div class="grid min-w-0 gap-1.5">
                 <?php if ((string) $presentation['title'] !== ''): ?>
@@ -87,7 +87,9 @@ $discard = $presentation['discard'] ?? null;
             <span data-editor-state-clean><?= $escaper->escapeHtml(__('No unsaved changes')) ?></span>
             <b class="font-semibold" data-editor-state-dirty hidden><?= $escaper->escapeHtml(__('Unsaved changes')) ?></b>
         </p>
-        <button type="button" class="ha-product-changes-toggle" aria-pressed="false" data-editor-changes-filter hidden>
+        <button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-control px-2.5 text-[.8125rem] font-medium
+                                     text-secondary hover:bg-control-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-focus
+                                     aria-pressed:bg-accent-subtle aria-pressed:text-accent-strong" aria-pressed="false" data-editor-changes-filter hidden>
             <?= $escaper->escapeHtml(__('Show changes only')) ?> <span class="ha-tab-count" data-editor-changes-count>0</span>
         </button>
     <?php endif; ?>
