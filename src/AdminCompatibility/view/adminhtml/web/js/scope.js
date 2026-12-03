@@ -362,8 +362,8 @@
         node: 'ha-cue-node relative flex items-start gap-2.5 rounded-control py-1.5 pe-2',
         here: 'bg-accent-subtle',
         unused: 'opacity-60',
-        tile: 'grid size-5.5 shrink-0 place-items-center rounded-full bg-surface text-secondary shadow-[inset_0_0_0_1px_var(--color-line-strong)]',
-        tileInEffect: 'grid size-5.5 shrink-0 place-items-center rounded-full bg-action text-accent-ink shadow-none',
+        tile: 'grid size-5.5 shrink-0 place-items-center rounded-full bg-surface text-secondary shadow-[inset_0_0_0_1px_var(--color-line-strong)] [&_svg]:size-3',
+        tileInEffect: 'grid size-5.5 shrink-0 place-items-center rounded-full bg-action text-accent-ink shadow-none [&_svg]:size-3',
         text: 'grid min-w-0 gap-px',
         // The store row reads on one line: its level word and its value or note side by side.
         textHere: 'flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-px',
