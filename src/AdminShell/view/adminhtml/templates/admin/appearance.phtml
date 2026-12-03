@@ -179,11 +179,18 @@ $paletteClasses = 'ha-appearance-palette relative grid size-10 cursor-pointer pl
                     <legend class="<?= $escaper->escapeHtmlAttr($legendClasses) ?>">
                         <?= $escaper->escapeHtml($title) ?>
                         <?php if ($name === 'motion'): ?>
-                            <button type="button" class="ha-toggletip-button" popovertarget="hyva-admin-appearance-motion-tip"
+                            <?php /* A toggletip opens on click, never on hover; tooltips.js places it under its button. */ ?>
+                            <button type="button" popovertarget="hyva-admin-appearance-motion-tip"
+                                    class="inline-grid size-5 cursor-pointer place-items-center rounded-full align-middle text-muted
+                                           hover:bg-control-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-1
+                                           focus-visible:outline-focus"
                                     aria-label="<?= $escaper->escapeHtmlAttr(__('About motion')) ?>">
                                 <?= $icons->renderHtml('compatibility/circle-info', 'size-3.5') ?>
                             </button>
-                            <span class="ha-toggletip" id="hyva-admin-appearance-motion-tip" popover role="status">
+                            <span class="ha-toggletip fixed inset-auto m-0 w-max max-w-[min(18rem,calc(100vw-1rem))] rounded-control border-0
+                                         bg-surface px-3 py-2 text-small font-normal text-ink shadow-float
+                                         motion-safe:open:animate-[ha-toggletip-in_var(--duration-base)_var(--ease-out)]"
+                                  id="hyva-admin-appearance-motion-tip" popover role="status">
                                 <?= $escaper->escapeHtml(__('System follows your device’s reduce motion setting. Every change is also shown in words or state, so nothing is lost with less motion.')) ?>
                             </span>
                         <?php endif; ?>

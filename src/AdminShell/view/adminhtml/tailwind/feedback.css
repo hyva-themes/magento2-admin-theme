@@ -186,31 +186,6 @@
         translate: none;
     }
 
-    /* ---------- Toggletip ---------- */
-
-    /* Opens on click, never on hover: a sentence or two and at most one link, on the light Float surface.
-       Built on the native popover, so Escape and a click outside close it and focus returns to the button. */
-    .ha-toggletip-button {
-        @apply inline-grid size-5 cursor-pointer place-items-center rounded-full align-middle text-muted hover:bg-control-hover
-            hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus;
-    }
-
-    .ha-toggletip {
-        @apply fixed m-0 w-max max-w-[min(18rem,calc(100vw-1rem))] rounded-control border-0 bg-surface px-3 py-2 text-small
-            font-normal text-ink shadow-float;
-        inset: auto;
-    }
-
-    .ha-toggletip a[href] {
-        @apply font-medium text-accent-strong underline decoration-current/35 underline-offset-3 hover:decoration-current;
-    }
-
-    @media (prefers-reduced-motion: no-preference) {
-        .ha-toggletip:popover-open {
-            animation: ha-toggletip-in var(--duration-base) var(--ease-out);
-        }
-    }
-
     /* ---------- Empty state ---------- */
 
     /* Why there's nothing here, and what to do next. The icon tile is white with a hairline and a soft halo. */
@@ -272,6 +247,7 @@
     to { stroke-dashoffset: 100.53; }
 }
 
+/* The composer and toggletip entrances run from utilities in composer.phtml and appearance.phtml. */
 @keyframes ha-composer-in {
     from { opacity: 0; transform: translateY(6px) scale(0.98); }
 }
