@@ -223,6 +223,7 @@ $asideCards = array_filter($asideCards, static fn (array $card): bool => $card['
                     <input type="hidden" name="<?= $escaper->escapeHtmlAttr(EditRevision::FIELD) ?>"
                            value="<?= $escaper->escapeHtmlAttr($form['editRevision']) ?>">
                 <?php endif; ?>
+                <?= $block->getChildHtml('editRecovery') ?>
                 <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
                 <input type="hidden" name="<?= $escaper->escapeHtmlAttr(FixedProductTax::START) ?>" value="1">
                 <?php foreach ($form['hidden'] as $name => $value): ?>

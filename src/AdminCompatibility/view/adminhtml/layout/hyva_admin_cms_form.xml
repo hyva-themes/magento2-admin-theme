@@ -13,6 +13,7 @@
     <update handle="hyva_admin_inline_widget"/>
     <update handle="hyva_admin_full_width"/>
     <head>
+        <script src="Hyva_AdminCompatibility::js/edit-recovery.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/grid-actions.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/editor-savebar.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/editor-sections.js" defer="defer"/>
@@ -52,6 +53,12 @@
                 <block name="hyva.admin.cms.navigation" as="navigation"
                        template="Hyva_AdminCompatibility::cms/navigation.phtml"/>
                 <block name="hyva.admin.cms.delete" as="delete" template="Hyva_AdminCompatibility::cms/delete.phtml"/>
+                <block class="Magento\Backend\Block\Template" name="hyva.admin.cms.edit.recovery" as="editRecovery"
+                       template="Hyva_AdminCompatibility::form/edit-recovery.phtml">
+                    <arguments>
+                        <argument name="recovery" xsi:type="object">Hyva\AdminCompatibility\ViewModel\EditorRecovery</argument>
+                    </arguments>
+                </block>
                 <block name="hyva.admin.cms.field" as="field" template="Hyva_AdminCompatibility::product/field.phtml">
                     <block name="hyva.admin.cms.rich-text" as="richText" template="Hyva_AdminCompatibility::product/rich-text.phtml">
                         <arguments>

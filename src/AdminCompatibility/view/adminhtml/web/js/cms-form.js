@@ -204,7 +204,8 @@
 
         event.preventDefault();
         try {
-            await Promise.all(pending);
+            // requestSubmit is ignored while the browser is still dispatching the first submit.
+            await Promise.all([...pending, new Promise(resolve => setTimeout(resolve, 0))]);
             setSubmitting(false);
             prepared = true;
             form.requestSubmit(submitter);

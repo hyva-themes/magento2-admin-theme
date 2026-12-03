@@ -17,9 +17,12 @@
     const message = dialog.querySelector('[data-session-countdown]');
     const status = dialog.querySelector('[data-session-status]');
     const login = dialog.querySelector('[data-session-expired]');
+    const loginLink = login.querySelector('a');
+    const viewDraft = login.querySelector('[data-session-view-draft]');
     let expires = Number(dialog.dataset.expires) * 1000;
     let dismissed = false;
     let expired = false;
+    let viewingDraft = false;
     let timer;
     let opener;
 
@@ -46,18 +49,19 @@
 
     function schedule() {
         clearTimeout(timer);
+        if (viewingDraft) return;
         updateDeadline();
         const remaining = expires - Date.now();
 
         if (expired || remaining <= 0) {
             expired = true;
             title.textContent = expiredTitle;
-            message.textContent = expiredMessage;
-            status.hidden = true;
+            message.textContent = document.querySelector('[data-recovery-ready]') ? dialog.dataset.recoveryMessage : expiredMessage;
+            status.hidden = loginLink.target !== '_blank';
             form.hidden = true;
             login.hidden = false;
             show();
-            login.querySelector('a').focus();
+            loginLink.focus();
             return;
         }
 
@@ -79,10 +83,36 @@
         dialog.close();
     }
 
+    loginLink.addEventListener('click', async event => {
+        if (event.currentTarget.target === '_blank' || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        const work = [];
+        document.dispatchEvent(new CustomEvent('hyva:admin-session:before-login', {
+            detail: {waitUntil: promise => work.push(promise)},
+        }));
+        if (!work.length) return;
+        event.preventDefault();
+        const url = event.currentTarget.href;
+        try {
+            await Promise.all(work);
+            window.location.assign(url);
+        } catch {
+            loginLink.target = '_blank';
+            loginLink.rel = 'noopener';
+            if (viewDraft) viewDraft.hidden = false;
+            status.textContent = dialog.dataset.recoveryError;
+            status.hidden = false;
+        }
+    });
+    function returnToDraft() {
+        viewingDraft = true;
+        dialog.close();
+    }
+    viewDraft?.addEventListener('click', returnToDraft);
     close.addEventListener('click', dismiss);
     dialog.addEventListener('cancel', event => {
         event.preventDefault();
         if (!expired) dismiss();
+        else if (loginLink.target === '_blank') returnToDraft();
     });
     dialog.addEventListener('close', () => opener?.focus({ preventScroll: true }));
     document.addEventListener('visibilitychange', () => {
