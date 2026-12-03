@@ -300,40 +300,14 @@
         @apply sr-only;
     }
 
-    .ha-footer-attribution a {
-        @apply text-accent underline underline-offset-3 hover:text-ink;
-    }
-
-    .ha-footer-attribution .hyva-copy-brand img[alt=''] {
-        @apply hidden;
-    }
-
     .ha-panel :focus-visible {
         outline-color: var(--color-focus);
-    }
-
-    .ha-account > summary::-webkit-details-marker {
-        display: none;
-    }
-
-
-    .ha-line-icon {
-        display: inline-block;
-        flex: 0 0 1em;
-        inline-size: 1em;
-        block-size: 1em;
-        font-size: 0.9375rem;
-    }
-
-    .ha-actions:not(:empty),
-    .ha-notices .message {
-        @apply mb-4;
     }
 
     /* Page messages read as Alerts: a tinted fill with a hairline in the tone; only the icon takes the tone,
        the words stay dark so the message reads first. Links in them stay underlined. */
     .ha-notices .message {
-        @apply ha-alert;
+        @apply mb-4 ha-alert;
     }
 
     .ha-notices .message-error {

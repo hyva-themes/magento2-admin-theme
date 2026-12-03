@@ -22,7 +22,7 @@ $name = trim($user->getFirstName() . ' ' . $user->getLastName()) ?: $user->getUs
 $role = $user->getRole()?->getRoleName();
 $initial = mb_strtoupper(mb_substr($user->getUserName(), 0, 1));
 ?>
-<details class="ha-side-menu ha-account" data-side-pop data-side-pop-align="end">
+<details class="ha-side-menu [&>summary::-webkit-details-marker]:hidden" data-side-pop data-side-pop-align="end">
     <summary class="ha-side-row ha-account-button" aria-label="<?= $escaper->escapeHtmlAttr(__('Account: %1', $user->getUserName())) ?>"
              data-admin-tooltip="<?= $escaper->escapeHtmlAttr($user->getUserName()) ?>">
         <?= $icons->renderHtml('shell/user', 'ha-side-icon') ?>
