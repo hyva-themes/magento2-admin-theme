@@ -22,18 +22,25 @@
     const svg = (paths, className) => `<svg class="${className}" viewBox="0 0 24 24" fill="none" stroke="currentColor"`
         + ` stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
     const icons = {
-        success: svg('<path d="M20 6 9 17l-5-5"/>', 'ha-toast-icon hm-bounce'),
-        close: svg('<path d="M18 6 6 18M6 6l12 12"/>', 'ha-toast-x'),
+        success: svg('<path d="M20 6 9 17l-5-5"/>', 'size-4.5 hm-bounce'),
+        close: svg('<path d="M18 6 6 18M6 6l12 12"/>', 'size-3.5'),
     };
+    // ha-toast stays as the hook for closest() and for the stack rules in feedback.css.
+    const toastClass = 'ha-toast absolute inset-x-0 bottom-0 flex min-h-14 touch-pan-y rounded-panel bg-surface text-body'
+        + ' text-ink select-none shadow-(--shadow-float) data-held:shadow-(--shadow-lifted)';
+    const tileClass = 'grid size-9 flex-none place-items-center rounded-tile';
+    const scopeClass = 'grid size-6 flex-none place-items-center rounded-full';
 
     const region = document.createElement('section');
-    region.className = 'ha-toasts';
+    region.className = 'pointer-events-none fixed inset-x-0 bottom-0 z-(--z-toast) grid justify-items-center gap-2 px-4'
+        + ' pb-[max(1rem,env(safe-area-inset-bottom))] in-data-[composer=corner]:justify-items-end';
     region.setAttribute('aria-label', labels.region);
     const list = document.createElement('ol');
-    list.className = 'ha-toast-list';
+    list.className = 'pointer-events-auto relative m-0 w-[min(26rem,100%)] list-none p-0';
     const clear = document.createElement('button');
     clear.type = 'button';
-    clear.className = 'ha-toast-clear';
+    clear.className = 'pointer-events-auto order-first cursor-pointer rounded-pill bg-surface px-3 py-1 text-caption'
+        + ' font-medium text-secondary shadow-(--shadow-float) hover:text-ink';
     clear.textContent = labels.clear;
     clear.hidden = true;
     clear.addEventListener('click', () => [...list.children].forEach(toast => dismiss(toast, false)));
@@ -160,12 +167,15 @@
 
     function show(text) {
         const toast = document.createElement('li');
-        toast.className = 'ha-toast';
+        toast.className = `${toastClass} items-center gap-3 py-2.5 ps-2.5 pe-2`;
         toast.setAttribute('role', 'status');
-        toast.innerHTML = `<span class="ha-toast-tile is-success hm-appear">${icons.success}</span>`
-            + '<p class="ha-toast-text"></p>'
-            + '<button type="button" class="ha-toast-close">'
-            + '<svg class="ha-toast-ring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16"/></svg>'
+        toast.innerHTML = `<span class="${tileClass} bg-success-subtle text-success hm-appear">${icons.success}</span>`
+            + '<p class="m-0 min-w-0 grow wrap-anywhere"></p>'
+            + '<button type="button" class="relative grid size-9 flex-none cursor-pointer place-items-center rounded-full'
+            + ' text-muted hover:bg-control-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-1'
+            + ' focus-visible:outline-focus">'
+            + '<svg class="ha-toast-ring absolute inset-0 size-full -rotate-90" viewBox="0 0 36 36" aria-hidden="true">'
+            + '<circle cx="18" cy="18" r="16"/></svg>'
             + `${icons.close}</button>`;
         toast.querySelector('p').textContent = text;
         const close = toast.querySelector('button');
@@ -180,41 +190,47 @@
     const changeDuration = 8000;
     function change(options) {
         const toast = document.createElement('li');
-        toast.className = 'ha-toast is-change';
+        toast.className = `${toastClass} flex-col items-stretch gap-0 overflow-hidden p-0`;
         toast.setAttribute('role', 'status');
         const head = document.createElement('div');
-        head.className = 'ha-toast-head';
+        head.className = 'flex items-center gap-3 px-3 pt-3 pb-2.5';
         const tile = document.createElement('span');
-        tile.className = 'ha-toast-tile hm-appear';
+        tile.className = `${tileClass} bg-accent-subtle text-accent-strong hm-appear`;
         if (options.icon instanceof Node) tile.append(options.icon);
         const heading = document.createElement('div');
-        heading.className = 'ha-toast-heading';
+        heading.className = 'grid min-w-0';
         if (options.eyebrow) {
             const eyebrow = document.createElement('span');
-            eyebrow.className = 'ha-toast-eyebrow';
+            eyebrow.className = 'truncate text-caption text-muted';
             eyebrow.textContent = options.eyebrow;
             heading.append(eyebrow);
         }
         const title = document.createElement('p');
-        title.className = 'ha-toast-title';
+        title.className = 'm-0 font-semibold text-ink';
         title.textContent = options.title ?? '';
         heading.append(title);
         head.append(tile, heading);
 
         const details = document.createElement('dl');
-        details.className = 'ha-toast-details';
+        details.className = 'm-0 grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2 border-t border-line px-3 py-2.5';
         for (const stop of [options.before, options.now].filter(Boolean)) {
             const term = document.createElement('dt');
+            term.className = 'text-caption font-medium text-muted';
             term.textContent = stop.label;
             const value = document.createElement('dd');
+            value.className = 'm-0 flex min-w-0 items-center gap-2';
             const scope = document.createElement('span');
-            scope.className = 'ha-toast-scope' + (stop === options.before ? '' : ' is-now');
+            scope.className = stop === options.before
+                ? `${scopeClass} bg-muted-surface text-muted`
+                : `${scopeClass} bg-action text-accent-ink`;
             if (stop.icon instanceof Node) scope.append(stop.icon);
             const text = document.createElement('span');
-            text.className = 'ha-toast-stop-text';
+            text.className = 'grid min-w-0 text-small leading-5';
             const main = document.createElement(stop === options.before ? 's' : 'span');
+            main.className = 'truncate text-ink';
             main.textContent = stop.value ?? '';
             const from = document.createElement('small');
+            from.className = 'truncate text-caption text-muted';
             from.textContent = stop.scope ?? '';
             text.append(main, from);
             value.append(scope, text);
@@ -222,18 +238,21 @@
         }
 
         const foot = document.createElement('div');
-        foot.className = 'ha-toast-foot';
+        foot.className = 'flex items-center justify-between gap-2 border-t border-line bg-subtle px-3 py-2.5';
         const undo = document.createElement('button');
         undo.type = 'button';
-        undo.className = 'ha-toast-undo';
+        undo.className = 'min-h-(--size-control-sm) cursor-pointer rounded-control-sm px-2.5 text-small font-[560] text-ink'
+            + ' hover:bg-control-hover focus-visible:outline-2 focus-visible:outline-focus';
         undo.textContent = options.undoLabel ?? '';
         const keep = document.createElement('button');
         keep.type = 'button';
-        keep.className = 'ha-countdown';
+        keep.className = 'relative grid min-h-(--size-control-sm) cursor-pointer place-items-center overflow-hidden'
+            + ' rounded-control-sm bg-accent-muted px-3 text-small font-[560] text-accent-strong focus-visible:outline-2'
+            + ' focus-visible:outline-offset-2 focus-visible:outline-focus';
         // The label is drawn twice, brand on the tint and white on the fill, clipped together as the fill grows.
         const label = options.keepLabel ?? '';
-        keep.innerHTML = '<span class="ha-countdown-label"></span><span class="ha-countdown-fill" aria-hidden="true">'
-            + '<span class="ha-countdown-label"></span></span>';
+        keep.innerHTML = '<span class="ha-countdown-label"></span><span class="ha-countdown-fill absolute inset-0 grid'
+            + ' place-items-center bg-action text-accent-ink" aria-hidden="true"><span class="ha-countdown-label"></span></span>';
         keep.querySelectorAll('.ha-countdown-label').forEach(span => { span.textContent = label; });
         foot.append(undo, keep);
         toast.append(head, details, foot);
