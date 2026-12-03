@@ -13,7 +13,7 @@ use Magento\Framework\Escaper;
 /** @var ViewModelRegistry $viewModels */
 $icons = $viewModels->require(Icons::class);
 ?>
-<button type="button" class="ha-side-row ha-side-collapse" @click="toggleCompact"
+<button type="button" class="ha-side-row ha-side-collapse max-md:hidden" @click="toggleCompact"
         data-label-collapse="<?= $escaper->escapeHtmlAttr(__('Collapse menu')) ?>"
         data-label-expand="<?= $escaper->escapeHtmlAttr(__('Expand menu')) ?>"
         x-bind:aria-expanded="navigationExpanded" aria-controls="hyva-admin-sidebar"

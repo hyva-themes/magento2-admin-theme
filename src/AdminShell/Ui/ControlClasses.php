@@ -94,4 +94,18 @@ class ControlClasses
         return self::BUTTON_FRAME . ' ' . $base . ' ' . $style . $touch
             . ($icon ? ' ' . $width . ' flex-none px-0' . ($touch ? ' pointer-coarse:min-w-11' : '') : ' ' . $padding);
     }
+
+    // Rows in the sidebar's account menu; the icon takes the row's hover colour.
+    public const SIDE_MENU_ITEM = 'group/menu-item flex min-h-8 w-full cursor-pointer items-center gap-2.5 rounded-control'
+        . ' border-0 bg-transparent px-2 py-1.5 text-start text-small/4.5 font-normal text-ink no-underline'
+        . ' hover:bg-accent-subtle hover:text-accent-strong';
+    public const SIDE_MENU_ICON = 'size-4 flex-none text-muted group-hover/menu-item:text-current';
+
+    // Panels that open beside the sidebar. The class stays for shell.js and the unlayered phone and desktop
+    // placement rules in navigation.css, which must beat these utilities.
+    private const SIDE_POP_BASE = 'ha-side-pop fixed inset-auto start-(--side-pop-x,.75rem) top-(--side-pop-y,auto) z-40 m-0'
+        . ' grid max-h-[min(70dvh,34rem)] overflow-auto overscroll-contain rounded-panel border border-line bg-surface'
+        . ' text-start text-small font-normal whitespace-normal text-ink shadow-overlay not-open:hidden';
+    public const SIDE_POP = self::SIDE_POP_BASE . ' w-[min(22rem,calc(100vw-1.5rem))] p-0';
+    public const ACCOUNT_POP = self::SIDE_POP_BASE . ' w-[min(16rem,calc(100vw-1.5rem))] p-1.5';
 }
