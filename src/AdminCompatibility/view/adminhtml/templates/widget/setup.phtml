@@ -23,12 +23,12 @@ $field = $block->getChildBlock('field');
       data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
       data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
     <header class="ha-editor-header grid min-w-0 gap-2" data-editor-header>
-        <a class="ha-back-link" href="<?= $escaper->escapeUrl($data['backUrl']) ?>">
+        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BACK_LINK) ?>" href="<?= $escaper->escapeUrl($data['backUrl']) ?>">
             <?= $icons->arrowLeftHtml('size-4 rtl:rotate-180') ?>
             <?= $escaper->escapeHtml(__('Widgets')) ?>
         </a>
         <div class="grid min-w-0 gap-1.5">
-            <h1 class="ha-heading"><?= $escaper->escapeHtml(__('New Widget')) ?></h1>
+            <h1 class="<?= $escaper->escapeHtmlAttr(ControlClasses::HEADING) ?>"><?= $escaper->escapeHtml(__('New Widget')) ?></h1>
             <p class="ha-editor-meta flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-small text-muted"><?= $escaper->escapeHtml(__('Choose the widget type and the theme it belongs to.')) ?></p>
         </div>
     </header>

@@ -108,4 +108,19 @@ class ControlClasses
         . ' text-start text-small font-normal whitespace-normal text-ink shadow-overlay not-open:hidden';
     public const SIDE_POP = self::SIDE_POP_BASE . ' w-[min(22rem,calc(100vw-1.5rem))] p-0';
     public const ACCOUNT_POP = self::SIDE_POP_BASE . ' w-[min(16rem,calc(100vw-1.5rem))] p-1.5';
+
+    // Page heading: 28/36 bold, 24/32 on phones. ha-heading tells the shell the page has a heading of its own.
+    public const HEADING = 'ha-heading m-0 text-display font-bold tracking-[-.01em] wrap-anywhere text-ink max-sm:text-title-lg';
+    public const BACK_LINK = 'inline-flex w-max items-center gap-1.5 rounded-control text-[.8125rem] font-medium text-muted'
+        . ' hover:text-ink';
+    // Metric: label, a figure (28/36 bold, tabular) and a meta line, on the card tone.
+    public const KPI = 'grid min-w-0 content-start gap-1 rounded-panel bg-subtle px-5 py-4 text-ink max-sm:px-4'
+        . ' hover:bg-muted-surface';
+    // Direction E tabs: small pills; hover is neutral and only the current tab takes the brand tint.
+    public const TABS = 'flex min-w-0 gap-1 overflow-x-auto py-3 [scrollbar-width:none]';
+    public const TAB = 'group relative inline-flex h-7.5 shrink-0 items-center gap-1.5 rounded-lg px-3 text-[.8125rem]'
+        . ' font-medium whitespace-nowrap text-muted hover:bg-control-hover hover:text-ink'
+        . ' aria-[current=page]:bg-accent-subtle aria-[current=page]:text-accent-strong';
+    public const TAB_COUNT = 'inline-grid h-4.5 min-w-4.5 place-items-center rounded-pill bg-control-hover px-1.5 text-micro'
+        . ' font-semibold text-secondary tabular-nums';
 }

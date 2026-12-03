@@ -135,7 +135,7 @@
             </arguments>
         </referenceBlock>
         <referenceContainer name="messages.wrapper" htmlTag="div" htmlClass="ha-notices ha-page-messages"/>
-        <referenceContainer name="page.main.actions" htmlTag="div" htmlClass="ha-actions"/>
+        <referenceContainer name="page.main.actions" htmlTag="div" htmlClass="not-empty:mb-4"/>
         <referenceBlock name="version" template="Hyva_AdminShell::admin/footer/release.phtml"/>
         <referenceBlock name="privacyPolicy" template="Hyva_AdminShell::admin/footer/link.phtml">
             <arguments>

@@ -4,7 +4,7 @@
  * See COPYING.txt for license details.
  */
 
-/* Status and feedback (Hum Backstage): Badge, Alert, Toast and Empty state.
+/* Status and feedback (Hum Backstage): Alert, Toast and Empty state.
    Status is always a word, with colour as a second cue; motion is never the only signal. */
 
 /* ---------- Alert ---------- */
@@ -73,41 +73,11 @@
 }
 
 @layer components {
-    /* ---------- Badge ---------- */
-
-    /* A short, non-interactive label for a record's state. 22px, 12px medium; is-sm is the 18px Count height. */
-    .ha-badge {
-        --ha-badge-tone: var(--color-secondary);
-        @apply inline-flex h-5.5 max-w-full min-w-0 items-center gap-1.5 rounded-pill px-2 text-caption font-medium whitespace-nowrap;
-        background-color: var(--color-muted-surface);
-        box-shadow: inset 0 0 0 1px var(--color-hairline);
-        color: var(--ha-badge-tone);
-    }
-
-    .ha-badge.is-sm {
-        @apply h-4.5 px-1.5 text-micro font-semibold;
-    }
-
-    .ha-badge-success { --ha-badge-tone: var(--color-success); background-color: var(--color-success-subtle); box-shadow: none; }
-    .ha-badge-error { --ha-badge-tone: var(--color-danger); background-color: var(--color-danger-subtle); box-shadow: none; }
-
     /* ---------- Toast ---------- */
 
-    /* Rises at the bottom of the window, centred; white with the Float shadow; newest in front. */
-    .ha-toasts {
-        @apply pointer-events-none fixed inset-x-0 bottom-0 grid justify-items-center gap-2 px-4;
-        z-index: var(--z-toast);
-        padding-bottom: max(1rem, env(safe-area-inset-bottom));
-    }
-
-    .ha-toast-list {
-        @apply pointer-events-auto relative m-0 w-[min(26rem,100%)] list-none p-0;
-    }
-
+    /* Rises at the bottom of the window, centred; white with the Float shadow; newest in front. toasts.js puts
+       the utilities on each part; these are the stack, the countdown ring and the countdown fill. */
     .ha-toast {
-        @apply absolute inset-x-0 bottom-0 flex min-h-14 touch-pan-y items-center gap-3 rounded-panel bg-surface py-2.5 ps-2.5 pe-2
-            text-body text-ink select-none;
-        box-shadow: var(--shadow-float);
         transform: translate(var(--ha-toast-x, 0px), var(--ha-toast-y, 0px)) scale(var(--ha-toast-scale, 1));
         transform-origin: 50% 100%;
     }
@@ -117,42 +87,12 @@
         @apply opacity-0;
     }
 
-    /* Held for a swipe: it lifts and follows the pointer without lagging behind. */
+    /* Held for a swipe: it lifts (data-held:shadow-… in toasts.js) and follows the pointer without lagging behind. */
     .ha-toast[data-held] {
-        box-shadow: var(--shadow-lifted);
         transition: none !important;
     }
 
-    .ha-toast-tile {
-        @apply grid size-9 flex-none place-items-center rounded-tile bg-muted-surface text-secondary;
-    }
-
-    .ha-toast-tile.is-success {
-        @apply bg-success-subtle text-success;
-    }
-
-    .ha-toast-icon {
-        @apply size-4.5;
-    }
-
-    .ha-toast-text {
-        @apply m-0 min-w-0 grow wrap-anywhere;
-    }
-
     /* The close button carries the countdown ring; hover, focus or leaving the window pauses it. */
-    .ha-toast-close {
-        @apply relative grid size-9 flex-none cursor-pointer place-items-center rounded-full text-muted hover:bg-control-hover
-            hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus;
-    }
-
-    .ha-toast-x {
-        @apply size-3.5;
-    }
-
-    .ha-toast-ring {
-        @apply absolute inset-0 size-full -rotate-90;
-    }
-
     .ha-toast-ring circle {
         fill: none;
         stroke: var(--color-line-strong);
@@ -165,12 +105,6 @@
 
     .ha-toast[data-paused] .ha-toast-ring circle {
         animation-play-state: paused;
-    }
-
-    .ha-toast-clear {
-        @apply pointer-events-auto order-first cursor-pointer rounded-pill bg-surface px-3 py-1 text-caption font-medium
-            text-secondary hover:text-ink;
-        box-shadow: var(--shadow-float);
     }
 
     @media (prefers-reduced-motion: no-preference) {
@@ -188,94 +122,10 @@
         }
     }
 
-    /* Change toast: a heading, Before and Now on the scope line, and a Dialog-style footer. */
-    .ha-toast.is-change {
-        @apply flex-col items-stretch gap-0 overflow-hidden p-0;
-    }
-
-    .ha-toast-head {
-        @apply flex items-center gap-3 px-3 pt-3 pb-2.5;
-    }
-
-    .ha-toast-head .ha-toast-tile {
-        @apply bg-accent-subtle text-accent-strong;
-    }
-
-    .ha-toast-heading {
-        @apply grid min-w-0;
-    }
-
-    .ha-toast-eyebrow {
-        @apply truncate text-caption text-muted;
-    }
-
-    .ha-toast-title {
-        @apply m-0 font-semibold text-ink;
-    }
-
-    /* A full-width divider, then the stops; their tiles centre under the toast's tile so the text starts on
-       the title's edge. */
-    .ha-toast-details {
-        @apply m-0 grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2 border-t border-line px-3 py-2.5;
-    }
-
-    .ha-toast-details dt {
-        @apply text-caption font-medium text-muted;
-    }
-
-    .ha-toast-details dd {
-        @apply m-0 flex min-w-0 items-center gap-2;
-    }
-
-    .ha-toast-scope {
-        @apply grid size-6 flex-none place-items-center rounded-full bg-muted-surface text-muted;
-    }
-
-    .ha-toast-scope.is-now {
-        @apply bg-action text-accent-ink;
-    }
-
-    .ha-toast-scope svg {
-        @apply size-3.5;
-    }
-
-    .ha-toast-stop-text {
-        @apply grid min-w-0 text-small leading-5;
-    }
-
-    .ha-toast-stop-text > :first-child {
-        @apply truncate text-ink;
-    }
-
-    .ha-toast-stop-text s {
-        @apply text-muted;
-    }
-
-    .ha-toast-stop-text small {
-        @apply truncate text-caption text-muted;
-    }
-
-    /* Undo is the exception people reach for; Keep change sits where the eye ends. */
-    .ha-toast-foot {
-        @apply flex items-center justify-between gap-2 border-t border-line bg-subtle px-3 py-2.5;
-    }
-
-    .ha-toast-undo {
-        @apply min-h-(--size-control-sm) cursor-pointer rounded-control-sm px-2.5 text-small font-[560] text-ink
-            hover:bg-control-hover focus-visible:outline-2 focus-visible:outline-focus;
-    }
-
-    /* Countdown button: a brand fill grows left to right over the toast's time on a brand tint. The label is
-       drawn twice, brand on the tint and white on the fill, so it reads at every point. It ends as a solid
+    /* Countdown button (Keep change): a brand fill grows left to right over the toast's time on a brand tint. The
+       label is drawn twice, brand on the tint and white on the fill, so it reads at every point. It ends as a solid
        primary button; pausing the toast pauses the fill. */
-    .ha-countdown {
-        @apply relative grid min-h-(--size-control-sm) cursor-pointer place-items-center overflow-hidden rounded-control-sm
-            bg-accent-muted px-3 text-small font-[560] text-accent-strong focus-visible:outline-2
-            focus-visible:outline-offset-2 focus-visible:outline-focus;
-    }
-
     .ha-countdown-fill {
-        @apply absolute inset-0 grid place-items-center bg-action text-accent-ink;
         clip-path: inset(0 100% 0 0);
         animation: ha-countdown var(--ha-toast-duration, 8s) linear forwards;
     }
@@ -304,93 +154,6 @@
 
     /* ---------- Composer ---------- */
 
-    /* Floats 16px above the bottom of the Stage while the page scrolls, so it never pushes content down. 460px
-       (560 while typing), 48px, white at 88% with a 14px blur and the Float shadow. Bottom right: 400 (480). */
-    .ha-composer {
-        @apply pointer-events-none sticky bottom-4 z-30 mt-4 grid justify-items-center px-4;
-    }
-
-    :root[data-composer="corner"] .ha-composer {
-        @apply justify-items-end;
-    }
-
-    .ha-composer-bar {
-        @apply pointer-events-auto flex h-12 w-[min(28.75rem,100%)] items-center gap-1.5 rounded-panel ps-2.5 pe-2;
-        background-color: color-mix(in srgb, var(--color-surface) 88%, transparent);
-        -webkit-backdrop-filter: blur(14px);
-        backdrop-filter: blur(14px);
-        box-shadow: var(--shadow-float);
-    }
-
-    .ha-composer-bar:focus-within {
-        @apply w-[min(35rem,100%)];
-    }
-
-    :root[data-composer="corner"] .ha-composer-bar {
-        @apply w-[min(25rem,100%)];
-    }
-
-    :root[data-composer="corner"] .ha-composer-bar:focus-within {
-        @apply w-[min(30rem,100%)];
-    }
-
-    .ha-composer-mark {
-        @apply grid size-6.5 flex-none place-items-center rounded-tile bg-action text-accent-ink;
-    }
-
-    .ha-composer-mark.is-sm {
-        @apply size-5.5;
-    }
-
-    .ha-composer-field {
-        @apply h-full min-w-0 grow border-0 bg-transparent px-1.5 text-body text-ink outline-none placeholder:text-hint
-            max-md:text-large;
-    }
-
-    .ha-composer-btn {
-        @apply grid size-7 flex-none cursor-pointer place-items-center rounded-control text-muted hover:bg-control-hover
-            hover:text-ink focus-visible:outline-2 focus-visible:outline-focus;
-    }
-
-    .ha-composer-sep {
-        @apply mx-0.5 h-5 w-px flex-none bg-line;
-    }
-
-    /* Send is the only part that looks like a button, and only once there's something to send. */
-    .ha-composer-send {
-        @apply grid size-8 flex-none cursor-pointer place-items-center rounded-full bg-action text-accent-ink
-            focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus
-            disabled:cursor-default disabled:bg-muted-surface disabled:text-disabled;
-    }
-
-    .ha-composer-pill {
-        @apply pointer-events-auto inline-flex h-10 cursor-pointer items-center gap-2 rounded-pill ps-2 pe-3 text-small font-medium
-            text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus;
-        background-color: color-mix(in srgb, var(--color-surface) 88%, transparent);
-        -webkit-backdrop-filter: blur(14px);
-        backdrop-filter: blur(14px);
-        box-shadow: var(--shadow-float);
-    }
-
-    .ha-composer-pill kbd {
-        @apply rounded-check bg-kbd px-1 font-sans text-micro text-muted;
-    }
-
-    @media (prefers-reduced-motion: no-preference) {
-        .ha-composer-bar {
-            transition: width 300ms var(--ease-out);
-        }
-
-        .ha-composer:is([data-state='open'], [data-state='tucked']) > :not([hidden]) {
-            animation: ha-composer-in var(--duration-slow) var(--ease-out);
-        }
-    }
-
-    /* Toasts follow the composer: toasts.js measures where it sits and places them 12px above it. */
-    :root[data-composer='corner'] .ha-toasts {
-        @apply justify-items-end;
-    }
-
     /* Appearance previews: where the composer (b) sits on the page. */
     .ha-appearance-preview:is([data-preview='composer-centre'], [data-preview='composer-corner']) b {
         @apply absolute bottom-1.5 block h-2 w-[42%] rounded-pill bg-action;
@@ -403,35 +166,6 @@
         inset-inline-start: auto;
         inset-inline-end: 0.75rem;
         translate: none;
-    }
-
-    [data-appearance-composer] :is(label:has(> [data-composer-option]:disabled), .ha-appearance-toggle:has([data-composer-option]:disabled)) {
-        @apply cursor-not-allowed opacity-55;
-    }
-
-    /* ---------- Toggletip ---------- */
-
-    /* Opens on click, never on hover: a sentence or two and at most one link, on the light Float surface.
-       Built on the native popover, so Escape and a click outside close it and focus returns to the button. */
-    .ha-toggletip-button {
-        @apply inline-grid size-5 cursor-pointer place-items-center rounded-full align-middle text-muted hover:bg-control-hover
-            hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus;
-    }
-
-    .ha-toggletip {
-        @apply fixed m-0 w-max max-w-[min(18rem,calc(100vw-1rem))] rounded-control border-0 bg-surface px-3 py-2 text-small
-            font-normal text-ink shadow-float;
-        inset: auto;
-    }
-
-    .ha-toggletip a[href] {
-        @apply font-medium text-accent-strong underline decoration-current/35 underline-offset-3 hover:decoration-current;
-    }
-
-    @media (prefers-reduced-motion: no-preference) {
-        .ha-toggletip:popover-open {
-            animation: ha-toggletip-in var(--duration-base) var(--ease-out);
-        }
     }
 
     /* ---------- Empty state ---------- */
@@ -495,6 +229,7 @@
     to { stroke-dashoffset: 100.53; }
 }
 
+/* The composer and toggletip entrances run from utilities in composer.phtml and appearance.phtml. */
 @keyframes ha-composer-in {
     from { opacity: 0; transform: translateY(6px) scale(0.98); }
 }
