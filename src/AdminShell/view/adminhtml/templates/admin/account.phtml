@@ -26,8 +26,8 @@ $initial = mb_strtoupper(mb_substr($user->getUserName(), 0, 1));
 <details class="relative min-w-0" data-side-pop data-side-pop-align="end">
     <summary class="ha-side-row ha-account-button" aria-label="<?= $escaper->escapeHtmlAttr(__('Account: %1', $user->getUserName())) ?>"
              data-admin-tooltip="<?= $escaper->escapeHtmlAttr($user->getUserName()) ?>">
-        <?= $icons->renderHtml('shell/user', 'ha-side-icon') ?>
-        <span class="ha-side-label"><?= $escaper->escapeHtml($user->getUserName()) ?></span>
+        <?= $icons->renderHtml('shell/user', ControlClasses::SIDE_ICON) ?>
+        <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::SIDE_LABEL) ?>"><?= $escaper->escapeHtml($user->getUserName()) ?></span>
         <?= $icons->renderHtml('shell/chevron-up', 'ha-side-chevron size-4 flex-none text-navigation-muted') ?>
     </summary>
     <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::ACCOUNT_POP) ?>" popover="manual">

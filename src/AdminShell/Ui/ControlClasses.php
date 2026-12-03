@@ -101,6 +101,12 @@ class ControlClasses
         . ' hover:bg-accent-subtle hover:text-accent-strong';
     public const SIDE_MENU_ICON = 'size-4 flex-none text-muted group-hover/menu-item:text-current';
 
+    // Sidebar row parts: icon, label and shortcut. The compact sidebar shows only the icon.
+    public const SIDE_ICON = 'size-4.5 flex-none text-navigation-muted';
+    public const SIDE_LABEL = 'min-w-0 flex-1 overflow-hidden text-ellipsis group-data-[sidebar-compact=true]/shell:hidden';
+    public const SIDE_KBD = 'flex-none rounded-[.375rem] border border-navigation-line px-1.5 py-[.0625rem] font-sans'
+        . ' text-[.6875rem]/4 font-medium text-navigation-muted group-data-[sidebar-compact=true]/shell:hidden';
+
     // Panels that open beside the sidebar. The class stays for shell.js and the unlayered phone and desktop
     // placement rules in navigation.css, which must beat these utilities.
     private const SIDE_POP_BASE = 'ha-side-pop fixed inset-auto start-(--side-pop-x,.75rem) top-(--side-pop-y,auto) z-40 m-0'
