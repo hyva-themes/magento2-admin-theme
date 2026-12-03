@@ -953,7 +953,7 @@
             return;
         }
         // The chain's scope icons (globe, app-window, store) also mark the levels in every Cue Card.
-        element.querySelectorAll('.ha-scene-node').forEach((tile, index) => {
+        element.querySelectorAll('[data-scene-node]').forEach((tile, index) => {
             const svg = tile.querySelector('svg');
             if (svg && context.chain[index]) ICONS[context.chain[index].level] = svg;
         });

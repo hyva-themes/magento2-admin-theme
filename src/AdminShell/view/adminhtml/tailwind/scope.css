@@ -9,69 +9,9 @@
    line. Motion is quiet, because a merchant may override one field after another; nothing moves the layout. */
 
 @layer components {
-    /* ---------- Count pill ---------- */
-    .ha-count {
-        @apply inline-grid h-4.5 min-w-4.5 place-items-center rounded-pill bg-control-hover px-1.5 text-micro font-semibold
-            text-secondary tabular-nums;
-    }
-
-    .ha-count.is-roll {
-        animation: ha-scope-roll var(--duration-roll, 280ms) var(--ease-admin);
-    }
-
     /* ---------- Scene ---------- */
-    .ha-scene {
-        @apply grid min-w-0 gap-3 rounded-panel bg-accent-subtle px-5 py-4 text-ink max-sm:px-4;
-        container: ha-scene / inline-size;
-    }
-
-    .ha-scene-top {
-        @apply flex min-w-0 flex-wrap items-center gap-x-4 gap-y-3;
-    }
-
-    .ha-scene-chain {
-        @apply flex shrink-0 items-center;
-    }
-
-    .ha-scene-node {
-        @apply grid size-8 shrink-0 place-items-center rounded-full bg-surface text-accent-strong no-underline
-            shadow-[inset_0_0_0_1px_var(--color-accent-line)] pointer-coarse:size-11;
-        transition: background-color 120ms var(--ease-admin);
-    }
-
-    a.ha-scene-node:hover {
-        @apply bg-accent-muted;
-    }
-
-    .ha-scene-node.is-here {
-        @apply bg-action text-accent-ink shadow-[0_0_0_4px_var(--color-accent-muted)];
-    }
-
-    .ha-scene-link {
-        @apply block h-px w-3 bg-accent-line;
-    }
-
-    .ha-scene-id {
-        @apply grid min-w-0 flex-1 basis-48;
-    }
-
-    .ha-scene-kind {
-        @apply truncate text-caption font-semibold text-accent-strong;
-    }
-
-    .ha-scene-kind > span {
-        @apply ms-1.5 font-normal text-muted;
-    }
-
-    .ha-scene-name {
-        @apply truncate text-large font-semibold tracking-[-.005em];
-    }
-
-    .ha-scene-end {
-        @apply flex shrink-0 flex-wrap items-center gap-2;
-    }
-
-    /* On a brand surface the segmented track follows the surface (tone-brand). */
+    /* The Scene is styled in its template. On its brand surface the segmented track follows the surface
+       (tone-brand). */
     .ha-scene-filter {
         @apply bg-accent-muted;
     }
@@ -84,48 +24,9 @@
         @apply bg-surface text-ink shadow-segment;
     }
 
-    .ha-scene-filter > button[aria-checked="true"] .ha-count {
-        @apply bg-accent-subtle text-accent-strong;
-    }
-
     .ha-scene-filter > button:focus-visible {
         box-shadow: inset 0 0 0 2px var(--color-focus);
         outline: none;
-    }
-
-    .ha-scene-reset {
-        @apply inline-flex min-h-(--size-control-sm) cursor-pointer items-center gap-1.5 rounded-control-sm border-0 bg-transparent px-2.5
-            text-small font-[560] text-accent-strong hover:bg-accent-muted pointer-coarse:min-h-11;
-    }
-
-    /* Allow overrides: a toggle that opens every inherited field at once. */
-    .ha-scene-unlock {
-        @apply inline-flex min-h-(--size-control-sm) cursor-pointer items-center gap-1.5 rounded-control-sm border-0 bg-transparent px-2.5
-            text-small font-[560] text-accent-strong hover:bg-accent-muted pointer-coarse:min-h-11;
-    }
-
-    .ha-scene-unlock[aria-pressed="true"] {
-        @apply bg-surface text-ink shadow-segment hover:bg-surface;
-    }
-
-    .ha-scene-unlock:focus-visible,
-    .ha-scene-reset:focus-visible {
-        outline: 2px solid var(--color-focus);
-        outline-offset: 2px;
-    }
-
-    .ha-scene-say {
-        @apply m-0 border-t border-accent-muted pt-3 text-small text-secondary;
-    }
-
-    .ha-scene-empty {
-        @apply m-0 rounded-control bg-surface px-3 py-2.5 text-small text-muted;
-    }
-
-    @container ha-scene (width < 32.5rem) {
-        .ha-scene-end {
-            @apply w-full justify-between;
-        }
     }
 
     /* ---------- Aside ---------- */
@@ -489,7 +390,6 @@
 
 @media (prefers-reduced-motion: reduce) {
     .ha-cue:popover-open,
-    .ha-count.is-roll,
     .ha-aside-word.is-in,
     [data-scope-field].is-fresh::before {
         animation: none;
