@@ -267,6 +267,9 @@
     <type name="Magento\InventorySalesAdminUi\Model\ResourceModel\GetStockNamesByIds">
         <plugin name="hyva_admin_listing_stock_assignments" type="Hyva\AdminCompatibility\Model\Grid\Column\StockAssignments"/>
     </type>
+    <type name="Magento\InventoryReservations\Model\ResourceModel\GetReservationsQuantity">
+        <plugin name="hyva_admin_listing_stock_reservations" type="Hyva\AdminCompatibility\Model\Grid\Column\StockReservations"/>
+    </type>
     <type name="Hyva\AdminCompatibility\Model\Grid\ListingExtensions">
         <arguments>
             <argument name="rowActions" xsi:type="array">

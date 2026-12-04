@@ -18,6 +18,8 @@ use Magento\InventoryCatalog\Model\Cache\ProductTypesBySkusStorage;
 use Magento\InventoryCatalog\Model\ResourceModel\GetProductTypesBySkus;
 use Magento\InventoryCatalog\Model\ResourceModel\GetProductTypesBySkusCache;
 use Magento\InventoryCatalogApi\Model\GetProductTypesBySkusInterface;
+use Magento\InventoryConfiguration\Model\GetLegacyStockItemsCache;
+use Magento\InventoryConfiguration\Model\GetLegacyStockItemsInterface;
 use Magento\InventorySalesAdminUi\Model\ResourceModel\GetStockIdsBySourceCodes;
 use Magento\InventorySalesAdminUi\Model\ResourceModel\GetStockNamesByIds;
 use Magento\InventorySalesAdminUi\Ui\Component\Listing\Column\SalableQuantity;
@@ -30,7 +32,8 @@ class StockAssignments implements BatchDataSourceInterface
         private readonly Serialize $serializer,
         private readonly ObjectManagerInterface $objects,
         private readonly ConfigInterface $objectConfig,
-        private readonly PluginListInterface $plugins
+        private readonly PluginListInterface $plugins,
+        private readonly StockReservations $reservations
     ) {
     }
 
@@ -44,19 +47,30 @@ class StockAssignments implements BatchDataSourceInterface
         $previous = $this->assignments;
         $this->assignments = [];
         try {
-            if ($column->getContext()->getNamespace() === 'product_listing') {
-                $this->warmProductTypes($dataSource['data']['items'] ?? []);
+            if ($column->getContext()->getNamespace() !== 'product_listing') {
+                return $column->prepareDataSource($dataSource);
             }
-            return $column->prepareDataSource($dataSource);
+            $skus = $this->pageSkus($dataSource['data']['items'] ?? []);
+            $this->warmProductTypes($skus);
+            $this->warmLegacyStockItems($skus);
+            return $this->reservations->collect($skus, static fn (): array => $column->prepareDataSource($dataSource));
         } finally {
             $this->assignments = $previous;
         }
     }
 
-    private function warmProductTypes(array $items): void
+    private function pageSkus(array $items): array
+    {
+        return array_values(array_unique(array_map(
+            static fn (string $sku): string => htmlspecialchars_decode($sku, ENT_QUOTES | ENT_SUBSTITUTE),
+            array_filter(array_column($items, 'sku'), 'is_string')
+        )));
+    }
+
+    private function warmProductTypes(array $skus): void
     {
         $typeCache = GetProductTypesBySkusCache::class;
-        if (count($items) < 2 || $this->objectConfig->getPreference(GetProductTypesBySkusInterface::class) !== $typeCache
+        if (count($skus) < 2 || $this->objectConfig->getPreference(GetProductTypesBySkusInterface::class) !== $typeCache
             || !class_exists($typeCache)
         ) {
             return;
@@ -80,15 +94,19 @@ class StockAssignments implements BatchDataSourceInterface
             }
         }
 
-        $skus = array_unique(array_map(
-            static fn (string $sku): string => htmlspecialchars_decode($sku, ENT_QUOTES | ENT_SUBSTITUTE),
-            array_filter(array_column($items, 'sku'), 'is_string')
-        ));
-        if (count($skus) > 1) {
-            $productTypes = $this->objects->get(GetProductTypesBySkusInterface::class);
-            if ($productTypes::class === $typeCache) {
-                $productTypes->execute($skus);
-            }
+        $productTypes = $this->objects->get(GetProductTypesBySkusInterface::class);
+        if ($productTypes::class === $typeCache) {
+            $productTypes->execute($skus);
+        }
+    }
+
+    private function warmLegacyStockItems(array $skus): void
+    {
+        $stockItemsCache = GetLegacyStockItemsCache::class;
+        if (count($skus) > 1 && interface_exists(GetLegacyStockItemsInterface::class) && class_exists($stockItemsCache)
+            && $this->objectConfig->getPreference(GetLegacyStockItemsInterface::class) === $stockItemsCache
+        ) {
+            $this->objects->get(GetLegacyStockItemsInterface::class)->execute($skus);
         }
     }
 
