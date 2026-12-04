@@ -75,6 +75,9 @@
         const toolbar = gallery.closest('[data-product-editor]')?.querySelector('[data-product-toolbar]');
         const defaultOrder = gallery.querySelector('[data-gallery-default-order]');
         const roles = [...gallery.querySelectorAll('[data-gallery-role]')];
+        const addTile = list.querySelector('[data-gallery-add]');
+        // Until the role selects are filled, a tile shows the roles the product was loaded with.
+        let rolesReady = false;
         const rows = [];
         const maxNewRows = 25;
         let pending = 0;
@@ -151,7 +154,7 @@
             const affected = rows.slice(Math.min(from, to), Math.max(from, to) + 1).map(item => item.element);
             rows.splice(from, 1);
             rows.splice(to, 0, row);
-            gridReorder.animateMove(affected, () => list.insertBefore(row.element, rows[to + 1]?.element ?? null));
+            gridReorder.animateMove(affected, () => list.insertBefore(row.element, rows[to + 1]?.element ?? addTile));
             reordered = true;
             syncPositions();
             updateOrderControls();
@@ -199,7 +202,9 @@
             if (target === drag.target) return;
             drag.target?.element.removeAttribute('data-gallery-drop');
             drag.target = target;
-            target?.element.setAttribute('data-gallery-drop', '');
+            // The drop line sits on the side of the target the dragged tile lands on.
+            target?.element.setAttribute('data-gallery-drop',
+                rows.indexOf(target) < rows.indexOf(drag.row) ? 'before' : 'after');
         }
 
         function scrollDuringDrag() {
@@ -223,6 +228,30 @@
                 }
                 select.value = [...select.options].some(option => option.value === value) ? value : 'no_selection';
             }
+            updateRoleBadges();
+        }
+
+        function roleValue(code) {
+            const select = roles.find(item => item.dataset.galleryRole === code);
+            return rolesReady && select ? select.value : config.roles?.[code]?.value;
+        }
+
+        // Each tile shows its roles as quiet badges and as the checkboxes in its details.
+        function updateRoleBadges() {
+            const codes = Object.keys(config.roles ?? {});
+            for (const row of rows) {
+                const badges = row.element.querySelector('[data-gallery-role-badges]');
+                const own = row.fields.removed !== '1' ? codes.filter(code => roleValue(code) === row.fields.file) : [];
+                badges.replaceChildren(...own.map(code => {
+                    const badge = document.createElement('span');
+                    badge.className = 'inline-flex h-5 max-w-full items-center truncate rounded-pill bg-surface/90 px-1.5 text-micro font-medium text-secondary';
+                    badge.textContent = config.roles[code].label;
+                    return badge;
+                }));
+                for (const toggle of row.element.querySelectorAll('[data-gallery-role-toggle]')) {
+                    toggle.checked = own.includes(toggle.dataset.galleryRoleToggle);
+                }
+            }
         }
 
         function updateHidden(row) {
@@ -239,7 +268,16 @@
         }
 
         function updateVisibility(row) {
-            row.visibilityBadge?.toggleAttribute('hidden', !Number(shownValue(row, 'disabled')));
+            const hidden = Boolean(Number(shownValue(row, 'disabled')));
+            row.visibilityBadge?.toggleAttribute('hidden', !hidden);
+            row.element.toggleAttribute('data-gallery-hidden', hidden);
+            const toggle = row.controls.find(control => control.dataset.galleryField === 'disabled');
+            if (row.hide && toggle) {
+                row.hide.disabled = toggle.disabled;
+                row.hide.setAttribute('aria-pressed', String(hidden));
+                row.hide.setAttribute('aria-label', gallery.dataset[hidden ? 'showLabel' : 'hideLabel']
+                    .replace('%1', () => row.element.getAttribute('aria-label')));
+            }
         }
 
         function addRow(fields, url, defaults = {}, draft = {}, scopedFields = config.scopedFields, undoRoles = []) {
@@ -256,6 +294,7 @@
                 handle: element.querySelector('[data-gallery-move]'),
                 earlier: element.querySelector('[data-gallery-earlier]'),
                 later: element.querySelector('[data-gallery-later]'),
+                hide: element.querySelector('[data-gallery-hide]'),
                 controls: [...element.querySelectorAll('[data-gallery-field]')],
             };
             rows.push(row);
@@ -281,6 +320,34 @@
             row.later.setAttribute('aria-label', gallery.dataset.moveLaterLabel.replace('%1', () => name.textContent));
             row.earlier.addEventListener('click', () => moveAdjacent(row, -1, row.earlier));
             row.later.addEventListener('click', () => moveAdjacent(row, 1, row.later));
+
+            // The tile's action row: open the details at the alt text or the roles, and hide or show the item.
+            const openDetails = selector => {
+                details.open = true;
+                const target = [...details.querySelectorAll(selector)].find(control => !control.disabled);
+                (target ?? details.querySelector('summary')).focus();
+            };
+            const edit = element.querySelector('[data-gallery-edit]');
+            edit.setAttribute('aria-label', gallery.dataset.editLabel.replace('%1', () => name.textContent));
+            edit.addEventListener('click', () => openDetails('[data-gallery-field="label"], [data-gallery-field="video_title"]'));
+            const setRoles = element.querySelector('[data-gallery-set-roles]');
+            setRoles?.setAttribute('aria-label', gallery.dataset.rolesLabel.replace('%1', () => name.textContent));
+            setRoles?.addEventListener('click', () => openDetails('[data-gallery-role-toggle]'));
+            row.hide?.addEventListener('click', () => {
+                const toggle = row.controls.find(control => control.dataset.galleryField === 'disabled');
+                if (!toggle || toggle.disabled) return;
+                toggle.checked = !toggle.checked;
+                toggle.dispatchEvent(new Event('input', { bubbles: true }));
+                toggle.dispatchEvent(new Event('change', { bubbles: true }));
+            });
+            for (const toggle of element.querySelectorAll('[data-gallery-role-toggle]')) {
+                toggle.addEventListener('change', () => {
+                    const select = roles.find(item => item.dataset.galleryRole === toggle.dataset.galleryRoleToggle);
+                    if (!select) return;
+                    select.value = toggle.checked ? row.fields.file : 'no_selection';
+                    select.dispatchEvent(new Event('change', { bubbles: true }));
+                });
+            }
 
             for (const control of row.controls) {
                 const key = control.dataset.galleryField;
@@ -358,13 +425,14 @@
                 markChanged();
                 remove.focus();
             });
-            list.append(element);
+            list.insertBefore(element, addTile);
             updateHidden(row);
         }
 
         config.images.forEach(image => addRow(image.fields, image.url, image.defaults, image.draft, image.scopedFields, image.undoRoles));
         if (dirty) sortByPosition();
         empty.hidden = presentRows().length > 0;
+        updateRoleBadges();
         if (!config.canEdit) continue;
         if (defaultOrder) {
             defaultOrder.checked = rows.every(row => Boolean(Number(row.fields.position_use_default)));
@@ -432,8 +500,13 @@
             const value = config.roles[select.dataset.galleryRole].value;
             if (![...select.options].some(option => option.value === value)) select.add(new Option(value, value));
             select.value = value;
-            select.addEventListener('change', markChanged);
+            select.addEventListener('change', () => {
+                markChanged();
+                updateRoleBadges();
+            });
         }
+        rolesReady = true;
+        updateRoleBadges();
 
         const formKey = form.elements.namedItem('form_key').value;
         async function upload(file, extra = {}) {
@@ -501,6 +574,25 @@
             files.value = '';
             uploadBatch(batch);
         });
+        // Image files dropped on the add tile upload as if chosen.
+        if (addTile) {
+            const carriesFiles = event => event.dataTransfer?.types.includes('Files');
+            addTile.addEventListener('dragover', event => {
+                if (!carriesFiles(event)) return;
+                event.preventDefault();
+                event.dataTransfer.dropEffect = 'copy';
+                addTile.setAttribute('data-gallery-dropping', '');
+            });
+            addTile.addEventListener('dragleave', () => addTile.removeAttribute('data-gallery-dropping'));
+            addTile.addEventListener('drop', event => {
+                if (!carriesFiles(event)) return;
+                event.preventDefault();
+                addTile.removeAttribute('data-gallery-dropping');
+                const batch = [...event.dataTransfer.files].filter(file => imageTypes.has(imageExtension(file.name)));
+                if (batch.length) uploadBatch(batch);
+                else status.textContent = gallery.dataset.uploadError;
+            });
+        }
 
         const browse = gallery.querySelector('[data-gallery-library]');
         const picker = browse && document.getElementById(browse.getAttribute('aria-controls'));
