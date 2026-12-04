@@ -7,6 +7,7 @@ use Hyva\AdminFoundation\Model\Layout\HyvaHandles;
 use Hyva\AdminFoundation\Model\Layout\ResetTheme;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
 use Hyva\AdminFoundation\Model\Routing\NativeHandles;
+use Hyva\AdminFoundation\Model\Routing\PostPageCapabilityInterface;
 use Hyva\AdminFoundation\Model\Routing\RouteRegistry;
 use Hyva\AdminFoundation\Plugin\SelectTheme;
 use Magento\Backend\Model\Auth\Session;
@@ -98,6 +99,49 @@ class SelectThemeTest extends TestCase
         $design = $this->createStub(Design::class);
         $selector->aroundSetDesignTheme($design, static function ($theme) use ($expectedNative, $native, $design) {
             self::assertSame($expectedNative ? $native : 'Magento/backend', $theme);
+            return $design;
+        }, 'Magento/backend', Area::AREA_ADMINHTML);
+    }
+
+    public static function sessionStates(): array
+    {
+        return [
+            'signed out' => [false, 0],
+            'signed in' => [true, 1],
+        ];
+    }
+
+    #[DataProvider('sessionStates')]
+    public function testRouteCapabilityRunsOnlyForSignedInRequests(bool $signedIn, int $expectedChecks): void
+    {
+        $request = $this->createStub(Http::class);
+        $request->method('getFullActionName')->willReturn('vendor_page_edit');
+        $request->method('isGet')->willReturn(false);
+        $request->method('isPost')->willReturn(true);
+        $request->method('isDispatched')->willReturn(true);
+        $session = $this->createStub(Session::class);
+        $session->method('isLoggedIn')->willReturn($signedIn);
+        $config = $this->createStub(ScopeConfigInterface::class);
+        $config->method('isSetFlag')->willReturn(true);
+        $capability = $this->createMock(PostPageCapabilityInterface::class);
+        $capability->expects(self::exactly($expectedChecks))->method('acceptsPostPage')->willReturn(false);
+        $objects = $this->createMock(ObjectManagerInterface::class);
+        $objects->expects(self::exactly($expectedChecks))->method('get')->willReturn($capability);
+        $selector = new SelectTheme(
+            $config,
+            $request,
+            $session,
+            $this->createStub(AuthorizationInterface::class),
+            $this->createStub(ThemeProviderInterface::class),
+            new ResetTheme(),
+            $this->createStub(Initial::class),
+            $this->createStub(FallbackDiagnostics::class),
+            new RouteRegistry($objects, ['vendor_page_edit' => ['capability' => 'Vendor\\Page\\Capability']]),
+            new NativeHandles($config, $this->createStub(ProcessorFactory::class), new HyvaHandles())
+        );
+        $design = $this->createStub(Design::class);
+        $selector->aroundSetDesignTheme($design, static function ($theme) use ($design) {
+            self::assertSame('Magento/backend', $theme);
             return $design;
         }, 'Magento/backend', Area::AREA_ADMINHTML);
     }

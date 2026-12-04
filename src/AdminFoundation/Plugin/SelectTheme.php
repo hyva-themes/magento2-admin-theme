@@ -81,6 +81,9 @@ class SelectTheme implements ResetAfterRequestInterface
         }
 
         $fallback = $usesReset ? $this->getLegacyTheme($subject) : $theme;
+        if (!$this->isShellRequest()) {
+            return $proceed($fallback, $area);
+        }
         $initialDesign = null;
         $route = $this->routes[$action] ?? $this->registry->capability($action);
         if ($route === null && $this->registry->layout($action) === null && $this->isNativeHandlePage($action)) {
@@ -212,10 +215,10 @@ class SelectTheme implements ResetAfterRequestInterface
 
     private function canUseShell(string|RouteCapabilityInterface|ThemeRouteCapabilityInterface $route): bool
     {
-        return ($this->request->isGet()
+        return $this->isShellRequest()
+            && ($this->request->isGet()
                 || ($this->request->isPost() && $route instanceof PostPageCapabilityInterface
-                    && $route->acceptsPostPage($this->request)))
-            && $this->isShellRequest();
+                    && $route->acceptsPostPage($this->request)));
     }
 
     private function isShellRequest(): bool
