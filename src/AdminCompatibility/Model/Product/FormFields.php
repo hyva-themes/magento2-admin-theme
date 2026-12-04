@@ -78,6 +78,8 @@ class FormFields
         'msrp_display_actual_price_type' => 'price_type',
     ];
 
+    private ?array $legacyPaths = null;
+
     public function __construct(
         private readonly ScopeConfigInterface $config,
         private readonly Manager $modules,
@@ -320,7 +322,8 @@ class FormFields
         $creating = !$product->getId();
         foreach ($this->ordered($group) as $child) {
             $childPath = $path . '/' . $child->getName();
-            if (in_array($childPath, [...self::LEGACY_FIELDS, ...$this->legacyFields], true)) {
+            $this->legacyPaths ??= array_flip(array_filter([...self::LEGACY_FIELDS, ...$this->legacyFields], 'is_string'));
+            if (isset($this->legacyPaths[$childPath])) {
                 continue;
             }
             $config = $this->extensions->configuration($child);
@@ -471,18 +474,23 @@ class FormFields
         return $prefix === '' || str_starts_with($scope, $prefix . '.') ? $scope : $prefix . '.' . $scope;
     }
 
-    private function treeOptions(array $options, string $parent = ''): array
+    private function treeOptions(array $options): array
     {
         $result = [];
+        $this->collectTreeOptions($options, '', $result);
+
+        return $result;
+    }
+
+    private function collectTreeOptions(array $options, string $parent, array &$result): void
+    {
         foreach ($options as $option) {
             $label = $parent . (string) ($option['label'] ?? '');
             if (isset($option['value']) && ctype_digit((string) $option['value'])) {
                 $result[] = ['value' => $option['value'], 'label' => $label];
             }
-            $result = [...$result, ...$this->treeOptions($option['optgroup'] ?? [], $label . ' / ')];
+            $this->collectTreeOptions($option['optgroup'] ?? [], $label . ' / ', $result);
         }
-
-        return $result;
     }
 
     private function websiteCopyFields(UiComponentInterface $rows, array $record, string $website): ?array

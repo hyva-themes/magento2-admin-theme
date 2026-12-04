@@ -132,6 +132,7 @@ if (isset($field['nativePattern'])) {
         $flatOptionCount = count($options) === 1 ? count($options[''] ?? []) : 0;
         $switch = $type === 'select' && $flatOptionCount === 2 && $yesNo === [];
         $choices = $type === 'select' && $flatOptionCount >= 2 && $flatOptionCount <= 3;
+        $selectedValues = array_flip($selected);
         ?>
         <?php if ($type === 'multiselect' && empty($field['omitEmptySentinel'])): ?>
             <input type="hidden" name="<?= $escaper->escapeHtmlAttr($name) ?>" value=""<?= /* @noEscape */ $disabled ?>>
@@ -154,7 +155,7 @@ if (isset($field['nativePattern'])) {
                 <?php foreach ($choices as $option): ?>
                     <?php if (isset($option['value'], $option['label']) && is_scalar($option['value'])): ?>
                         <option value="<?= $escaper->escapeHtmlAttr($option['value']) ?>"
-                            <?= in_array((string) $option['value'], $selected, true) ? 'selected' : '' ?>
+                            <?= isset($selectedValues[(string) $option['value']]) ? 'selected' : '' ?>
                             <?= empty($option['disabled']) ? '' : 'disabled' ?>>
                             <?= $escaper->escapeHtml($option['label']) ?>
                         </option>
