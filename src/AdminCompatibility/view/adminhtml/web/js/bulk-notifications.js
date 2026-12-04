@@ -42,6 +42,15 @@
             return;
         }
 
+        // The dismissed rows (or the whole card, when nothing is left) fade out and close up while the fresh list
+        // loads, so the swap that follows changes nothing on screen.
+        const rows = [...panel.querySelectorAll('li')];
+        const own = form.closest('li');
+        const dismissed = own ? [own] : rows.filter(row => row.querySelector('[data-bulk-dismiss]'));
+        const leaving = dismissed.length === rows.length ? [panel.querySelector('section')] : dismissed;
+        const motion = window.hyvaAdminMotion;
+        const departures = Promise.all(leaving.filter(Boolean).map(element => motion?.leave(element)));
+
         try {
             const response = await fetch(location.href, { headers: { [header]: 'fragment' }, redirect: 'error' });
             if (!response.ok || response.headers.get(header) !== 'fragment') throw new Error('Refresh failed');
@@ -49,6 +58,7 @@
             template.innerHTML = await response.text();
             const updated = template.content.querySelector(panelSelector);
             if (!updated) throw new Error('Missing tasks');
+            await departures;
             panel.replaceWith(updated);
             const nextStatus = updated.querySelector('[data-bulk-notification-status]');
             nextStatus.textContent = panel.dataset.success;

@@ -628,6 +628,52 @@
     }
 }
 
+/* Notifications, Needs attention and the account menu fade in rising 4px and fade out a little quicker, like the
+   dialogs. The panel stays in the top layer (overlay, display) and its details keeps showing it (content-visibility)
+   until the fade has finished. Reduced motion: they appear and go at once. */
+.ha-side-pop[popover] {
+    opacity: 0;
+    transform: translateY(0.25rem);
+    transition: opacity var(--duration-fast) var(--ease-exit), transform var(--duration-fast) var(--ease-exit),
+        overlay var(--duration-fast) allow-discrete, display var(--duration-fast) allow-discrete;
+}
+
+.ha-side-pop[popover]:popover-open {
+    opacity: 1;
+    transform: none;
+    transition-duration: var(--duration-base);
+    transition-timing-function: var(--ease-out);
+}
+
+@starting-style {
+    .ha-side-pop[popover]:popover-open {
+        opacity: 0;
+        transform: translateY(0.25rem);
+    }
+}
+
+details[data-side-pop]::details-content {
+    transition: content-visibility var(--duration-fast) allow-discrete;
+}
+
+@supports not (overlay: auto) {
+    .ha-side-pop[popover]:not(:popover-open) {
+        transition: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root:not([data-motion="full"]) .ha-side-pop[popover],
+    :root:not([data-motion="full"]) details[data-side-pop]::details-content {
+        transition: none;
+    }
+}
+
+:root[data-motion="reduced"] .ha-side-pop[popover],
+:root[data-motion="reduced"] details[data-side-pop]::details-content {
+    transition: none;
+}
+
 /* Adaptive, wide screens: the open menu's pages sit in a tinted container as tall as the page, which tucks
    under the page's left edge so only its own left corners show rounded; the page's corners sit on top of it. */
 @media (min-width: 48rem) {

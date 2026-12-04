@@ -36,7 +36,9 @@
         + ' pb-[max(1rem,env(safe-area-inset-bottom))] in-data-[composer=corner]:justify-items-end';
     region.setAttribute('aria-label', labels.region);
     const list = document.createElement('ol');
-    list.className = 'pointer-events-auto relative m-0 w-[min(26rem,100%)] list-none p-0';
+    // The list's height follows the stack, so whatever sits above it (Clear all) moves with the toasts.
+    list.className = 'pointer-events-auto relative m-0 w-[min(26rem,100%)] list-none p-0'
+        + ' motion-safe:transition-[height] motion-safe:duration-(--duration-slow) motion-safe:ease-(--ease-spring-soft)';
     const clear = document.createElement('button');
     clear.type = 'button';
     clear.className = 'pointer-events-auto order-first cursor-pointer rounded-pill bg-surface px-3 py-1 text-caption'
@@ -133,25 +135,33 @@
         toast.onLeave?.();
         const hadFocus = toast.contains(document.activeElement);
         toast.dataset.leaving = '';
+        toast.inert = true;
+        // The others close up while this one goes; it is placed absolutely, so it leaves nothing to collapse.
+        layout();
+        let removed = false;
         const remove = () => {
+            if (removed) return;
+            removed = true;
             toast.remove();
             if (!list.children.length) setExpanded(false);
             layout();
             if (hadFocus && !automatic) (list.firstElementChild?.querySelector('button') ?? document.body).focus?.();
         };
-        const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches
-            && document.documentElement.dataset.motion !== 'reduced';
+        const motion = !(window.hyvaAdminMotion?.reduced() ?? matchMedia('(prefers-reduced-motion: reduce)').matches);
         const swipe = Number(toast.dataset.swipe || 0);
         if (swipe) toast.style.setProperty('--ha-toast-x', '0px');
-        if (motion && toast.animate && swipe) {
-            toast.animate([{ translate: swipe + 'px 0', opacity: 1 }, { translate: Math.sign(swipe) * 420 + 'px 0', opacity: 0 }],
-                { duration: 180, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' }).onfinish = remove;
-        } else if (motion && toast.animate) {
-            toast.animate([{ opacity: 1 }, { opacity: 0, translate: '0 8px', scale: '0.95' }],
-                { duration: 180, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' }).onfinish = remove;
-        } else {
+        if (!motion || typeof toast.animate !== 'function') {
             remove();
+            return;
         }
+        const animation = swipe
+            ? toast.animate([{ translate: swipe + 'px 0', opacity: 1 }, { translate: Math.sign(swipe) * 420 + 'px 0', opacity: 0 }],
+                { duration: 180, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' })
+            : toast.animate([{ opacity: 1 }, { opacity: 0, translate: '0 8px', scale: '0.95' }],
+                { duration: 180, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' });
+        // A cancelled animation or a background tab must not leave the toast behind.
+        animation.finished.then(remove, remove);
+        setTimeout(remove, 400);
     }
 
     function add(toast, time) {

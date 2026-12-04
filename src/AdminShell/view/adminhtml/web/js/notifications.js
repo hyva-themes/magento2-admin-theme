@@ -71,7 +71,9 @@
             });
             if (!response.ok || (await response.json()).success !== true) throw new Error('Mark as read failed');
 
-            form.closest('[data-notification-row]').remove();
+            const row = form.closest('[data-notification-row]');
+            if (window.hyvaAdminMotion) await window.hyvaAdminMotion.leave(row);
+            else row.remove();
             updateCount();
             const remaining = markButtons();
             next = remaining[Math.min(index, remaining.length - 1)] || inbox;

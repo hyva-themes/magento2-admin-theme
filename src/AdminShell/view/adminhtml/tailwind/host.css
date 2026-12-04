@@ -133,6 +133,14 @@
         @apply ha-alert-info;
     }
 
+    /* A message rises into place when the page shows it or a script adds it; the resting state is its own, so
+       with reduced motion it is simply there. */
+    @media (prefers-reduced-motion: no-preference) {
+        .ha-notices .message {
+            animation: ha-rise var(--duration-slow) var(--ease-out);
+        }
+    }
+
 }
 
 /* Dialogs sit at the Modal height over a tinted scrim with a 3px blur. From 640px they are a modal in the middle

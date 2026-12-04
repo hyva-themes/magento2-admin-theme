@@ -170,12 +170,15 @@
     let refreshPending = false;
     const busy = () => itemList.querySelector('[aria-busy="true"]') !== null;
 
-    function removeItem(item) {
-        const rows = [...panel.querySelectorAll('[data-attention-item]')];
+    // The item fades out and its row closes up before the counts change.
+    async function removeItem(item) {
+        if (item.dataset.leaving !== undefined) return;
+        const rows = [...panel.querySelectorAll('[data-attention-item]:not([data-leaving])')];
         const next = rows[rows.indexOf(item) + 1] || rows[rows.indexOf(item) - 1];
         const hadFocus = item.contains(document.activeElement);
         const list = item.parentElement;
-        item.remove();
+        if (window.hyvaAdminMotion) await window.hyvaAdminMotion.leave(item);
+        else item.remove();
         if (list && !list.children.length) list.remove();
         updateUrgent();
         render();
