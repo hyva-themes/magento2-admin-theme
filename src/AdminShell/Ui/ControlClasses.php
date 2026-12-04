@@ -66,7 +66,13 @@ class ControlClasses
     public const CHECK = 'ha-check mt-[.15em] size-4 flex-none rounded-check accent-action'
         . ' disabled:cursor-not-allowed disabled:opacity-65';
     public const CHOICE = 'ha-choice inline-flex min-h-7 cursor-pointer items-start gap-2';
-    public const HELP = 'ha-help text-small text-muted';
+    // Switches (switch.css draws every state, Switch icons included): an <input type="checkbox" role="switch"> with
+    // SWITCH on its own, or a SWITCH_LABEL wrapping a SWITCH_INPUT followed by <span class="SWITCH_TRACK">.
+    public const SWITCH = 'ha-switch';
+    public const SWITCH_LABEL = 'ha-picker-switch relative w-fit';
+    public const SWITCH_INPUT = 'peer absolute inset-0 z-1 m-0 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed';
+    public const SWITCH_TRACK = 'ha-picker-track';
+    public const HELP ='ha-help text-small text-muted';
     public const HELP_ERROR = 'ha-help ha-help-error text-small text-danger';
     public const LABEL = 'ha-label text-small font-medium text-secondary';
     public const FIELD = 'ha-field grid min-w-0 gap-1.5';
@@ -74,6 +80,20 @@ class ControlClasses
     public const FIELDSET = 'ha-fieldset grid min-w-0 gap-3 [&>legend]:font-semibold [&>legend]:text-ink';
     // Cards separate by tone, not borders: bg-subtle on the white Stage, radius 14, inset-card 20 (16 on phones).
     public const PANEL = 'ha-panel min-w-0 rounded-panel bg-subtle p-5 text-ink max-sm:p-4';
+
+    // Dialog parts: a head (title 20/28, description, round close), a body that scrolls on its own and a foot on
+    // bg-subtle under a hairline, buttons at the end. With a size tier (ha-dialog-confirm, -form, -picker, -wide)
+    // on the dialog, the head and foot stay put and only the body scrolls.
+    public const DIALOG = 'ha-dialog m-auto overflow-hidden bg-surface p-0 text-ink backdrop:bg-overlay open:flex open:flex-col';
+    public const DIALOG_HEAD = 'flex shrink-0 items-start gap-4 ps-6 pe-5 pt-6 pb-4 max-sm:px-5 max-sm:pt-3';
+    public const DIALOG_TITLE = 'm-0 min-w-0 flex-1 text-title-md font-semibold tracking-[-.005em] wrap-anywhere text-ink';
+    public const DIALOG_DESC = 'mt-1 text-body text-secondary';
+    public const DIALOG_BODY = 'grid min-h-0 flex-1 content-start gap-4 overflow-y-auto overscroll-contain px-6 pb-6'
+        . ' text-body text-secondary max-sm:px-5 max-sm:pb-5';
+    public const DIALOG_FOOT = 'flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-line bg-subtle px-6 py-4'
+        . ' max-sm:px-5 max-sm:pb-[max(1rem,calc(env(safe-area-inset-bottom)+.75rem))]';
+    public const DIALOG_CLOSE = 'ha-button ha-button-quiet -mt-1 inline-grid size-8 flex-none cursor-pointer place-items-center'
+        . ' rounded-full border-0 bg-transparent text-muted hover:bg-control-hover hover:text-ink pointer-coarse:size-11';
 
     // phpcs:ignore Magento2.Functions.StaticFunction -- Preserve the class helper API shared by Admin Shell and compatibility templates.
     public static function button(string $size = 'default', string $variant = 'secondary', bool $icon = false): string

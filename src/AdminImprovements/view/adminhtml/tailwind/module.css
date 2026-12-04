@@ -46,25 +46,6 @@
         background: rgb(0 0 0 / 0.5);
     }
 
-    @media (prefers-reduced-motion: no-preference) {
-        .ha-quick-search,
-        .ha-quick-search::backdrop {
-            transition: opacity 160ms var(--ease-admin), transform 200ms var(--ease-admin),
-                overlay 200ms allow-discrete, display 200ms allow-discrete;
-        }
-
-        @starting-style {
-            .ha-quick-search[open] {
-                opacity: 0;
-                transform: translateY(-6px) scale(0.985);
-            }
-
-            .ha-quick-search[open]::backdrop {
-                opacity: 0;
-            }
-        }
-    }
-
     .ha-quick-search-header {
         display: flex;
         flex: none;

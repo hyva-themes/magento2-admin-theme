@@ -10,6 +10,8 @@
 @import "./motion.css";
 @import "./scope.css";
 @import "./feedback.css";
+@import "./switch.css";
+@import "./appearance.css";
 
 @layer base {
     :root:has(.ha-shell) {
@@ -32,201 +34,6 @@
 }
 
 @layer components {
-    /* Appearance dialog (level 3); appearance.phtml carries its utilities. Small sketches of each choice: the menu
-       (first block) beside the page (second block). */
-    .ha-appearance-preview {
-        @apply relative grid h-16 grid-cols-[30%_1fr] gap-1.5 overflow-hidden rounded-[.5rem] border border-line bg-[#eef0f6] p-1.5;
-    }
-
-    .ha-appearance-preview i {
-        @apply rounded-[.3125rem] bg-[#dfe3ee];
-    }
-
-    .ha-appearance-preview i + i {
-        @apply bg-white;
-    }
-
-    .ha-appearance-preview[data-preview='dark'] {
-        @apply border-[#2a2f3b] bg-[#14171d];
-    }
-
-    .ha-appearance-preview[data-preview='dark'] i {
-        @apply bg-[#262b36];
-    }
-
-    .ha-appearance-preview[data-preview='dark'] i + i {
-        @apply bg-[#1d2129];
-    }
-
-    .ha-appearance-preview[data-preview='system'] {
-        background: linear-gradient(115deg, #eef0f6 50%, #14171d 50%);
-    }
-
-    .ha-appearance-preview[data-preview='system'] i {
-        background: linear-gradient(115deg, #dfe3ee 62%, #262b36 62%);
-    }
-
-    .ha-appearance-preview[data-preview='system'] i + i {
-        background: linear-gradient(115deg, #fff 30%, #1d2129 30%);
-    }
-
-    .ha-appearance-preview b {
-        @apply hidden;
-    }
-
-    /* Tree: indented rows inside the menu. Adaptive: a second column beside it. */
-    .ha-appearance-preview[data-preview='tree'] i:first-child {
-        background:
-            linear-gradient(#b7bfd3 0 0) 0.375rem 0.5rem / 60% 0.1875rem no-repeat,
-            linear-gradient(#c8cfdf 0 0) 0.75rem 1.125rem / 45% 0.1875rem no-repeat,
-            linear-gradient(#c8cfdf 0 0) 0.75rem 1.625rem / 50% 0.1875rem no-repeat,
-            linear-gradient(#c8cfdf 0 0) 0.75rem 2.125rem / 40% 0.1875rem no-repeat,
-            linear-gradient(#b7bfd3 0 0) 0.375rem 2.75rem / 55% 0.1875rem no-repeat,
-            #dfe3ee;
-    }
-
-    .ha-appearance-preview[data-preview='adaptive'] {
-        @apply grid-cols-[22%_24%_1fr];
-    }
-
-    .ha-appearance-preview[data-preview='adaptive'] b {
-        @apply order-1 block rounded-[.3125rem] bg-[#e8ebf3];
-        background:
-            linear-gradient(#c8cfdf 0 0) 0.3125rem 0.5rem / 60% 0.1875rem no-repeat,
-            linear-gradient(#c8cfdf 0 0) 0.3125rem 1rem / 50% 0.1875rem no-repeat,
-            linear-gradient(#c8cfdf 0 0) 0.3125rem 1.5rem / 55% 0.1875rem no-repeat,
-            #e8ebf3;
-    }
-
-    .ha-appearance-preview[data-preview='adaptive'] i + i {
-        @apply order-2;
-    }
-
-    .ha-switch {
-        @apply relative mt-0.5 h-5 w-9 flex-none cursor-pointer appearance-none rounded-full bg-line-strong transition-colors checked:bg-action;
-    }
-
-    .ha-switch::after {
-        @apply absolute start-0.5 top-0.5 size-4 rounded-full bg-white shadow-control transition-[translate] content-[''];
-    }
-
-    .ha-switch:checked::after {
-        @apply translate-x-4;
-    }
-
-    :root[dir='rtl'] .ha-switch:checked::after {
-        @apply -translate-x-4;
-    }
-
-    /* The knob squishes as it travels and springs across. */
-    @media (prefers-reduced-motion: no-preference) {
-        .ha-switch::after {
-            transition: translate var(--duration-slow) var(--ease-spring), width var(--duration-fast) var(--ease-out);
-        }
-
-        .ha-switch:active:not(:disabled)::after {
-            width: 1.25rem;
-        }
-
-        .ha-switch:checked:active:not(:disabled)::after {
-            translate: 0.75rem 0;
-        }
-
-        :root[dir='rtl'] .ha-switch:checked:active:not(:disabled)::after {
-            translate: -0.75rem 0;
-        }
-    }
-
-    /* Switch icons (Appearance → Accessibility): a cross when off and a tick when on, so state isn't colour alone. */
-    :root[data-switch-icons] .ha-switch {
-        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M5 5l6 6M11 5l-6 6'/%3E%3C/svg%3E");
-        background-position: right 0.3125rem center;
-        background-repeat: no-repeat;
-        background-size: 0.5rem;
-    }
-
-    :root[data-switch-icons] .ha-switch:checked {
-        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E");
-        background-position: left 0.3125rem center;
-        background-size: 0.625rem;
-    }
-
-    :root[dir='rtl'][data-switch-icons] .ha-switch {
-        background-position: left 0.3125rem center;
-    }
-
-    :root[dir='rtl'][data-switch-icons] .ha-switch:checked {
-        background-position: right 0.3125rem center;
-    }
-
-    /* Palette: round swatches in one row; the picked one gets a ring in its own colour. */
-    .ha-appearance-palette {
-        --swatch: #063efe;
-    }
-
-    .ha-appearance-palette[data-swatch='plum'] { --swatch: #5940ff; }
-    .ha-appearance-palette[data-swatch='pine'] { --swatch: #30674e; }
-    .ha-appearance-palette[data-swatch='blossom'] { --swatch: #d9009c; }
-    .ha-appearance-palette[data-swatch='graphite'] { --swatch: #26272a; }
-
-    .ha-appearance-palette > span {
-        @apply size-8 rounded-full;
-        background: var(--swatch);
-        /* A hairline inside each swatch keeps dark ones (Graphite) visible on a dark dialog. */
-        box-shadow: inset 0 0 0 1px var(--color-hairline), 0 0 0 2px var(--color-surface), 0 0 0 4px transparent;
-        transition: box-shadow var(--duration-fast) var(--ease-out);
-    }
-
-    .ha-appearance-palette:hover > span {
-        box-shadow: inset 0 0 0 1px var(--color-hairline), 0 0 0 2px var(--color-surface), 0 0 0 4px color-mix(in srgb, var(--swatch) 30%, transparent);
-    }
-
-    .ha-appearance-palette:has(:checked) > span,
-    .ha-appearance-palette[data-checked] > span {
-        box-shadow: inset 0 0 0 1px var(--color-hairline), 0 0 0 2px var(--color-surface), 0 0 0 4px var(--swatch);
-    }
-
-    /* Custom: a colour wheel that opens the colour picker; once chosen, its colour sits inside the wheel. */
-    .ha-appearance-palette.is-custom {
-        --swatch: var(--color-accent);
-    }
-
-    .ha-appearance-palette.is-custom > span {
-        background:
-            radial-gradient(circle closest-side, var(--color-accent) 0 45%, #fff calc(45% + 0.5px) 62%, transparent calc(62% + 0.5px)),
-            conic-gradient(#f43f5e, #f59e0b, #84cc16, #10b981, #06b6d4, #3b82f6, #8b5cf6, #d946ef, #f43f5e);
-    }
-
-    .ha-appearance-palette:not([data-checked]).is-custom > span {
-        background: conic-gradient(#f43f5e, #f59e0b, #84cc16, #10b981, #06b6d4, #3b82f6, #8b5cf6, #d946ef, #f43f5e);
-    }
-
-    /* Surroundings previews: how strongly the frame and panels take the palette; the Stage stays white. */
-    .ha-appearance-preview[data-preview^='surroundings-'] {
-        @apply grid-cols-[30%_1fr];
-        background: color-mix(in oklab, var(--color-accent) var(--preview-tint, 5%), var(--preview-base, #fff));
-    }
-
-    .ha-appearance-preview[data-preview^='surroundings-'] i:first-child {
-        background: color-mix(in oklab, var(--color-accent) calc(var(--preview-tint, 5%) * 2), var(--preview-base, #fff));
-    }
-
-    .ha-appearance-preview[data-preview='surroundings-light'] {
-        --preview-tint: 0%;
-        --preview-base: #f4f4f5;
-    }
-
-    .ha-appearance-preview[data-preview='surroundings-deep'] {
-        --preview-tint: 14%;
-    }
-
-    /* Underline every link (Appearance → Accessibility): standalone links and record names too. */
-    :root[data-underline-links] .ha-main-content a[href]:not([class*='ha-button'], [role='tab'], [role='menuitem'], [role='button']) {
-        text-decoration-line: underline;
-        text-decoration-color: color-mix(in oklab, currentColor 35%, transparent);
-        text-underline-offset: 3px;
-    }
-
     /* The content always takes the room left in the page, so the footer sits at the bottom of short pages,
        whichever layout set the content's own classes. */
     .ha-main-content {
@@ -329,9 +136,9 @@
 }
 
 /* Dialogs sit at the Modal height over a tinted scrim with a 3px blur. From 640px they are a modal in the middle
-   of the page that rises 8px and scales from 98%; below 640px they become a bottom drawer sized to their content,
-   rounded on top, that slides up. Unlayered so the drawer shape wins over each dialog's own size utilities. */
-dialog:modal::backdrop {
+   of the page; below 640px they become a bottom drawer sized to their content, rounded on top. Unlayered so the
+   drawer shape and the motion win over each dialog's own utilities. */
+dialog::backdrop {
     -webkit-backdrop-filter: blur(3px);
     backdrop-filter: blur(3px);
 }
@@ -342,28 +149,142 @@ dialog:modal::backdrop {
     box-shadow: var(--shadow-modal);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-    .ha-dialog[open],
-    .ha-appearance-dialog[open] {
-        animation: ha-dialog-in var(--duration-slow) var(--ease-out);
+/* Dialog sizes: a few fixed tiers instead of each dialog sizing itself, so the box is decided before its content
+   arrives and never resizes while results load, filter or swap views. Confirm and form keep a fixed width and grow
+   with their (static) content; wide and picker also fix the height, for content that loads or filters, and their
+   body scrolls. Below 640px the drawer takes the full width. */
+@utility ha-dialog-confirm {
+    width: min(30rem, calc(100% - 2rem));
+    max-width: none;
+    max-height: calc(100dvh - 2rem);
+}
+
+@utility ha-dialog-form {
+    width: min(40rem, calc(100% - 2rem));
+    max-width: none;
+    max-height: calc(100dvh - 2rem);
+}
+
+@utility ha-dialog-picker {
+    width: min(42rem, calc(100% - 2rem));
+    max-width: none;
+    height: min(40rem, calc(100dvh - 2rem));
+    max-height: calc(100dvh - 2rem);
+}
+
+@utility ha-dialog-wide {
+    width: min(64rem, calc(100% - 2rem));
+    max-width: none;
+    height: min(48rem, calc(100dvh - 2rem));
+    max-height: calc(100dvh - 2rem);
+}
+
+/* Every dialog, whether a template or a script made it, opens and closes the same way without script: it fades in
+   rising 4px (a drawer slides up) and its scrim fades in; closing plays it back, quicker. @starting-style gives the
+   first frame; display and overlay transition discretely so the dialog stays in the top layer until it has gone.
+   Variants only change the custom properties. */
+dialog {
+    --ha-dialog-from: translateY(0.25rem);
+    --ha-dialog-fade: 0;
+    --ha-dialog-in: var(--duration-slow);
+    --ha-dialog-out: var(--duration-base);
+    opacity: var(--ha-dialog-fade);
+    transform: var(--ha-dialog-from);
+    transition: opacity var(--ha-dialog-out) var(--ease-exit), transform var(--ha-dialog-out) var(--ease-exit),
+        overlay var(--ha-dialog-out) allow-discrete, display var(--ha-dialog-out) allow-discrete;
+}
+
+dialog[open] {
+    opacity: 1;
+    transform: none;
+    transition-duration: var(--ha-dialog-in);
+    transition-timing-function: var(--ease-out);
+}
+
+dialog::backdrop {
+    opacity: 0;
+    transition: opacity var(--duration-base) var(--ease-exit), overlay var(--duration-base) allow-discrete,
+        display var(--duration-base) allow-discrete;
+}
+
+dialog[open]::backdrop {
+    opacity: 1;
+    transition-duration: var(--duration-slow);
+    transition-timing-function: var(--ease-out);
+}
+
+@starting-style {
+    dialog[open] {
+        opacity: var(--ha-dialog-fade);
+        transform: var(--ha-dialog-from);
     }
 
-    :is(.ha-dialog, .ha-appearance-dialog)[open]::backdrop {
-        animation: ha-scrim-in var(--duration-slow) var(--ease-out);
+    dialog[open]::backdrop {
+        opacity: 0;
     }
 }
 
-@keyframes ha-dialog-in {
-    from { opacity: 0; transform: translateY(8px) scale(0.98); }
+/* Search drops in from above, like the menus; the select picker drops from its field on wide screens and is a
+   drawer on small ones; a picker anchored to its field needs no blurred scrim. */
+.ha-menu-dialog {
+    --ha-dialog-from: translateY(-0.375rem) scale(0.985);
 }
 
-@keyframes ha-scrim-in {
-    from { opacity: 0; }
+.ha-picker-dialog[data-mode="popover"] {
+    --ha-dialog-from: translateY(-0.25rem);
+    --ha-dialog-in: var(--duration-base);
+    --ha-dialog-out: var(--duration-fast);
+
+    &[data-side="top"] {
+        --ha-dialog-from: translateY(0.25rem);
+    }
+
+    &::backdrop {
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+}
+
+.ha-picker-dialog[data-mode="sheet"] {
+    --ha-dialog-from: translateY(100%);
+    --ha-dialog-fade: 1;
+    --ha-dialog-out: var(--duration-slow);
+}
+
+/* Without the overlay property (Safari, Firefox) a closing dialog leaves the top layer at once, so it would drop
+   into the page for the length of the fade: there it closes at once and only opening animates. */
+@supports not (overlay: auto) {
+    dialog,
+    dialog::backdrop {
+        transition-property: opacity, transform;
+    }
+
+    dialog:not([open]),
+    dialog:not([open])::backdrop {
+        transition: none;
+    }
+}
+
+/* Reduced motion (the system setting unless Appearance says Full, or Appearance says Reduced): dialogs appear and
+   go at once. */
+@media (prefers-reduced-motion: reduce) {
+    :root:not([data-motion="full"]) dialog,
+    :root:not([data-motion="full"]) dialog::backdrop {
+        transition: none;
+    }
+}
+
+:root[data-motion="reduced"] dialog,
+:root[data-motion="reduced"] dialog::backdrop {
+    transition: none;
 }
 
 @media (width < 40rem) {
     .ha-dialog,
     .ha-appearance-dialog {
+        --ha-dialog-from: translateY(100%);
+        --ha-dialog-fade: 1;
+        --ha-dialog-out: var(--duration-slow);
         --sheet-gap: 3rem;
         inset: auto 0 0;
         width: 100%;
@@ -385,17 +306,6 @@ dialog:modal::backdrop {
         background: var(--color-line-strong);
         content: "";
     }
-
-    @media (prefers-reduced-motion: no-preference) {
-        .ha-dialog[open],
-        .ha-appearance-dialog[open] {
-            animation: ha-drawer-in var(--duration-slow) var(--ease-out);
-        }
-    }
-}
-
-@keyframes ha-drawer-in {
-    from { transform: translateY(100%); }
 }
 
 /* Page transitions between admin pages (cross-document view transitions). The menu and top bar are their own
