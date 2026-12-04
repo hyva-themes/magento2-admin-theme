@@ -51,6 +51,13 @@
             </argument>
         </arguments>
     </type>
+    <virtualType name="Magento\MediaGalleryUi\Model\Api\SearchCriteria\CollectionProcessor\FilterProcessor">
+        <arguments>
+            <argument name="customFilters" xsi:type="array">
+                <item name="hyva_folder_tree" xsi:type="object">Hyva\AdminImprovements\Model\MediaGallery\FolderTreeFilter</item>
+            </argument>
+        </arguments>
+    </virtualType>
     <type name="Magento\Sales\Model\ResourceModel\Order\Grid\Collection">
         <plugin name="hyva_admin_improvements_order_grid_shipping_filter"
                 type="Hyva\AdminImprovements\Plugin\OrderGridShippingFilter"/>

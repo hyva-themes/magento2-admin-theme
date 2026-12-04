@@ -49,6 +49,10 @@ class GalleryQuery
         $sorting = $params['sorting'] ?? [];
         $paging = $params['paging'] ?? [];
         $library = $params['library'] ?? '';
+        $recursive = $params['recursive'] ?? null;
+        if ($recursive !== null && !in_array($recursive, ['0', '1'], true)) {
+            return null;
+        }
         if (!is_string($search) || mb_strlen($search) > 200 || !is_array($filters) || count($filters) > 100
             || !is_array($sorting) || !is_array($paging) || ($library !== '' && !in_array($library, $libraries, true))
         ) {
@@ -113,7 +117,7 @@ class GalleryQuery
             'filters' => $clean,
             'sorting' => $sorting ? ['field' => $field, 'direction' => strtolower($direction)] : [],
             'paging' => ['current' => $page, 'pageSize' => $size],
-        ] + ($library !== '' ? ['library' => $library] : []);
+        ] + ($library !== '' ? ['library' => $library] : []) + ($recursive !== null ? ['recursive' => $recursive] : []);
     }
 
     public function sortOptions(Columns $columns): array

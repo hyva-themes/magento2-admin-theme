@@ -42,6 +42,10 @@ $folderUrl = static function (string $path) use ($query, $getUrl): string {
 };
 $parentUrl = $folderUrl($parent);
 $library = $query['library'] ?? '';
+$recursiveUrl = static fn (string $value): string => $getUrl(array_replace(
+    $query,
+    ['recursive' => $value, 'paging' => ['current' => 1] + $query['paging']]
+));
 $getPageUrl = static fn (int $page, int $pageSize): string => $getUrl(array_replace(
     $query,
     ['paging' => ['current' => $page, 'pageSize' => $pageSize]]
@@ -132,6 +136,16 @@ if ($preferences = $block->getChildBlock('preferences')) {
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex min-w-0 flex-wrap items-center gap-3">
                     <p class="text-sm font-medium text-muted tabular-nums"><?= $escaper->escapeHtml($summary) ?></p>
+                    <?php if ($folder !== '' && $library === ''): ?>
+                        <label class="inline-flex cursor-pointer items-center gap-2 text-sm text-ink">
+                            <input type="checkbox" role="switch" class="<?= $escaper->escapeHtmlAttr(ControlClasses::SWITCH) ?>"
+                                   data-gallery-recursive data-grid-focus-key="media-gallery-recursive"
+                                   data-on-url="<?= $escaper->escapeUrl($recursiveUrl('1')) ?>"
+                                   data-off-url="<?= $escaper->escapeUrl($recursiveUrl('0')) ?>"
+                                   <?= $gallery['recursive'] ? 'checked' : '' ?>>
+                            <?= $escaper->escapeHtml(__('Include sub-folders')) ?>
+                        </label>
+                    <?php endif; ?>
                     <?= $block->getChildHtml('viewMode') ?>
                     <?php if ($canSelect && $gallery['items']): ?>
                         <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?>"
@@ -145,6 +159,13 @@ if ($preferences = $block->getChildBlock('preferences')) {
             <?= $block->getChildHtml('status') ?>
             <?= $block->getChildBlock('cards')->addData([
                 'items' => $gallery['items'],
+                'folder' => $folder,
+                'recursive' => $gallery['recursive'],
+                'child_folders' => $gallery['childFolders'],
+                'folder_url' => $folderUrl,
+                'can_drop' => isset($actionUrls['move-assets']) || isset($actionUrls['move-folder']),
+                'can_move_folder' => isset($actionUrls['move-folder']),
+                'roots' => $gallery['folderRoots'],
                 'can_select' => $canSelect,
                 'can_move' => isset($actionUrls['move-assets']),
                 'has_image_menu' => $imageMenu,

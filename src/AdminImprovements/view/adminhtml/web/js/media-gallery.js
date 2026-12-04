@@ -176,7 +176,48 @@
         [...tree.children].forEach(applyBranch);
     }
 
+    function refresh(gallery, href) {
+        gallery.dispatchEvent(new CustomEvent('hyva:admin-grid:refresh', { bubbles: true, detail: { href } }));
+    }
+
+    // Folder tiles behave like files in a desktop file manager: a click selects, a double-click or Enter opens.
+    // Keyboard and touch activation (no mouse click count) open at once.
+    function bindFolderTiles(gallery) {
+        const tiles = gallery.querySelector('[data-gallery-folder-tiles]');
+        if (!tiles) return;
+        const activate = link => {
+            for (const tile of tiles.querySelectorAll('[data-gallery-tile-active]')) tile.removeAttribute('data-gallery-tile-active');
+            link?.setAttribute('data-gallery-tile-active', '');
+        };
+        tiles.addEventListener('click', event => {
+            const link = event.target.closest('a[data-gallery-folder-link]');
+            if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            if (event.detail === 0 || (event.pointerType && event.pointerType !== 'mouse')) return;
+            event.preventDefault();
+            activate(link);
+            link.focus({ preventScroll: true });
+        });
+        tiles.addEventListener('dblclick', event => {
+            const link = event.target.closest('a[data-gallery-folder-link]');
+            if (!link) return;
+            event.preventDefault();
+            refresh(gallery, link.href);
+        });
+        tiles.addEventListener('focusout', event => {
+            if (!tiles.contains(event.relatedTarget)) activate(null);
+        });
+    }
+
+    function bindRecursiveToggle(gallery) {
+        const toggle = gallery.querySelector('[data-gallery-recursive]');
+        toggle?.addEventListener('change', () => {
+            refresh(gallery, toggle.checked ? toggle.dataset.onUrl : toggle.dataset.offUrl);
+        });
+    }
+
     function enhance(gallery, previous) {
+        bindFolderTiles(gallery);
+        bindRecursiveToggle(gallery);
         const folders = gallery.querySelector(folderSelector);
         if (!folders) return;
         folders.open = desktop.matches || previous?.querySelector(folderSelector)?.open === true;

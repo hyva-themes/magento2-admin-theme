@@ -20,16 +20,81 @@ $selectable = $block->getData('can_select');
 $canMove = $block->getData('can_move');
 $imageMenu = $block->getData('has_image_menu');
 $cardActions = $block->getChildBlock('cardActions');
+$folder = (string) $block->getData('folder');
+$recursive = (bool) $block->getData('recursive');
+$childFolders = (array) $block->getData('child_folders');
+$folderUrl = $block->getData('folder_url');
+$canDrop = (bool) $block->getData('can_drop');
+$canMoveFolder = (bool) $block->getData('can_move_folder');
+$roots = (array) $block->getData('roots');
 $listPadding = match (true) {
     $imageMenu && $selectable => 'group-data-[gallery-view=list]/gallery:pe-36',
     $imageMenu, (bool) $selectable => 'group-data-[gallery-view=list]/gallery:pe-24',
     default => 'group-data-[gallery-view=list]/gallery:pe-14',
 };
 ?>
+<?php if ($childFolders && $folderUrl): ?>
+    <ul class="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,11rem),1fr))] gap-2 sm:gap-3"
+        aria-label="<?= $escaper->escapeHtmlAttr(__('Folders in this folder')) ?>" data-gallery-folder-tiles>
+        <?php foreach ($childFolders as $index => $child): ?>
+            <?php $movable = $canMoveFolder && !in_array($child['path'], $roots, true); ?>
+            <li class="group/tile relative min-w-0" data-gallery-folder-tile>
+                <a class="flex min-h-12 min-w-0 items-center gap-2.5 rounded-control border border-line bg-surface py-2 ps-2.5 pe-10
+                          text-sm text-ink transition-[border-color,background-color,box-shadow] duration-(--duration-fast)
+                          hover:border-line-hover hover:bg-subtle focus-visible:outline-offset-2
+                          data-[gallery-tile-active]:border-focus data-[gallery-tile-active]:bg-accent-subtle
+                          data-[gallery-drop-active]:border-accent data-[gallery-drop-active]:bg-accent-subtle
+                          data-[gallery-drop-active]:shadow-[0_0_0_3px_var(--focus-halo)]
+                          data-[gallery-drop-invalid]:border-danger data-[gallery-drop-invalid]:bg-danger-subtle
+                          pointer-coarse:pe-13"
+                   href="<?= $escaper->escapeUrl($folderUrl($child['path'])) ?>" data-grid-request
+                   data-grid-focus-key="<?= $escaper->escapeHtmlAttr('media-folder-tile:' . $child['path']) ?>"
+                   data-gallery-folder-link="<?= $escaper->escapeHtmlAttr($child['path']) ?>"
+                   data-gallery-folder-name="<?= $escaper->escapeHtmlAttr($child['text']) ?>"
+                   <?php if ($child['count'] !== null): ?>data-gallery-folder-count="<?= (int) $child['count'] ?>"<?php endif; ?>
+                   <?php if ($canDrop): ?>data-gallery-drop-folder<?php endif; ?>
+                   <?php if ($movable): ?>draggable="true" data-gallery-drag-folder<?php else: ?>draggable="false"<?php endif; ?>
+                   aria-label="<?= $escaper->escapeHtmlAttr($child['count'] === null
+                       ? __('Open folder %1', $child['text'])
+                       : __('Open folder %1, %2 items', $child['text'], $child['count'])) ?>">
+                    <span class="grid size-8 flex-none place-items-center rounded-control bg-accent-subtle text-accent-strong
+                                 transition-transform duration-(--duration-fast) motion-safe:group-hover/tile:scale-105">
+                        <?= $icons->renderHtml('compatibility/folder', 'size-4') ?>
+                    </span>
+                    <span class="grid min-w-0 flex-1">
+                        <span class="truncate font-medium"><?= $escaper->escapeHtml($child['text']) ?></span>
+                        <?php if ($child['count'] !== null): ?>
+                            <span class="truncate text-xs text-muted tabular-nums">
+                                <?= $escaper->escapeHtml($child['count'] === 1 ? __('1 item') : __('%1 items', $child['count'])) ?>
+                            </span>
+                        <?php endif; ?>
+                    </span>
+                </a>
+                <button type="button" class="absolute end-1.5 top-1/2 grid size-7 -translate-y-1/2 cursor-pointer place-items-center
+                                             rounded-control text-muted opacity-0 hover:bg-control-hover hover:text-ink
+                                             focus-visible:opacity-100 group-hover/tile:opacity-100 group-focus-within/tile:opacity-100
+                                             pointer-coarse:size-11 pointer-coarse:opacity-100"
+                        data-gallery-menu-trigger aria-haspopup="menu" aria-expanded="false" aria-controls="ha-gallery-context-menu"
+                        aria-label="<?= $escaper->escapeHtmlAttr(__('Actions for %1', $child['text'])) ?>" hidden>
+                    <?= $icons->ellipsisHtml('size-4') ?>
+                </button>
+            </li>
+        <?php endforeach; ?>
+    </ul>
+<?php endif; ?>
 <?php if (!$items): ?>
-    <p class="border-y border-line px-2 py-12 text-center text-sm text-muted">
-        <?= $escaper->escapeHtml(__('No media match this view.')) ?>
-    </p>
+    <div class="grid justify-items-center gap-2 rounded-panel border border-dashed border-line px-4 py-12 text-center"
+         data-gallery-empty>
+        <span class="grid size-10 place-items-center rounded-full bg-subtle text-muted">
+            <?= $icons->renderHtml('compatibility/image', 'size-5') ?>
+        </span>
+        <p class="text-sm font-medium text-ink">
+            <?= $escaper->escapeHtml($childFolders ? __('No images directly in this folder') : __('No media match this view.')) ?>
+        </p>
+        <?php if ($childFolders && !$recursive): ?>
+            <p class="text-sm text-muted"><?= $escaper->escapeHtml(__('Open a folder above, or include sub-folders to see everything beneath it.')) ?></p>
+        <?php endif; ?>
+    </div>
 <?php else: ?>
     <ul class="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,9rem),1fr))] gap-3 data-[gallery-selection-surface]:pb-9
                sm:grid-cols-[repeat(auto-fill,minmax(min(100%,11rem),1fr))] sm:gap-4
@@ -41,6 +106,9 @@ $listPadding = match (true) {
             $segments = explode('/', rtrim($path, '/'));
             $filename = end($segments);
             $title = trim((string) ($item['title'] ?? '')) ?: $filename;
+            $directory = implode('/', array_slice($segments, 0, -1));
+            $relative = $recursive && $directory !== $folder && str_starts_with($directory, $folder . '/')
+                ? substr($directory, strlen($folder) + 1) : '';
             ?>
             <li class="group relative min-w-0 rounded-control border border-line bg-surface transition-colors
                        hover:border-focus focus-within:border-focus has-checked:border-focus has-checked:bg-accent-subtle"
@@ -71,6 +139,13 @@ $listPadding = match (true) {
                         <?php if ($filename !== $title): ?>
                             <span class="block truncate text-xs text-muted group-data-[gallery-view=list]/gallery:hidden">
                                 <?= $escaper->escapeHtml($filename) ?>
+                            </span>
+                        <?php endif; ?>
+                        <?php if ($relative !== ''): ?>
+                            <span class="flex min-w-0 items-center gap-1 text-xs text-muted group-data-[gallery-view=list]/gallery:hidden"
+                                  data-gallery-relative-folder>
+                                <?= $icons->renderHtml('compatibility/folder-small', 'size-3 flex-none') ?>
+                                <span class="truncate"><?= $escaper->escapeHtml($relative) ?></span>
                             </span>
                         <?php endif; ?>
                         <span class="hidden truncate text-xs text-muted group-data-[gallery-view=list]/gallery:block">
