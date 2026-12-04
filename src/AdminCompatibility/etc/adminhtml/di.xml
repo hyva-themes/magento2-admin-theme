@@ -2750,6 +2750,11 @@
                 </item>
                 <item name="design_config_listing" xsi:type="array">
                     <item name="primary_column" xsi:type="string">default</item>
+                    <item name="link_columns" xsi:type="array">
+                        <item name="website" xsi:type="string">store_website_id</item>
+                        <item name="store" xsi:type="string">store_group_id</item>
+                        <item name="store_view" xsi:type="string">store_id</item>
+                    </item>
                     <item name="compact_columns" xsi:type="array">
                         <item name="website" xsi:type="string">store_website_id</item>
                         <item name="store_view" xsi:type="string">store_id</item>
