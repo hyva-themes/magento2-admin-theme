@@ -56,6 +56,7 @@
         let initialDoc = '';
         let activeCommand;
         let updatingFormats = false;
+        let cancelDeferredOpen = () => {};
         const isLocked = () => source.matches(':disabled');
 
         function syncEditable() {
@@ -153,6 +154,7 @@
         }
 
         async function openEditor(moveFocus) {
+            cancelDeferredOpen();
             mode.disabled = true;
             try {
                 const { Editor, Node: TiptapNode, StarterKit, Image, AdminTables,
@@ -562,7 +564,29 @@
         source.addEventListener('hyva:admin-editor:recover-value', setSourceMode);
         source.addEventListener('invalid', setSourceMode);
         mode.hidden = false;
-        if (root.dataset.visualMode === 'default') void openEditor(false);
+        if (root.dataset.visualMode === 'default') openWhenNear();
+
+        function openWhenNear() {
+            if (!('IntersectionObserver' in window)) {
+                void openEditor(false);
+                return;
+            }
+            const observer = new IntersectionObserver(entries => {
+                if (entries.some(entry => entry.isIntersecting)) void openEditor(false);
+            }, { rootMargin: '200px 0px' });
+            const onInteract = event => {
+                if (event.target !== mode && !mode.contains(event.target)) void openEditor(false);
+            };
+            cancelDeferredOpen = () => {
+                observer.disconnect();
+                root.removeEventListener('focusin', onInteract);
+                root.removeEventListener('pointerdown', onInteract);
+                cancelDeferredOpen = () => {};
+            };
+            observer.observe(root);
+            root.addEventListener('focusin', onInteract);
+            root.addEventListener('pointerdown', onInteract);
+        }
     }
 
     const initialize = container => container.querySelectorAll('[data-admin-rich-text]').forEach(root => void mount(root));
