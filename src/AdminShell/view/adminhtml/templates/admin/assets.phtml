@@ -19,6 +19,7 @@ $workspace = $block->getData('appearance_workspace');
 $additionalStyles = $block->getData('additional_stylesheets') ?? [];
 if ($compatibility) {
     $additionalStyles[] = 'Hyva_AdminShell::css/compatibility-shell.css';
+    $additionalStyles[] = 'Hyva_AdminShell::css/compatibility-controls.css';
     $additionalStyles[] = 'Hyva_AdminShell::css/compatibility-dark.css';
 }
 $stylesheets = $styles->getUrls($compatibility, $additionalStyles);
