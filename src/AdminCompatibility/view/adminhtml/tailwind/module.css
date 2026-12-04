@@ -40,47 +40,10 @@
         scroll-margin-block-start: calc(var(--ha-product-toolbar-height, var(--ha-product-toolbar-initial, 4rem)) + .75rem);
     }
 
-    :is(.ha-product-toolbar, .ha-editor-toolbar) {
-        grid-template-columns: minmax(0, 1fr) auto;
-        grid-template-areas: "identity save";
-    }
-
-    :is(.ha-product-toolbar, .ha-editor-toolbar)[data-has-context] {
-        grid-template-columns: minmax(0, 1fr) auto auto;
-        grid-template-areas: "identity context save";
-    }
-
-    /* Products: the name and image get a row of their own, with scope and saving underneath. */
-    .ha-product-toolbar[data-has-context] {
-        grid-template-columns: minmax(0, 1fr) auto;
-        grid-template-areas: "identity identity" "context save";
-        row-gap: 0.75rem;
-    }
-
-    [data-product-editor]:has(> .ha-product-toolbar[data-has-context]) {
-        --ha-product-toolbar-initial: 8rem;
-    }
-
     @container (width < 43rem) {
         [data-product-editor]:has(> [data-has-context]) {
             --ha-product-toolbar-initial: 8rem;
         }
-
-        :is(.ha-product-toolbar, .ha-editor-toolbar)[data-has-context] {
-            grid-template-columns: minmax(0, 1fr) auto;
-            grid-template-areas: "identity save" "context context";
-            row-gap: 0.25rem;
-        }
-    }
-
-    :is(.ha-product-toolbar, .ha-editor-toolbar)::before {
-        @apply pointer-events-none absolute inset-y-0 left-1/2 -z-1 w-[100cqw] -translate-x-1/2
-            border-b border-line bg-surface motion-safe:transition-shadow motion-safe:duration-180;
-        content: '';
-    }
-
-    :is(.ha-product-toolbar, .ha-editor-toolbar)[data-scrolled]::before {
-        box-shadow: 0 .5rem 1rem -.75rem color-mix(in oklab, var(--color-ink) 30%, transparent);
     }
 
     @media (width >= 64rem) {
@@ -324,42 +287,9 @@
     }
 }
 
-/* Product toolbar, second row: pills on the left, lined up with the image; store view and attribute set keep
-   their own width on the right. Unlayered, so it wins over the fields' flex-1 utility. */
-@container (width >= 43rem) {
-    .ha-product-toolbar[data-has-context] > .\[grid-area\:context\] > [data-product-badges] ~ * {
-        flex: none;
-    }
-
-    /* The store view switcher gives way first: its name truncates rather than running under the actions. */
-    .ha-product-toolbar[data-has-context] > .\[grid-area\:context\] > [data-product-badges] ~ :has(.ha-sv) {
-        flex: 0 1 auto;
-        min-width: 6rem;
-    }
-}
-
-/* In a tight toolbar the store icon names the level, so the "Store view:" prefix goes. */
-@container (width < 72rem) {
-    :is(.ha-product-toolbar, .ha-editor-toolbar) .ha-sv-k {
-        display: none;
-    }
-}
-
 /* Product editor (Hum Backstage): a header that scrolls away, a save bar that stays, two-column field cards, and the
    scope of each text field as a chip inside the field. */
 @layer components {
-    .ha-product-header {
-        @apply grid min-w-0 gap-2;
-    }
-
-    .ha-product-header-row {
-        @apply flex min-w-0 flex-wrap items-center justify-between gap-3;
-    }
-
-    .ha-product-identity {
-        @apply flex min-w-0 items-center gap-3;
-    }
-
     .ha-product-savebar-state {
         @apply m-0 flex min-w-0 items-center gap-2 text-[.84375rem] text-secondary;
     }
@@ -374,28 +304,6 @@
 
     [data-product-editor][data-product-dirty] .ha-product-savebar-dot {
         @apply bg-warning shadow-[0_0_0_3px_var(--color-warning-subtle)];
-    }
-
-    /* Store view and attribute set under the name, like the store view picker on a grid. */
-    .ha-product-context {
-        @apply m-0 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-small text-muted;
-    }
-
-    .ha-product-context .ha-scope-trigger {
-        @apply gap-1.5;
-    }
-
-    .ha-product-changes-toggle {
-        @apply inline-flex h-7 shrink-0 items-center gap-1.5 rounded-control px-2.5 text-[.8125rem] font-medium text-secondary
-            hover:bg-control-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-focus;
-    }
-
-    .ha-product-changes-toggle[aria-pressed="true"] {
-        @apply bg-accent-subtle text-accent-strong;
-    }
-
-    .ha-product-changes-toggle[hidden] {
-        display: none;
     }
 
     /* Scope words always show on the product form, as in the design: Global, Website, Default, Overridden. */
@@ -435,12 +343,9 @@
 }
 
 /* Shared editor header and save bar (toolbar/frame.phtml): categories, CMS, customers and the other forms look like the
-   product editor. The header line under the name holds the record's state; the bar is compact, like the product's. */
+   product editor. The header line under the name (.ha-editor-meta) holds the record's state; the bar is compact, like
+   the product's. */
 @layer components {
-    .ha-editor-meta {
-        @apply flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-small text-muted;
-    }
-
     .ha-editor-savebar[data-dirty] .ha-product-savebar-dot {
         @apply bg-warning shadow-[0_0_0_3px_var(--color-warning-subtle)];
     }
@@ -507,20 +412,8 @@
 }
 
 /* A long form with its section list (editor/sections.phtml): search and sections in a column beside the form on wide
-   screens, a sticky strip of section tabs above it on narrow ones. Grid and position are unlayered so utilities from
-   a later stylesheet cannot undo them. */
-@layer components {
-    .ha-editor-sections {
-        @apply z-3 grid min-w-0 content-start gap-2 bg-canvas;
-    }
-
-    .ha-editor-section-link {
-        @apply flex shrink-0 items-center rounded-control px-2.5 py-1.5 text-[.8125rem] font-medium whitespace-nowrap text-muted
-            hover:bg-control-hover hover:text-ink pointer-coarse:min-h-11
-            aria-[current=location]:bg-accent-subtle aria-[current=location]:font-semibold aria-[current=location]:text-ink;
-    }
-}
-
+   screens, a sticky strip of section tabs above it on narrow ones. The rest of their look is utilities in the template
+   and editor-sections.js; grid and position are unlayered here so utilities from a later stylesheet cannot undo them. */
 .ha-editor-layout {
     display: grid;
     gap: 1.25rem;
@@ -541,10 +434,6 @@
     overscroll-behavior: contain;
     scrollbar-width: none;
     mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
-}
-
-.ha-editor-section-nav[hidden] {
-    display: none;
 }
 
 @container (width >= 60rem) {
@@ -570,21 +459,4 @@
     .ha-editor-section-link {
         white-space: normal;
     }
-}
-
-/* A form section card, the same on every page: tinted, borderless, with its legend as the card's title.
-   The legend floats so it sits inside the padding like a heading instead of in the fieldset's border. */
-@layer components {
-    .ha-form-card {
-        @apply m-0 min-w-0 rounded-panel border-0 bg-subtle px-4.5 pt-4 pb-4.5;
-        container-type: inline-size;
-    }
-
-    .ha-card-legend {
-        @apply float-start w-full p-0 pb-1 text-[.9375rem] font-semibold text-ink;
-    }
-}
-
-.ha-card-legend + * {
-    clear: both;
 }

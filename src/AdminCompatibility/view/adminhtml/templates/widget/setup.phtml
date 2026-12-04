@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\FormCard;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
@@ -21,19 +22,19 @@ $field = $block->getChildBlock('field');
       class="grid w-full min-w-0 gap-5"
       data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
       data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
-    <header class="ha-product-header ha-editor-header" data-editor-header>
-        <a class="ha-back-link" href="<?= $escaper->escapeUrl($data['backUrl']) ?>">
+    <header class="ha-editor-header grid min-w-0 gap-2" data-editor-header>
+        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BACK_LINK) ?>" href="<?= $escaper->escapeUrl($data['backUrl']) ?>">
             <?= $icons->arrowLeftHtml('size-4 rtl:rotate-180') ?>
             <?= $escaper->escapeHtml(__('Widgets')) ?>
         </a>
         <div class="grid min-w-0 gap-1.5">
-            <h1 class="ha-heading"><?= $escaper->escapeHtml(__('New Widget')) ?></h1>
-            <p class="ha-editor-meta"><?= $escaper->escapeHtml(__('Choose the widget type and the theme it belongs to.')) ?></p>
+            <h1 class="<?= $escaper->escapeHtmlAttr(ControlClasses::HEADING) ?>"><?= $escaper->escapeHtml(__('New Widget')) ?></h1>
+            <p class="ha-editor-meta flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-small text-muted"><?= $escaper->escapeHtml(__('Choose the widget type and the theme it belongs to.')) ?></p>
         </div>
     </header>
-    <fieldset class="@container m-0 min-w-0 rounded-panel border-0 bg-subtle px-4.5 pt-4 pb-4.5">
-        <legend class="float-start w-full p-0 pb-1 text-[.9375rem] font-semibold text-ink"><?= $escaper->escapeHtml(__('Widget Settings')) ?></legend>
-        <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_GROUP) ?> clear-both gap-x-4 pt-3 ha-field-pairs">
+    <fieldset class="<?= $escaper->escapeHtmlAttr(FormCard::CARD) ?>">
+        <legend class="<?= $escaper->escapeHtmlAttr(FormCard::LEGEND) ?>"><?= $escaper->escapeHtml(__('Widget Settings')) ?></legend>
+        <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_GROUP) ?> gap-x-4 pt-3 ha-field-pairs">
             <?php foreach ($data['setup'] as $setting): ?>
                 <?= $field->setData('field', $setting)->toHtml() ?>
             <?php endforeach; ?>

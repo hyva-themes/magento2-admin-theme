@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\FormCard;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
@@ -47,13 +48,13 @@ $row = static function (array $source, int $index) use ($sources, $labels, $icon
     <?php
 };
 ?>
-<fieldset class="m-0 min-w-0 rounded-panel ha-form-card"
+<fieldset class="<?= $escaper->escapeHtmlAttr(FormCard::CARD) ?>"
           data-stock-sources
           data-input-limit="<?= (int) ini_get('max_input_vars') ?>"
           data-added-label="<?= $escaper->escapeHtmlAttr(__('%1 sources assigned')) ?>"
           data-removed-label="<?= $escaper->escapeHtmlAttr(__('%1 unassigned')) ?>"
           data-position-label="<?= $escaper->escapeHtmlAttr(__('%1 moved to position %2')) ?>">
-    <legend class="ha-card-legend"><?= $escaper->escapeHtml($sources['label']) ?></legend>
+    <legend class="<?= $escaper->escapeHtmlAttr(FormCard::LEGEND) ?>"><?= $escaper->escapeHtml($sources['label']) ?></legend>
     <?php if ($sources['notice'] !== ''): ?>
         <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>"><?= $escaper->escapeHtml($sources['notice']) ?></p>
     <?php endif; ?>

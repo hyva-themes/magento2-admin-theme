@@ -8,6 +8,7 @@
 use Hyva\AdminCompatibility\Block\Adminhtml\Form\Toolbar;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 
 /**
@@ -45,25 +46,25 @@ $actions = $block->getChildHtml('actions');
 $dirtySource = (string) ($block->getData('dirty_source') ?? $presentation['dirtySource'] ?? '');
 $discard = $presentation['discard'] ?? null;
 ?>
-<header class="ha-product-header ha-editor-header" data-editor-header>
+<header class="ha-editor-header grid min-w-0 gap-2" data-editor-header>
     <?php if ($back): ?>
-        <a class="ha-back-link" href="<?= $escaper->escapeUrl($back['url']) ?>"
+        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BACK_LINK) ?>" href="<?= $escaper->escapeUrl($back['url']) ?>"
            <?php if (preg_match('/\Adata-[a-z0-9-]+\z/', $backMarker)): ?><?= $escaper->escapeHtmlAttr($backMarker) ?><?php endif; ?>>
             <?= $icons->arrowLeftHtml('size-4 rtl:rotate-180') ?>
             <?= $escaper->escapeHtml($back['text'] ?? $back['label']) ?>
         </a>
     <?php endif; ?>
-    <div class="ha-product-header-row">
-        <div class="ha-product-identity">
+    <div class="flex min-w-0 flex-wrap items-center justify-between gap-3">
+        <div class="flex min-w-0 items-center gap-3">
             <?= $identity?->getChildHtml('thumbnail') ?>
             <div class="grid min-w-0 gap-1.5">
                 <?php if ((string) $presentation['title'] !== ''): ?>
-                    <<?= /* @noEscape */ $heading ?> class="ha-heading truncate" data-admin-tooltip-overflow>
+                    <<?= /* @noEscape */ $heading ?> class="<?= $escaper->escapeHtmlAttr(ControlClasses::HEADING) ?> truncate" data-admin-tooltip-overflow>
                         <?= $escaper->escapeHtml($presentation['title']) ?>
                     </<?= /* @noEscape */ $heading ?>>
                 <?php endif; ?>
                 <?php if (trim($status . $metadata) !== ''): ?>
-                    <div class="ha-editor-meta"><?= /* @noEscape */ $status ?><?= /* @noEscape */ $metadata ?></div>
+                    <div class="ha-editor-meta flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-small text-muted"><?= /* @noEscape */ $status ?><?= /* @noEscape */ $metadata ?></div>
                 <?php endif; ?>
                 <?php if (trim($context) !== ''): ?>
                     <?= /* @noEscape */ $context ?>
@@ -87,8 +88,10 @@ $discard = $presentation['discard'] ?? null;
             <span data-editor-state-clean><?= $escaper->escapeHtml(__('No unsaved changes')) ?></span>
             <b class="font-semibold" data-editor-state-dirty hidden><?= $escaper->escapeHtml(__('Unsaved changes')) ?></b>
         </p>
-        <button type="button" class="ha-product-changes-toggle" aria-pressed="false" data-editor-changes-filter hidden>
-            <?= $escaper->escapeHtml(__('Show changes only')) ?> <span class="ha-tab-count" data-editor-changes-count>0</span>
+        <button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-control px-2.5 text-[.8125rem] font-medium
+                                     text-secondary hover:bg-control-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-focus
+                                     aria-pressed:bg-accent-subtle aria-pressed:text-accent-strong" aria-pressed="false" data-editor-changes-filter hidden>
+            <?= $escaper->escapeHtml(__('Show changes only')) ?> <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::TAB_COUNT) ?>" data-editor-changes-count>0</span>
         </button>
     <?php endif; ?>
     <div class="ms-auto flex shrink-0 flex-wrap items-center justify-end gap-1.5">

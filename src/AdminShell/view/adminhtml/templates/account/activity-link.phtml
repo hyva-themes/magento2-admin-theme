@@ -7,6 +7,7 @@
 
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
@@ -15,7 +16,7 @@ use Magento\Framework\View\Element\Template;
 /** @var ViewModelRegistry $viewModels */
 $icons = $viewModels->require(Icons::class);
 ?>
-<li><a class="ha-side-menu-item" href="<?= $escaper->escapeUrl($block->getUrl('security/session/activity')) ?>" data-admin-account-activity-link>
-    <?= $icons->renderHtml('shell/activity', 'ha-side-menu-icon') ?>
+<li><a class="<?= $escaper->escapeHtmlAttr(ControlClasses::SIDE_MENU_ITEM) ?>" href="<?= $escaper->escapeUrl($block->getUrl('security/session/activity')) ?>" data-admin-account-activity-link>
+    <?= $icons->renderHtml('shell/activity', ControlClasses::SIDE_MENU_ICON) ?>
     <?= $escaper->escapeHtml(__('Account Activity')) ?>
 </a></li>

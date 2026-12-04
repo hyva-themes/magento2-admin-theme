@@ -27,7 +27,7 @@ $action = $canMark ? $block->getUrl('adminhtml/notification/ajaxMarkAsRead') : '
 $formKey = $canMark ? $block->getFormKey() : '';
 $label = $count > 0 ? __('Notifications (%1 unread)', $count) : __('Notifications');
 ?>
-<details class="ha-side-menu ha-head-menu" data-side-pop data-admin-notifications
+<details class="ha-head-menu relative min-w-0" data-side-pop data-admin-notifications
          data-unread="<?= (int) $count ?>" data-count-max="<?= (int) $max ?>"
          data-label="<?= $escaper->escapeHtmlAttr(__('Notifications')) ?>"
          data-unread-label="<?= $escaper->escapeHtmlAttr(__('Notifications (%1 unread)', '%count%')) ?>"
@@ -35,37 +35,37 @@ $label = $count > 0 ? __('Notifications (%1 unread)', $count) : __('Notification
          data-success="<?= $escaper->escapeHtmlAttr(__('Notification marked as read.')) ?>"
          data-error="<?= $escaper->escapeHtmlAttr(__('Could not mark this notification as read. Try again.')) ?>">
     <summary class="ha-head-button ha-notifications-button" aria-label="<?= $escaper->escapeHtmlAttr($label) ?>" data-admin-tooltip>
-        <?= $icons->renderHtml('shell/bell', 'ha-side-icon') ?>
+        <?= $icons->renderHtml('shell/bell', ControlClasses::SIDE_ICON) ?>
         <span class="ha-head-badge" data-notification-badge aria-hidden="true" <?php if (!$count): ?>hidden<?php endif; ?>>
             <?= $escaper->escapeHtml($count > $max ? $max . '+' : $count) ?>
         </span>
     </summary>
-    <section class="ha-side-pop" popover="manual" aria-labelledby="hyva-notifications-title">
-        <div class="ha-side-pop-head">
-            <h2 class="ha-side-pop-title" id="hyva-notifications-title"><?= $escaper->escapeHtml(__('Notifications')) ?></h2>
-            <span class="ha-side-pop-meta" data-notification-count><?= $escaper->escapeHtml(__('%1 unread', $count)) ?></span>
+    <section class="<?= $escaper->escapeHtmlAttr(ControlClasses::SIDE_POP) ?>" popover="manual" aria-labelledby="hyva-notifications-title">
+        <div class="sticky top-0 z-1 flex items-center justify-between gap-2 bg-surface px-3.5 pt-3 pb-2">
+            <h2 class="m-0 text-small/4.5 font-semibold text-ink" id="hyva-notifications-title"><?= $escaper->escapeHtml(__('Notifications')) ?></h2>
+            <span class="text-caption font-medium text-muted" data-notification-count><?= $escaper->escapeHtml(__('%1 unread', $count)) ?></span>
         </div>
-        <ul class="ha-side-pop-list">
+        <ul class="m-0 grid list-none gap-0.5 px-1.5 pt-0 pb-1.5">
             <?php if ($count): ?>
                 <?php foreach ($block->getLatestUnreadNotifications() as $notification): ?>
                     <?php $id = (int) $notification->getId(); ?>
-                    <li class="ha-side-pop-item" data-notification-row>
-                        <span class="ha-side-pop-icon" aria-hidden="true">
+                    <li class="flex min-w-0 items-start gap-2.5 rounded-control p-2 hover:bg-subtle" data-notification-row>
+                        <span class="grid size-7 flex-none place-items-center rounded-control bg-accent-subtle text-accent" aria-hidden="true">
                             <?= $icons->renderHtml('shell/bell', 'size-4', ['aria-hidden' => null]) ?>
                         </span>
-                        <div class="ha-side-pop-copy">
+                        <div class="grid min-w-0 flex-1 gap-0.5 wrap-anywhere">
                             <div class="flex flex-wrap items-center gap-1.5">
-                                <p class="ha-side-pop-item-title ha-side-unread" id="hyva-notification-<?= (int) $id ?>">
+                                <p class="ha-side-unread m-0 text-small/4.5 font-semibold text-ink" id="hyva-notification-<?= (int) $id ?>">
                                     <?= $escaper->escapeHtml($notification->getTitle()) ?>
                                 </p>
                                 <?php if ((int) $notification->getSeverity() === 1): ?>
-                                    <span class="ha-side-pop-tag">
+                                    <span class="rounded-pill bg-danger-subtle px-1.5 text-micro/4.5 font-semibold text-danger">
                                         <?= $escaper->escapeHtml(__('Critical')) ?>
                                     </span>
                                 <?php endif; ?>
                             </div>
-                            <p class="ha-side-pop-text"><?= $escaper->escapeHtml($notification->getDescription() ?? '') ?></p>
-                            <time class="ha-side-pop-text">
+                            <p class="m-0 text-caption/4.5 text-muted"><?= $escaper->escapeHtml($notification->getDescription() ?? '') ?></p>
+                            <time class="m-0 text-caption/4.5 text-muted">
                                 <?= $escaper->escapeHtml($block->formatNotificationDate($notification->getDateAdded())) ?>
                             </time>
                         </div>
@@ -84,13 +84,13 @@ $label = $count > 0 ? __('Notifications (%1 unread)', $count) : __('Notification
                 <?php endforeach; ?>
             <?php endif; ?>
         </ul>
-        <p class="ha-side-pop-empty" data-notification-empty
+        <p class="m-0 px-3.5 pt-1 pb-3 text-muted" data-notification-empty
            data-remaining="<?= $escaper->escapeHtmlAttr(__('Open the inbox for more unread notifications.')) ?>" <?php if ($count): ?>hidden<?php endif; ?>>
             <?= $escaper->escapeHtml(__('You’re all caught up.')) ?>
         </p>
         <p class="sr-only" role="status" data-notification-status></p>
-        <div class="ha-side-pop-foot">
-            <a class="ha-side-pop-link" data-notification-inbox href="<?= $escaper->escapeUrl($inbox) ?>">
+        <div class="border-t border-line px-3.5 py-2.5">
+            <a class="ha-side-pop-link font-semibold text-accent" data-notification-inbox href="<?= $escaper->escapeUrl($inbox) ?>">
                 <?= $escaper->escapeHtml(__('View all notifications')) ?>
             </a>
         </div>

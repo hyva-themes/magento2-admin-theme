@@ -7,17 +7,18 @@
 
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
 $icons = $viewModels->require(Icons::class);
 ?>
-<button type="button" class="ha-side-row ha-side-collapse" @click="toggleCompact"
+<button type="button" class="ha-side-row ha-side-collapse max-md:hidden" @click="toggleCompact"
         data-label-collapse="<?= $escaper->escapeHtmlAttr(__('Collapse menu')) ?>"
         data-label-expand="<?= $escaper->escapeHtmlAttr(__('Expand menu')) ?>"
         x-bind:aria-expanded="navigationExpanded" aria-controls="hyva-admin-sidebar"
         x-bind:aria-label="collapseLabel" data-admin-tooltip>
-    <?= $icons->renderHtml('shell/panel-left', 'ha-side-icon') ?>
-    <span class="ha-side-label" x-text="collapseLabel"><?= $escaper->escapeHtml(__('Collapse menu')) ?></span>
+    <?= $icons->renderHtml('shell/panel-left', ControlClasses::SIDE_ICON) ?>
+    <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::SIDE_LABEL) ?>" x-text="collapseLabel"><?= $escaper->escapeHtml(__('Collapse menu')) ?></span>
 </button>

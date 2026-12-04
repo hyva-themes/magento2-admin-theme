@@ -514,16 +514,9 @@
         @apply h-full outline-offset-2 focus-visible:outline-2 focus-visible:outline-focus;
     }
 
+    /* Its brand tint and label colour are utilities on the tile (order-tiles.phtml); the edge stays here. */
     .ha-order-tile[aria-current="true"] {
-        @apply bg-accent-subtle shadow-[inset_0_0_0_1px_var(--color-accent-line)];
-    }
-
-    .ha-order-tile[aria-current="true"] .ha-kpi-label {
-        @apply text-accent-strong;
-    }
-
-    .ha-order-tile.is-danger .ha-kpi-value {
-        @apply text-danger;
+        @apply shadow-[inset_0_0_0_1px_var(--color-accent-line)];
     }
 
     .ha-order-tile-dot {

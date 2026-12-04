@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\FormCard;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
@@ -13,8 +14,8 @@ use Magento\Framework\Escaper;
 /** @var Escaper $escaper */
 $data = $block->getParentBlock()->getData('view_model')->getPrepared();
 ?>
-<fieldset class="m-0 grid min-w-0 gap-4 rounded-panel ha-form-card">
-    <legend class="ha-card-legend"><?= $escaper->escapeHtml(__('Role Resources')) ?></legend>
+<fieldset class="<?= $escaper->escapeHtmlAttr(FormCard::CARD) ?> grid gap-4">
+    <legend class="<?= $escaper->escapeHtmlAttr(FormCard::LEGEND) ?>"><?= $escaper->escapeHtml(__('Role Resources')) ?></legend>
     <?php if ($data['restrictive']): ?>
         <div class="grid gap-1">
             <label class="flex items-start gap-2">

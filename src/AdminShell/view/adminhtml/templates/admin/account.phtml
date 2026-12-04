@@ -7,6 +7,7 @@
 
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Backend\Block\Page\Header;
 use Magento\Framework\Escaper;
 
@@ -22,42 +23,42 @@ $name = trim($user->getFirstName() . ' ' . $user->getLastName()) ?: $user->getUs
 $role = $user->getRole()?->getRoleName();
 $initial = mb_strtoupper(mb_substr($user->getUserName(), 0, 1));
 ?>
-<details class="ha-side-menu ha-account" data-side-pop data-side-pop-align="end">
+<details class="relative min-w-0" data-side-pop data-side-pop-align="end">
     <summary class="ha-side-row ha-account-button" aria-label="<?= $escaper->escapeHtmlAttr(__('Account: %1', $user->getUserName())) ?>"
              data-admin-tooltip="<?= $escaper->escapeHtmlAttr($user->getUserName()) ?>">
-        <?= $icons->renderHtml('shell/user', 'ha-side-icon') ?>
-        <span class="ha-side-label"><?= $escaper->escapeHtml($user->getUserName()) ?></span>
-        <?= $icons->renderHtml('shell/chevron-up', 'ha-side-chevron') ?>
+        <?= $icons->renderHtml('shell/user', ControlClasses::SIDE_ICON) ?>
+        <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::SIDE_LABEL) ?>"><?= $escaper->escapeHtml($user->getUserName()) ?></span>
+        <?= $icons->renderHtml('shell/chevron-up', 'ha-side-chevron size-4 flex-none text-navigation-muted') ?>
     </summary>
-    <div class="ha-side-pop ha-account-menu" popover="manual">
-        <div class="ha-account-head">
-            <span class="ha-avatar ha-avatar-large" aria-hidden="true"><?= $escaper->escapeHtml($initial) ?></span>
+    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::ACCOUNT_POP) ?>" popover="manual">
+        <div class="mb-1.5 flex min-w-0 items-center gap-2.5 border-b border-line px-2 pt-2 pb-2.5">
+            <span class="grid size-9 flex-none place-items-center rounded-full bg-accent-muted text-body/none font-semibold text-accent-strong" aria-hidden="true"><?= $escaper->escapeHtml($initial) ?></span>
             <span class="grid min-w-0">
-                <b class="truncate"><?= $escaper->escapeHtml($name) ?></b>
-                <small class="truncate"><?= $escaper->escapeHtml(implode(' · ', array_filter([$role, $user->getUserName()]))) ?></small>
+                <b class="truncate text-small/4.5 font-semibold text-ink"><?= $escaper->escapeHtml($name) ?></b>
+                <small class="truncate text-caption text-muted"><?= $escaper->escapeHtml(implode(' · ', array_filter([$role, $user->getUserName()]))) ?></small>
             </span>
         </div>
-        <ul class="ha-side-menu-list">
+        <ul class="m-0 grid list-none gap-[.0625rem] p-0">
             <?php if ($block->getAuthorization()->isAllowed('Magento_Backend::myaccount')): ?>
-                <li><a class="ha-side-menu-item" href="<?= $escaper->escapeUrl($block->getUrl('adminhtml/system_account/index')) ?>">
-                    <?= $icons->renderHtml('shell/user', 'ha-side-menu-icon') ?>
+                <li><a class="<?= $escaper->escapeHtmlAttr(ControlClasses::SIDE_MENU_ITEM) ?>" href="<?= $escaper->escapeUrl($block->getUrl('adminhtml/system_account/index')) ?>">
+                    <?= $icons->renderHtml('shell/user', ControlClasses::SIDE_MENU_ICON) ?>
                     <?= $escaper->escapeHtml(__('Account settings')) ?>
                 </a></li>
             <?php endif; ?>
-            <li><button type="button" class="ha-side-menu-item" aria-haspopup="dialog" aria-controls="hyva-admin-appearance"
+            <li><button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::SIDE_MENU_ITEM) ?>" aria-haspopup="dialog" aria-controls="hyva-admin-appearance"
                         @click="openAppearance">
-                <?= $icons->renderHtml('shell/circle-half', 'ha-side-menu-icon') ?>
+                <?= $icons->renderHtml('shell/circle-half', ControlClasses::SIDE_MENU_ICON) ?>
                 <?= $escaper->escapeHtml(__('Appearance')) ?>
             </button></li>
             <?= $block->getChildHtml('account_activity') ?>
-            <li><a class="ha-side-menu-item" href="<?= $escaper->escapeUrl($block->getBaseUrl()) ?>" target="_blank" rel="noopener">
-                <?= $icons->renderHtml('shell/external-link', 'ha-side-menu-icon') ?>
+            <li><a class="<?= $escaper->escapeHtmlAttr(ControlClasses::SIDE_MENU_ITEM) ?>" href="<?= $escaper->escapeUrl($block->getBaseUrl()) ?>" target="_blank" rel="noopener">
+                <?= $icons->renderHtml('shell/external-link', ControlClasses::SIDE_MENU_ICON) ?>
                 <?= $escaper->escapeHtml(__('View storefront')) ?>
             </a></li>
         </ul>
-        <ul class="ha-side-menu-list ha-side-menu-end">
-            <li><a class="ha-side-menu-item ha-side-menu-danger" href="<?= $escaper->escapeUrl($block->getLogoutLink()) ?>">
-                <?= $icons->renderHtml('shell/log-out', 'ha-side-menu-icon') ?>
+        <ul class="m-0 mt-1.5 grid list-none gap-[.0625rem] border-t border-line p-0 pt-1.5">
+            <li><a class="flex min-h-8 w-full cursor-pointer items-center gap-2.5 rounded-control border-0 bg-transparent px-2 py-1.5 text-start text-small/4.5 font-normal text-danger no-underline hover:bg-accent-subtle hover:text-accent-strong" href="<?= $escaper->escapeUrl($block->getLogoutLink()) ?>">
+                <?= $icons->renderHtml('shell/log-out', 'size-4 flex-none') ?>
                 <?= $escaper->escapeHtml(__('Sign out')) ?>
             </a></li>
         </ul>

@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\FormCard;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
@@ -14,13 +15,13 @@ use Magento\Framework\View\Element\Template;
 $fields = $block->getData('fields');
 $row = $block->getChildBlock('row');
 ?>
-<fieldset class="grid min-w-0 gap-4 rounded-panel ha-form-card" data-theme-js
+<fieldset class="<?= $escaper->escapeHtmlAttr(FormCard::CARD) ?> grid gap-4" data-theme-js
           data-upload-url="<?= $escaper->escapeUrl($fields['upload']) ?>"
           data-uploading="<?= $escaper->escapeHtmlAttr(__('Uploading JavaScript files.')) ?>"
           data-loaded="<?= $escaper->escapeHtmlAttr(__('JavaScript files uploaded.')) ?>"
           data-upload-error="<?= $escaper->escapeHtmlAttr(__('The JavaScript upload could not be confirmed. Reset to check the saved files before retrying.')) ?>"
           data-order-changed="<?= $escaper->escapeHtmlAttr(__('File order changed. Save to apply it.')) ?>">
-    <legend class="ha-card-legend"><?= $escaper->escapeHtml($fields['heading']) ?></legend>
+    <legend class="<?= $escaper->escapeHtmlAttr(FormCard::LEGEND) ?>"><?= $escaper->escapeHtml($fields['heading']) ?></legend>
     <div class="grid gap-1.5">
         <label for="hyva-theme-js-file" class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml($fields['uploadLabel']) ?></label>
         <div class="flex flex-wrap items-center gap-2">
