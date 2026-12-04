@@ -183,6 +183,53 @@ When a module swaps in its own JavaScript component for one of those controls, t
 
 Write a section class, described next, only when a fieldset has behaviour no stock pattern covers.
 
+## Open the product selector
+
+Every product picker in the admin opens the same selector: a large dialog with search across name and SKU, type and status filters, sorting, paging, multi- or single-select and a "Selected only" review. Products that are already added are shown as such and cannot be chosen twice.
+
+**For a form field**, declare nothing beyond stock Magento. A fieldset with a button, a modal holding one `insertListing` of a product listing, and a `dynamicRows` grid (described above) opens the selector over that listing and posts the chosen rows with the form. The listing's `imports`/`exports` pairs are still sent, read live from the form.
+
+**From your own script**, add the layout handle to the page and call the JavaScript API:
+
+```xml
+<!-- view/adminhtml/layout/hyva_vendor_items_edit.xml -->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_product_selector"/>
+</page>
+```
+
+```js
+const products = await window.hyvaAdminProductSelector.open({
+    title: 'Add featured products',
+    confirmLabel: 'Add products',
+    // Any Magento product listing served by mui/index/render. `params` may be a function, read on every request.
+    source: { url: listingRenderUrl, namespace: 'related_product_listing', params: { current_product_id: 42 } },
+    added: ['12', '15'],          // entity ids already on the record, shown as "Added"
+});
+if (products) products.forEach(product => addRow(product.entity_id, product.name, product.sku));
+```
+
+`open()` resolves with the chosen rows exactly as the listing returned them, or `null` when cancelled. Options:
+
+| Option | Default | Purpose |
+| --- | --- | --- |
+| `source` | — | `{ url, namespace, params }` for a product listing, or `async ({ search, filters, sort, page, pageSize, signal }) => ({ items, total })` for any other endpoint. A function source may return `{ prompt }` to show a message instead of rows, or throw an error with `closeReason` to close the selector with that reason. |
+| `multiple` | `true` | `false` shows radios and allows one product. |
+| `title`, `description`, `confirmLabel` | generic | Dialog texts. |
+| `added` | `[]` | Keys shown as already added. |
+| `selected` | `[]` | Rows selected when the selector opens. |
+| `key` | `entity_id`, `id` or `value` | `item => string` identity of a row. |
+| `include` | — | `item => boolean` to leave rows out. |
+| `unavailable` | — | `(item, selectedItems) => string`; a non-empty reason disables the row and shows the reason as its badge. It is checked again whenever the selection changes. |
+| `filters`, `sortable` | type and status, sortable for listings; none for functions | Which filters (`type`, `status`) and whether Product, SKU and Price sort. |
+| `extraFilters` | `[]` | More filter selects after type and status: `[{ name, label, all, options, value }]`. `options` is `[{ value, label }]` or `{ value: label }`; `all` is the empty option's text. The value reaches a function source in `filters[name]`; a listing receives it as the request parameter `name`. |
+| `onConfirm` | — | `async (items, signal) => boolean`; `false` keeps the selector open with `applyError`. |
+| `onClose` | — | `(reason, items)` with `confirm`, `cancel` or a source's `closeReason`. |
+| `opener` | focused element | Receives focus when the selector closes. |
+
+For listings the selector adds `hyva_product_selector=1` and its search and filter parameters (`hyva_product_search`, `hyva_product_type`, `hyva_product_status`). Any listing whose data provider extends Magento's `ProductDataProvider` answers them and adds type, status and visibility labels and the default-source quantity, whatever columns it declares.
+
 ## Own one fieldset of a discovered form
 
 A fieldset built from a picker, a modal listing or dynamic rows cannot be translated field by field. Register a section for that fieldset alone. Magento's merged configuration still renders every other fieldset, including fields other modules add to them.
@@ -219,3 +266,42 @@ For a UI component named `vendor_item_form`, add `view/adminhtml/layout/hyva_ven
 ```
 
 Create the referenced template under the companion's `view/adminhtml/templates/form`. Keep extra actions behind their own backend ACL and scope checks. For a purpose-built route with a dedicated layout and capability, use the [route registry](../src/AdminShell/docs/compatibility-modules.md#own-a-route).
+
+## Add a store view switcher
+
+Every store view, website and scope menu in Hyvä Admin is the same switcher: `Hyva\AdminCompatibility\Block\Adminhtml\Scope\Switcher` with `scope/switcher.phtml` and `store-switcher.js`, which loads on every Hyvä Admin page. A page that only needs the store views of its own route declares the block in layout XML. Each store view links to the route with `store` set, and “All store views” clears it:
+
+```xml
+<referenceContainer name="hyva.admin.discovered.form.after">
+    <block class="Hyva\AdminCompatibility\Block\Adminhtml\Scope\Switcher" name="vendor.items.store">
+        <arguments>
+            <argument name="route" xsi:type="string">vendor/items/index</argument>
+            <argument name="levels" xsi:type="array">
+                <item name="all" xsi:type="string">all</item>
+                <item name="website" xsi:type="string">website</item>
+                <item name="view" xsi:type="string">view</item>
+            </argument>
+        </arguments>
+    </block>
+</referenceContainer>
+```
+
+The block reads the store views through Magento’s store switcher, so permission modules that narrow it narrow the menu, and it shows nothing in single-store mode, as Magento’s own switcher does. Use `param` and `website_param` for other request parameter names, and `default` instead of `all` when the first row is the default scope of a record. To pass your own options, call it from a template:
+
+```php
+<?= $block->getLayout()->createBlock(Switcher::class)->setData([
+    'options' => [
+        ['level' => 'all', 'value' => $allUrl, 'current' => $storeId === 0],
+        ['level' => 'view', 'id' => 1, 'value' => $storeUrl, 'current' => $storeId === 1],
+    ],
+    'select_id' => 'vendor-item-store',
+])->toHtml() ?>
+```
+
+Levels are `all`, `default`, `website`, `group` and `view`; the switcher takes names, codes and URLs from the store and groups store views under their website and store. A `label` replaces the name. A pick then:
+
+- with `select_id`, selects the matching option of that select and fires its `change` event, so the page’s own handler can confirm unsaved changes (options are matched once by value, so a script may rewrite option values later);
+- with `name`, sets a hidden field in the surrounding form and fires `change`, and submits the form when `submit` is true (`required` blocks submitting without a pick and shows `required_message`, “<label> is required.” by default);
+- otherwise, follows the option’s URL. `link_attributes` adds attributes to the links, for example `data-grid-request` for an in-place grid refresh.
+
+Before that, the switcher fires a cancelable `hyva-admin:scope-select` event with `detail.value`, `detail.type` and `detail.label`. Call `preventDefault()` to handle the pick in your own script. Other data: `label` (the menu’s accessible name, “Store view” by default), `variant` (`inline` beside a page’s meta line, or `quiet` among toolbar buttons), `placeholder`, `search` (shown from five store views unless set) and `id`.

@@ -9,14 +9,14 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\RuleForm;
 
-use Magento\Backend\Block\Widget\Grid\Column;
-use Magento\Backend\Block\Widget\Grid\Column\Filter\Text;
+use Hyva\AdminCompatibility\Model\Product\SelectorFields;
 use Magento\Catalog\Model\ResourceModel\Product\Collection;
 use Magento\CatalogRule\Block\Adminhtml\Promo\Widget\Chooser\Sku;
 use Magento\CatalogRule\Controller\Adminhtml\Promo\Widget\Chooser;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Controller\Result\JsonFactory;
+use Magento\Framework\Pricing\PriceCurrencyInterface;
 use Magento\Framework\View\LayoutFactory;
 
 class PromoSkuChoices
@@ -27,7 +27,9 @@ class PromoSkuChoices
     public function __construct(
         private readonly LayoutFactory $layouts,
         private readonly AuthorizationInterface $authorization,
-        private readonly JsonFactory $json
+        private readonly JsonFactory $json,
+        private readonly SelectorFields $fields,
+        private readonly PriceCurrencyInterface $prices
     ) {
     }
 
@@ -47,18 +49,23 @@ class PromoSkuChoices
         }
         $term = $request->getQueryValue('searchKey', '');
         $page = $request->getQueryValue('page', '1');
+        $query = $this->fields->query($request);
         if ($request->getUserParam('attribute') !== 'sku' || !is_string($term) || strlen($term) > 255
-            || !is_string($page) || !preg_match('/\A[1-9][0-9]{0,6}\z/', $page)
+            || !is_string($page) || !preg_match('/\A[1-9][0-9]{0,6}\z/', $page) || $query === null
         ) {
             return $result->setHttpResponseCode(400)->setData([]);
         }
 
-        $choices = $this->choices($request, trim($term), (int) $page);
+        $choices = $this->choices($request, ['search' => trim($term)] + $query, (int) $page);
 
         return $choices === null ? $result->setHttpResponseCode(400)->setData([]) : $result->setData($choices);
     }
 
-    private function choices(Http $request, string $term, int $page): ?array
+    /**
+     * The grid builds Magento's chooser collection (its store, sorting and any filters other modules add); the
+     * selector's search, filters and columns are then applied to that collection before it loads.
+     */
+    private function choices(Http $request, array $query, int $page): ?array
     {
         $grid = $this->layouts->create()->createBlock(Sku::class, 'promo_widget_chooser_sku');
         if (!in_array($grid::class, [Sku::class, Sku::class . '\\Interceptor'], true)
@@ -68,8 +75,8 @@ class PromoSkuChoices
         }
         $params = [
             $grid->getVarNameFilter() => [],
-            $grid->getVarNameLimit() => $term === '' ? self::PAGE_SIZE : 1,
-            $grid->getVarNamePage() => $term === '' ? $page : 1,
+            $grid->getVarNameLimit() => 1,
+            $grid->getVarNamePage() => 1,
             $grid->getVarNameSort() => 'chooser_sku',
             $grid->getVarNameDir() => 'asc',
         ];
@@ -81,22 +88,24 @@ class PromoSkuChoices
             if (!$collection instanceof Collection) {
                 return null;
             }
-            if ($term !== '') {
-                $filters = [];
-                foreach (['chooser_sku' => 'sku', 'chooser_name' => 'name'] as $columnId => $attribute) {
-                    $column = $grid->getColumn($columnId);
-                    if (!$column instanceof Column || $column->getIndex() !== $attribute || !($filter = $column->getFilter()) instanceof Text) {
-                        return null;
-                    }
-                    $filters[] = ['attribute' => $attribute] + $filter->setValue($term)->getCondition();
-                }
-                $collection->clear()->addAttributeToFilter($filters, null, 'left')->setPageSize(self::PAGE_SIZE)->setCurPage($page);
-            }
+            $collection->clear();
+            $this->fields->prepare($collection, $query);
+            $collection->setPageSize(self::PAGE_SIZE)->setCurPage($page);
             $total = (int) $collection->getSize();
             $items = $page <= (int) ceil($total / self::PAGE_SIZE) ? $collection->getItems() : [];
             $options = [];
             foreach ($items as $item) {
-                $options[] = ['label' => (string) $item->getName(), 'path' => (string) $item->getSku()];
+                $price = $item->getData('price');
+                $options[] = $this->fields->describe([
+                    'id' => (int) $item->getId(),
+                    'label' => (string) $item->getName(),
+                    'path' => (string) $item->getSku(),
+                    'type_id' => (string) $item->getTypeId(),
+                    'status' => (string) $item->getData('status'),
+                    'visibility' => (string) $item->getData('visibility'),
+                    'price' => is_numeric($price) ? $this->prices->format((float) $price, false) : null,
+                    'qty' => is_numeric($item->getData('qty')) ? (float) $item->getData('qty') : null,
+                ]);
             }
 
             return ['options' => $options, 'total' => $total];

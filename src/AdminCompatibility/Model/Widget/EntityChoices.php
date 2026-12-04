@@ -90,6 +90,8 @@ class EntityChoices
                 'notice' => '',
                 'required' => false,
                 'disabled' => false,
+                // The shared product selector shows these as its category filter; null keeps the chooser dialog.
+                'options' => $this->catalog->categoryOptions(),
             ];
         }
 

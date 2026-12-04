@@ -2298,6 +2298,9 @@
     <type name="Magento\Catalog\Controller\Adminhtml\Product\Widget\Chooser">
         <plugin name="hyva_admin_widget_catalog_product_choices" type="Hyva\AdminCompatibility\Plugin\WidgetCatalogChooser"/>
     </type>
+    <type name="Magento\Catalog\Ui\DataProvider\Product\ProductDataProvider">
+        <plugin name="hyva_admin_product_selector_listing" type="Hyva\AdminCompatibility\Plugin\ProductSelectorListing"/>
+    </type>
     <type name="Magento\Catalog\Controller\Adminhtml\Category\Widget\Chooser">
         <plugin name="hyva_admin_widget_catalog_category_choices" type="Hyva\AdminCompatibility\Plugin\WidgetCatalogChooser"/>
     </type>

@@ -10,6 +10,7 @@
 <page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
       xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
     <update handle="hyva_admin_full_width"/>
+    <update handle="hyva_admin_media_picker"/>
     <update handle="hyva_admin_original_page"/>
     <update handle="hyva_admin_inline_widget"/>
     <update handle="hyva_admin_product_widgets"/>
@@ -119,7 +120,10 @@
                             <arguments>
                                 <argument name="media_picker" xsi:type="object">Hyva\AdminCompatibility\ViewModel\MediaPicker</argument>
                                 <argument name="upload_limits" xsi:type="object">Hyva\AdminCompatibility\ViewModel\MediaPickerUpload</argument>
+                                <argument name="upload" xsi:type="object">Hyva\AdminCompatibility\ViewModel\MediaPickerUpload</argument>
                             </arguments>
+                            <block name="hyva.admin.product.gallery-picker.upload" as="upload"
+                                   template="Hyva_AdminCompatibility::gallery/picker-upload.phtml"/>
                             <block name="hyva.admin.product.gallery-picker.details" as="details"
                                    template="Hyva_AdminCompatibility::gallery/details.phtml">
                             </block>

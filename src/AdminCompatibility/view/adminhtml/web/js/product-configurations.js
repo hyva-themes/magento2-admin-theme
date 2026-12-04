@@ -636,23 +636,8 @@
         }
 
         if (picker) {
-            const query = picker.querySelector('[data-variation-picker-query]');
-            const field = picker.querySelector('[data-variation-picker-field]');
-            const options = picker.querySelector('[data-variation-picker-items]');
-            const optionTemplate = picker.querySelector('[data-variation-picker-template]');
-            const detail = picker.querySelector('[data-variation-picker-status]');
-            const previous = picker.querySelector('[data-variation-picker-prev]');
-            const next = picker.querySelector('[data-variation-picker-next]');
-            const add = picker.querySelector('[data-variation-picker-apply]');
-            const heading = picker.querySelector('h3');
-            const addTitle = heading.textContent;
-            const addLabel = add.textContent.trim();
-            const selected = new Map();
-            const pageSize = 12;
-            let currentPage = 1;
-            let listed = [];
-            let controller;
-            let searchTimer;
+            // "Add Products Manually" opens the shared product selector (product-selector.js), loaded on first use.
+            const selectorUrl = document.currentScript?.src ? new URL('product-selector.js', document.currentScript.src) : null;
             let replacing;
             let trigger = pickerOpen;
 
@@ -696,105 +681,66 @@
                 };
             }
 
-            function renderOptions() {
-                const occupied = currentKeys();
-                const chosen = new Set([...selected.values()].map(item => item.key));
-                options.replaceChildren(...listed.map(item => {
-                    const row = optionTemplate.content.firstElementChild.cloneNode(true);
-                    const box = row.querySelector('input');
-                    if (replacing) box.type = 'radio';
-                    const conflict = occupied.has(item.key) || (!selected.has(item.row.id) && chosen.has(item.key));
-                    row.dataset.variationPickerId = String(item.row.id);
-                    box.checked = selected.has(item.row.id);
-                    box.disabled = conflict;
-                    row.querySelector('[data-candidate-name]').textContent = item.row.name;
-                    row.querySelector('[data-candidate-detail]').textContent = [item.row.sku, item.row.attributes].join(' · ');
-                    const conflictMessage = row.querySelector('[data-candidate-conflict]');
-                    conflictMessage.hidden = !conflict;
-                    conflictMessage.textContent = conflict ? picker.dataset.duplicate : '';
-                    const preview = row.querySelector('img');
-                    if (typeof item.row.thumbnail_image === 'string' && /^https?:\/\//.test(item.row.thumbnail_image)) {
-                        preview.src = item.row.thumbnail_image;
-                        preview.hidden = false;
-                    }
-                    box.addEventListener('change', () => {
-                        if (replacing) selected.clear();
-                        if (box.checked) selected.set(item.row.id, item);
-                        else selected.delete(item.row.id);
-                        renderOptions();
-                        options.querySelector('[data-variation-picker-id="' + item.row.id + '"] input')?.focus();
-                    });
-                    return row;
-                }));
-                detail.textContent = selected.size ? picker.dataset.selected.replace('%1', selected.size)
-                    : listed.length ? '' : picker.dataset.empty;
-                add.disabled = selected.size === 0;
-            }
-
-            async function loadOptions() {
-                controller?.abort();
-                const request = new AbortController();
-                controller = request;
-                detail.textContent = picker.dataset.loading;
-                const body = new URLSearchParams({
-                    form_key: form.elements.namedItem('form_key').value,
-                    namespace: pickerConfig.namespace,
-                    'sorting[field]': 'entity_id',
-                    'sorting[direction]': 'asc',
-                    'paging[current]': currentPage,
-                    'paging[pageSize]': pageSize,
-                });
-                const term = query.value.trim();
-                if (term) body.set('filters[' + field.value + ']', term);
-                const excluded = [...rows.children].filter(row => !row.hidden && row.dataset.variationId)
-                    .map(row => row.dataset.variationId).concat(String(pickerConfig.productId));
-                body.set('filters_modifier[entity_id][condition_type]', 'nin');
-                excluded.forEach((id, index) => body.set('filters_modifier[entity_id][value][' + index + ']', id));
-                const matching = replacing && JSON.parse(replacing.dataset.variationAttributes);
-                attributeCodes.forEach((code, index) => {
-                    body.set('attributes_codes[' + index + ']', code);
-                    body.set('filters_modifier[' + code + '][condition_type]', matching ? 'eq' : 'notnull');
-                    if (matching) {
-                        body.set('filters_modifier[' + code + '][value]', matching[code]);
-                        body.set('filters[' + code + ']', matching[code]);
-                    }
-                });
-                try {
-                    const response = await fetch(pickerConfig.url, {
-                        method: 'POST', body,
-                        cache: 'no-store', mode: 'same-origin', redirect: 'error', signal: request.signal,
-                        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-                    });
-                    if (!response.ok) throw new Error('Listing unavailable');
-                    const data = await response.json();
-                    if (request.signal.aborted) return;
-                    listed = data.items.map(candidate).filter(item => item
-                        && (!matching || item.key === variationKey(matching)));
-                    renderOptions();
-                    previous.disabled = currentPage <= 1;
-                    next.disabled = currentPage * pageSize >= Number(data.totalRecords);
-                } catch {
-                    if (!request.signal.aborted) detail.textContent = picker.dataset.error;
-                }
-            }
-
-            function searchOptions() {
-                clearTimeout(searchTimer);
-                currentPage = 1;
-                void loadOptions();
-            }
-
-            function openPicker(button, row = null) {
+            async function openPicker(button, row = null) {
                 trigger = button;
                 replacing = row;
-                heading.textContent = row ? picker.dataset.replaceTitle : addTitle;
-                add.textContent = row ? picker.dataset.replaceApply : addLabel;
-                selected.clear();
-                listed = [];
-                options.replaceChildren();
-                previous.disabled = next.disabled = add.disabled = true;
-                picker.showModal();
-                searchOptions();
+                if (!window.hyvaAdminProductSelector && selectorUrl) {
+                    await import(selectorUrl).catch(() => null);
+                }
+                const selector = window.hyvaAdminProductSelector;
+                if (!selector) {
+                    summary.textContent = picker.dataset.error;
+                    summary.hidden = false;
+                    return;
+                }
+                const matching = row && JSON.parse(row.dataset.variationAttributes);
+                const occupied = currentKeys();
+                const params = new URLSearchParams({ 'sorting[field]': 'entity_id', 'sorting[direction]': 'asc' });
+                const excluded = [...rows.children].filter(item => !item.hidden && item.dataset.variationId)
+                    .map(item => item.dataset.variationId).concat(String(pickerConfig.productId));
+                params.set('filters_modifier[entity_id][condition_type]', 'nin');
+                excluded.forEach((id, index) => params.set('filters_modifier[entity_id][value][' + index + ']', id));
+                attributeCodes.forEach((code, index) => {
+                    params.set('attributes_codes[' + index + ']', code);
+                    params.set('filters_modifier[' + code + '][condition_type]', matching ? 'eq' : 'notnull');
+                    if (matching) {
+                        params.set('filters_modifier[' + code + '][value]', matching[code]);
+                        params.set('filters[' + code + ']', matching[code]);
+                    }
+                });
+                const keyOf = item => candidate(item)?.key;
+                const chosen = await selector.open({
+                    title: row ? picker.dataset.replaceTitle : picker.dataset.title,
+                    confirmLabel: row ? picker.dataset.replaceApply : picker.dataset.apply,
+                    multiple: !row,
+                    source: { url: pickerConfig.url, namespace: pickerConfig.namespace, params },
+                    filters: ['status'],
+                    // Only products that carry a valid value for every configurable attribute can be variations.
+                    include: item => Boolean(candidate(item)) && (!matching || keyOf(item) === variationKey(matching)),
+                    unavailable: (item, selection) => {
+                        const key = keyOf(item);
+                        return occupied.has(key) || selection.some(other => keyOf(other) === key) ? picker.dataset.duplicate : '';
+                    },
+                    opener: button,
+                });
+                const picked = (chosen ?? []).map(candidate).filter(Boolean);
+                if (!picked.length) return;
+                if (replacing) {
+                    replaceVariant(picked[0].row);
+                    return;
+                }
+                const existing = new Set([...rows.children].map(item => item.dataset.variationId));
+                for (const { row: variant } of picked) {
+                    if (existing.has(String(variant.id))) {
+                        removed.delete(String(variant.id));
+                    } else {
+                        added.set(variant.id, variant);
+                        rows.append(renderVariation(variant));
+                    }
+                }
+                refreshRows();
+                showSummary(true, [...rows.children].filter(item => !item.hidden).length);
+                trigger?.focus({ preventScroll: true });
             }
 
             pickerOpen.addEventListener('click', () => openPicker(pickerOpen));
@@ -802,43 +748,6 @@
                 const button = event.target.closest('[data-variation-replace]');
                 if (pickerOpen.hidden || !button) return;
                 openPicker(button, button.closest('[data-variation-id]'));
-            });
-            picker.querySelector('[data-variation-picker-close]').addEventListener('click', () => picker.close());
-            picker.addEventListener('close', () => {
-                clearTimeout(searchTimer);
-                controller?.abort();
-                trigger?.focus({ preventScroll: true });
-            });
-            query.addEventListener('input', () => {
-                clearTimeout(searchTimer);
-                searchTimer = setTimeout(searchOptions, 220);
-            });
-            query.addEventListener('keydown', event => {
-                if (event.key === 'Enter') {
-                    event.preventDefault();
-                    searchOptions();
-                }
-            });
-            field.addEventListener('change', searchOptions);
-            previous.addEventListener('click', () => { currentPage--; void loadOptions(); });
-            next.addEventListener('click', () => { currentPage++; void loadOptions(); });
-            add.addEventListener('click', () => {
-                if (replacing) {
-                    replaceVariant([...selected.values()][0].row);
-                    return;
-                }
-                const existing = new Set([...rows.children].map(row => row.dataset.variationId));
-                for (const { row } of selected.values()) {
-                    if (existing.has(String(row.id))) {
-                        removed.delete(String(row.id));
-                    } else {
-                        added.set(row.id, row);
-                        rows.append(renderVariation(row));
-                    }
-                }
-                refreshRows();
-                showSummary(true, [...rows.children].filter(row => !row.hidden).length);
-                picker.close();
             });
 
             function replaceVariant(variant) {
@@ -863,7 +772,7 @@
                 refreshRows();
                 showSummary(true, [...rows.children].filter(item => !item.hidden).length);
                 trigger = row.querySelector('[data-variation-replace]');
-                picker.close();
+                trigger?.focus({ preventScroll: true });
             }
         }
 
