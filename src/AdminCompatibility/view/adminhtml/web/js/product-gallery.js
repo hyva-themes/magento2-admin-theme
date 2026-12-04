@@ -13,13 +13,15 @@
     ]);
     const imageExtension = path => /\.([a-z0-9]+)$/i.exec(path)?.[1].toLowerCase();
 
-    async function downloadImage(url, name, size, types) {
+    // max caps the download; it is not an expected size, because Magento re-encodes uploaded images after the
+    // gallery has recorded the original's size.
+    async function downloadImage(url, name, max, types) {
         const response = await fetch(url, {
             mode: 'same-origin', redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(30000),
         });
         const type = response.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase();
         const length = Number(response.headers.get('Content-Length'));
-        if (!response.ok || !response.body || !types.includes(type) || length > size) {
+        if (!response.ok || !response.body || !types.includes(type) || length > max) {
             await response.body?.cancel();
             return null;
         }
@@ -30,13 +32,13 @@
             const { done, value } = await reader.read();
             if (done) break;
             bytes += value.byteLength;
-            if (bytes > size) {
+            if (bytes > max) {
                 await reader.cancel();
                 return null;
             }
             chunks.push(value);
         }
-        return bytes === size ? new File(chunks, name, { type }) : null;
+        return bytes ? new File(chunks, name, { type }) : null;
     }
 
     function findProvider(value) {
@@ -537,7 +539,7 @@
                     importing = true;
                     let file;
                     try {
-                        file = await downloadImage(url, name, size, types);
+                        file = await downloadImage(url, name, limit > 0 ? limit : Number.MAX_SAFE_INTEGER, types);
                     } finally {
                         importing = false;
                     }
@@ -553,6 +555,7 @@
                             formKey,
                             pathStore: filesystem ? undefined : 0,
                             acceptAsset: path => imageTypes.has(imageExtension(path)),
+                            multiple: true,
                             selectImage,
                         });
                     } catch {

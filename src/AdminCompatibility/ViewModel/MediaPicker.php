@@ -65,6 +65,7 @@ class MediaPicker implements ArgumentInterface
             return $this->authorization->isAllowed(MediaStorage::ADMIN_RESOURCE)
                 && $this->authorization->isAllowed(InsertFromStorage::ADMIN_RESOURCE) ? [
                 'filesystem' => true,
+                'mediaUrl' => $this->getMediaUrl(),
                 'listingUrl' => $this->urls->getUrl('hyva_admin_config/media/files'),
                 'insertUrl' => $this->urls->getUrl('cms/wysiwyg_images/onInsert', $params),
                 'deleteUrl' => $this->authorization->isAllowed(DeleteFiles::ADMIN_RESOURCE)
@@ -81,6 +82,7 @@ class MediaPicker implements ArgumentInterface
         return $this->authorization->isAllowed(Index::ADMIN_RESOURCE)
             && $this->authorization->isAllowed(OnInsert::ADMIN_RESOURCE) ? [
             'galleryStoreId' => (int) $this->stores->getStore()->getId(),
+            'mediaUrl' => $this->getMediaUrl(),
             'listingUrl' => $this->urls->getUrl('mui/index/render'),
             'directoryUrl' => $directories ? $this->urls->getUrl('media_gallery/directories/getTree') : '',
             'insertUrl' => $this->urls->getUrl('media_gallery/image/oninsert', $params),
