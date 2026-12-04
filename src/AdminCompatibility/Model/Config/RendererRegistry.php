@@ -37,6 +37,12 @@ class RendererRegistry
         'validate-google-map-style', 'validate-default-grid-size',
     ];
 
+    /** Output hooks a subclass must inherit unchanged before its parent's adapter can stand in for it. */
+    private const PARENT_OUTPUT_METHODS = [
+        'render', '_toHtml', '_getElementHtml', '_renderValue', '_decorateRowHtml', 'renderCellTemplate',
+        'getArrayRows', 'getColumns', 'getTemplate', 'fetchView',
+    ];
+
     private const VALIDATOR_ALIASES = [
         'validate-no-empty' => 'required-entry',
         'validate-not-negative-number' => 'validate-zero-or-greater',
@@ -50,7 +56,8 @@ class RendererRegistry
         private readonly array $frontendClasses = [],
         private readonly array $paths = [],
         private readonly array $cloneModels = [],
-        private readonly array $frontendGroups = []
+        private readonly array $frontendGroups = [],
+        private readonly array $frontendModelParents = []
     ) {
     }
 
@@ -112,6 +119,10 @@ class RendererRegistry
         if ($model !== '' && ($model !== FieldRenderer::class || isset($this->frontendModels[$model]))) {
             if (isset($this->frontendModels[$model])) {
                 return $this->frontendModels[$model];
+            }
+            $parent = $this->getParentRenderer($model);
+            if ($parent !== null) {
+                return $parent;
             }
             $this->diagnostics->record('config-unsupported-frontend-model', ['path' => $path, 'frontendModel' => $model]);
             return null;
@@ -182,6 +193,40 @@ class RendererRegistry
         }
 
         return null;
+    }
+
+    /**
+     * Adapt a frontend model that only configures a known Magento base block, such as a field array.
+     *
+     * A subclass with its own template or output method keeps the original form. The adapter still inspects the
+     * prepared element and returns null when the subclass adds unsupported parts, such as a custom column renderer.
+     */
+    private function getParentRenderer(string $model): ?FieldRendererInterface
+    {
+        foreach ($this->frontendModelParents as $parent => $renderer) {
+            if (is_subclass_of($model, $parent)) {
+                return $this->inheritsOutput($model, $parent) ? $renderer : null;
+            }
+        }
+
+        return null;
+    }
+
+    private function inheritsOutput(string $model, string $parent): bool
+    {
+        $class = new \ReflectionClass($model);
+        $base = new \ReflectionClass($parent);
+        foreach (self::PARENT_OUTPUT_METHODS as $method) {
+            if ($base->hasMethod($method) && $class->getMethod($method)->getDeclaringClass()->getName()
+                !== $base->getMethod($method)->getDeclaringClass()->getName()
+            ) {
+                return false;
+            }
+        }
+        $defaults = $class->getDefaultProperties();
+        $baseDefaults = $base->getDefaultProperties();
+
+        return ($defaults['_template'] ?? null) === ($baseDefaults['_template'] ?? null);
     }
 
     private function unsupportedFieldType(string $path, string $type): ?FieldRendererInterface

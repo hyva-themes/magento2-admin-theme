@@ -64,8 +64,6 @@
                 <item name="Magento\ReCaptchaAdminUi\Block\Adminhtml\System\Config\Form\Field\Notice" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\ReCaptchaNotice</item>
                 <item name="Magento\Paypal\Block\Adminhtml\System\Config\Payflowlink\Info" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\PayflowNotice</item>
                 <item name="Magento\Paypal\Block\Adminhtml\System\Config\Payflowlink\Advanced" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\PayflowNotice</item>
-                <item name="Magento\CatalogInventory\Block\Adminhtml\Form\Field\Minsaleqty" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Rows</item>
-                <item name="Magento\OrderCancellation\Block\Adminhtml\Form\Field\Reasons" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Rows</item>
                 <item name="Magento\Catalog\Block\Adminhtml\Form\Renderer\Config\DateFieldsOrder" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Sequence</item>
                 <item name="Magento\Catalog\Block\Adminhtml\Form\Renderer\Config\YearRange" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Sequence</item>
                 <item name="Magento\Reports\Block\Adminhtml\Config\Form\Field\YtdStart" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Sequence</item>
@@ -86,6 +84,9 @@
                 <item name="Magento\PageCache\Block\System\Config\Form\Field\Export\Varnish6" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\VarnishExport</item>
                 <item name="Magento\PageCache\Block\System\Config\Form\Field\Export\Varnish7" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\VarnishExport</item>
                 <item name="Magento\MediaStorage\Block\System\Config\System\Storage\Media\Synchronize" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\MediaSynchronization</item>
+            </argument>
+            <argument name="frontendModelParents" xsi:type="array">
+                <item name="Magento\Config\Block\System\Config\Form\Field\FieldArray\AbstractFieldArray" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Rows</item>
             </argument>
             <argument name="frontendClasses" xsi:type="array">
                 <item name="general/store_information/country_id:countries" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Control</item>
