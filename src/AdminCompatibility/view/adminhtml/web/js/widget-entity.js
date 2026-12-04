@@ -166,12 +166,30 @@
             return true;
         }
 
+        // Categories open the shared category selector when the page has it (hyva_admin_category_selector).
+        async function openCategorySelector() {
+            const selector = window.hyvaAdminCategorySelector;
+            if (picker.dataset.widgetEntityCategories === undefined || !selector
+                || !document.querySelector('template[data-category-selector]')) return false;
+            const current = input.value.match(/(?:^|\/)([1-9][0-9]*)$/)?.[1];
+            const chosen = await selector.open({ multiple: false, selected: current ? [current] : [], opener: trigger });
+            const category = chosen?.[0];
+            if (category) {
+                select({
+                    id: category.id, value: 'category/' + category.id, title: category.name,
+                    identifier: category.path.join(' › '),
+                });
+            }
+            return true;
+        }
+
         function sizeSheet() {
             dialog.style.setProperty('--ha-dialog-viewport-height', `${viewport.height}px`);
         }
 
         trigger.addEventListener('click', async () => {
             if (selectorSettings && !multiple && await openSelector()) return;
+            if (!multiple && await openCategorySelector()) return;
             if (multiple) {
                 draft = selected();
                 updateDraft();

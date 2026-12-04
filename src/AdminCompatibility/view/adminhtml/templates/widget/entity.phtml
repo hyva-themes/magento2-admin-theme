@@ -24,6 +24,7 @@ $summary = $selection ? implode(' · ', array_filter([
      data-widget-entity-url="<?= $escaper->escapeUrl($field['url']) ?>"
      data-widget-entity-method="<?= $escaper->escapeHtmlAttr($field['method']) ?>"
      data-widget-entity-none="<?= $escaper->escapeHtmlAttr($none) ?>"
+     <?php if (!empty($field['categorySelector']) && !$multiple): ?>data-widget-entity-categories<?php endif; ?>
      <?php if ($multiple): ?>data-widget-entity-multiple="<?= $escaper->escapeHtmlAttr(__('%1 selected')) ?>"<?php endif; ?>
      data-widget-entity-empty="<?= $escaper->escapeHtmlAttr(__('No entries match the filters.')) ?>"
      data-widget-entity-loading="<?= $escaper->escapeHtmlAttr(__('Loading…')) ?>"
