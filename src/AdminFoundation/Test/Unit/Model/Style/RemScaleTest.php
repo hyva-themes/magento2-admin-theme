@@ -31,7 +31,15 @@ class RemScaleTest extends TestCase
             ],
             'identifiers and other units are untouched' => ['.a{--x-2rem:2em;font-size:1em;line-height:1.5}', '.a{--x-2rem:2em;font-size:1em;line-height:1.5}'],
             'zero and the last declaration without a semicolon' => ['.a{top:0rem;left:.125rem}', '.a{top:0rem;left:.2rem}'],
-            'nested at-rules inside a rule' => ['.a{@media (width>=48rem){gap:1.5rem}}', '.a{@media (width>=48rem){gap:2.4rem}}'],
+            'escaped quotes in selectors open no string' => [
+                ".before\\:content-\\[\\'\\'\\]::before{--tw-content:'';top:1rem}.b\\:content-\\[\\'·\\'\\]{--tw-content:'·'}.c{gap:.5rem}",
+                ".before\\:content-\\[\\'\\'\\]::before{--tw-content:'';top:1.6rem}.b\\:content-\\[\\'·\\'\\]{--tw-content:'·'}.c{gap:.8rem}",
+            ],
+            'escaped braces and semicolons in selectors end no segment' => [
+                '.\\[--x\\:1rem\\;\\}\\]{top:1rem}.d{gap:1rem}',
+                '.\\[--x\\:1rem\\;\\}\\]{top:1.6rem}.d{gap:1.6rem}',
+            ],
+            'nested at-rules inside a rule' =>['.a{@media (width>=48rem){gap:1.5rem}}', '.a{@media (width>=48rem){gap:2.4rem}}'],
         ];
     }
 

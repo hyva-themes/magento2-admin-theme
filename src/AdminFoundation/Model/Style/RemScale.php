@@ -29,6 +29,12 @@ class RemScale
         $length = strlen($css);
         for ($i = 0; $i < $length; $i++) {
             $char = $css[$i];
+            // An escaped quote or brace in a selector (before:content-['']) opens no string and ends no segment.
+            if ($char === '\\') {
+                $plain .= substr($css, $i, 2);
+                $i++;
+                continue;
+            }
             $end = match (true) {
                 $char === '"', $char === "'" => $this->skipString($css, $i, $char),
                 $char === '/' && ($css[$i + 1] ?? '') === '*' => $this->skipComment($css, $i),
