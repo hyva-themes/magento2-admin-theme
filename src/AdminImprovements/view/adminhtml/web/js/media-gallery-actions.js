@@ -333,7 +333,9 @@
                     surface.addEventListener('drop', () => hover(null));
                     bindMediaDropTarget(surface, {
                         indicator,
-                        canDrop: () => !current && !busy && gallery.getAttribute('aria-busy') !== 'true',
+                        // Not while an extension's view (such as Trash) replaces the library.
+                        canDrop: () => !current && !busy && gallery.getAttribute('aria-busy') !== 'true'
+                            && !gallery.querySelector('[data-gallery-upload-target]')?.hidden,
                         receive(files) {
                             const target = fileTarget;
                             open('upload', uploadButton, [], false, { target });

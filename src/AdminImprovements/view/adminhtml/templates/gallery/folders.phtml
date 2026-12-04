@@ -140,5 +140,7 @@ $render = static function (array $nodes) use (
                 </template>
             <?php endif; ?>
         <?php endif; ?>
+        <?php // Extensions add entries below the folders, such as Trash. ?>
+        <?= ($end = $block->getChildBlock('sidebarEnd')) ? $end->addData(['link_class' => $linkClass])->toHtml() : '' ?>
     </nav>
 </details>

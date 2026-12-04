@@ -180,6 +180,7 @@ if ($preferences = $block->getChildBlock('preferences')) {
                 <?= $pagination->setData('grid_pagination', $paging + ['top' => false])->toHtml() ?>
             <?php endif; ?>
         </div>
+        <?= $block->getChildHtml('alternateView') ?>
         <?php if (isset($actionUrls['upload'])): ?>
             <div class="ha-gallery-drop pointer-events-none absolute -inset-2 z-10 grid place-items-center rounded-panel border-2
                         border-dashed border-accent bg-accent-subtle/85 p-6 text-center backdrop-blur-[2px]"
@@ -196,7 +197,6 @@ if ($preferences = $block->getChildBlock('preferences')) {
             </div>
         <?php endif; ?>
     </div>
-    <?= $block->getChildHtml('alternateView') ?>
     <?= $contextMenu?->toHtml() ?? '' ?>
     <?= $block->getChildHtml('details') ?>
 </section>
