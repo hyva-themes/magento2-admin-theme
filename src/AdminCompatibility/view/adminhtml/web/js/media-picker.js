@@ -10,6 +10,13 @@ const request = {
     headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
 };
 
+function importOwnOrigin(value) {
+    const url = new URL(value, import.meta.url);
+    return url.origin === new URL(import.meta.url).origin
+        ? import(url.href)
+        : Promise.reject(new Error('Refusing a module from another origin.'));
+}
+
 function bindUpload(dialog, panel, config, { formKey, isBusy, setBusy, activeFolder, selectFolder, getFolderNodes, refresh }) {
     const folder = panel.querySelector('[data-media-upload-folder]');
     const current = panel.querySelector('[data-media-upload-current]');
@@ -615,7 +622,7 @@ export function createMediaPicker(dialog, { formKey, selectImage, afterSelect, o
             folderStatus.hidden = Boolean(items.length || selected);
             folderStatus.textContent = folderStatus.hidden ? '' : folderStatus.dataset.empty;
             if (folderExtension && selected === rootFolder) {
-                import(folderExtension.dataset.mediaPickerFolderExtension).then(({ renderFolderChoices }) =>
+                importOwnOrigin(folderExtension.dataset.mediaPickerFolderExtension).then(({ renderFolderChoices }) =>
                     renderFolderChoices(folderExtension, items, {
                         signal, template: folderTemplate,
                         isCurrent: () => !signal.aborted && node === rootFolder && dialog.open && folderBrowser.open,
@@ -651,7 +658,7 @@ export function createMediaPicker(dialog, { formKey, selectImage, afterSelect, o
         uploadControls?.sync();
         const loaded = await load();
         if (loaded && id && folderExtension) {
-            import(folderExtension.dataset.mediaPickerFolderExtension)
+            importOwnOrigin(folderExtension.dataset.mediaPickerFolderExtension)
                 .then(({ onFolderSelected }) => onFolderSelected(folderExtension, id))
                 .catch(() => {});
         }

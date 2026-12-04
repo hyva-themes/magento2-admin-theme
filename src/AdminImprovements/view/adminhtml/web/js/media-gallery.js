@@ -10,6 +10,14 @@
     const gallerySelector = '[data-media-gallery]';
     const folderSelector = '[data-gallery-folders]';
     const desktop = matchMedia('(min-width: 64rem)');
+    const scriptUrl = document.currentScript.src;
+
+    function importOwnOrigin(value) {
+        const url = new URL(value, scriptUrl);
+        return url.origin === new URL(scriptUrl).origin
+            ? import(url.href)
+            : Promise.reject(new Error('Refusing a module from another origin.'));
+    }
     const folderTrees = new WeakMap();
     let folderBranchId = 0;
     function bindFolderTree(gallery, folders, previous) {
@@ -98,7 +106,7 @@
                 tree.setAttribute('aria-busy', 'true');
                 showStatus(status.dataset.loading);
                 try {
-                    const { getMediaFolderTree } = await import(gallery.dataset.galleryLibraryModule);
+                    const { getMediaFolderTree } = await importOwnOrigin(gallery.dataset.galleryLibraryModule);
                     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]);
                     const nodes = await getMediaFolderTree(endpoint, signal);
                     if (!tree.isConnected || signal.aborted) return;
@@ -147,7 +155,7 @@
             toggle.setAttribute('aria-busy', 'true');
             showStatus();
             try {
-                const { getMediaFolderChildren } = await import(gallery.dataset.galleryLibraryModule);
+                const { getMediaFolderChildren } = await importOwnOrigin(gallery.dataset.galleryLibraryModule);
                 const children = await getMediaFolderChildren(endpoint, path, AbortSignal.timeout(15000));
                 if (!tree.isConnected || state.complete) return;
                 state.children.set(path, children);

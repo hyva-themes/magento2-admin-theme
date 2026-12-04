@@ -23,6 +23,7 @@
     const limit = 12;
     const seen = new WeakMap();
     let history = readHistory();
+    let signedOut = false;
 
     const plainText = element => element.textContent.replace(/\s+/g, ' ').trim();
     const shorten = (value, length) => value.length > length ? value.slice(0, length - 1).trimEnd() + '…' : value;
@@ -39,6 +40,15 @@
             // The current page's messages still work when session storage is unavailable.
         }
         return [];
+    }
+
+    function forgetHistory() {
+        signedOut = true;
+        try {
+            sessionStorage.removeItem(storageKey);
+        } catch {
+            // Nothing was stored when session storage is unavailable.
+        }
     }
 
     function render() {
@@ -97,10 +107,12 @@
             keys.add(key);
             return true;
         }).slice(0, limit);
-        try {
-            sessionStorage.setItem(storageKey, JSON.stringify({ scope, messages: history }));
-        } catch {
-            // Keep the messages available for this page.
+        if (!signedOut) {
+            try {
+                sessionStorage.setItem(storageKey, JSON.stringify({ scope, messages: history }));
+            } catch {
+                // Keep the messages available for this page.
+            }
         }
         render();
     }
@@ -119,6 +131,11 @@
     document.addEventListener('click', event => {
         if (panel.open && !panel.contains(event.target)) panel.open = false;
     });
+    document.addEventListener('click', event => {
+        const link = event.target.closest?.('a[href]');
+        if (link?.origin === location.origin && /\/auth\/logout(?:\/|$)/.test(link.pathname)) forgetHistory();
+    }, true);
+    document.addEventListener('hyva:admin-session:ended', forgetHistory);
     panel.addEventListener('keydown', event => {
         if (event.key !== 'Escape' || !panel.open) return;
         event.stopPropagation();

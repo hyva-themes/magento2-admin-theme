@@ -7,11 +7,19 @@
 (() => {
     'use strict';
 
-    const selectionModule = new URL('media-gallery-selection.js', document.currentScript.src);
-    const folderBrowserModule = new URL('media-folder-browser.js', document.currentScript.src);
+    const scriptUrl = document.currentScript.src;
+    const selectionModule = new URL('media-gallery-selection.js', scriptUrl);
+    const folderBrowserModule = new URL('media-folder-browser.js', scriptUrl);
     const gallerySelector = '[data-media-gallery]';
     const selectionSelector = '[data-gallery-select]';
     const moveActions = new Set(['move-assets', 'move-folder']);
+
+    function importOwnOrigin(value) {
+        const url = new URL(value, scriptUrl);
+        return url.origin === new URL(scriptUrl).origin
+            ? import(url.href)
+            : Promise.reject(new Error('Refusing a module from another origin.'));
+    }
     const notices = new WeakMap();
     const selections = new WeakMap();
 
@@ -161,7 +169,7 @@
             const root = state.dialog.querySelector('[data-media-folder-browser]');
             try {
                 const [{ createMediaFolderBrowser }, { getMediaFolderChildren }] = await Promise.all([
-                    import(folderBrowserModule.href), import(gallery.dataset.galleryLibraryModule),
+                    import(folderBrowserModule.href), importOwnOrigin(gallery.dataset.galleryLibraryModule),
                 ]);
                 if (current !== state || !gallery.isConnected) return;
                 const roots = [...gallery.querySelectorAll('[data-gallery-folder-tree] > li > a')].map(link => ({
@@ -257,7 +265,7 @@
 
         if (uploadButton && uploadInput) {
             uploadInput.addEventListener('change', showUploadFiles);
-            import(labels.uploadModule).then(({ bindMediaDropTarget, stageMediaFiles }) => {
+            importOwnOrigin(labels.uploadModule).then(({ bindMediaDropTarget, stageMediaFiles }) => {
                 if (!gallery.isConnected) return;
                 const addDroppedFiles = files => stageMediaFiles(uploadInput, files);
                 const surface = gallery.querySelector('[data-gallery-upload-target]');
@@ -282,7 +290,7 @@
         }
 
         async function upload(state, body, folder) {
-            const { uploadMediaImages } = await import(labels.uploadModule);
+            const { uploadMediaImages } = await importOwnOrigin(labels.uploadModule);
             const { uploaded, errors } = await uploadMediaImages(body.getAll('image'), {
                 url: state.form.action, folder, formKey: body.get('form_key'), limit: Number(labels.uploadLimit),
                 extensions: ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif'], messages: labels,

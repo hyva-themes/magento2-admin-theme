@@ -19,6 +19,7 @@
     const asides = [];
 
     const format = (text, ...values) => values.reduce((out, value, index) => out.replace('%' + (index + 1), value), text);
+    const sameOrigin = url => { try { return new URL(url, location.href).origin === location.origin; } catch { return false; } };
 
     /* ---------- Floating panels ---------- */
 
@@ -567,7 +568,7 @@
                 row.classList.add('has-inherit');
             }
             // Go to: every level above you that can hold a value. Clicking the tree itself changes nothing.
-            if (depth < hereIndex && level.url) {
+            if (depth < hereIndex && level.url && sameOrigin(level.url)) {
                 const go = document.createElement('a');
                 go.className = 'ha-cue-go';
                 go.href = level.url;
@@ -601,7 +602,7 @@
             acts.append(note, button);
         } else if (info.state === 'locked') {
             const target = context.chain.find(level => level.level === (info.at === 'global' ? 'default' : info.at));
-            if (target?.url) {
+            if (target?.url && sameOrigin(target.url)) {
                 const link = document.createElement('a');
                 link.className = 'ha-cue-link';
                 link.href = target.url;

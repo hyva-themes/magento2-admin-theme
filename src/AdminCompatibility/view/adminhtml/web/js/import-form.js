@@ -29,6 +29,16 @@
         status.hidden = !message;
     }
 
+    function sameOriginUrl(value) {
+        if (!value) return null;
+        try {
+            const url = new URL(value, location.href);
+            return url.origin === location.origin ? url.href : null;
+        } catch {
+            return null;
+        }
+    }
+
     function updateNote() {
         if (!currentGroup) return;
         const note = currentGroup.querySelector('[data-import-behavior-note]');
@@ -48,8 +58,10 @@
             else group.querySelector('[name=behavior]').selectedIndex = 0;
         }
         if (!settings) currentGroup = null;
-        sample.hidden = upload.hidden = upload.disabled = check.hidden = !settings;
-        if (settings) sample.href = settings.sample;
+        upload.hidden = upload.disabled = check.hidden = !settings;
+        const sampleUrl = settings ? sameOriginUrl(settings.sample) : null;
+        sample.hidden = !sampleUrl;
+        if (sampleUrl) sample.href = sampleUrl;
         updateNote();
     }
 

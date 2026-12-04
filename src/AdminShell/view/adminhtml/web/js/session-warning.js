@@ -62,6 +62,7 @@
             login.hidden = false;
             show();
             loginLink.focus();
+            document.dispatchEvent(new CustomEvent('hyva:admin-session:ended'));
             return;
         }
 
