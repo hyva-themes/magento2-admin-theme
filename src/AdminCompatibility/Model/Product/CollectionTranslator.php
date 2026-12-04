@@ -70,7 +70,8 @@ class CollectionTranslator implements SectionTranslatorInterface
     {
         $collections = $replaces = $markers = $fieldsets = [];
         if (!empty($this->linkModes[$section->getName()]['existingOnly']) && !$product->getId()) {
-            return null;
+            // Leave the section out of a new product's form; it appears once the product is saved.
+            return [];
         }
         $grouped = $section->getName() === 'grouped';
         $groups = $grouped ? [$section] : $section->getChildComponents();
