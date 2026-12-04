@@ -56,6 +56,7 @@ class AdvancedPricing implements SectionTranslatorInterface
         $fields = array_column($collection['fields'], null, 'path');
         $types = array_column($fields['value_type']['options'] ?? [], 'value');
         $websiteField = $this->collections->control($website, true);
+        $websiteConfig = (array) $website->getData('config');
         if (!$types || array_diff($types, array_keys(self::AMOUNT_FIELDS))
             || !isset($fields['cust_group'], $fields['price_qty']) || $websiteField === null
             || !in_array((string) $websiteField['default'], $this->optionValues($websiteField), true)
@@ -81,6 +82,14 @@ class AdvancedPricing implements SectionTranslatorInterface
             if ($type === 'percent') {
                 $field['minimum'] = 0.01;
                 $field['maximum'] = 100;
+                $field['suffix'] = '%';
+            } else {
+                // The amount wears its website's currency, as in Magento's own row.
+                $field['prefix'] = $this->symbol($websiteConfig['currency'] ?? '');
+                $field['prefixes'] = array_filter(
+                    array_map([$this, 'symbol'], (array) ($websiteConfig['currenciesForWebsites'] ?? [])),
+                    'strlen'
+                );
             }
             $fields[$name] = $field;
         }
@@ -92,7 +101,6 @@ class AdvancedPricing implements SectionTranslatorInterface
         }
         $scoped = (int) $product->getStoreId() !== Store::DEFAULT_STORE_ID;
         if ($scoped) {
-            $websiteConfig = (array) $website->getData('config');
             // Magento's dynamic tier rows keep their controls enabled when EAV disables the inherited container.
             $inherited = ($config['globalScope'] ?? null) === false
                 && ($config['service'] ?? null) === ['template' => 'ui/form/element/helper/service'];
@@ -119,8 +127,19 @@ class AdvancedPricing implements SectionTranslatorInterface
         $collection['postFields'] = array_values(array_unique(['website_id', ...array_keys($fields)]));
         $collection['orderKey'] = $collection['delete'] = null;
         $collection['readonly'] = !$scoped && !empty($config['disabled']);
-        $collection['add'] = (string) __('Add Tier Price');
-        $collection['remove'] = (string) __('Remove Tier Price');
+        $collection['add'] = (string) __('Add price');
+        $collection['remove'] = (string) __('Remove price %1');
+        $collection['empty'] = (string) __('No customer group prices yet. Add one to offer a lower price by quantity or customer group.');
+        // A row editor under column headings: website, customer group, quantity, price type, then the amount, which is
+        // a price or a discount depending on the type.
+        $collection['layout'] = 'table';
+        $collection['columns'] = array_values(array_filter([
+            isset($fields['website_id']) ? ['label' => (string) __('Website'), 'paths' => ['website_id']] : null,
+            ['label' => (string) __('Customer group'), 'paths' => ['cust_group']],
+            ['label' => (string) __('Quantity'), 'paths' => ['price_qty']],
+            ['label' => (string) __('Price type'), 'paths' => ['value_type']],
+            ['label' => (string) __('Price'), 'paths' => array_keys(array_intersect_key($fields, array_flip(self::AMOUNT_FIELDS)))],
+        ]));
 
         $editor = $this->collections->section([$collection], [], [], [self::PREFIX]);
         return $scoped ? $scope + [
@@ -170,6 +189,11 @@ class AdvancedPricing implements SectionTranslatorInterface
         return $this->collections->section([$collection], $data['fields'], $data['markers'], $group['replaces']) + $group;
     }
 
+    private function symbol(mixed $value): string
+    {
+        return is_string($value) && !str_contains($value, '${') ? trim($value) : '';
+    }
+
     private function optionValues(array $field): array
     {
         return array_map('strval', array_column($field['options'], 'value'));
@@ -193,8 +217,8 @@ class AdvancedPricing implements SectionTranslatorInterface
                 $websites[$row['website_id']],
                 $groups[$row['cust_group']],
                 $row['price_qty'],
-                $kind === 'percent' ? $amount . '%' : $amount,
                 $types[$kind],
+                $kind === 'percent' ? $amount . '%' : $amount,
             ];
         }, $rows);
     }

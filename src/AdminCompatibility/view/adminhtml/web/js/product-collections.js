@@ -303,6 +303,29 @@
                 }
             }
             input.id = 'product-collection-' + root.dataset.collectionId + '-' + (++sequence);
+            // A currency or percent sign sits joined to the input; it also describes the input to screen readers.
+            let prefix = null;
+            if (!content && field.type !== 'select' && field.type !== 'textarea'
+                && (field.prefix || field.suffix || Object.keys(field.prefixes ?? {}).length)) {
+                content = make('div', classes.inputGroup);
+                const signs = [];
+                if (field.prefix || field.prefixes) {
+                    prefix = make('span', classes.inputPrefix, field.prefix || '');
+                    prefix.hidden = !prefix.textContent;
+                    input.classList.toggle(classes.inputPrefixed, !prefix.hidden);
+                    signs.push(prefix);
+                    content.append(prefix);
+                }
+                content.append(input);
+                if (field.suffix) {
+                    const suffix = make('span', classes.inputSuffix, field.suffix);
+                    input.classList.add(classes.inputSuffixed);
+                    signs.push(suffix);
+                    content.append(suffix);
+                }
+                signs.forEach((sign, index) => { sign.id = input.id + '-sign-' + index; });
+                input.setAttribute('aria-describedby', signs.map(sign => sign.id).join(' '));
+            }
             if (status) {
                 status.id = input.id + '-status';
                 input.setAttribute('aria-describedby', status.id);
@@ -326,7 +349,7 @@
             label.htmlFor = input.id;
             wrapper.append(label, content || input);
             if (field.notice) wrapper.append(make('p', classes.help, field.notice));
-            return { wrapper, input };
+            return { wrapper, input, prefix };
         }
 
         function fieldEnabled(field) {
@@ -405,10 +428,20 @@
             const section = make('div', classes.section);
             if (collection.label) section.append(make('h3', classes.heading, collection.label));
             if (collection.description) section.append(make('p', classes.help, collection.description));
-            const cards = make(collection.linkRows ? 'ol' : 'div', collection.linkRows ? classes.productRows : classes.list);
+            // A row editor needs its columns and a grid for their number; otherwise its rows fall back to cards.
+            const columns = !collection.linkRows && collection.layout === 'table' && Array.isArray(collection.columns)
+                && classes['tableColumns' + collection.columns.length] ? collection.columns : null;
+            const cards = make(collection.linkRows ? 'ol' : 'div', collection.linkRows ? classes.productRows
+                : columns ? classes.table + ' ' + classes['tableColumns' + columns.length] : classes.list);
             if (collection.linkRows && collection.label) cards.setAttribute('aria-label', collection.label);
-            section.append(cards);
-            const empty = collection.empty && make('p', classes.help, collection.empty);
+            if (columns) {
+                const frame = make('div', classes.tableFrame);
+                frame.append(cards);
+                section.append(frame);
+            } else {
+                section.append(cards);
+            }
+            const empty = collection.empty && make('p', columns ? classes.tableEmpty : classes.help, collection.empty);
             if (empty) section.append(empty);
             const linkStatus = reachability && make('p', classes.help);
             if (linkStatus) {
@@ -446,7 +479,15 @@
                 changed();
                 cards.lastElementChild?.querySelector('input:not([type="hidden"]), select')?.focus();
             };
-            if (!readonly && !collection.linkRows) actions.append(button(collection.add, classes.button, add));
+            if (!readonly && !collection.linkRows) {
+                const addButton = button(collection.add, classes.button, add);
+                if (columns) {
+                    const plus = icon('plus');
+                    plus.setAttribute('class', classes.addIcon);
+                    addButton.prepend(plus);
+                }
+                actions.append(addButton);
+            }
             if (!readonly && collection.picker) {
                 const choose = button(collection.picker.label, classes.button, () => {
                     openPicker(collection, rows, () => {
@@ -808,11 +849,29 @@
                 }
                 const visible = rows.map((row, index) => index).filter(index =>
                     !collection.delete || string(rows[index][collection.delete]) !== collection.deleteValue);
+                if (columns) {
+                    cards.hidden = !visible.length;
+                    // Visual headings only: every control keeps its own label, shown when the rows stack.
+                    const head = make('div', classes.tableHead);
+                    head.setAttribute('aria-hidden', 'true');
+                    head.append(...columns.map(column => make('span', 'truncate', column.label)), make('span'));
+                    if (visible.length) cards.append(head);
+                }
                 visible.forEach((index, position) => {
                     const row = rows[index];
 
-                    const card = make('div', classes.card);
-                    const body = make('div', classes.row);
+                    const card = make('div', columns ? classes.tableRow : classes.card);
+                    const body = columns ? card : make('div', classes.row);
+                    const cells = new Map();
+                    for (const column of columns ?? []) {
+                        const cell = make('div', classes.tableCell);
+                        for (const path of column.paths) cells.set(path, cell);
+                        card.append(cell);
+                    }
+                    if (columns) {
+                        card.setAttribute('role', 'group');
+                        card.setAttribute('aria-label', labels.tableRow.replace('%1', String(position + 1)));
+                    }
                     // Nested lists (an option's products or values) span the card under its fields and actions.
                     const nestedLists = [];
                     const refreshControls = [];
@@ -856,12 +915,20 @@
                         }
                         const currentValue = read(row, field.path);
                         const missing = missingFiles.get(row);
-                        const { wrapper, input } = control(field, currentValue, value => {
+                        const { wrapper, input, prefix } = control(field, currentValue, value => {
                             write(row, field.path, value);
                             if (missing) delete missing[field.path];
                             refreshControls.forEach(refresh => refresh());
                             sync();
                         }, missing?.[field.path]);
+                        // A price shows the currency of the website its row is for.
+                        if (prefix && field.prefixes) {
+                            refreshControls.push(() => {
+                                prefix.textContent = field.prefixes[string(row.website_id)] ?? field.prefix ?? '';
+                                prefix.hidden = !prefix.textContent;
+                                input.classList.toggle(classes.inputPrefixed, !prefix.hidden);
+                            });
+                        }
                         if (!readonly && (currentValue === undefined || (currentValue === null && field.type === 'select'))) {
                             const initial = field.type === 'checkbox' ? field.values[input.checked ? 'true' : 'false'] : input.value;
                             if (initial !== '') write(row, field.path, initial);
@@ -879,12 +946,18 @@
                                 return input.isConnected;
                             });
                         }
-                        body.append(wrapper);
+                        // A field outside the columns joins the first cell, so the row keeps its grid.
+                        (cells.get(field.path) ?? (columns ? card.firstElementChild : body)).append(wrapper);
                     }
                     refreshControls.forEach(refresh => refresh());
-                    card.append(body);
+                    if (body !== card) card.append(body);
+                    if (!readonly || columns) {
+                        const controls = make('div', columns ? classes.tableActions
+                            : classes.cardActions ?? classes.actions);
+                        card.append(controls);
+                    }
                     if (!readonly) {
-                        const controls = make('div', classes.cardActions ?? classes.actions);
+                        const controls = card.lastElementChild;
                         if (collection.orderKey && visible.length > 1) {
                             const move = direction => {
                                 const next = position + direction;
@@ -894,7 +967,7 @@
                                 orderRows(collection, rows);
                                 render();
                                 changed();
-                                cards.children[next]?.querySelector(
+                                cards.children[next + (columns ? 1 : 0)]?.querySelector(
                                     direction < 0 ? '[data-collection-up]' : '[data-collection-down]'
                                 )?.focus();
                             };
@@ -920,10 +993,9 @@
                             actions.querySelector('button')?.focus();
                         });
                         remove.append(icon('remove'));
-                        remove.setAttribute('aria-label', collection.remove);
+                        remove.setAttribute('aria-label', collection.remove.replace('%1', String(position + 1)).trim());
                         remove.dataset.adminTooltip = '';
                         controls.append(remove);
-                        card.append(controls);
                     }
                     card.append(...nestedLists.map(current => current()));
                     cards.append(card);
