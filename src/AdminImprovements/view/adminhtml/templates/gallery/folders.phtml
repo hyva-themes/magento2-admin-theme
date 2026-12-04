@@ -29,7 +29,9 @@ $hasBranches = $directories !== '' && in_array(true, array_column($folders, 'has
 $linkClass = 'flex min-h-9 min-w-0 items-center gap-2 rounded-control px-2 py-1 text-sm text-muted'
     . ' hover:bg-control-hover hover:text-ink aria-[current=location]:bg-accent-subtle aria-[current=location]:font-semibold'
     . ' aria-[current=location]:text-accent data-[gallery-drop-active]:bg-accent-subtle'
-    . ' data-[gallery-drop-active]:outline-2 data-[gallery-drop-active]:outline-accent';
+    . ' data-[gallery-drop-active]:outline-2 data-[gallery-drop-active]:outline-accent'
+    . ' data-[gallery-drop-invalid]:cursor-no-drop data-[gallery-drop-invalid]:bg-danger-subtle data-[gallery-drop-invalid]:text-danger'
+    . ' data-[gallery-dragging]:opacity-45';
 $render = static function (array $nodes) use (
     &$render,
     $url,

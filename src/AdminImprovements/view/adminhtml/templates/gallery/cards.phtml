@@ -46,7 +46,7 @@ $listPadding = match (true) {
                           data-[gallery-drop-active]:border-accent data-[gallery-drop-active]:bg-accent-subtle
                           data-[gallery-drop-active]:shadow-[0_0_0_3px_var(--focus-halo)]
                           data-[gallery-drop-invalid]:border-danger data-[gallery-drop-invalid]:bg-danger-subtle
-                          pointer-coarse:pe-13"
+                          data-[gallery-drop-invalid]:cursor-no-drop data-[gallery-dragging]:opacity-45 pointer-coarse:pe-13"
                    href="<?= $escaper->escapeUrl($folderUrl($child['path'])) ?>" data-grid-request
                    data-grid-focus-key="<?= $escaper->escapeHtmlAttr('media-folder-tile:' . $child['path']) ?>"
                    data-gallery-folder-link="<?= $escaper->escapeHtmlAttr($child['path']) ?>"
@@ -111,7 +111,8 @@ $listPadding = match (true) {
                 ? substr($directory, strlen($folder) + 1) : '';
             ?>
             <li class="group relative min-w-0 rounded-control border border-line bg-surface transition-colors
-                       hover:border-focus focus-within:border-focus has-checked:border-focus has-checked:bg-accent-subtle"
+                       hover:border-focus focus-within:border-focus has-checked:border-focus has-checked:bg-accent-subtle
+                       data-[gallery-dragging]:opacity-45"
                 data-gallery-card>
                 <button class="grid w-full min-w-0 cursor-pointer gap-2 rounded-control p-2 text-start focus-visible:outline-offset-2
                                group-data-[gallery-view=list]/gallery:grid-cols-[3rem_minmax(0,1fr)]

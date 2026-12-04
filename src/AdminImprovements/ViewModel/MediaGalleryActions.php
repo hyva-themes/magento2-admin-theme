@@ -16,6 +16,7 @@ use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\File\Size;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\MediaGalleryUi\Controller\Adminhtml\Directories\Create as CreateDirectory;
+use Magento\MediaGalleryUi\Controller\Adminhtml\Directories\Delete as DeleteDirectory;
 use Magento\MediaGalleryUi\Controller\Adminhtml\Directories\GetTree;
 use Magento\MediaGalleryUi\Controller\Adminhtml\Image\Delete as DeleteAsset;
 use Magento\MediaGalleryUi\Controller\Adminhtml\Image\Upload;
@@ -52,8 +53,22 @@ class MediaGalleryActions implements ArgumentInterface
         if (!$provider?->usesRecoverableDeletion() && $this->authorization->isAllowed(DeleteAsset::ADMIN_RESOURCE)) {
             $urls['delete-assets'] = $this->url->getUrl('media_gallery/image/delete');
         }
+        if ($roots) {
+            if ($this->authorization->isAllowed(DeleteAsset::ADMIN_RESOURCE) && $this->authorization->isAllowed(Upload::ADMIN_RESOURCE)) {
+                $urls['move-assets'] = $this->url->getUrl('hyva_admin_config/media/moveAssets');
+            }
+            if ($this->authorization->isAllowed(DeleteDirectory::ADMIN_RESOURCE)
+                && $this->authorization->isAllowed(CreateDirectory::ADMIN_RESOURCE)
+            ) {
+                $urls['move-folder'] = $this->url->getUrl('hyva_admin_config/media/moveFolder');
+                if ($folder !== '' && !in_array($folder, $roots, true)) {
+                    $urls['rename-folder'] = $urls['move-folder'];
+                }
+            }
+        }
 
-        return $urls + ($provider?->getUrls($folder, $roots) ?? []);
+        // An extension's own endpoints (for example Hyvä Commerce storage) take the place of the built-in ones.
+        return array_replace($urls, $provider?->getUrls($folder, $roots) ?? []);
     }
 
     public function getDirectoriesUrl(): string

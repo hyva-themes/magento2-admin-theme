@@ -324,6 +324,11 @@
             } else if (action === 'move-assets') {
                 body.set('ids', ids.join(','));
                 body.set('target', state.browser.path);
+                state.origins = new Map();
+                for (const id of ids) {
+                    const from = assetPath(id) ? parentFolder(assetPath(id)) : null;
+                    if (from !== null && from !== state.browser.path) state.origins.set(from, [...state.origins.get(from) ?? [], id]);
+                }
             } else if (action === 'move-folder' || action === 'rename-folder') {
                 body.set('source', state.source);
                 if (action === 'move-folder') body.set('targetParent', state.browser.path);
@@ -333,7 +338,13 @@
                 ids.forEach(id => body.append('ids[]', id));
             }
 
+            const target = state.browser?.path;
             const { message, path } = await request(form.action, labels.requestFailed, { body });
+            if (action === 'move-assets' && state.origins.size) {
+                offerUndo({ action, ids: [...state.origins.values()].flat(), origins: state.origins, target, url: form.action });
+            } else if (action === 'move-folder' && path) {
+                offerUndo({ action, ids: [], source: state.source, target, path, url: form.action });
+            }
             if (path && (action === 'move-folder' || action === 'rename-folder')) {
                 const active = gallery.dataset.galleryFolder;
                 if (active === state.source || active.startsWith(state.source + '/')) {
@@ -374,59 +385,267 @@
             refresh(gallery);
         });
 
-        function highlightDrop(target) {
-            if (dropTarget === target) return;
-            dropTarget?.removeAttribute('data-gallery-drop-active');
-            target?.setAttribute('data-gallery-drop-active', '');
-            dropTarget = target;
+        function formKey() {
+            return toolbar.querySelector('input[name="form_key"]')?.value ?? '';
+        }
+
+        function folderLabel(path) {
+            return path || labels.mediaRoot;
+        }
+
+        // Moves without a dialog (drag and drop), then offers Undo: the reverse move, grouped by original folder.
+        async function moveNow({ action, ids, source, target }) {
+            const url = dialogs.get(action)?.querySelector('form')?.action;
+            if (!url || busy || current) return;
+            const origins = new Map();
+            if (action === 'move-assets') {
+                for (const id of ids) {
+                    const path = assetPath(id);
+                    if (!path) continue;
+                    const from = parentFolder(path);
+                    if (from === target) continue;
+                    origins.set(from, [...origins.get(from) ?? [], id]);
+                }
+                if (!origins.size) return;
+            }
+            const moving = action === 'move-assets' ? [...origins.values()].flat() : [];
+            const body = new URLSearchParams({ form_key: formKey() });
+            if (action === 'move-assets') {
+                body.set('ids', moving.join(','));
+                body.set('target', target);
+            } else {
+                body.set('source', source);
+                body.set('targetParent', target);
+            }
+            busy = true;
+            gallery.setAttribute('data-gallery-moving', '');
+            try {
+                const result = await request(url, labels.requestFailed, { body });
+                let href;
+                if (action === 'move-folder' && result.path) {
+                    const active = gallery.dataset.galleryFolder;
+                    if (active === source || active.startsWith(source + '/')) href = folderUrl(result.path + active.slice(source.length));
+                    for (const [id, path] of selection) {
+                        if (path.startsWith(source + '/')) selection.set(id, result.path + path.slice(source.length));
+                    }
+                } else {
+                    const moved = Array.isArray(result.moved) ? new Set(result.moved.map(entry => String(entry.id))) : null;
+                    for (const id of moving) {
+                        if (moved && !moved.has(id)) continue;
+                        const path = assetPath(id);
+                        if (path) selection.set(id, `${target}/${path.split('/').at(-1)}`);
+                    }
+                }
+                showMessage(notice, result.message ?? '');
+                notices.set(gallery, [result.message ?? '']);
+                offerUndo({ action, ids: moving, origins, source, target, path: result.path, url, message: result.message });
+                busy = false;
+                refresh(gallery, href);
+            } catch (error) {
+                const message = error instanceof TypeError ? labels.requestFailed : error.message;
+                showMessage(notice, message, true);
+                notices.set(gallery, [message, true]);
+            } finally {
+                busy = false;
+                gallery.removeAttribute('data-gallery-moving');
+            }
+        }
+
+        function offerUndo(move) {
+            const toasts = window.hyvaAdminToasts;
+            if (!toasts?.change) return;
+            const count = move.action === 'move-assets' ? move.ids.length : 1;
+            const from = move.action === 'move-assets'
+                ? (move.origins.size === 1 ? folderLabel(move.origins.keys().next().value) : labels.moveSeveralFolders.replace('%1', move.origins.size))
+                : folderLabel(parentFolder(move.source));
+            const icon = gallery.querySelector('[data-gallery-folder-tree] svg')?.cloneNode(true);
+            icon?.setAttribute('class', 'size-4.5');
+            toasts.change({
+                icon,
+                eyebrow: move.action === 'move-assets'
+                    ? labels.moveAssetsDone.replace('%1', count)
+                    : labels.moveFolderDone.replace('%1', move.source.split('/').at(-1)),
+                title: folderLabel(move.target),
+                before: { label: labels.moveFrom, value: from },
+                now: { label: labels.moveTo, value: folderLabel(move.target) },
+                undoLabel: labels.undo,
+                keepLabel: labels.keep,
+                undo: () => undoMove(move),
+            });
+        }
+
+        async function undoMove(move) {
+            const live = document.querySelector(gallerySelector) ?? gallery;
+            try {
+                if (move.action === 'move-assets') {
+                    for (const [folder, ids] of move.origins) {
+                        await request(move.url, labels.requestFailed, {
+                            body: new URLSearchParams({ form_key: formKey(), ids: ids.join(','), target: folder }),
+                        });
+                    }
+                } else if (move.path) {
+                    await request(move.url, labels.requestFailed, {
+                        body: new URLSearchParams({
+                            form_key: formKey(), source: move.path, targetParent: parentFolder(move.source),
+                        }),
+                    });
+                }
+                window.hyvaAdminToasts?.show(labels.undoDone);
+            } catch (error) {
+                const message = error instanceof TypeError ? labels.requestFailed : error.message;
+                live.dispatchEvent(new CustomEvent('hyva:media-gallery:notice', { detail: { message, error: true } }));
+            }
+            let href;
+            if (move.action === 'move-folder' && move.path) {
+                const active = live.dataset.galleryFolder;
+                if (active === move.path || active.startsWith(move.path + '/')) href = folderUrl(move.source + active.slice(move.path.length));
+            }
+            refresh(live, href);
+        }
+
+        gallery.addEventListener('hyva:media-gallery:notice', event => {
+            showMessage(notice, event.detail.message, event.detail.error);
+            notices.set(gallery, [event.detail.message, event.detail.error]);
+        });
+
+        function highlightDrop(target, valid = true) {
+            if (dropTarget?.element === target && dropTarget.valid === valid) return;
+            dropTarget?.element.removeAttribute('data-gallery-drop-active');
+            dropTarget?.element.removeAttribute('data-gallery-drop-invalid');
+            target?.setAttribute(valid ? 'data-gallery-drop-active' : 'data-gallery-drop-invalid', '');
+            dropTarget = target ? { element: target, valid } : undefined;
+            scheduleExpand(target);
+        }
+
+        // Hovering a collapsed tree folder while dragging opens it, so deep folders can be reached.
+        let expandTimer;
+        function scheduleExpand(target) {
+            clearTimeout(expandTimer);
+            const toggle = target?.parentElement?.querySelector(':scope > [data-gallery-folder-toggle][aria-expanded="false"]');
+            if (toggle && !toggle.hidden) expandTimer = setTimeout(() => toggle.click(), 650);
         }
 
         function getDropTarget(event) {
             if (!drag || !event.dataTransfer?.types.includes('application/x-hyva-admin-media')) return null;
             const target = event.target.closest('[data-gallery-drop-folder]');
-            const path = target?.dataset.galleryFolderLink;
-            return canMove(drag.action, drag.ids, drag.source, path) ? target : null;
+            if (!target) return null;
+            const path = target.dataset.galleryFolderLink;
+            return { element: target, path, valid: canMove(drag.action, drag.ids, drag.source, path) };
+        }
+
+        // The drag image: the first image (or a folder) with a count badge, built off-screen for the browser to copy.
+        function dragGhost(trigger, count) {
+            const ghost = document.createElement('div');
+            ghost.className = 'fixed -top-96 start-0 flex items-center gap-2 rounded-control border border-line bg-surface p-1.5 pe-3'
+                + ' text-sm font-medium text-ink shadow-(--shadow-float)';
+            const image = trigger.querySelector('img');
+            const preview = document.createElement('span');
+            preview.className = 'grid size-10 place-items-center overflow-hidden rounded-control bg-canvas text-accent-strong';
+            if (image) {
+                const copy = image.cloneNode();
+                copy.className = 'size-full object-cover';
+                preview.append(copy);
+            } else {
+                const icon = trigger.querySelector('svg')?.cloneNode(true);
+                if (icon) preview.append(icon);
+            }
+            const name = document.createElement('span');
+            name.className = 'max-w-48 truncate';
+            name.textContent = trigger.querySelector('[data-admin-tooltip-text]')?.textContent.trim()
+                ?? trigger.dataset.galleryFolderName ?? trigger.textContent.trim();
+            ghost.append(preview, name);
+            if (count > 1) {
+                const badge = document.createElement('span');
+                badge.className = 'absolute -end-2 -top-2 grid h-5 min-w-5 place-items-center rounded-pill bg-action px-1.5'
+                    + ' text-xs font-semibold text-accent-ink tabular-nums';
+                badge.textContent = String(count);
+                ghost.append(badge);
+            }
+            document.body.append(ghost);
+            requestAnimationFrame(() => requestAnimationFrame(() => ghost.remove()));
+            return ghost;
+        }
+
+        // Scroll the page (and the folder sidebar) while a drag rests near an edge.
+        let scrollFrame;
+        let pointer;
+        function autoScroll() {
+            scrollFrame = undefined;
+            if (!drag || !pointer) return;
+            const edge = 56;
+            const speed = distance => Math.ceil((edge - Math.max(0, distance)) / 4);
+            const sidebar = gallery.querySelector('[data-gallery-folders]');
+            const box = sidebar?.getBoundingClientRect();
+            let scrolled = false;
+            if (box && sidebar.scrollHeight > sidebar.clientHeight && pointer.x >= box.left && pointer.x <= box.right
+                && pointer.y >= box.top && pointer.y <= box.bottom) {
+                if (pointer.y - box.top < edge) sidebar.scrollTop -= speed(pointer.y - box.top);
+                else if (box.bottom - pointer.y < edge) sidebar.scrollTop += speed(box.bottom - pointer.y);
+                scrolled = true;
+            }
+            if (!scrolled) {
+                if (pointer.y < edge) scrollBy(0, -speed(pointer.y));
+                else if (innerHeight - pointer.y < edge) scrollBy(0, speed(innerHeight - pointer.y));
+            }
+            if (pointer.y < edge || innerHeight - pointer.y < edge || scrolled) scrollFrame = requestAnimationFrame(autoScroll);
+        }
+
+        function endDrag() {
+            gallery.querySelectorAll('[data-gallery-dragging]').forEach(element => element.removeAttribute('data-gallery-dragging'));
+            drag = undefined;
+            pointer = undefined;
+            highlightDrop(null);
+            if (scrollFrame) cancelAnimationFrame(scrollFrame);
+            scrollFrame = undefined;
         }
 
         gallery.addEventListener('dragstart', event => {
-            if (current || gallery.getAttribute('aria-busy') === 'true') return;
+            if (current || busy || gallery.getAttribute('aria-busy') === 'true') return;
             const asset = event.target.closest('[data-gallery-drag-asset]');
             const folder = event.target.closest('[data-gallery-drag-folder]');
             if (asset && dialogs.has('move-assets')) {
                 const id = asset.dataset.galleryDetails;
-                drag = { action: 'move-assets', ids: selection.has(id) ? [...selection.keys()] : [id], trigger: asset };
+                const ids = selection.has(id) ? [...selection.keys()] : [id];
+                drag = { action: 'move-assets', ids, trigger: asset };
+                for (const box of boxes()) {
+                    if (ids.includes(box.value)) box.closest('[data-gallery-card]')?.setAttribute('data-gallery-dragging', '');
+                }
             } else if (folder && dialogs.has('move-folder')) {
                 drag = { action: 'move-folder', ids: [], source: folder.dataset.galleryFolderLink, trigger: folder };
+                folder.setAttribute('data-gallery-dragging', '');
             }
             if (drag && event.dataTransfer) {
                 event.dataTransfer.effectAllowed = 'move';
                 event.dataTransfer.setData('application/x-hyva-admin-media', 'move');
+                event.dataTransfer.setDragImage(dragGhost(drag.trigger, drag.ids.length || 1), 20, 20);
             }
         });
         gallery.addEventListener('dragover', event => {
+            if (drag) {
+                pointer = { x: event.clientX, y: event.clientY };
+                scrollFrame ??= requestAnimationFrame(autoScroll);
+            }
             const target = getDropTarget(event);
-            if (target) {
+            if (target?.valid) {
                 event.preventDefault();
                 event.dataTransfer.dropEffect = 'move';
+            } else if (target && event.dataTransfer) {
+                event.dataTransfer.dropEffect = 'none';
             }
-            highlightDrop(target);
+            highlightDrop(target?.element ?? null, target?.valid ?? true);
         });
         gallery.addEventListener('dragleave', event => {
-            if (dropTarget && !dropTarget.contains(event.relatedTarget)) highlightDrop(null);
+            if (dropTarget && !dropTarget.element.contains(event.relatedTarget)) highlightDrop(null);
         });
         gallery.addEventListener('drop', event => {
             const target = getDropTarget(event);
-            if (target) {
+            if (target?.valid) {
                 event.preventDefault();
-                open(drag.action, drag.trigger, drag.ids, false, { source: drag.source, target: target.dataset.galleryFolderLink });
+                moveNow({ action: drag.action, ids: drag.ids, source: drag.source, target: target.path });
             }
-            drag = undefined;
-            highlightDrop(null);
+            endDrag();
         });
-        gallery.addEventListener('dragend', () => {
-            drag = undefined;
-            highlightDrop(null);
-        });
+        gallery.addEventListener('dragend', endDrag);
 
         gallery.addEventListener('change', event => {
             const box = event.target;
