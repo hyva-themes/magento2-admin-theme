@@ -531,4 +531,65 @@
             grid-column: 1 / -1;
         }
     }
+
+    /* Media gallery: the upload ring fills with --upload-progress (0-100) and resolves into a check; new and moved
+       tiles rise in. The final state never depends on an animation, so reduced motion only drops the movement. */
+    .ha-gallery-upload-ring-value {
+        stroke-dasharray: 100;
+        stroke-dashoffset: calc(100 - var(--upload-progress, 0));
+        transition: stroke-dashoffset var(--duration-base) var(--ease-out), stroke var(--duration-base) var(--ease-out);
+    }
+
+    .ha-gallery-upload-check {
+        opacity: 0;
+        transform: scale(0.6);
+        transition: opacity var(--duration-base) var(--ease-out), transform var(--duration-slow) var(--ease-spring);
+    }
+
+    [data-upload-complete] .ha-gallery-upload-ring-value {
+        stroke: var(--color-success);
+    }
+
+    [data-upload-complete] .ha-gallery-upload-check {
+        opacity: 1;
+        transform: none;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        [data-upload-complete] .ha-gallery-upload-check path {
+            stroke-dasharray: 24;
+            animation: ha-gallery-draw var(--duration-slow) var(--ease-out) var(--duration-fast) both;
+        }
+
+        [data-upload-complete] [data-gallery-upload-ring] {
+            animation: hm-bounce var(--duration-mark) var(--ease-out) both;
+        }
+
+        .ha-gallery-enter {
+            animation: ha-gallery-enter var(--duration-slow) var(--ease-out) var(--ha-gallery-delay, 0ms) backwards;
+        }
+
+        .ha-gallery-drop:not([hidden]) {
+            animation: ha-gallery-fade var(--duration-base) var(--ease-out);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .ha-gallery-drop:not([hidden]) {
+            animation: ha-gallery-fade var(--duration-fast) linear;
+        }
+    }
+}
+
+@keyframes ha-gallery-draw {
+    from { stroke-dashoffset: 24; }
+    to { stroke-dashoffset: 0; }
+}
+
+@keyframes ha-gallery-enter {
+    from { opacity: 0; transform: translateY(0.25rem) scale(0.98); }
+}
+
+@keyframes ha-gallery-fade {
+    from { opacity: 0; }
 }

@@ -6,6 +6,8 @@
  */
 
 use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminImprovements\ViewModel\MediaGalleryActions;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
@@ -13,11 +15,13 @@ use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
 $gallery = $block->getData('view_model')->getGallery();
 if (!$gallery) {
     return;
 }
 
+$icons = $viewModels->require(Icons::class);
 $query = $gallery['query'];
 $folder = $gallery['folder'];
 $folderPath = rtrim($folder, '/');
@@ -119,7 +123,7 @@ if ($preferences = $block->getChildBlock('preferences')) {
             <?= $block->getChildHtml('headerViews') ?>
         </div>
     </header>
-    <div class="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(13rem,18rem)_minmax(0,1fr)] xl:gap-7" data-gallery-library-view>
+    <div class="relative grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(13rem,18rem)_minmax(0,1fr)] xl:gap-7" data-gallery-library-view>
         <?= $block->getChildBlock('folders')->addData([
             'folders' => $gallery['folders'],
             'folder' => $folder,
@@ -175,12 +179,22 @@ if ($preferences = $block->getChildBlock('preferences')) {
             <?php if ($paging['page_count'] > 1): ?>
                 <?= $pagination->setData('grid_pagination', $paging + ['top' => false])->toHtml() ?>
             <?php endif; ?>
-            <div class="pointer-events-none absolute inset-0 z-1 grid place-items-center rounded-panel border-2 border-dashed
-                        border-accent bg-accent-subtle text-center text-sm font-semibold text-ink"
-                 aria-hidden="true" data-gallery-drop-indicator hidden>
-                <?= $escaper->escapeHtml(__('Drop images to add them to the upload.')) ?>
-            </div>
         </div>
+        <?php if (isset($actionUrls['upload'])): ?>
+            <div class="ha-gallery-drop pointer-events-none absolute -inset-2 z-10 grid place-items-center rounded-panel border-2
+                        border-dashed border-accent bg-accent-subtle/85 p-6 text-center backdrop-blur-[2px]"
+                 aria-hidden="true" data-gallery-drop-indicator hidden>
+                <div class="sticky top-1/3 grid justify-items-center gap-3">
+                    <span class="grid size-14 place-items-center rounded-full bg-surface text-accent-strong shadow-(--shadow-float)">
+                        <?= $icons->renderHtml('compatibility/upload', 'size-6') ?>
+                    </span>
+                    <p class="text-lg font-semibold text-ink" data-gallery-drop-message>
+                        <?= $escaper->escapeHtml($folder !== '' ? __('Drop to upload to %1', $folder) : __('Drop to upload. You choose the folder next.')) ?>
+                    </p>
+                    <p class="text-sm text-secondary"><?= $escaper->escapeHtml(__('Drop on a folder to upload there instead.')) ?></p>
+                </div>
+            </div>
+        <?php endif; ?>
     </div>
     <?= $block->getChildHtml('alternateView') ?>
     <?= $contextMenu?->toHtml() ?? '' ?>

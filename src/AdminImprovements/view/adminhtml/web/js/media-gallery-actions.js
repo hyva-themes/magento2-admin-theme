@@ -76,7 +76,8 @@
         const uploadButton = toolbar.querySelector('[data-gallery-open="upload"]');
         const uploadDialog = dialogs.get('upload');
         const uploadInput = uploadDialog?.querySelector('input[type="file"][name="image"]');
-        const uploadFiles = uploadDialog?.querySelector('[data-gallery-upload-files]');
+        const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+        let uploadPanel;
         const deleteButton = toolbar.querySelector('[data-gallery-open="delete-assets"]');
         const selectionButtons = [...toolbar.querySelectorAll('[data-gallery-selection-action]')];
         const selectionActions = new Set(selectionButtons.map(button => button.dataset.galleryOpen));
@@ -228,17 +229,6 @@
             state.submit.disabled = !state.revision || (input && input.value.trim() !== name);
         }
 
-        function showUploadFiles() {
-            if (!uploadFiles) return;
-            const entries = [...uploadInput.files].map(file => {
-                const entry = document.createElement('li');
-                entry.textContent = file.name;
-                return entry;
-            });
-            uploadFiles.replaceChildren(...entries);
-            uploadFiles.hidden = entries.length === 0;
-        }
-
         function open(action, trigger, ids = [], refreshOnCancel = false, movement = {}) {
             const dialog = dialogs.get(action);
             if (!dialog || current || gallery.getAttribute('aria-busy') === 'true'
@@ -291,9 +281,9 @@
             } else if (action === 'rename-folder') {
                 form.elements.name.value = current.source.split('/').at(-1);
                 form.elements.name.select();
-            } else if (action === 'upload' && uploadInput) {
-                showUploadFiles();
-            } else if (action === 'create' && (movement.target ?? gallery.dataset.galleryFolder) !== '') {
+            }
+            if (action === 'upload') uploadPanel?.reset();
+            if ((action === 'create' || action === 'upload') && (movement.target ?? gallery.dataset.galleryFolder) !== '') {
                 const target = movement.target ?? gallery.dataset.galleryFolder;
                 const field = form.elements.folder;
                 if (field instanceof HTMLSelectElement && ![...field.options].some(option => option.value === target)) {
@@ -306,18 +296,51 @@
         }
 
         if (uploadButton && uploadInput) {
-            uploadInput.addEventListener('change', showUploadFiles);
-            importOwnOrigin(labels.uploadModule).then(({ bindMediaDropTarget, stageMediaFiles }) => {
+            Promise.all([
+                importOwnOrigin(labels.uploadModule), importOwnOrigin(labels.uploadPanelModule),
+            ]).then(([{ bindMediaDropTarget }, { createUploadPanel }]) => {
                 if (!gallery.isConnected) return;
-                const addDroppedFiles = files => stageMediaFiles(uploadInput, files);
-                const surface = gallery.querySelector('[data-gallery-upload-target]');
+                uploadPanel = createUploadPanel(uploadDialog, {
+                    url: uploadDialog.querySelector('form').action, formKey: formKey(), limit: Number(labels.uploadLimit),
+                    extensions: ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif'], messages: labels,
+                });
+                uploadInput.addEventListener('change', () => uploadPanel.add([...uploadInput.files]));
+
+                // Files dragged over the gallery: one large drop zone naming where they will go. Over a folder in
+                // the sidebar or a folder tile, that folder is the destination.
+                const surface = gallery.querySelector('[data-gallery-library-view]');
+                const indicator = gallery.querySelector('[data-gallery-drop-indicator]');
+                const message = indicator?.querySelector('[data-gallery-drop-message]');
+                let fileTarget = gallery.dataset.galleryFolder;
+                let fileHover;
+                const hover = element => {
+                    if (fileHover === element) return;
+                    fileHover?.removeAttribute('data-gallery-drop-active');
+                    element?.setAttribute('data-gallery-drop-active', '');
+                    fileHover = element;
+                };
                 if (surface) {
+                    surface.addEventListener('dragover', event => {
+                        if (!event.dataTransfer?.types.includes('Files') || drag) return;
+                        const folder = event.target.closest('[data-gallery-drop-folder]');
+                        hover(folder);
+                        fileTarget = folder?.dataset.galleryFolderLink ?? gallery.dataset.galleryFolder;
+                        if (message) message.textContent = fileTarget ? labels.dropFolder.replace('%1', fileTarget) : labels.dropChoose;
+                    });
+                    surface.addEventListener('dragleave', event => {
+                        if (!surface.contains(event.relatedTarget)) hover(null);
+                    });
+                    surface.addEventListener('drop', () => hover(null));
                     bindMediaDropTarget(surface, {
-                        indicator: surface.querySelector('[data-gallery-drop-indicator]'),
-                        canDrop: () => !current && gallery.getAttribute('aria-busy') !== 'true',
+                        indicator,
+                        canDrop: () => !current && !busy && gallery.getAttribute('aria-busy') !== 'true',
                         receive(files) {
-                            open('upload', uploadButton);
-                            if (current?.dialog === uploadDialog) addDroppedFiles(files);
+                            const target = fileTarget;
+                            open('upload', uploadButton, [], false, { target });
+                            if (current?.dialog !== uploadDialog) return;
+                            uploadPanel.add(files);
+                            // With a known destination the upload starts at once; at the top level, pick a folder first.
+                            if (target && uploadPanel.pending) uploadDialog.querySelector('form').requestSubmit();
                         },
                     });
                 }
@@ -325,24 +348,49 @@
                 if (dropZone) {
                     bindMediaDropTarget(dropZone, {
                         canDrop: () => current?.dialog === uploadDialog && !busy,
-                        receive: addDroppedFiles,
+                        receive: files => uploadPanel.add(files),
                     });
                 }
             }).catch(() => {});
         }
 
-        async function upload(state, body, folder) {
-            const { uploadMediaImages } = await importOwnOrigin(labels.uploadModule);
-            const { uploaded, errors } = await uploadMediaImages(body.getAll('image'), {
-                url: state.form.action, folder, formKey: body.get('form_key'), limit: Number(labels.uploadLimit),
-                extensions: ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif'], messages: labels,
-                progress: (index, count) => showMessage(
-                    state.status, labels.uploadProgress.replace('%1', index).replace('%2', count)
-                ),
-            });
-            if (!uploaded) throw new Error(errors.join('\n') || labels.requestFailed);
-            const message = [labels.uploadComplete.replace('%1', uploaded), ...errors].join('\n');
-            return { message, href: folderUrl(folder), error: errors.length > 0 };
+        async function runUpload(state) {
+            if (!uploadPanel || uploadPanel.running) return;
+            const folder = state.form.elements.folder?.value ?? '';
+            if (!folder) {
+                showMessage(state.status, labels.requestFailed, true);
+                return;
+            }
+            const controls = [...state.form.querySelectorAll('input:not([type="hidden"]), select')];
+            busy = true;
+            state.dialog.setAttribute('aria-busy', 'true');
+            controls.forEach(control => control.disabled = true);
+            state.submit.disabled = true;
+            showMessage(state.status);
+            let result;
+            try {
+                result = await uploadPanel.start(folder);
+            } finally {
+                busy = false;
+                state.dialog.removeAttribute('aria-busy');
+                controls.forEach(control => control.disabled = false);
+            }
+            if (!result) return;
+            if (result.uploaded) {
+                state.refreshOnCancel = true;
+                gallery.setAttribute('data-gallery-highlight-new', '');
+            }
+            if (result.uploaded && !result.failed && !result.canceled) {
+                // Let the ring resolve into its check before the dialog goes and the new images arrive.
+                await new Promise(resolve => setTimeout(resolve, reducedMotion.matches ? 350 : 900));
+                if (current !== state) return;
+                const message = labels.uploadComplete.replace('%1', result.uploaded);
+                state.refreshOnCancel = false;
+                closeDialog(state.dialog);
+                showMessage(notice, message);
+                notices.set(gallery, [message]);
+                refresh(gallery, folderUrl(folder));
+            }
         }
 
         async function submit(state, body) {
@@ -350,7 +398,6 @@
             const folder = body.get('folder');
             body.delete('folder');
             body.delete('confirm_name');
-            if (action === 'upload') return upload(state, body, folder);
 
             let href;
             if (action === 'create') {
@@ -737,12 +784,16 @@
         }
 
         for (const dialog of dialogs.values()) {
-            dialog.querySelectorAll('[data-gallery-cancel]')
-                .forEach(cancel => cancel.addEventListener('click', () => closeDialog(dialog)));
+            const stopUpload = () => busy && current?.dialog === dialog && current.action === 'upload' && uploadPanel?.running;
+            dialog.querySelectorAll('[data-gallery-cancel]').forEach(cancel => cancel.addEventListener('click', () => {
+                if (stopUpload()) uploadPanel.cancel();
+                else closeDialog(dialog);
+            }));
             dialog.addEventListener('cancel', event => {
                 if (current?.dialog !== dialog) return;
                 event.preventDefault();
-                closeDialog(dialog);
+                if (stopUpload()) uploadPanel.cancel();
+                else closeDialog(dialog);
             });
             dialog.addEventListener('close', () => {
                 if (!dialog.open) closeDialog(dialog);
@@ -751,6 +802,10 @@
                 event.preventDefault();
                 const state = current;
                 if (state?.dialog !== dialog || busy || state.submit.disabled) return;
+                if (state.action === 'upload') {
+                    runUpload(state);
+                    return;
+                }
                 const body = new FormData(state.form);
                 const controls = [...state.form.querySelectorAll('input:not([type="hidden"]), select, button')];
                 busy = true;

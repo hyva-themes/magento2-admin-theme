@@ -215,7 +215,24 @@
         });
     }
 
+    // After an upload, the images that were not there before rise in and stay highlighted for a moment.
+    function highlightNew(gallery, previous) {
+        if (!previous?.hasAttribute('data-gallery-highlight-new')) return;
+        const before = new Set([...previous.querySelectorAll('[data-gallery-card-id]')].map(card => card.dataset.galleryCardId));
+        const fresh = [...gallery.querySelectorAll('[data-gallery-card-id]')].filter(card => !before.has(card.dataset.galleryCardId));
+        fresh.forEach((card, index) => {
+            card.style.setProperty('--ha-gallery-delay', `${Math.min(index, 12) * 30}ms`);
+            card.classList.add('ha-gallery-enter');
+            card.setAttribute('data-gallery-new', '');
+        });
+        if (fresh.length) {
+            setTimeout(() => fresh.forEach(card => card.removeAttribute('data-gallery-new')), 1800);
+            fresh[0].scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        }
+    }
+
     function enhance(gallery, previous) {
+        highlightNew(gallery, previous);
         bindFolderTiles(gallery);
         bindRecursiveToggle(gallery);
         const folders = gallery.querySelector(folderSelector);

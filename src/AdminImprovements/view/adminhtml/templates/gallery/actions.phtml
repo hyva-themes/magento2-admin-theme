@@ -42,6 +42,10 @@ $assetPrompts = isset($deleteLabels['confirm']) ? [] : [
     'one' => __('Permanently delete "%1"? This cannot be undone.'),
     'many' => __('Permanently delete %1 images? This cannot be undone.'),
 ];
+$uploadLimit = (int) $viewModel->getUploadLimit();
+$limitText = $uploadLimit > 0
+    ? __('JPG, PNG, GIF, WebP or AVIF, up to %1 MB each.', round($uploadLimit / 1048576, 1))
+    : __('JPG, PNG, GIF, WebP or AVIF.');
 $button = ControlClasses::BUTTON;
 $primary = ControlClasses::PRIMARY_BUTTON;
 $input = ControlClasses::INPUT;
@@ -84,7 +88,17 @@ $urls = array_intersect_key($urls, $labels);
          data-upload-error="<?= $escaper->escapeHtmlAttr(__('The upload could not be verified. Check the gallery before trying again.')) ?>"
          data-upload-type-error="<?= $escaper->escapeHtmlAttr(__('Choose a JPG, PNG, GIF, WebP, or AVIF image.')) ?>"
          data-upload-size-error="<?= $escaper->escapeHtmlAttr(__('The image exceeds the upload size limit.')) ?>"
-         data-upload-name-error="<?= $escaper->escapeHtmlAttr(__('Image filenames must use no more than 90 characters.')) ?>">
+         data-upload-name-error="<?= $escaper->escapeHtmlAttr(__('Image filenames must use no more than 90 characters.')) ?>"
+         data-upload-panel-module="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminImprovements::js/media-gallery-upload.js')) ?>"
+         data-upload-queued="<?= $escaper->escapeHtmlAttr(__('Ready')) ?>"
+         data-upload-sending="<?= $escaper->escapeHtmlAttr(__('Uploading…')) ?>"
+         data-upload-done="<?= $escaper->escapeHtmlAttr(__('Uploaded')) ?>"
+         data-upload-canceled="<?= $escaper->escapeHtmlAttr(__('Canceled')) ?>"
+         data-upload-partial="<?= $escaper->escapeHtmlAttr(__('%1 uploaded, %2 not uploaded. Retry them or close.')) ?>"
+         data-upload-submit="<?= $escaper->escapeHtmlAttr(__('Upload')) ?>"
+         data-upload-submit-many="<?= $escaper->escapeHtmlAttr(__('Upload %1 images')) ?>"
+         data-drop-folder="<?= $escaper->escapeHtmlAttr(__('Drop to upload to %1')) ?>"
+         data-drop-choose="<?= $escaper->escapeHtmlAttr(__('Drop to upload. You choose the folder next.')) ?>">
         <div class="flex flex-wrap items-center gap-2">
             <?php foreach ($urls as $action => $url): ?>
                 <?php $requiresSelection = in_array($action, $selectedActions, true); ?>
@@ -218,16 +232,75 @@ $urls = array_intersect_key($urls, $labels);
                                data-template="<?= $escaper->escapeHtmlAttr(__('Destination folder is %1.')) ?>"><?= $escaper->escapeHtml(__('Destination folder is %1.', $folder)) ?></p>
                         <?php endif; ?>
                         <?php if ($action === 'upload'): ?>
-                            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?> rounded-control border border-dashed
-                                          border-line p-3 data-[dragging]:border-accent data-[dragging]:bg-accent-subtle"
+                            <label class="group/drop grid cursor-pointer justify-items-center gap-2 rounded-panel border-2 border-dashed
+                                          border-line-strong px-4 py-8 text-center transition-[border-color,background-color,padding]
+                                          duration-(--duration-base) hover:border-accent data-[dragging]:border-accent
+                                          data-[dragging]:bg-accent-subtle data-[compact]:grid-flow-col data-[compact]:justify-start
+                                          data-[compact]:py-3 data-[compact]:text-start has-[:focus-visible]:outline-2
+                                          has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus"
                                    data-gallery-upload-drop>
-                                <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Choose or drop images')) ?></span>
-                                <input type="file" name="image" accept=".jpg,.jpeg,.png,.gif,.webp,.avif" multiple required autofocus
-                                       class="<?= $escaper->escapeHtmlAttr($input) ?> cursor-pointer file:me-2 file:cursor-pointer file:rounded-control
-                                              file:border-0 file:bg-control-hover file:px-2 file:py-1 file:text-ink">
+                                <span class="grid size-10 place-items-center rounded-full bg-accent-subtle text-accent-strong
+                                             transition-transform duration-(--duration-base) group-data-[dragging]/drop:scale-110
+                                             group-data-[compact]/drop:size-8">
+                                    <?= $icons->renderHtml('compatibility/upload', 'size-5') ?>
+                                </span>
+                                <span class="grid gap-0.5">
+                                    <span class="text-sm font-semibold text-ink"><?= $escaper->escapeHtml(__('Choose images or drop them here')) ?></span>
+                                    <span class="text-xs text-muted"><?= $escaper->escapeHtml($limitText) ?></span>
+                                </span>
+                                <input type="file" name="image" accept=".jpg,.jpeg,.png,.gif,.webp,.avif" multiple autofocus
+                                       class="sr-only">
                             </label>
-                            <ul class="max-h-28 overflow-auto text-sm text-muted wrap-anywhere" data-gallery-upload-files
+                            <div class="flex items-center gap-3 rounded-control bg-subtle px-3 py-2.5" data-gallery-upload-summary hidden>
+                                <span class="relative grid size-9 flex-none place-items-center">
+                                    <svg class="ha-gallery-upload-ring absolute inset-0 size-full -rotate-90" viewBox="0 0 36 36"
+                                         aria-hidden="true" data-gallery-upload-ring>
+                                        <circle class="stroke-line" cx="18" cy="18" r="15" fill="none" stroke-width="3"/>
+                                        <circle class="ha-gallery-upload-ring-value stroke-action" cx="18" cy="18" r="15" fill="none"
+                                                stroke-width="3" stroke-linecap="round" pathLength="100"/>
+                                    </svg>
+                                    <svg class="ha-gallery-upload-check relative size-4 text-success" viewBox="0 0 24 24" fill="none"
+                                         stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"
+                                         aria-hidden="true"><path d="M20 6 9 17l-5-5" pathLength="24"/></svg>
+                                </span>
+                                <p class="min-w-0 text-sm font-medium text-ink" role="status" data-gallery-upload-summary-text></p>
+                            </div>
+                            <ul class="grid max-h-72 min-w-0 divide-y divide-line overflow-auto" data-gallery-upload-files
                                 aria-label="<?= $escaper->escapeHtmlAttr(__('Selected images')) ?>" hidden></ul>
+                            <template data-gallery-upload-row>
+                                <li class="group/file grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-3 py-2 ha-gallery-enter"
+                                    data-state="queued">
+                                    <span class="grid size-10 place-items-center overflow-hidden rounded-control bg-canvas text-muted">
+                                        <img class="size-full object-cover" alt="" hidden>
+                                        <span data-upload-placeholder><?= $icons->renderHtml('compatibility/image', 'size-4') ?></span>
+                                    </span>
+                                    <span class="grid min-w-0 gap-1">
+                                        <span class="flex min-w-0 items-baseline gap-2">
+                                            <span class="truncate text-sm font-medium text-ink" data-upload-name></span>
+                                            <span class="flex-none text-xs text-muted tabular-nums" data-upload-size></span>
+                                        </span>
+                                        <progress class="h-1 w-full appearance-none overflow-hidden rounded-pill bg-line
+                                                         [&::-moz-progress-bar]:bg-action [&::-webkit-progress-bar]:bg-line
+                                                         [&::-webkit-progress-value]:rounded-pill [&::-webkit-progress-value]:bg-action
+                                                         group-data-[state=done]/file:[&::-webkit-progress-value]:bg-success
+                                                         group-data-[state=done]/file:[&::-moz-progress-bar]:bg-success"
+                                                  max="100" value="0" hidden></progress>
+                                        <span class="truncate text-xs text-muted group-data-[state=error]/file:text-danger"
+                                              data-upload-status></span>
+                                    </span>
+                                    <span class="flex items-center gap-1">
+                                        <span class="hidden text-success group-data-[state=done]/file:block">
+                                            <?= $icons->renderHtml('compatibility/check', 'size-4 hm-appear') ?>
+                                        </span>
+                                        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small')) ?>"
+                                                data-upload-retry hidden><?= $escaper->escapeHtml(__('Retry')) ?></button>
+                                        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
+                                                data-upload-remove aria-label="<?= $escaper->escapeHtmlAttr(__('Remove')) ?>">
+                                            <?= $icons->xHtml('size-3.5') ?>
+                                        </button>
+                                    </span>
+                                </li>
+                            </template>
                         <?php else: ?>
                             <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
                                 <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Folder Name')) ?></span>

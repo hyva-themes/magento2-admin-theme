@@ -105,10 +105,11 @@ $listPadding = $selectable ? 'group-data-[gallery-view=list]/gallery:pe-36' : 'g
             $relative = $recursive && $directory !== $folder && str_starts_with($directory, $folder . '/')
                 ? substr($directory, strlen($folder) + 1) : '';
             ?>
-            <li class="group relative min-w-0 rounded-control border border-line bg-surface transition-colors
+            <li class="group relative min-w-0 rounded-control border border-line bg-surface transition-[border-color,background-color,box-shadow,opacity] duration-(--duration-slow)
                        hover:border-focus focus-within:border-focus has-checked:border-focus has-checked:bg-accent-subtle
-                       data-[gallery-dragging]:opacity-45"
-                data-gallery-card>
+                       data-[gallery-dragging]:opacity-45 data-[gallery-new]:border-accent
+                       data-[gallery-new]:shadow-[0_0_0_3px_var(--focus-halo)]"
+                data-gallery-card data-gallery-card-id="<?= (int) $item['id'] ?>">
                 <button class="grid w-full min-w-0 cursor-pointer gap-2 rounded-control p-2 text-start focus-visible:outline-offset-2
                                group-data-[gallery-view=list]/gallery:grid-cols-[3rem_minmax(0,1fr)]
                                group-data-[gallery-view=list]/gallery:items-center
