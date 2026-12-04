@@ -18,7 +18,54 @@
             ? import(url.href)
             : Promise.reject(new Error('Refusing a module from another origin.'));
     }
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     const folderTrees = new WeakMap();
+
+    // Where each card sat when a refresh started, so the cards that stay can glide to their new place (FLIP) and
+    // the ones that arrive fade in.
+    const cardPositions = new WeakMap();
+    const busyWatcher = new MutationObserver(records => {
+        for (const { target } of records) {
+            if (target.getAttribute('aria-busy') !== 'true') continue;
+            const positions = new Map();
+            for (const card of target.querySelectorAll('[data-gallery-card-id]')) {
+                const { left, top, width } = card.getBoundingClientRect();
+                if (width) positions.set(card.dataset.galleryCardId, { x: left + scrollX, y: top + scrollY });
+            }
+            cardPositions.set(target, positions);
+        }
+    });
+
+    function animateCards(gallery, previous) {
+        const before = previous && cardPositions.get(previous);
+        if (!before || reducedMotion.matches || previous.hasAttribute('data-gallery-highlight-new')) return;
+        const cards = [...gallery.querySelectorAll('[data-gallery-card-id]')];
+        const kept = cards.filter(card => before.has(card.dataset.galleryCardId));
+        if (!kept.length) {
+            cards.slice(0, 24).forEach((card, index) => {
+                card.style.setProperty('--ha-gallery-delay', `${Math.min(index, 8) * 20}ms`);
+                card.classList.add('ha-gallery-enter');
+            });
+            return;
+        }
+        const style = getComputedStyle(gallery);
+        const options = {
+            duration: parseFloat(style.getPropertyValue('--duration-slow')) || 280,
+            easing: style.getPropertyValue('--ease-out').trim() || 'ease-out',
+        };
+        for (const card of cards) {
+            const old = before.get(card.dataset.galleryCardId);
+            if (!old) {
+                card.classList.add('ha-gallery-enter');
+                continue;
+            }
+            const { left, top } = card.getBoundingClientRect();
+            const dx = old.x - (left + scrollX);
+            const dy = old.y - (top + scrollY);
+            if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
+            card.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], options);
+        }
+    }
     let folderBranchId = 0;
     function bindFolderTree(gallery, folders, previous) {
         const tree = folders.querySelector('[data-gallery-folder-tree][data-directories-url]');
@@ -149,6 +196,7 @@
             state.expanded.set(path, !expanded);
             if (expanded || branch.childElementCount || state.children.has(path)) {
                 applyBranch(node);
+                if (!expanded) reveal(branch);
                 return;
             }
 
@@ -159,8 +207,10 @@
                 const children = await getMediaFolderChildren(endpoint, path, AbortSignal.timeout(15000));
                 if (!tree.isConnected || state.complete) return;
                 state.children.set(path, children);
-                if (children.length) applyBranch(node);
-                else {
+                if (children.length) {
+                    applyBranch(node);
+                    reveal(branch);
+                } else {
                     if (document.activeElement === toggle) link.focus();
                     toggle.remove();
                     branch.remove();
@@ -174,6 +224,15 @@
 
         controls.hidden = false;
         [...tree.children].forEach(applyBranch);
+    }
+
+    // A branch that opens eases in (the shared enter animation honours reduced motion).
+    function reveal(branch) {
+        if (branch.hidden) return;
+        branch.classList.remove('ha-gallery-enter');
+        void branch.offsetWidth;
+        branch.classList.add('ha-gallery-enter');
+        branch.addEventListener('animationend', () => branch.classList.remove('ha-gallery-enter'), { once: true });
     }
 
     function refresh(gallery, href) {
@@ -232,7 +291,9 @@
     }
 
     function enhance(gallery, previous) {
+        busyWatcher.observe(gallery, { attributes: true, attributeFilter: ['aria-busy'] });
         highlightNew(gallery, previous);
+        animateCards(gallery, previous);
         bindFolderTiles(gallery);
         bindRecursiveToggle(gallery);
         const folders = gallery.querySelector(folderSelector);

@@ -532,6 +532,7 @@
                 showMessage(notice, result.message ?? '');
                 notices.set(gallery, [result.message ?? '']);
                 offerUndo({ action, ids: moving, origins, source, target, path: result.path, url, message: result.message });
+                if (action === 'move-assets' && !gallery.querySelector('[data-gallery-recursive]:checked')) await leave(moving);
                 busy = false;
                 refresh(gallery, href);
             } catch (error) {
@@ -542,6 +543,21 @@
                 busy = false;
                 gallery.removeAttribute('data-gallery-moving');
             }
+        }
+
+        // Moved images step out of the view before it refreshes; the ones left glide into place (media-gallery.js).
+        function leave(ids) {
+            if (matchMedia('(prefers-reduced-motion: reduce)').matches) return Promise.resolve();
+            const style = getComputedStyle(gallery);
+            const options = {
+                duration: parseFloat(style.getPropertyValue('--duration-base')) || 180,
+                easing: style.getPropertyValue('--ease-exit').trim() || 'ease-in',
+                fill: 'forwards',
+            };
+            const cards = ids.map(id => gallery.querySelector(`[data-gallery-card-id="${CSS.escape(id)}"]`)).filter(Boolean);
+            return Promise.all(cards.map(card => card.animate(
+                [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(0.96)' }], options,
+            ).finished.catch(() => {})));
         }
 
         function offerUndo(move) {

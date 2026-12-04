@@ -106,7 +106,7 @@ $listPadding = $selectable ? 'group-data-[gallery-view=list]/gallery:pe-36' : 'g
                 ? substr($directory, strlen($folder) + 1) : '';
             ?>
             <li class="group relative min-w-0 rounded-control border border-line bg-surface transition-[border-color,background-color,box-shadow,opacity] duration-(--duration-slow)
-                       hover:border-focus focus-within:border-focus has-checked:border-focus has-checked:bg-accent-subtle
+                       hover:border-focus hover:shadow-(--shadow-control) focus-within:border-focus has-checked:border-focus has-checked:bg-accent-subtle
                        data-[gallery-dragging]:opacity-45 data-[gallery-new]:border-accent
                        data-[gallery-new]:shadow-[0_0_0_3px_var(--focus-halo)]"
                 data-gallery-card data-gallery-card-id="<?= (int) $item['id'] ?>">
@@ -125,7 +125,8 @@ $listPadding = $selectable ? 'group-data-[gallery-view=list]/gallery:pe-36' : 'g
                     <span class="grid aspect-[4/3] min-w-0 place-items-center overflow-hidden rounded-control bg-canvas
                                  group-data-[gallery-view=list]/gallery:aspect-square">
                         <?php if (!empty($item['thumbnail_url'])): ?>
-                            <img class="size-full object-contain" src="<?= $escaper->escapeUrl($item['thumbnail_url']) ?>"
+                            <img class="size-full object-contain transition-transform duration-(--duration-slow) ease-(--ease-out)
+                                        motion-safe:group-hover:scale-[1.03]" src="<?= $escaper->escapeUrl($item['thumbnail_url']) ?>"
                                  loading="lazy" decoding="async" draggable="false" alt="">
                         <?php else: ?>
                             <?= $icons->renderHtml('compatibility/image', 'size-8 text-muted') ?>
