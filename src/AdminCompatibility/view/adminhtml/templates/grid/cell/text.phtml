@@ -32,10 +32,13 @@ if ($tone !== null && !in_array($tone, ['neutral', 'info', 'success', 'warning',
 <?php endif; ?>
 <?php
 if (!empty($column['choices']) && $value !== '') {
-    $labels = [];
-    foreach ($column['choices'] as $option) {
-        if (is_scalar($option['value'] ?? null)) {
-            $labels[(string) $option['value']] = (string) $option['label'];
+    $labels = $column['labels'] ?? null;
+    if ($labels === null) {
+        $labels = [];
+        foreach ($column['choices'] as $option) {
+            if (is_scalar($option['value'] ?? null)) {
+                $labels[(string) $option['value']] = (string) $option['label'];
+            }
         }
     }
     $selected = is_array($value) ? $value : explode(',', (string) $value);

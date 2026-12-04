@@ -75,6 +75,29 @@ $openHref = static function (array $row) use ($actions, $openLabels): ?string {
 
     return null;
 };
+// Cell attributes repeat on every row, so they are escaped once per column (by photo state for the two
+// columns whose classes depend on it).
+$cellAttributes = [];
+foreach ($ordered as $key => $column) {
+    $cellClasses = [];
+    foreach ([false, true] as $hasPhoto) {
+        $cellClasses[(int) $hasPhoto] = $escaper->escapeHtmlAttr(($classes['cell'] ?? '') . match (true) {
+            $key === $primary => ' col-span-full min-w-0 text-start font-medium'
+                . ($hasPhoto ? ' max-lg:min-h-10 max-lg:ps-13' : ''),
+            $key === $photo => ' max-lg:absolute max-lg:start-3 max-lg:top-3' . ($hasPhoto ? '' : ' max-lg:hidden'),
+            isset($actions[$key]) => ' col-span-full min-w-0',
+            isset($extra[$key]) => ' col-span-full min-w-0 max-lg:group-data-[grid-ready]/table:group-not-data-[grid-expanded]/row:hidden',
+            default => ' min-w-0',
+        });
+    }
+    $pinned = $key === $primary ? 'start' : (isset($actions[$key]) ? 'end' : null);
+    $cellAttributes[$key] = [
+        'class' => $cellClasses,
+        'headers' => $escaper->escapeHtmlAttr($id . '-column-' . $key),
+        'cell' => $escaper->escapeHtmlAttr($key),
+        'pin' => $pinned ? $escaper->escapeHtmlAttr($pinned) : null,
+    ];
+}
 ?>
 <div class="<?= $escaper->escapeHtmlAttr($classes['viewport'] ?? '') ?>"
      tabindex="0" role="region" aria-label="<?= $escaper->escapeHtmlAttr(__('%1 results', $label)) ?>" data-grid-viewport>
@@ -182,20 +205,12 @@ $openHref = static function (array $row) use ($actions, $openLabels): ?string {
                                 ->setData('row_href', $key === $primary || in_array($key, $identifiers, true) ? $rowHref : null);
                         }
                         $detail = isset($extra[$key]);
-                        $cellClass = ($classes['cell'] ?? '') . match (true) {
-                            $key === $primary => ' col-span-full min-w-0 text-start font-medium'
-                                . ($hasPhoto ? ' max-lg:min-h-10 max-lg:ps-13' : ''),
-                            $key === $photo => ' max-lg:absolute max-lg:start-3 max-lg:top-3' . ($hasPhoto ? '' : ' max-lg:hidden'),
-                            isset($actions[$key]) => ' col-span-full min-w-0',
-                            $detail => ' col-span-full min-w-0 max-lg:group-data-[grid-ready]/table:group-not-data-[grid-expanded]/row:hidden',
-                            default => ' min-w-0',
-                        };
-                        $pinned = $key === $primary ? 'start' : (isset($actions[$key]) ? 'end' : null);
+                        $attributes = $cellAttributes[$key];
                         $tag = $key === $primary ? 'th' : 'td'; ?>
-                        <<?= /* @noEscape */ $tag ?> class="<?= $escaper->escapeHtmlAttr($cellClass) ?>"
-                            headers="<?= $escaper->escapeHtmlAttr($id . '-column-' . $key) ?>"
-                            data-grid-cell="<?= $escaper->escapeHtmlAttr($key) ?>"
-                            <?php if ($pinned): ?>data-grid-pin="<?= $escaper->escapeHtmlAttr($pinned) ?>"<?php endif; ?>
+                        <<?= /* @noEscape */ $tag ?> class="<?= /* @noEscape */ $attributes['class'][(int) $hasPhoto] ?>"
+                            headers="<?= /* @noEscape */ $attributes['headers'] ?>"
+                            data-grid-cell="<?= /* @noEscape */ $attributes['cell'] ?>"
+                            <?php if ($attributes['pin']): ?>data-grid-pin="<?= /* @noEscape */ $attributes['pin'] ?>"<?php endif; ?>
                             <?= $column['cell'] === 'text' ? 'data-admin-tooltip-overflow' : '' ?>
                             <?= $key === $primary ? 'scope="row" role="rowheader"' : 'role="cell"' ?>
                             <?php if ($detail): ?>data-grid-detail id="<?= $escaper->escapeHtmlAttr($rowId . '-' . $key) ?>"<?php endif; ?>>

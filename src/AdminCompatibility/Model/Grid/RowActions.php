@@ -35,6 +35,7 @@ class RowActions
     {
         $hasPostActions = false;
         $hasConfirmedLinks = false;
+        $allowed = [];
         // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Keep PHP path and origin parsing for Magento URLs.
         $base = parse_url($this->url->getBaseUrl());
         foreach ($columns as $name => $column) {
@@ -86,7 +87,7 @@ class RowActions
                     )) {
                         return null;
                     }
-                    if ($resource && !$this->authorization->isAllowed($resource)) {
+                    if ($resource && !($allowed[$resource] ??= $this->authorization->isAllowed($resource))) {
                         unset($actions[$key]);
                     } elseif ($post) {
                         $hasPostActions = true;
