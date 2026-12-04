@@ -1636,6 +1636,7 @@
     <type name="Hyva\AdminCompatibility\Model\Routing\CategoryFormPage">
         <arguments>
             <argument name="form" xsi:type="object">Hyva\AdminCompatibility\Model\Category\Form\Proxy</argument>
+            <argument name="categories" xsi:type="object">Magento\Catalog\Api\CategoryRepositoryInterface\Proxy</argument>
         </arguments>
     </type>
     <type name="Magento\Cms\Controller\Adminhtml\Page\Save">
@@ -2331,6 +2332,138 @@
     <type name="Hyva\AdminCompatibility\Plugin\DiscoverUiPage">
         <arguments>
             <argument name="legacyGrids" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\DiscoveredLegacyGrid\Proxy</argument>
+            <argument name="forms" xsi:type="object">Hyva\AdminCompatibility\Model\Form\UiForm\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Routing\SearchSynonymPage">
+        <arguments>
+            <argument name="forms" xsi:type="object">Hyva\AdminCompatibility\Model\Form\UiForm\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Grid\NewsletterTemplates">
+        <arguments>
+            <argument name="translator" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\LegacyGrid\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Grid\ReviewListings">
+        <arguments>
+            <argument name="translator" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\LegacyGrid\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Report\GridPage">
+        <arguments>
+            <argument name="translator" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\LegacyGrid\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Routing\AgreementPage">
+        <arguments>
+            <argument name="translator" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\LegacyGrid\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Sales\OrderPage">
+        <arguments>
+            <argument name="grids" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\LegacyGrid\Proxy</argument>
+            <argument name="documents" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\OrderDocuments\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Sales\PaypalDetailPage">
+        <arguments>
+            <argument name="grids" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\LegacyGrid\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Sales\TransactionPage">
+        <arguments>
+            <argument name="grids" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\LegacyGrid\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Sales\OrderEntryPage">
+        <arguments>
+            <argument name="translator" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\LegacyGrid\Proxy</argument>
+            <argument name="products" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\OrderProductsPage\Proxy</argument>
+            <argument name="configuration" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\OrderConfigurationPage\Proxy</argument>
+            <argument name="addresses" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\OrderAddressesPage\Proxy</argument>
+            <argument name="shipping" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\OrderShippingPage\Proxy</argument>
+            <argument name="payment" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\OrderPaymentPage\Proxy</argument>
+            <argument name="review" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\OrderReviewPage\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Sales\OrderQuoteProducts">
+        <arguments>
+            <argument name="products" xsi:type="object">Magento\Catalog\Api\ProductRepositoryInterface\Proxy</argument>
+            <argument name="order" xsi:type="object">Magento\Sales\Model\AdminOrder\Create\Proxy</argument>
+            <argument name="prices" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\OrderQuotePrice\Proxy</argument>
+            <argument name="configuration" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\OrderProductConfiguration\Proxy</argument>
+            <argument name="sources" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\OrderDraftSource\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Routing\ReviewFormPage">
+        <arguments>
+            <argument name="products" xsi:type="object">Magento\Catalog\Api\ProductRepositoryInterface\Proxy</argument>
+            <argument name="picker" xsi:type="object">Hyva\AdminCompatibility\Model\Review\ProductPicker\Proxy</argument>
+            <argument name="fields" xsi:type="object">Hyva\AdminCompatibility\Model\Review\ReviewFormFields\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Routing\CmsFormPage">
+        <arguments>
+            <argument name="form" xsi:type="object">Hyva\AdminCompatibility\Model\Cms\Form\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Sales\OrderAddressPage">
+        <arguments>
+            <argument name="fields" xsi:type="object">Hyva\AdminCompatibility\Model\Form\OrderAddressFields\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Routing\ProductBulkAttributePage">
+        <arguments>
+            <argument name="attributes" xsi:type="object">Hyva\AdminCompatibility\Model\ProductBulkAttribute\Attributes\Proxy</argument>
+            <argument name="inventory" xsi:type="object">Hyva\AdminCompatibility\Model\ProductBulkAttribute\Inventory\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Routing\NewsletterQueuePage">
+        <arguments>
+            <argument name="source" xsi:type="object">Hyva\AdminCompatibility\Model\Newsletter\SourceControls\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Routing\NewsletterTemplatePage">
+        <arguments>
+            <argument name="source" xsi:type="object">Hyva\AdminCompatibility\Model\Newsletter\SourceControls\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Sales\DocumentPage">
+        <arguments>
+            <argument name="details" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\DocumentDetails\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Sales\DocumentCreatePage">
+        <arguments>
+            <argument name="draft" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\DocumentDraft\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Routing\DesignConfigurationPage">
+        <arguments>
+            <argument name="draft" xsi:type="object">Hyva\AdminCompatibility\Model\Design\ConfigurationDraft\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Routing\IntegrationPage">
+        <arguments>
+            <argument name="drafts" xsi:type="object">Hyva\AdminCompatibility\Model\Form\IntegrationDraft\Proxy</argument>
+            <argument name="exchange" xsi:type="object">Hyva\AdminCompatibility\Model\Form\IntegrationExchange\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Routing\WidgetPage">
+        <arguments>
+            <argument name="fields" xsi:type="object">Hyva\AdminCompatibility\Model\Widget\WidgetFields\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Routing\UrlRewritePage">
+        <arguments>
+            <argument name="editor" xsi:type="object">Hyva\AdminCompatibility\Model\UrlRewrite\Editor\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Plugin\RenderTransferResult">
+        <arguments>
+            <argument name="export" xsi:type="object">Hyva\AdminCompatibility\Plugin\ExportFilters\Proxy</argument>
+            <argument name="import" xsi:type="object">Hyva\AdminCompatibility\Plugin\ImportResult\Proxy</argument>
         </arguments>
     </type>
     <type name="Hyva\AdminCompatibility\Model\Grid\ListingSourceFactory">
