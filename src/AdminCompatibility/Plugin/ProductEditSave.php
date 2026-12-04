@@ -59,7 +59,7 @@ class ProductEditSave
         $token = $post[EditRevision::FIELD] ?? null;
         unset($post[EditRevision::FIELD]);
         $lock = 'hyva_admin_product_save_' . (int) $request->getParam('id');
-        if (!$this->locks->lock($lock, 10)) {
+        if (!$this->locks->lock($lock, 2)) {
             return $this->reject(
                 $request, $post, (string) __('Another save is still running. Review your changes and try again.'), is_string($token) ? $token : null
             );

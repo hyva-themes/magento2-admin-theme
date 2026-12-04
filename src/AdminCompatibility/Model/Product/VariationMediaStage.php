@@ -22,6 +22,8 @@ class VariationMediaStage
 {
     public const FIELD = 'hyva_admin_variation_media';
     public const ROLES = ['image', 'small_image', 'thumbnail', 'swatch_image'];
+    private const MAX_STAGES = 12;
+    private const MAX_FILES = 200;
 
     public function __construct(
         private readonly Session $session,
@@ -49,13 +51,16 @@ class VariationMediaStage
     public function record(string $reference, string $file): void
     {
         $stages = $this->stages();
-        if (($stages[$reference] ?? null) === false || $this->scope($reference) === null
-            || ($fingerprint = $this->fingerprint($file)) === null
+        $files = $stages[$reference] ?? [];
+        if ($files === false || (count($files) >= self::MAX_FILES && !isset($files[$file]))
+            || $this->scope($reference) === null || ($fingerprint = $this->fingerprint($file)) === null
         ) {
             return;
         }
-        $stages[$reference][$file] = $fingerprint;
-        $this->session->setData(self::FIELD, $stages);
+        $files[$file] = $fingerprint;
+        unset($stages[$reference]);
+        $stages[$reference] = $files;
+        $this->session->setData(self::FIELD, array_slice($stages, -self::MAX_STAGES, null, true));
     }
 
     public function claim(string $reference, int $attributeSet, array $rows, int $productId = 0): bool
@@ -102,8 +107,9 @@ class VariationMediaStage
             return false;
         }
 
+        unset($stages[$reference]);
         $stages[$reference] = false;
-        $this->session->setData(self::FIELD, $stages);
+        $this->session->setData(self::FIELD, array_slice($stages, -self::MAX_STAGES, null, true));
 
         return true;
     }
