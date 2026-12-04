@@ -1,0 +1,91 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+declare(strict_types=1);
+
+namespace Hyva\AdminCompatibility\ViewModel;
+
+use Hyva\AdminCompatibility\Model\Category\SelectorTree;
+use Magento\Framework\Escaper;
+use Magento\Framework\UrlInterface;
+use Magento\Framework\View\Element\Block\ArgumentInterface;
+
+/**
+ * The shared category selector: data for its template (rendered once per page by the layout handle
+ * hyva_admin_category_selector) and the attribute that turns a field's own control into a selector field.
+ *
+ *   <select name="product[category_ids][]" multiple
+ *       <?= $categorySelector->fieldAttribute(['store' => 1, 'selected' => $ids]) ?>>…</select>
+ *   <input type="text" name="rule[conditions][1--1][value]" <?= $categorySelector->fieldAttribute(['multiple' => true]) ?>>
+ *
+ * The control keeps its name and value shape (selected options, or comma-separated IDs in a text input); the script
+ * hides it and shows the selection as chips with a "Choose categories" button.
+ */
+class CategorySelector implements ArgumentInterface
+{
+    private bool $rendered = false;
+
+    public function __construct(
+        private readonly UrlInterface $urls,
+        private readonly SelectorTree $tree,
+        private readonly Escaper $escaper
+    ) {
+    }
+
+    /** True the first time a page asks, so the template is rendered once. */
+    public function claim(): bool
+    {
+        if ($this->rendered) {
+            return false;
+        }
+
+        return $this->rendered = true;
+    }
+
+    /** The selector's data endpoint (GET; children, search, lookup and branch modes). */
+    public function url(): string
+    {
+        return $this->urls->getUrl('hyva_admin_config/category/selector');
+    }
+
+    /**
+     * Saved categories with their paths, so a field shows its chips without a request.
+     *
+     * @param list<int|string> $ids
+     * @return list<array{id: string, name: string, path: list<string>, parents: list<string>, active: bool, children: int}>
+     */
+    public function nodes(array $ids, int $store = 0): array
+    {
+        $ids = array_map('intval', array_filter($ids, static fn ($id): bool => is_scalar($id) && ctype_digit((string) $id)));
+
+        return $ids ? $this->tree->lookup($ids, $store) : [];
+    }
+
+    /**
+     * The data-category-selector-field attribute for a field's control. Options: multiple (default true), store
+     * (store view whose names are shown, default 0), selected (IDs whose chips are rendered without a request), title,
+     * description and chooseLabel.
+     *
+     * @param array{multiple?: bool, store?: int, selected?: list<int|string>, title?: string, description?: string, chooseLabel?: string} $options
+     */
+    public function fieldAttribute(array $options = []): string
+    {
+        $store = (int) ($options['store'] ?? 0);
+        $config = array_filter([
+            'multiple' => (bool) ($options['multiple'] ?? true),
+            'store' => $store,
+            'nodes' => isset($options['selected']) ? $this->nodes((array) $options['selected'], $store) : null,
+            'title' => isset($options['title']) ? (string) $options['title'] : null,
+            'description' => isset($options['description']) ? (string) $options['description'] : null,
+            'chooseLabel' => isset($options['chooseLabel']) ? (string) $options['chooseLabel'] : null,
+        ], static fn ($value): bool => $value !== null);
+
+        return 'data-category-selector-field="' . $this->escaper->escapeHtmlAttr(
+            json_encode($config, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE)
+        ) . '"';
+    }
+}

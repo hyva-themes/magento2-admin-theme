@@ -2302,6 +2302,18 @@
     <type name="Magento\Catalog\Ui\DataProvider\Product\ProductDataProvider">
         <plugin name="hyva_admin_product_selector_listing" type="Hyva\AdminCompatibility\Plugin\ProductSelectorListing"/>
     </type>
+    <!-- Pages that choose categories with the shared category selector may read category names through it. -->
+    <type name="Hyva\AdminCompatibility\Controller\Adminhtml\Category\Selector">
+        <arguments>
+            <argument name="resources" xsi:type="array">
+                <item name="products" xsi:type="string">Magento_Catalog::products</item>
+                <item name="catalog_rules" xsi:type="string">Magento_CatalogRule::promo_catalog</item>
+                <item name="cart_rules" xsi:type="string">Magento_SalesRule::quote</item>
+                <item name="widgets" xsi:type="string">Magento_Widget::widget_instance</item>
+                <item name="url_rewrites" xsi:type="string">Magento_UrlRewrite::urlrewrite</item>
+            </argument>
+        </arguments>
+    </type>
     <type name="Magento\Catalog\Controller\Adminhtml\Category\Widget\Chooser">
         <plugin name="hyva_admin_widget_catalog_category_choices" type="Hyva\AdminCompatibility\Plugin\WidgetCatalogChooser"/>
     </type>

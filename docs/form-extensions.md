@@ -230,6 +230,47 @@ if (products) products.forEach(product => addRow(product.entity_id, product.name
 
 For listings the selector adds `hyva_product_selector=1` and its search and filter parameters (`hyva_product_search`, `hyva_product_type`, `hyva_product_status`). Any listing whose data provider extends Magento's `ProductDataProvider` answers them and adds type, status and visibility labels and the default-source quantity, whatever columns it declares.
 
+## Choose categories
+
+The product selector's sibling for categories: a dialog with search across the whole tree (each hit shows its path, "Default Category / Women / Tops"), a tree whose branches load as they open, multi- or single-select, "Select all inside" and "Clear inside" per branch, "n selected inside" on closed branches, a "Selected" review with remove, and inactive categories dimmed and labelled. Arrow keys move through the tree, Space or Enter selects, Shift+Space selects or clears a whole branch, and typing searches. The product Categories field and category rule conditions use it.
+
+**For a field**, add the layout handle to the page and mark the field's own control. The control keeps its name and value shape — a `<select>` keeps its selected options (`name[]`), a text input keeps comma-separated IDs — and is hidden behind removable chips (path as tooltip, "+12 more" past eight) and a "Choose categories" button:
+
+```xml
+<update handle="hyva_admin_category_selector"/>
+```
+
+```php
+<?php $categories = $viewModels->require(\Hyva\AdminCompatibility\ViewModel\CategorySelector::class); ?>
+<select name="item[category_ids][]" multiple <?= $categories->fieldAttribute(['store' => $storeId, 'selected' => $ids]) ?>>
+    <?php foreach ($ids as $id): ?><option value="<?= (int) $id ?>" selected><?= (int) $id ?></option><?php endforeach; ?>
+</select>
+<input type="text" name="item[category]" value="<?= (int) $id ?>" <?= $categories->fieldAttribute(['multiple' => false]) ?>>
+```
+
+`fieldAttribute()` takes `multiple` (default `true`), `store` (whose names are shown), `selected` (IDs whose chips render without a request), `title`, `description` and `chooseLabel`. Controls added later are attached by dispatching `hyva:admin-category-selector:mount` on their container, or with `window.hyvaAdminCategorySelector.attach(control, { multiple, store })`. An attached control dispatches `input` and `change` when the selection changes, then `hyva:admin-category-selector:change` with `detail: { ids, categories }`; a script that changes the control itself only needs to dispatch `change`.
+
+**From your own script**:
+
+```js
+const categories = await window.hyvaAdminCategorySelector.open({ selected: ['3', '12'], store: 1, multiple: true });
+if (categories) categories.forEach(({ id, name, path, active }) => addRow(id, [...path, name].join(' / ')));
+```
+
+`open()` resolves with `{ id, name, path, parents, active, children }` per category, or `null` when cancelled. Options: `multiple`, `store`, `selected` (IDs or categories), `title`, `description`, `confirmLabel`, `allowEmpty` (confirm with nothing selected), `labels`, `opener` and `onClose(reason, categories)`. `lookup(ids, store)` resolves saved IDs to categories.
+
+The data comes from `hyva_admin_config/category/selector` (GET only; `mode=children|search|lookup|branch`). It answers admins allowed `Magento_Catalog::categories` or any resource in the controller's `resources` argument; a page with its own ACL resource adds it in `di.xml`:
+
+```xml
+<type name="Hyva\AdminCompatibility\Controller\Adminhtml\Category\Selector">
+    <arguments>
+        <argument name="resources" xsi:type="array">
+            <item name="vendor_items" xsi:type="string">Vendor_Items::items</item>
+        </argument>
+    </arguments>
+</type>
+```
+
 ## Own one fieldset of a discovered form
 
 A fieldset built from a picker, a modal listing or dynamic rows cannot be translated field by field. Register a section for that fieldset alone. Magento's merged configuration still renders every other fieldset, including fields other modules add to them.
