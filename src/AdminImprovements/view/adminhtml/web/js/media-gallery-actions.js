@@ -383,8 +383,10 @@
                 gallery.setAttribute('data-gallery-highlight-new', '');
             }
             if (result.uploaded && !result.failed && !result.canceled) {
-                // Let the ring resolve into its check before the dialog goes and the new images arrive.
-                await new Promise(resolve => setTimeout(resolve, reducedMotion.matches ? 350 : 900));
+                // Let the ring resolve into its check and the count be read before the dialog goes and the new
+                // images arrive; without motion there is only the reading to wait for.
+                const reduced = window.hyvaAdminMotion ? window.hyvaAdminMotion.reduced() : reducedMotion.matches;
+                await new Promise(resolve => setTimeout(resolve, reduced ? 900 : 1100));
                 if (current !== state) return;
                 const message = labels.uploadComplete.replace('%1', result.uploaded);
                 state.refreshOnCancel = false;

@@ -19,6 +19,8 @@
             : Promise.reject(new Error('Refusing a module from another origin.'));
     }
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    // Reduced motion as Appearance sets it (Reduced, Full or the system's), when the shell's motion helper is there.
+    const motionReduced = () => window.hyvaAdminMotion ? window.hyvaAdminMotion.reduced() : reducedMotion.matches;
     const folderTrees = new WeakMap();
 
     // Where each card sat when a refresh started, so the cards that stay can glide to their new place (FLIP) and
@@ -38,7 +40,7 @@
 
     function animateCards(gallery, previous) {
         const before = previous && cardPositions.get(previous);
-        if (!before || reducedMotion.matches || previous.hasAttribute('data-gallery-highlight-new')) return;
+        if (!before || motionReduced() || previous.hasAttribute('data-gallery-highlight-new')) return;
         const cards = [...gallery.querySelectorAll('[data-gallery-card-id]')];
         const kept = cards.filter(card => before.has(card.dataset.galleryCardId));
         if (!kept.length) {
@@ -291,19 +293,28 @@
     }
 
     // After an upload, the images that were not there before rise in and stay highlighted for a moment.
+    // Images that just arrived (an upload): they scale and fade in one after another, keep a highlight ring for
+    // about two seconds, and the first is scrolled into view when it landed off-screen. Without motion they simply
+    // appear, highlighted.
     function highlightNew(gallery, previous) {
         if (!previous?.hasAttribute('data-gallery-highlight-new')) return;
         const before = new Set([...previous.querySelectorAll('[data-gallery-card-id]')].map(card => card.dataset.galleryCardId));
         const fresh = [...gallery.querySelectorAll('[data-gallery-card-id]')].filter(card => !before.has(card.dataset.galleryCardId));
+        if (!fresh.length) return;
+        const reduced = motionReduced();
+        const style = getComputedStyle(gallery);
+        const duration = parseFloat(style.getPropertyValue('--duration-slow')) || 280;
+        const easing = style.getPropertyValue('--ease-out').trim() || 'ease-out';
         fresh.forEach((card, index) => {
-            card.style.setProperty('--ha-gallery-delay', `${Math.min(index, 12) * 30}ms`);
-            card.classList.add('ha-gallery-enter');
             card.setAttribute('data-gallery-new', '');
+            if (reduced || typeof card.animate !== 'function') return;
+            card.animate([
+                { opacity: 0, transform: 'translateY(0.5rem) scale(0.92)' },
+                { opacity: 1, transform: 'none' },
+            ], { duration, delay: Math.min(index, 12) * 60, easing, fill: 'backwards' });
         });
-        if (fresh.length) {
-            setTimeout(() => fresh.forEach(card => card.removeAttribute('data-gallery-new')), 1800);
-            fresh[0].scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-        }
+        setTimeout(() => fresh.forEach(card => card.removeAttribute('data-gallery-new')), 2000);
+        fresh[0].scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
     }
 
     function enhance(gallery, previous) {

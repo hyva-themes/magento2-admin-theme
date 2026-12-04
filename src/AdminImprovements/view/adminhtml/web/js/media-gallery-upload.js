@@ -7,7 +7,9 @@
 /* The upload panel inside the gallery's upload dialog: one row per file with a thumbnail, size, progress and its
    own error with Retry; an overall ring and count; Cancel stops what is left. It posts each file to the gallery's
    own upload endpoint, one after another, with the same checks as before (type, name length, size limit). When
-   everything arrives the ring resolves into a check. Reduced motion keeps every state visible without movement. */
+   everything arrives the ring fills, turns green and resolves into a drawn check (the dialog's
+   data-gallery-upload-state="complete"). Reduced motion (the Appearance setting or the system's) keeps every state
+   visible without movement. */
 
 const sizeFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 });
 
@@ -47,6 +49,30 @@ export function createUploadPanel(dialog, { url, formKey, limit, extensions, mes
     endpoint.searchParams.set('isAjax', '1');
     let entries = [];
     let running = null;
+
+    // The finishing touch once every file arrived: the check draws in, then the ring gives a small pulse. The end
+    // state comes from the stylesheet, so nothing depends on these animations finishing.
+    function celebrate() {
+        const motion = window.hyvaAdminMotion;
+        if (!summary || (motion ? motion.reduced() : matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+        const style = getComputedStyle(summary);
+        const time = (name, fallback) => parseFloat(style.getPropertyValue(name)) || fallback;
+        const base = time('--duration-base', 180);
+        const slow = time('--duration-slow', 280);
+        const easing = style.getPropertyValue('--ease-out').trim() || 'ease-out';
+        const check = summary.querySelector('.ha-gallery-upload-check');
+        // The ring's own fill transition runs first; the check follows once it is full.
+        check?.animate([{ opacity: 0, transform: 'scale(0.6)' }, { opacity: 1, transform: 'none' }],
+            { duration: slow, delay: base, easing: style.getPropertyValue('--ease-spring').trim() || easing, fill: 'backwards' });
+        check?.querySelector('path')?.animate([
+            { strokeDasharray: 24, strokeDashoffset: 24 },
+            { strokeDasharray: 24, strokeDashoffset: 0 },
+        ], { duration: slow, delay: base, easing, fill: 'backwards' });
+        ring?.parentElement.animate([
+            { transform: 'scale(1)' }, { transform: 'scale(0.88)', offset: 0.3 }, { transform: 'scale(1.08)', offset: 0.65 },
+            { transform: 'scale(1)' },
+        ], { duration: time('--duration-mark', 460), delay: base, easing });
+    }
 
     function validate(file) {
         const extension = file.name.includes('.') ? file.name.split('.').at(-1).toLowerCase() : '';
@@ -194,7 +220,7 @@ export function createUploadPanel(dialog, { url, formKey, limit, extensions, mes
             running = null;
             entries = [];
             list.replaceChildren();
-            dialog.removeAttribute('data-upload-complete');
+            delete dialog.dataset.galleryUploadState;
             if (summaryText) summaryText.textContent = '';
             syncInput();
             updateSummary();
@@ -214,7 +240,7 @@ export function createUploadPanel(dialog, { url, formKey, limit, extensions, mes
                     batch.forEach(entry => entry.request?.abort());
                 },
             };
-            dialog.removeAttribute('data-upload-complete');
+            delete dialog.dataset.galleryUploadState;
             batch.forEach(render);
             updateSummary();
             for (const entry of batch) {
@@ -250,7 +276,8 @@ export function createUploadPanel(dialog, { url, formKey, limit, extensions, mes
             if (result.uploaded && !result.failed && !result.canceled) {
                 ring?.style.setProperty('--upload-progress', '100');
                 if (summaryText) summaryText.textContent = messages.uploadComplete.replace('%1', result.uploaded);
-                dialog.setAttribute('data-upload-complete', '');
+                dialog.dataset.galleryUploadState = 'complete';
+                celebrate();
             } else if (summaryText) {
                 summaryText.textContent = messages.uploadPartial.replace('%1', result.uploaded).replace('%2', result.failed + result.canceled);
             }
