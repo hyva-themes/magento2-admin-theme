@@ -10,7 +10,6 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\RuleForm;
 
 use Hyva\AdminCompatibility\Ui\PickerConfig;
-use Magento\Catalog\Ui\Component\Product\Form\Categories\Options;
 use Magento\CatalogRule\Model\Rule;
 use Magento\CatalogRule\Model\Rule\Condition\Combine;
 use Magento\CatalogRule\Model\Rule\Condition\Product;
@@ -28,8 +27,7 @@ class ProductConditionTree
 
     public function __construct(
         private readonly ProductFactory $products,
-        private readonly WidgetProductFactory $widgetProducts,
-        private readonly Options $categories
+        private readonly WidgetProductFactory $widgetProducts
     ) {
     }
 
@@ -134,12 +132,14 @@ class ProductConditionTree
         if (!$operators || !in_array($element, ['text', 'select', 'multiselect', 'date'], true)) {
             return null;
         }
+        // Categories are chosen with the shared category selector, which loads the tree as it is browsed.
         return [
             'label' => $label,
             'operators' => $operators,
             'element' => $element,
-            'options' => $attribute === 'category_ids' ? ConditionOptions::categoryOptions((array) $this->categories->toOptionArray())
+            'options' => $attribute === 'category_ids' ? []
                 : ConditionOptions::normaliseOptions((array) $condition->getValueSelectOptions()),
+            'categories' => $attribute === 'category_ids',
         ];
     }
 

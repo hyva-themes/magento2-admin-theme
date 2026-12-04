@@ -248,7 +248,7 @@ The product selector's sibling for categories: a dialog with search across the w
 <input type="text" name="item[category]" value="<?= (int) $id ?>" <?= $categories->fieldAttribute(['multiple' => false]) ?>>
 ```
 
-`fieldAttribute()` takes `multiple` (default `true`), `store` (whose names are shown), `selected` (IDs whose chips render without a request), `title`, `description` and `chooseLabel`. Controls added later are attached by dispatching `hyva:admin-category-selector:mount` on their container, or with `window.hyvaAdminCategorySelector.attach(control, { multiple, store })`. An attached control dispatches `input` and `change` when the selection changes, then `hyva:admin-category-selector:change` with `detail: { ids, categories }`; a script that changes the control itself only needs to dispatch `change`.
+`fieldAttribute()` takes `multiple` (default `true`), `store` (whose names are shown), `selected` (IDs whose chips render without a request), `title`, `description`, `chooseLabel` and `chipLimit` (chips before "+n more", default 8). Controls added later are attached by dispatching `hyva:admin-category-selector:mount` on their container, or with `window.hyvaAdminCategorySelector.attach(control, { multiple, store })`. An attached control dispatches `input` and `change` when the selection changes, then `hyva:admin-category-selector:change` with `detail: { ids, categories }`; a script that changes the control itself only needs to dispatch `change`.
 
 **From your own script**:
 

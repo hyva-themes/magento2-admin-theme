@@ -187,16 +187,14 @@ $indent = 'ps-[calc(var(--node-level,0)*1.25rem+.5rem)]';
 </template>
 <?php /* The field side: the selection as chips, a summary for long selections, and the button that opens the dialog. */ ?>
 <template data-category-field>
-    <div class="grid min-w-0 gap-2" role="group" data-category-field-group>
-        <ul class="m-0 flex min-w-0 list-none flex-wrap items-center gap-1.5 p-0" data-category-field-chips hidden></ul>
+    <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5" role="group" data-category-field-group>
+        <ul class="m-0 flex max-w-full min-w-0 list-none flex-wrap items-center gap-1.5 p-0" data-category-field-chips hidden></ul>
         <p class="m-0 text-small text-muted" data-category-field-empty></p>
-        <div class="flex min-w-0 flex-wrap items-center gap-2">
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small')) ?> gap-1.5"
-                    aria-haspopup="dialog" data-category-field-choose>
-                <?= $icons->renderHtml('compatibility/folder', 'size-4 text-muted', ['width' => 16, 'height' => 16]) ?>
-                <span data-category-field-choose-label></span>
-            </button>
-        </div>
+        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small')) ?> gap-1.5"
+                aria-haspopup="dialog" data-category-field-choose>
+            <?= $icons->renderHtml('compatibility/folder', 'size-4 text-muted', ['width' => 16, 'height' => 16]) ?>
+            <span data-category-field-choose-label></span>
+        </button>
     </div>
 </template>
 <template data-category-field-chip>

@@ -68,9 +68,9 @@ class CategorySelector implements ArgumentInterface
     /**
      * The data-category-selector-field attribute for a field's control. Options: multiple (default true), store
      * (store view whose names are shown, default 0), selected (IDs whose chips are rendered without a request), title,
-     * description and chooseLabel.
+     * description, chooseLabel and chipLimit (chips shown before "+n more", default 8).
      *
-     * @param array{multiple?: bool, store?: int, selected?: list<int|string>, title?: string, description?: string, chooseLabel?: string} $options
+     * @param array{multiple?: bool, store?: int, selected?: list<int|string>, title?: string, description?: string, chooseLabel?: string, chipLimit?: int} $options
      */
     public function fieldAttribute(array $options = []): string
     {
@@ -82,6 +82,7 @@ class CategorySelector implements ArgumentInterface
             'title' => isset($options['title']) ? (string) $options['title'] : null,
             'description' => isset($options['description']) ? (string) $options['description'] : null,
             'chooseLabel' => isset($options['chooseLabel']) ? (string) $options['chooseLabel'] : null,
+            'chipLimit' => isset($options['chipLimit']) ? (int) $options['chipLimit'] : null,
         ], static fn ($value): bool => $value !== null);
 
         return 'data-category-selector-field="' . $this->escaper->escapeHtmlAttr(

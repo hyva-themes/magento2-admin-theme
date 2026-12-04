@@ -705,6 +705,7 @@
         const text = { ...labels(), ...(config.labels ?? {}) };
         const multiple = control instanceof HTMLSelectElement ? control.multiple && config.multiple !== false : config.multiple !== false;
         const store = string(Number.parseInt(config.store, 10) || 0);
+        const limit = Number(config.chipLimit) > 0 ? Number(config.chipLimit) : CHIP_LIMIT;
         for (const node of config.nodes ?? []) remember(store, node);
         // A select's own labels ("Parent / Child") stand in until the names arrive.
         const guess = () => {
@@ -749,7 +750,7 @@
             const ids = read(control);
             current = ids.map(categoryFor);
             const locked = disabled();
-            const shown = expanded || current.length <= CHIP_LIMIT + 1 ? current : current.slice(0, CHIP_LIMIT);
+            const shown = expanded || current.length <= limit + 1 ? current : current.slice(0, limit);
             const focusedIndex = chips.contains(document.activeElement)
                 ? [...chips.querySelectorAll('button')].indexOf(document.activeElement) : -1;
             chips.replaceChildren(...shown.map(category => {
@@ -770,7 +771,7 @@
                 });
                 return chip;
             }));
-            if (current.length > shown.length || expanded && current.length > CHIP_LIMIT + 1) {
+            if (current.length > shown.length || expanded && current.length > limit + 1) {
                 const more = clone(parts.more);
                 const button = more.querySelector('button');
                 button.textContent = expanded ? text.less : format(text.more, current.length - shown.length);

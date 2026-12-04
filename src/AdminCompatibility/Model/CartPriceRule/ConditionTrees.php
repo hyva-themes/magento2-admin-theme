@@ -11,7 +11,6 @@ namespace Hyva\AdminCompatibility\Model\CartPriceRule;
 
 use Hyva\AdminCompatibility\Model\RuleForm\ConditionOptions;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
-use Magento\Catalog\Ui\Component\Product\Form\Categories\Options as CategoryOptions;
 use Magento\Rule\Model\Condition\AbstractCondition;
 use Magento\SalesRule\Model\Rule;
 use Magento\SalesRule\Model\Rule\Condition\Address;
@@ -35,8 +34,7 @@ class ConditionTrees
         private readonly AddressFactory $addresses,
         private readonly ProductFactory $products,
         private readonly FoundFactory $found,
-        private readonly SubselectFactory $subselects,
-        private readonly CategoryOptions $categories
+        private readonly SubselectFactory $subselects
     ) {
     }
 
@@ -70,6 +68,13 @@ class ConditionTrees
                     Found::class => (string) __('Product attribute combination'),
                     Subselect::class => (string) __('Products subselection'),
                     default => (string) __('Conditions combination'),
+                },
+                // The group's line as a sentence: %1 aggregator, %2 result, %3–%5 a subselection's attribute,
+                // operator and value (conditions.phtml has the default).
+                'sentence' => match ($type) {
+                    Found::class => (string) __('If an item is %2 in the cart with %1 of these conditions true'),
+                    Subselect::class => (string) __('If %3 %4 %5 for a subselection of items in cart matching %1 of these conditions'),
+                    default => '',
                 },
                 'aggregators' => ConditionOptions::normaliseOptions($group->getAggregatorSelectOptions()),
                 'values' => ConditionOptions::normaliseOptions((array) $group->getValueSelectOptions()),
@@ -184,9 +189,10 @@ class ConditionTrees
             'attributeScope' => $condition->getAttributeScope(),
             'element' => $element,
             'operators' => $operators,
-            'options' => $attribute === 'category_ids'
-                ? ConditionOptions::categoryOptions((array) $this->categories->toOptionArray())
+            // Categories are chosen with the shared category selector, which loads the tree as it is browsed.
+            'options' => $attribute === 'category_ids' ? []
                 : ConditionOptions::normaliseOptions((array) $condition->getValueSelectOptions()),
+            'categories' => $attribute === 'category_ids',
         ];
     }
 
