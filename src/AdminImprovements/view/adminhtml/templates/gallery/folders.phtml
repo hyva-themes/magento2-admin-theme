@@ -17,7 +17,6 @@ use Magento\Framework\View\Element\Template;
 $icons = $viewModels->require(Icons::class);
 $folders = (array) $block->getData('folders');
 $current = $block->getData('folder');
-$folderViews = $block->getChildBlock('folderViews');
 $library = (string) $block->getData('library');
 $pageUrl = $block->getData('page_url');
 $url = $block->getData('folder_url');
@@ -107,9 +106,12 @@ $render = static function (array $nodes) use (
             <?= $icons->renderHtml('compatibility/image', 'size-4 shrink-0', ['stroke-width' => '1.7', 'stroke-linejoin' => 'round']) ?>
             <?= $escaper->escapeHtml(__('All assets')) ?>
         </a>
-        <?= $folderViews ? $folderViews->addData([
-            'library' => $library, 'page_url' => $pageUrl, 'folder_url' => $url, 'link_class' => $linkClass, 'has_folders' => (bool) $folders,
-        ])->toHtml() : '' ?>
+        <?php // Extensions add library views (Favourites, Recents, Trash…) as children of this block, in layout order. ?>
+        <?php foreach ($block->getChildNames() as $name): ?>
+            <?= ($view = $block->getLayout()->getBlock($name)) ? $view->addData([
+                'library' => $library, 'page_url' => $pageUrl, 'folder_url' => $url, 'link_class' => $linkClass, 'has_folders' => (bool) $folders,
+            ])->toHtml() : '' ?>
+        <?php endforeach; ?>
         <?php if ($folders): ?>
             <?php if ($hasBranches): ?>
                 <div class="flex flex-wrap gap-1 border-b border-line pb-1" data-gallery-folder-controls hidden>
@@ -140,7 +142,5 @@ $render = static function (array $nodes) use (
                 </template>
             <?php endif; ?>
         <?php endif; ?>
-        <?php // Extensions add entries below the folders, such as Trash. ?>
-        <?= ($end = $block->getChildBlock('sidebarEnd')) ? $end->addData(['link_class' => $linkClass])->toHtml() : '' ?>
     </nav>
 </details>
