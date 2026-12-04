@@ -5,21 +5,20 @@
  * See COPYING.txt for license details.
  */
 
-use Magento\Backend\Block\Page\Footer;
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminShell\ViewModel\UpdateNotice;
 use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
 
-/** @var Footer $block */
+/** @var Template $block */
 /** @var Escaper $escaper */
-if (!method_exists($block, 'isUpdateAvailable') || !$block->isUpdateAvailable()) {
-    return;
-}
-$version = $block->getLatestVersion();
-$url = $block->getReleasesUrl();
-if (!$version || !$url) {
+/** @var ViewModelRegistry $viewModels */
+$notice = $viewModels->require(UpdateNotice::class)->getNotice();
+if ($notice === null) {
     return;
 }
 ?>
 <a class="text-accent underline underline-offset-3 hover:text-ink"
-   href="<?= $escaper->escapeUrl($url) ?>" target="_blank" rel="noopener noreferrer">
-    <?= $escaper->escapeHtml(__('Update available: %1', $version)) ?>
+   href="<?= $escaper->escapeUrl($notice['url']) ?>" target="_blank" rel="noopener noreferrer">
+    <?= $escaper->escapeHtml(__('Update available: %1', $notice['version'])) ?>
 </a>

@@ -136,7 +136,7 @@
         </referenceBlock>
         <referenceContainer name="messages.wrapper" htmlTag="div" htmlClass="ha-notices ha-page-messages"/>
         <referenceContainer name="page.main.actions" htmlTag="div" htmlClass="ha-actions"/>
-        <referenceBlock name="version" template="Hyva_AdminShell::admin/footer/release.phtml"/>
+        <referenceBlock name="version" class="Magento\Framework\View\Element\Template" template="Hyva_AdminShell::admin/footer/release.phtml"/>
         <referenceBlock name="privacyPolicy" template="Hyva_AdminShell::admin/footer/link.phtml">
             <arguments>
                 <argument name="url_argument" xsi:type="string">privacypolicy_url</argument>
