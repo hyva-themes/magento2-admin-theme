@@ -12,6 +12,7 @@ namespace Hyva\AdminFoundation\Model\Style;
 use Magento\Framework\App\Filesystem\DirectoryList;
 use Magento\Framework\App\State;
 use Magento\Framework\App\View\Deployment\Version\StorageInterface;
+use Magento\Framework\Encryption\EncryptorInterface;
 use Magento\Framework\Exception\FileSystemException;
 use Magento\Framework\Filesystem;
 use Magento\Framework\Filesystem\Directory\ReadInterface;
@@ -25,7 +26,8 @@ use Throwable;
  * Each build writes `<build>/native-<hash>.css` (native pages) and `<build>/compat-<hash>.css` (the compatibility
  * shell, with rem lengths rescaled for Magento's root size), where `<build>` and `<hash>` are the first 16 characters
  * of the input fingerprint and of the stylesheet's SHA-256. Three files point at them: `<build>/manifest.json`, the
- * production release pointer and the theme's last-good pointer.
+ * production release pointer and the theme's last-good pointer. The last-good pointer is named with an HMAC keyed by
+ * the deployment's crypt key, so its public URL cannot be derived from the theme code. No pointer names the theme.
  */
 class Aggregate
 {
@@ -34,6 +36,9 @@ class Aggregate
     private const DIRECTORY = '_cache/admin';
     /** Where builds were published before 2026-12; removed on the next publish. */
     private const LEGACY_DIRECTORY = '_cache/hyva-admin';
+    private const LAST_POINTERS = 'latest';
+    /** Last-good pointers named after a plain hash of the theme code; removed on the next publish. */
+    private const LEGACY_LAST_POINTERS = 'last';
     private const NAME_LENGTH = 16;
     private const MANIFEST = 'manifest.json';
     private const SURFACES = [self::NATIVE, self::COMPAT];
@@ -44,7 +49,8 @@ class Aggregate
         private readonly Registry $registry,
         private readonly FileDriver $fileDriver,
         private readonly State $state,
-        private readonly StorageInterface $version
+        private readonly StorageInterface $version,
+        private readonly EncryptorInterface $encryptor
     ) {
     }
 
@@ -69,9 +75,28 @@ class Aggregate
     public function getLastPath(string $theme = ThemeSources::BASE, string $surface = self::NATIVE): ?string
     {
         try {
-            return $this->resolve($this->lastManifest($theme), $surface);
+            $pointer = $this->lastManifest($theme);
+            return $pointer === null ? null : $this->resolve($pointer, $surface);
         } catch (Throwable) {
             return null;
+        }
+    }
+
+    /**
+     * Checked before a compile, so a build whose result could not be published fails without the work.
+     *
+     * @throws FileSystemException
+     */
+    public function assertPublishable(string $theme = ThemeSources::BASE): void
+    {
+        $this->assertReleaseDeployed($this->releaseManifest($theme));
+        $directory = $this->filesystem->getDirectoryWrite(DirectoryList::STATIC_VIEW);
+        $path = self::DIRECTORY;
+        while ($path !== '.' && !$directory->isExist($path)) {
+            $path = dirname($path);
+        }
+        if (!$directory->isWritable($path === '.' ? null : $path)) {
+            throw new FileSystemException(__('The admin stylesheet cannot be written to pub/static/%1.', self::DIRECTORY));
         }
     }
 
@@ -79,12 +104,10 @@ class Aggregate
     public function publish(string $fingerprint, string $native, string $compat, string $theme = ThemeSources::BASE): string
     {
         $release = $this->releaseManifest($theme);
-        if ($release === null && $this->state->getMode() === State::MODE_PRODUCTION) {
-            throw new FileSystemException(__('Deploy static content before publishing production admin styles.'));
-        }
+        $this->assertReleaseDeployed($release);
         $directory = $this->filesystem->getDirectoryWrite(DirectoryList::STATIC_VIEW);
         $path = $this->buildDirectory($fingerprint);
-        $manifest = ['source' => $fingerprint, 'theme' => $theme];
+        $manifest = ['source' => $fingerprint];
         foreach ([self::NATIVE => $native, self::COMPAT => $compat] as $surface => $css) {
             $digest = hash('sha256', $css);
             $this->writeAtomic($directory, $this->stylesheet($fingerprint, $surface, $digest), $css);
@@ -95,10 +118,20 @@ class Aggregate
         if ($release !== null) {
             $this->writeAtomic($directory, $release, $json);
         }
-        $this->writeAtomic($directory, $this->lastManifest($theme), $json);
+        $last = $this->lastManifest($theme);
+        if ($last !== null) {
+            $this->writeAtomic($directory, $last, $json);
+        }
         $this->prune($directory);
 
         return $directory->getAbsolutePath($this->stylesheet($fingerprint, self::NATIVE, $manifest[self::NATIVE]['css']));
+    }
+
+    private function assertReleaseDeployed(?string $release): void
+    {
+        if ($release === null && $this->state->getMode() === State::MODE_PRODUCTION) {
+            throw new FileSystemException(__('Deploy static content before publishing production admin styles.'));
+        }
     }
 
     private function buildDirectory(string $fingerprint): string
@@ -147,9 +180,16 @@ class Aggregate
         return $version !== '' ? self::DIRECTORY . '/releases/' . $this->registry->releaseKey($theme, $version) . '.json' : null;
     }
 
-    private function lastManifest(string $theme): string
+    /** Null without a crypt key: a predictable name would reveal the theme and its stylesheet. */
+    private function lastManifest(string $theme): ?string
     {
-        return self::DIRECTORY . '/last/' . hash('sha256', $theme) . '.json';
+        try {
+            $name = $this->encryptor->hash('hyva-admin-styles-last:' . $theme);
+        } catch (Throwable) {
+            return null;
+        }
+
+        return self::DIRECTORY . '/' . self::LAST_POINTERS . '/' . $name . '.json';
     }
 
     /**
@@ -160,7 +200,7 @@ class Aggregate
     {
         try {
             $referenced = [];
-            foreach (['releases', 'last'] as $pointers) {
+            foreach (['releases', self::LAST_POINTERS] as $pointers) {
                 if (!$directory->isDirectory(self::DIRECTORY . '/' . $pointers)) {
                     continue;
                 }
@@ -179,8 +219,10 @@ class Aggregate
                     $directory->delete($build);
                 }
             }
-            if ($directory->isDirectory(self::LEGACY_DIRECTORY)) {
-                $directory->delete(self::LEGACY_DIRECTORY);
+            foreach ([self::LEGACY_DIRECTORY, self::DIRECTORY . '/' . self::LEGACY_LAST_POINTERS] as $legacy) {
+                if ($directory->isDirectory($legacy)) {
+                    $directory->delete($legacy);
+                }
             }
         } catch (Throwable) {
             // Pruning is housekeeping: a failure leaves old files behind and nothing else.

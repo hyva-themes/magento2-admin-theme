@@ -10,12 +10,14 @@ declare(strict_types=1);
 namespace Hyva\AdminFoundation\Test\Unit\Model\Style;
 
 use Hyva\AdminFoundation\Model\Style\Aggregate;
+use Hyva\AdminFoundation\Model\Style\BuildInProgressException;
 use Hyva\AdminFoundation\Model\Style\Builder;
 use Hyva\AdminFoundation\Model\Style\BuildState;
 use Hyva\AdminFoundation\Model\Style\Engine;
 use Hyva\AdminFoundation\Model\Style\Entry;
 use Hyva\AdminFoundation\Model\Style\Registry;
 use Hyva\AdminFoundation\Model\Style\RemScale;
+use Magento\Framework\Exception\FileSystemException;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Lock\LockManagerInterface;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
@@ -99,6 +101,54 @@ class BuilderTest extends TestCase
         $this->engine->expects(self::never())->method('compile');
 
         $this->builder()->ensure();
+    }
+
+    public function testEnsureRepeatsAFailureRecordedWhileWaitingForTheLock(): void
+    {
+        $this->state->method('getFailure')->willReturnOnConsecutiveCalls(
+            null,
+            ['fingerprint' => 'fp', 'message' => 'Broken @apply', 'time' => time()]
+        );
+        $this->state->method('canRetry')->willReturn(false);
+        $this->locks->method('lock')->willReturn(true);
+        $this->locks->expects(self::once())->method('unlock');
+        $this->engine->expects(self::never())->method('compile');
+
+        $this->expectExceptionMessage('Broken @apply');
+        $this->builder()->ensure();
+    }
+
+    public function testEnsureWaitsBrieflyAndReportsTheBuildInProgress(): void
+    {
+        $this->locks->expects(self::once())->method('lock')
+            ->with(self::anything(), self::lessThanOrEqual(5))->willReturn(false);
+        $this->engine->expects(self::never())->method('compile');
+
+        $this->expectException(BuildInProgressException::class);
+        $this->builder()->ensure();
+    }
+
+    public function testBuildWaitsForTheBuildInProgress(): void
+    {
+        $this->locks->expects(self::once())->method('lock')
+            ->with(self::anything(), self::greaterThan(5))->willReturn(true);
+        $this->engine->method('compile')->willReturn('.a{}');
+        $this->aggregate->method('publish')->willReturn('/static/native.css');
+
+        $this->builder()->build();
+    }
+
+    public function testFailsWithoutCompilingWhenTheResultCannotBePublished(): void
+    {
+        $this->locks->method('lock')->willReturn(true);
+        $this->aggregate->method('assertPublishable')
+            ->willThrowException(new FileSystemException(__('Deploy static content before publishing production admin styles.')));
+        $this->engine->expects(self::never())->method('compile');
+        $this->state->expects(self::once())->method('recordFailure')
+            ->with('Hyva/admin', 'fp', 'Deploy static content before publishing production admin styles.');
+
+        $this->expectException(FileSystemException::class);
+        $this->builder()->build();
     }
 
     public function testRecordsFailuresAndReleasesTheLock(): void

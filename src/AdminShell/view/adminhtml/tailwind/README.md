@@ -46,7 +46,7 @@ One compile produces two files under `pub/static/_cache/admin/<fingerprint>/`, w
 - `native-<sha256>.css` for native pages;
 - `compat-<sha256>.css` for pages in the compatibility shell, with `rem` lengths in declarations divided by 0.625 for Magento's 62.5% root size. Media and container queries keep their values.
 
-Three small JSON files point to them: `<fingerprint>/manifest.json`, the production release pointer `releases/<key>.json` (keyed by theme, deployed static version and module list) and the theme's last good build `last/<theme hash>.json`. Builds that nothing points to are removed after a day. Publishing a build also removes the former `_cache/hyva-admin` folder. Failures are recorded in `var/hyva-admin/styles`, next to tw-php's scan cache.
+Three small JSON files point to them: `<fingerprint>/manifest.json`, the production release pointer `releases/<key>.json` (keyed by theme, deployed static version and module list) and the theme's last good build `latest/<name>.json`, where the name is an HMAC of the theme code keyed with the deployment's crypt key, so the public address cannot be derived from the theme. None of these files names the theme. Builds that nothing points to are removed after a day. Publishing a build also removes the former `_cache/hyva-admin` folder and the former `last` pointers. Failures are recorded in `var/hyva-admin/styles`, next to tw-php's scan cache.
 
 The fingerprint is a hash of every input path with its size and modification time. Production does not compute it on page requests.
 

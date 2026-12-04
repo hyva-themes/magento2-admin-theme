@@ -14,6 +14,8 @@ use Hyva\AdminFoundation\Model\Style\BuildState;
 use Hyva\AdminFoundation\Model\Style\Registry;
 use Hyva\AdminFoundation\ViewModel\Styles;
 use Magento\Backend\Model\UrlInterface;
+use Magento\Framework\App\State;
+use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Data\Form\FormKey;
 use Magento\Framework\Filesystem\Io\File;
 use Magento\Framework\View\Asset\File as Asset;
@@ -62,13 +64,52 @@ class StylesTest extends TestCase
         self::assertSame('key', $config['form-key']);
     }
 
-    private function styles(?string $current, ?string $last, bool $canRetry): Styles
+    public static function buildErrorReaders(): array
     {
+        return [
+            'developer mode' => [State::MODE_DEVELOPER, false, true],
+            'system administrator' => [State::MODE_PRODUCTION, true, true],
+            'restricted role' => [State::MODE_PRODUCTION, false, false],
+            'restricted role in default mode' => [State::MODE_DEFAULT, false, false],
+        ];
+    }
+
+    #[DataProvider('buildErrorReaders')]
+    public function testShowsBuildErrorDetailsOnlyToDevelopersAndSystemAdministrators(string $mode, bool $system, bool $details): void
+    {
+        $message = 'Admin styles could not be built: mkdir(): Permission denied /var/www/pub/static/_cache/admin';
+        $failure = ['fingerprint' => 'fp', 'message' => $message, 'time' => time()];
+        $styles = $this->styles(null, null, false, $failure, $mode, $system);
+
+        self::assertSame($details, $styles->canSeeBuildDetails());
+        $shown = $styles->getBuildError();
+        self::assertSame($details, $shown === $message);
+        if (!$details) {
+            self::assertStringNotContainsString('/var/www', (string) $shown);
+            self::assertStringContainsString('exception log', (string) $shown);
+        }
+    }
+
+    public function testHasNoBuildErrorWithoutAFailure(): void
+    {
+        self::assertNull($this->styles(null, null, true, null, State::MODE_PRODUCTION, false)->getBuildError());
+    }
+
+    /** @param array{fingerprint: ?string, message: string, time: int}|null $failure */
+    private function styles(
+        ?string $current,
+        ?string $last,
+        bool $canRetry,
+        ?array $failure = null,
+        string $mode = State::MODE_DEVELOPER,
+        bool $system = true
+    ): Styles {
         $aggregate = $this->createStub(Aggregate::class);
         $aggregate->method('getValidPath')->willReturn($current);
         $aggregate->method('getLastPath')->willReturn($last);
         $buildState = $this->createStub(BuildState::class);
         $buildState->method('canRetry')->willReturn($canRetry);
+        $buildState->method('getFailure')->willReturn($failure);
         $assets = $this->createStub(Repository::class);
         $assets->method('getUrl')->willReturnCallback(static fn (string $id): string => 'static/' . $id);
         $assets->method('createArbitrary')->willReturnCallback(function (string $file, string $dir): Asset {
@@ -87,6 +128,24 @@ class StylesTest extends TestCase
         $formKey = $this->createStub(FormKey::class);
         $formKey->method('getFormKey')->willReturn('key');
 
-        return new Styles($this->createStub(Registry::class), $aggregate, $buildState, $assets, $io, $design, $url, $formKey);
+        $authorization = $this->createStub(AuthorizationInterface::class);
+        $authorization->method('isAllowed')->willReturnCallback(
+            static fn (string $resource): bool => $system && $resource === Styles::DETAILS_RESOURCE
+        );
+        $appState = $this->createStub(State::class);
+        $appState->method('getMode')->willReturn($mode);
+
+        return new Styles(
+            $this->createStub(Registry::class),
+            $aggregate,
+            $buildState,
+            $assets,
+            $io,
+            $design,
+            $url,
+            $formKey,
+            $authorization,
+            $appState
+        );
     }
 }

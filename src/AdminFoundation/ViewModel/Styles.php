@@ -13,6 +13,8 @@ use Hyva\AdminFoundation\Model\Style\Aggregate;
 use Hyva\AdminFoundation\Model\Style\BuildState;
 use Hyva\AdminFoundation\Model\Style\Registry;
 use Magento\Backend\Model\UrlInterface;
+use Magento\Framework\App\State;
+use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Data\Form\FormKey;
 use Magento\Framework\Filesystem\Io\File;
 use Magento\Framework\ObjectManager\ResetAfterRequestInterface;
@@ -35,6 +37,8 @@ class Styles implements ArgumentInterface, ResetAfterRequestInterface
     public const STATE_STALE = 'stale';
     public const STATE_MISSING = 'missing';
     public const STATE_FAILED = 'failed';
+    /** Roles allowed this resource see build errors with server paths and compiler output. */
+    public const DETAILS_RESOURCE = 'Magento_Backend::system';
 
     /** @var array<string, array{state: string, url: ?string}> */
     private array $resolved = [];
@@ -47,7 +51,9 @@ class Styles implements ArgumentInterface, ResetAfterRequestInterface
         private readonly File $file,
         private readonly DesignInterface $design,
         private readonly UrlInterface $url,
-        private readonly FormKey $formKey
+        private readonly FormKey $formKey,
+        private readonly AuthorizationInterface $authorization,
+        private readonly State $appState
     ) {
     }
 
@@ -115,10 +121,25 @@ class Styles implements ArgumentInterface, ResetAfterRequestInterface
         ];
     }
 
-    /** The message of the theme's last failed build, if any. */
+    /**
+     * The message of the theme's last failed build, if any. Admins who may not see the details get a fixed message;
+     * the full one is in the exception log.
+     */
     public function getBuildError(): ?string
     {
-        return $this->buildState->getFailure($this->getThemeCode())['message'] ?? null;
+        $message = $this->buildState->getFailure($this->getThemeCode())['message'] ?? null;
+        if ($message === null || $this->canSeeBuildDetails()) {
+            return $message;
+        }
+
+        return (string) __('The details are in the exception log.');
+    }
+
+    /** Whether the current admin may read build errors, which carry server paths and compiler output. */
+    public function canSeeBuildDetails(): bool
+    {
+        return $this->appState->getMode() === State::MODE_DEVELOPER
+            || $this->authorization->isAllowed(self::DETAILS_RESOURCE);
     }
 
     public function getUrlForPath(string $path): string

@@ -20,6 +20,8 @@ use Throwable;
 class Builder
 {
     private const LOCK_SECONDS = 120;
+    /** Admin pages ask again when another request is building, so they never hold a worker for long. */
+    private const PAGE_LOCK_SECONDS = 3;
 
     public function __construct(
         private readonly Registry $registry,
@@ -39,7 +41,7 @@ class Builder
      */
     public function build(string $theme = ThemeSources::BASE): string
     {
-        return $this->locked($theme, fn (): string => $this->compile($theme));
+        return $this->locked($theme, self::LOCK_SECONDS, fn (): string => $this->compile($theme));
     }
 
     /**
@@ -53,17 +55,25 @@ class Builder
         if ($this->aggregate->getValidPath($theme) !== null) {
             return;
         }
+        $this->assertCanRetry($theme);
+        $this->locked($theme, self::PAGE_LOCK_SECONDS, function () use ($theme): void {
+            // Another request may have finished, or failed, the same build while this one waited for the lock.
+            $this->registry->_resetState();
+            if ($this->aggregate->getValidPath($theme) !== null) {
+                return;
+            }
+            $this->assertCanRetry($theme);
+            $this->compile($theme);
+        });
+    }
+
+    /** @throws LocalizedException with the recorded message while the same inputs failed less than a minute ago */
+    private function assertCanRetry(string $theme): void
+    {
         $failure = $this->state->getFailure($theme);
         if ($failure !== null && !$this->state->canRetry($theme, $this->registry->fingerprint($theme))) {
             throw new LocalizedException(__('%1', $failure['message']));
         }
-        $this->locked($theme, function () use ($theme): void {
-            // Another request may have finished the same build while this one waited for the lock.
-            $this->registry->_resetState();
-            if ($this->aggregate->getValidPath($theme) === null) {
-                $this->compile($theme);
-            }
-        });
     }
 
     private function compile(string $theme): string
@@ -74,6 +84,7 @@ class Builder
             if ($fingerprint === null) {
                 throw new LocalizedException(__('The Hyvä Admin host stylesheet or a module style source is unavailable.'));
             }
+            $this->aggregate->assertPublishable($theme);
             $entries = $this->registry->sources($theme);
             $host = $entries[Registry::HOST];
             $native = $this->engine->compile(
@@ -101,17 +112,17 @@ class Builder
      * @param callable(): T $build
      * @return T
      */
-    private function locked(string $theme, callable $build): mixed
+    private function locked(string $theme, int $seconds, callable $build): mixed
     {
         $name = 'hyva_admin_styles_' . substr(hash('sha256', $theme), 0, 32);
         try {
-            $locked = $this->locks->lock($name, self::LOCK_SECONDS);
+            $locked = $this->locks->lock($name, $seconds);
         } catch (Throwable) {
             // A database-free static deployment has no lock backend and nothing to race with.
             return $build();
         }
         if (!$locked) {
-            throw new LocalizedException(__('Another request is building the admin styles. Try again shortly.'));
+            throw new BuildInProgressException(__('Another request is building the admin styles. Try again shortly.'));
         }
         try {
             return $build();
