@@ -886,7 +886,7 @@
                 run(action, { ids, folder, trigger }) {
                     if (action === 'delete-assets' && extensionDelete) requestAction(extensionDelete, ids, trigger);
                     else if (action === 'create') open(action, trigger, [], false, { target: folder });
-                    else if (action === 'move-assets') open(action, trigger, ids);
+                    else if (action === 'move-assets' || action === 'delete-assets') open(action, trigger, ids);
                     else open(action, trigger, [], false, { source: folder });
                 },
                 openFolder: link => openFolder(gallery, link),

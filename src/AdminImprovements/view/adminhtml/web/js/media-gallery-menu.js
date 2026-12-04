@@ -6,7 +6,10 @@
 
 /* The gallery context menu: right-click, Shift+F10 or the ContextMenu key on an image or folder, or its "more"
    button (always shown on touch screens). Right-clicking an image outside the selection selects it alone first;
-   inside a selection of several the menu acts on the whole selection. */
+   inside a selection of several the menu acts on the whole selection.
+   The menu is a manual popover that this module dismisses itself (outside press, Esc, resize): an automatic one
+   would be light-dismissed by the very mouse-up that ends the right-click when the browser opens context menus on
+   mouse-down, and the menu is kept [hidden] whenever it is closed so its display utility cannot leave it on screen. */
 
 const cardSelector = '[data-gallery-card]';
 const folderSelector = 'a[data-gallery-folder-link]:not([data-gallery-folder-link=""])';
@@ -19,6 +22,7 @@ function hide(restoreFocus = false) {
     const { menu, trigger, button } = openMenu;
     openMenu = undefined;
     if (menu.matches(':popover-open')) menu.hidePopover();
+    menu.hidden = true;
     button?.setAttribute('aria-expanded', 'false');
     if (restoreFocus && trigger?.isConnected) trigger.focus({ preventScroll: true });
 }
@@ -54,11 +58,12 @@ function show(gallery, element, x, y, button = null) {
         folder = target.link.dataset.galleryFolderLink;
     }
     const protectedFolder = kind === 'folder' && api.roots.includes(folder);
-    const type = target.focus.dataset.galleryAssetType ?? '';
+    const type = (target.focus.dataset.galleryAssetType ?? '').toLowerCase();
     let visible = 0;
     for (const entry of menu.querySelectorAll('[data-gallery-menu-for]')) {
         const action = entry.dataset.galleryMenuAction;
-        const types = entry.dataset.galleryMenuTypes?.split(' ').filter(Boolean);
+        // Types match whatever case the gallery reports (PNG, image/png…).
+        const types = entry.dataset.galleryMenuTypes?.toLowerCase().split(/\s+/).filter(Boolean);
         entry.hidden = !entry.dataset.galleryMenuFor.split(' ').includes(kind)
             || (dialogActions.has(action) && !api.can(action, kind))
             || (protectedFolder && ['move-folder', 'rename-folder', 'delete-folder'].includes(action))
@@ -83,6 +88,8 @@ function show(gallery, element, x, y, button = null) {
 
     openMenu = { menu, gallery, kind, ids, folder, trigger: target.focus, button, target };
     button?.setAttribute('aria-expanded', 'true');
+    menu.popover = 'manual';
+    menu.hidden = false;
     menu.showPopover();
     const { width, height } = menu.getBoundingClientRect();
     menu.style.left = `${Math.max(8, Math.min(x, innerWidth - width - 8))}px`;
@@ -124,6 +131,8 @@ function run(entry) {
  */
 export function bindGalleryMenu(gallery, api) {
     menus.set(gallery, api);
+    const menu = gallery.querySelector('[data-gallery-context-menu]');
+    if (menu && openMenu?.menu !== menu) menu.hidden = true;
     gallery.querySelectorAll('[data-gallery-menu-trigger]').forEach(button => { button.hidden = false; });
 }
 
@@ -156,6 +165,13 @@ document.addEventListener('click', event => {
     }
 });
 
+// Dismiss on a press outside the menu (its own "more" button toggles it instead) and when the window resizes.
+document.addEventListener('pointerdown', event => {
+    if (!openMenu || openMenu.menu.contains(event.target) || openMenu.button?.contains(event.target)) return;
+    hide();
+}, true);
+addEventListener('resize', () => hide());
+
 document.addEventListener('toggle', event => {
     if (openMenu?.menu === event.target && event.newState === 'closed') hide();
 }, true);
@@ -166,6 +182,11 @@ document.addEventListener('keydown', event => {
         if (!gallery || !menus.has(gallery) || !targetOf(event.target)) return;
         const anchor = (targetOf(event.target).focus).getBoundingClientRect();
         if (show(gallery, event.target, anchor.left + 12, anchor.bottom - 8)) event.preventDefault();
+        return;
+    }
+    if (openMenu && event.key === 'Escape' && !openMenu.menu.contains(event.target)) {
+        event.preventDefault();
+        hide(true);
         return;
     }
     if (!openMenu?.menu.contains(event.target)) return;
