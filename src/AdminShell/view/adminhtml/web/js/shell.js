@@ -78,7 +78,7 @@
         recentMenus: readList('navigation-recent'),
         recent: null,
         // Tree unfolds menus inside the list; Adaptive docks the open menu beside it (Appearance setting).
-        navigationModel: document.documentElement.dataset.navigationModel === 'adaptive' ? 'adaptive' : 'tree',
+        navigationModel: document.documentElement.dataset.navigationModel === 'tree' ? 'tree' : 'adaptive',
         treeOpen: new Set(readList('navigation-tree')),
         panelHome: null,
         navigationInteracted: false,
@@ -314,7 +314,7 @@
         },
 
         applyNavigationModel() {
-            const model = document.documentElement.dataset.navigationModel === 'adaptive' ? 'adaptive' : 'tree';
+            const model = document.documentElement.dataset.navigationModel === 'tree' ? 'tree' : 'adaptive';
             if (model === this.navigationModel) return;
             this.navigationModel = model;
             this.navigationInteracted = true;
@@ -583,136 +583,19 @@
             }
         },
 
+        // The dialog is bound by appearance-dialog.js; the shell only opens it and follows the navigation setting.
         openAppearance() {
-            if (appearance && this.$refs.appearanceDialog) {
-                sidebar.querySelectorAll('details[data-side-pop][open]').forEach(details => { details.open = false; });
-                this.syncAppearance();
-                this.toggleResetAppearance(false);
-                this.$refs.appearanceDialog.showModal();
-            }
+            if (!appearance?.openDialog) return;
+            sidebar.querySelectorAll('details[data-side-pop][open]').forEach(details => {
+                // The menu item hides with its menu; its button takes focus so closing the dialog returns there.
+                if (details.contains(document.activeElement)) details.querySelector('summary').focus();
+                details.open = false;
+            });
+            appearance.openDialog();
         },
 
         syncAppearance() {
-            const dialog = this.$refs.appearanceDialog;
-            if (!dialog) {
-                return;
-            }
             this.applyNavigationModel();
-            dialog.querySelectorAll('input[name="scheme"]').forEach(input => {
-                input.checked = input.value === appearance.scheme;
-            });
-            dialog.querySelectorAll('input[name="navigation"]').forEach(input => {
-                input.checked = input.value === appearance.navigation;
-            });
-            dialog.querySelectorAll('input[type="color"]').forEach(input => {
-                input.value = appearance.getColour(input.name);
-            });
-            dialog.querySelectorAll('[data-stock-threshold]').forEach(input => {
-                if (document.activeElement !== input) input.value = appearance.stock[input.name];
-            });
-            const compatibilityStyles = dialog.querySelector('[name="compatibilityStyles"]');
-            if (compatibilityStyles) compatibilityStyles.checked = appearance.compatibilityStyles;
-            ['surroundings', 'density', 'motion', 'composerPosition'].forEach(name => {
-                dialog.querySelectorAll(`input[name="${name}"]`).forEach(input => {
-                    input.checked = input.value === appearance.get(name);
-                });
-            });
-            dialog.querySelectorAll('[data-appearance-switch]').forEach(input => {
-                input.checked = appearance.get(input.name) === true;
-            });
-            // Position and Start tucked away grey out while the composer is off.
-            dialog.querySelectorAll('[data-composer-option]').forEach(input => {
-                input.disabled = !appearance.get('composer');
-            });
-            this.syncPalette();
-            this.validateStock();
-        },
-
-        // The picked palette (or Custom) is ringed, and its name sits beside the swatches.
-        syncPalette() {
-            const dialog = this.$refs.appearanceDialog;
-            const custom = appearance.customAccent;
-            let name = '';
-            dialog.querySelectorAll('input[name="palette"]').forEach(input => {
-                input.checked = !custom && input.value === appearance.palette;
-                if (input.checked) name = input.getAttribute('aria-label');
-            });
-            const picker = dialog.querySelector('input[name="accent"]');
-            picker?.closest('label')?.toggleAttribute('data-checked', custom);
-            if (custom) name = picker?.closest('label')?.getAttribute('aria-label') ?? '';
-            const label = dialog.querySelector('[data-palette-name]');
-            if (label) label.textContent = name;
-        },
-
-        changeAppearanceSetting(event) {
-            if (event.target.name === 'scheme') {
-                appearance.setScheme(event.target.value);
-            }
-            if (event.target.name === 'navigation') {
-                appearance.setNavigation(event.target.value);
-            }
-            if (event.target.name === 'compatibilityStyles') {
-                appearance.setCompatibilityStyles(event.target.checked);
-            }
-            if (event.target.name === 'palette') {
-                appearance.setPalette(event.target.value);
-                this.syncAppearance();
-            }
-            if (['surroundings', 'density', 'motion', 'composerPosition'].includes(event.target.name)) {
-                appearance.set(event.target.name, event.target.value);
-            }
-            if (event.target.hasAttribute('data-appearance-switch')) {
-                appearance.set(event.target.name, event.target.checked);
-                if (event.target.name === 'composer') this.syncAppearance();
-            }
-            if (event.target.hasAttribute('data-stock-threshold')) {
-                const stock = this.validateStock();
-                if (stock) appearance.setStock(stock.low, stock.high);
-            }
-        },
-
-        changeAppearanceColour(event) {
-            if (event.target.type === 'color') {
-                appearance.setColour(event.target.name, event.target.value);
-                if (event.target.name === 'accent') this.syncPalette();
-            }
-            if (event.target.hasAttribute('data-stock-threshold')) this.validateStock();
-        },
-
-        validateStock() {
-            const [low, high] = this.$refs.appearanceDialog.querySelectorAll('[data-stock-threshold]');
-            const error = this.$refs.appearanceDialog.querySelector('[data-stock-error]');
-            if (!low || !high || !error) return null;
-            const invalidOrder = Number.isFinite(low.valueAsNumber) && Number.isFinite(high.valueAsNumber)
-                && low.valueAsNumber >= high.valueAsNumber;
-            high.setCustomValidity(invalidOrder ? error.dataset.message : '');
-            error.textContent = invalidOrder ? error.dataset.message : '';
-            error.hidden = !invalidOrder;
-            return low.validity.valid && high.validity.valid ? { low: low.valueAsNumber, high: high.valueAsNumber } : null;
-        },
-
-        askResetAppearance() {
-            this.toggleResetAppearance(true);
-        },
-
-        cancelResetAppearance() {
-            this.toggleResetAppearance(false);
-        },
-
-        toggleResetAppearance(asking) {
-            const dialog = this.$refs.appearanceDialog;
-            const confirm = dialog?.querySelector('[data-appearance-reset-confirm]');
-            const actions = dialog?.querySelector('[data-appearance-actions]');
-            if (!confirm || !actions) return;
-            confirm.hidden = !asking;
-            actions.hidden = asking;
-            dialog.querySelector(asking ? '[data-appearance-reset-cancel]' : '[data-appearance-reset]')?.focus();
-        },
-
-        resetAppearance() {
-            appearance.reset();
-            this.syncAppearance();
-            this.toggleResetAppearance(false);
         },
     };
 

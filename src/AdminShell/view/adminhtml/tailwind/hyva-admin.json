@@ -7,6 +7,8 @@
         "view/adminhtml/templates/account": ["phtml"],
         "view/adminhtml/templates/dashboard": ["phtml"],
         "Ui/ControlClasses.php": [],
+        "Ui/AppearanceClasses.php": [],
+        "ViewModel/AppearancePreview.php": [],
         "view/adminhtml/web/js/shell.js": [],
         "view/adminhtml/web/js/tooltips.js": [],
         "view/adminhtml/web/js/toasts.js": [],

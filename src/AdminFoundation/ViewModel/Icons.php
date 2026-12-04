@@ -43,6 +43,8 @@ use UnexpectedValueException;
 class Icons implements ArgumentInterface, ResetAfterRequestInterface
 {
     private const ASSET_PREFIX = 'Hyva_AdminFoundation::svg/';
+    // An optional module (Vendor_Module::) and a path of lower-case words; only files under that module's svg/ folder.
+    private const NAME_PATTERN = '~\A(?:([A-Z][A-Za-z0-9]*_[A-Z][A-Za-z0-9]*)::)?([a-z0-9]+(?:[-/][a-z0-9]+)*)\z~';
 
     /** @var array<string, array{DOMElement, bool}> */
     private array $icons = [];
@@ -54,16 +56,17 @@ class Icons implements ArgumentInterface, ResetAfterRequestInterface
     {
     }
 
-    /** @param array<string, string|int|float|bool|null> $attributes Null removes the asset attribute. */
+    /**
+     * Render an icon by name: `shell/clock` is AdminFoundation's `svg/shell/clock.svg`; a module-qualified name such
+     * as `Vendor_Module::orders/total` is that module's `view/adminhtml/web/svg/orders/total.svg`.
+     *
+     * @param array<string, string|int|float|bool|null> $attributes Null removes the asset attribute.
+     */
     public function renderHtml(string $icon, string $classNames = '', array $attributes = []): string
     {
-        if (!preg_match('~\A[a-z0-9]+(?:[-/][a-z0-9]+)*\z~', $icon)) {
-            throw new InvalidArgumentException('Invalid admin icon name.');
-        }
-
         $path = $this->assets->getStaticViewFileContext()->getPath() . '/' . $icon;
         [$original, $hasInternalIds] = $this->icons[$path] ??= $this->load(
-            $this->assets->createAsset(self::ASSET_PREFIX . $icon . '.svg')
+            $this->assets->createAsset(self::assetId($icon))
         );
         $signature = $hasInternalIds ? false : json_encode([$classNames, $attributes]);
         if ($signature !== false && isset($this->rendered[$path][$signature])) {
@@ -102,6 +105,23 @@ class Icons implements ArgumentInterface, ResetAfterRequestInterface
         $icon = strtolower(preg_replace('/([a-z0-9])([A-Z])/', '$1-$2', $matches[1]));
 
         return $this->renderHtml($icon, ...$arguments);
+    }
+
+    /**
+     * Whether an icon name is well formed (not whether its file exists).
+     */
+    public static function isValidName(string $icon): bool
+    {
+        return (bool) preg_match(self::NAME_PATTERN, $icon);
+    }
+
+    private static function assetId(string $icon): string
+    {
+        if (!preg_match(self::NAME_PATTERN, $icon, $matches)) {
+            throw new InvalidArgumentException('Invalid admin icon name.');
+        }
+
+        return ($matches[1] !== '' ? $matches[1] . '::svg/' : self::ASSET_PREFIX) . $matches[2] . '.svg';
     }
 
     public function _resetState(): void

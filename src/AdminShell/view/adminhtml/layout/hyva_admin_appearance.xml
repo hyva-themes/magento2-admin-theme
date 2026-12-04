@@ -1,0 +1,265 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+<!--
+    The Appearance dialog's tabs, sections and settings. A module adds its own in a hyva_admin_appearance.xml:
+    a Tab block inside hyva.admin.appearance, or a Section (or Setting) inside one of the tabs below.
+    Tabs and sections are ordered by their sort_order argument. See the AdminShell README.
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="hyva.admin.assets">
+            <block class="Hyva\AdminShell\Block\Appearance\Definitions" name="hyva.admin.appearance.definitions" as="appearance_settings"/>
+        </referenceBlock>
+        <referenceBlock name="hyva.admin.appearance">
+            <block class="Hyva\AdminShell\Block\Appearance\Tab" name="hyva.admin.appearance.theme">
+                <arguments>
+                    <argument name="id" xsi:type="string">theme</argument>
+                    <argument name="label" xsi:type="string" translate="true">Theme</argument>
+                    <argument name="icon" xsi:type="string">appearance/palette</argument>
+                    <argument name="sort_order" xsi:type="number">10</argument>
+                </arguments>
+                <block class="Hyva\AdminShell\Block\Appearance\Section" name="hyva.admin.appearance.scheme"
+                       template="Hyva_AdminShell::admin/appearance/scheme.phtml">
+                    <arguments>
+                        <argument name="title" xsi:type="string" translate="true">Colour mode</argument>
+                        <argument name="sort_order" xsi:type="number">10</argument>
+                    </arguments>
+                </block>
+                <block class="Hyva\AdminShell\Block\Appearance\Section" name="hyva.admin.appearance.palette"
+                       template="Hyva_AdminShell::admin/appearance/palette.phtml">
+                    <arguments>
+                        <argument name="title" xsi:type="string" translate="true">Palette</argument>
+                        <argument name="hint" xsi:type="string" translate="true">Buttons, links, selection and the current menu item.</argument>
+                        <argument name="sort_order" xsi:type="number">20</argument>
+                    </arguments>
+                </block>
+                <block class="Hyva\AdminShell\Block\Appearance\Section" name="hyva.admin.appearance.surroundings"
+                       template="Hyva_AdminShell::admin/appearance/surroundings.phtml">
+                    <arguments>
+                        <argument name="title" xsi:type="string" translate="true">Surroundings</argument>
+                        <argument name="hint" xsi:type="string" translate="true">The frame, the menu and the panels around the page: lighter and quieter, or deeper and more colourful.</argument>
+                        <argument name="sort_order" xsi:type="number">30</argument>
+                    </arguments>
+                </block>
+                <block class="Hyva\AdminShell\Block\Appearance\Section" name="hyva.admin.appearance.colours"
+                       template="Hyva_AdminShell::admin/appearance/colours.phtml">
+                    <arguments>
+                        <argument name="title" xsi:type="string" translate="true">Colours</argument>
+                        <argument name="hint" xsi:type="string" translate="true">Fine-tune the frame and page. Light and Dark each keep their own colours.</argument>
+                        <argument name="sort_order" xsi:type="number">40</argument>
+                    </arguments>
+                </block>
+            </block>
+
+            <block class="Hyva\AdminShell\Block\Appearance\Tab" name="hyva.admin.appearance.layout">
+                <arguments>
+                    <argument name="id" xsi:type="string">layout</argument>
+                    <argument name="label" xsi:type="string" translate="true">Layout</argument>
+                    <argument name="icon" xsi:type="string">appearance/layout</argument>
+                    <argument name="sort_order" xsi:type="number">20</argument>
+                </arguments>
+                <block class="Hyva\AdminShell\Block\Appearance\Section" name="hyva.admin.appearance.navigation"
+                       template="Hyva_AdminShell::admin/appearance/previews.phtml">
+                    <arguments>
+                        <argument name="title" xsi:type="string" translate="true">Navigation</argument>
+                        <argument name="hint" xsi:type="string" translate="true">How the menu shows sections and their pages.</argument>
+                        <argument name="setting" xsi:type="string">navigation</argument>
+                        <argument name="sort_order" xsi:type="number">10</argument>
+                        <argument name="options" xsi:type="array">
+                            <item name="tree" xsi:type="array">
+                                <item name="label" xsi:type="string" translate="true">Tree</item>
+                                <item name="description" xsi:type="string" translate="true">Pages unfold in the menu</item>
+                            </item>
+                            <item name="adaptive" xsi:type="array">
+                                <item name="label" xsi:type="string" translate="true">Adaptive</item>
+                                <item name="description" xsi:type="string" translate="true">Pages in a panel beside the menu</item>
+                            </item>
+                        </argument>
+                    </arguments>
+                </block>
+                <block class="Hyva\AdminShell\Block\Appearance\Section" name="hyva.admin.appearance.density"
+                       template="Hyva_AdminShell::admin/appearance/previews.phtml">
+                    <arguments>
+                        <argument name="title" xsi:type="string" translate="true">Density</argument>
+                        <argument name="hint" xsi:type="string" translate="true">How tightly lists and fields are packed.</argument>
+                        <argument name="setting" xsi:type="string">density</argument>
+                        <argument name="sort_order" xsi:type="number">20</argument>
+                        <argument name="options" xsi:type="array">
+                            <item name="comfortable" xsi:type="array">
+                                <item name="label" xsi:type="string" translate="true">Comfortable</item>
+                                <item name="description" xsi:type="string" translate="true">The default</item>
+                            </item>
+                            <item name="compact" xsi:type="array">
+                                <item name="label" xsi:type="string" translate="true">Compact</item>
+                                <item name="description" xsi:type="string" translate="true">More rows on screen; buttons stay the same</item>
+                            </item>
+                        </argument>
+                    </arguments>
+                </block>
+            </block>
+
+            <block class="Hyva\AdminShell\Block\Appearance\Tab" name="hyva.admin.appearance.composer">
+                <arguments>
+                    <argument name="id" xsi:type="string">composer</argument>
+                    <argument name="label" xsi:type="string" translate="true">Composer</argument>
+                    <argument name="icon" xsi:type="string">appearance/composer</argument>
+                    <argument name="sort_order" xsi:type="number">30</argument>
+                </arguments>
+                <block class="Hyva\AdminShell\Block\Appearance\Section" name="hyva.admin.appearance.composer.show">
+                    <arguments>
+                        <argument name="sort_order" xsi:type="number">10</argument>
+                    </arguments>
+                    <block class="Hyva\AdminShell\Block\Appearance\Setting" name="hyva.admin.appearance.setting.composer">
+                        <arguments>
+                            <argument name="setting" xsi:type="string">composer</argument>
+                            <argument name="label" xsi:type="string" translate="true">Show the composer</argument>
+                            <argument name="description" xsi:type="string" translate="true">The bar at the bottom of the page. When it’s off, open it with Ctrl J (⌘ J on a Mac).</argument>
+                        </arguments>
+                    </block>
+                </block>
+                <block class="Hyva\AdminShell\Block\Appearance\Section" name="hyva.admin.appearance.composer.position"
+                       template="Hyva_AdminShell::admin/appearance/previews.phtml">
+                    <arguments>
+                        <argument name="title" xsi:type="string" translate="true">Composer and notifications</argument>
+                        <argument name="hint" xsi:type="string" translate="true">Toasts stack above the composer, so they move with it.</argument>
+                        <argument name="setting" xsi:type="string">composerPosition</argument>
+                        <argument name="depends" xsi:type="string">composer</argument>
+                        <argument name="sort_order" xsi:type="number">20</argument>
+                        <argument name="options" xsi:type="array">
+                            <item name="centre" xsi:type="array">
+                                <item name="label" xsi:type="string" translate="true">Centre</item>
+                                <item name="description" xsi:type="string" translate="true">Under the page you’re on</item>
+                                <item name="preview" xsi:type="string">composer-centre</item>
+                            </item>
+                            <item name="corner" xsi:type="array">
+                                <item name="label" xsi:type="string" translate="true">Bottom right</item>
+                                <item name="description" xsi:type="string" translate="true">Out of the way</item>
+                                <item name="preview" xsi:type="string">composer-corner</item>
+                            </item>
+                        </argument>
+                    </arguments>
+                </block>
+                <block class="Hyva\AdminShell\Block\Appearance\Section" name="hyva.admin.appearance.composer.start">
+                    <arguments>
+                        <argument name="sort_order" xsi:type="number">30</argument>
+                    </arguments>
+                    <block class="Hyva\AdminShell\Block\Appearance\Setting" name="hyva.admin.appearance.setting.composer.tucked">
+                        <arguments>
+                            <argument name="setting" xsi:type="string">composerTucked</argument>
+                            <argument name="label" xsi:type="string" translate="true">Start tucked away</argument>
+                            <argument name="description" xsi:type="string" translate="true">Opens as a small pill until you need it.</argument>
+                            <argument name="depends" xsi:type="string">composer</argument>
+                        </arguments>
+                    </block>
+                </block>
+            </block>
+
+            <block class="Hyva\AdminShell\Block\Appearance\Tab" name="hyva.admin.appearance.accessibility">
+                <arguments>
+                    <argument name="id" xsi:type="string">accessibility</argument>
+                    <argument name="label" xsi:type="string" translate="true">Accessibility</argument>
+                    <argument name="icon" xsi:type="string">appearance/accessibility</argument>
+                    <argument name="sort_order" xsi:type="number">40</argument>
+                </arguments>
+                <block class="Hyva\AdminShell\Block\Appearance\Section" name="hyva.admin.appearance.motion"
+                       template="Hyva_AdminShell::admin/appearance/motion.phtml">
+                    <arguments>
+                        <argument name="title" xsi:type="string" translate="true">Motion</argument>
+                        <argument name="sort_order" xsi:type="number">10</argument>
+                    </arguments>
+                </block>
+                <block class="Hyva\AdminShell\Block\Appearance\Section" name="hyva.admin.appearance.contrast">
+                    <arguments>
+                        <argument name="title" xsi:type="string" translate="true">Contrast</argument>
+                        <argument name="sort_order" xsi:type="number">20</argument>
+                    </arguments>
+                    <block class="Hyva\AdminShell\Block\Appearance\Setting" name="hyva.admin.appearance.setting.contrast">
+                        <arguments>
+                            <argument name="setting" xsi:type="string">contrast</argument>
+                            <argument name="label" xsi:type="string" translate="true">Increase contrast</argument>
+                            <argument name="description" xsi:type="string" translate="true">Darker secondary text, stronger borders and dividers.</argument>
+                        </arguments>
+                    </block>
+                </block>
+                <block class="Hyva\AdminShell\Block\Appearance\Section" name="hyva.admin.appearance.cues">
+                    <arguments>
+                        <argument name="title" xsi:type="string" translate="true">Visual cues</argument>
+                        <argument name="hint" xsi:type="string" translate="true">Extra signals that don’t rely on colour alone.</argument>
+                        <argument name="sort_order" xsi:type="number">30</argument>
+                    </arguments>
+                    <block class="Hyva\AdminShell\Block\Appearance\Setting" name="hyva.admin.appearance.setting.switch.icons">
+                        <arguments>
+                            <argument name="setting" xsi:type="string">switchIcons</argument>
+                            <argument name="label" xsi:type="string" translate="true">Switch icons</argument>
+                            <argument name="description" xsi:type="string" translate="true">A cross and a tick inside switches, like this one.</argument>
+                            <argument name="sort_order" xsi:type="number">10</argument>
+                        </arguments>
+                    </block>
+                    <block class="Hyva\AdminShell\Block\Appearance\Setting" name="hyva.admin.appearance.setting.underline.links">
+                        <arguments>
+                            <argument name="setting" xsi:type="string">underlineLinks</argument>
+                            <argument name="label" xsi:type="string" translate="true">Underline every link</argument>
+                            <argument name="description" xsi:type="string" translate="true">Links in sentences already are; this adds links on their own and record names.</argument>
+                            <argument name="sort_order" xsi:type="number">20</argument>
+                        </arguments>
+                        <block name="hyva.admin.appearance.setting.underline.links.sample"
+                               template="Hyva_AdminShell::admin/appearance/link-sample.phtml"/>
+                    </block>
+                </block>
+            </block>
+
+            <block class="Hyva\AdminShell\Block\Appearance\Tab" name="hyva.admin.appearance.catalog">
+                <arguments>
+                    <argument name="id" xsi:type="string">catalog</argument>
+                    <argument name="label" xsi:type="string" translate="true">Catalog</argument>
+                    <argument name="icon" xsi:type="string">appearance/catalog</argument>
+                    <argument name="sort_order" xsi:type="number">50</argument>
+                </arguments>
+                <block class="Hyva\AdminShell\Block\Appearance\Section" name="hyva.admin.appearance.stock"
+                       template="Hyva_AdminShell::admin/appearance/stock.phtml">
+                    <arguments>
+                        <argument name="title" xsi:type="string" translate="true">Stock levels</argument>
+                        <argument name="hint" xsi:type="string" translate="true">How stock is labelled in product lists and on products.</argument>
+                        <argument name="sort_order" xsi:type="number">10</argument>
+                    </arguments>
+                </block>
+                <block class="Hyva\AdminShell\Block\Appearance\Section" name="hyva.admin.appearance.stock.colours"
+                       template="Hyva_AdminShell::admin/appearance/stock-colours.phtml">
+                    <arguments>
+                        <argument name="title" xsi:type="string" translate="true">Stock colours</argument>
+                        <argument name="hint" xsi:type="string" translate="true">Light and Dark each keep their own colours.</argument>
+                        <argument name="sort_order" xsi:type="number">20</argument>
+                    </arguments>
+                </block>
+            </block>
+
+            <block class="Hyva\AdminShell\Block\Appearance\Tab" name="hyva.admin.appearance.older.pages">
+                <arguments>
+                    <argument name="id" xsi:type="string">older-pages</argument>
+                    <argument name="label" xsi:type="string" translate="true">Older pages</argument>
+                    <argument name="icon" xsi:type="string">appearance/history</argument>
+                    <argument name="sort_order" xsi:type="number">60</argument>
+                </arguments>
+                <block class="Hyva\AdminShell\Block\Appearance\Section" name="hyva.admin.appearance.compatibility">
+                    <arguments>
+                        <argument name="title" xsi:type="string" translate="true">Pages that haven’t been redesigned</argument>
+                        <argument name="sort_order" xsi:type="number">10</argument>
+                    </arguments>
+                    <block class="Hyva\AdminShell\Block\Appearance\Setting" name="hyva.admin.appearance.setting.compatibility">
+                        <arguments>
+                            <argument name="setting" xsi:type="string">compatibilityStyles</argument>
+                            <argument name="label" xsi:type="string" translate="true">Compatibility styles</argument>
+                            <argument name="description" xsi:type="string" translate="true">They get the admin’s styling. Turn off to see them in Magento’s original style.</argument>
+                        </arguments>
+                    </block>
+                </block>
+            </block>
+        </referenceBlock>
+    </body>
+</page>

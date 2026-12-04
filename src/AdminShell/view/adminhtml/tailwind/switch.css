@@ -1,0 +1,227 @@
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+/* Switch: a 36 x 20 track with a white knob that squishes while pressed and springs across. Every switch in the
+   admin is one of three forms of the same component (ControlClasses::SWITCH*):
+   - an input on its own: <input class="ha-switch" type="checkbox" role="switch">;
+   - a track after its input: <label class="ha-picker-switch"><input class="peer …"><span class="ha-picker-track">;
+   - a track inside a button: <button class="ha-picker-switch" role="switch" aria-checked><span class="ha-picker-track">.
+   Switch icons (Appearance → Accessibility, data-switch-icons) put a cross on the knob that rolls into a tick as it
+   travels, so the state isn't shown by colour alone. */
+@layer components {
+    .ha-switch,
+    .ha-picker-track {
+        --switch-width: 2.25rem;
+        --switch-knob: 1rem;
+        --switch-squish: 0.375rem;
+        --switch-travel: calc(var(--switch-width) - var(--switch-knob) - 0.25rem);
+        position: relative;
+        display: inline-block;
+        width: var(--switch-width);
+        height: 1.25rem;
+        flex: none;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        border-radius: var(--radius-pill);
+        appearance: none;
+        background-color: var(--color-line-strong);
+        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-tint-ink) 6%, transparent);
+        cursor: pointer;
+        vertical-align: middle;
+    }
+
+    :root[dir='rtl'] :is(.ha-switch, .ha-picker-track) {
+        --switch-travel: calc((var(--switch-width) - var(--switch-knob) - 0.25rem) * -1);
+    }
+
+    /* The knob. */
+    .ha-switch::after,
+    .ha-picker-track::after {
+        position: absolute;
+        inset-inline-start: 0.125rem;
+        top: 0.125rem;
+        width: var(--switch-knob);
+        height: var(--switch-knob);
+        border-radius: var(--radius-pill);
+        background: #fff;
+        box-shadow: var(--shadow-knob);
+        content: "";
+    }
+
+    /* Hover only on a switch that can change: a disabled one keeps its disabled look. */
+    .ha-switch:hover:not(:disabled),
+    .ha-picker-switch:hover:not(:disabled, :has(> :disabled)) .ha-picker-track {
+        background-color: var(--color-line-hover);
+    }
+
+    .ha-switch:checked,
+    :checked ~ .ha-picker-track,
+    [aria-checked='true'] > .ha-picker-track {
+        background-color: var(--color-action);
+        box-shadow: none;
+    }
+
+    .ha-switch:checked:hover:not(:disabled),
+    .ha-picker-switch:hover:not(:disabled, :has(> :disabled)) :checked ~ .ha-picker-track,
+    .ha-picker-switch[aria-checked='true']:hover:not(:disabled) > .ha-picker-track {
+        background-color: var(--color-action-highlight);
+    }
+
+    .ha-switch:checked::after,
+    :checked ~ .ha-picker-track::after,
+    [aria-checked='true'] > .ha-picker-track::after {
+        background: var(--color-accent-ink);
+        translate: var(--switch-travel) 0;
+    }
+
+    /* The track's input sits on top of it, invisible; its focus ring goes on the track. */
+    :focus-visible ~ .ha-picker-track {
+        outline: 2px solid var(--color-focus);
+        outline-offset: 2px;
+    }
+
+    .ha-switch:disabled,
+    :disabled ~ .ha-picker-track,
+    :disabled > .ha-picker-track {
+        background-color: var(--color-muted-surface);
+        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-tint-ink) 4%, transparent);
+        cursor: not-allowed;
+    }
+
+    .ha-switch:disabled::after,
+    :disabled ~ .ha-picker-track::after,
+    :disabled > .ha-picker-track::after {
+        background: var(--color-subtle);
+        box-shadow: 0 0 0 1px color-mix(in oklab, var(--color-tint-ink) 8%, transparent);
+    }
+
+    .ha-switch:checked:disabled,
+    :checked:disabled ~ .ha-picker-track,
+    [aria-checked='true']:disabled > .ha-picker-track {
+        background-color: color-mix(in oklab, var(--color-action) 35%, var(--color-surface));
+    }
+
+    .ha-switch:checked:disabled::after,
+    :checked:disabled ~ .ha-picker-track::after,
+    [aria-checked='true']:disabled > .ha-picker-track::after {
+        background: #fff;
+    }
+
+    .ha-picker-switch {
+        @apply inline-flex min-h-[var(--size-control)] cursor-pointer items-center justify-self-start gap-[.5625rem] text-ink;
+    }
+
+    .ha-picker-switch:disabled,
+    .ha-picker-switch:has(> :disabled) {
+        @apply cursor-not-allowed;
+    }
+
+    /* Switch icons: the glyph rides on the knob, grey when off and in the accent when on. */
+    :root[data-switch-icons] :is(.ha-switch, .ha-picker-track)::before {
+        position: absolute;
+        z-index: 1;
+        inset-inline-start: 0.125rem;
+        top: 0.125rem;
+        width: var(--switch-knob);
+        height: var(--switch-knob);
+        background-color: var(--color-disabled);
+        content: "";
+        pointer-events: none;
+        -webkit-mask: var(--switch-glyph-off) center / 60% no-repeat;
+        mask: var(--switch-glyph-off) center / 60% no-repeat;
+        rotate: -90deg;
+        scale: 0.85;
+    }
+
+    :root[data-switch-icons] .ha-switch:checked::before,
+    :root[data-switch-icons] :checked ~ .ha-picker-track::before,
+    :root[data-switch-icons] [aria-checked='true'] > .ha-picker-track::before {
+        background-color: var(--color-action);
+        -webkit-mask-image: var(--switch-glyph-on);
+        mask-image: var(--switch-glyph-on);
+        translate: var(--switch-travel) 0;
+        rotate: 0deg;
+        scale: 1;
+    }
+
+    :root[data-switch-icons] .ha-switch:disabled::before,
+    :root[data-switch-icons] :disabled ~ .ha-picker-track::before,
+    :root[data-switch-icons] :disabled > .ha-picker-track::before {
+        background-color: var(--color-line-strong);
+    }
+
+    :root[data-switch-icons] .ha-switch:checked:disabled::before,
+    :root[data-switch-icons] :checked:disabled ~ .ha-picker-track::before,
+    :root[data-switch-icons] [aria-checked='true']:disabled > .ha-picker-track::before {
+        background-color: color-mix(in oklab, var(--color-action) 35%, var(--color-surface));
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .ha-switch,
+        .ha-picker-track {
+            transition: background-color var(--duration-base) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out);
+        }
+
+        .ha-switch::after,
+        .ha-picker-track::after {
+            transition: translate var(--duration-slow) var(--ease-spring), width var(--duration-slow) var(--ease-spring);
+        }
+
+        :root[data-switch-icons] :is(.ha-switch, .ha-picker-track)::before {
+            transition: translate var(--duration-slow) var(--ease-spring), rotate var(--duration-slow) var(--ease-spring),
+                scale var(--duration-slow) var(--ease-spring), background-color var(--duration-base) var(--ease-out);
+            animation: ha-switch-glyph-in var(--duration-slow) var(--ease-out) backwards;
+        }
+
+        /* Squish: the knob stretches while pressed; the glyph stays centred on it. */
+        .ha-switch:active:not(:disabled)::after,
+        .ha-picker-switch:active:not(:disabled, :has(> :disabled)) .ha-picker-track::after {
+            width: calc(var(--switch-knob) + var(--switch-squish));
+        }
+
+        .ha-switch:checked:active:not(:disabled)::after,
+        .ha-picker-switch:active:not(:disabled, :has(> :disabled)) :checked ~ .ha-picker-track::after,
+        .ha-picker-switch[aria-checked='true']:active:not(:disabled) > .ha-picker-track::after {
+            translate: calc(var(--switch-travel) - var(--switch-squish) * var(--switch-direction, 1)) 0;
+        }
+
+        :root[data-switch-icons] .ha-switch:active:not(:disabled)::before,
+        :root[data-switch-icons] .ha-picker-switch:active:not(:disabled, :has(> :disabled)) .ha-picker-track::before {
+            translate: calc(var(--switch-squish) / 2 * var(--switch-direction, 1)) 0;
+        }
+
+        :root[data-switch-icons] .ha-switch:checked:active:not(:disabled)::before,
+        :root[data-switch-icons] .ha-picker-switch:active:not(:disabled, :has(> :disabled)) :checked ~ .ha-picker-track::before,
+        :root[data-switch-icons] .ha-picker-switch[aria-checked='true']:active:not(:disabled) > .ha-picker-track::before {
+            translate: calc(var(--switch-travel) - var(--switch-squish) / 2 * var(--switch-direction, 1)) 0;
+        }
+    }
+
+    :root[dir='rtl'] {
+        --switch-direction: -1;
+    }
+
+    @media (forced-colors: active) {
+        .ha-switch,
+        .ha-picker-track {
+            border: 1px solid ButtonText;
+        }
+
+        .ha-switch::after,
+        .ha-picker-track::after {
+            background: ButtonText;
+        }
+
+        :root[data-switch-icons] :is(.ha-switch, .ha-picker-track)::before {
+            display: none;
+        }
+    }
+}
+
+@keyframes ha-switch-glyph-in {
+    from { opacity: 0; }
+}

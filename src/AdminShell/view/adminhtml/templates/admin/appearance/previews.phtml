@@ -1,0 +1,50 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminShell\Block\Appearance\Section;
+use Hyva\AdminShell\Ui\AppearanceClasses;
+use Hyva\AdminShell\ViewModel\AppearancePreview;
+use Magento\Framework\Escaper;
+
+/**
+ * Option cards with a sketch each, for a built-in choice: `setting` and `options` (value => [label, help]) arguments.
+ *
+ * @var Section $block
+ * @var Escaper $escaper
+ * @var ViewModelRegistry $viewModels
+ */
+$previews = $viewModels->require(AppearancePreview::class);
+$id = $block->getSectionId();
+$setting = (string) $block->getData('setting');
+$options = (array) $block->getData('options');
+$columns = count($options) === 3 ? AppearanceClasses::OPTIONS_3 : AppearanceClasses::OPTIONS;
+?>
+<section class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::SECTION) ?>" aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-title') ?>"
+    <?= $block->getData('depends') ? 'data-appearance-depends="' . $escaper->escapeHtmlAttr((string) $block->getData('depends')) . '"' : '' ?>>
+    <h3 class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::TITLE) ?> px-3" id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>">
+        <?= $escaper->escapeHtml($block->getTitle()) ?>
+    </h3>
+    <?php if ($block->getHint() !== ''): ?>
+        <p class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::HINT) ?>"><?= $escaper->escapeHtml($block->getHint()) ?></p>
+    <?php endif; ?>
+    <div class="<?= $escaper->escapeHtmlAttr($columns) ?>" role="radiogroup" aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-title') ?>">
+        <?php foreach ($options as $value => $option): ?>
+            <label class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::OPTION) ?>">
+                <input class="sr-only" type="radio" name="<?= $escaper->escapeHtmlAttr($setting) ?>"
+                       value="<?= $escaper->escapeHtmlAttr((string) $value) ?>" data-appearance-setting>
+                <?= /* @noEscape */ $previews->html((string) ($option['preview'] ?? $value)) ?>
+                <span class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::OPTION_LABEL) ?>">
+                    <span><?= $escaper->escapeHtml((string) ($option['label'] ?? $value)) ?></span>
+                    <?php if (!empty($option['description'])): ?>
+                        <small class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::OPTION_HELP) ?>"><?= $escaper->escapeHtml((string) $option['description']) ?></small>
+                    <?php endif; ?>
+                </span>
+            </label>
+        <?php endforeach; ?>
+    </div>
+</section>

@@ -1,0 +1,93 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Block\Appearance\Section;
+use Hyva\AdminShell\Ui\AppearanceClasses;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+
+/** @var Section $block */
+/** @var Escaper $escaper */
+$id = $block->getSectionId();
+// Palettes are named for themselves, not editions; each edition starts on one (Commerce: Cosmos,
+// Enterprise: Plum, Trade: Pine). Custom picks any accent colour and checks how it reads.
+$palettes = [
+    'cosmos' => __('Cosmos'),
+    'plum' => __('Plum'),
+    'pine' => __('Pine'),
+    'blossom' => __('Blossom'),
+    'graphite' => __('Graphite'),
+    'custom' => __('Custom'),
+];
+$swatchClasses = 'ha-appearance-palette relative grid size-10 cursor-pointer place-items-center rounded-full';
+$badgeClasses = 'justify-self-end rounded-pill px-1.5 py-px text-micro font-medium data-[level=pass]:bg-success-subtle'
+    . ' data-[level=pass]:text-success data-[level=fail]:bg-warning-subtle data-[level=fail]:text-warning';
+?>
+<section class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::SECTION) ?>" aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-title') ?>">
+    <h3 class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::TITLE) ?> px-3" id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>">
+        <?= $escaper->escapeHtml($block->getTitle()) ?>
+        <span class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::TITLE_VALUE) ?>" data-palette-name></span>
+    </h3>
+    <div class="flex flex-wrap px-2" role="radiogroup" aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-title') ?>">
+        <?php foreach ($palettes as $value => $label): ?>
+            <label class="<?= $escaper->escapeHtmlAttr($swatchClasses . ($value === 'custom' ? ' is-custom' : '')) ?>"
+                   data-swatch="<?= $escaper->escapeHtmlAttr($value) ?>">
+                <input class="sr-only" type="radio" name="palette" value="<?= $escaper->escapeHtmlAttr($value) ?>"
+                       aria-label="<?= $escaper->escapeHtmlAttr($label) ?>" data-appearance-palette>
+                <span aria-hidden="true"></span>
+            </label>
+        <?php endforeach; ?>
+    </div>
+    <?php // Custom: pick the colour on the left; on the right, how buttons and links in it read, live. ?>
+    <div class="grid grid-cols-[minmax(0,13rem)_minmax(0,1fr)] gap-5 rounded-panel bg-surface p-4 shadow-[inset_0_0_0_1px_var(--color-line)]
+                max-sm:grid-cols-1" data-appearance-custom hidden>
+        <div class="grid content-start gap-3">
+            <label class="grid gap-1.5 text-small font-medium text-secondary">
+                <?= $escaper->escapeHtml(__('Accent colour')) ?>
+                <input class="h-24 w-full cursor-pointer rounded-control border-0 bg-transparent p-0
+                              [&::-webkit-color-swatch]:rounded-control [&::-webkit-color-swatch]:border-0
+                              [&::-webkit-color-swatch-wrapper]:p-0 [&::-moz-color-swatch]:rounded-control [&::-moz-color-swatch]:border-0"
+                       type="color" name="accent" data-appearance-colour>
+            </label>
+            <label class="flex min-h-(--size-field) items-center gap-2 rounded-control border border-line-strong bg-surface px-3
+                          focus-within:border-focus focus-within:shadow-[0_0_0_3px_var(--focus-halo)]">
+                <span class="size-3.5 flex-none rounded-full bg-accent" aria-hidden="true"></span>
+                <span class="text-muted" aria-hidden="true">#</span>
+                <input class="min-w-0 flex-1 border-0 bg-transparent p-0 font-mono text-body text-ink uppercase outline-none"
+                       name="accentHex" maxlength="6" spellcheck="false" autocomplete="off" pattern="[0-9a-fA-F]{6}"
+                       aria-label="<?= $escaper->escapeHtmlAttr(__('Hex code')) ?>" data-appearance-hex>
+            </label>
+        </div>
+        <div class="grid content-start gap-4 border-s border-line ps-5 max-sm:border-s-0 max-sm:ps-0">
+            <p class="m-0 text-body font-semibold text-ink">
+                <?= $escaper->escapeHtml(__('Contrast')) ?>
+                <span class="ms-2 font-normal text-hint" data-contrast-surface
+                      data-light="<?= $escaper->escapeHtmlAttr(__('on white')) ?>"
+                      data-dark="<?= $escaper->escapeHtmlAttr(__('on the dark page')) ?>"></span>
+            </p>
+            <div class="grid grid-cols-[minmax(0,1fr)_auto_2.75rem] items-center gap-3 text-small text-secondary"
+                 data-contrast-labels data-pass="<?= $escaper->escapeHtmlAttr(__('AA')) ?>"
+                 data-fail="<?= $escaper->escapeHtmlAttr(__('Below AA')) ?>">
+                <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'primary')) ?> pointer-events-none justify-self-start" aria-hidden="true">
+                    <?= $escaper->escapeHtml(__('Button')) ?>
+                </span>
+                <span class="<?= $escaper->escapeHtmlAttr($badgeClasses) ?>" data-contrast-badge="button"></span>
+                <span class="justify-self-end text-ink tabular-nums" data-contrast-ratio="button"></span>
+                <span class="justify-self-start font-medium text-accent-strong underline decoration-current/35 underline-offset-3" aria-hidden="true">
+                    <?= $escaper->escapeHtml(__('Link')) ?>
+                </span>
+                <span class="<?= $escaper->escapeHtmlAttr($badgeClasses) ?>" data-contrast-badge="link"></span>
+                <span class="justify-self-end text-ink tabular-nums" data-contrast-ratio="link"></span>
+            </div>
+            <p class="m-0 rounded-control px-3 py-2.5 text-small data-[level=pass]:bg-info-subtle data-[level=pass]:text-info
+                      data-[level=fail]:bg-warning-subtle data-[level=fail]:text-warning" role="status" data-contrast-note
+               data-pass="<?= $escaper->escapeHtmlAttr(__('Buttons and links in this colour are easy to read.')) ?>"
+               data-fail-light="<?= $escaper->escapeHtmlAttr(__('Links in this colour are hard to read on white. A slightly darker colour fixes it.')) ?>"
+               data-fail-dark="<?= $escaper->escapeHtmlAttr(__('Links in this colour are hard to read on the dark page. A slightly lighter colour fixes it.')) ?>"></p>
+        </div>
+    </div>
+</section>

@@ -152,22 +152,6 @@
         clip-path: none;
     }
 
-    /* ---------- Composer ---------- */
-
-    /* Appearance previews: where the composer (b) sits on the page. */
-    .ha-appearance-preview:is([data-preview='composer-centre'], [data-preview='composer-corner']) b {
-        @apply absolute bottom-1.5 block h-2 w-[42%] rounded-pill bg-action;
-        inset-inline-start: 50%;
-        translate: -10% 0;
-    }
-
-    .ha-appearance-preview[data-preview='composer-corner'] b {
-        @apply w-[30%];
-        inset-inline-start: auto;
-        inset-inline-end: 0.75rem;
-        translate: none;
-    }
-
     /* ---------- Empty state ---------- */
 
     /* Why there's nothing here, and what to do next. The icon tile is white with a hairline and a soft halo. */

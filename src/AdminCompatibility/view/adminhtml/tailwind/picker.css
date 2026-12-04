@@ -5,45 +5,10 @@
  */
 
 @layer components {
-    /* The picker dialog, trigger and options take utilities in picker.js; the switch is shared with server templates. */
+    /* The picker dialog, trigger and options take utilities in picker.js. Yes/No fields use the shared switch
+       (ha-picker-switch, ha-picker-track) from the shell's switch.css. */
     select.ha-picker-source.ha-input {
         @apply pointer-events-none absolute start-0 top-0 size-px min-h-0 overflow-hidden border-0 p-0 [clip-path:inset(50%)];
-    }
-
-    .ha-picker-switch {
-        @apply inline-flex min-h-[var(--size-control)] cursor-pointer items-center justify-self-start gap-[.5625rem] text-ink;
-    }
-
-    .ha-picker-switch:disabled {
-        @apply cursor-not-allowed opacity-65;
-    }
-
-    .ha-picker-track {
-        @apply relative h-[1.3rem] w-[2.3rem] shrink-0 rounded-full border border-transparent bg-muted;
-    }
-
-    .ha-picker-track::after {
-        @apply absolute start-0.5 top-0.5 size-[.9rem] rounded-full bg-surface;
-        content: "";
-    }
-
-    .ha-picker-switch[aria-checked="true"] .ha-picker-track {
-        @apply bg-action ha-accent-fill;
-    }
-
-    .ha-picker-switch[aria-checked="true"] .ha-picker-track::after {
-        @apply bg-accent-ink;
-        inset-inline-start: calc(100% - 1.025rem);
-    }
-
-    @media (prefers-reduced-motion: no-preference) {
-        .ha-picker-track {
-            @apply transition-colors duration-200 ease-[var(--ease-admin)];
-        }
-
-        .ha-picker-track::after {
-            @apply transition-[inset-inline-start,background-color] duration-160 ease-out;
-        }
     }
 
     :root:has(.ha-picker-dialog[open]) {

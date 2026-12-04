@@ -186,12 +186,16 @@
         /* Fields show where the caret lives: a 2px accent edge and a 3px halo. */
         --focus-halo: color-mix(in oklab, var(--color-focus) 20%, transparent);
         --focus-halo-error: color-mix(in oklab, var(--color-danger) 20%, transparent);
+        /* Switch icons (switch.css): masks for the knob's cross (off) and tick (on), for any module's switches. */
+        --switch-glyph-off: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E");
+        --switch-glyph-on: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
     }
 
     /* Palettes: the accent and the frame tint change, nothing else; shadows follow tint-ink on their own.
        Each person picks one in Appearance (data-palette). Without a choice the edition decides (data-theme):
-       Commerce starts on Cosmos, Enterprise on Plum, Trade on Pine. */
-    :root:is([data-palette="plum"], [data-theme="enterprise"]:not([data-palette])) {
+       Commerce starts on Cosmos, Enterprise on Plum, Trade on Pine. :where keeps these light values below the dark
+       theme, the surroundings and the contrast setting, as a plain [data-palette] selector is. */
+    :root:where([data-palette="plum"], [data-theme="enterprise"]:not([data-palette])) {
         --color-frame: #f7f8fc;
         --color-panel: #fcfcfe;
         --color-tint-ink: #2a2c63;
@@ -214,7 +218,7 @@
         --color-overlay: rgb(42 44 99 / 0.18);
     }
 
-    :root:is([data-palette="pine"], [data-theme="trade"]:not([data-palette])) {
+    :root:where([data-palette="pine"], [data-theme="trade"]:not([data-palette])) {
         --color-frame: #f6faf9;
         --color-panel: #fcfdfd;
         --color-tint-ink: #22332c;
@@ -325,20 +329,27 @@
         --color-navigation-icon: #d4d5d7;
     }
 
-    /* Surroundings (Appearance): how strongly the frame, the menu and the panels take the palette.
-       Soft is the palette's own frame; Light is neutral grey; Deep adds more of the palette. The Stage stays white. */
+    /* Surroundings (Appearance): how strongly the frame, the menu and the panels take the palette, on a slider.
+       The middle is the palette's own frame (no attribute). Towards Light the frame mixes up to 5% of the accent into
+       neutral grey (--surroundings-tint, set by appearance.js); towards Deep, 5% to 14% into white. Dark keeps its
+       neutral frame on the light half and takes up to 12% of the accent towards Deep. The Stage never changes. */
     :root[data-surroundings="light"]:not([data-appearance="dark"]) {
-        --color-frame: #fafafb;
-        --color-panel: #fcfcfd;
-        --color-navigation-hover: rgb(24 25 27 / 0.04);
-        --color-navigation-open: rgb(24 25 27 / 0.03);
+        --color-frame: color-mix(in oklab, var(--color-accent) var(--surroundings-tint, 0%), #fafafb);
+        --color-panel: color-mix(in oklab, var(--color-accent) calc(var(--surroundings-tint, 0%) / 2), #fcfcfd);
+        --color-navigation-hover: color-mix(in oklab, var(--color-accent) var(--surroundings-tint, 0%), rgb(24 25 27 / 0.04));
+        --color-navigation-open: color-mix(in oklab, var(--color-accent) calc(var(--surroundings-tint, 0%) / 2), rgb(24 25 27 / 0.03));
     }
 
     :root[data-surroundings="deep"]:not([data-appearance="dark"]) {
-        --color-frame: color-mix(in oklab, var(--color-accent) 14%, #fff);
-        --color-panel: color-mix(in oklab, var(--color-accent) 7%, #fff);
+        --color-frame: color-mix(in oklab, var(--color-accent) var(--surroundings-tint, 14%), #fff);
+        --color-panel: color-mix(in oklab, var(--color-accent) calc(var(--surroundings-tint, 14%) / 2), #fff);
         --color-navigation-hover: color-mix(in oklab, var(--color-accent) 9%, var(--color-frame));
         --color-navigation-open: color-mix(in oklab, var(--color-accent) 6%, var(--color-frame));
+    }
+
+    :root[data-surroundings="deep"][data-appearance="dark"] {
+        --color-frame: color-mix(in oklab, var(--color-accent) var(--surroundings-tint-dark, 12%), #0b0b0d);
+        --color-panel: color-mix(in oklab, var(--color-accent) calc(var(--surroundings-tint-dark, 12%) / 2), #1a1b1e);
     }
 
     /* Increase contrast (Appearance → Accessibility): darker secondary and tertiary text, stronger borders,

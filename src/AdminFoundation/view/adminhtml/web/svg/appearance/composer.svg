@@ -1,0 +1,10 @@
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+        <clipPath id="eye-start"><rect x="3" y="3" width="7" height="18" rx="3.5"/></clipPath>
+        <clipPath id="eye-end"><rect x="14" y="3" width="7" height="18" rx="3.5"/></clipPath>
+    </defs>
+    <rect x="3" y="3" width="7" height="18" rx="3.5"/>
+    <rect x="14" y="3" width="7" height="18" rx="3.5"/>
+    <path clip-path="url(#eye-start)" d="M11 12 7.9972 13.4972 6.5 16.5 5.0029 13.4972 2 12 5.0029 10.5028 6.5 7.5 7.9972 10.5028Z" fill="currentColor" stroke="none"/>
+    <path clip-path="url(#eye-end)" d="M22 12 18.9972 13.4972 17.5 16.5 16.0029 13.4972 13 12 16.0029 10.5028 17.5 7.5 18.9972 10.5028Z" fill="currentColor" stroke="none"/>
+</svg>
