@@ -11,14 +11,20 @@ namespace Hyva\AdminFoundation\ViewModel;
 
 use Hyva\AdminFoundation\Model\Style\Aggregate;
 use Hyva\AdminFoundation\Model\Style\BuildState;
+use Hyva\AdminFoundation\Model\Style\ThemeSources;
+use Hyva\AdminFoundation\Plugin\SelectTheme;
 use Hyva\AdminFoundation\Model\Style\Registry;
 use Magento\Backend\Model\UrlInterface;
+use Magento\Framework\App\Area;
+use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\State;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Data\Form\FormKey;
 use Magento\Framework\Filesystem\Io\File;
 use Magento\Framework\ObjectManager\ResetAfterRequestInterface;
 use Magento\Framework\View\Asset\Repository;
+use Magento\Framework\View\Design\Theme\ThemeProviderInterface;
+use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\DesignInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 
@@ -42,6 +48,7 @@ class Styles implements ArgumentInterface, ResetAfterRequestInterface
 
     /** @var array<string, array{state: string, url: ?string}> */
     private array $resolved = [];
+    private ?string $themeCode = null;
 
     public function __construct(
         private readonly Registry $registry,
@@ -53,18 +60,57 @@ class Styles implements ArgumentInterface, ResetAfterRequestInterface
         private readonly UrlInterface $url,
         private readonly FormKey $formKey,
         private readonly AuthorizationInterface $authorization,
-        private readonly State $appState
+        private readonly State $appState,
+        private readonly ScopeConfigInterface $config,
+        private readonly ThemeProviderInterface $themes
     ) {
     }
 
+    /**
+     * The Hyvä admin theme whose stylesheet the page uses.
+     *
+     * Compatibility-shell pages render the original page with the store's backend theme, which need not be a
+     * Hyvä admin theme. Those pages use the configured Hyvä admin theme, or Hyva/admin.
+     */
     public function getThemeCode(): string
     {
-        return (string) $this->design->getDesignTheme()->getThemePath();
+        if ($this->themeCode === null) {
+            $design = $this->design->getDesignTheme();
+            $configured = $this->config->getValue(SelectTheme::XML_PATH_THEME);
+            $configured = match (true) {
+                is_numeric($configured) => $this->themes->getThemeById((int) $configured),
+                is_string($configured) && $configured !== '' => $this->themes->getThemeByFullPath(
+                    Area::AREA_ADMINHTML . '/' . $configured
+                ),
+                default => null,
+            };
+            $this->themeCode = match (true) {
+                $this->isAdminTheme($design) => (string) $design->getThemePath(),
+                $configured !== null && $this->isAdminTheme($configured) => (string) $configured->getThemePath(),
+                default => ThemeSources::BASE,
+            };
+        }
+
+        return $this->themeCode;
     }
 
     public function _resetState(): void
     {
         $this->resolved = [];
+        $this->themeCode = null;
+    }
+
+    private function isAdminTheme(ThemeInterface $theme): bool
+    {
+        if ($theme->getThemePath() === ThemeSources::BASE) {
+            return true;
+        }
+        foreach ($theme->getInheritedThemes() ?? [] as $parent) {
+            if ($parent->getFullPath() === Area::AREA_ADMINHTML . '/' . ThemeSources::BASE) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public function hasAggregate(bool $compatibility = false): bool

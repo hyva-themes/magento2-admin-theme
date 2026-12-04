@@ -20,6 +20,8 @@ use Magento\Framework\Data\Form\FormKey;
 use Magento\Framework\Filesystem\Io\File;
 use Magento\Framework\View\Asset\File as Asset;
 use Magento\Framework\View\Asset\Repository;
+use Magento\Framework\App\Config\ScopeConfigInterface;
+use Magento\Framework\View\Design\Theme\ThemeProviderInterface;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\DesignInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -95,6 +97,33 @@ class StylesTest extends TestCase
         self::assertNull($this->styles(null, null, true, null, State::MODE_PRODUCTION, false)->getBuildError());
     }
 
+    public function testCompatibilityPagesOnAnotherBackendThemeUseTheConfiguredAdminTheme(): void
+    {
+        $legacy = $this->theme('Vendor/backend', ['adminhtml/Magento/backend']);
+        $child = $this->theme('Acme/operations', ['adminhtml/Hyva/admin-reset', 'adminhtml/Hyva/admin']);
+
+        self::assertSame('Acme/operations', $this->styles(null, null, true, design: $legacy, configured: $child)->getThemeCode());
+        self::assertSame('Hyva/admin', $this->styles(null, null, true, design: $legacy)->getThemeCode());
+        self::assertSame('Hyva/admin', $this->styles(null, null, true, design: $legacy, configured: $legacy)->getThemeCode());
+        self::assertSame('Acme/operations', $this->styles(null, null, true, design: $child)->getThemeCode());
+    }
+
+    /** @param string[] $ancestors */
+    private function theme(string $path, array $ancestors): ThemeInterface
+    {
+        $theme = $this->createStub(ThemeInterface::class);
+        $theme->method('getThemePath')->willReturn($path);
+        $theme->method('getFullPath')->willReturn('adminhtml/' . $path);
+        $theme->method('getInheritedThemes')->willReturnCallback(function () use ($ancestors, $theme): array {
+            return [...array_map(function (string $full): ThemeInterface {
+                $parent = $this->createStub(ThemeInterface::class);
+                $parent->method('getFullPath')->willReturn($full);
+                return $parent;
+            }, $ancestors), $theme];
+        });
+        return $theme;
+    }
+
     /** @param array{fingerprint: ?string, message: string, time: int}|null $failure */
     private function styles(
         ?string $current,
@@ -102,7 +131,9 @@ class StylesTest extends TestCase
         bool $canRetry,
         ?array $failure = null,
         string $mode = State::MODE_DEVELOPER,
-        bool $system = true
+        bool $system = true,
+        ?ThemeInterface $design = null,
+        ?ThemeInterface $configured = null
     ): Styles {
         $aggregate = $this->createStub(Aggregate::class);
         $aggregate->method('getValidPath')->willReturn($current);
@@ -119,10 +150,13 @@ class StylesTest extends TestCase
         });
         $io = $this->createStub(File::class);
         $io->method('getPathInfo')->willReturnCallback(static fn (string $path): array => pathinfo($path));
-        $theme = $this->createStub(ThemeInterface::class);
-        $theme->method('getThemePath')->willReturn('Hyva/admin');
+        $theme = $design ?? $this->theme('Hyva/admin', []);
         $design = $this->createStub(DesignInterface::class);
         $design->method('getDesignTheme')->willReturn($theme);
+        $config = $this->createStub(ScopeConfigInterface::class);
+        $config->method('getValue')->willReturn($configured?->getThemePath());
+        $themes = $this->createStub(ThemeProviderInterface::class);
+        $themes->method('getThemeByFullPath')->willReturn($configured);
         $url = $this->createStub(UrlInterface::class);
         $url->method('getUrl')->willReturnCallback(static fn (string $route): string => 'admin/' . $route);
         $formKey = $this->createStub(FormKey::class);
@@ -145,7 +179,9 @@ class StylesTest extends TestCase
             $url,
             $formKey,
             $authorization,
-            $appState
+            $appState,
+            $config,
+            $themes
         );
     }
 }
