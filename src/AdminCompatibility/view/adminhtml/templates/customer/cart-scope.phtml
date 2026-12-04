@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Block\Adminhtml\Scope\Switcher as ScopeSwitcher;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
@@ -18,26 +19,30 @@ if (($cart['view'] ?? null) !== 'cart' || count($cart['websites'] ?? []) < 2) {
 $query = $cart['grid']['query'];
 $query['paging']['current'] = 1;
 $parameters = http_build_query($query, '', '&', PHP_QUERY_RFC3986);
+$websiteOptions = [];
+foreach ($cart['websites'] as $id => $name) {
+    $websiteOptions[] = ['level' => 'website', 'id' => (int) $id, 'label' => (string) $name, 'value' => (string) (int) $id,
+        'current' => (int) $id === $cart['websiteId']];
+}
 ?>
-<form class="flex flex-wrap items-end gap-2.5" method="get" action="<?= $escaper->escapeUrl($cart['tabs']['cart']['url']) ?>"
+<form class="flex flex-wrap items-center gap-x-1.5 gap-y-1" method="get" action="<?= $escaper->escapeUrl($cart['tabs']['cart']['url']) ?>"
       data-grid-request data-grid-auto-submit>
     <?php foreach (explode('&', $parameters) as $parameter): ?>
         <?php [$name, $value] = explode('=', $parameter, 2); ?>
         <input type="hidden" name="<?= $escaper->escapeHtmlAttr(urldecode($name)) ?>"
                value="<?= $escaper->escapeHtmlAttr(urldecode($value)) ?>">
     <?php endforeach; ?>
-    <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>" for="hyva-customer-cart-website">
-        <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Website')) ?></span>
-        <select id="hyva-customer-cart-website" name="website_id"
-                class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" data-config-picker>
-            <?php foreach ($cart['websites'] as $id => $name): ?>
-                <option value="<?= (int) $id ?>" <?= (int) $id === $cart['websiteId'] ? 'selected' : '' ?>>
-                    <?= $escaper->escapeHtml($name) ?>
-                </option>
-            <?php endforeach; ?>
-        </select>
-    </label>
-    <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>">
-        <?= $escaper->escapeHtml(__('Change Website')) ?>
-    </button>
+    <span class="text-small text-muted"><?= $escaper->escapeHtml(__('Website')) ?></span>
+    <?= $block->getLayout()->createBlock(ScopeSwitcher::class)->setData([
+        'id' => 'hyva-customer-cart-website',
+        'options' => $websiteOptions,
+        'name' => 'website_id',
+        'submit' => true,
+        'label' => __('Website'),
+    ])->toHtml() ?>
+    <noscript>
+        <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>">
+            <?= $escaper->escapeHtml(__('Change Website')) ?>
+        </button>
+    </noscript>
 </form>

@@ -5,9 +5,9 @@
  */
 
 /*
- * Scope components (Hum Backstage): the store view switcher, the Scene under the page title, and the Aside in each
- * scoped field with its Cue Card. They sit on top of the page's own scope select and "Use Default" checkboxes, so
- * saving, drafts and unsaved-change prompts keep working as before.
+ * Scope components (Hum Backstage): the Scene under the page title and the Aside in each scoped field with its Cue
+ * Card. They sit on top of the page's own scope select and "Use Default" checkboxes, so saving, drafts and
+ * unsaved-change prompts keep working as before. The store view switcher is store-switcher.js.
  */
 (() => {
     const INHERIT = '[data-config-inherit], [data-product-inherit], [data-category-inherit]';
@@ -58,171 +58,6 @@
             // Already closed.
         }
         panel.hidden = true;
-    }
-
-    /* ---------- Store view switcher ---------- */
-
-    // The panel opens towards the room there is: from the trigger's start edge, or its end edge near the far side.
-    const switcherAlign = trigger => {
-        const rect = trigger.getBoundingClientRect();
-        const room = trigger.matches(':dir(rtl)') ? rect.right : document.documentElement.clientWidth - rect.left;
-        return room >= 396 ? 'start' : 'end';
-    };
-
-    function initSwitcher(root) {
-        const select = document.getElementById(root.dataset.scopeSelect);
-        const trigger = root.querySelector('[data-sv-trigger]');
-        const menu = root.querySelector('[data-sv-menu]');
-        const search = root.querySelector('[data-sv-search]');
-        const none = root.querySelector('[data-sv-none]');
-        const items = [...root.querySelectorAll('[data-sv-item]')];
-        const headings = [...root.querySelectorAll('[data-sv-heading]')];
-        if (!select || !trigger || !menu) return;
-        document.body.append(menu);
-        menu.hidden = true;
-        let active = null;
-
-        const visible = () => items.filter(item => !item.hidden);
-        const setActive = item => {
-            active?.removeAttribute('data-active');
-            active = item ?? null;
-            if (!active) return;
-            active.toggleAttribute('data-active', true);
-            active.scrollIntoView({ block: 'nearest' });
-            if (!search || document.activeElement !== search) active.focus();
-        };
-
-        const open = () => {
-            if (select.disabled) return;
-            show(menu);
-            trigger.setAttribute('aria-expanded', 'true');
-            place(menu, trigger, { align: switcherAlign(trigger), width: 380 });
-            const current = items.find(item => item.getAttribute('aria-checked') === 'true');
-            if (search) {
-                search.focus();
-                setActive(current ?? visible()[0]);
-            } else {
-                setActive(current ?? visible()[0]);
-            }
-        };
-        const close = (focus = true) => {
-            if (menu.hidden) return;
-            hide(menu);
-            trigger.setAttribute('aria-expanded', 'false');
-            if (focus) trigger.focus();
-        };
-
-        const mark = (element, term) => {
-            const text = element.dataset.svText ?? (element.dataset.svText = element.textContent);
-            element.textContent = '';
-            if (!term) {
-                element.textContent = text;
-                return;
-            }
-            const lower = text.toLowerCase();
-            let from = 0;
-            let at = lower.indexOf(term);
-            while (at !== -1) {
-                element.append(text.slice(from, at));
-                const hit = document.createElement('mark');
-                hit.textContent = text.slice(at, at + term.length);
-                element.append(hit);
-                from = at + term.length;
-                at = lower.indexOf(term, from);
-            }
-            element.append(text.slice(from));
-        };
-
-        const filter = () => {
-            const term = (search?.value ?? '').trim().toLowerCase();
-            for (const item of items) {
-                item.hidden = term !== '' && !item.dataset.svSearch.includes(term);
-                item.querySelectorAll('[data-sv-mark]').forEach(element => mark(element, item.hidden ? '' : term));
-            }
-            // A store heading shows while any of its store views shows.
-            for (const heading of headings) {
-                let next = heading.nextElementSibling;
-                let any = false;
-                while (next && !next.matches('[data-sv-heading], [data-sv-none]')) {
-                    if (next.matches('[data-sv-item]') && !next.hidden) any = true;
-                    next = next.nextElementSibling;
-                }
-                heading.hidden = !any;
-            }
-            const shown = visible();
-            if (none) {
-                none.hidden = shown.length > 0;
-                none.textContent = format(none.dataset.template, search?.value ?? '');
-            }
-            // Enter in the search field picks the first matching store view, not the website.
-            setActive(term ? shown.find(item => item.dataset.svType === 'view') ?? shown[0] : shown[0]);
-        };
-
-        const pick = item => {
-            if (!item) return;
-            close(false);
-            if (item.getAttribute('aria-checked') === 'true') {
-                trigger.focus();
-                return;
-            }
-            select.value = item.dataset.svValue;
-            select.dispatchEvent(new Event('change', { bubbles: true }));
-            trigger.focus();
-        };
-
-        trigger.addEventListener('click', () => (menu.hidden ? open() : close()));
-        trigger.addEventListener('keydown', event => {
-            if (event.key === 'ArrowDown') {
-                event.preventDefault();
-                open();
-            }
-        });
-        search?.addEventListener('input', filter);
-        menu.addEventListener('click', event => pick(event.target.closest('[data-sv-item]')));
-        menu.addEventListener('mousemove', event => {
-            const item = event.target.closest('[data-sv-item]');
-            if (item && item !== active) {
-                active?.removeAttribute('data-active');
-                active = item;
-                item.toggleAttribute('data-active', true);
-            }
-        });
-        menu.addEventListener('keydown', event => {
-            const shown = visible();
-            const index = shown.indexOf(active);
-            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-                event.preventDefault();
-                const step = event.key === 'ArrowDown' ? 1 : -1;
-                setActive(shown[(index + step + shown.length) % shown.length]);
-                if (search && document.activeElement === search) search.focus();
-            } else if (event.key === 'Home' && document.activeElement !== search) {
-                event.preventDefault();
-                setActive(shown[0]);
-            } else if (event.key === 'End' && document.activeElement !== search) {
-                event.preventDefault();
-                setActive(shown.at(-1));
-            } else if (event.key === 'Enter') {
-                event.preventDefault();
-                pick(active);
-            } else if (event.key === 'Escape') {
-                event.preventDefault();
-                close();
-            } else if (event.key === 'Tab') {
-                close(false);
-            }
-        });
-        menu.addEventListener('toggle', event => {
-            if (event.newState === 'closed') {
-                menu.hidden = true;
-                trigger.setAttribute('aria-expanded', 'false');
-            }
-        });
-        window.addEventListener('resize', () => !menu.hidden && place(menu, trigger, { align: switcherAlign(trigger), width: 380 }));
-        document.addEventListener('scroll', () => !menu.hidden && place(menu, trigger, { align: switcherAlign(trigger), width: 380 }), true);
-
-        // Keep the trigger in step with the page: the select is disabled while the page saves.
-        new MutationObserver(() => trigger.toggleAttribute('disabled', select.disabled))
-            .observe(select, { attributes: true, attributeFilter: ['disabled'] });
     }
 
     /* ---------- Fields ---------- */
@@ -1069,7 +904,6 @@
     }, true);
 
     function init() {
-        document.querySelectorAll('[data-scope-switcher]').forEach(initSwitcher);
         const sceneElement = document.querySelector('[data-scope-scene]');
         if (sceneElement) initScene(sceneElement);
         document.querySelectorAll('[data-scope-aside]').forEach(initAside);

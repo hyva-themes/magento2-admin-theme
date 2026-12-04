@@ -28,7 +28,7 @@
             else window.location.assign(scope.value);
         });
         if (dialog) {
-            dialog.querySelector('[data-variable-scope-cancel]').addEventListener('click', () => dialog.close());
+            dialog.querySelectorAll('[data-variable-scope-cancel]').forEach(button => button.addEventListener('click', () => dialog.close()));
             dialog.querySelector('[data-variable-scope-accept]').addEventListener('click', () => window.location.assign(scope.value));
             dialog.addEventListener('close', () => {
                 scope.value = original;

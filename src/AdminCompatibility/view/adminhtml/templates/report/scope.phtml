@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Block\Adminhtml\Scope\Switcher as ScopeSwitcher;
 use Hyva\AdminCompatibility\Model\Report\GridPage;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
@@ -23,27 +24,24 @@ $query = $source->getGrid()['query'];
 $query['paging']['current'] = 1;
 $parameters = http_build_query($query, '', '&', PHP_QUERY_RFC3986);
 ?>
-<form class="flex flex-wrap items-end gap-3" method="get" action="<?= $escaper->escapeUrl($scope['action']) ?>"
+<form class="flex flex-wrap items-center gap-x-1.5 gap-y-1" method="get" action="<?= $escaper->escapeUrl($scope['action']) ?>"
       data-product-report-scope data-grid-request>
     <?php foreach (explode('&', $parameters) as $parameter): ?>
         <?php [$name, $value] = explode('=', $parameter, 2); ?>
         <input type="hidden" name="<?= $escaper->escapeHtmlAttr(urldecode($name)) ?>"
                value="<?= $escaper->escapeHtmlAttr(urldecode($value)) ?>">
     <?php endforeach; ?>
-    <label class="grid min-w-0 gap-1.5" for="product-report-scope">
-        <span id="product-report-scope-label" class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>">
-            <?= $escaper->escapeHtml(__('Scope')) ?>
-        </span>
-        <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" id="product-report-scope"
-                name="report_scope" aria-labelledby="product-report-scope-label" data-config-picker>
-            <?php foreach ($scope['options'] as $value => $label): ?>
-                <option value="<?= $escaper->escapeHtmlAttr($value) ?>" <?= $value === $scope['value'] ? 'selected' : '' ?>>
-                    <?= $escaper->escapeHtml($label) ?>
-                </option>
-            <?php endforeach; ?>
-        </select>
-    </label>
-    <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" type="submit">
-        <?= $escaper->escapeHtml(__('Apply scope')) ?>
-    </button>
+    <span class="text-small text-muted"><?= $escaper->escapeHtml(__('Scope')) ?></span>
+    <?= $block->getLayout()->createBlock(ScopeSwitcher::class)->setData([
+        'id' => 'product-report-scope',
+        'options' => ScopeSwitcher::keyedOptions($scope['options'], (string) $scope['value']),
+        'name' => 'report_scope',
+        'submit' => true,
+        'label' => __('Scope'),
+    ])->toHtml() ?>
+    <noscript>
+        <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" type="submit">
+            <?= $escaper->escapeHtml(__('Apply scope')) ?>
+        </button>
+    </noscript>
 </form>

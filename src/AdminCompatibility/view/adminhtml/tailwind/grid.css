@@ -374,7 +374,7 @@
     overflow: hidden;
 }
 
-/* Store view scope beside a listing's count. */
+/* The product header's attribute set menu. Store view menus use the shared switcher (scope/switcher.phtml). */
 .ha-scope-trigger {
     display: inline-flex;
     align-items: center;
@@ -394,14 +394,6 @@
     color: var(--color-accent-strong);
     text-decoration: underline;
     text-underline-offset: 3px;
-}
-
-.ha-scope-group {
-    display: block;
-    padding: 0.5rem 0.625rem 0.25rem;
-    color: var(--color-muted);
-    font: 600 0.75rem/1rem var(--font-sans);
-    overflow-wrap: anywhere;
 }
 
 .ha-scope-option {

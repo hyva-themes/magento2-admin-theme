@@ -5,114 +5,166 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Block\Adminhtml\Scope\Switcher;
 use Hyva\AdminCompatibility\ViewModel\ScopeContext;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Magento\Framework\Escaper;
-use Magento\Framework\View\Element\Template;
 
 /**
- * Store view switcher (Hum Backstage). It picks a scope by setting the page's own select and firing its change
- * event, so the page keeps its unsaved-changes prompt and navigation.
+ * The store view switcher (Switcher block): a trigger and a menu of the scopes a page offers, grouped by website and
+ * store. store-switcher.js runs it; see the block for what a pick does.
  *
- * @var Template $block
+ * @var Switcher $block
  * @var Escaper $escaper
  * @var ViewModelRegistry $viewModels
  */
-$icons = $viewModels->require(Icons::class);
-$scope = $viewModels->require(ScopeContext::class);
-['rows' => $rows, 'current' => $current, 'views' => $views] = $scope->rows((array) $block->getData('options'));
-$selectId = (string) $block->getData('select_id');
-if (!$rows || $selectId === '') {
+$switcher = $block->getSwitcher();
+if (!$switcher) {
     return;
 }
-$id = $selectId . '-switcher';
+$icons = $viewModels->require(Icons::class);
+$id = $switcher['id'];
+$current = $switcher['current'];
 $iconFor = static fn (string $type): string => match ($type) {
     ScopeContext::WEBSITE => 'scope/app-window',
-    ScopeContext::VIEW => 'scope/store',
+    ScopeContext::GROUP, ScopeContext::VIEW => 'scope/store',
     default => 'scope/globe',
 };
-$levelWord = static fn (string $type): string => match ($type) {
-    ScopeContext::WEBSITE => (string) __('Website:'),
-    ScopeContext::VIEW => (string) __('Store view:'),
-    default => '',
-};
-$currentType = $current['type'] ?? ScopeContext::DEFAULT;
-$currentName = $current['title'] ?? (string) __('Default configuration');
+// The trigger shows a store for "All store views" (a filter over stores); its menu row and the default level keep the
+// globe, which elsewhere means one value for every store view.
+$triggerIcon = static fn (string $type): string => $type === ScopeContext::ALL ? 'scope/store' : $iconFor($type);
+$hasAll = in_array(ScopeContext::ALL, array_column($switcher['rows'], 'type'), true);
+$mode = $switcher['select'] !== '' ? 'select' : ($switcher['name'] !== '' ? 'field' : 'link');
+$title = $current['title'] ?? $switcher['placeholder'];
+$triggerClass = $switcher['variant'] === 'quiet'
+    ? 'h-8 gap-1.5 rounded-control ps-2.5 pe-1.5 text-[.8125rem] font-medium text-ink hover:bg-control-hover
+       aria-expanded:bg-control-hover [&_[data-sv-icon]]:text-secondary [&>svg]:text-muted [&_[data-sv-icon]_svg]:size-4'
+    : '-mx-1 gap-1 rounded-control-sm px-1 py-px font-medium text-accent-strong hover:bg-accent-subtle aria-expanded:bg-accent-subtle
+       [&_[data-sv-icon]_svg]:size-3.5';
+$itemClass = 'group flex w-full min-w-0 cursor-pointer items-center gap-3 rounded-tile border-0 bg-transparent px-2 py-1.5 text-start
+              text-ink no-underline outline-none transition-[background-color] duration-120 ease-out hover:bg-muted-surface
+              hover:text-ink hover:no-underline focus-visible:shadow-[inset_0_0_0_2px_var(--color-focus)]
+              data-active:bg-muted-surface aria-selected:bg-accent-subtle aria-selected:hover:bg-accent-muted
+              aria-selected:data-active:bg-accent-muted motion-reduce:transition-none';
 ?>
-<div class="flex min-w-0" data-scope-switcher data-scope-select="<?= $escaper->escapeHtmlAttr($selectId) ?>">
-    <button type="button" class="group inline-flex min-h-(--size-control) max-w-[min(20rem,calc(100vw-2rem))] min-w-0 cursor-pointer
-                   items-center gap-2 rounded-control border border-line-strong bg-surface ps-3 pe-2.5 text-body font-[560]
-                   tracking-[-.003em] text-ink shadow-control transition-[background-color,border-color] duration-120 ease-admin
-                   hover:border-line-hover enabled:hover:bg-[color-mix(in_oklab,var(--color-surface)_92%,var(--color-ink))]
-                   disabled:cursor-not-allowed disabled:opacity-65 pointer-coarse:min-h-11"
-            aria-haspopup="menu" aria-expanded="false"
-            aria-controls="<?= $escaper->escapeHtmlAttr($id) ?>" data-sv-trigger
-            aria-label="<?= $escaper->escapeHtmlAttr(__('Scope: %1. Change scope', trim($levelWord($currentType) . ' ' . $currentName))) ?>">
-        <?= $icons->renderHtml($iconFor($currentType), 'size-4 shrink-0 text-secondary') ?>
-        <?php if ($levelWord($currentType) !== ''): ?>
-            <span class="shrink-0 font-normal text-muted"><?= $escaper->escapeHtml($levelWord($currentType)) ?></span>
-        <?php endif; ?>
-        <span class="min-w-0 truncate"><?= $escaper->escapeHtml($currentName) ?></span>
+<span class="<?= $switcher['required'] ? 'inline-flex min-w-0 flex-wrap items-center gap-y-1 align-middle' : 'inline-flex min-w-0 align-middle' ?>"
+      data-scope-switcher data-sv-mode="<?= $escaper->escapeHtmlAttr($mode) ?>"
+     <?php if ($mode === 'select'): ?>data-scope-select="<?= $escaper->escapeHtmlAttr($switcher['select']) ?>"<?php endif; ?>
+     <?= $switcher['submit'] ? 'data-sv-submit' : '' ?>>
+    <button type="button" id="<?= $escaper->escapeHtmlAttr($id) ?>-trigger"
+            class="group/sv inline-flex max-w-80 min-w-0 cursor-pointer items-center border-0 bg-transparent leading-[inherit]
+                   whitespace-nowrap transition-[background-color,color] duration-120 ease-out
+                   focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus
+                   disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:outline-2 aria-invalid:outline-offset-2
+                   aria-invalid:outline-danger motion-reduce:transition-none
+                   <?= $escaper->escapeHtmlAttr($triggerClass) ?>"
+            aria-haspopup="dialog" aria-expanded="false" aria-controls="<?= $escaper->escapeHtmlAttr($id) ?>"
+            popovertarget="<?= $escaper->escapeHtmlAttr($id) ?>"
+            aria-label="<?= $escaper->escapeHtmlAttr(__('%1: %2', $switcher['label'], $title)) ?>"
+            <?php if ($switcher['required']): ?>
+                aria-describedby="<?= $escaper->escapeHtmlAttr($id) ?>-required <?= $escaper->escapeHtmlAttr($id) ?>-error"
+            <?php endif; ?>
+            data-sv-trigger <?= $switcher['disabled'] ? 'disabled' : '' ?>>
+        <span class="inline-grid shrink-0 place-items-center" data-sv-icon><?= $icons->renderHtml($triggerIcon($current['type'] ?? '')) ?></span>
+        <span class="min-w-0 truncate" data-sv-label><?= $escaper->escapeHtml($title) ?></span>
         <?= $icons->renderHtml(
             'scope/chevron-down',
-            'size-4 shrink-0 text-muted transition-[rotate] duration-180 ease-admin motion-reduce:transition-none group-aria-expanded:rotate-180'
+            'size-3.5 shrink-0 transition-[rotate] duration-180 ease-out motion-reduce:transition-none group-aria-expanded/sv:rotate-180'
         ) ?>
     </button>
-    <div class="fixed inset-auto z-100 m-0 flex flex-col overflow-hidden rounded-panel border-0 bg-surface p-1.5 text-ink
-                shadow-float motion-safe:open:animate-[ha-scope-enter_180ms_var(--ease-admin)]"
-         id="<?= $escaper->escapeHtmlAttr($id) ?>" popover="auto" role="menu"
-         aria-label="<?= $escaper->escapeHtmlAttr(__('Store view')) ?>" data-sv-menu>
-        <?php if ($views >= 5): ?>
-            <label class="relative mb-1.5 block shrink-0">
+    <?php if ($hasAll): ?>
+        <template data-sv-all-icon><?= $icons->renderHtml($triggerIcon(ScopeContext::ALL)) ?></template>
+    <?php endif; ?>
+    <?php if ($switcher['required']): ?>
+        <?php /* A button can't be aria-required: its description says so, and a submit without a pick shows why. */ ?>
+        <span id="<?= $escaper->escapeHtmlAttr($id) ?>-required" hidden><?= $escaper->escapeHtml(__('Required')) ?></span>
+        <span class="basis-full text-small font-normal text-danger empty:hidden" id="<?= $escaper->escapeHtmlAttr($id) ?>-error"
+              role="alert" data-sv-error data-message="<?= $escaper->escapeHtmlAttr($switcher['requiredMessage']) ?>"></span>
+    <?php endif; ?>
+    <?php if ($mode === 'field'): ?>
+        <input type="hidden" name="<?= $escaper->escapeHtmlAttr($switcher['name']) ?>"
+               value="<?= $escaper->escapeHtmlAttr($switcher['value']) ?>" data-sv-field
+               <?= $switcher['required'] ? 'data-sv-required' : '' ?>>
+    <?php endif; ?>
+    <span class="fixed inset-auto z-100 m-0 hidden w-95 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-panel border-0
+                bg-surface p-0 text-start text-body font-normal whitespace-normal text-ink shadow-(--shadow-float) open:flex
+                motion-safe:open:animate-[ha-scope-enter_120ms_var(--ease-out)]"
+         id="<?= $escaper->escapeHtmlAttr($id) ?>" popover="auto" role="dialog"
+         aria-label="<?= $escaper->escapeHtmlAttr($switcher['label']) ?>" data-sv-menu>
+        <?php if ($switcher['search']): ?>
+            <label class="relative mx-2 mt-2 block shrink-0">
                 <?= $icons->renderHtml(
                     'scope/search',
-                    'pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted'
+                    'pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-hint'
                 ) ?>
-                <input type="search" autocomplete="off"
+                <input type="search" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true"
+                       aria-autocomplete="list"
                        class="h-(--size-control-sm) w-full rounded-control-sm border border-line-strong bg-surface ps-8 pe-2.5
                               text-small text-ink shadow-control placeholder:text-hint focus:border-focus focus:outline-none
                               focus:shadow-[0_0_0_1px_var(--color-focus),0_0_0_4px_var(--focus-halo)] max-md:text-large"
-                       data-sv-search
-                       placeholder="<?= $escaper->escapeHtmlAttr(__('Search %1 store views', $views)) ?>"
+                       aria-controls="<?= $escaper->escapeHtmlAttr($id) ?>-list" data-sv-search
+                       placeholder="<?= $escaper->escapeHtmlAttr($switcher['views'] === 1
+                           ? __('Search store views')
+                           : __('Search %1 store views', $switcher['views'])) ?>"
                        aria-label="<?= $escaper->escapeHtmlAttr(__('Search store views')) ?>">
             </label>
         <?php endif; ?>
-        <div class="grid min-h-0 content-start gap-0.5 overflow-y-auto overscroll-contain" data-sv-list>
-            <?php foreach ($rows as $row): ?>
+        <span class="grid max-h-[26.25rem] min-h-0 flex-1 content-start gap-px overflow-y-auto overscroll-contain p-1.5"
+             id="<?= $escaper->escapeHtmlAttr($id) ?>-list" role="listbox"
+             aria-label="<?= $escaper->escapeHtmlAttr($switcher['label']) ?>"
+             <?= $switcher['search'] ? '' : 'tabindex="-1"' ?> data-sv-list>
+            <?php $heading = null; ?>
+            <?php foreach ($switcher['rows'] as $index => $row): ?>
                 <?php if ($row['type'] === 'heading'): ?>
-                    <div class="sticky top-0 z-1 flex items-center justify-between gap-3 bg-surface px-2 pt-2.5 pb-1 text-caption
-                                font-semibold text-muted" role="presentation" data-sv-heading>
-                        <span class="inline-flex min-w-0 items-center gap-1.5 truncate"><?= $icons->renderHtml('scope/app-window', 'size-3.5 shrink-0') ?><?= $escaper->escapeHtml($row['website']) ?></span>
-                        <span><?= $escaper->escapeHtml($row['group']) ?></span>
-                    </div>
+                    <span class="sticky -top-1.5 z-1 -mx-1.5 mt-1.5 mb-1 flex items-center justify-between gap-3 bg-surface px-4 pt-2
+                                pb-1.5 text-caption font-medium text-muted shadow-[0_-1px_0_var(--color-line)] first:mt-0
+                                first:shadow-none"
+                         id="<?= $escaper->escapeHtmlAttr($id . '-' . $index) ?>" aria-hidden="true" data-sv-heading>
+                        <span class="inline-flex min-w-0 items-center gap-1.5 text-secondary">
+                            <?= $icons->renderHtml('scope/app-window', 'size-3 shrink-0') ?>
+                            <span class="truncate"><?= $escaper->escapeHtml($row['website']) ?></span>
+                        </span>
+                        <span class="min-w-0 truncate"><?= $escaper->escapeHtml($row['group']) ?></span>
+                    </span>
+                    <?php $heading = $id . '-' . $index; ?>
                     <?php continue; ?>
                 <?php endif; ?>
-                <button type="button" role="menuitemradio" tabindex="-1"
-                        class="group flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-control border-0 bg-transparent
-                               px-2 py-1.5 text-start text-ink outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--color-focus)]
-                               data-active:bg-muted-surface aria-checked:bg-accent-subtle aria-checked:data-active:bg-accent-muted"
-                        aria-checked="<?= $row['current'] ? 'true' : 'false' ?>"
-                        data-sv-item data-sv-type="<?= $escaper->escapeHtmlAttr($row['type']) ?>"
-                        data-sv-value="<?= $escaper->escapeUrl($row['url']) ?>"
-                        data-sv-search="<?= $escaper->escapeHtmlAttr($row['search']) ?>">
-                    <span class="grid size-7 shrink-0 place-items-center rounded-full bg-muted-surface text-secondary
-                                 group-aria-checked:bg-accent-muted group-aria-checked:text-accent-strong"><?= $icons->renderHtml($iconFor($row['type']), 'size-4') ?></span>
-                    <span class="grid min-w-0 flex-1 [&_mark]:rounded-[3px] [&_mark]:bg-accent-subtle [&_mark]:text-inherit
-                                 group-aria-checked:[&_mark]:bg-accent-muted">
-                        <b class="truncate text-body font-medium group-aria-checked:font-semibold group-aria-checked:text-accent-strong"
-                           data-sv-mark><?= $escaper->escapeHtml($row['title']) ?></b>
+                <?php $tag = $mode === 'link' ? 'a' : 'button'; ?>
+                <<?= /* @noEscape */ $tag ?> role="option" tabindex="-1" class="<?= $escaper->escapeHtmlAttr($itemClass) ?>"
+                    id="<?= $escaper->escapeHtmlAttr($id . '-' . $index) ?>"
+                    <?php if ($tag === 'a'): ?>
+                        href="<?= $escaper->escapeUrl($row['value']) ?>"
+                        <?php foreach ($switcher['linkAttributes'] as $attribute): ?>
+                            <?= /* @noEscape */ $attribute ?>
+                        <?php endforeach; ?>
+                    <?php else: ?>
+                        type="button"
+                    <?php endif; ?>
+                    aria-selected="<?= $row['current'] ? 'true' : 'false' ?>"
+                    <?php if ($heading !== null && in_array($row['type'], ['group', 'view'], true)): ?>
+                        aria-describedby="<?= $escaper->escapeHtmlAttr($heading) ?>"
+                    <?php endif; ?>
+                    data-sv-item data-sv-type="<?= $escaper->escapeHtmlAttr($row['type']) ?>"
+                    data-sv-value="<?= $escaper->escapeHtmlAttr($row['value']) ?>"
+                    data-sv-search="<?= $escaper->escapeHtmlAttr($row['search']) ?>">
+                    <span class="grid size-7 shrink-0 place-items-center rounded-full bg-surface text-muted
+                                 shadow-[0_0_0_1px_var(--color-hairline)] group-aria-selected:text-accent-strong
+                                 group-aria-selected:shadow-[0_0_0_1px_var(--color-accent-muted)]"
+                          data-sv-ic><?= $icons->renderHtml($iconFor($row['type']), 'size-4') ?></span>
+                    <span class="grid min-w-0 flex-1 [&_mark]:rounded-[3px] [&_mark]:bg-accent-subtle [&_mark]:px-px
+                                 [&_mark]:text-accent-strong group-aria-selected:[&_mark]:bg-accent-muted">
+                        <b class="truncate text-body font-medium group-aria-selected:font-semibold"
+                           data-sv-title data-sv-mark><?= $escaper->escapeHtml($row['title']) ?></b>
                         <?php if ($row['sub'] !== ''): ?>
-                            <small class="truncate text-caption text-muted" data-sv-mark><?= $escaper->escapeHtml($row['sub']) ?></small>
+                            <small class="truncate text-small text-muted" data-sv-mark><?= $escaper->escapeHtml($row['sub']) ?></small>
                         <?php endif; ?>
                     </span>
-                    <?php if ($row['current']): ?>
-                        <?= $icons->renderHtml('scope/check', 'size-4 shrink-0 text-accent') ?>
-                    <?php endif; ?>
-                </button>
+                    <?= $icons->renderHtml('scope/check', 'hidden size-4 shrink-0 text-accent-strong group-aria-selected:block') ?>
+                </<?= /* @noEscape */ $tag ?>>
             <?php endforeach; ?>
-            <p class="m-0 px-2 py-6 text-center text-small text-muted" hidden data-sv-none
-               data-template="<?= $escaper->escapeHtmlAttr(__('No store view matches “%1”')) ?>"></p>
-        </div>
-    </div>
-</div>
+        </span>
+        <span class="m-0 -mt-1.5 block px-4 pb-6 text-center text-body text-secondary" role="status" hidden data-sv-none
+              data-template="<?= $escaper->escapeHtmlAttr(__('No store view matches “%1”')) ?>"></span>
+    </span>
+</span>

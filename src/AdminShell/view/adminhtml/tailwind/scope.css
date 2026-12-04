@@ -4,8 +4,8 @@
  * See COPYING.txt for license details.
  */
 
-/* Scope (Hum Backstage): the Scene, the Aside and the Cue Card; the store view switcher is styled in its template,
-   the Cue Card mostly in its template and scope.js.
+/* Scope (Hum Backstage): the Scene, the Aside and the Cue Card; the store view switcher is styled in its template
+   (scope/switcher.phtml) and uses ha-scope-enter below, the Cue Card mostly in its template and scope.js.
    Scope tiles are round wherever a scope icon stands for a level, so a scope always looks like a stop on the same
    line. Motion is quiet, because a merchant may override one field after another; nothing moves the layout. */
 
@@ -179,6 +179,15 @@
 :root[data-scope-filter-changed] [data-scope-field]:not([data-scope-changed]),
 :root:is([data-scope-filter-own], [data-scope-filter-changed]) [data-scope-empty] {
     display: none;
+}
+
+/* An inherited value reads as the design's tertiary text: muted, yet at least 4.5:1 on the field in both colour
+   schemes. The disabled control utilities use text-disabled, which is for controls that can't be used at all and
+   is far fainter; this rule sits outside the layers so it wins over them. */
+[data-scope-field][data-scope-state="inherited"] :is(input:not([type="checkbox"], [type="radio"]), select, textarea, .ha-input):disabled {
+    color: var(--color-muted);
+    -webkit-text-fill-color: currentColor;
+    opacity: 1;
 }
 
 @keyframes ha-scope-enter {

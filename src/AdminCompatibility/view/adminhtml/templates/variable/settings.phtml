@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Block\Adminhtml\Scope\Switcher as ScopeSwitcher;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
@@ -20,11 +21,26 @@ $scope = $data['scope'];
     <p role="alert" tabindex="-1" class="mb-3 rounded-control border border-danger bg-danger-subtle p-3 text-sm text-danger"
        data-variable-error hidden></p>
     <?php if ($scope['groups']): ?>
-        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>" for="hyva-variable-store">
-            <?= $escaper->escapeHtml(__('Scope')) ?>
-        </label>
-        <select id="hyva-variable-store" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> mt-1 max-w-xs"
-                data-variable-scope data-config-picker>
+        <?php
+        $scopeOptions = [];
+        foreach ($scope['groups'] as $options) {
+            foreach ($options as $option) {
+                $scopeOptions[] = ['level' => $option['id'] ? 'view' : 'default', 'id' => $option['id'],
+                    'label' => (string) $option['label'], 'value' => (string) $option['url'],
+                    'current' => $option['id'] === $scope['store']];
+            }
+        }
+        ?>
+        <p class="m-0 flex min-w-0 flex-wrap items-center gap-x-1.5 text-small text-muted">
+            <span><?= $escaper->escapeHtml(__('Scope')) ?></span>
+            <?= $block->getLayout()->createBlock(ScopeSwitcher::class)->setData([
+                'id' => 'hyva-variable-store-menu',
+                'options' => $scopeOptions,
+                'select_id' => 'hyva-variable-store',
+                'label' => __('Scope'),
+            ])->toHtml() ?>
+        </p>
+        <select id="hyva-variable-store" hidden aria-hidden="true" tabindex="-1" data-variable-scope>
             <?php foreach ($scope['groups'] as $group => $options): ?>
                 <?php if ($group !== ''): ?><optgroup label="<?= $escaper->escapeHtmlAttr($group) ?>"><?php endif; ?>
                 <?php foreach ($options as $option): ?>
@@ -36,11 +52,20 @@ $scope = $data['scope'];
             <?php endforeach; ?>
         </select>
         <?php if ($scope['confirm']): ?>
-            <dialog class="ha-dialog m-auto w-[min(26rem,calc(100%-2rem))] rounded-dialog border border-line bg-surface p-5 text-ink shadow-modal backdrop:bg-overlay"
-                    aria-labelledby="hyva-variable-scope-title" data-variable-scope-dialog>
-                <h2 class="font-semibold" id="hyva-variable-scope-title"><?= $escaper->escapeHtml(__('Change scope?')) ?></h2>
-                <p class="mt-2 text-sm text-muted"><?= $escaper->escapeHtml(__('Unsaved changes will be lost.')) ?></p>
-                <div class="mt-5 flex justify-end gap-2">
+            <dialog class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-confirm"
+                    aria-labelledby="hyva-variable-scope-title" aria-describedby="hyva-variable-scope-desc" data-variable-scope-dialog>
+                <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
+                    <div class="min-w-0 flex-1">
+                        <h2 class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>" id="hyva-variable-scope-title"><?= $escaper->escapeHtml(__('Change scope?')) ?></h2>
+                        <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_DESC) ?>" id="hyva-variable-scope-desc"><?= $escaper->escapeHtml(__('Unsaved changes will be lost.')) ?></p>
+                    </div>
+                    <?php /* No form here: the settings render inside the variable's edit form, so buttons only close. */ ?>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>"
+                            aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-variable-scope-cancel>
+                        <?= $viewModels->require(\Hyva\AdminFoundation\ViewModel\Icons::class)->xHtml('size-4') ?>
+                    </button>
+                </header>
+                <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
                     <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-variable-scope-cancel autofocus>
                         <?= $escaper->escapeHtml(__('Cancel')) ?>
                     </button>

@@ -6,10 +6,10 @@
  */
 
 use Hyva\AdminCompatibility\Block\Adminhtml\Config\Editor;
+use Hyva\AdminCompatibility\Block\Adminhtml\Scope\Switcher as ScopeSwitcher;
 use Magento\Backend\Block\Store\Switcher;
 use Hyva\AdminShell\Ui\ControlClasses as Classes;
 use Magento\Framework\Escaper;
-use Magento\Framework\View\Element\Template;
 
 /** @var Switcher $block */
 /** @var Escaper $escaper */
@@ -18,21 +18,21 @@ $editor = $block->getParentBlock();
 ['default' => $default, 'groups' => $groups] = $editor->getScopeUrls($block);
 $scopeOptions = $default ? [[
     'level' => 'default',
-    'label' => (string) __('Default configuration'),
-    'url' => (string) $default['url'],
+    'value' => (string) $default['url'],
     'current' => (bool) $default['current'],
 ]] : [];
 foreach ($groups as $group) {
     foreach ($group['options'] as $option) {
-        $scopeOptions[] = ['label' => (string) $option['label']] + $option;
+        // Website and store view rows take their names from the store, with the level shown by the icon.
+        $scopeOptions[] = ['level' => $option['level'], 'id' => $option['id'], 'value' => (string) $option['url'],
+            'current' => $option['current']];
     }
 }
 ?>
 <?php if ($groups): ?>
     <div class="ha-config-scope flex min-w-0 items-center gap-3">
-        <?= $block->getLayout()->createBlock(Template::class)
-            ->setTemplate('Hyva_AdminCompatibility::scope/switcher.phtml')
-            ->setData(['options' => $scopeOptions, 'select_id' => 'hyva-admin-config-scope'])
+        <?= $block->getLayout()->createBlock(ScopeSwitcher::class)
+            ->setData(['options' => $scopeOptions, 'select_id' => 'hyva-admin-config-scope', 'label' => __('Scope')])
             ->toHtml() ?>
         <select class="<?= $escaper->escapeHtmlAttr(Classes::INLINE_INPUT) ?>" id="hyva-admin-config-scope" hidden
                 aria-label="<?= $escaper->escapeHtmlAttr(__('Scope')) ?>"

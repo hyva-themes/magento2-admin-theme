@@ -10,6 +10,7 @@ use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Model\ProductBulkAttribute\Draft;
 use Hyva\AdminCompatibility\Model\ProductBulkAttribute\Selection;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Hyva\AdminCompatibility\Block\Adminhtml\Scope\Switcher as ScopeSwitcher;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
@@ -52,8 +53,21 @@ $sections = array_filter([
         </a>
         <div class="flex flex-wrap items-center gap-2">
             <?php if (count($data['scopes']) > 1): ?>
-                <label class="text-sm font-medium" for="bulk-attribute-scope"><?= $escaper->escapeHtml(__('Store View')) ?></label>
-                <select id="bulk-attribute-scope" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" data-config-picker data-bulk-scope>
+                <?php
+                $scopeOptions = [];
+                foreach ($data['scopes'] as $scope) {
+                    $scopeOptions[] = ['level' => $scope['id'] ? 'view' : 'default', 'id' => $scope['id'],
+                        'label' => (string) $scope['label'], 'value' => (string) $scope['url'],
+                        'current' => $scope['id'] === $data['store']];
+                }
+                ?>
+                <span class="text-small text-muted"><?= $escaper->escapeHtml(__('Store View')) ?></span>
+                <?= $block->getLayout()->createBlock(ScopeSwitcher::class)->setData([
+                    'id' => 'bulk-attribute-scope-menu',
+                    'options' => $scopeOptions,
+                    'select_id' => 'bulk-attribute-scope',
+                ])->toHtml() ?>
+                <select id="bulk-attribute-scope" hidden aria-hidden="true" tabindex="-1" data-bulk-scope>
                     <?php foreach ($scopes as $label => $options): ?>
                         <?php if ($label !== ''): ?><optgroup label="<?= $escaper->escapeHtmlAttr($label) ?>"><?php endif; ?>
                         <?php foreach ($options as $option): ?>

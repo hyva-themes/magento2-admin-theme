@@ -7,6 +7,7 @@
 
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminCompatibility\Block\Adminhtml\Scope\Switcher as ScopeSwitcher;
 use Hyva\AdminCompatibility\Model\Grid\SourceInterface;
 use Hyva\AdminCompatibility\Model\Grid\UiBookmarks;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
@@ -132,24 +133,39 @@ foreach (['store_id', 'store_ids', 'store'] as $scopeKey) {
 }
 $scopeValue = $scopeFilter ? (string) (is_array($activeFilters[$scopeFilter['key']] ?? null)
     ? reset($activeFilters[$scopeFilter['key']]) : ($activeFilters[$scopeFilter['key']] ?? '')) : '';
-$scopeLabel = __('All store views');
-$scopeGroups = $scopeFilter ? PickerConfig::optionGroups($scopeFilter['options']) : [];
-foreach ($scopeGroups as $scopeOptions) {
-    foreach ($scopeOptions as $scopeOption) {
-        if ($scopeValue !== '' && (string) ($scopeOption['value'] ?? '') === $scopeValue) {
-            $scopeLabel = $scopeOption['label'];
+$scopeSwitcher = '';
+if ($scopeFilter) {
+    $scopeUrl = static function (string $value) use ($scopeFilter, $activeFilters, $query, $changeFilters): string {
+        $filters = $activeFilters;
+        unset($filters[$scopeFilter['key']]);
+        if ($value !== '') {
+            $filters[$scopeFilter['key']] = $value;
+        }
+
+        return $changeFilters($query['search'], $filters);
+    };
+    $scopeOptions = [['level' => 'all', 'value' => $scopeUrl(''), 'current' => $scopeValue === '']];
+    foreach (PickerConfig::optionGroups($scopeFilter['options']) as $scopeGroup => $groupOptions) {
+        foreach ($groupOptions as $scopeOption) {
+            $optionValue = (string) ($scopeOption['value'] ?? '');
+            if ($optionValue === '' || $optionValue === '0' && $scopeGroup === '') {
+                continue;
+            }
+            $scopeOptions[] = [
+                'level' => 'view',
+                'id' => $optionValue,
+                'label' => (string) ($scopeOption['label'] ?? ''),
+                'value' => $scopeUrl($optionValue),
+                'current' => $optionValue === $scopeValue,
+            ];
         }
     }
+    $scopeSwitcher = $block->getLayout()->createBlock(ScopeSwitcher::class)->setData([
+        'id' => $id . '-scope',
+        'options' => $scopeOptions,
+        'link_attributes' => ['data-grid-request'],
+    ])->toHtml();
 }
-$scopeUrl = static function (string $value) use ($scopeFilter, $activeFilters, $query, $changeFilters): string {
-    $filters = $activeFilters;
-    unset($filters[$scopeFilter['key']]);
-    if ($value !== '') {
-        $filters[$scopeFilter['key']] = $value;
-    }
-
-    return $changeFilters($query['search'], $filters);
-};
 if ($headerActions = $block->getChildBlock('header_actions')) {
     $headerActions->setData('buttons', $grid['buttons'] ?? [])->setData('has_export', (bool) $export);
 }
@@ -181,35 +197,9 @@ if ($export) {
                 <h2 class="<?= $escaper->escapeHtmlAttr(ControlClasses::HEADING) ?>"><?= $escaper->escapeHtml($label) ?></h2>
                 <p class="mt-1 flex flex-wrap items-center gap-x-1.5 text-small text-muted tabular-nums">
                     <span><?= $escaper->escapeHtml($total === 1 ? __('1 record') : __('%1 records', $total)) ?></span>
-                    <?php if ($scopeFilter): ?>
+                    <?php if ($scopeSwitcher !== ''): ?>
                         <span aria-hidden="true">·</span>
-                        <button type="button" class="ha-scope-trigger" popovertarget="<?= $escaper->escapeHtmlAttr($id . '-scope') ?>"
-                                aria-label="<?= $escaper->escapeHtmlAttr(__('Store view: %1', $scopeLabel)) ?>" data-grid-actions-trigger>
-                            <?= $icons->renderHtml('compatibility/store', 'size-3.5') ?>
-                            <span class="truncate"><?= $escaper->escapeHtml($scopeLabel) ?></span>
-                            <?= $icons->renderHtml('compatibility/chevron-down', 'size-3.5', ['stroke-width' => '1.75']) ?>
-                        </button>
-                        <span id="<?= $escaper->escapeHtmlAttr($id . '-scope') ?>" popover="auto" data-grid-actions-menu
-                              class="fixed inset-auto m-0 max-h-[min(60dvh,26rem)] w-64 max-w-[calc(100vw-1rem)] overflow-auto rounded-panel border border-line bg-surface p-1 text-ink shadow-overlay"
-                              role="menu" aria-label="<?= $escaper->escapeHtmlAttr(__('Store view')) ?>">
-                            <a class="ha-scope-option" role="menuitemradio" aria-checked="<?= $scopeValue === '' ? 'true' : 'false' ?>"
-                               href="<?= $escaper->escapeUrl($scopeUrl('')) ?>" data-grid-request>
-                                <?= $escaper->escapeHtml(__('All store views')) ?>
-                            </a>
-                            <?php foreach ($scopeGroups as $scopeGroup => $scopeOptions): ?>
-                                <?php if ($scopeGroup !== ''): ?>
-                                    <span class="ha-scope-group" role="presentation"><?= $escaper->escapeHtml($scopeGroup) ?></span>
-                                <?php endif; ?>
-                                <?php foreach ($scopeOptions as $scopeOption): ?>
-                                    <?php $optionValue = (string) ($scopeOption['value'] ?? ''); ?>
-                                    <?php if ($optionValue === '' || $optionValue === '0' && $scopeGroup === '') { continue; } ?>
-                                    <a class="ha-scope-option" role="menuitemradio" aria-checked="<?= $optionValue === $scopeValue ? 'true' : 'false' ?>"
-                                       href="<?= $escaper->escapeUrl($scopeUrl($optionValue)) ?>" data-grid-request>
-                                        <?= $escaper->escapeHtml($scopeOption['label'] ?? '') ?>
-                                    </a>
-                                <?php endforeach; ?>
-                            <?php endforeach; ?>
-                        </span>
+                        <?= /* @noEscape */ $scopeSwitcher ?>
                     <?php endif; ?>
                 </p>
             </div>

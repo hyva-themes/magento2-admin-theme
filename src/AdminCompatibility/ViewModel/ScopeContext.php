@@ -26,8 +26,10 @@ use Throwable;
  */
 class ScopeContext implements ArgumentInterface
 {
+    public const ALL = 'all';
     public const DEFAULT = 'default';
     public const WEBSITE = 'website';
+    public const GROUP = 'group';
     public const VIEW = 'view';
     // How Inherit is confirmed in the Cue Card, while the team compares them: A inherits at once with Undo in a
     // change toast, B1 turns Inherit into Confirm in place, B2 asks at the bottom of the card.
@@ -112,9 +114,15 @@ class ScopeContext implements ArgumentInterface
     }
 
     /**
-     * Store view switcher rows from a page's own scope options, grouped by website and store.
+     * Store view switcher rows from a page's own scope options, grouped by website and store. A page passes the
+     * options its own switcher offers, so permission modules that narrow those also narrow the menu.
      *
-     * @param array<int, array{level: string, id?: int|string, label: string, url: string, current: bool}> $options
+     * Each option has a level (all, default, website, group or view), the website, store or store view id for the
+     * last three, the value the switcher hands to the page (a URL, or a form value), and whether it is current. A
+     * label replaces the level's own title; a fallback is the title when the store no longer exists.
+     *
+     * @param array<int, array{level: string, id?: int|string|null, label?: string, fallback?: string, value?: string,
+     *     url?: string, current?: bool}> $options
      * @return array{rows: array<int, array<string, mixed>>, current: array<string, mixed>|null, views: int}
      */
     public function rows(array $options): array
@@ -124,28 +132,44 @@ class ScopeContext implements ArgumentInterface
         $views = 0;
         $lastHeading = null;
         foreach ($options as $option) {
+            $level = (string) ($option['level'] ?? self::VIEW);
+            $label = (string) ($option['label'] ?? '');
             $row = [
-                'type' => $option['level'],
-                'url' => $option['url'],
+                'type' => $level,
+                'value' => (string) ($option['value'] ?? $option['url'] ?? ''),
                 'current' => !empty($option['current']),
-                'title' => (string) $option['label'],
-                'detail' => '',
+                'title' => $label,
                 'sub' => '',
                 'search' => '',
             ];
             try {
-                if ($option['level'] === self::WEBSITE) {
+                if ($level === self::WEBSITE) {
                     $website = $this->storeManager->getWebsite($option['id']);
                     $count = 0;
                     foreach ($website->getGroups() as $group) {
                         $count += count($group->getStores());
                     }
-                    $row['title'] = (string) $website->getName();
+                    $row['title'] = $label !== '' ? $label : (string) $website->getName();
                     $row['sub'] = $count === 1
                         ? (string) __('Website · its 1 store view')
                         : (string) __('Website · all %1 store views', $count);
-                    $row['search'] = $website->getName() . ' ' . $website->getCode();
-                } elseif ($option['level'] === self::VIEW) {
+                    $row['search'] = $row['title'] . ' ' . $website->getCode();
+                } elseif ($level === self::GROUP) {
+                    $group = $this->storeManager->getGroup($option['id']);
+                    $website = $this->storeManager->getWebsite($group->getWebsiteId());
+                    $count = count($group->getStores());
+                    // A selectable store heads its own store views.
+                    $heading = $website->getId() . '/' . $group->getId();
+                    if ($heading !== $lastHeading) {
+                        $rows[] = ['type' => 'heading', 'website' => $website->getName(), 'group' => $group->getName()];
+                        $lastHeading = $heading;
+                    }
+                    $row['title'] = $label !== '' ? $label : (string) $group->getName();
+                    $row['sub'] = $count === 1
+                        ? (string) __('Store · its 1 store view')
+                        : (string) __('Store · all %1 store views', $count);
+                    $row['search'] = implode(' ', [$row['title'], $group->getCode(), $website->getName()]);
+                } elseif ($level === self::VIEW && isset($option['id'])) {
                     $store = $this->storeManager->getStore($option['id']);
                     $website = $this->storeManager->getWebsite($store->getWebsiteId());
                     $group = $this->storeManager->getGroup($store->getStoreGroupId());
@@ -154,22 +178,30 @@ class ScopeContext implements ArgumentInterface
                         $rows[] = ['type' => 'heading', 'website' => $website->getName(), 'group' => $group->getName()];
                         $lastHeading = $heading;
                     }
-                    $row['title'] = (string) $store->getName();
-                    $row['sub'] = $this->address($store);
+                    $row['title'] = $label !== '' ? $label : (string) $store->getName();
+                    $row['sub'] = implode(' · ', array_filter([(string) $store->getCode(), $this->address($store)]));
                     $row['search'] = implode(' ', [
-                        $store->getName(), $store->getCode(), $row['sub'], $group->getName(), $website->getName(),
+                        $row['title'], $store->getName(), $row['sub'], $group->getName(), $website->getName(),
                     ]);
                     $views++;
+                } elseif ($level === self::ALL) {
+                    $row['title'] = $label !== '' ? $label : (string) __('All store views');
+                    $row['sub'] = (string) __('Every website and store view');
+                } elseif ($level === self::DEFAULT) {
+                    $row['title'] = $label !== '' ? $label : (string) __('Default configuration');
+                    $row['sub'] = (string) __('The starting point for every store view');
                 } else {
-                    $row['title'] = (string) __('Default configuration');
-                    $row['sub'] = (string) __('The starting point for every shop');
-                    $row['search'] = $row['title'];
+                    $views++;
                 }
             } catch (NoSuchEntityException) {
-                $row['search'] = $row['title'];
+                // A store that no longer exists keeps the page's own label.
             }
-            $row['search'] = mb_strtolower($row['search']);
-            if ($row['current']) {
+            $row['title'] = $row['title'] !== '' ? $row['title'] : (string) ($option['fallback'] ?? '');
+            if ($row['title'] === '') {
+                continue;
+            }
+            $row['search'] = mb_strtolower($row['search'] !== '' ? $row['search'] : $row['title']);
+            if ($row['current'] && $current === null) {
                 $current = $row;
             }
             $rows[] = $row;
