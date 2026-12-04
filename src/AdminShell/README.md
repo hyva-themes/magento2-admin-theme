@@ -42,7 +42,7 @@ The sidebar opens each menu level in place. The control beside the brand collaps
 
 The notification bell shows Magento’s latest unread messages and links to the inbox. Authorized administrators can mark a message as read and update the count from the panel. On the first page after sign-in, Magento’s latest unread critical notification opens after any Dashboard notices. Read Details follows the notification link, and closing the dialog keeps the message unread.
 
-The warning icon previews the first notice on hover or keyboard focus. Open it to see the demo-store notice, authorized system messages, and recent page feedback. Magento shows action feedback on the page that receives it and Hyvä Admin keeps a short history in the current browser tab.
+**Needs attention** at the bottom of the menu counts what needs fixing and previews the first item on hover or keyboard focus. Open it to see each item with its fix as a button, followed by the demo-store notice and recent page feedback. Hyvä Admin ships items for stopped cron (**Fix** opens the cron set-up guide), invalidated cache types (**Refresh** cleans exactly those types) and invalid indexers (**Review** opens Index Management). Magento’s other system messages still appear. A leading bold phrase or first sentence becomes the title, and up to two of the message’s links become buttons. Magento shows action feedback on the page that receives it and Hyvä Admin keeps a short history in the current browser tab.
 
 When Magento allows admin account sharing, the account menu opens **Account Activity**. It lists the current administrator’s active sessions using Magento’s session lifetime. Confirm **Log out all other sessions** to end the account’s other sessions through the original signed action.
 
@@ -50,9 +50,16 @@ When Aligent PCI 4 Compatibility is installed, Hyvä Admin warns before the Mage
 
 When Magento’s admin inline translation is enabled, **Translate page labels** opens a searchable list of phrases prepared for the current page. Administrators with Content translation permission can save through Magento’s signed action. Reload the page to see the saved labels.
 
-Open **Appearance** to choose **System**, **Light**, or **Dark** mode. Set the accent, navigation, page background, and panel colours independently for light and dark. Preferences are saved for your account in the current browser.
+Open **Appearance** from the account menu. Its tabs hold the admin's own look, saved for your account in the current browser and applied before the page paints:
 
-In **Fallback pages**, turn off **Use compatibility styles** to show Magento's original controls with their original palette. The preference also applies to embedded Configuration forms.
+- **Theme**: **System**, **Light** or **Dark** mode, a palette (or a **Custom** accent with a contrast check), **Surroundings** from light to deep, and navigation, page background and panel colours. Light and Dark each keep their own colours.
+- **Layout**: **Adaptive** navigation (the default: pages in a panel beside the menu) or **Tree**, and **Comfortable** or **Compact** density.
+- **Composer**: show or hide the composer, put it in the centre or the bottom right, and start it tucked away.
+- **Accessibility**: motion (System, Full or Reduced), increased contrast, a cross and a tick inside every switch, and underlines on every link.
+- **Catalog**: the low and plenty stock levels, and their colours.
+- **Older pages**: turn off **Compatibility styles** to show Magento's original controls with their original palette. The preference also applies to embedded Configuration forms.
+
+**Reset to defaults** forgets every saved choice, so later changes to the defaults reach you too.
 
 The default palettes use neutral surfaces with a quiet blurple and pink gradient on the workspace and controls. The CSS custom properties in `view/adminhtml/tailwind/theme.css` define the defaults. Appearance overrides these properties and calculates readable foreground colours for custom backgrounds. Control animation follows the browser’s reduced-motion setting.
 
@@ -64,7 +71,77 @@ The shell serves its Inter Hum font files locally. [Font definitions](view/admin
 
 Use `hyva.admin.sidebar`, `hyva.admin.sidebar.tools` (search and notifications above the menu), `hyva.admin.sidebar.footer` (Needs attention, the account menu and the collapse button), `hyva.admin.topbar.title`, `hyva.admin.topbar.controls`, and `hyva.admin.main` to place blocks with layout XML. On wide screens there is no top bar: the top bar containers only show on narrow screens, and the page title heads the content unless the page renders its own heading. The shell also exposes Magento’s `content`, `page.messages`, and `page.main.actions` containers and the `messages` and `formkey` blocks. Templates under `Magento_Backend/templates/admin` can be overridden through normal theme inheritance.
 
-Blocks added to Magento’s `global.notices` container appear in the header warning panel. The `hyva.admin.footer` container spans the main workspace and stays visible below the scrolling content. Add footer links to `hyva.admin.footer.links`.
+The `hyva.admin.footer` container spans the main workspace and stays visible below the scrolling content. Add footer links to `hyva.admin.footer.links`.
+
+### Needs attention items
+
+Add items to **Needs attention** with a provider class registered in `etc/adminhtml/di.xml`. Templates stay untouched.
+
+```xml
+<type name="Hyva\AdminShell\Model\Attention\ItemPool">
+    <arguments>
+        <argument name="providers" xsi:type="array">
+            <item name="acme_payments_key" xsi:type="array">
+                <item name="provider" xsi:type="object">Acme\Payments\Model\Attention\KeyExpiry</item>
+                <item name="sortOrder" xsi:type="number">100</item>
+            </item>
+        </argument>
+    </arguments>
+</type>
+```
+
+```php
+namespace Acme\Payments\Model\Attention;
+
+use Hyva\AdminShell\Model\Attention\{Action, ActionHandlerInterface, ActionResult, Item, ProviderInterface};
+use Hyva\AdminShell\Model\Attention\Action\{Link, Post};
+
+class KeyExpiry implements ProviderInterface, ActionHandlerInterface
+{
+    public function __construct(private readonly \Acme\Payments\Model\ApiKey $key) {}
+
+    public function getItems(): array
+    {
+        $days = $this->key->daysLeft();
+        if ($days > 7) {
+            return [];
+        }
+        return [new Item(
+            id: 'acme_payments.key_expiry',
+            title: __('Payments API key expires in %1 days', $days),
+            description: __('Card payments stop when it does.'),
+            severity: $days <= 2 ? Item::SEVERITY_CRITICAL : Item::SEVERITY_MAJOR,
+            actions: [
+                new Action('renew', __('Renew'), new Post(confirm: __('Request a new key now?')), aclResource: 'Acme_Payments::config'),
+                new Action('settings', __('Settings'), new Link('adminhtml/system_config/edit', ['section' => 'payment']), Action::STYLE_QUIET),
+            ],
+            aclResource: 'Acme_Payments::config',
+        )];
+    }
+
+    public function handle(Item $item, Action $action, array $params): ActionResult
+    {
+        $this->key->renew(); // Throw a LocalizedException to show its message under the item.
+        return ActionResult::success(__('Requested a new API key.'));
+    }
+}
+```
+
+`sortOrder` orders providers within a severity, lower first. Hyvä Admin's own use 10–40 and Magento’s system messages 1000. It is an item rather than the `sortOrder` attribute, which Magento ignores on array arguments. A bare `xsi:type="object"` item also works and counts as 500. To remove a provider, including a built-in one (`cron`, `cache`, `indexers`, `style_build`, `system_messages`), set its entry to `xsi:type="null"`.
+
+`getItems()` runs on every admin page, so keep it cheap and cache anything that queries a large table. Return nothing when there is nothing to fix. Item ids must be unique, so prefix them with your module. Title and description are plain text and always escaped. Severity `SEVERITY_CRITICAL` (red) and `SEVERITY_MAJOR` (amber) count as urgent; `SEVERITY_MINOR` and `SEVERITY_NOTICE` are grey. An optional `count` shows beside the title. With `dismissible: true` the item gets a dismiss button, and each admin user stops seeing that id. Put a version in the id when the condition can come back.
+
+Each action has an id, a label, a style (`STYLE_SECONDARY`, the default, `STYLE_PRIMARY`, `STYLE_QUIET` or `STYLE_DESTRUCTIVE`), an optional ACL resource and one target.
+
+- `Link(route, params)` opens an admin route through the backend URL builder. `Link(url: …, newTab: true)` opens another site in a new tab.
+- `Post()` shows a busy button and posts the form key to `hyva_admin_attention/action/run`. That controller rebuilds the item list, checks the action’s ACL resource and calls your provider’s `handle()`. A Post action must declare an ACL resource. Add `confirm` to ask first. With `route`, the panel posts to your own controller: `form_key`, `item` and `action`, plus each of the target’s `params` as its own top-level field. Treat every field as untrusted input and check ACL in the controller. A controller that extends `Magento\Backend\App\Action` gets the form-key check on POST from that base class. A controller that doesn’t extend it, or that also accepts GET, must validate the form key itself. Answer with `ActionResult::toArray()` as JSON.
+- `ClientEvent('acme-payments:renew', $payload)` dispatches a bubbling event from the button for modules that open their own dialog. `event.detail` holds `item`, `action`, `payload`, `button`, `close()` and `resolve(message)`. `resolve(message)` removes the item.
+
+A successful `ActionResult` shows its message as a toast and removes the item. Pass `resolved: false` to keep the item, or set `refresh: true` to reload the panel’s items. A failure shows its message under the item and leaves the button ready to try again. Actions the admin may not use are not rendered, and items whose ACL resource they lack are not shown.
+
+A Magento system message (`MessageInterface`) can bring its own buttons by also implementing `Hyva\AdminShell\Model\Attention\ActionableMessageInterface`. To replace a system message with your own item, add `<item name="Message\Class" xsi:type="string">your_item.id</item>` to the `replaces` argument of `Hyva\AdminShell\Model\Attention\Provider\SystemMessages`. The message is hidden only while your item is shown to that admin. Otherwise it stays as the fallback, for example for a role without your item’s ACL resource. Any item can do the same with `supersededBy: 'other.item_id'`. A system message that can’t be shown is logged and skipped without affecting the others.
+
+Blocks added to Magento’s `global.notices` container appear in the Needs attention panel below the items.
 
 Add `view/adminhtml/layout/hyva_<handle>.xml` to extend a page under Hyvä Admin. These overrides load after the regular page layout. Use `hyva_default.xml` for shared admin changes. The original Content → Menus handle is `hyva_menu_builder_menu_index`, so its override is `hyva_hyva_menu_builder_menu_index.xml`. **Original Magento page** uses the regular page handles.
 
@@ -81,6 +158,54 @@ Get the icon view model with `$icons = $viewModels->require(\Hyva\AdminFoundatio
 The layout collector rewrites selected stock layout files for themes that inherit the reset. It preserves their handles and writes fingerprinted XML under `var/hyva-admin/layout`. Magento’s server-side session timeout continues to apply.
 
 Hyvä Admin compiles one stylesheet from the Shell and every enabled module that takes part, in PHP. Static-content deployment, `bin/magento hyva:admin:build` or the first admin page builds it. The sign-in pages use a plain, hand-written stylesheet published as `/static/version…/styles.css`. [Style registration and build guide](view/adminhtml/tailwind/README.md)
+
+### Adding to Appearance
+
+The tabs, their sections and their settings are blocks in `hyva_admin_appearance.xml`, ordered by a `sort_order` argument. Add your own in the same file in your module:
+
+- `Hyva\AdminShell\Block\Appearance\Tab` inside `hyva.admin.appearance`: `label`, `icon` and an optional `id`. The icon is an AdminFoundation icon such as `appearance/catalog`, or one of your own as `Vendor_Module::orders` (your module's `view/adminhtml/web/svg/orders.svg`). A missing or broken icon leaves the tab without one and logs a warning.
+- `Hyva\AdminShell\Block\Appearance\Section` inside a tab (`hyva.admin.appearance.theme`, `.layout`, `.composer`, `.accessibility`, `.catalog`, `.older.pages`): `title` and `hint`. Give it your own `template` to draw anything; `Hyva\AdminShell\Ui\AppearanceClasses` has the class lists the built-in sections use.
+- `Hyva\AdminShell\Block\Appearance\Setting` inside a section: `setting`, `control` (`switch`, the default, or `choice`), `label`, `description`, `default`, `options` for a choice (at least two), `attribute` and `depends` (another switch that must be on). A child block, such as a sample, renders under the setting, outside the control's label.
+
+Settings share one store with the built-in ones, so prefix the name with your module (`vendorOrderTotals`, not `totals`). Names the built-in settings and controls use are reserved. A declaration that can't work is left out with a warning in the log: a bad or reserved name, a choice without options, or the same name declared a second time (the first one stays).
+
+A setting saves and applies itself, before the first paint, with no script of your own. With an `attribute`, it is reflected on `<html>` as `data-<attribute>`: present while a switch is on, or the value of a choice other than its default. Style against that, or read it in a script with `hyvaAdminAppearance.get('name')` and listen for the `hyva-admin-appearance-change` event on `window`. **Reset to defaults** resets it too.
+
+```xml
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="hyva.admin.appearance">
+            <block class="Hyva\AdminShell\Block\Appearance\Tab" name="vendor.appearance.orders">
+                <arguments>
+                    <argument name="label" xsi:type="string" translate="true">Orders</argument>
+                    <argument name="icon" xsi:type="string">receipt</argument>
+                    <argument name="sort_order" xsi:type="number">55</argument>
+                </arguments>
+                <block class="Hyva\AdminShell\Block\Appearance\Section" name="vendor.appearance.orders.list">
+                    <arguments>
+                        <argument name="title" xsi:type="string" translate="true">Order list</argument>
+                    </arguments>
+                    <block class="Hyva\AdminShell\Block\Appearance\Setting" name="vendor.appearance.orders.totals">
+                        <arguments>
+                            <argument name="setting" xsi:type="string">vendorOrderTotals</argument>
+                            <argument name="label" xsi:type="string" translate="true">Show totals</argument>
+                            <argument name="description" xsi:type="string" translate="true">A row of totals under the list.</argument>
+                            <argument name="default" xsi:type="boolean">true</argument>
+                            <argument name="attribute" xsi:type="string">vendor-order-totals</argument>
+                        </arguments>
+                    </block>
+                </block>
+            </block>
+        </referenceBlock>
+    </body>
+</page>
+```
+
+```css
+:root:not([data-vendor-order-totals]) .vendor-order-totals { display: none; }
+```
+
+Settings only a script knows about can be declared with `hyvaAdminAppearance.define('vendorName', { type: 'switch', default: false, attribute: 'vendor-name' })`, then read with `get()` and saved with `set()`. It returns `false`, with a console warning, for a reserved or already defined name. A control in the dialog saves itself when it has `data-appearance-setting` and the setting's name; `data-appearance-depends="<setting>"` greys out a block while that switch is off.
 
 ## Phase 2 reference
 

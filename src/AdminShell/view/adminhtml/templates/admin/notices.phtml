@@ -7,51 +7,43 @@
 
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminFoundation\ViewModel\Styles;
 use Hyva\AdminShell\Ui\ControlClasses;
-use Hyva\AdminShell\ViewModel\SystemMessages;
+use Hyva\AdminShell\ViewModel\Attention;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
-use Magento\Framework\Notification\MessageInterface;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
-/** @var SystemMessages $viewModel */
 /** @var ViewModelRegistry $viewModels */
+/** @var Attention $attention */
 $icons = $viewModels->require(Icons::class);
-$viewModel = $block->getData('system_messages');
-$messages = $viewModel->getMessages();
+$attention = $block->getData('attention');
+$items = $attention->getItems();
+$urgent = $attention->countUrgent();
+$itemsHtml = trim($block->getChildHtml('items'));
 $globalNotices = trim($block->getChildHtml('persistent_notices'));
 $label = __('Needs attention');
-$urgent = array_filter($messages, static fn (array $message): bool => in_array(
-    $message['severity'],
-    [MessageInterface::SEVERITY_CRITICAL, MessageInterface::SEVERITY_MAJOR],
-    true
-));
-// The card takes the tone of the most urgent message.
-$cardTone = $urgent
-    ? 'bg-danger-subtle text-danger [box-shadow:inset_0_0_0_1px_var(--color-danger-line)]'
-    : 'bg-warning-subtle text-warning [box-shadow:inset_0_0_0_1px_var(--color-warning-line)]';
-$styles = $viewModels->require(Styles::class);
-if (($styleError = $styles->getBuildError()) !== null) {
-    $warning = (string) __(
-        'Hyvä Admin styles could not be built: %1 Pages use the last stylesheet that built until a build succeeds. Run %2 to see the full error.',
-        rtrim($styleError, '.') . '.',
-        'bin/magento hyva:admin:build --theme ' . $styles->getThemeCode()
-    );
-    $messages[] = [
-        'severity' => MessageInterface::SEVERITY_MAJOR,
-        'text' => $warning,
-        'html' => $escaper->escapeHtml($warning),
-    ];
-}
+// The card takes the tone of the most urgent item; notices.js switches it as items are resolved.
+$urgentTone = 'bg-danger-subtle text-danger [box-shadow:inset_0_0_0_1px_var(--color-danger-line)]';
+$calmTone = 'bg-warning-subtle text-warning [box-shadow:inset_0_0_0_1px_var(--color-warning-line)]';
+$cardTone = $urgent ? $urgentTone : $calmTone;
 ?>
 <details class="relative min-w-0" data-side-pop data-side-pop-align="end" data-admin-notices
          data-session="<?= $escaper->escapeHtmlAttr(hash('sha256', $block->getFormKey())) ?>"
          data-count-label="<?= $escaper->escapeHtmlAttr(__('Needs attention (%1)', '%count%')) ?>"
-         <?= $messages || $globalNotices !== '' ? '' : 'hidden' ?>>
+         data-form-key="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>"
+         data-attention-dismiss="<?= $escaper->escapeUrl($attention->getDismissUrl()) ?>"
+         data-attention-refresh="<?= $escaper->escapeUrl($attention->getItemsUrl()) ?>"
+         data-urgent-label="<?= $escaper->escapeHtmlAttr(__('%1 urgent', '%count%')) ?>"
+         data-show-more="<?= $escaper->escapeHtmlAttr(__('Show more')) ?>"
+         data-show-less="<?= $escaper->escapeHtmlAttr(__('Show less')) ?>"
+         data-attention-done="<?= $escaper->escapeHtmlAttr(__('Done.')) ?>"
+         data-attention-failed="<?= $escaper->escapeHtmlAttr(__('That didn’t work. Try again, or reload the page.')) ?>"
+         <?= $items || $globalNotices !== '' ? '' : 'hidden' ?>>
     <summary class="ha-attention-card mb-1 flex min-h-9 min-w-0 cursor-pointer list-none items-center gap-2.5 rounded-control px-2.5 [&::-webkit-details-marker]:hidden group-data-[sidebar-compact=true]/shell:px-0 <?= $escaper->escapeHtmlAttr($cardTone) ?>"
-             aria-label="<?= $escaper->escapeHtmlAttr($label) ?>" aria-controls="hyva-admin-notices-panel">
+             aria-label="<?= $escaper->escapeHtmlAttr($label) ?>" aria-controls="hyva-admin-notices-panel"
+             data-tone-urgent="<?= $escaper->escapeHtmlAttr($urgentTone) ?>"
+             data-tone-calm="<?= $escaper->escapeHtmlAttr($calmTone) ?>">
         <span class="grid flex-none" aria-hidden="true">
             <?= $icons->renderHtml('shell/triangle-alert', 'size-4.5') ?>
         </span>
@@ -61,34 +53,13 @@ if (($styleError = $styles->getBuildError()) !== null) {
         </span>
         <span class="ha-side-count h-4.5 min-w-4.5 flex-none rounded-pill bg-danger px-[.3125rem] text-center text-micro/4.5 font-semibold text-white in-data-[appearance=dark]:text-frame" data-admin-notices-count aria-hidden="true" hidden></span>
     </summary>
-    <section id="hyva-admin-notices-panel" aria-labelledby="hyva-admin-notices-title" class="<?= $escaper->escapeHtmlAttr(ControlClasses::SIDE_POP) ?>" popover="manual">
-        <div class="sticky top-0 z-1 flex items-center justify-between gap-2 bg-surface px-3.5 pt-3 pb-2">
-            <h2 class="m-0 text-small/4.5 font-semibold text-ink" id="hyva-admin-notices-title"><?= $escaper->escapeHtml($label) ?></h2>
-            <?php if ($urgent): ?>
-                <span class="text-caption font-medium text-danger"><?= $escaper->escapeHtml(__('%1 urgent', count($urgent))) ?></span>
-            <?php endif; ?>
+    <section id="hyva-admin-notices-panel" aria-labelledby="hyva-admin-notices-title" class="<?= $escaper->escapeHtmlAttr(ControlClasses::SIDE_POP) ?> content-start" popover="manual">
+        <div class="sticky top-0 z-1 flex min-h-12 items-center justify-between gap-3 border-b border-line bg-surface ps-4 pe-3">
+            <h2 class="m-0 text-body font-semibold text-ink" id="hyva-admin-notices-title"><?= $escaper->escapeHtml($label) ?></h2>
+            <span class="rounded-pill bg-danger-subtle px-2 text-caption/5 font-medium text-danger shadow-[inset_0_0_0_1px_var(--color-danger-line)]"
+                  data-attention-urgent <?= $urgent ? '' : 'hidden' ?>><?= $escaper->escapeHtml(__('%1 urgent', $urgent)) ?></span>
         </div>
-        <?php if ($messages): ?>
-            <ul class="m-0 grid list-none gap-0.5 px-1.5 pt-0 pb-1.5">
-                <?php foreach ($messages as $message): ?>
-                    <?php [$severity, $dot, $tone] = match ($message['severity']) {
-                        MessageInterface::SEVERITY_CRITICAL => [__('Critical'), 'bg-danger', 'text-danger'],
-                        MessageInterface::SEVERITY_MAJOR => [__('Warning'), 'bg-warning', 'text-warning'],
-                        default => [__('Notice'), 'bg-muted', 'text-ink'],
-                    }; ?>
-                    <li class="flex min-w-0 items-start gap-2.5 rounded-control p-2 hover:bg-subtle">
-                        <span class="mx-0.5 mt-1.5 size-2 flex-none rounded-full <?= $escaper->escapeHtmlAttr($dot) ?>" aria-hidden="true"></span>
-                        <div class="grid min-w-0 flex-1 gap-0.5 wrap-anywhere">
-                        <p class="m-0 text-caption font-semibold <?= $escaper->escapeHtmlAttr($tone) ?>"><?= $escaper->escapeHtml($severity) ?></p>
-                        <div class="m-0 text-caption/4.5 text-muted wrap-anywhere [&_a]:text-accent [&_a]:underline [&_a]:underline-offset-3"
-                             data-admin-notice-preview="<?= $escaper->escapeHtmlAttr($message['text']) ?>">
-                            <?= /* @noEscape */ $message['html'] ?>
-                        </div>
-                        </div>
-                    </li>
-                <?php endforeach; ?>
-            </ul>
-        <?php endif; ?>
+        <div class="contents" data-attention-list><?= /* @noEscape */ $itemsHtml ?></div>
         <?php if ($globalNotices !== ''): ?>
             <div class="ha-notices px-3.5 py-3 text-sm [&_.message]:mb-0" data-admin-global-notices>
                 <?= /* @noEscape */ $globalNotices ?>

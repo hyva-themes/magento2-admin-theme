@@ -8,6 +8,7 @@
 -->
 
 <page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_appearance"/>
     <head>
         <meta name="viewport" content="width=device-width, initial-scale=1"/>
         <script src="Hyva_AdminShell::js/notifications.js" defer="defer"/>
@@ -79,8 +80,14 @@
                         <block class="Magento\Backend\Block\Template" name="hyva.admin.notices"
                                template="Hyva_AdminShell::admin/notices.phtml" before="-">
                             <arguments>
-                                <argument name="system_messages" xsi:type="object">Hyva\AdminShell\ViewModel\SystemMessages</argument>
+                                <argument name="attention" xsi:type="object">Hyva\AdminShell\ViewModel\Attention</argument>
                             </arguments>
+                            <block class="Magento\Backend\Block\Template" name="hyva.admin.attention.items" as="items"
+                                   template="Hyva_AdminShell::admin/attention/items.phtml">
+                                <arguments>
+                                    <argument name="attention" xsi:type="object">Hyva\AdminShell\ViewModel\Attention</argument>
+                                </arguments>
+                            </block>
                         </block>
                         <block name="hyva.admin.sidebar.collapse" template="Hyva_AdminShell::admin/sidebar-collapse.phtml" after="-"/>
                     </container>
@@ -107,7 +114,7 @@
                                    after="hyva.admin.footer.platform"/>
                     </container>
                 </container>
-                <block name="hyva.admin.appearance" as="appearance" template="Hyva_AdminShell::admin/appearance.phtml"/>
+                <block class="Hyva\AdminShell\Block\Appearance" name="hyva.admin.appearance" as="appearance" template="Hyva_AdminShell::admin/appearance.phtml"/>
                 <block name="hyva.admin.composer" as="composer" template="Hyva_AdminShell::admin/composer.phtml"/>
                 <block name="hyva.admin.navigation.state" as="navigation_state" template="Hyva_AdminShell::admin/navigation-state.phtml"/>
             </block>
