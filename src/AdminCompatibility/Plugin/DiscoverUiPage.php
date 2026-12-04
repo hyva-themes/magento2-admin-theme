@@ -362,6 +362,9 @@ class DiscoverUiPage implements ResetAfterRequestInterface
                     ) {
                         continue;
                     }
+                    if ($content && $this->layoutPresentation->isReplacedGridBlock($child)) {
+                        continue;
+                    }
                     $name = (string) $child['name'];
                     if (!preg_match('/\A[a-zA-Z0-9_.-]+\z/', $name) || isset($names[$name])) {
                         return $this->rejectLayout('grid.layout.element_name', $action, $child);

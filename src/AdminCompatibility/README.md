@@ -229,7 +229,7 @@ Media Gallery Asset Details opens Categories, Pages, Blocks, and Products with t
 
 When Enhanced Media Gallery is disabled, the visual editor’s image picker browses Magento’s filesystem Media Storage and searches within the current folder. With the relevant permissions, it uploads images, creates subfolders, and confirms deletion of an image or a folder and its contents. Folder deletion protects configured roots and checks for changes before submitting. The picker keeps the editor draft and returns to the parent after deleting a folder. Upload, folder creation, deletion, and insertion use Magento’s original signed actions. Catalog editors insert the image for the selected store view.
 
-Content → Templates uses the prepared Page Builder grid with previews, filters, and confirmed deletion. Page Builder's authoring controls save and apply templates.
+Content → Templates uses the prepared Page Builder grid with previews, filters, and confirmed deletion. Page Builder's authoring controls save and apply templates. With Mage-OS Page Builder Template Import/Export enabled, **Import Template** uploads an exported zip archive or imports a synchronized remote template through the module’s signed actions.
 
 In the Page Builder editor, **Apply Template** searches Magento’s prepared template listing and filters by Created For. Confirming a selection loads the current template into Magento’s stage. If the template was deleted or access changed, the current content stays available. **Apply changes** returns the stage content to the editor for Magento’s original save.
 

@@ -20,8 +20,24 @@ class LayoutPresentation
     public const HEADER_HANDLE = 'hyva_admin_form_header_left';
     public const PLAIN_FORM = 'hyva_admin_form_without_wysiwyg';
 
-    public function __construct(private readonly array $formBlocks = [], private readonly array $formsWithoutWysiwyg = [])
+    public function __construct(
+        private readonly array $formBlocks = [],
+        private readonly array $formsWithoutWysiwyg = [],
+        private readonly array $replacedGridBlocks = []
+    ) {
+    }
+
+    /**
+     * A grid page block that the listing's native layout handle removes and replaces with its own control.
+     *
+     * Declared by block name with the original class and template, so a changed block keeps the original page.
+     */
+    public function isReplacedGridBlock(SimpleXMLElement $block): bool
     {
+        $declared = $this->replacedGridBlocks[(string) $block['name']] ?? null;
+        return is_array($declared) && $block->getName() === 'block'
+            && (string) $block['class'] === ($declared['class'] ?? null)
+            && (string) $block['template'] === ($declared['template'] ?? null);
     }
 
     public function supportsFormWithoutWysiwyg(string $component): bool

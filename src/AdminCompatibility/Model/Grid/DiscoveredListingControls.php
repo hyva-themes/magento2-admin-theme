@@ -91,6 +91,9 @@ class DiscoveredListingControls
         $buttons = [];
         foreach ($listing->getData('buttons') ?? [] as $name => $button) {
             $override = $this->listings[$listing->getContext()->getNamespace()]['buttons'][$name] ?? [];
+            if (($override['replaced'] ?? false) === true) {
+                continue; // The listing's native layout handle supplies this control.
+            }
             if ($override && is_array($button)) {
                 $button = $override + $button;
             }
