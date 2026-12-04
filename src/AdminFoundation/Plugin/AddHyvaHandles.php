@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminFoundation\Plugin;
 
 use Hyva\AdminFoundation\Model\Layout\HyvaHandles;
+use Hyva\AdminFoundation\Model\Layout\LayoutDeclarations;
 use Hyva\AdminFoundation\Model\Layout\ResetTheme;
 use Hyva\AdminFoundation\Model\Routing\RouteRegistry;
 use Magento\Framework\App\Request\Http;
@@ -21,7 +22,8 @@ class AddHyvaHandles
         private readonly Http $request,
         private readonly ResetTheme $resetTheme,
         private readonly HyvaHandles $hyvaHandles,
-        private readonly RouteRegistry $routes
+        private readonly RouteRegistry $routes,
+        private readonly LayoutDeclarations $declarations
     ) {
     }
 
@@ -62,8 +64,7 @@ class AddHyvaHandles
         $overrides = $this->hyvaHandles->for($layoutHandles, $action);
         if (!$native && in_array('hyva_' . $action, $overrides, true) && preg_match('/^[a-z0-9_]+$/D', $action)) {
             // A compatibility-shell page must keep its working Magento form if native preparation failed.
-            $declaration = '*[@id="hyva_' . $action . '"]/update[@handle="' . HyvaHandles::REPLACEMENT_CONTENT . '"]';
-            if ($subject->getFileLayoutUpdatesXml()->xpath($declaration)) {
+            if (in_array('hyva_' . $action, $this->declarations->replacementHandles($subject), true)) {
                 $overrides = array_diff($overrides, ['hyva_' . $action]);
             }
         }

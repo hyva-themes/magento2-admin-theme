@@ -10,12 +10,16 @@ declare(strict_types=1);
 namespace Hyva\AdminFoundation\Test\Unit\Plugin;
 
 use Hyva\AdminFoundation\Model\Layout\HyvaHandles;
+use Hyva\AdminFoundation\Model\Layout\LayoutDeclarations;
 use Hyva\AdminFoundation\Model\Layout\ResetTheme;
 use Hyva\AdminFoundation\Model\Routing\RouteRegistry;
 use Hyva\AdminFoundation\Plugin\AddHyvaHandles;
 use Hyva\AdminFoundation\Plugin\SelectTheme;
+use Magento\Framework\App\Cache\Type\Layout;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\ObjectManagerInterface;
+use Magento\Framework\Url\ScopeInterface;
+use Magento\Framework\Url\ScopeResolverInterface;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\Model\Layout\Merge;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -64,7 +68,7 @@ class AddHyvaHandlesTest extends TestCase
         $theme->method('getFullPath')->willReturn($native ? SelectTheme::SHELL_THEME : 'adminhtml/Magento/backend');
         $merge = $this->getMockBuilder(Merge::class)
             ->disableOriginalConstructor()->onlyMethods(['getTheme', 'getFileLayoutUpdatesXml'])->getMock();
-        $merge->expects($legacy ? self::never() : self::once())->method('getTheme')->willReturn($theme);
+        $merge->expects($legacy ? self::never() : self::atLeastOnce())->method('getTheme')->willReturn($theme);
         $merge->method('getFileLayoutUpdatesXml')->willReturn(simplexml_load_string(
             '<layouts><handle id="hyva_' . $action . '"><update handle="' . HyvaHandles::REPLACEMENT_CONTENT
             . '"/></handle></layouts>'
@@ -74,7 +78,11 @@ class AddHyvaHandlesTest extends TestCase
             $action => ['replacementLayout' => 'replacement'],
         ]);
 
-        (new AddHyvaHandles($request, new ResetTheme(), new HyvaHandles(), $registry))->beforeLoad($merge);
+        $scopes = $this->createStub(ScopeResolverInterface::class);
+        $scopes->method('getScope')->willReturn($this->createStub(ScopeInterface::class));
+        $declarations = new LayoutDeclarations($this->createStub(Layout::class), $scopes);
+
+        (new AddHyvaHandles($request, new ResetTheme(), new HyvaHandles(), $registry, $declarations))->beforeLoad($merge);
 
         self::assertSame($expected, $merge->getHandles());
     }
