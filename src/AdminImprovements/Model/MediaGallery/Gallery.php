@@ -40,6 +40,7 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
     private const LISTING = 'standalone_media_gallery_listing';
     private const RECURSIVE_PREFERENCE = 'hyva_admin_media_gallery_recursive';
     private const ROUTE = 'media_gallery/media/index';
+    private const SUB_FOLDER_LIMIT = 500;
     private const BUTTONS = [
         'upload_image' => Control\UploadAssets::class,
         'delete_folder' => Control\DeleteFolder::class,
@@ -113,11 +114,12 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
         if ($folders === null) {
             return false;
         }
-        // "Include sub-folders" is remembered for the admin session; an explicit choice in the URL updates it.
+        // A folder shows its sub-folders' images too unless this admin chose "This folder only"; an explicit choice in
+        // the URL is remembered for the admin session.
         if (isset($params['recursive'])) {
             $this->session->setData(self::RECURSIVE_PREFERENCE, $params['recursive'] === '1');
         }
-        $recursive = (bool) $this->session->getData(self::RECURSIVE_PREFERENCE);
+        $recursive = $this->session->getData(self::RECURSIVE_PREFERENCE) ?? true;
         $params['recursive'] = $recursive ? '1' : '0';
         $treeView = $recursive && $folder !== '' && $library === '';
 
@@ -219,6 +221,7 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
             'folder' => $folder,
             'folders' => $folders,
             'recursive' => $treeView,
+            'subFolderCount' => $treeView ? $this->countSubFolders($folder) : null,
             'childFolders' => $this->childFolders($folders, $folder, $params, $library),
             'folderRoots' => array_column($roots, 'path'),
             'pageUrl' => $this->urls->getUrl(self::ROUTE),
@@ -313,6 +316,33 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
         }
 
         return $children;
+    }
+
+    /**
+     * How many folders sit anywhere beneath the open folder, for the summary of the recursive view. Null when the
+     * tree is too large to walk for a summary or cannot be read.
+     */
+    private function countSubFolders(string $folder): ?int
+    {
+        $count = 0;
+        $queue = [$folder];
+        try {
+            while ($queue) {
+                foreach ($this->directories->execute(array_shift($queue), false) as $node) {
+                    if (++$count > self::SUB_FOLDER_LIMIT) {
+                        return null;
+                    }
+                    if ($node['children']) {
+                        $queue[] = $node['path'];
+                    }
+                }
+            }
+        } catch (\Exception $exception) {
+            $this->logger->debug('Cannot count media sub-folders', ['exception' => $exception]);
+            return null;
+        }
+
+        return $count;
     }
 
     private function findChildren(array $nodes, string $folder): array

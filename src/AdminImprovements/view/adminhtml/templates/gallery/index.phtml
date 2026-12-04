@@ -31,7 +31,6 @@ $total = $gallery['total'];
 $current = $query['paging']['current'];
 $size = $query['paging']['pageSize'];
 $label = __('Media Gallery');
-$summary = __('%1 assets', $total);
 $route = $block->getData('gallery_route') ?: 'media_gallery/media/index';
 $getUrl = static fn (array $state = []): string => $block->getUrl($route, ['_query' => $state]);
 $folderUrl = static function (string $path) use ($query, $getUrl): string {
@@ -46,6 +45,17 @@ $folderUrl = static function (string $path) use ($query, $getUrl): string {
 };
 $parentUrl = $folderUrl($parent);
 $library = $query['library'] ?? '';
+$folderName = $separator === false ? $folderPath : substr($folderPath, $separator + 1);
+$images = $total === 1 ? __('1 image') : __('%1 images', $total);
+$subFolders = $gallery['subFolderCount'] ?? null;
+$summary = match (true) {
+    $folder === '' || $library !== '' => __('%1 assets', $total),
+    !$gallery['recursive'] => __('%1 in %2', $images, $folderName),
+    $subFolders === null => __('%1 in %2 and its sub-folders', $images, $folderName),
+    $subFolders === 0 => __('%1 in %2', $images, $folderName),
+    $subFolders === 1 => __('%1 in %2 and 1 sub-folder', $images, $folderName),
+    default => __('%1 in %2 and %3 sub-folders', $images, $folderName, $subFolders),
+};
 $recursiveUrl = static fn (string $value): string => $getUrl(array_replace(
     $query,
     ['recursive' => $value, 'paging' => ['current' => 1] + $query['paging']]
@@ -105,6 +115,7 @@ if ($preferences = $block->getChildBlock('preferences')) {
          data-gallery-library-module="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminCompatibility::js/media-library-client.js')) ?>"
          data-gallery-details-module="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminCompatibility::js/media-asset-details.js')) ?>"
          data-gallery-folder="<?= $escaper->escapeHtmlAttr($folder) ?>"
+         data-gallery-recursive="<?= $gallery['recursive'] ? '1' : '0' ?>"
          data-gallery-library="<?= $escaper->escapeHtmlAttr($library) ?>"
          data-gallery-parent-url="<?= $escaper->escapeUrl($parentUrl) ?>"
          data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
@@ -140,20 +151,9 @@ if ($preferences = $block->getChildBlock('preferences')) {
                 'gallery' => $gallery,
                 'url' => $getUrl,
             ])->toHtml() ?>
-            <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
                 <div class="flex min-w-0 flex-wrap items-center gap-3">
-                    <p class="text-sm font-medium text-muted tabular-nums"><?= $escaper->escapeHtml($summary) ?></p>
-                    <?php if ($folder !== '' && $library === ''): ?>
-                        <label class="inline-flex cursor-pointer items-center gap-2 text-sm text-ink">
-                            <input type="checkbox" role="switch" class="<?= $escaper->escapeHtmlAttr(ControlClasses::SWITCH) ?>"
-                                   data-gallery-recursive data-grid-focus-key="media-gallery-recursive"
-                                   data-on-url="<?= $escaper->escapeUrl($recursiveUrl('1')) ?>"
-                                   data-off-url="<?= $escaper->escapeUrl($recursiveUrl('0')) ?>"
-                                   <?= $gallery['recursive'] ? 'checked' : '' ?>>
-                            <?= $escaper->escapeHtml(__('Include sub-folders')) ?>
-                        </label>
-                    <?php endif; ?>
-                    <?= $block->getChildHtml('viewMode') ?>
+                    <p class="text-sm font-medium text-muted tabular-nums" data-gallery-results-summary><?= $escaper->escapeHtml($summary) ?></p>
                     <?php if ($canSelect && $gallery['items']): ?>
                         <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?>"
                                 type="button" data-gallery-select-visible hidden>
@@ -161,7 +161,23 @@ if ($preferences = $block->getChildBlock('preferences')) {
                         </button>
                     <?php endif; ?>
                 </div>
-                <?= $pagination->setData('grid_pagination', $paging + ['top' => true])->toHtml() ?>
+                <div class="flex min-w-0 flex-wrap items-center gap-2">
+                    <?php if ($folder !== '' && $library === ''): ?>
+                        <div class="ha-segmented" role="group" aria-label="<?= $escaper->escapeHtmlAttr(__('Images to show')) ?>">
+                            <?php foreach ([__('This folder only'), __('Include sub-folders')] as $value => $scopeLabel): ?>
+                                <?php $value = (string) $value; ?>
+                                <button type="button" class="cursor-pointer" data-gallery-scope
+                                        data-url="<?= $escaper->escapeUrl($recursiveUrl($value)) ?>"
+                                        data-grid-focus-key="<?= $escaper->escapeHtmlAttr('media-scope:' . $value) ?>"
+                                        aria-pressed="<?= ($value === '1') === $gallery['recursive'] ? 'true' : 'false' ?>">
+                                    <?= $escaper->escapeHtml($scopeLabel) ?>
+                                </button>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
+                    <?= $block->getChildHtml('viewMode') ?>
+                    <?= $pagination->setData('grid_pagination', $paging + ['top' => true])->toHtml() ?>
+                </div>
             </div>
             <?= $block->getChildHtml('status') ?>
             <?php // While the next view loads, the cards give way to placeholders after a short delay, so quick loads do not flash. ?>

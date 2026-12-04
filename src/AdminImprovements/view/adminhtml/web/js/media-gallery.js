@@ -267,11 +267,11 @@
         });
     }
 
-    function bindRecursiveToggle(gallery) {
-        const toggle = gallery.querySelector('[data-gallery-recursive]');
-        toggle?.addEventListener('change', () => {
-            refresh(gallery, toggle.checked ? toggle.dataset.onUrl : toggle.dataset.offUrl);
-        });
+    // "This folder only" / "Include sub-folders": the choice reloads the view and is remembered for the session.
+    function bindScope(gallery) {
+        gallery.querySelectorAll('[data-gallery-scope]').forEach(button => button.addEventListener('click', () => {
+            if (button.getAttribute('aria-pressed') !== 'true') refresh(gallery, button.dataset.url);
+        }));
     }
 
     // After an upload, the images that were not there before rise in and stay highlighted for a moment.
@@ -295,7 +295,7 @@
         highlightNew(gallery, previous);
         animateCards(gallery, previous);
         bindFolderTiles(gallery);
-        bindRecursiveToggle(gallery);
+        bindScope(gallery);
         const folders = gallery.querySelector(folderSelector);
         if (!folders) return;
         folders.open = desktop.matches || previous?.querySelector(folderSelector)?.open === true;

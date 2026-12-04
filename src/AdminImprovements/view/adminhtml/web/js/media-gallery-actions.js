@@ -532,7 +532,7 @@
                 showMessage(notice, result.message ?? '');
                 notices.set(gallery, [result.message ?? '']);
                 offerUndo({ action, ids: moving, origins, source, target, path: result.path, url, message: result.message });
-                if (action === 'move-assets' && !gallery.querySelector('[data-gallery-recursive]:checked')) await leave(moving);
+                if (action === 'move-assets' && gallery.dataset.galleryRecursive !== '1') await leave(moving);
                 busy = false;
                 refresh(gallery, href);
             } catch (error) {
