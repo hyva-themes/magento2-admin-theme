@@ -39,6 +39,7 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
 {
     private const LISTING = 'standalone_media_gallery_listing';
     private const RECURSIVE_PREFERENCE = 'hyva_admin_media_gallery_recursive';
+    private const VIEW_PREFERENCE = 'hyva_admin_media_gallery_view';
     private const ROUTE = 'media_gallery/media/index';
     private const SUB_FOLDER_LIMIT = 500;
     private const BUTTONS = [
@@ -85,7 +86,7 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
 
         $original = [];
         $input = [];
-        foreach (['search', 'filters', 'sorting', 'paging', 'library', 'recursive'] as $name) {
+        foreach (['search', 'filters', 'sorting', 'paging', 'library', 'recursive', 'view'] as $name) {
             $original[$name] = $request->getUserParam($request->getAlias($name) ?? $name);
             $input[$name] = $request->getParam($name);
         }
@@ -121,6 +122,13 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
         }
         $recursive = $this->session->getData(self::RECURSIVE_PREFERENCE) ?? true;
         $params['recursive'] = $recursive ? '1' : '0';
+        // Grid or list, remembered the same way. The layout switches in the browser at once, so the choice is not
+        // carried in the gallery's links.
+        if (isset($params['view'])) {
+            $this->session->setData(self::VIEW_PREFERENCE, $params['view']);
+        }
+        $view = $this->session->getData(self::VIEW_PREFERENCE) === 'list' ? 'list' : 'grid';
+        unset($params['view']);
         $treeView = $recursive && $folder !== '' && $library === '';
 
         $filters = $params['filters'];
@@ -221,6 +229,7 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
             'folder' => $folder,
             'folders' => $folders,
             'recursive' => $treeView,
+            'view' => $view,
             'subFolderCount' => $treeView ? $this->countSubFolders($folder) : null,
             'childFolders' => $this->childFolders($folders, $folder, $params, $library),
             'folderRoots' => array_column($roots, 'path'),

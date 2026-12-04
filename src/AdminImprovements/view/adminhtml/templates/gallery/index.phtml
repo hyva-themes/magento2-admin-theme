@@ -60,6 +60,12 @@ $recursiveUrl = static fn (string $value): string => $getUrl(array_replace(
     $query,
     ['recursive' => $value, 'paging' => ['current' => 1] + $query['paging']]
 ));
+$view = $gallery['view'] ?? 'grid';
+$viewUrl = static fn (string $value): string => $getUrl(array_replace($query, ['view' => $value]));
+$sortUrl = static fn (array $sort): string => $getUrl(array_replace(
+    $query,
+    ['sorting' => $sort, 'paging' => ['current' => 1] + $query['paging']]
+));
 $getPageUrl = static fn (int $page, int $pageSize): string => $getUrl(array_replace(
     $query,
     ['paging' => ['current' => $page, 'pageSize' => $pageSize]]
@@ -107,7 +113,7 @@ if ($preferences = $block->getChildBlock('preferences')) {
 ?>
 <section class="group/gallery grid min-w-0 gap-5" aria-label="<?= $escaper->escapeHtmlAttr($label) ?>" tabindex="-1"
          data-admin-grid data-media-gallery data-grid-id="hyva-admin-media-gallery"
-         data-gallery-view="grid"
+         data-gallery-view="<?= $view === 'list' ? 'list' : 'grid' ?>"
          data-grid-endpoint="<?= $escaper->escapeUrl($getUrl()) ?>"
          data-grid-state-url="<?= $escaper->escapeUrl($getUrl($query)) ?>"
          data-grid-summary="<?= $escaper->escapeHtmlAttr($summary) ?>"
@@ -175,14 +181,24 @@ if ($preferences = $block->getChildBlock('preferences')) {
                             <?php endforeach; ?>
                         </div>
                     <?php endif; ?>
-                    <?= $block->getChildHtml('viewMode') ?>
+                    <div class="ha-segmented" role="group" aria-label="<?= $escaper->escapeHtmlAttr(__('Layout')) ?>">
+                        <?php foreach (['grid' => [__('Grid'), 'grid'], 'list' => [__('List'), 'compatibility/list']] as $mode => [$modeLabel, $modeIcon]): ?>
+                            <button type="button" class="cursor-pointer px-2" data-gallery-view-option="<?= $escaper->escapeHtmlAttr($mode) ?>"
+                                    data-url="<?= $escaper->escapeUrl($viewUrl($mode)) ?>"
+                                    data-grid-focus-key="<?= $escaper->escapeHtmlAttr('media-view:' . $mode) ?>"
+                                    aria-pressed="<?= $mode === $view ? 'true' : 'false' ?>"
+                                    aria-label="<?= $escaper->escapeHtmlAttr($modeLabel) ?>" data-admin-tooltip>
+                                <?= $icons->renderHtml($modeIcon, 'size-4') ?>
+                            </button>
+                        <?php endforeach; ?>
+                    </div>
                     <?= $pagination->setData('grid_pagination', $paging + ['top' => true])->toHtml() ?>
                 </div>
             </div>
             <?= $block->getChildHtml('status') ?>
             <?php // While the next view loads, the cards give way to placeholders after a short delay, so quick loads do not flash. ?>
             <div class="relative grid min-w-0">
-            <div class="grid min-w-0 gap-4 transition-opacity duration-(--duration-base)
+            <div class="@container grid min-w-0 gap-4 transition-opacity duration-(--duration-base)
                         group-aria-busy/gallery:opacity-0 group-aria-busy/gallery:delay-(--delay-skeleton)" data-gallery-results>
             <?= $block->getChildBlock('cards')->addData([
                 'items' => $gallery['items'],
@@ -195,6 +211,10 @@ if ($preferences = $block->getChildBlock('preferences')) {
                 'roots' => $gallery['folderRoots'],
                 'can_select' => $canSelect,
                 'can_move' => isset($actionUrls['move-assets']),
+                'spans_folders' => $folder === '' || $library !== '' || $gallery['recursive'],
+                'sorting' => $query['sorting'],
+                'sort_options' => $gallery['sortOptions'],
+                'sort_url' => $sortUrl,
             ])->toHtml() ?>
             </div>
             <div class="pointer-events-none invisible absolute inset-0 grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,9rem),1fr))]

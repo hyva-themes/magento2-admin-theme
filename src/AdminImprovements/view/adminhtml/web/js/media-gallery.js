@@ -274,6 +274,22 @@
         }));
     }
 
+    // Grid or list: the layout changes at once and the choice is saved for the session in the background.
+    function bindView(gallery) {
+        const options = [...gallery.querySelectorAll('[data-gallery-view-option]')];
+        options.forEach(option => option.addEventListener('click', () => {
+            const view = option.dataset.galleryViewOption;
+            if (gallery.dataset.galleryView === view) return;
+            gallery.dataset.galleryView = view;
+            options.forEach(other => other.setAttribute('aria-pressed', String(other === option)));
+            fetch(option.dataset.url, {
+                headers: { 'X-Hyva-Admin-Grid': 'fragment', 'X-Requested-With': 'XMLHttpRequest' },
+                mode: 'same-origin',
+                redirect: 'error',
+            }).catch(() => {});
+        }));
+    }
+
     // After an upload, the images that were not there before rise in and stay highlighted for a moment.
     function highlightNew(gallery, previous) {
         if (!previous?.hasAttribute('data-gallery-highlight-new')) return;
@@ -296,6 +312,7 @@
         animateCards(gallery, previous);
         bindFolderTiles(gallery);
         bindScope(gallery);
+        bindView(gallery);
         const folders = gallery.querySelector(folderSelector);
         if (!folders) return;
         folders.open = desktop.matches || previous?.querySelector(folderSelector)?.open === true;
