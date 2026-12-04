@@ -13,7 +13,7 @@
 
 const cardSelector = '[data-gallery-card]';
 const folderSelector = 'a[data-gallery-folder-link]:not([data-gallery-folder-link=""])';
-const dialogActions = new Set(['create', 'rename-folder', 'move-assets', 'move-folder', 'delete-assets', 'delete-folder']);
+const dialogActions = new Set(['upload', 'create', 'rename-folder', 'move-assets', 'move-folder', 'delete-assets', 'delete-folder']);
 const menus = new WeakMap();
 let openMenu;
 
@@ -66,8 +66,16 @@ function show(gallery, element, x, y, button = null) {
         const types = entry.dataset.galleryMenuTypes?.toLowerCase().split(/\s+/).filter(Boolean);
         entry.hidden = !entry.dataset.galleryMenuFor.split(' ').includes(kind)
             || (dialogActions.has(action) && !api.can(action, kind))
-            || (protectedFolder && ['move-folder', 'rename-folder', 'delete-folder'].includes(action))
             || Boolean(types?.length && !types.includes(type));
+        // What a top-level folder does not allow stays listed, disabled, saying why.
+        const reason = protectedFolder ? entry.dataset.galleryMenuRootReason : undefined;
+        if (reason) {
+            entry.setAttribute('aria-disabled', 'true');
+            entry.title = reason;
+        } else if (entry.dataset.galleryMenuRootReason) {
+            entry.removeAttribute('aria-disabled');
+            entry.removeAttribute('title');
+        }
         if (!entry.hidden && action) visible++;
         if (kind === 'selection' && action === 'delete-assets') {
             entry.textContent = menu.dataset.selectionDelete.replace('%1', ids.length);
@@ -111,11 +119,13 @@ function run(entry) {
     const { menu, gallery, kind, ids, folder, trigger, target } = openMenu;
     const action = entry.dataset.galleryMenuAction;
     const api = menus.get(gallery);
+    if (entry.getAttribute('aria-disabled') === 'true') return;
     hide(true);
     if (action === 'details') target.focus.click();
     else if (action === 'open-folder') api.openFolder(target.link);
     else if (action === 'copy-url') copy(menu, new URL(target.focus.dataset.galleryAssetUrl, location.href).href);
     else if (action === 'copy-path') copy(menu, target.focus.dataset.galleryAssetPath);
+    else if (action === 'copy-folder-path') copy(menu, folder);
     else if (dialogActions.has(action)) api.run(action, { ids, folder, trigger });
     else {
         gallery.dispatchEvent(new CustomEvent('hyva:media-gallery:menu-action', {
