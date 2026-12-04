@@ -81,10 +81,20 @@
         if (current) show(parts, current);
     }
 
+    // The trigger is redrawn only when its scope changes. sync() runs when the trigger takes focus, which is on
+    // mousedown: replacing the icon under the pointer there detached the press's target, and the browser then
+    // dropped the click, so the menu did not open.
+    const titleOf = item => (item.querySelector('[data-sv-title]')?.dataset.svText
+        ?? item.querySelector('[data-sv-title]')?.textContent ?? '').trim();
+    const shownKey = item => item.dataset.svType + '\0' + item.dataset.svValue + '\0' + titleOf(item);
+
     function show(parts, item) {
-        const label = item.querySelector('[data-sv-title]')?.dataset.svText ?? item.querySelector('[data-sv-title]')?.textContent ?? '';
+        const label = titleOf(item);
+        const key = shownKey(item);
+        if (parts.shown === key) return;
+        parts.shown = key;
         const slot = parts.root.querySelector('[data-sv-label]');
-        if (slot) slot.textContent = label.trim();
+        if (slot && slot.textContent !== label) slot.textContent = label;
         // "All store views" shows a store in the trigger, as rendered; other rows lend the trigger their own icon.
         const icon = (item.dataset.svType === 'all' && parts.root.querySelector('[data-sv-all-icon]')?.content.querySelector('svg'))
             || item.querySelector('[data-sv-ic] svg');
@@ -95,13 +105,16 @@
             iconSlot.replaceChildren(copy);
         }
         const name = parts.menu.getAttribute('aria-label') ?? '';
-        parts.trigger.setAttribute('aria-label', format('%1: %2', name, label.trim()));
+        parts.trigger.setAttribute('aria-label', format('%1: %2', name, label));
     }
 
     function connect(parts) {
         const control = parts.select ?? parts.field;
         if (!control) return;
         if (parts.select) parts.items.forEach(item => optionFor(parts, item));
+        // The server rendered the trigger for the current scope; the first focus has nothing to redraw.
+        const current = currentItem(parts);
+        if (current) parts.shown = shownKey(current);
         parts.trigger.disabled = control.disabled || parts.trigger.disabled;
         new MutationObserver(() => {
             parts.trigger.disabled = control.disabled;
