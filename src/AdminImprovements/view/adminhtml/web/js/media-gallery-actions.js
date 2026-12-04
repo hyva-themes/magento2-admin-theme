@@ -474,8 +474,8 @@
         }
 
         for (const dialog of dialogs.values()) {
-            const cancel = dialog.querySelector('[data-gallery-cancel]');
-            cancel.addEventListener('click', () => closeDialog(dialog));
+            dialog.querySelectorAll('[data-gallery-cancel]')
+                .forEach(cancel => cancel.addEventListener('click', () => closeDialog(dialog)));
             dialog.addEventListener('cancel', event => {
                 if (current?.dialog !== dialog) return;
                 event.preventDefault();

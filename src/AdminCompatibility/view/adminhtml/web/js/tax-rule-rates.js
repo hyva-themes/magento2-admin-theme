@@ -20,6 +20,7 @@
     const confirm = dialog.querySelector('[data-tax-rate-confirm]');
     const confirmDelete = dialog.querySelector('[data-tax-rate-confirm-delete]');
     const cancelDelete = dialog.querySelector('[data-tax-rate-cancel-delete]');
+    const actions = dialog.querySelector('[data-tax-rate-actions]');
     const save = form.querySelector('[type=submit]');
     const country = form.elements.namedItem('tax_country_id');
     const regionName = 'tax_region_id';
@@ -29,6 +30,16 @@
     let busy = false;
     let rateId = '';
 
+    // A rate that failed to load hides its fields but keeps their space, so the dialog doesn't change size.
+    const showFields = shown => {
+        fields.inert = !shown;
+        fields.classList.toggle('invisible', !shown);
+    };
+    // The delete question takes the foot's place, so the dialog keeps its size.
+    const confirming = shown => {
+        confirm.hidden = !shown;
+        actions.hidden = shown;
+    };
     const change = element => element.dispatchEvent(new Event('change', { bubbles: true }));
     const setError = (message = '') => {
         error.textContent = message;
@@ -36,7 +47,7 @@
     };
 
     function updateControls() {
-        fields.disabled = save.disabled = busy || fields.hidden;
+        fields.disabled = save.disabled = busy || fields.inert;
         choice.disabled = close.disabled = remove.disabled = confirmDelete.disabled = cancelDelete.disabled = busy;
         remove.hidden = !rateId;
         if (busy) dialog.setAttribute('aria-busy', 'true');
@@ -69,24 +80,25 @@
 
     async function selectRate() {
         rateId = '';
-        confirm.hidden = true;
+        confirming(false);
         setError();
         if (!choice.value) {
             fill();
-            fields.hidden = false;
+            showFields(true);
             updateControls();
             return;
         }
 
-        busy = fields.hidden = true;
+        busy = fields.inert = true;
         updateControls();
         try {
             const result = await request(dialog.dataset.load, new URLSearchParams({ id: choice.value }));
             if (String(result.result?.tax_calculation_rate_id) !== choice.value) throw new Error(dialog.dataset.error);
             rateId = choice.value;
             fill(result.result);
-            fields.hidden = false;
+            showFields(true);
         } catch (exception) {
+            showFields(false);
             setError(exception.message);
         } finally {
             busy = false;
@@ -95,12 +107,13 @@
     }
 
     async function updateRate(deleting) {
-        if (busy || fields.hidden || (deleting && !rateId)) return;
+        if (busy || fields.inert || (deleting && !rateId)) return;
         const params = deleting ? new URLSearchParams() : new URLSearchParams(new FormData(form));
         if (rateId) params.set('tax_calculation_rate_id', rateId);
         busy = true;
         setError();
         updateControls();
+        let failed = false;
         try {
             const result = await request(deleting ? dialog.dataset.delete : form.action, params);
             const option = [...select.options].find(entry => entry.value === rateId);
@@ -117,10 +130,13 @@
             dialog.close();
         } catch (exception) {
             setError(exception.message);
+            failed = true;
+            if (deleting) confirming(false);
         } finally {
             busy = false;
             updateControls();
         }
+        if (failed && deleting) remove.focus();
     }
 
     open.addEventListener('click', () => {
@@ -136,11 +152,11 @@
         if (busy) event.preventDefault();
     });
     remove.addEventListener('click', () => {
-        confirm.hidden = false;
+        confirming(true);
         cancelDelete.focus();
     });
     cancelDelete.addEventListener('click', () => {
-        confirm.hidden = true;
+        confirming(false);
         remove.focus();
     });
     confirmDelete.addEventListener('click', () => updateRate(true));

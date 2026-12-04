@@ -16,16 +16,19 @@ $id = $field['id'] . '-warning';
 ?>
 <input class="<?= $escaper->escapeHtmlAttr(Classes::INPUT) ?>" <?= /* @noEscape */ $block->getData('control_attributes') ?>
        type="text" inputmode="numeric" value="<?= $escaper->escapeHtmlAttr($field['value']) ?>">
-<dialog class="ha-dialog m-auto max-h-[calc(100dvh-2rem)] w-[min(29rem,calc(100%-2rem))] overflow-auto rounded-dialog border border-line
-               bg-surface p-5 text-ink shadow-modal backdrop:bg-overlay" data-session-size-warning
+<dialog class="<?= $escaper->escapeHtmlAttr(Classes::DIALOG) ?> ha-dialog-confirm" data-session-size-warning
         aria-labelledby="<?= $escaper->escapeHtmlAttr($id) ?>" aria-describedby="<?= $escaper->escapeHtmlAttr($id . '-description') ?>">
-    <h2 class="text-lg font-semibold" id="<?= $escaper->escapeHtmlAttr($id) ?>">
-        <?= $escaper->escapeHtml($field['confirmation']['title']) ?>
-    </h2>
-    <p class="mt-2 text-sm text-muted" id="<?= $escaper->escapeHtmlAttr($id . '-description') ?>">
-        <?= $escaper->escapeHtml($field['confirmation']['message']) ?>
-    </p>
-    <div class="mt-5 flex flex-wrap justify-end gap-2">
+    <header class="<?= $escaper->escapeHtmlAttr(Classes::DIALOG_HEAD) ?>">
+        <div class="min-w-0 flex-1">
+            <h2 class="<?= $escaper->escapeHtmlAttr(Classes::DIALOG_TITLE) ?>" id="<?= $escaper->escapeHtmlAttr($id) ?>">
+                <?= $escaper->escapeHtml($field['confirmation']['title']) ?>
+            </h2>
+            <p class="<?= $escaper->escapeHtmlAttr(Classes::DIALOG_DESC) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-description') ?>">
+                <?= $escaper->escapeHtml($field['confirmation']['message']) ?>
+            </p>
+        </div>
+    </header>
+    <div class="<?= $escaper->escapeHtmlAttr(Classes::DIALOG_FOOT) ?>">
         <button type="button" class="<?= $escaper->escapeHtmlAttr(Classes::BUTTON) ?>" data-session-size-cancel autofocus>
             <?= $escaper->escapeHtml(__('Use recommended size')) ?>
         </button>

@@ -296,7 +296,10 @@
         submit.disabled = false;
         const download = button.hasAttribute('data-grid-action-download');
         submit.toggleAttribute('data-download', download);
-        submit.toggleAttribute('data-neutral', download || button.hasAttribute('data-grid-action-neutral'));
+        const neutral = download || button.hasAttribute('data-grid-action-neutral');
+        submit.toggleAttribute('data-neutral', neutral);
+        // Only irreversible actions get the destructive button; exports and status changes are a plain primary.
+        submit.className = neutral ? submit.dataset.neutralClass : submit.dataset.destructiveClass;
         form.toggleAttribute('data-grid-confirm-navigate', navigate);
         form.dataset.ready = '';
         if (menu?.matches(':popover-open')) menu.hidePopover();

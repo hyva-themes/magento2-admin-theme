@@ -6,6 +6,7 @@
  */
 
 use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
@@ -19,32 +20,31 @@ if (!$rate) {
 $id = 'hyva-admin-tax-rate-manager-form';
 $fieldBlock = $block->getChildBlock('field');
 ?>
-<dialog id="hyva-admin-tax-rate-manager" class="ha-dialog m-auto max-h-[calc(100dvh-2rem)] w-[min(40rem,calc(100%-2rem))]
-               overflow-y-auto rounded-dialog border border-line bg-surface p-0 text-ink shadow-modal backdrop:bg-overlay"
+<dialog id="hyva-admin-tax-rate-manager" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-form"
         aria-labelledby="hyva-admin-tax-rate-manager-title" data-tax-rate-manager
         data-load="<?= $escaper->escapeUrl($rate['load']) ?>"
         data-delete="<?= $escaper->escapeUrl($rate['delete']) ?>"
         data-error="<?= $escaper->escapeHtmlAttr(__('The tax rate could not be updated.')) ?>"
         data-new-rate="<?= $escaper->escapeHtmlAttr(__('Add New Tax Rate')) ?>">
-    <form id="<?= $escaper->escapeHtmlAttr($id) ?>" action="<?= $escaper->escapeUrl($rate['save']) ?>" method="post"
+    <form id="<?= $escaper->escapeHtmlAttr($id) ?>" action="<?= $escaper->escapeUrl($rate['save']) ?>" method="post" class="flex min-h-0 flex-1 flex-col"
           data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
           data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
-        <div class="sticky top-0 z-1 flex items-center justify-between gap-4 border-b border-line bg-surface px-5 py-3">
-            <h2 id="hyva-admin-tax-rate-manager-title" class="font-semibold"><?= $escaper->escapeHtml(__('Manage Tax Rates')) ?></h2>
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" data-tax-rate-close>
-                <?= $escaper->escapeHtml(__('Close')) ?>
+        <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
+            <h2 id="hyva-admin-tax-rate-manager-title" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>"><?= $escaper->escapeHtml(__('Manage Tax Rates')) ?></h2>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>" data-tax-rate-close
+                    data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
+                <?= $viewModels->require(Icons::class)->xHtml('size-4') ?>
             </button>
-        </div>
-        <div class="grid gap-4 p-5">
+        </header>
+        <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_BODY) ?> text-ink">
             <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
-            <label class="grid gap-1.5">
-                <?= $escaper->escapeHtml(__('Tax Rate')) ?>
+            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+                <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Tax Rate')) ?></span>
                 <select id="hyva-admin-tax-rate-choice" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
                         data-tax-rate-choice data-config-picker>
                     <option value=""><?= $escaper->escapeHtml(__('Add New Tax Rate')) ?></option>
                 </select>
             </label>
-            <p class="text-sm text-danger" role="alert" data-tax-rate-error hidden></p>
             <fieldset class="m-0 grid min-w-0 gap-4 border-0 p-0" data-tax-rate-fields>
                 <?php foreach ($rate['groups'] as $group): ?>
                     <fieldset class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_GROUP) ?> border-0 p-0">
@@ -58,24 +58,24 @@ $fieldBlock = $block->getChildBlock('field');
                     </fieldset>
                 <?php endforeach; ?>
             </fieldset>
-            <div class="grid gap-2 rounded-control border border-line p-3 text-sm" data-tax-rate-confirm hidden>
-                <p><?= $escaper->escapeHtml(__('Do you really want to delete this tax rate?')) ?></p>
-                <div class="flex flex-wrap justify-end gap-2">
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-tax-rate-cancel-delete>
-                        <?= $escaper->escapeHtml(__('Cancel')) ?>
-                    </button>
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> text-danger" data-tax-rate-confirm-delete>
-                        <?= $escaper->escapeHtml(__('Confirm Delete')) ?>
-                    </button>
-                </div>
-            </div>
         </div>
-        <div class="sticky bottom-0 flex flex-wrap justify-end gap-2 border-t border-line bg-surface px-5 py-3">
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> me-auto text-danger" data-tax-rate-remove hidden>
+        <footer class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>" data-tax-rate-actions>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> text-danger" data-tax-rate-remove hidden>
                 <?= $escaper->escapeHtml(__('Delete Rate')) ?>
             </button>
-            <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>">
+            <p class="me-auto text-sm text-danger" role="alert" data-tax-rate-error hidden></p>
+            <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?> ms-auto">
                 <?= $escaper->escapeHtml(__('Save Rate')) ?>
+            </button>
+        </footer>
+        <?php /* Deleting asks in place of the foot's actions, so the dialog keeps its size. */ ?>
+        <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>" data-tax-rate-confirm hidden>
+            <p class="me-auto text-body font-medium text-ink"><?= $escaper->escapeHtml(__('Delete this tax rate?')) ?></p>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-tax-rate-cancel-delete>
+                <?= $escaper->escapeHtml(__('Cancel')) ?>
+            </button>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'destructive')) ?>" data-tax-rate-confirm-delete>
+                <?= $escaper->escapeHtml(__('Delete')) ?>
             </button>
         </div>
     </form>

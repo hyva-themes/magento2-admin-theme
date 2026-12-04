@@ -7,6 +7,7 @@
 
 use Hyva\AdminCompatibility\Block\Adminhtml\Form\Toolbar;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
@@ -30,6 +31,7 @@ $heading = $pageTitle instanceof Title ? $pageTitle->getPageHeading() : '';
 $optional = $block->getData('optional_content');
 $sidebar = $optional?->render($block, 'optional_sidebar') ?? '';
 $actions = $optional?->render($block, 'optional_actions') ?? '';
+$closeIcon = $confirmation || $delete ? $viewModels->require(Icons::class)->xHtml('size-4') : '';
 ?>
 <?php if ($actions !== ''): ?>
     <div class="mb-5 flex flex-wrap justify-end gap-2"><?= /* @noEscape */ $actions ?></div>
@@ -123,21 +125,29 @@ $withSections = count($data['groups']) >= 3;
     </div>
     </div>
     <?php if ($confirmation): ?>
-        <dialog class="ha-dialog m-auto w-[min(26rem,calc(100%-2rem))] rounded-dialog border border-line bg-surface p-5 text-ink
-                       shadow-modal backdrop:bg-overlay" data-legacy-confirm-dialog
-                aria-labelledby="<?= $escaper->escapeHtmlAttr($confirmationTitle) ?>">
-            <h2 id="<?= $escaper->escapeHtmlAttr($confirmationTitle) ?>" class="font-semibold">
-                <?= $escaper->escapeHtml(__('Confirm store change')) ?>
-            </h2>
-            <p class="mt-2 text-sm text-muted">
-                <?= $escaper->escapeHtml(__('Updating the store structure can take a long time.')) ?>
-            </p>
-            <div class="mt-5 flex justify-end gap-2">
+        <dialog class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-confirm" data-legacy-confirm-dialog
+                aria-labelledby="<?= $escaper->escapeHtmlAttr($confirmationTitle) ?>"
+                aria-describedby="<?= $escaper->escapeHtmlAttr($confirmationTitle . '-message') ?>">
+            <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
+                <div class="min-w-0 flex-1">
+                    <h2 id="<?= $escaper->escapeHtmlAttr($confirmationTitle) ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>">
+                        <?= $escaper->escapeHtml(__('Confirm store change')) ?>
+                    </h2>
+                    <p id="<?= $escaper->escapeHtmlAttr($confirmationTitle . '-message') ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_DESC) ?>">
+                        <?= $escaper->escapeHtml(__('Updating the store structure can take a long time.')) ?>
+                    </p>
+                </div>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>" data-legacy-confirm-cancel
+                        data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
+                    <?= /* @noEscape */ $closeIcon ?>
+                </button>
+            </header>
+            <footer class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
                 <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"
                         data-legacy-confirm-cancel autofocus><?= $escaper->escapeHtml(__('Cancel')) ?></button>
                 <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"
                         data-legacy-confirm-accept><?= $escaper->escapeHtml(__('Continue')) ?></button>
-            </div>
+            </footer>
         </dialog>
     <?php endif; ?>
 </form>
@@ -148,24 +158,31 @@ $withSections = count($data['groups']) >= 3;
 </div>
 <?php endif; ?>
 <?php if ($delete): ?>
-    <dialog id="<?= $escaper->escapeHtmlAttr($deleteId) ?>"
-            class="ha-dialog m-auto w-[min(26rem,calc(100%-2rem))] rounded-dialog border border-line bg-surface p-5 text-ink
-                   shadow-modal backdrop:bg-overlay"
+    <dialog id="<?= $escaper->escapeHtmlAttr($deleteId) ?>" role="alertdialog"
+            class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-confirm"
             aria-labelledby="<?= $escaper->escapeHtmlAttr($deleteId . '-title') ?>">
-        <h2 id="<?= $escaper->escapeHtmlAttr($deleteId . '-title') ?>" class="font-semibold">
-            <?= $escaper->escapeHtml($delete['prompt']) ?>
-        </h2>
-        <form action="<?= $escaper->escapeUrl($delete['url']) ?>" method="post" class="mt-5 flex justify-end gap-2">
+        <form action="<?= $escaper->escapeUrl($delete['url']) ?>" method="post" class="flex min-h-0 flex-1 flex-col">
             <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
             <?php foreach ($delete['fields'] ?? [] as $name => $value): ?>
                 <input type="hidden" name="<?= $escaper->escapeHtmlAttr($name) ?>" value="<?= $escaper->escapeHtmlAttr($value) ?>">
             <?php endforeach; ?>
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-legacy-cancel-delete autofocus>
-                <?= $escaper->escapeHtml(__('Cancel')) ?>
-            </button>
-            <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> text-danger">
-                <?= $escaper->escapeHtml($delete['label']) ?>
-            </button>
+            <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
+                <h2 id="<?= $escaper->escapeHtmlAttr($deleteId . '-title') ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>">
+                    <?= $escaper->escapeHtml($delete['prompt']) ?>
+                </h2>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>" data-legacy-cancel-delete
+                        data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
+                    <?= /* @noEscape */ $closeIcon ?>
+                </button>
+            </header>
+            <footer class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-legacy-cancel-delete autofocus>
+                    <?= $escaper->escapeHtml(__('Cancel')) ?>
+                </button>
+                <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'destructive')) ?>">
+                    <?= $escaper->escapeHtml($delete['label']) ?>
+                </button>
+            </footer>
         </form>
     </dialog>
 <?php endif; ?>

@@ -168,6 +168,7 @@
         dialog.querySelector('#hyva-activity-confirm-message').textContent = form.dataset.orderActivityConfirm;
         button.textContent = dialog.dataset[action + 'Label'];
         button.toggleAttribute('data-removal', action === 'remove');
+        button.className = action === 'remove' ? button.dataset.destructiveClass : button.dataset.neutralClass;
         dialog.returnValue = '';
         return new Promise(resolve => {
             dialog.addEventListener('close', () => resolve(dialog.returnValue === 'confirm'), { once: true });

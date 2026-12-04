@@ -165,6 +165,10 @@
             ? dialog.dataset.batchRecords.replace('%1', rows.length) : buttons[0].dataset.gridInlineLabel;
         const mountedRows = shared ? [...rows, shared] : rows;
         togglePickers(grid, mountedRows);
+        // Several rows (and the shared fields that open above them) get the fixed-height wide tier, so the box
+        // doesn't grow as sections open; a single row is a short form.
+        dialog.classList.toggle('ha-dialog-wide', batch);
+        dialog.classList.toggle('ha-dialog-form', !batch);
         dialog.showModal();
         if (window.matchMedia('(pointer: fine)').matches) rows[0].controls[0]?.focus();
 

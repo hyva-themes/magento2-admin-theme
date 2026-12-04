@@ -51,22 +51,21 @@ if ($sizes) {
     $dimensions['girth'] = __('Girth');
 }
 ?>
-<dialog class="ha-dialog m-auto w-[min(55rem,calc(100%-1rem))] max-h-[calc(100dvh-1rem)] rounded-dialog border border-line bg-surface text-ink shadow-modal backdrop:bg-overlay
-               sm:w-[min(55rem,calc(100%-2rem))]"
+<dialog class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-wide"
         aria-labelledby="hyva-shipping-label-title" aria-describedby="hyva-shipping-label-description" data-packaging-dialog
         <?php if ($draft): ?>data-packaging-return-url="<?= $escaper->escapeUrl($packaging['returnUrl']) ?>"<?php endif; ?>>
-    <form class="flex max-h-[calc(100dvh-1rem)] flex-col" method="post" action="<?= $escaper->escapeUrl($create['url']) ?>"
+    <form class="flex min-h-0 flex-1 flex-col" method="post" action="<?= $escaper->escapeUrl($create['url']) ?>"
           data-packaging-form data-packaging-config="<?= $escaper->escapeHtmlAttr(json_encode($config, JSON_THROW_ON_ERROR)) ?>"
           data-packaging-messages="<?= $escaper->escapeHtmlAttr(json_encode($messages, JSON_THROW_ON_ERROR)) ?>">
         <?php if (!$draft): ?>
             <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
         <?php endif; ?>
-        <header class="flex shrink-0 items-start justify-between gap-3 border-b border-line p-4 sm:p-5">
-            <div>
-                <h2 id="hyva-shipping-label-title" class="text-lg font-semibold">
+        <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
+            <div class="min-w-0 flex-1">
+                <h2 id="hyva-shipping-label-title" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>">
                     <?= $escaper->escapeHtml($draft ? __('Package shipment') : __('Create Shipping Label')) ?>
                 </h2>
-                <p id="hyva-shipping-label-description" class="mt-1 text-sm text-muted">
+                <p id="hyva-shipping-label-description" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_DESC) ?>">
                     <?= $escaper->escapeHtml($draft
                         ? __('Assign the selected items to packages. Submitting creates the shipment and sends package details to the shipping carrier.')
                         : (!empty($packaging['labelUrl'])
@@ -74,30 +73,28 @@ if ($sizes) {
                             : __('Assign each shipped item to a package. Creating labels sends these details to the shipping carrier.'))) ?>
                 </p>
             </div>
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>" aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>"
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>" aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>"
                     data-admin-tooltip data-packaging-close autofocus>
                 <?= $icons->xHtml('size-4') ?>
             </button>
         </header>
-        <div class="min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5">
+        <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_BODY) ?> text-ink">
             <?php if (!empty($packaging['recoveredPackages'])): ?>
-                <p class="mb-3 text-sm text-muted" role="status">
+                <p class="text-sm text-muted" role="status">
                     <?= $escaper->escapeHtml(__('Package details were restored. Review quantities before creating the label.')) ?>
                 </p>
             <?php endif; ?>
             <div class="grid gap-4" data-package-list></div>
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> mt-4" data-package-add>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> justify-self-start" data-package-add>
                 <?= $escaper->escapeHtml(__('Add Package')) ?>
             </button>
         </div>
-        <footer class="shrink-0 border-t border-line p-4 sm:p-5">
-            <p class="mb-3 text-sm text-danger" role="alert" data-packaging-error hidden></p>
-            <div class="flex flex-wrap justify-end gap-2">
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-packaging-close><?= $escaper->escapeHtml(__('Cancel')) ?></button>
-                <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>">
-                    <?= $escaper->escapeHtml($draft ? __('Submit shipment and create label') : __('Create Shipping Label')) ?>
-                </button>
-            </div>
+        <footer class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
+            <p class="me-auto min-w-0 basis-full text-sm text-danger sm:basis-0 sm:flex-1" role="alert" data-packaging-error hidden></p>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-packaging-close><?= $escaper->escapeHtml(__('Cancel')) ?></button>
+            <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>">
+                <?= $escaper->escapeHtml($draft ? __('Submit shipment and create label') : __('Create Shipping Label')) ?>
+            </button>
         </footer>
         <template data-package-template>
             <fieldset class="grid min-w-0 gap-4 rounded-control border border-line p-3 sm:p-4" data-package>

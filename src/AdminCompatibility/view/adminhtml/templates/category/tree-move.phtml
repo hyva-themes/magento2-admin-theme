@@ -5,43 +5,60 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 ?>
 <p class="px-2 text-sm text-muted empty:hidden" role="status" data-category-move-status></p>
-<dialog class="ha-dialog m-auto w-[min(28rem,calc(100%-2rem))] overflow-visible backdrop:bg-overlay"
-        aria-labelledby="hyva-category-move-title" data-category-move-dialog>
-    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::PANEL) ?> grid gap-4">
-        <div>
-            <h2 id="hyva-category-move-title" class="font-semibold"><?= $escaper->escapeHtml(__('Move Category')) ?></h2>
-            <p class="mt-1 text-sm text-muted" data-category-move-name></p>
+<dialog class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-confirm"
+        aria-labelledby="hyva-category-move-title" aria-describedby="hyva-category-move-name" data-category-move-dialog>
+    <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
+        <div class="min-w-0 flex-1">
+            <h2 id="hyva-category-move-title" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>"><?= $escaper->escapeHtml(__('Move Category')) ?></h2>
+            <p id="hyva-category-move-name" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_DESC) ?> wrap-anywhere" data-category-move-name></p>
         </div>
-        <label class="grid gap-1 text-sm" for="hyva-category-move-position">
-            <?= $escaper->escapeHtml(__('Position')) ?>
+        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>"
+                aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-category-move-cancel>
+            <?= $icons->xHtml('size-4') ?>
+        </button>
+    </header>
+    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_BODY) ?> text-ink">
+        <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>" for="hyva-category-move-position">
+                <?= $escaper->escapeHtml(__('Position')) ?>
+            </label>
             <select id="hyva-category-move-position" data-category-move-position data-config-picker
                     class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>">
                 <option value="before"><?= $escaper->escapeHtml(__('Before target')) ?></option>
                 <option value="after"><?= $escaper->escapeHtml(__('After target')) ?></option>
                 <option value="inside"><?= $escaper->escapeHtml(__('As first subcategory of target')) ?></option>
             </select>
-        </label>
-        <label class="grid gap-1 text-sm" for="hyva-category-move-target">
-            <?= $escaper->escapeHtml(__('Target category')) ?>
+        </div>
+        <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>" for="hyva-category-move-target">
+                <?= $escaper->escapeHtml(__('Target category')) ?>
+            </label>
             <select id="hyva-category-move-target" data-category-move-target data-config-picker
-                    class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>">
+                    class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+                    aria-describedby="hyva-category-move-position-status">
                 <option value=""><?= $escaper->escapeHtml(__('Select a category')) ?></option>
             </select>
-        </label>
-        <p class="text-sm text-muted empty:hidden" role="status" data-category-move-position-status></p>
-        <div class="flex justify-end gap-2">
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" autofocus data-category-move-cancel>
-                <?= $escaper->escapeHtml(__('Cancel')) ?>
-            </button>
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-category-move-confirm disabled>
-                <?= $escaper->escapeHtml(__('Move category')) ?>
-            </button>
+            <?php /* The line is kept so a message about an invalid target doesn't resize the dialog. */ ?>
+            <p id="hyva-category-move-position-status" class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?> min-h-5"
+               role="status" data-category-move-position-status></p>
         </div>
     </div>
+    <footer class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
+        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" autofocus data-category-move-cancel>
+            <?= $escaper->escapeHtml(__('Cancel')) ?>
+        </button>
+        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-category-move-confirm disabled>
+            <?= $escaper->escapeHtml(__('Move category')) ?>
+        </button>
+    </footer>
 </dialog>

@@ -13,7 +13,7 @@
         if (!dialog || !open) return;
 
         const trigger = open.closest('[data-grid-action-scope]')?.querySelector('[data-grid-actions-trigger]') ?? open;
-        const close = dialog.querySelector('[data-customer-assistance-close]');
+        const closers = [...dialog.querySelectorAll('[data-customer-assistance-close]')];
         const form = dialog.querySelector('[data-customer-assistance-form]');
         const error = dialog.querySelector('[data-customer-assistance-error]');
         let pending = false;
@@ -23,7 +23,7 @@
             if (error) error.hidden = true;
             dialog.showModal();
         });
-        close.addEventListener('click', () => dialog.close());
+        closers.forEach(close => close.addEventListener('click', () => dialog.close()));
         dialog.addEventListener('close', () => trigger.focus({preventScroll: true}));
         dialog.addEventListener('cancel', event => { if (pending) event.preventDefault(); });
         if (!form) return;
@@ -47,7 +47,8 @@
             }
             storefront.opener = null;
             error.hidden = true;
-            pending = submit.disabled = close.disabled = true;
+            pending = submit.disabled = true;
+            closers.forEach(close => { close.disabled = true; });
             form.setAttribute('aria-busy', 'true');
             let opened = false;
             try {
@@ -73,7 +74,8 @@
             } finally {
                 if (!opened) storefront.close();
                 form.removeAttribute('aria-busy');
-                pending = submit.disabled = close.disabled = false;
+                pending = submit.disabled = false;
+                closers.forEach(close => { close.disabled = false; });
             }
         });
     }

@@ -164,7 +164,9 @@
 
     if (deleteDialog) {
         deleteTrigger.addEventListener('click', () => deleteDialog.showModal());
-        deleteDialog.querySelector('[data-category-delete-cancel]').addEventListener('click', () => deleteDialog.close());
+        for (const cancel of deleteDialog.querySelectorAll('[data-category-delete-cancel]')) {
+            cancel.addEventListener('click', () => deleteDialog.close());
+        }
         deleteDialog.querySelector('form').addEventListener('submit', event => {
             if (submitting || preparing) {
                 event.preventDefault();

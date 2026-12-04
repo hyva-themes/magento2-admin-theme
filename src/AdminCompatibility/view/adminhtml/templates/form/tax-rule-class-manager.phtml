@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
@@ -17,36 +18,49 @@ $data = $block->getParentBlock()->getData('view_model')->getPrepared();
 <?php if (!$data['classActions']): ?>
     <?php return; ?>
 <?php endif; ?>
-<dialog class="ha-dialog m-auto w-[min(26rem,calc(100%-2rem))] rounded-dialog border border-line bg-surface p-5 text-ink
-               shadow-modal backdrop:bg-overlay" data-tax-class-manager aria-labelledby="tax-class-manager-title"
+<dialog class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-confirm" data-tax-class-manager aria-labelledby="tax-class-manager-title"
         data-new-label="<?= $escaper->escapeHtmlAttr(__('New Tax Class')) ?>"
         data-error="<?= $escaper->escapeHtmlAttr(__('The tax class could not be updated.')) ?>">
-    <h2 id="tax-class-manager-title" data-tax-class-title class="font-semibold"><?= $escaper->escapeHtml(__('Manage Tax Classes')) ?></h2>
-    <form class="mt-4 grid gap-4" method="post" data-tax-class-form>
-        <label class="grid gap-1.5">
-            <?= $escaper->escapeHtml(__('Tax class')) ?>
-            <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" data-tax-class-id></select>
-        </label>
-        <label class="grid gap-1.5">
-            <?= $escaper->escapeHtml(__('Tax class name')) ?>
-            <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" type="text" data-tax-class-name required maxlength="255">
-        </label>
-        <p class="text-sm text-danger" role="alert" data-tax-class-status hidden></p>
-        <div class="grid gap-2 rounded-control border border-line p-3 text-sm" data-tax-class-confirm hidden>
-            <p><?= $escaper->escapeHtml(__('Are you sure you want to delete this tax class?')) ?></p>
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> w-fit text-danger" data-tax-class-confirm-delete>
-                <?= $escaper->escapeHtml(__('Confirm Delete')) ?>
+    <form class="flex min-h-0 flex-1 flex-col" method="post" data-tax-class-form>
+        <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
+            <h2 id="tax-class-manager-title" data-tax-class-title class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>">
+                <?= $escaper->escapeHtml(__('Manage Tax Classes')) ?>
+            </h2>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>" data-tax-class-close
+                    data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
+                <?= $viewModels->require(Icons::class)->xHtml('size-4') ?>
             </button>
+        </header>
+        <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_BODY) ?> text-ink">
+            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+                <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Tax class')) ?></span>
+                <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" data-tax-class-id></select>
+            </label>
+            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+                <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Tax class name')) ?></span>
+                <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" type="text" data-tax-class-name required maxlength="255">
+            </label>
         </div>
-        <div class="flex flex-wrap gap-2">
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> me-auto text-danger" data-tax-class-delete hidden>
+        <footer class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>" data-tax-class-actions-foot>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> text-danger" data-tax-class-delete hidden>
                 <?= $escaper->escapeHtml(__('Delete')) ?>
             </button>
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-tax-class-close>
-                <?= $escaper->escapeHtml(__('Close')) ?>
+            <p class="me-auto text-sm text-danger" role="alert" data-tax-class-status hidden></p>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> ms-auto" data-tax-class-close>
+                <?= $escaper->escapeHtml(__('Cancel')) ?>
             </button>
             <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>">
                 <?= $escaper->escapeHtml(__('Save Tax Class')) ?>
+            </button>
+        </footer>
+        <?php /* Deleting asks in place of the foot's actions, so the dialog keeps its size. */ ?>
+        <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>" data-tax-class-confirm hidden>
+            <p class="me-auto text-body font-medium text-ink"><?= $escaper->escapeHtml(__('Delete this tax class?')) ?></p>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-tax-class-cancel-delete>
+                <?= $escaper->escapeHtml(__('Cancel')) ?>
+            </button>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'destructive')) ?>" data-tax-class-confirm-delete>
+                <?= $escaper->escapeHtml(__('Delete')) ?>
             </button>
         </div>
     </form>

@@ -64,7 +64,9 @@
 
     if (deleteDialog) {
         deleteTrigger.addEventListener('click', () => deleteDialog.showModal());
-        deleteDialog.querySelector('[data-cms-delete-cancel]').addEventListener('click', () => deleteDialog.close());
+        for (const cancel of deleteDialog.querySelectorAll('[data-cms-delete-cancel]')) {
+            cancel.addEventListener('click', () => deleteDialog.close());
+        }
         deleteDialog.addEventListener('close', () => {
             if (!submitting) deleteTrigger.focus({ preventScroll: true });
         });

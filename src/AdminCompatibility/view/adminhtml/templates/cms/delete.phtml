@@ -27,22 +27,31 @@ if (!$action) {
         aria-haspopup="dialog" aria-controls="hyva-admin-cms-delete" data-admin-tooltip data-cms-delete>
     <?= $icons->renderHtml('compatibility/trash', 'size-4') ?>
 </button>
-<dialog id="hyva-admin-cms-delete" class="ha-dialog m-auto max-h-[calc(100dvh-2rem)] w-[min(26rem,calc(100%-2rem))]
-        overflow-auto rounded-dialog border border-line bg-surface p-5 text-ink shadow-modal backdrop:bg-overlay"
+<dialog id="hyva-admin-cms-delete" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-confirm"
         role="alertdialog" aria-labelledby="hyva-admin-cms-delete-title" aria-describedby="hyva-admin-cms-delete-message">
-    <h2 id="hyva-admin-cms-delete-title" class="text-lg font-semibold wrap-anywhere">
-        <?= $escaper->escapeHtml(__('Delete %1?', $form['title'])) ?>
-    </h2>
-    <p id="hyva-admin-cms-delete-message" class="mt-2 text-sm text-muted">
-        <?= $escaper->escapeHtml($action['message']) ?>
-    </p>
-    <form action="<?= $escaper->escapeUrl($action['url']) ?>" method="post" class="mt-5 flex flex-wrap justify-end gap-2">
+    <form action="<?= $escaper->escapeUrl($action['url']) ?>" method="post" class="flex min-h-0 flex-1 flex-col">
         <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
-        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-cms-delete-cancel autofocus>
-            <?= $escaper->escapeHtml(__('Cancel')) ?>
-        </button>
-        <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> border-danger text-danger hover:bg-danger-subtle">
-            <?= $escaper->escapeHtml($action['label']) ?>
-        </button>
+        <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
+            <div class="min-w-0 flex-1">
+                <h2 id="hyva-admin-cms-delete-title" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>">
+                    <?= $escaper->escapeHtml(__('Delete %1?', $form['title'])) ?>
+                </h2>
+                <p id="hyva-admin-cms-delete-message" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_DESC) ?>">
+                    <?= $escaper->escapeHtml($action['message']) ?>
+                </p>
+            </div>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>"
+                    aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-cms-delete-cancel>
+                <?= $icons->xHtml('size-4') ?>
+            </button>
+        </header>
+        <footer class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-cms-delete-cancel autofocus>
+                <?= $escaper->escapeHtml(__('Cancel')) ?>
+            </button>
+            <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'destructive')) ?>">
+                <?= $escaper->escapeHtml($action['label']) ?>
+            </button>
+        </footer>
     </form>
 </dialog>

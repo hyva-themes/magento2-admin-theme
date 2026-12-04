@@ -103,21 +103,36 @@ $urls = array_intersect_key($urls, $labels);
 
         <?php foreach ($urls as $action => $url): ?>
             <?php $id = 'hyva-gallery-' . $action; ?>
+            <?php
+            $tier = match (true) {
+                str_starts_with($action, 'move-') => 'ha-dialog-picker',
+                $action === 'upload' => 'ha-dialog-form',
+                default => 'ha-dialog-confirm',
+            };
+            ?>
             <dialog id="<?= $escaper->escapeHtmlAttr($id) ?>" data-gallery-action="<?= $escaper->escapeHtmlAttr($action) ?>"
                     aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-title') ?>"
                     <?php if (in_array($action, $selectedActions, true)): ?>
                         aria-describedby="<?= $escaper->escapeHtmlAttr($id . '-selection') ?>"
                     <?php endif; ?>
-                    class="ha-dialog m-auto max-h-[calc(100dvh-2rem)] w-[min(28rem,calc(100%-2rem))] overflow-auto
-                           rounded-dialog border border-line bg-surface p-5 text-ink shadow-modal backdrop:bg-overlay">
-                <h2 id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>" class="text-lg font-semibold">
-                    <?= $escaper->escapeHtml($labels[$action]) ?>
-                </h2>
-                <form class="mt-4 grid gap-4" method="post" action="<?= $escaper->escapeUrl($url) ?>" enctype="multipart/form-data">
+                    class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG . ' ' . $tier) ?>">
+                <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
+                    <div class="min-w-0 flex-1">
+                        <h2 id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>">
+                            <?= $escaper->escapeHtml($labels[$action]) ?>
+                        </h2>
+                        <?php if (in_array($action, $selectedActions, true)): ?>
+                            <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_DESC) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-selection') ?>" data-gallery-dialog-selection></p>
+                        <?php endif; ?>
+                    </div>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>" data-gallery-cancel
+                            aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip>
+                        <?= $icons->xHtml('size-4') ?>
+                    </button>
+                </header>
+                <form class="flex min-h-0 flex-1 flex-col" method="post" action="<?= $escaper->escapeUrl($url) ?>" enctype="multipart/form-data">
                     <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
-                    <?php if (in_array($action, $selectedActions, true)): ?>
-                        <p class="text-sm text-muted" id="<?= $escaper->escapeHtmlAttr($id . '-selection') ?>" data-gallery-dialog-selection></p>
-                    <?php endif; ?>
+                    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_BODY) ?> text-ink">
                     <?php if (isset($prompts[$action])): ?>
                         <p class="text-sm wrap-anywhere text-muted"><?= $escaper->escapeHtml($prompts[$action]) ?></p>
                     <?php elseif (in_array($action, ['move-assets', 'move-folder', 'rename-asset', 'rename-folder'], true)): ?>
@@ -188,14 +203,18 @@ $urls = array_intersect_key($urls, $labels);
                             </label>
                         <?php endif; ?>
                     <?php endif; ?>
-                    <p class="whitespace-pre-line text-sm wrap-anywhere text-muted data-[error]:text-danger"
-                       role="status" data-gallery-dialog-status hidden></p>
-                    <div class="flex flex-wrap justify-end gap-2">
+                        <?php // Reserved so the box stays put while usage or folder checks report. ?>
+                        <div class="<?= $escaper->escapeHtmlAttr(in_array($action, ['delete-assets', 'move-assets', 'rename-asset'], true) ? 'min-h-10' : 'min-h-5') ?>">
+                            <p class="whitespace-pre-line text-sm wrap-anywhere text-muted data-[error]:text-danger"
+                               role="status" data-gallery-dialog-status hidden></p>
+                        </div>
+                    </div>
+                    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
                         <button class="<?= $escaper->escapeHtmlAttr($button) ?>" type="button" data-gallery-cancel <?= isset($prompts[$action]) ? 'autofocus' : '' ?>>
                             <?= $escaper->escapeHtml(__('Cancel')) ?>
                         </button>
                         <button class="<?= $escaper->escapeHtmlAttr(isset($prompts[$action])
-                                    ? $button . ' border-danger text-danger hover:bg-danger-subtle'
+                                    ? ControlClasses::button('default', 'destructive')
                                     : $primary) ?>"
                                 type="submit" data-gallery-submit <?= $action === 'delete-folder' ? 'disabled' : '' ?>>
                             <?= $escaper->escapeHtml($action === 'delete-assets' ? ($deleteLabels['submit'] ?? __('Delete Images')) : $labels[$action]) ?>

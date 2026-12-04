@@ -113,7 +113,9 @@
 
         if (deleteDialog) {
             deleteTrigger.addEventListener('click', () => deleteDialog.showModal());
-            deleteDialog.querySelector('[data-legacy-cancel-delete]').addEventListener('click', () => deleteDialog.close());
+            for (const cancel of deleteDialog.querySelectorAll('[data-legacy-cancel-delete]')) {
+                cancel.addEventListener('click', () => deleteDialog.close());
+            }
             const deleteButton = deleteDialog.querySelector('button[type=submit]');
             deleteDialog.querySelector('form').addEventListener('submit', event => {
                 if (deleteButton.disabled) event.preventDefault();
@@ -122,7 +124,9 @@
             window.addEventListener('pageshow', () => { deleteButton.disabled = false; });
         }
         if (dialog) {
-            dialog.querySelector('[data-legacy-confirm-cancel]').addEventListener('click', () => dialog.close());
+            for (const cancel of dialog.querySelectorAll('[data-legacy-confirm-cancel]')) {
+                cancel.addEventListener('click', () => dialog.close());
+            }
             dialog.querySelector('[data-legacy-confirm-accept]').addEventListener('click', () => {
                 dialog.close();
                 approved = true;

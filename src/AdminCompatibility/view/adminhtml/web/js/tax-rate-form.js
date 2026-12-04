@@ -48,7 +48,9 @@
     const dialog = document.querySelector('[data-tax-rate-delete-dialog]');
     if (deleteButton && dialog) {
         deleteButton.addEventListener('click', () => dialog.showModal());
-        dialog.querySelector('[data-tax-rate-delete-cancel]').addEventListener('click', () => dialog.close());
+        for (const cancel of dialog.querySelectorAll('[data-tax-rate-delete-cancel]')) {
+            cancel.addEventListener('click', () => dialog.close());
+        }
         dialog.querySelector('form').addEventListener('submit', event => {
             const submit = event.currentTarget.querySelector('[type=submit]');
             if (submit.disabled) event.preventDefault();

@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
@@ -60,16 +61,26 @@ $labels = $theme['labels'];
     <?php if ($theme['delete']): ?>
         <dialog id="hyva-theme-delete" role="alertdialog" aria-labelledby="hyva-theme-delete-title"
                 aria-describedby="hyva-theme-delete-message"
-                class="ha-dialog m-auto w-[min(30rem,calc(100%-2rem))] rounded-dialog border border-line bg-surface p-5 text-ink shadow-modal backdrop:bg-overlay">
-            <h2 id="hyva-theme-delete-title" class="text-lg font-semibold"><?= $escaper->escapeHtml(__('Delete Theme')) ?></h2>
-            <p id="hyva-theme-delete-message" class="mt-2 text-sm text-muted"><?= $escaper->escapeHtml($theme['deleteMessage']) ?></p>
-            <form method="get" action="<?= $escaper->escapeUrl($theme['delete']) ?>" class="mt-5 flex justify-end gap-2">
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-legacy-cancel-delete autofocus>
-                    <?= $escaper->escapeHtml(__('Cancel')) ?>
-                </button>
-                <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>">
-                    <?= $escaper->escapeHtml($labels['delete_button']) ?>
-                </button>
+                class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-confirm">
+            <form method="get" action="<?= $escaper->escapeUrl($theme['delete']) ?>" class="flex min-h-0 flex-1 flex-col">
+                <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
+                    <div class="min-w-0 flex-1">
+                        <h2 id="hyva-theme-delete-title" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>"><?= $escaper->escapeHtml(__('Delete Theme')) ?></h2>
+                        <p id="hyva-theme-delete-message" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_DESC) ?>"><?= $escaper->escapeHtml($theme['deleteMessage']) ?></p>
+                    </div>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>" data-legacy-cancel-delete
+                            data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
+                        <?= $viewModels->require(Icons::class)->xHtml('size-4') ?>
+                    </button>
+                </header>
+                <footer class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-legacy-cancel-delete autofocus>
+                        <?= $escaper->escapeHtml(__('Cancel')) ?>
+                    </button>
+                    <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'destructive')) ?>">
+                        <?= $escaper->escapeHtml($labels['delete_button']) ?>
+                    </button>
+                </footer>
             </form>
         </dialog>
     <?php endif; ?>

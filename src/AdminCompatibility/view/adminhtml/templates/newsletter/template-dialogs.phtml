@@ -5,6 +5,8 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\App\TemplateTypesInterface;
 use Magento\Framework\Escaper;
@@ -12,9 +14,15 @@ use Magento\Backend\Block\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $data = $block->getParentBlock()->getData('view_model')->getPrepared();
-$dialog = 'ha-dialog m-auto w-[min(26rem,calc(100%-2rem))] rounded-dialog border border-line bg-surface p-5 text-ink shadow-modal backdrop:bg-overlay';
+$dialog = ControlClasses::DIALOG . ' ha-dialog-confirm';
 $button = ControlClasses::BUTTON;
+// The close button submits an empty dialog form after the main one, so Enter in a field still submits the main form.
+$close = static fn (string $form): string => '<button type="submit" form="' . $escaper->escapeHtmlAttr($form) . '" class="'
+    . $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) . '" data-admin-tooltip aria-label="'
+    . $escaper->escapeHtmlAttr(__('Close')) . '">' . $icons->xHtml('size-4') . '</button>';
 ?>
 <?php if ($source = $block->getChildBlock('source')): ?>
     <?= $source->setData('editor', $data)->toHtml() ?>
@@ -32,37 +40,57 @@ $button = ControlClasses::BUTTON;
 </form>
 <?php if ($data['canConvert']): ?>
     <dialog id="hyva-newsletter-convert" class="<?= $escaper->escapeHtmlAttr($dialog) ?>"
-            aria-labelledby="hyva-newsletter-convert-title">
-        <h2 id="hyva-newsletter-convert-title" class="font-semibold"><?= $escaper->escapeHtml(__('Convert to Plain Text')) ?></h2>
-        <p class="mt-2 text-sm text-muted"><?= $escaper->escapeHtml(__('Remove HTML tags from the template content?')) ?></p>
-        <form method="dialog" class="mt-5 flex justify-end gap-2">
-            <button type="submit" value="cancel" class="<?= $escaper->escapeHtmlAttr($button) ?>" autofocus>
-                <?= $escaper->escapeHtml(__('Cancel')) ?>
-            </button>
-            <button type="submit" value="convert" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>">
-                <?= $escaper->escapeHtml(__('Convert')) ?>
-            </button>
+            aria-labelledby="hyva-newsletter-convert-title" aria-describedby="hyva-newsletter-convert-message">
+        <form method="dialog" class="flex min-h-0 flex-1 flex-col">
+            <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
+                <div class="min-w-0 flex-1">
+                    <h2 id="hyva-newsletter-convert-title" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>">
+                        <?= $escaper->escapeHtml(__('Convert to Plain Text')) ?>
+                    </h2>
+                    <p id="hyva-newsletter-convert-message" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_DESC) ?>">
+                        <?= $escaper->escapeHtml(__('Remove HTML tags from the template content?')) ?>
+                    </p>
+                </div>
+                <?= /* @noEscape */ $close('hyva-newsletter-convert-dismiss') ?>
+            </header>
+            <footer class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
+                <button type="submit" value="cancel" class="<?= $escaper->escapeHtmlAttr($button) ?>" autofocus>
+                    <?= $escaper->escapeHtml(__('Cancel')) ?>
+                </button>
+                <button type="submit" value="convert" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>">
+                    <?= $escaper->escapeHtml(__('Convert')) ?>
+                </button>
+            </footer>
         </form>
+        <form method="dialog" id="hyva-newsletter-convert-dismiss" hidden></form>
     </dialog>
 <?php endif; ?>
 <?php if ($data['templateId'] && ($data['canCopy'] ?? true)): ?>
     <dialog id="hyva-newsletter-copy" class="<?= $escaper->escapeHtmlAttr($dialog) ?>"
             aria-labelledby="hyva-newsletter-copy-title">
-        <h2 id="hyva-newsletter-copy-title" class="font-semibold"><?= $escaper->escapeHtml(__('Save As')) ?></h2>
-        <form method="dialog" class="mt-4 grid gap-4">
-            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
-                <?= $escaper->escapeHtml(__('New Template Name')) ?>
-                <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" type="text" name="copy_name"
-                       value="<?= $escaper->escapeHtmlAttr(__('%1 Copy', $data['templateCode'])) ?>" required>
-            </label>
-            <div class="flex justify-end gap-2">
-                <button type="submit" value="cancel" formnovalidate class="<?= $escaper->escapeHtmlAttr($button) ?>">
+        <form method="dialog" class="flex min-h-0 flex-1 flex-col">
+            <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
+                <h2 id="hyva-newsletter-copy-title" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>">
+                    <?= $escaper->escapeHtml(__('Save As')) ?>
+                </h2>
+                <?= /* @noEscape */ $close('hyva-newsletter-copy-dismiss') ?>
+            </header>
+            <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_BODY) ?> text-ink">
+                <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+                    <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('New Template Name')) ?></span>
+                    <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" type="text" name="copy_name"
+                           value="<?= $escaper->escapeHtmlAttr(__('%1 Copy', $data['templateCode'])) ?>" required>
+                </label>
+            </div>
+            <footer class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
+                <button type="submit" form="hyva-newsletter-copy-dismiss" class="<?= $escaper->escapeHtmlAttr($button) ?>">
                     <?= $escaper->escapeHtml(__('Cancel')) ?>
                 </button>
                 <button type="submit" value="copy" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>">
                     <?= $escaper->escapeHtml(__('Save Copy')) ?>
                 </button>
-            </div>
+            </footer>
         </form>
+        <form method="dialog" id="hyva-newsletter-copy-dismiss" hidden></form>
     </dialog>
 <?php endif; ?>

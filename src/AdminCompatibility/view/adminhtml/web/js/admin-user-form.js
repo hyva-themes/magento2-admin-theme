@@ -117,7 +117,7 @@
 
     for (const trigger of form.querySelectorAll('[data-admin-user-open]')) {
         const dialog = document.getElementById(trigger.getAttribute('aria-controls'));
-        const action = dialog.querySelector('form');
+        const action = dialog.querySelector('form[method="post"]');
         const submit = action.querySelector('button[type="submit"]');
         trigger.addEventListener('click', () => dialog.showModal());
         dialog.querySelector('[data-admin-user-cancel]').addEventListener('click', () => dialog.close());
