@@ -7,12 +7,15 @@
 
 use Hyva\AdminCompatibility\Model\Product\Translator\FixedProductTax;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Hyva\AdminCompatibility\ViewModel\CategorySelector;
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
 $field = $block->getData('field');
 $type = $field['type'];
 ?>
@@ -182,6 +185,9 @@ $controlBox = match ($asideIn) {
         $switch = $type === 'select' && $flatOptionCount === 2 && $yesNo === [];
         $choices = $type === 'select' && $flatOptionCount >= 2 && $flatOptionCount <= 3;
         $selectedValues = array_flip($selected);
+        // Categories open the shared category selector; the select only carries the selection it posts.
+        $categories = $type === 'multiselect' && !empty($field['categorySelector'])
+            ? $viewModels->require(CategorySelector::class) : null;
         ?>
         <?php if ($type === 'multiselect' && empty($field['omitEmptySentinel'])): ?>
             <input type="hidden" name="<?= $escaper->escapeHtmlAttr($name) ?>" value=""<?= /* @noEscape */ $disabled ?>>
@@ -190,7 +196,13 @@ $controlBox = match ($asideIn) {
                 <?php if (!$inventory): ?>
                     name="<?= $escaper->escapeHtmlAttr($type === 'multiselect' ? $name . '[]' : $name) ?>"
                 <?php endif; ?>
-                data-config-picker<?= $switch ? ' data-config-yesno' : ($choices ? ' data-config-choices' : '') ?><?= !empty($field['chips']) ? ' data-config-chips' : '' ?>
+                <?php if ($categories): ?>
+                    <?= /* @noEscape */ $categories->fieldAttribute([
+                        'store' => (int) $block->getRequest()->getParam('store', 0), 'selected' => $selected,
+                    ]) ?>
+                <?php else: ?>
+                    data-config-picker<?= $switch ? ' data-config-yesno' : ($choices ? ' data-config-choices' : '') ?><?= !empty($field['chips']) ? ' data-config-chips' : '' ?>
+                <?php endif; ?>
                 <?php if (!empty($field['preserveMultiselectOrder'])): ?>
                     data-ui-multiselect-order="<?= $escaper->escapeHtmlAttr(json_encode($selected, JSON_THROW_ON_ERROR)) ?>"
                 <?php endif; ?>
@@ -202,7 +214,8 @@ $controlBox = match ($asideIn) {
             <?php foreach ($options as $group => $choices): ?>
                 <?php if ($group !== ''): ?><optgroup label="<?= $escaper->escapeHtmlAttr($group) ?>"><?php endif; ?>
                 <?php foreach ($choices as $option): ?>
-                    <?php if (isset($option['value'], $option['label']) && is_scalar($option['value'])): ?>
+                    <?php if (isset($option['value'], $option['label']) && is_scalar($option['value'])
+                        && (!$categories || isset($selectedValues[(string) $option['value']]))): ?>
                         <option value="<?= $escaper->escapeHtmlAttr($option['value']) ?>"
                             <?= isset($selectedValues[(string) $option['value']]) ? 'selected' : '' ?>
                             <?= empty($option['disabled']) ? '' : 'disabled' ?>>

@@ -706,16 +706,18 @@
         const multiple = control instanceof HTMLSelectElement ? control.multiple && config.multiple !== false : config.multiple !== false;
         const store = string(Number.parseInt(config.store, 10) || 0);
         for (const node of config.nodes ?? []) remember(store, node);
-        if (control instanceof HTMLSelectElement) {
-            // A select's own labels ("Parent / Child") stand in until the names arrive.
-            for (const option of control.options) {
-                if (!validId(option.value) || known.has(keyOf(store, option.value))) continue;
+        // A select's own labels ("Parent / Child") stand in until the names arrive.
+        const guess = () => {
+            if (!(control instanceof HTMLSelectElement)) return;
+            for (const option of control.selectedOptions) {
+                const key = keyOf(store, option.value);
+                if (!validId(option.value) || known.has(key) || guesses.has(key)) continue;
                 const segments = option.label.split(text.separator);
-                guesses.set(keyOf(store, option.value), {
+                guesses.set(key, {
                     id: option.value, name: segments.pop() || option.label, path: segments, parents: [], active: true, children: 0,
                 });
             }
-        }
+        };
 
         const field = clone(parts.field);
         const chips = field.querySelector('[data-category-field-chips]');
@@ -743,6 +745,7 @@
             ?? { id, name: '#' + id, path: [], parents: [], active: true, children: 0 };
 
         function render() {
+            guess();
             const ids = read(control);
             current = ids.map(categoryFor);
             const locked = disabled();

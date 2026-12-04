@@ -15,6 +15,7 @@
     <update handle="hyva_admin_inline_widget"/>
     <update handle="hyva_admin_product_widgets"/>
     <update handle="hyva_admin_product_configurations"/>
+    <update handle="hyva_admin_category_selector"/>
     <head>
         <script src="Hyva_AdminCompatibility::js/edit-recovery.js" defer="defer"/>
         <remove src="jquery/uppy/dist/uppy.fileupload-ui.css"/>

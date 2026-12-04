@@ -446,6 +446,9 @@ class FormFields
             if ($weightSwitch) {
                 $field['omitUntouched'] = false;
             }
+            if ($category) {
+                $field['categorySelector'] = true;
+            }
             if ($category && !$field['disabled']) {
                 $field['replacesPreserved'] = $field['name'];
                 $field['omitEmptySentinel'] = true;
