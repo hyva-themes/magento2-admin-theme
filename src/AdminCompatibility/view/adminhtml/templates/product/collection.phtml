@@ -24,7 +24,12 @@ $labels = [
     'openFailed' => __('The product listing could not be loaded. Try again.'),
     'up' => __('Move up'),
     'down' => __('Move down'),
-    'reorder' => __('Reorder %1 with the arrow keys'),
+    'reorder' => __('Reorder %1'),
+    'reorderHelp' => __('Drag to reorder. With the keyboard, press Space to pick up, the arrow keys to move, Space to drop and Escape to cancel.'),
+    'lifted' => __('Picked up %1 at position %2 of %3.'),
+    'dropped' => __('Dropped %1 at position %2 of %3.'),
+    'cancelled' => __('Reorder cancelled. %1 is back at position %2 of %3.'),
+    'sku' => __('SKU'),
     'removeProduct' => __('Remove %1'),
     'removed' => __('Removed %1.'),
     'moved' => __('Moved %1 to position %2 of %3.'),
@@ -78,39 +83,34 @@ $classes = [
     'list' => 'grid min-w-0 gap-3',
     'section' => 'grid min-w-0 gap-3',
     'heading' => 'text-sm font-semibold text-ink',
-    'productCards' => 'grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-3',
-    'productCard' => 'grid min-w-0 grid-cols-[3.75rem_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 rounded-panel border border-line bg-surface p-3'
-        . ' data-[collection-dragging]:opacity-50 data-[collection-drop-target]:outline-2 data-[collection-drop-target]:outline-accent',
-    'productIdentity' => 'col-start-2 grid min-w-0 gap-1',
-    'productName' => 'line-clamp-2 wrap-anywhere text-sm font-semibold leading-tight text-ink',
-    'productSku' => 'truncate text-xs text-muted',
-    'productRemove' => 'col-start-3 row-start-1',
-    'productOrder' => 'col-start-2 col-span-2 flex flex-wrap items-center justify-end gap-0.5 self-end',
-    'productDrag' => 'touch-none select-none cursor-grab active:cursor-grabbing',
-    'thumbnail' => 'relative grid size-15 shrink-0 place-items-center overflow-hidden rounded-control border border-line bg-canvas text-muted',
-    // Linked products with their own settings (bundle selections, grouped quantities) are compact rows: thumbnail,
-    // name and SKU, the settings inline, then move and remove. On a phone the settings wrap under the name.
+    // Every linked product list (related, up-sell, cross-sell, grouped, bundle selections, module link lists) is one
+    // list of rows: a grab handle, the thumbnail, the name over quiet meta (SKU, price, status…), any settings inline,
+    // and remove. Rows reorder by dragging the handle or from the keyboard; the drop line shows where a row lands. On
+    // a phone the settings wrap under the name.
     'productRows' => 'm-0 grid min-w-0 list-none divide-y divide-line overflow-hidden rounded-panel border border-line bg-surface p-0',
-    'productRow' => 'grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 px-3 py-2.5'
-        . ' data-[collection-dragging]:opacity-50 data-[collection-drop-target]:bg-accent-subtle',
-    'rowMain' => 'flex min-w-0 flex-wrap items-center gap-x-5 gap-y-2',
-    'rowIdentity' => 'grid min-w-0 flex-1 basis-36 gap-0.5',
+    'productRow' => 'relative flex min-w-0 items-center gap-3 py-2 ps-3 pe-2 has-[>[data-collection-handle]]:ps-1.5'
+        . ' motion-safe:transition-[background-color,opacity] motion-safe:duration-150'
+        . ' data-[collection-dragging]:bg-subtle data-[collection-dragging]:opacity-60 data-[collection-lifted]:bg-accent-subtle'
+        . ' data-[collection-drop=before]:shadow-[inset_0_2px_0_var(--color-accent)]'
+        . ' data-[collection-drop=after]:shadow-[inset_0_-2px_0_var(--color-accent)]',
+    'rowHandle' => ControlClasses::button('small', 'quiet', true) . ' shrink-0 cursor-grab! touch-none text-muted select-none'
+        . ' hover:text-ink active:cursor-grabbing!',
+    'rowThumbnail' => 'relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-control border border-line bg-canvas text-hint',
+    'rowMain' => 'flex min-w-0 flex-1 flex-wrap items-center gap-x-5 gap-y-2',
+    'rowIdentity' => 'grid min-w-0 flex-1 basis-48 gap-0.5',
+    'rowReadout' => 'grid min-w-0 gap-0.5',
+    'productName' => 'truncate text-body font-medium text-ink',
+    'rowMeta' => 'flex min-w-0 flex-wrap items-center gap-x-1.5 text-small text-muted',
+    'rowMetaItem' => 'inline-flex min-w-0 items-baseline gap-1',
+    'rowMetaKey' => 'font-medium text-secondary',
+    'rowMetaSeparator' => 'text-hint',
     'rowFields' => 'flex min-w-0 flex-wrap items-center gap-x-5 gap-y-2',
     'rowField' => 'flex min-w-0 items-center gap-2 [&>.ha-input]:w-20 [&>.ha-input]:tabular-nums [&>.ha-picker]:min-w-28',
     'rowLabel' => ControlClasses::LABEL . ' whitespace-nowrap',
-    'rowOrder' => 'contents',
-    'rowActions' => 'ms-auto flex shrink-0 items-center gap-0.5',
-    'rowThumbnail' => 'relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-control border border-line bg-canvas text-muted',
-    'thumbnailDrag' => 'touch-none cursor-grab select-none active:cursor-grabbing',
+    'rowActions' => 'flex shrink-0 items-center gap-0.5',
+    'rowRemove' => ControlClasses::button('small', 'quiet', true) . ' text-muted hover:text-danger',
     'image' => 'absolute inset-0 block size-full object-cover',
 ];
-if (in_array($section['id'], ['related', 'linked'], true)) {
-    $classes['productCards'] .= ' max-sm:grid-cols-[repeat(auto-fill,minmax(min(100%,9.25rem),1fr))]';
-    $classes['productCard'] .= ' max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:px-1.5 max-sm:py-2';
-    $classes['productIdentity'] .= ' max-sm:col-span-full max-sm:row-start-2';
-    $classes['productRemove'] .= ' max-sm:col-start-2';
-    $classes['productOrder'] .= ' max-sm:col-span-full max-sm:row-start-3 max-sm:flex-nowrap max-sm:justify-between max-sm:gap-0';
-}
 $encode = static fn (array $value): string => json_encode($value, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
 $iconNames = [
     'image' => 'collections/image',

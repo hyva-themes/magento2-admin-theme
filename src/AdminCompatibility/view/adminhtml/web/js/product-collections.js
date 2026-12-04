@@ -362,11 +362,9 @@
             }
         }
 
-        function thumbnail(value, draggable = false, compact = false) {
-            const dragClass = draggable ? (classes.thumbnailDrag ?? 'touch-none cursor-grab select-none') : '';
-            const preview = make('span', (compact ? classes.rowThumbnail : classes.thumbnail) + (dragClass ? ' ' + dragClass : ''));
+        function thumbnail(value) {
+            const preview = make('span', classes.rowThumbnail);
             preview.setAttribute('aria-hidden', 'true');
-            if (draggable) preview.dataset.collectionThumbnailDrag = '';
             const placeholder = icon('image');
             preview.append(placeholder);
             if (typeof value !== 'string' || !value.trim()) return preview;
@@ -407,9 +405,7 @@
             const section = make('div', classes.section);
             if (collection.label) section.append(make('h3', classes.heading, collection.label));
             if (collection.description) section.append(make('p', classes.help, collection.description));
-            const compact = Boolean(collection.linkRows && collection.fields.length && classes.productRow);
-            const cards = make(collection.linkRows ? 'ol' : 'div',
-                compact ? classes.productRows : collection.linkRows ? classes.productCards : classes.list);
+            const cards = make(collection.linkRows ? 'ol' : 'div', collection.linkRows ? classes.productRows : classes.list);
             if (collection.linkRows && collection.label) cards.setAttribute('aria-label', collection.label);
             section.append(cards);
             const empty = collection.empty && make('p', classes.help, collection.empty);
@@ -422,6 +418,11 @@
             const listStatus = make('p', 'sr-only');
             listStatus.setAttribute('role', 'status');
             if (collection.linkRows && !readonly) section.append(listStatus);
+            const reorderHelp = reorder && make('p', 'sr-only', labels.reorderHelp);
+            if (reorderHelp) {
+                reorderHelp.id = 'product-collection-' + root.dataset.collectionId + '-help-' + (++sequence);
+                section.append(reorderHelp);
+            }
             const actions = make('div', classes.actions);
             const scroller = root.closest('main');
             const toolbar = root.closest('[data-product-editor]')?.querySelector('[data-product-toolbar]');
@@ -431,6 +432,8 @@
             let pointerDrag = null;
             let dragPoint = null;
             let scrollFrame = 0;
+            // A row picked up from the keyboard: where it started, so Escape can put it back.
+            let lifted = null;
             const add = () => {
                 const entry = { ...collection.defaults };
                 for (const field of collection.fields) {
@@ -455,11 +458,15 @@
             }
             if (actions.childNodes.length) section.append(actions);
 
+            // The drop line sits on the side of the target where the dragged row will land.
             function markDropTarget(target) {
-                if (target === dropTarget) return;
-                dropTarget?.removeAttribute('data-collection-drop-target');
+                const children = [...cards.children];
+                const side = target && draggedCard
+                    ? (children.indexOf(draggedCard) < children.indexOf(target) ? 'after' : 'before') : '';
+                if (target === dropTarget && (!target || target.dataset.collectionDrop === side)) return;
+                dropTarget?.removeAttribute('data-collection-drop');
                 dropTarget = target;
-                dropTarget?.setAttribute('data-collection-drop-target', '');
+                dropTarget?.setAttribute('data-collection-drop', side);
             }
 
             function startDrag(card) {
@@ -511,11 +518,49 @@
                 rows.splice(destination, 0, rows.splice(source, 1)[0]);
                 orderRows(collection, rows);
                 changed();
-                updateOrderButtons();
                 const next = selected.querySelector(focus);
                 (next && !next.disabled ? next : selected.querySelector('[data-collection-handle]'))?.focus({ preventScroll });
-                listStatus.textContent = labels.moved
-                    .replace('%1', name).replace('%2', destination + 1).replace('%3', rows.length);
+                announceOrder(labels.moved, name, selected);
+            }
+
+            function announceOrder(label, name, card) {
+                const visible = [...cards.children].filter(candidate => !candidate.hidden);
+                listStatus.textContent = label.replace('%1', name)
+                    .replace('%2', visible.indexOf(card) + 1).replace('%3', visible.length);
+            }
+
+            // Moves a row past its visible neighbours: -1 / 1 for one step, -Infinity / Infinity for first / last.
+            function moveBy(card, row, name, offset) {
+                const visible = [...cards.children].filter(candidate => !candidate.hidden);
+                const index = visible.indexOf(card);
+                const destination = Number.isFinite(offset) ? visible[index + offset] : offset < 0 ? visible[0] : visible.at(-1);
+                if (destination && destination !== card) {
+                    moveCard(rows.indexOf(row), [...cards.children].indexOf(destination), name);
+                }
+            }
+
+            function lift(card, row, name) {
+                drop(false);
+                lifted = { card, row, name, from: rows.indexOf(row) };
+                card.setAttribute('data-collection-lifted', '');
+                announceOrder(labels.lifted, name, card);
+            }
+
+            function drop(announce = true) {
+                if (!lifted) return;
+                const { card, name } = lifted;
+                lifted = null;
+                card.removeAttribute('data-collection-lifted');
+                if (announce) announceOrder(labels.dropped, name, card);
+            }
+
+            function cancelLift() {
+                if (!lifted) return;
+                const { card, row, name, from } = lifted;
+                const index = rows.indexOf(row);
+                if (index !== from && from >= 0 && from < rows.length) moveCard(index, from, name);
+                drop(false);
+                announceOrder(labels.cancelled, name, card);
             }
 
             function hitTest(x, y) {
@@ -546,9 +591,10 @@
             function enableDrag() {
                 cards.addEventListener('pointerdown', event => {
                     if (!event.isPrimary || event.button !== 0 || pointerDrag) return;
-                    const source = event.target.closest('[data-collection-thumbnail-drag], [data-collection-handle]');
+                    const source = event.target.closest('[data-collection-handle]');
                     const card = source?.closest('[data-collection-product]');
                     if (card?.parentElement !== cards) return;
+                    drop(false);
                     pointerDrag = { id: event.pointerId, card, x: event.clientX, y: event.clientY };
                     cards.setPointerCapture(event.pointerId);
                 });
@@ -570,95 +616,88 @@
                 });
             }
 
-            function updateOrderButtons() {
-                const visible = [...cards.children].filter(card => !card.hidden);
-                visible.forEach((card, index) => {
-                    const up = card.querySelector('[data-collection-up]');
-                    const down = card.querySelector('[data-collection-down]');
-                    if (up) up.disabled = index === 0;
-                    if (down) down.disabled = index === visible.length - 1;
-                });
-            }
+            if (reorder) enableDrag();
 
-            if (reorder) {
-                enableDrag();
-                new MutationObserver(changes => {
-                    if (changes.some(change => change.target.parentElement === cards)) updateOrderButtons();
-                }).observe(cards, { attributes: true, attributeFilter: ['hidden'], subtree: true });
-            }
-
-            function orderControls(card, row, name) {
-                const controls = make('div', compact ? classes.rowOrder : classes.productOrder);
-                const move = (direction, focus) => {
-                    const visible = [...cards.children].filter(candidate => !candidate.hidden);
-                    const destination = visible[visible.indexOf(card) + direction];
-                    if (destination) moveCard(rows.indexOf(row), [...cards.children].indexOf(destination), name, { focus });
-                };
-                const grip = make('button', classes.icon + ' ' + classes.productDrag);
+            // The grab handle: drag it, or from the keyboard press Space (or Enter) to pick the row up, move it with
+            // the arrow keys, Home and End, and press Space again to drop it or Escape to put it back. The arrow keys
+            // also move a row that is not picked up.
+            function handle(card, row, name) {
+                const grip = make('button', classes.rowHandle);
                 grip.type = 'button';
                 grip.append(icon('grip'));
                 grip.dataset.collectionHandle = '';
-                grip.dataset.adminTooltip = '';
+                // No hover tooltip: it would take the first Escape that should cancel a keyboard move.
                 grip.setAttribute('aria-label', labels.reorder.replace('%1', name));
-                grip.setAttribute('aria-keyshortcuts', 'ArrowUp ArrowDown ArrowLeft ArrowRight');
+                grip.setAttribute('aria-describedby', reorderHelp.id);
+                grip.setAttribute('aria-keyshortcuts', 'Space Enter ArrowUp ArrowDown Home End Escape');
                 grip.addEventListener('keydown', event => {
-                    if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
-                    event.preventDefault();
-                    const rtl = getComputedStyle(cards).direction === 'rtl';
-                    const previous = event.key === 'ArrowUp' || event.key === (rtl ? 'ArrowRight' : 'ArrowLeft');
-                    move(previous ? -1 : 1);
+                    if (event.altKey || event.ctrlKey || event.metaKey) return;
+                    const key = event.key;
+                    if (key === ' ' || key === 'Enter') {
+                        event.preventDefault();
+                        if (lifted?.card === card) drop();
+                        else lift(card, row, name);
+                    } else if (key === 'Escape' && lifted?.card === card) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        cancelLift();
+                    } else if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(key)) {
+                        event.preventDefault();
+                        const rtl = getComputedStyle(cards).direction === 'rtl';
+                        const earlier = key === 'ArrowUp' || key === (rtl ? 'ArrowRight' : 'ArrowLeft');
+                        moveBy(card, row, name, key === 'Home' ? -Infinity : key === 'End' ? Infinity : earlier ? -1 : 1);
+                    }
                 });
-                const arrow = (direction, label, key, iconName) => {
-                    const control = button('', classes.icon, () => move(direction, '[' + key + ']'));
-                    control.append(icon(iconName));
-                    control.setAttribute(key, '');
-                    control.setAttribute('aria-label', label);
-                    control.dataset.adminTooltip = '';
-                    return control;
-                };
-                controls.append(
-                    grip,
-                    arrow(-1, labels.up, 'data-collection-up', 'chevron-up'),
-                    arrow(1, labels.down, 'data-collection-down', 'chevron-down')
-                );
-                return controls;
+                // Moving a row re-inserts it, which can blur the handle for a moment; a lifted row drops only when
+                // focus has really gone elsewhere.
+                grip.addEventListener('blur', () => setTimeout(() => {
+                    if (lifted?.card === card && document.activeElement !== grip) drop(false);
+                }));
+                return grip;
+            }
+
+            function metaItem(meta, label, value, visibleLabel = false) {
+                if (meta.childElementCount) {
+                    const separator = make('span', classes.rowMetaSeparator, '·');
+                    separator.setAttribute('aria-hidden', 'true');
+                    meta.append(separator);
+                }
+                const item = make('span', classes.rowMetaItem);
+                const key = make('span', visibleLabel ? classes.rowMetaKey : 'sr-only', label + ':');
+                const text = make('span', 'truncate', value);
+                text.title = value;
+                item.append(key, text);
+                meta.append(item);
             }
 
             function linkCard(row) {
                 const name = row.name || row.sku || ('#' + row[identityKey]);
-                const card = make('li', compact ? classes.productRow : classes.productCard);
+                const card = make('li', classes.productRow);
                 card.dataset.collectionProduct = string(row[identityKey]);
                 card.dataset.productField = '';
                 card.dataset.productFieldCode = collection.name;
-                const identity = make('div', compact ? classes.rowIdentity : classes.productIdentity);
-                const settings = compact ? make('div', classes.rowFields) : identity;
-                const readout = make('div', classes.item);
+                const identity = make('div', classes.rowIdentity);
+                const settings = make('div', classes.rowFields);
+                const readout = make('div', classes.rowReadout);
                 readout.dataset.productReadout = '';
                 readout.tabIndex = -1;
                 const title = make('span', classes.productName, name);
                 title.title = name;
                 readout.append(title);
-                if (row.sku) {
-                    const sku = make('span', classes.productSku, row.sku);
-                    sku.title = row.sku;
-                    readout.append(sku);
-                }
-                const summary = make('dl', classes.summary);
+                // SKU, price, status and the like read as one quiet line under the name.
+                const meta = make('span', classes.rowMeta);
+                if (row.sku) metaItem(meta, labels.sku, string(row.sku));
                 for (const field of collection.summary ?? []) {
                     const value = read(row, field.path);
-                    if (typeof value !== 'string' && typeof value !== 'number') continue;
-                    const detail = make('div');
-                    detail.append(make('dt', 'sr-only', field.label), make('dd', '', string(value)));
-                    summary.append(detail);
+                    if ((typeof value !== 'string' && typeof value !== 'number') || value === '') continue;
+                    metaItem(meta, field.label, string(value));
                 }
                 for (const option of attributes?.selectedOptions ?? []) {
                     const value = read(row, option.value) ?? linkedInputs?.get(string(row[identityKey]))?.labels?.[option.value];
                     if ((typeof value !== 'string' && typeof value !== 'number') || value === '') continue;
-                    const detail = make('div');
-                    detail.append(make('dt', 'font-medium', option.textContent), make('dd', '', string(value)));
-                    summary.append(detail);
+                    metaItem(meta, option.textContent.trim(), string(value), true);
                 }
-                if (summary.hasChildNodes()) readout.append(summary);
+                if (meta.hasChildNodes()) readout.append(meta);
                 if (linkStatus) {
                     const status = make('p', classes.help);
                     status.dataset.linkReachability = '';
@@ -686,7 +725,7 @@
                             }
                         }
                         sync();
-                    }, '', compact);
+                    }, '', true);
                     if (definition === single) defaultControls.set(row, input);
                     input.disabled = Boolean(readonly || field.disabled);
                     if (field.showWhenUnchecked) {
@@ -705,16 +744,13 @@
                     }
                     settings.append(wrapper);
                 }
-                if (compact) {
-                    const main = make('div', classes.rowMain);
-                    main.append(identity);
-                    if (settings.childElementCount) main.append(settings);
-                    card.append(thumbnail(row.thumbnail, reorder && rows.length > 1, true), main);
-                } else {
-                    card.append(thumbnail(row.thumbnail, reorder && rows.length > 1), identity);
-                }
+                if (reorder && rows.length > 1 && !readonly) card.append(handle(card, row, name));
+                const main = make('div', classes.rowMain);
+                main.append(identity);
+                if (settings.childElementCount) main.append(settings);
+                card.append(thumbnail(row.thumbnail), main);
                 if (!readonly) {
-                    const remove = button('', classes.icon + (compact ? '' : ' ' + classes.productRemove) + ' hover:text-danger', () => {
+                    const remove = button('', classes.rowRemove, () => {
                         const index = rows.indexOf(row);
                         if (index < 0) return;
                         rows.splice(index, 1);
@@ -733,21 +769,16 @@
                     remove.setAttribute('aria-label', labels.removeProduct.replace('%1', name));
                     remove.dataset.adminTooltip = '';
                     remove.dataset.collectionRemove = '';
-                    if (compact) {
-                        const tools = make('div', classes.rowActions);
-                        if (reorder && rows.length > 1) tools.append(orderControls(card, row, name));
-                        tools.append(remove);
-                        card.append(tools);
-                    } else {
-                        card.append(remove);
-                        if (reorder && rows.length > 1) card.append(orderControls(card, row, name));
-                    }
+                    const tools = make('div', classes.rowActions);
+                    tools.append(remove);
+                    card.append(tools);
                 }
                 return card;
             }
 
             function render() {
                 resetDrag();
+                lifted = null;
                 pickers(cards, 'unmounting');
                 cards.replaceChildren();
                 draw();
@@ -756,7 +787,7 @@
 
             function draw() {
                 if (empty) empty.hidden = rows.length > 0;
-                if (compact) cards.hidden = !rows.length;
+                if (collection.linkRows) cards.hidden = !rows.length;
                 if (collection.linkRows) {
                     defaultControls.clear();
                     if (linkedInputs) {
@@ -772,7 +803,6 @@
                         }
                     }
                     cards.append(...rows.map(linkCard));
-                    if (reorder) updateOrderButtons();
                     if (linkStatus) checkLinks();
                     return;
                 }
