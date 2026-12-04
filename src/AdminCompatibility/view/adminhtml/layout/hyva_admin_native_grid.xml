@@ -15,6 +15,7 @@
         <script src="Hyva_AdminCompatibility::js/grid.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/grid-actions.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/grid-settings.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/grid-filters.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/grid-columns.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/scope.js" defer="defer"/>
     </head>
@@ -49,6 +50,7 @@
                     <block name="hyva.admin.grid.options" as="options" template="Hyva_AdminCompatibility::grid/filter/options.phtml"/>
                 </block>
                 <block name="hyva.admin.grid.filter.chips" as="chips" template="Hyva_AdminCompatibility::grid/filter/chips.phtml"/>
+                <block name="hyva.admin.grid.filters.dialog" as="filters_dialog" template="Hyva_AdminCompatibility::grid/filters.phtml"/>
                 <block name="hyva.admin.grid.pagination" as="pagination" template="Hyva_AdminCompatibility::grid/pagination.phtml"/>
                 <block name="hyva.admin.grid.massaction" as="massaction" template="Hyva_AdminCompatibility::grid/massaction.phtml"/>
                 <block class="Magento\Backend\Block\Template" name="hyva.admin.grid.action.confirm" as="action_confirm"

@@ -54,24 +54,6 @@
             });
             search.form.addEventListener('submit', () => clearTimeout(timer));
         }
-
-        const input = grid.querySelector('[data-grid-filter-search-input]');
-        if (!input) return;
-        const fields = [...grid.querySelectorAll('[data-grid-filter-field]')];
-        const empty = grid.querySelector('[data-grid-filter-empty]');
-        input.closest('[data-grid-filter-search]').hidden = false;
-        input.addEventListener('input', () => {
-            const term = input.value.trim().toLocaleLowerCase();
-            let visible = 0;
-            for (const field of fields) {
-                field.hidden = !field.dataset.gridFilterField.toLocaleLowerCase().includes(term);
-                visible += Number(!field.hidden);
-            }
-            empty.hidden = visible > 0;
-        });
-        input.addEventListener('keydown', event => {
-            if (event.key === 'Enter') event.preventDefault();
-        });
     }
 
     function getFragment(html, id) {
