@@ -202,12 +202,22 @@
             const page = typeof destination === 'string' ? null : destination;
             const link = page ? null : this.menuLink(destination);
             if (!link && !page) return null;
+            let href = link?.href;
+            if (page) {
+                try {
+                    const url = new URL(String(page.url ?? ''), location.href);
+                    if (url.origin !== location.origin || url.username || url.password) return null;
+                    href = url.href;
+                } catch {
+                    return null;
+                }
+            }
             const item = document.createElement('li');
             item.className = 'relative min-w-0';
             item.dataset.navEntry = '';
             const copy = document.createElement('a');
             copy.className = 'ha-nav-item';
-            copy.href = page?.url ?? link.href;
+            copy.href = href;
             copy.dataset.navCopy = '';
             if (link) {
                 copy.dataset.navItem = destination;
@@ -239,7 +249,9 @@
 
         renderShortcuts() {
             this.pins = this.pins.filter(id => this.menuLink(id));
+            const icon = menu.querySelector('template[data-nav-pin-icon]')?.content.firstElementChild;
             for (const button of menu.querySelectorAll('[data-nav-pin]')) {
+                if (icon && !button.firstElementChild) button.append(icon.cloneNode(true));
                 const id = button.parentElement.querySelector(':scope > a[data-nav-item]')?.dataset.navItem;
                 const pinned = this.pins.includes(id);
                 button.setAttribute('aria-pressed', String(pinned));
