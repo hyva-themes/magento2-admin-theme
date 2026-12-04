@@ -23,7 +23,12 @@ $forgot = $block->getUrl('adminhtml/auth/forgotpassword', ['_nosecret' => true])
 <h1 id="sign-in-title" class="title"><?= $escaper->escapeHtml(__('Welcome back')) ?></h1>
 <p class="intro">
     <?php if ($store !== ''): ?>
-        <?= /* @noEscape */ __('Sign in to %1', '<b>' . $escaper->escapeHtml($store) . '</b>') ?>
+        <?php // The translated phrase is escaped whole; only the store name, escaped on its own, is made bold. ?>
+        <?= /* @noEscape */ str_replace(
+            '{store}',
+            '<b>' . $escaper->escapeHtml($store) . '</b>',
+            $escaper->escapeHtml(__('Sign in to %1', '{store}'))
+        ) ?>
     <?php else: ?>
         <?= $escaper->escapeHtml(__('Sign in to continue to the admin.')) ?>
     <?php endif; ?>
