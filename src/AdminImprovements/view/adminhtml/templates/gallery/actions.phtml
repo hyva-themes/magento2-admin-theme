@@ -35,8 +35,12 @@ $labels = [
     'rename-folder' => __('Rename Folder'),
 ];
 $prompts = [
-    'delete-folder' => __('Delete "%1" and all its contents?', $folder),
+    'delete-folder' => __('Delete the folder %1 and everything in it?', $folder),
     'delete-assets' => $deleteLabels['confirm'] ?? __('Permanently delete the selected images?'),
+];
+$assetPrompts = isset($deleteLabels['confirm']) ? [] : [
+    'one' => __('Permanently delete "%1"? This cannot be undone.'),
+    'many' => __('Permanently delete %1 images? This cannot be undone.'),
 ];
 $button = ControlClasses::BUTTON;
 $primary = ControlClasses::PRIMARY_BUTTON;
@@ -65,6 +69,8 @@ $urls = array_intersect_key($urls, $labels);
          <?php if (isset($urls['delete-folder'])): ?>
              data-folder-check-url="<?= $escaper->escapeUrl($viewModel->getFolderCheckUrl()) ?>"
              data-folder-checking="<?= $escaper->escapeHtmlAttr(__('Checking the selected folder…')) ?>"
+             data-folder-contents="<?= $escaper->escapeHtmlAttr(__('It contains %1 file(s) in %2 sub-folder(s).')) ?>"
+             data-folder-empty="<?= $escaper->escapeHtmlAttr(__('The folder is empty.')) ?>"
          <?php endif; ?>
          data-upload-limit="<?= (int) $viewModel->getUploadLimit() ?>"
          data-request-failed="<?= $escaper->escapeHtmlAttr(__('The request could not be completed. Refresh the gallery and try again.')) ?>"
@@ -145,8 +151,25 @@ $urls = array_intersect_key($urls, $labels);
                 <form class="flex min-h-0 flex-1 flex-col" method="post" action="<?= $escaper->escapeUrl($url) ?>" enctype="multipart/form-data">
                     <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
                     <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_BODY) ?> text-ink">
-                    <?php if (isset($prompts[$action])): ?>
-                        <p class="text-sm wrap-anywhere text-muted"><?= $escaper->escapeHtml($prompts[$action]) ?></p>
+                    <?php if ($action === 'delete-folder'): ?>
+                        <p class="text-sm font-medium wrap-anywhere text-ink" data-gallery-dialog-prompt
+                           data-template="<?= $escaper->escapeHtmlAttr(__('Delete the folder %1 and everything in it?')) ?>">
+                            <?= $escaper->escapeHtml($prompts[$action]) ?>
+                        </p>
+                        <p class="text-sm wrap-anywhere text-muted">
+                            <?= $escaper->escapeHtml(__('Folders are deleted permanently, with every image and sub-folder inside, even when Trash is available. This cannot be undone.')) ?>
+                        </p>
+                        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+                            <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>" data-gallery-confirm-label
+                                  data-template="<?= $escaper->escapeHtmlAttr(__('Type %1 to confirm')) ?>"></span>
+                            <input type="text" name="confirm_name" class="<?= $escaper->escapeHtmlAttr($input) ?>" autocomplete="off"
+                                   autocapitalize="off" spellcheck="false" autofocus data-gallery-confirm-name>
+                        </label>
+                    <?php elseif (isset($prompts[$action])): ?>
+                        <p class="text-sm wrap-anywhere text-muted" data-gallery-dialog-prompt
+                           <?php foreach ($action === 'delete-assets' ? $assetPrompts : [] as $count => $prompt): ?>
+                               data-prompt-<?= /* @noEscape */ $count ?>="<?= $escaper->escapeHtmlAttr($prompt) ?>"
+                           <?php endforeach; ?>><?= $escaper->escapeHtml($prompts[$action]) ?></p>
                     <?php elseif (in_array($action, ['move-assets', 'move-folder', 'rename-asset', 'rename-folder'], true)): ?>
                         <p class="text-sm wrap-anywhere text-muted">
                             <?= $escaper->escapeHtml(__('This changes media URLs. Update any content that links directly to the old URLs.')) ?>
@@ -223,7 +246,7 @@ $urls = array_intersect_key($urls, $labels);
                         </div>
                     </div>
                     <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
-                        <button class="<?= $escaper->escapeHtmlAttr($button) ?>" type="button" data-gallery-cancel <?= isset($prompts[$action]) ? 'autofocus' : '' ?>>
+                        <button class="<?= $escaper->escapeHtmlAttr($button) ?>" type="button" data-gallery-cancel <?= $action === 'delete-assets' ? 'autofocus' : '' ?>>
                             <?= $escaper->escapeHtml(__('Cancel')) ?>
                         </button>
                         <button class="<?= $escaper->escapeHtmlAttr(isset($prompts[$action])

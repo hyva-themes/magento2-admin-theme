@@ -206,17 +206,26 @@
                 const url = new URL(labels.folderCheckUrl, location.href);
                 url.searchParams.set('path', folder);
                 const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]);
-                const { revision } = await request(url, labels.requestFailed, { signal });
+                const { revision, files, folders } = await request(url, labels.requestFailed, { signal });
                 if (controller.signal.aborted || current !== state) return;
                 if (typeof revision !== 'string' || !/^[a-f0-9]{64}$/.test(revision)) throw new Error(labels.requestFailed);
                 state.revision = revision;
-                showMessage(status);
-                submit.disabled = false;
+                showMessage(status, Number.isInteger(files) && Number.isInteger(folders)
+                    ? (files + folders ? labels.folderContents.replace('%1', files).replace('%2', folders) : labels.folderEmpty)
+                    : '');
+                updateFolderConfirm(state);
             } catch (error) {
                 if (!controller.signal.aborted && current === state) {
                     showMessage(status, error instanceof TypeError ? labels.requestFailed : error.message, true);
                 }
             }
+        }
+
+        // A folder goes only once its check has passed and its name has been typed.
+        function updateFolderConfirm(state) {
+            const input = state.form.elements.confirm_name;
+            const name = state.folder.split('/').at(-1);
+            state.submit.disabled = !state.revision || (input && input.value.trim() !== name);
         }
 
         function showUploadFiles() {
@@ -246,10 +255,23 @@
             const summary = dialog.querySelector('[data-gallery-dialog-selection]');
             if (summary) summary.textContent = describeSelection(ids);
             dialog.showModal();
+            const prompt = dialog.querySelector('[data-gallery-dialog-prompt]');
             if (action === 'delete-folder') {
-                current.folder = movement.source ?? gallery.dataset.galleryFolder;
-                checkFolder(current);
+                const state = current;
+                state.folder = movement.source ?? gallery.dataset.galleryFolder;
+                const name = state.folder.split('/').at(-1);
+                if (prompt?.dataset.template) prompt.textContent = prompt.dataset.template.replace('%1', state.folder);
+                const label = dialog.querySelector('[data-gallery-confirm-label]');
+                if (label) label.textContent = label.dataset.template.replace('%1', name);
+                form.elements.confirm_name?.addEventListener('input', () => updateFolderConfirm(state), { signal: state.controller.signal });
+                checkFolder(state);
             } else if (action === 'delete-assets' || action === 'rename-asset') {
+                if (action === 'delete-assets' && prompt?.dataset.promptOne) {
+                    const one = ids.length === 1 ? (assetPath(ids[0]) ?? '').split('/').at(-1) : '';
+                    prompt.textContent = one
+                        ? prompt.dataset.promptOne.replace('%1', one)
+                        : prompt.dataset.promptMany.replace('%1', ids.length);
+                }
                 if (action === 'rename-asset') {
                     const filename = assetPath(ids[0]).split('/').at(-1);
                     const dot = filename.lastIndexOf('.');
@@ -327,6 +349,7 @@
             const { action, ids, form } = state;
             const folder = body.get('folder');
             body.delete('folder');
+            body.delete('confirm_name');
             if (action === 'upload') return upload(state, body, folder);
 
             let href;
