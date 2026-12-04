@@ -18,7 +18,6 @@ $icons = $viewModels->require(Icons::class);
 $items = $block->getData('items');
 $selectable = $block->getData('can_select');
 $canMove = $block->getData('can_move');
-$imageMenu = $block->getData('has_image_menu');
 $cardActions = $block->getChildBlock('cardActions');
 $folder = (string) $block->getData('folder');
 $recursive = (bool) $block->getData('recursive');
@@ -27,11 +26,7 @@ $folderUrl = $block->getData('folder_url');
 $canDrop = (bool) $block->getData('can_drop');
 $canMoveFolder = (bool) $block->getData('can_move_folder');
 $roots = (array) $block->getData('roots');
-$listPadding = match (true) {
-    $imageMenu && $selectable => 'group-data-[gallery-view=list]/gallery:pe-36',
-    $imageMenu, (bool) $selectable => 'group-data-[gallery-view=list]/gallery:pe-24',
-    default => 'group-data-[gallery-view=list]/gallery:pe-14',
-};
+$listPadding = $selectable ? 'group-data-[gallery-view=list]/gallery:pe-36' : 'group-data-[gallery-view=list]/gallery:pe-24';
 ?>
 <?php if ($childFolders && $folderUrl): ?>
     <ul class="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,11rem),1fr))] gap-2 sm:gap-3"
@@ -120,7 +115,9 @@ $listPadding = match (true) {
                                <?= $escaper->escapeHtmlAttr($listPadding) ?>"
                         type="button" id="ha-media-gallery-asset-<?= (int) $item['id'] ?>"
                         data-gallery-details="<?= (int) $item['id'] ?>"
-                        <?php if ($imageMenu): ?>data-gallery-asset-type="<?= $escaper->escapeHtmlAttr($item['content_type'] ?? '') ?>"<?php endif; ?>
+                        data-gallery-asset-type="<?= $escaper->escapeHtmlAttr($item['content_type'] ?? '') ?>"
+                        data-gallery-asset-path="<?= $escaper->escapeHtmlAttr($path) ?>"
+                        data-gallery-asset-url="<?= $escaper->escapeUrl($item['media_url'] ?? '') ?>"
                         <?php if ($canMove): ?>draggable="true" data-gallery-drag-asset<?php endif; ?>
                         aria-label="<?= $escaper->escapeHtmlAttr(__('View details for %1', $title)) ?>"
                         aria-haspopup="dialog" aria-controls="ha-media-gallery-details">
@@ -167,20 +164,20 @@ $listPadding = match (true) {
                     </label>
                 <?php endif; ?>
                 <?= $cardActions ? $cardActions->addData(['item' => $item, 'selectable' => $selectable, 'title' => $title])->toHtml() : '' ?>
-                <?php if ($imageMenu): ?>
-                    <button class="absolute end-2 bottom-2 grid size-8 cursor-pointer place-items-center rounded-control
-                                   border border-line bg-surface text-muted shadow-panel hover:text-ink pointer-coarse:size-11
-                                   group-data-[gallery-view=list]/gallery:bottom-auto
-                                   group-data-[gallery-view=list]/gallery:top-1/2 group-data-[gallery-view=list]/gallery:-translate-y-1/2
-                                   <?= $selectable
-                                       ? 'group-data-[gallery-view=list]/gallery:end-22 pointer-coarse:group-data-[gallery-view=list]/gallery:end-26'
-                                       : 'group-data-[gallery-view=list]/gallery:end-12 pointer-coarse:group-data-[gallery-view=list]/gallery:end-14' ?>"
-                            type="button" data-gallery-image-actions aria-haspopup="menu" aria-expanded="false"
-                            aria-controls="ha-gallery-image-menu"
-                            aria-label="<?= $escaper->escapeHtmlAttr(__('Actions for %1', $title)) ?>">
-                        <?= $icons->ellipsisHtml('size-4') ?>
-                    </button>
-                <?php endif; ?>
+                <button class="absolute end-2 bottom-2 grid size-8 cursor-pointer place-items-center rounded-control
+                               border border-line bg-surface text-muted opacity-0 shadow-control transition-opacity duration-(--duration-fast)
+                               hover:text-ink focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100
+                               aria-expanded:opacity-100 pointer-coarse:size-11 pointer-coarse:opacity-100
+                               group-data-[gallery-view=list]/gallery:bottom-auto group-data-[gallery-view=list]/gallery:opacity-100
+                               group-data-[gallery-view=list]/gallery:top-1/2 group-data-[gallery-view=list]/gallery:-translate-y-1/2
+                               <?= $selectable
+                                   ? 'group-data-[gallery-view=list]/gallery:end-22 pointer-coarse:group-data-[gallery-view=list]/gallery:end-26'
+                                   : 'group-data-[gallery-view=list]/gallery:end-12 pointer-coarse:group-data-[gallery-view=list]/gallery:end-14' ?>"
+                        type="button" data-gallery-menu-trigger aria-haspopup="menu" aria-expanded="false"
+                        aria-controls="ha-gallery-context-menu" hidden
+                        aria-label="<?= $escaper->escapeHtmlAttr(__('Actions for %1', $title)) ?>">
+                    <?= $icons->ellipsisHtml('size-4') ?>
+                </button>
             </li>
         <?php endforeach; ?>
     </ul>

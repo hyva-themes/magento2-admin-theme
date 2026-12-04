@@ -75,15 +75,18 @@ $actions->addData([
     'folder_roots' => $gallery['folderRoots'],
     'action_urls' => $actionUrls,
 ]);
-$imageMenu = false;
 if ($details = $block->getChildBlock('details')) {
-    $editor = $details->getChildBlock('imageEditor');
-    $imageMenu = $editor && $editor->getData('view_model')?->isAvailable();
     $details->addData([
         'delete_label' => $deleteLabels['label'] ?? null,
         'can_delete' => isset($actionUrls['delete-assets']),
     ]);
 }
+$recoverable = isset($actionUrls['trash-assets']) || (bool) $actionProvider?->usesRecoverableDeletion();
+$contextMenu = $block->getChildBlock('contextMenu');
+$contextMenu?->addData([
+    'delete_label' => $deleteLabels['label'] ?? ($recoverable ? __('Move to Trash') : __('Delete…')),
+    'recoverable' => $recoverable,
+]);
 if ($preferences = $block->getChildBlock('preferences')) {
     $preferences->addData(['has_folders' => (bool) $gallery['folderRoots'], 'all_folders_url' => $folderUrl('')]);
 }
@@ -168,7 +171,6 @@ if ($preferences = $block->getChildBlock('preferences')) {
                 'roots' => $gallery['folderRoots'],
                 'can_select' => $canSelect,
                 'can_move' => isset($actionUrls['move-assets']),
-                'has_image_menu' => $imageMenu,
             ])->toHtml() ?>
             <?php if ($paging['page_count'] > 1): ?>
                 <?= $pagination->setData('grid_pagination', $paging + ['top' => false])->toHtml() ?>
@@ -181,5 +183,6 @@ if ($preferences = $block->getChildBlock('preferences')) {
         </div>
     </div>
     <?= $block->getChildHtml('alternateView') ?>
+    <?= $contextMenu?->toHtml() ?? '' ?>
     <?= $block->getChildHtml('details') ?>
 </section>

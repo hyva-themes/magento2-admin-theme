@@ -52,6 +52,10 @@
                     <block name="hyva.admin.gallery.actions.folder-browser" as="folderBrowser"
                            template="Hyva_AdminImprovements::gallery/folder-browser.phtml"/>
                 </block>
+                <block name="hyva.admin.gallery.context-menu" as="contextMenu"
+                       template="Hyva_AdminImprovements::gallery/context-menu.phtml">
+                    <container name="hyva.admin.gallery.context-menu.items" as="items" label="Gallery context menu items"/>
+                </block>
                 <block class="Magento\Backend\Block\Template" name="hyva.admin.gallery.details" as="details"
                        template="Hyva_AdminCompatibility::gallery/details.phtml"/>
             </block>

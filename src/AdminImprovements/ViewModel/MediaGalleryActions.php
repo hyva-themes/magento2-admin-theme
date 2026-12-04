@@ -44,7 +44,8 @@ class MediaGalleryActions implements ArgumentInterface
                 $urls['create'] = $this->url->getUrl('media_gallery/directories/create');
             }
         }
-        if ($folder !== '' && $this->folderDeletion->isAllowed(false) && $this->folderDeletion->canDelete($folder)) {
+        // Whether a given folder may go is checked when its dialog opens; the header button follows canDeleteFolder().
+        if ($roots && $this->folderDeletion->isAllowed(false)) {
             $urls['delete-folder'] = $this->url->getUrl(
                 'media_gallery/directories/delete',
                 [EnhancedFolderDeletion::GALLERY => '1']
@@ -61,14 +62,17 @@ class MediaGalleryActions implements ArgumentInterface
                 && $this->authorization->isAllowed(CreateDirectory::ADMIN_RESOURCE)
             ) {
                 $urls['move-folder'] = $this->url->getUrl('hyva_admin_config/media/moveFolder');
-                if ($folder !== '' && !in_array($folder, $roots, true)) {
-                    $urls['rename-folder'] = $urls['move-folder'];
-                }
+                $urls['rename-folder'] = $urls['move-folder'];
             }
         }
 
         // An extension's own endpoints (for example Hyvä Commerce storage) take the place of the built-in ones.
         return array_replace($urls, $provider?->getUrls($folder, $roots) ?? []);
+    }
+
+    public function canDeleteFolder(string $folder): bool
+    {
+        return $folder !== '' && $this->folderDeletion->isAllowed(false) && $this->folderDeletion->canDelete($folder);
     }
 
     public function getDirectoriesUrl(): string

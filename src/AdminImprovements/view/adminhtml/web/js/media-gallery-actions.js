@@ -10,6 +10,7 @@
     const scriptUrl = document.currentScript.src;
     const selectionModule = new URL('media-gallery-selection.js', scriptUrl);
     const folderBrowserModule = new URL('media-folder-browser.js', scriptUrl);
+    const menuModule = new URL('media-gallery-menu.js', scriptUrl);
     const gallerySelector = '[data-media-gallery]';
     const selectionSelector = '[data-gallery-select]';
     const moveActions = new Set(['move-assets', 'move-folder']);
@@ -53,9 +54,19 @@
         gallery.dispatchEvent(new CustomEvent('hyva:admin-grid:refresh', { bubbles: true, detail: { href } }));
     }
 
+    function openFolder(gallery, link) {
+        refresh(gallery, link.href);
+    }
+
     function bind(gallery, previous) {
         const toolbar = gallery.querySelector('[data-gallery-actions]');
-        if (!toolbar) return;
+        if (!toolbar) {
+            import(menuModule.href).then(({ bindGalleryMenu }) => bindGalleryMenu(gallery, {
+                selection: new Map(), selectable: false, selectOnly() {}, roots: [], can: () => false, run() {},
+                openFolder: link => openFolder(gallery, link),
+            })).catch(() => {});
+            return;
+        }
 
         const labels = toolbar.dataset;
         const renamePrefix = labels.assetRenameRoot ? labels.assetRenameRoot + '/' : '';
@@ -236,7 +247,7 @@
             if (summary) summary.textContent = describeSelection(ids);
             dialog.showModal();
             if (action === 'delete-folder') {
-                current.folder = gallery.dataset.galleryFolder;
+                current.folder = movement.source ?? gallery.dataset.galleryFolder;
                 checkFolder(current);
             } else if (action === 'delete-assets' || action === 'rename-asset') {
                 if (action === 'rename-asset') {
@@ -260,6 +271,15 @@
                 form.elements.name.select();
             } else if (action === 'upload' && uploadInput) {
                 showUploadFiles();
+            } else if (action === 'create' && (movement.target ?? gallery.dataset.galleryFolder) !== '') {
+                const target = movement.target ?? gallery.dataset.galleryFolder;
+                const field = form.elements.folder;
+                if (field instanceof HTMLSelectElement && ![...field.options].some(option => option.value === target)) {
+                    field.add(new Option(target, target));
+                }
+                if (field) field.value = target;
+                const destination = dialog.querySelector('[data-gallery-dialog-destination]');
+                if (destination) destination.textContent = destination.dataset.template.replace('%1', target);
             }
         }
 
@@ -318,7 +338,8 @@
             } else if (action === 'delete-folder') {
                 body.set('path', state.folder);
                 body.set('media_revision', state.revision);
-                href = gallery.dataset.galleryParentUrl;
+                const active = gallery.dataset.galleryFolder;
+                if (active === state.folder || active.startsWith(state.folder + '/')) href = folderUrl(parentFolder(state.folder));
             } else if (action === 'add-keywords') {
                 body.set('ids', ids.join(','));
             } else if (action === 'move-assets') {
@@ -748,6 +769,33 @@
             });
         }
         updateSelection();
+
+        import(menuModule.href).then(({ bindGalleryMenu }) => {
+            if (!gallery.isConnected) return;
+            const roots = JSON.parse(toolbar.dataset.folderRoots || '[]');
+            bindGalleryMenu(gallery, {
+                selection,
+                selectable: selectionButtons.length > 0 && boxes().length > 0,
+                roots,
+                selectOnly(id) {
+                    selection.clear();
+                    const path = assetPath(id);
+                    if (path !== undefined) selection.set(id, path);
+                    updateSelection();
+                },
+                can(action) {
+                    if (action === 'delete-assets') return dialogs.has(action) || Boolean(extensionDelete);
+                    return dialogs.has(action);
+                },
+                run(action, { ids, folder, trigger }) {
+                    if (action === 'delete-assets' && extensionDelete) requestAction(extensionDelete, ids, trigger);
+                    else if (action === 'create') open(action, trigger, [], false, { target: folder });
+                    else if (action === 'move-assets') open(action, trigger, ids);
+                    else open(action, trigger, [], false, { source: folder });
+                },
+                openFolder: link => openFolder(gallery, link),
+            });
+        }).catch(() => {});
     }
 
     document.querySelectorAll(gallerySelector).forEach(gallery => bind(gallery));

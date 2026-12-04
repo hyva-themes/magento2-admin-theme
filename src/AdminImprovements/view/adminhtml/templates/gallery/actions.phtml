@@ -60,6 +60,7 @@ $urls = array_intersect_key($urls, $labels);
          data-undo="<?= $escaper->escapeHtmlAttr(__('Undo')) ?>"
          data-keep="<?= $escaper->escapeHtmlAttr(__('Keep')) ?>"
          data-undo-done="<?= $escaper->escapeHtmlAttr(__('The move was undone.')) ?>"
+         data-folder-roots="<?= $escaper->escapeHtmlAttr(json_encode(array_values($roots), JSON_THROW_ON_ERROR)) ?>"
          data-asset-rename-root="<?= $escaper->escapeHtmlAttr((string) $block->getData('asset_rename_root')) ?>"
          <?php if (isset($urls['delete-folder'])): ?>
              data-folder-check-url="<?= $escaper->escapeUrl($viewModel->getFolderCheckUrl()) ?>"
@@ -81,7 +82,9 @@ $urls = array_intersect_key($urls, $labels);
         <div class="flex flex-wrap items-center gap-2">
             <?php foreach ($urls as $action => $url): ?>
                 <?php $requiresSelection = in_array($action, $selectedActions, true); ?>
-                <?php if ($action === 'move-folder' && ($folder === '' || in_array($folder, $roots, true))): ?>
+                <?php if (in_array($action, ['move-folder', 'rename-folder'], true) && ($folder === '' || in_array($folder, $roots, true))
+                    || $action === 'delete-folder' && !$viewModel->canDeleteFolder($folder)
+                ): ?>
                     <?php continue; ?>
                 <?php endif; ?>
                 <button class="<?= $escaper->escapeHtmlAttr($action === 'upload' ? $primary : $button) ?>"
@@ -188,7 +191,8 @@ $urls = array_intersect_key($urls, $labels);
                             </div>
                         <?php else: ?>
                             <input type="hidden" name="folder" value="<?= $escaper->escapeHtmlAttr($folder) ?>">
-                            <p class="text-sm wrap-anywhere text-muted"><?= $escaper->escapeHtml(__('Destination folder is %1.', $folder)) ?></p>
+                            <p class="text-sm wrap-anywhere text-muted" data-gallery-dialog-destination
+                               data-template="<?= $escaper->escapeHtmlAttr(__('Destination folder is %1.')) ?>"><?= $escaper->escapeHtml(__('Destination folder is %1.', $folder)) ?></p>
                         <?php endif; ?>
                         <?php if ($action === 'upload'): ?>
                             <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?> rounded-control border border-dashed
