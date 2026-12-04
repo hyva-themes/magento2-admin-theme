@@ -40,7 +40,8 @@ $creating = $form['id'] === 0;
         . ' aria-selected:bg-accent-subtle aria-selected:font-semibold'
         . ' aria-selected:text-ink aria-selected:shadow-navigation-selected';
     ?>
-    <div class="<?= $form['tabs'] ? 'grid min-w-0 items-start gap-x-6 gap-y-4 lg:grid-cols-[minmax(10.5rem,13rem)_minmax(0,1fr)]' : 'contents' ?>">
+    <div class="<?= $form['tabs'] ? 'grid min-w-0 items-start gap-x-6 gap-y-4 lg:grid-cols-[minmax(10.5rem,13rem)_minmax(0,1fr)]' : 'contents' ?>"
+         data-customer-layout>
         <?php if ($form['tabs']): ?>
             <div class="flex min-w-0 gap-0.5 overflow-x-auto pb-1 lg:sticky lg:top-[calc(var(--ha-customer-toolbar-height,3rem)+1.25rem)] lg:grid lg:overflow-visible lg:pb-0"
                  role="tablist" aria-label="<?= $escaper->escapeHtmlAttr(__('Customer sections')) ?>" data-customer-sections>

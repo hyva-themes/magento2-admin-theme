@@ -258,6 +258,34 @@
         block-size: 22rem;
     }
 
+    /* A customer tab that lists records (orders, cart, reviews…) fills the rest of the page the same way, so its
+       table scrolls under its own sticky header instead of lengthening the page. Form tabs keep their own height,
+       and the toolbar and tab list stay where they are when switching. */
+    .ha-main-content:has([data-customer-fill]:not([hidden])),
+    .ha-main-content div:not([data-customer-editor] *):has([data-customer-fill]:not([hidden])),
+    [data-customer-panels]:has(> [data-customer-fill]:not([hidden])),
+    [data-customer-fill]:not([hidden]),
+    [data-customer-fill]:not([hidden]) > section,
+    [data-customer-fill]:not([hidden]) [data-admin-grid],
+    [data-customer-fill]:not([hidden]) [data-admin-grid] > [data-grid-card] {
+        display: flex;
+        flex: 1 0 auto;
+        flex-direction: column;
+    }
+
+    [data-customer-layout]:has([data-customer-fill]:not([hidden])) {
+        flex: 1 0 auto;
+    }
+
+    [data-customer-panels]:has(> [data-customer-fill]:not([hidden])) {
+        align-self: stretch;
+    }
+
+    [data-customer-fill]:not([hidden]) [data-admin-grid] > [data-grid-card] > [data-grid-viewport] {
+        flex: 1 0 22rem;
+        block-size: 22rem;
+    }
+
     @media (scripting: enabled) {
         [data-grid-table]:not([data-grid-columns-ready]) .ha-grid-column-grip {
             display: block;

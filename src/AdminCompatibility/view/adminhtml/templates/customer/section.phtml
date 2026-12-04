@@ -41,8 +41,12 @@ $activityTitle = match ($form['view']) {
     default => null,
 };
 $activityId = 'hyva-customer-activity-' . $form['view'];
+// A tab that is a listing fills the rest of the page on wide screens (grid.css), so its table scrolls in place.
+$listing = $activityTitle !== null && $form['view'] !== Form::OVERVIEW && !$itemConfiguration
+    && empty($form['tabs'][$form['view']]['nativeSection']);
 ?>
 <div class="grid min-w-0 gap-5" data-customer-section="<?= $escaper->escapeHtmlAttr($form['view']) ?>"
+     <?= $listing ? 'data-customer-fill' : '' ?>
      <?php if ($form['tabs']): ?>
      id="hyva-customer-panel-<?= $escaper->escapeHtmlAttr($form['view']) ?>" role="tabpanel" tabindex="0"
      aria-labelledby="hyva-customer-tab-<?= $escaper->escapeHtmlAttr($form['view']) ?>"
