@@ -167,6 +167,48 @@ a {
     }
 }
 
+/* The mark at the top of every card. Its two shapes mask each other, so the cut-out follows them as they part and
+   meet again. Without motion they rest in place, slightly apart. */
+
+.mark {
+    display: block;
+    width: 48px;
+    height: 48px;
+    margin: 0 0 20px -2px;
+    overflow: visible;
+    color: var(--accent);
+}
+
+.mark .hb-o {
+    --mark-offset: -1px;
+    transform: translate(var(--mark-offset), var(--mark-offset));
+}
+
+.mark .hb-s {
+    --mark-offset: 1px;
+    transform: translate(var(--mark-offset), var(--mark-offset));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .mark :is(.hb-o, .hb-s) {
+        animation: mark-meet 5.6s infinite;
+    }
+}
+
+@keyframes mark-meet {
+    0%, 64% {
+        transform: translate(var(--mark-offset), var(--mark-offset));
+        animation-timing-function: cubic-bezier(.34, 1.45, .64, 1);
+    }
+    74%, 84% {
+        transform: translate(0, 0);
+        animation-timing-function: cubic-bezier(.34, 1.45, .64, 1);
+    }
+    94%, 100% {
+        transform: translate(var(--mark-offset), var(--mark-offset));
+    }
+}
+
 @media (prefers-reduced-motion: no-preference) {
     .view {
         animation: view-in 260ms var(--ease) both;
