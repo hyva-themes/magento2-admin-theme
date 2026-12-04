@@ -70,8 +70,49 @@ if (isset($field['nativePattern'])) {
     <?php endif; ?>
     <?php return; ?>
 <?php endif; ?>
-<?php // Short fields pair up two to a row; long text, lists and custom controls take the full width. ?>
-<div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD . (in_array($type, ['textarea', 'wysiwyg', 'multiselect'], true)
+<?php
+// The field's scope tag (Aside): a pill inside a text box, textarea or dropdown at its end, as in the design, so it
+// never depends on how many lines the label takes. Switches, segmented choices, lists and custom controls keep it at
+// the end of the label row, next to the control.
+$aside = '';
+if ($field['scopeLabel'] && ($hint = $block->getChildBlock('scopeHint'))) {
+    $aside = trim($hint->addData(['scope_label' => $field['scopeLabel'], 'path' => $field['scope'], 'id' => $id . '-scope'])->toHtml());
+}
+$asideIn = false;
+if ($aside !== '' && empty($field['displayText']) && !isset($field['nativeTemplate'])) {
+    if ($type === 'textarea') {
+        $asideIn = 'top';
+    } elseif ($type === 'select') {
+        // Two or three plain choices show as buttons (picker.js); the pill then stays beside the label.
+        $flat = PickerConfig::optionGroups($field['options']);
+        $plain = count($flat) === 1 ? $flat[''] ?? [] : [];
+        $inline = count($plain) >= 2 && count($plain) <= 3 && !array_filter($plain,
+            static fn ($option): bool => !is_array($option) || (string) ($option['value'] ?? '') === '' || !empty($option['disabled']));
+        $asideIn = $inline ? false : 'select';
+    } elseif (!in_array($type, ['checkbox', 'wysiwyg', 'multiselect', 'password'], true)) {
+        $asideIn = 'input';
+    }
+}
+$asideInClass = match ($asideIn) {
+    'top' => 'pointer-events-none absolute end-2 top-2 flex max-w-[calc(100%-1rem)] [&>*]:pointer-events-auto',
+    'select' => 'pointer-events-none absolute inset-y-0 end-9 flex max-w-[calc(100%-3rem)] items-center [&>*]:pointer-events-auto',
+    'input' => 'pointer-events-none absolute inset-y-0 end-2 flex max-w-[calc(100%-1rem)] items-center [&>*]:pointer-events-auto',
+    default => '',
+};
+$controlBox = match ($asideIn) {
+    'select' => 'relative grid min-w-0 [&_select.ha-input]:pe-40 [&_button.ha-input>span:first-child]:me-28 [&_.ha-aside]:max-w-26',
+    'top', 'input' => 'relative grid min-w-0 [&_.ha-input]:pe-32 [&_.ha-aside]:max-w-26',
+    default => '',
+};
+?>
+<?php // Short fields pair up two to a row; long text, lists and custom controls take the full width.
+// A switch sits at the end of its label's row, as in the design, with any help underneath. ?>
+<?php $switchRow = in_array($type, ['checkbox', 'select'], true)
+    ? ' has-[>.ha-picker-switch]:grid-cols-[minmax(0,1fr)_auto] has-[>.ha-picker-switch]:items-center has-[>.ha-picker-switch]:gap-x-4'
+        . ' has-[>.ha-picker>.ha-picker-switch]:grid-cols-[minmax(0,1fr)_auto] has-[>.ha-picker>.ha-picker-switch]:items-center'
+        . ' has-[>.ha-picker>.ha-picker-switch]:gap-x-4 [&>.ha-help]:col-span-full'
+    : ''; ?>
+<div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD . ($inherit ? '' : $switchRow) . (in_array($type, ['textarea', 'wysiwyg', 'multiselect'], true)
     || isset($field['nativeTemplate']) || !empty($field['displayText']) ? ' col-span-full' : '')) ?>"
      data-product-field data-scope-field
      data-product-field-code="<?= $escaper->escapeHtmlAttr($field['scope']) ?>"<?= !empty($field['redirectWhenChanged']) ? ' data-product-url-redirect' : '' ?>
@@ -79,23 +120,31 @@ if (isset($field['nativePattern'])) {
         data-product-condition="<?= $escaper->escapeHtmlAttr($field['condition']) ?>"
     <?php endif; ?><?= isset($field['condition']) || !empty($field['hidden']) ? ' hidden' : '' ?>>
     <?php if ($inherit): ?>
-        <fieldset class="m-0 grid min-w-0 gap-1.5 border-0 p-0" data-product-scope-values<?= $inherit['checked'] ? ' disabled' : '' ?>>
+        <fieldset class="<?= $escaper->escapeHtmlAttr('m-0 grid min-w-0 gap-1.5 border-0 p-0' . $switchRow) ?>" data-product-scope-values<?= $inherit['checked'] ? ' disabled' : '' ?>>
     <?php endif; ?>
     <div class="flex min-w-0 items-center gap-1.5">
-        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?> text-sm" id="<?= $escaper->escapeHtmlAttr($id . '-label') ?>"
+        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL . (empty($field['labelHidden']) ? ' text-sm' : ' sr-only')) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-label') ?>"
                for="<?= $escaper->escapeHtmlAttr($id) ?>">
             <?= $escaper->escapeHtml($field['label']) ?>
+            <?php if (!empty($field['sublabel'])): ?>
+                <span class="block text-caption font-normal text-muted"><?= $escaper->escapeHtml($field['sublabel']) ?></span>
+            <?php endif; ?>
         </label>
-        <?php if ($field['scopeLabel'] && ($hint = $block->getChildBlock('scopeHint'))): ?>
-            <?= $hint->addData(['scope_label' => $field['scopeLabel'], 'path' => $field['scope'], 'id' => $id . '-scope'])->toHtml() ?>
-        <?php endif; ?>
-        <?php if (!empty($field['categoryCreation'])): ?>
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?> ms-auto"
-                    aria-haspopup="dialog" aria-controls="hyva-admin-product-category" data-product-category-open>
-                <?= $escaper->escapeHtml(__('New Category')) ?>
-            </button>
+        <?php if (($aside !== '' && !$asideIn) || !empty($field['categoryCreation'])): ?>
+            <span class="ms-auto flex shrink-0 items-center gap-2">
+                <?php if (!empty($field['categoryCreation'])): ?>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?>"
+                            aria-haspopup="dialog" aria-controls="hyva-admin-product-category" data-product-category-open>
+                        <?= $escaper->escapeHtml(__('New Category')) ?>
+                    </button>
+                <?php endif; ?>
+                <?= /* @noEscape */ $asideIn ? '' : $aside ?>
+            </span>
         <?php endif; ?>
     </div>
+    <?php if ($asideIn): ?>
+        <div class="<?= $escaper->escapeHtmlAttr($controlBox) ?>">
+    <?php endif; ?>
     <?php if ((!empty($field['displayText']) && !$inherit) || !empty($field['preserveDisabled'])): ?>
         <input type="hidden" name="<?= $escaper->escapeHtmlAttr($name) ?>"
                value="<?= $escaper->escapeHtmlAttr($value) ?>"<?= /* @noEscape */ (empty($field['preserveDisabled']) ? $disabled : '') . $omission ?>>
@@ -141,7 +190,7 @@ if (isset($field['nativePattern'])) {
                 <?php if (!$inventory): ?>
                     name="<?= $escaper->escapeHtmlAttr($type === 'multiselect' ? $name . '[]' : $name) ?>"
                 <?php endif; ?>
-                data-config-picker<?= $switch ? ' data-config-yesno' : ($choices ? ' data-config-choices' : '') ?>
+                data-config-picker<?= $switch ? ' data-config-yesno' : ($choices ? ' data-config-choices' : '') ?><?= !empty($field['chips']) ? ' data-config-chips' : '' ?>
                 <?php if (!empty($field['preserveMultiselectOrder'])): ?>
                     data-ui-multiselect-order="<?= $escaper->escapeHtmlAttr(json_encode($selected, JSON_THROW_ON_ERROR)) ?>"
                 <?php endif; ?>
@@ -169,14 +218,13 @@ if (isset($field['nativePattern'])) {
             <input type="hidden" name="<?= $escaper->escapeHtmlAttr($name) ?>"
                    value="<?= $escaper->escapeHtmlAttr($field['valueMap']['false']) ?>"<?= /* @noEscape */ $disabled ?>>
         <?php endif; ?>
-        <label class="ha-picker-switch relative w-fit has-disabled:cursor-not-allowed has-disabled:opacity-65">
-            <input class="peer absolute inset-0 z-1 m-0 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
+        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::SWITCH_LABEL) ?>">
+            <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::SWITCH_INPUT) ?>"
                    type="checkbox" role="switch" aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-label') ?>"
                    <?php if (!$inventory): ?>name="<?= $escaper->escapeHtmlAttr($name) ?>"<?php endif; ?>
                    value="<?= $escaper->escapeHtmlAttr($field['valueMap']['true']) ?>"
                 <?= /* @noEscape */ $attrs . ((string) $value === (string) $field['valueMap']['true'] ? ' checked' : '') ?>>
-            <span class="ha-picker-track peer-checked:bg-action peer-checked:ha-accent-fill peer-checked:after:start-[calc(100%_-_1.025rem)] peer-checked:after:bg-accent-ink
-                         peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus"
+            <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::SWITCH_TRACK) ?>"
                   aria-hidden="true"></span>
         </label>
     <?php elseif ($type === 'wysiwyg'): ?>
@@ -195,7 +243,13 @@ if (isset($field['nativePattern'])) {
         <?php $inputType = in_array($type, ['date', 'datetime-local', 'email', 'password'], true)
             ? $type
             : ($number ? 'number' : ($url ? 'url' : 'text')); ?>
-        <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+        <?php $addon = (string) ($field['addBefore'] ?? ''); ?>
+        <?php if ($addon !== ''): ?>
+            <div class="flex min-w-0">
+                <span class="grid shrink-0 place-items-center rounded-s-control border border-e-0 border-line-strong bg-subtle px-3 text-body text-secondary"
+                      aria-hidden="true"><?= $escaper->escapeHtml($addon) ?></span>
+        <?php endif; ?>
+        <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT . ($addon !== '' ? ' rounded-s-none tabular-nums' : '')) ?>"
                type="<?= $escaper->escapeHtmlAttr($inputType) ?>"
                <?php if (!$inventory): ?>name="<?= $escaper->escapeHtmlAttr($name) ?>"<?php endif; ?>
                <?= $type === 'password' ? '' : 'value="' . $escaper->escapeHtmlAttr($value) . '"' ?><?= /* @noEscape */ $attrs ?>
@@ -223,6 +277,13 @@ if (isset($field['nativePattern'])) {
             <?= isset($rules['min_text_length']) ? 'minlength="' . (int) $rules['min_text_length'] . '"' : '' ?>
             <?= isset($rules['max_text_length']) ? 'maxlength="' . (int) $rules['max_text_length'] . '"' : '' ?>
             <?= isset($rules['no-marginal-whitespace']) ? 'data-product-no-marginal-whitespace' : '' ?>>
+        <?php if ($addon !== ''): ?>
+            </div>
+        <?php endif; ?>
+    <?php endif; ?>
+    <?php if ($asideIn): ?>
+            <span class="<?= $escaper->escapeHtmlAttr($asideInClass) ?>"><?= /* @noEscape */ $aside ?></span>
+        </div>
     <?php endif; ?>
     <?php if ($notice !== ''): ?>
         <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-help') ?>">

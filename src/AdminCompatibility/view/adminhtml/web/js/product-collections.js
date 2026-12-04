@@ -7,6 +7,18 @@
 (() => {
     'use strict';
 
+    const selectorUrl = document.currentScript?.src ? new URL('product-selector.js', document.currentScript.src) : null;
+    const productSelector = async () => {
+        if (!window.hyvaAdminProductSelector && selectorUrl) {
+            try {
+                await import(selectorUrl);
+            } catch {
+                return null;
+            }
+        }
+        return window.hyvaAdminProductSelector ?? null;
+    };
+
     const safeKey = key => /^[a-z0-9_]+$/i.test(key) && !['__proto__', 'constructor', 'prototype'].includes(key);
     const read = (object, path) => path.split('.').reduce(
         (value, key) => value && Object.hasOwn(value, key) ? value[key] : undefined,
@@ -96,6 +108,13 @@
             readout.append(make(expandable ? 'summary' : 'p',
                 expandable ? classes.help + ' ' + classes.sourceDetails : classes.help, label), list);
             return readout;
+        }
+
+        // picker.js styles the selects (data-config-picker); tell it when rendered controls come and go.
+        function pickers(container, state) {
+            if (container?.isConnected) {
+                container.dispatchEvent(new CustomEvent('hyva:admin-picker:' + state, { bubbles: true }));
+            }
         }
 
         function announce(message) {
@@ -241,17 +260,18 @@
             return { input, wrapper, status };
         }
 
-        function control(field, value, update, missing = '') {
-            const wrapper = make('div', classes.item);
+        function control(field, value, update, missing = '', inline = false) {
+            const wrapper = make('div', inline ? classes.rowField : field.type === 'checkbox' ? classes.switchItem : classes.item);
             wrapper.dataset.productField = '';
             wrapper.dataset.productFieldCode = field.path;
-            const label = make('label', classes.label, field.label);
+            const label = make('label', inline ? classes.rowLabel : classes.label, field.label);
             const initial = value ?? field.default;
             let input, content, status;
             if (field.type === 'fileUploader') {
                 ({ input, wrapper: content, status } = uploadControl(field, initial, update, missing));
             } else if (field.type === 'select') {
                 input = make('select', classes.input);
+                input.dataset.configPicker = '';
                 if (initial === undefined || initial === null || initial === '') {
                     const placeholder = make('option', '', field.caption || labels.placeholder);
                     placeholder.value = '';
@@ -263,7 +283,7 @@
                 input = make('textarea', classes.textarea);
                 input.value = string(initial);
             } else {
-                input = make('input', field.type === 'checkbox' ? 'peer sr-only' : classes.input);
+                input = make('input', field.type === 'checkbox' ? classes.switchInput : classes.input);
                 if (field.type === 'checkbox') {
                     input.type = 'checkbox';
                     input.setAttribute('role', 'switch');
@@ -300,7 +320,8 @@
                     update(input.type === 'checkbox' ? field.values[input.checked ? 'true' : 'false'] : input.value);
                 };
                 validate();
-                input.addEventListener('input', change);
+                // The styled select (picker.js) reports a choice with change only.
+                input.addEventListener(field.type === 'select' ? 'change' : 'input', change);
             }
             label.htmlFor = input.id;
             wrapper.append(label, content || input);
@@ -341,9 +362,9 @@
             }
         }
 
-        function thumbnail(value, draggable = false) {
+        function thumbnail(value, draggable = false, compact = false) {
             const dragClass = draggable ? (classes.thumbnailDrag ?? 'touch-none cursor-grab select-none') : '';
-            const preview = make('span', classes.thumbnail + (dragClass ? ' ' + dragClass : ''));
+            const preview = make('span', (compact ? classes.rowThumbnail : classes.thumbnail) + (dragClass ? ' ' + dragClass : ''));
             preview.setAttribute('aria-hidden', 'true');
             if (draggable) preview.dataset.collectionThumbnailDrag = '';
             const placeholder = icon('image');
@@ -386,7 +407,9 @@
             const section = make('div', classes.section);
             if (collection.label) section.append(make('h3', classes.heading, collection.label));
             if (collection.description) section.append(make('p', classes.help, collection.description));
-            const cards = make(collection.linkRows ? 'ol' : 'div', collection.linkRows ? classes.productCards : classes.list);
+            const compact = Boolean(collection.linkRows && collection.fields.length && classes.productRow);
+            const cards = make(collection.linkRows ? 'ol' : 'div',
+                compact ? classes.productRows : collection.linkRows ? classes.productCards : classes.list);
             if (collection.linkRows && collection.label) cards.setAttribute('aria-label', collection.label);
             section.append(cards);
             const empty = collection.empty && make('p', classes.help, collection.empty);
@@ -422,12 +445,13 @@
             };
             if (!readonly && !collection.linkRows) actions.append(button(collection.add, classes.button, add));
             if (!readonly && collection.picker) {
-                actions.append(button(collection.picker.label, classes.button, () => {
+                const choose = button(collection.picker.label, classes.button, () => {
                     openPicker(collection, rows, () => {
                         render();
                         changed();
-                    });
-                }));
+                    }, choose);
+                });
+                actions.append(choose);
             }
             if (actions.childNodes.length) section.append(actions);
 
@@ -564,7 +588,7 @@
             }
 
             function orderControls(card, row, name) {
-                const controls = make('div', classes.productOrder);
+                const controls = make('div', compact ? classes.rowOrder : classes.productOrder);
                 const move = (direction, focus) => {
                     const visible = [...cards.children].filter(candidate => !candidate.hidden);
                     const destination = visible[visible.indexOf(card) + direction];
@@ -602,11 +626,12 @@
 
             function linkCard(row) {
                 const name = row.name || row.sku || ('#' + row[identityKey]);
-                const card = make('li', classes.productCard);
+                const card = make('li', compact ? classes.productRow : classes.productCard);
                 card.dataset.collectionProduct = string(row[identityKey]);
                 card.dataset.productField = '';
                 card.dataset.productFieldCode = collection.name;
-                const identity = make('div', classes.productIdentity);
+                const identity = make('div', compact ? classes.rowIdentity : classes.productIdentity);
+                const settings = compact ? make('div', classes.rowFields) : identity;
                 const readout = make('div', classes.item);
                 readout.dataset.productReadout = '';
                 readout.tabIndex = -1;
@@ -661,7 +686,7 @@
                             }
                         }
                         sync();
-                    });
+                    }, '', compact);
                     if (definition === single) defaultControls.set(row, input);
                     input.disabled = Boolean(readonly || field.disabled);
                     if (field.showWhenUnchecked) {
@@ -678,11 +703,18 @@
                             return true;
                         });
                     }
-                    identity.append(wrapper);
+                    settings.append(wrapper);
                 }
-                card.append(thumbnail(row.thumbnail, reorder && rows.length > 1), identity);
+                if (compact) {
+                    const main = make('div', classes.rowMain);
+                    main.append(identity);
+                    if (settings.childElementCount) main.append(settings);
+                    card.append(thumbnail(row.thumbnail, reorder && rows.length > 1, true), main);
+                } else {
+                    card.append(thumbnail(row.thumbnail, reorder && rows.length > 1), identity);
+                }
                 if (!readonly) {
-                    const remove = button('', classes.icon + ' ' + classes.productRemove + ' hover:text-danger', () => {
+                    const remove = button('', classes.icon + (compact ? '' : ' ' + classes.productRemove) + ' hover:text-danger', () => {
                         const index = rows.indexOf(row);
                         if (index < 0) return;
                         rows.splice(index, 1);
@@ -701,16 +733,30 @@
                     remove.setAttribute('aria-label', labels.removeProduct.replace('%1', name));
                     remove.dataset.adminTooltip = '';
                     remove.dataset.collectionRemove = '';
-                    card.append(remove);
-                    if (reorder && rows.length > 1) card.append(orderControls(card, row, name));
+                    if (compact) {
+                        const tools = make('div', classes.rowActions);
+                        if (reorder && rows.length > 1) tools.append(orderControls(card, row, name));
+                        tools.append(remove);
+                        card.append(tools);
+                    } else {
+                        card.append(remove);
+                        if (reorder && rows.length > 1) card.append(orderControls(card, row, name));
+                    }
                 }
                 return card;
             }
 
             function render() {
                 resetDrag();
+                pickers(cards, 'unmounting');
                 cards.replaceChildren();
+                draw();
+                pickers(cards, 'mounted');
+            }
+
+            function draw() {
                 if (empty) empty.hidden = rows.length > 0;
+                if (compact) cards.hidden = !rows.length;
                 if (collection.linkRows) {
                     defaultControls.clear();
                     if (linkedInputs) {
@@ -737,6 +783,8 @@
 
                     const card = make('div', classes.card);
                     const body = make('div', classes.row);
+                    // Nested lists (an option's products or values) span the card under its fields and actions.
+                    const nestedLists = [];
                     const refreshControls = [];
                     for (const field of collection.fields) {
                         if (field.type === 'collection') {
@@ -757,7 +805,9 @@
                                 const current = refreshOn && read(row, refreshOn);
                                 if (previous !== current) {
                                     const next = display();
+                                    pickers(nested, 'unmounting');
                                     nested.replaceWith(next);
+                                    pickers(next, 'mounted');
                                     nested = next;
                                     previous = current;
                                     refreshDependencies();
@@ -771,7 +821,7 @@
                                     });
                                 }
                             });
-                            body.append(nested);
+                            nestedLists.push(() => nested);
                             continue;
                         }
                         const currentValue = read(row, field.path);
@@ -804,7 +854,7 @@
                     refreshControls.forEach(refresh => refresh());
                     card.append(body);
                     if (!readonly) {
-                        const controls = make('div', classes.actions);
+                        const controls = make('div', classes.cardActions ?? classes.actions);
                         if (collection.orderKey && visible.length > 1) {
                             const move = direction => {
                                 const next = position + direction;
@@ -819,9 +869,11 @@
                                 )?.focus();
                             };
                             const up = button('', classes.icon, () => move(-1));
-                            up.append(icon('sort-up'));
+                            up.append(icon('chevron-up'));
                             const down = button('', classes.icon, () => move(1));
-                            down.append(icon('sort-down'));
+                            down.append(icon('chevron-down'));
+                            up.dataset.adminTooltip = '';
+                            down.dataset.adminTooltip = '';
                             up.setAttribute('aria-label', labels.up);
                             down.setAttribute('aria-label', labels.down);
                             up.dataset.collectionUp = '';
@@ -830,15 +882,20 @@
                             down.disabled = position === visible.length - 1;
                             controls.append(up, down);
                         }
-                        controls.append(button(collection.remove, classes.quiet, () => {
+                        const remove = button('', classes.icon + ' hover:text-danger', () => {
                             deleteRow(collection, row, rows, index);
                             orderRows(collection, rows);
                             render();
                             changed();
                             actions.querySelector('button')?.focus();
-                        }));
+                        });
+                        remove.append(icon('remove'));
+                        remove.setAttribute('aria-label', collection.remove);
+                        remove.dataset.adminTooltip = '';
+                        controls.append(remove);
                         card.append(controls);
                     }
+                    card.append(...nestedLists.map(current => current()));
                     cards.append(card);
                 });
             }
@@ -935,59 +992,14 @@
             return section;
         }
 
-        function openPicker(collection, rows, afterSelect) {
+        async function openPicker(collection, rows, afterSelect, opener) {
             const picker = collection.picker;
             const identityKey = collection.identityKey ?? 'id';
-            const dialog = make('dialog', classes.dialog);
-            const title = make('h3', classes.heading, picker.label);
-            title.id = 'product-collection-picker-' + root.dataset.collectionId;
-            const close = button(labels.close, classes.quiet, () => dialog.close());
-            dialog.setAttribute('aria-labelledby', title.id);
-            const input = make('input', classes.input);
-            input.type = 'search';
-            input.setAttribute('aria-label', labels.search);
-            input.placeholder = labels.search;
-            const searchBy = make('select', classes.input);
-            searchBy.setAttribute('aria-label', labels.searchBy);
-            for (const field of ['name', 'sku']) {
-                const option = make('option', '', labels[field]);
-                option.value = field;
-                searchBy.append(option);
+            const selector = await productSelector();
+            if (!selector) {
+                announce(labels.openFailed);
+                return;
             }
-            const status = make('p', classes.help);
-            status.setAttribute('role', 'status');
-            const results = make('div', classes.list);
-            const pagination = make('div', classes.actions);
-            let request, timeout, page = 1;
-            const selected = new Map();
-            const pageSize = 12;
-            const previous = button(labels.previous, classes.quiet, () => { page--; load(); });
-            const next = button(labels.next, classes.quiet, () => { page++; load(); });
-            pagination.append(previous, next);
-            const addSelected = picker.submitLabel ? button(picker.submitLabel, classes.primary, () => {
-                addProducts(selected.values());
-            }) : null;
-            const selectedCount = addSelected ? make('span', classes.help) : null;
-            if (addSelected) {
-                addSelected.disabled = true;
-                selectedCount.setAttribute('role', 'status');
-                pagination.append(addSelected, selectedCount);
-            }
-            const header = make('div', classes.product);
-            header.append(title, close);
-            const controls = make('div', classes.row);
-            controls.append(input, searchBy);
-            const content = make('div', classes.list);
-            content.append(header, controls, status, results, pagination);
-            dialog.append(content);
-            dialog.addEventListener('close', () => {
-                request?.abort();
-                clearTimeout(timeout);
-                dialog.remove();
-            });
-            document.body.append(dialog);
-            dialog.showModal();
-            input.focus();
 
             function appendProduct(item) {
                 if (picker.importOptions) {
@@ -1015,109 +1027,49 @@
                 }
             }
 
-            function addProducts(items) {
-                for (const item of items) appendProduct(item);
-                orderRows(collection, rows);
-                afterSelect();
-                dialog.close();
+            // Magento sends these form values to the listing. Read them live so the picker follows edits.
+            function params() {
+                const values = {
+                    current_product_id: picker.product,
+                    current_store_id: picker.store,
+                    current_group_id: picker.group || undefined,
+                };
+                for (const param of picker.params ?? []) {
+                    const control = param.field
+                        && (form.elements.namedItem(param.field + '[]') ?? form.elements.namedItem(param.field));
+                    const value = control instanceof HTMLSelectElement
+                        ? Array.from(control.selectedOptions, option => option.value).join(',')
+                        : control instanceof HTMLInputElement || control instanceof HTMLTextAreaElement ? control.value : param.value;
+                    if (value) values[param.name] = value;
+                }
+                if (picker.linked) {
+                    const name = picker.attributeField ?? 'product[link_attributes][]';
+                    const attributes = Array.from(form.elements.namedItem(name)?.selectedOptions ?? [], option => option.value).join(',');
+                    if (attributes) values.link_attributes = attributes;
+                }
+                return values;
             }
 
-            async function load() {
-                request?.abort();
-                const active = new AbortController();
-                request = active;
-                status.textContent = labels.adding;
-                results.replaceChildren();
-                previous.disabled = next.disabled = true;
-                try {
-                    const url = new URL(picker.url, location.origin);
-                    url.searchParams.set('namespace', picker.namespace);
-                    url.searchParams.set('isAjax', 'true');
-                    url.searchParams.set('current_product_id', picker.product);
-                    url.searchParams.set('current_store_id', picker.store);
-                    if (picker.group) url.searchParams.set('current_group_id', picker.group);
-                    url.searchParams.set('paging[current]', page);
-                    url.searchParams.set('paging[pageSize]', pageSize);
-                    const keyword = input.value.trim();
-                    if (keyword) url.searchParams.set('filters[' + searchBy.value + ']', keyword);
-                    for (const param of picker.params ?? []) {
-                        // Magento sends these form values to the listing. Read them live so the picker follows edits.
-                        const control = param.field
-                            && (form.elements.namedItem(param.field + '[]') ?? form.elements.namedItem(param.field));
-                        const value = control instanceof HTMLSelectElement
-                            ? Array.from(control.selectedOptions, option => option.value).join(',')
-                            : control instanceof HTMLInputElement || control instanceof HTMLTextAreaElement ? control.value : param.value;
-                        if (value) url.searchParams.set(param.name, value);
-                    }
-                    if (picker.linked) {
-                        const name = picker.attributeField ?? 'product[link_attributes][]';
-                        const attributes = Array.from(form.elements.namedItem(name)?.selectedOptions ?? [], option => option.value).join(',');
-                        if (attributes) url.searchParams.set('link_attributes', attributes);
-                    }
-                    const response = await fetch(url, {
-                        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-                        cache: 'no-store', mode: 'same-origin', redirect: 'error', signal: active.signal
-                    });
-                    const json = await response.json();
-                    if (!response.ok || !Array.isArray(json.items)) throw new Error('Listing unavailable');
-                    if (active.signal.aborted) return;
-                    const available = json.items.filter(item => Number(item.entity_id)
-                        && (picker.importOptions || !rows.some(row => string(row[identityKey]) === string(item.entity_id))));
-                    for (const item of available) {
-                        const id = string(item.entity_id);
-                        const action = button(item.name, classes.button, () => {
-                            if (!addSelected) {
-                                addProducts([item]);
-                                return;
-                            }
-                            if (selected.has(id)) {
-                                selected.delete(id);
-                            } else {
-                                selected.set(id, item);
-                            }
-                            updateSelection();
-                            addSelected.disabled = selected.size === 0;
-                            selectedCount.textContent = selected.size && labels.selectedCount
-                                ? labels.selectedCount.replace('%1', selected.size) : '';
-                        });
-                        function updateSelection() {
-                            const active = selected.has(id);
-                            action.className = active ? classes.primary : classes.button;
-                            action.setAttribute('aria-pressed', String(active));
-                        }
-                        if (addSelected) updateSelection();
-                        action.setAttribute('aria-label', labels.choose.replace('%1', item.name));
-                        const row = make('div', classes.product);
-                        const identity = make('div', classes.pickerIdentity);
-                        if (collection.linkRows) identity.append(thumbnail(item.thumbnail_src));
-                        identity.append(action);
-                        row.append(identity, make('span', classes.help, item.sku));
-                        const sources = sourceReadout(item.quantity_per_source, collection.quantityPerSource);
-                        if (sources) row.append(sources);
-                        results.append(row);
-                    }
-                    status.textContent = available.length ? '' : labels.empty;
-                    previous.disabled = page <= 1;
-                    next.disabled = page * pageSize >= Number(json.totalRecords);
-                } catch {
-                    if (!active.signal.aborted) status.textContent = labels.openFailed;
-                }
+            let items;
+            try {
+                items = await selector.open({
+                    title: picker.label,
+                    description: picker.description,
+                    confirmLabel: picker.submitLabel || undefined,
+                    multiple: Boolean(picker.submitLabel),
+                    source: { url: picker.url, namespace: picker.namespace, params },
+                    added: picker.importOptions ? [] : rows.map(row => string(row[identityKey])),
+                    include: item => Number(item.entity_id) > 0,
+                    opener,
+                });
+            } catch {
+                announce(labels.openFailed);
+                return;
             }
-            input.addEventListener('input', () => {
-                clearTimeout(timeout);
-                page = 1;
-                timeout = setTimeout(load, 240);
-            });
-            input.addEventListener('keydown', event => {
-                if (event.key === 'Enter') {
-                    event.preventDefault();
-                    clearTimeout(timeout);
-                    page = 1;
-                    load();
-                }
-            });
-            searchBy.addEventListener('change', () => { page = 1; load(); });
-            load();
+            if (!items?.length) return;
+            for (const item of items) appendProduct(item);
+            orderRows(collection, rows);
+            afterSelect();
         }
 
         if (downloadFlag) {
@@ -1182,6 +1134,7 @@
         }
         renderWeight?.();
         sync();
+        pickers(target, 'mounted');
         form.addEventListener('change', event => {
             if (event.target.type === 'checkbox' && !target.contains(event.target)) {
                 refreshDependencies();

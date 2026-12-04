@@ -20,19 +20,8 @@ $data = $section['data'];
 $payload = $data['preserved'];
 unset($data['preserved']);
 $labels = [
-    'search' => __('Search products'),
-    'searchBy' => __('Search by'),
-    'name' => __('Name'),
-    'sku' => __('SKU'),
-    'close' => __('Close'),
-    'previous' => __('Previous page'),
-    'next' => __('Next page'),
-    'choose' => __('Choose %1'),
     'placeholder' => __('Choose an option'),
     'openFailed' => __('The product listing could not be loaded. Try again.'),
-    'empty' => __('No matching products.'),
-    'adding' => __('Loading products…'),
-    'selectedCount' => __('%1 selected'),
     'up' => __('Move up'),
     'down' => __('Move down'),
     'reorder' => __('Reorder %1 with the arrow keys'),
@@ -61,15 +50,20 @@ $classes = [
     'label' => ControlClasses::LABEL,
     'input' => ControlClasses::INPUT,
     'textarea' => ControlClasses::TEXTAREA,
-    'switch' => 'ha-picker-switch relative has-disabled:cursor-not-allowed has-disabled:opacity-65',
-    'track' => 'ha-picker-track peer-checked:bg-action peer-checked:ha-accent-fill peer-checked:after:start-[calc(100%_-_1.025rem)]'
-        . ' peer-checked:after:bg-accent-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus',
+    'switch' => ControlClasses::SWITCH_LABEL,
+    'switchInput' => ControlClasses::SWITCH_INPUT,
+    'track' => ControlClasses::SWITCH_TRACK,
+    // A switch sits at the end of its label's row, level with the inputs beside it.
+    'switchItem' => 'grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 self-end sm:min-h-(--size-field)'
+        . ' [&>.ha-help]:col-span-full',
     'button' => ControlClasses::button('small'),
     'quiet' => ControlClasses::button('small', 'quiet'),
     'primary' => ControlClasses::button('small', 'primary'),
     'icon' => ControlClasses::button('small', 'quiet', true),
-    'card' => 'grid min-w-0 gap-4 rounded-panel border border-line bg-surface p-4',
-    'row' => 'grid min-w-0 items-start gap-3 sm:grid-cols-2',
+    // An option card: its fields flow in columns, with move and remove as icon buttons at the top end.
+    'card' => 'grid min-w-0 gap-3 rounded-panel border border-line bg-surface p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-x-3',
+    'cardActions' => 'flex items-center justify-end gap-0.5 sm:col-start-2 sm:row-start-1 sm:self-start sm:pt-6',
+    'row' => 'grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,9rem),1fr))] items-start gap-x-4 gap-y-3',
     'fieldset' => 'm-0 min-w-0 border-0 p-0',
     'item' => 'grid min-w-0 gap-1.5',
     'actions' => 'flex flex-wrap items-center gap-2',
@@ -78,13 +72,12 @@ $classes = [
     'sourceQuantity' => 'flex flex-wrap items-center gap-1',
     'sourceAmount' => 'tabular-nums',
     'sourceDetails' => 'cursor-pointer',
-    'wide' => 'sm:col-span-2',
+    'wide' => 'col-span-full',
     'help' => ControlClasses::HELP,
     'error' => 'text-sm font-medium text-danger',
     'list' => 'grid min-w-0 gap-3',
     'section' => 'grid min-w-0 gap-3',
     'heading' => 'text-sm font-semibold text-ink',
-    'product' => 'flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-control border border-line px-3 py-2',
     'productCards' => 'grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-3',
     'productCard' => 'grid min-w-0 grid-cols-[3.75rem_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 rounded-panel border border-line bg-surface p-3'
         . ' data-[collection-dragging]:opacity-50 data-[collection-drop-target]:outline-2 data-[collection-drop-target]:outline-accent',
@@ -95,10 +88,21 @@ $classes = [
     'productOrder' => 'col-start-2 col-span-2 flex flex-wrap items-center justify-end gap-0.5 self-end',
     'productDrag' => 'touch-none select-none cursor-grab active:cursor-grabbing',
     'thumbnail' => 'relative grid size-15 shrink-0 place-items-center overflow-hidden rounded-control border border-line bg-canvas text-muted',
+    // Linked products with their own settings (bundle selections, grouped quantities) are compact rows: thumbnail,
+    // name and SKU, the settings inline, then move and remove. On a phone the settings wrap under the name.
+    'productRows' => 'm-0 grid min-w-0 list-none divide-y divide-line overflow-hidden rounded-panel border border-line bg-surface p-0',
+    'productRow' => 'grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 px-3 py-2.5'
+        . ' data-[collection-dragging]:opacity-50 data-[collection-drop-target]:bg-accent-subtle',
+    'rowMain' => 'flex min-w-0 flex-wrap items-center gap-x-5 gap-y-2',
+    'rowIdentity' => 'grid min-w-0 flex-1 basis-36 gap-0.5',
+    'rowFields' => 'flex min-w-0 flex-wrap items-center gap-x-5 gap-y-2',
+    'rowField' => 'flex min-w-0 items-center gap-2 [&>.ha-input]:w-20 [&>.ha-input]:tabular-nums [&>.ha-picker]:min-w-28',
+    'rowLabel' => ControlClasses::LABEL . ' whitespace-nowrap',
+    'rowOrder' => 'contents',
+    'rowActions' => 'ms-auto flex shrink-0 items-center gap-0.5',
+    'rowThumbnail' => 'relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-control border border-line bg-canvas text-muted',
     'thumbnailDrag' => 'touch-none cursor-grab select-none active:cursor-grabbing',
     'image' => 'absolute inset-0 block size-full object-cover',
-    'pickerIdentity' => 'flex min-w-0 flex-wrap items-center gap-2',
-    'dialog' => 'ha-dialog m-auto w-[min(94vw,42rem)] overflow-auto rounded-dialog border border-line bg-surface p-4 text-ink backdrop:bg-overlay',
 ];
 if (in_array($section['id'], ['related', 'linked'], true)) {
     $classes['productCards'] .= ' max-sm:grid-cols-[repeat(auto-fill,minmax(min(100%,9.25rem),1fr))]';
@@ -135,5 +139,10 @@ $iconNames = [
     <?php endforeach; ?>
     <div data-collection-controls class="grid min-w-0 gap-5"></div>
     <p data-collection-error class="text-sm font-medium text-danger" tabindex="-1" role="alert" hidden></p>
+    <?php if (array_filter(array_column($data['collections'], 'picker'))): ?>
+        <?= $block->getLayout()->createBlock(Template::class)
+            ->setTemplate('Hyva_AdminCompatibility::product/selector.phtml')
+            ->toHtml() ?>
+    <?php endif; ?>
     <noscript><?= $escaper->escapeHtml(__('Enable JavaScript to edit this section. Existing values will be kept.')) ?></noscript>
 </div>

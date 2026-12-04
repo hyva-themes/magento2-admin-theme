@@ -82,6 +82,15 @@ $typeLabels = ['simple' => __('Simple product'), 'configurable' => __('Configura
 if (isset($typeLabels[$form['type'] ?? ''])) {
     $badges[] = [$typeLabels[$form['type']], 'neutral'];
 }
+// The scope being edited, for the side cards' "where it applies" lines.
+$scopeName = (string) __('All store views');
+foreach ($stores as $storeOptions) {
+    foreach ($storeOptions as $storeOption) {
+        if ((int) $storeOption['id'] === (int) ($form['store'] ?? 0) && (int) $storeOption['id'] !== 0) {
+            $scopeName = (string) $storeOption['label'];
+        }
+    }
+}
 // Direction B keeps availability, stock and categories beside the form instead of inside their sections.
 $asideCards = $native ? [
     'availability' => ['label' => __('Availability'), 'names' => ['product[status]'], 'groups' => ['websites'], 'fields' => []],
@@ -103,17 +112,43 @@ foreach ($formGroups as $group) {
             }
         }
         if ($target !== null && ($field['type'] ?? '') !== FixedProductTax::TYPE) {
+            // The side cards read as in the design: a short label with a muted line saying where it applies, and
+            // categories as chips.
+            if ($target === 'availability' && $name === 'product[status]') {
+                $field['label'] = __('Enabled');
+                $field['sublabel'] = $scopeName;
+            } elseif ($target === 'availability' && ($field['type'] ?? '') === 'checkbox') {
+                $field['sublabel'] = __('Product in website');
+            } elseif ($target === 'categories' && ($field['type'] ?? '') === 'multiselect') {
+                $field['chips'] = true;
+                $field['labelHidden'] = true;
+            }
             $asideCards[$target]['fields'][] = $field;
         } else {
             $kept[] = $field;
         }
     }
     $group['fields'] = $kept;
+    // The salable quantity readout joins the Inventory card, as the design's stock summary.
+    if (isset($asideCards['inventory'], $group['salableQuantities']) && !$kept && !isset($group['template'])) {
+        $asideCards['inventory']['salable'] = $group['salableQuantities'];
+        continue;
+    }
     if ($kept || isset($group['template']) || isset($group['salableQuantities'])) {
         $groups[] = $group;
     }
 }
-$asideCards = array_filter($asideCards, static fn (array $card): bool => $card['fields'] !== []);
+// The Inventory card links to the section where sources or stock settings are edited.
+foreach ($groups as $group) {
+    if (($group['template'] ?? '') === 'Hyva_AdminCompatibility::product/source-assignments.phtml') {
+        $asideCards['inventory']['link'] = ['#product-section-' . $group['id'], __('Sources')];
+        break;
+    }
+    if ($group['id'] === 'advanced_inventory_modal') {
+        $asideCards['inventory']['link'] ??= ['#product-section-' . $group['id'], __('Advanced Inventory')];
+    }
+}
+$asideCards = array_filter($asideCards, static fn (array $card): bool => $card['fields'] !== [] || !empty($card['salable']));
 ?>
 <div class="<?= $escaper->escapeHtmlAttr($classes['wrapper'] ?? '') ?>" data-product-editor
      <?= !empty($form['restoredDraft']) ? 'data-product-dirty' : '' ?>
@@ -237,14 +272,48 @@ $asideCards = array_filter($asideCards, static fn (array $card): bool => $card['
                             <?php $cardId = 'product-section-aside-' . $key; ?>
                             <section class="<?= $escaper->escapeHtmlAttr($classes['section'] ?? '') ?>" id="<?= $escaper->escapeHtmlAttr($cardId) ?>"
                                      aria-labelledby="<?= $escaper->escapeHtmlAttr($cardId . '-title') ?>" data-product-section>
-                                <h2 id="<?= $escaper->escapeHtmlAttr($cardId . '-title') ?>" tabindex="-1" data-product-section-title
-                                    class="<?= $escaper->escapeHtmlAttr($classes['heading'] ?? '') ?>"><?= $escaper->escapeHtml($card['label']) ?></h2>
-                                <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_GROUP . ' ' . ($classes['fields'] ?? '')) ?>" data-product-section-fields>
-                                    <?php foreach ($card['fields'] as $field): ?>
-                                        <?php $fieldBlock->setData('field', $field); ?>
-                                        <?= $block->getChildHtml('field', false) ?>
-                                    <?php endforeach; ?>
+                                <div class="flex min-w-0 items-baseline justify-between gap-3 pe-4.5">
+                                    <h2 id="<?= $escaper->escapeHtmlAttr($cardId . '-title') ?>" tabindex="-1" data-product-section-title
+                                        class="<?= $escaper->escapeHtmlAttr($classes['heading'] ?? '') ?> min-w-0"><?= $escaper->escapeHtml($card['label']) ?></h2>
+                                    <?php if (!empty($card['link']) && $card['fields'] !== []): ?>
+                                        <a class="shrink-0 rounded-control text-small font-medium text-accent no-underline hover:underline"
+                                           href="<?= $escaper->escapeHtmlAttr($card['link'][0]) ?>"><?= $escaper->escapeHtml($card['link'][1]) ?></a>
+                                    <?php endif; ?>
                                 </div>
+                                <?php if ($card['fields'] !== []): ?>
+                                    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_GROUP . ' ' . ($classes['fields'] ?? '')) ?>" data-product-section-fields>
+                                        <?php foreach ($card['fields'] as $field): ?>
+                                            <?php $fieldBlock->setData('field', $field); ?>
+                                            <?= $block->getChildHtml('field', false) ?>
+                                        <?php endforeach; ?>
+                                    </div>
+                                <?php endif; ?>
+                                <?php if (!empty($card['salable'])): ?>
+                                    <?php $reserved = 0.0; $sourceRows = []; ?>
+                                    <?php foreach ($card['salable'] as $stock): ?>
+                                        <?php foreach ($stock['sources'] ?? [] as $source): ?>
+                                            <?php $sourceRows[(string) $source['source_name']] = $source; $reserved += (float) ($source['reserved'] ?? 0); ?>
+                                        <?php endforeach; ?>
+                                    <?php endforeach; ?>
+                                    <dl class="m-0 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 px-4.5 pb-4.5 text-body text-ink tabular-nums
+                                               <?= $card['fields'] !== [] ? 'border-t border-line pt-3.5' : 'pt-1' ?>"
+                                        data-product-readout tabindex="-1">
+                                        <?php foreach ($sourceRows as $sourceName => $source): ?>
+                                            <dt class="min-w-0 truncate text-secondary"><?= $escaper->escapeHtml($sourceName) ?></dt>
+                                            <dd class="m-0 text-end"><?= $escaper->escapeHtml(__('%1 on hand', $source['physical'])) ?></dd>
+                                        <?php endforeach; ?>
+                                        <?php if ($reserved > 0): ?>
+                                            <dt class="min-w-0 truncate text-secondary"><?= $escaper->escapeHtml(__('Reserved')) ?></dt>
+                                            <dd class="m-0 text-end"><?= $escaper->escapeHtml((string) (0 + $reserved)) ?></dd>
+                                        <?php endif; ?>
+                                        <?php foreach ($card['salable'] as $stock): ?>
+                                            <dt class="min-w-0 truncate text-secondary">
+                                                <?= $escaper->escapeHtml(count($card['salable']) > 1 ? __('Salable · %1', $stock['label']) : __('Salable')) ?>
+                                            </dt>
+                                            <dd class="m-0 text-end font-semibold"><?= $escaper->escapeHtml($stock['quantity'] ?? __('Stock management disabled')) ?></dd>
+                                        <?php endforeach; ?>
+                                    </dl>
+                                <?php endif; ?>
                             </section>
                         <?php endforeach; ?>
                         <?php if ($asideAdditions !== ''): ?>

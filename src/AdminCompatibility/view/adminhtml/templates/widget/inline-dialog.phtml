@@ -16,8 +16,7 @@ if (!$types) {
     return;
 }
 ?>
-<dialog class="ha-dialog m-auto max-h-[calc(100dvh-2rem)] w-[min(43rem,calc(100%-2rem))] overflow-auto rounded-dialog border border-line
-               bg-surface p-4 text-ink shadow-modal backdrop:bg-overlay sm:p-6"
+<dialog class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-picker"
         id="hyva-admin-inline-widget" aria-labelledby="ha-inline-widget-title" data-inline-widget
         data-options-url="<?= $escaper->escapeUrl($block->getData('options_url') ?? $block->getUrl('hyva_admin_config/widget/options')) ?>"
         data-insert-label="<?= $escaper->escapeHtmlAttr(__('Insert Widget')) ?>"
@@ -28,16 +27,16 @@ if (!$types) {
         data-edit-unsupported="<?= $escaper->escapeHtmlAttr(__('Open HTML source to edit this widget.')) ?>"
         data-options-error="<?= $escaper->escapeHtmlAttr(__('The widget options could not be loaded.')) ?>"
         data-insert-error="<?= $escaper->escapeHtmlAttr(__('The widget could not be inserted.')) ?>">
-    <div class="grid min-w-0 gap-4">
-        <div class="flex items-center justify-between gap-3">
-            <h2 class="text-base font-semibold" id="ha-inline-widget-title" data-inline-widget-title>
-                <?= $escaper->escapeHtml(__('Insert Widget')) ?>
-            </h2>
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
-                    aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-inline-widget-close>
-                <?= $icons->xHtml('size-4', ['stroke-width' => '1.5', 'stroke-linecap' => null]) ?>
-            </button>
-        </div>
+    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
+        <h2 class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>" id="ha-inline-widget-title" data-inline-widget-title>
+            <?= $escaper->escapeHtml(__('Insert Widget')) ?>
+        </h2>
+        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>"
+                aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-inline-widget-close>
+            <?= $icons->xHtml('size-4', ['stroke-width' => '1.5', 'stroke-linecap' => null]) ?>
+        </button>
+    </div>
+    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_BODY) ?> min-w-0 text-ink">
         <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
             <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>" for="ha-inline-widget-type">
                 <?= $escaper->escapeHtml(__('Widget Type')) ?>
@@ -76,18 +75,18 @@ if (!$types) {
     </div>
 </dialog>
 <?php if ($legacyUrl = $block->getData('legacy_url')): ?>
-    <dialog class="ha-dialog m-auto w-[min(96vw,64rem)] max-w-none overflow-hidden rounded-dialog border border-line bg-surface text-ink backdrop:bg-overlay"
+    <dialog class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-wide"
             aria-labelledby="ha-inline-widget-legacy-title" data-inline-widget-legacy
             data-url="<?= $escaper->escapeUrl($legacyUrl) ?>">
-        <header class="flex items-center justify-between gap-3 border-b border-line px-4 py-2">
-            <h2 id="ha-inline-widget-legacy-title" class="text-base font-semibold"><?= $escaper->escapeHtml(__('Insert Magento widget')) ?></h2>
+        <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?> border-b border-line">
+            <h2 id="ha-inline-widget-legacy-title" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>"><?= $escaper->escapeHtml(__('Insert Magento widget')) ?></h2>
             <form method="dialog">
-                <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
+                <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>"
                         aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip>
                     <?= $icons->xHtml('size-4', ['stroke-width' => '1.5', 'stroke-linecap' => null]) ?>
                 </button>
             </form>
         </header>
-        <iframe class="block h-[min(74svh,44rem)] w-full border-0" title="<?= $escaper->escapeHtmlAttr(__('Magento widget options')) ?>"></iframe>
+        <iframe class="block min-h-0 w-full flex-1 border-0" title="<?= $escaper->escapeHtmlAttr(__('Magento widget options')) ?>"></iframe>
     </dialog>
 <?php endif; ?>

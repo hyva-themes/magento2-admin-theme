@@ -31,8 +31,8 @@ unset($generation['attributes']);
 $button = ControlClasses::BUTTON;
 $input = ControlClasses::INPUT;
 ?>
-<dialog class="ha-dialog m-auto max-h-[calc(100dvh-2rem)] w-[min(48rem,calc(100%-2rem))] overflow-auto
-               overscroll-contain rounded-dialog border border-line bg-surface text-ink shadow-modal backdrop:bg-overlay"
+<dialog class="ha-dialog m-auto h-[min(44rem,calc(100dvh-2rem))] max-h-[calc(100dvh-2rem)] w-[min(48rem,calc(100%-2rem))]
+               max-w-none overflow-y-auto overscroll-contain bg-surface p-0 text-ink backdrop:bg-overlay open:flex open:flex-col"
         aria-labelledby="product-variation-generator-title"
         data-generation-dialog="<?= $escaper->escapeHtmlAttr(json_encode($generation, JSON_THROW_ON_ERROR)) ?>"
         data-count-label="<?= $escaper->escapeHtmlAttr(__('%1 configurations')) ?>"
@@ -54,16 +54,16 @@ $input = ControlClasses::INPUT;
         data-shared-image-restore="<?= $escaper->escapeHtmlAttr(__('Use shared image set')) ?>"
         data-shared-image-remove="<?= $escaper->escapeHtmlAttr(__('Remove %1')) ?>"
         data-apply-error="<?= $escaper->escapeHtmlAttr(__('The current product form cannot save these configurations.')) ?>">
-    <header class="sticky top-0 z-1 flex items-center justify-between gap-3 border-b border-line bg-surface px-4 py-2.5 sm:px-5">
-        <h3 class="text-lg font-semibold" id="product-variation-generator-title" tabindex="-1">
+    <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?> sticky top-0 z-1 border-b border-line bg-surface">
+        <h3 class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>" id="product-variation-generator-title" tabindex="-1">
             <?= $escaper->escapeHtml($expansion ? __('Add variations') : __('Create configurations')) ?>
         </h3>
-        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
+        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>"
                 aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-generation-close>
             <?= $icons->xHtml('size-4') ?>
         </button>
     </header>
-    <div class="grid gap-4 p-4 sm:p-5" data-generation-choices>
+    <div class="grid shrink-0 gap-4 px-6 py-5 max-sm:px-5" data-generation-choices>
         <p class="text-sm text-muted">
             <?= $escaper->escapeHtml($expansion
                 ? __('Select values to create missing combinations. Existing variations keep their product links and stock.')
@@ -189,7 +189,7 @@ $input = ControlClasses::INPUT;
             <input type="number" min="0" step="any" required class="<?= $escaper->escapeHtmlAttr($input) ?>">
         </label>
     </template>
-    <div class="grid gap-3 p-4 sm:p-5" data-generation-review hidden>
+    <div class="grid shrink-0 gap-3 px-6 py-5 max-sm:px-5" data-generation-review hidden>
         <h4 class="text-base font-semibold" tabindex="-1" data-generation-count></h4>
         <?php if (!empty($generation['media'])): ?>
             <details class="rounded-control border border-line px-3" data-generation-image-group>
@@ -307,7 +307,7 @@ $input = ControlClasses::INPUT;
         </fieldset>
     </template>
     <p class="px-4 pb-3 text-sm text-danger sm:px-5" role="alert" data-generation-error hidden></p>
-    <footer class="sticky bottom-0 z-1 flex flex-wrap items-center justify-end gap-2 border-t border-line bg-surface px-4 py-3">
+    <footer class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?> sticky bottom-0 z-1 mt-auto">
         <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> me-auto"
                 data-generation-clear hidden><?= $escaper->escapeHtml(__('Discard generated configurations')) ?></button>
         <button type="button" class="<?= $escaper->escapeHtmlAttr($button) ?>" data-generation-back hidden>

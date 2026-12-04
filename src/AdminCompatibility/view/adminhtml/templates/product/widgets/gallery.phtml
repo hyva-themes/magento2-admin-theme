@@ -127,14 +127,17 @@ $pickerId = 'hyva-product-gallery-picker';
                 md:grid-cols-[repeat(auto-fill,minmax(min(100%,11rem),1fr))]"
          data-gallery-items></div>
     <?php if ($data['canEdit'] && $data['roles']): ?>
-        <fieldset class="m-0 grid min-w-0 gap-3 border-t border-line pt-2 sm:grid-cols-2 xl:grid-cols-4">
+        <fieldset class="m-0 grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,10rem),1fr))] gap-3 border-t border-line pt-2">
             <legend class="pe-2 text-sm font-semibold text-ink"><?= $escaper->escapeHtml(__('Image roles')) ?></legend>
             <?php foreach ($data['roles'] as $code => $role): ?>
                 <label class="<?= $escaper->escapeHtmlAttr($labelClass) ?>">
                     <span><?= $escaper->escapeHtml($role['label']) ?></span>
-                    <select class="<?= /* @noEscape */ $input ?>" data-gallery-role="<?= $escaper->escapeHtmlAttr($code) ?>">
-                        <option value="no_selection"><?= $escaper->escapeHtml(__('No selection')) ?></option>
-                    </select>
+                    <span class="relative grid min-w-0">
+                        <select class="<?= /* @noEscape */ $input ?> cursor-pointer appearance-none truncate pe-8" data-gallery-role="<?= $escaper->escapeHtmlAttr($code) ?>">
+                            <option value="no_selection"><?= $escaper->escapeHtml(__('No selection')) ?></option>
+                        </select>
+                        <?= $icons->renderHtml('chevron-down', 'pointer-events-none absolute end-3 top-1/2 size-4 -translate-y-1/2 text-muted') ?>
+                    </span>
                 </label>
             <?php endforeach; ?>
         </fieldset>
@@ -233,12 +236,11 @@ $pickerId = 'hyva-product-gallery-picker';
                             </div>
                         </div>
                     </details>
-                    <label class="ha-picker-switch relative w-fit has-disabled:cursor-not-allowed has-disabled:opacity-65">
+                    <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::SWITCH_LABEL) ?>">
                         <input type="checkbox" role="switch"
-                               class="peer absolute inset-0 z-1 m-0 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
+                               class="<?= $escaper->escapeHtmlAttr(ControlClasses::SWITCH_INPUT) ?>"
                                data-gallery-field="disabled">
-                        <span class="ha-picker-track peer-checked:bg-action peer-checked:ha-accent-fill peer-checked:after:start-[calc(100%_-_1.025rem)] peer-checked:after:bg-accent-ink
-                                     peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus"
+                        <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::SWITCH_TRACK) ?>"
                               aria-hidden="true"></span>
                         <span class="text-xs"><?= $escaper->escapeHtml(__('Hide from product page')) ?></span>
                     </label>

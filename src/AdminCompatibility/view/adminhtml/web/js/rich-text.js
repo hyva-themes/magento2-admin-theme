@@ -302,7 +302,7 @@
                     return;
                 }
                 activeCommand = command;
-                root.querySelector('[data-rich-insert-label]').textContent = button.textContent;
+                root.querySelector('[data-rich-insert-label]').textContent = button.getAttribute('aria-label') || button.textContent.trim();
                 insert.value = command === 'link' ? editor.getAttributes('link').href ?? '' : '';
                 insert.setCustomValidity('');
                 insertError.textContent = '';

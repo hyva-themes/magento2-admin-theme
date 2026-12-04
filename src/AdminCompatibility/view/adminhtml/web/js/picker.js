@@ -60,7 +60,7 @@
             this.search.autocomplete = 'off';
             this.searchArea = element('div', 'shrink-0 px-5 pt-4 pb-1');
             this.searchArea.append(this.search);
-            this.list = element('div', 'min-h-0 overflow-auto overscroll-contain px-4 pt-3 pb-4 [scrollbar-width:thin]');
+            this.list = element('div', 'min-h-0 grow overflow-auto overscroll-contain px-4 pt-3 pb-4 [scrollbar-width:thin]');
             this.list.setAttribute('role', 'listbox');
             this.list.setAttribute('aria-labelledby', this.title.id);
             this.empty = element('p', classes.help + ' p-3', labels.empty);
@@ -93,6 +93,7 @@
             });
             window.addEventListener('resize', () => {
                 if (this.dialog.open) {
+                    this.dialog.style.minHeight = '';
                     this.position();
                 }
             });
@@ -131,10 +132,13 @@
             }
 
             this.list.scrollTop = 0;
+            this.dialog.style.minHeight = '';
             this.filter();
             this.position();
             this.dialog.showModal();
             this.position();
+            // Filtering hides rows; holding the opening height keeps the box (and a picker above its field) still.
+            this.dialog.style.minHeight = this.dialog.offsetHeight + 'px';
             control.trigger.setAttribute('aria-expanded', 'true');
             if (!this.searchArea.hidden && popover.matches) {
                 this.search.focus();
@@ -271,6 +275,8 @@
             this.dialog = dialog;
             this.labels = labels;
             this.switch = select.hasAttribute('data-config-yesno');
+            // A multiselect can show its choices as chips (product categories, as in the design).
+            this.chips = select.multiple && select.hasAttribute('data-config-chips');
             const options = [...select.options];
             // Two or three choices show as buttons: one of them for a select, any of them (toggles) for a multiselect.
             const inlineChoices = !this.switch && select.hasAttribute('data-config-choices')
@@ -284,7 +290,8 @@
                 this.switch ? 'ha-picker-switch group' : 'flex cursor-pointer items-center justify-between gap-2.5 text-start '
                     + dialog.classes[inline ? 'inline' : 'input']);
             this.trigger.id = select.id + '-trigger';
-            this.value = element('span', 'min-w-0 truncate');
+            this.value = element('span', this.chips ? 'flex min-w-0 flex-wrap gap-1.5' : 'min-w-0 truncate');
+            if (this.chips) this.trigger.classList.add('h-auto', 'min-h-(--size-control)', 'py-1.5');
             this.value.id = select.id + '-picker-value';
             this.error = element('span', dialog.classes.error + ' mt-1');
             this.error.id = select.id + '-picker-error';
@@ -410,7 +417,13 @@
 
         refresh() {
             const labels = [...this.select.selectedOptions].map(option => option.label);
-            this.value.textContent = labels.join(', ') || (this.select.multiple ? this.labels.none : this.labels.choose);
+            if (this.chips && labels.length) {
+                this.value.replaceChildren(...labels.map(label => element('span',
+                    'max-w-full truncate rounded-pill border border-line-strong bg-surface px-2 py-0.5 text-caption font-medium'
+                        + ' text-ink', label)));
+            } else {
+                this.value.textContent = labels.join(', ') || (this.select.multiple ? this.labels.none : this.labels.choose);
+            }
             if (this.choices) {
                 for (const [index, { option, button }] of this.choices.entries()) {
                     button.disabled = this.select.disabled || !isSelectable(option);
@@ -467,6 +480,9 @@
 
         root.addEventListener('hyva:admin-picker:mounted', ({ target }) => initialize(target));
         root.addEventListener('hyva:admin-picker:unmounting', ({ target }) => unmount(target));
+        // A dialog appended outside the page's root (the product selector) is a root itself and mounts its own selects.
+        document.addEventListener('hyva:admin-picker:mounted', ({ target }) => target.matches(roots) && initialize(target));
+        document.addEventListener('hyva:admin-picker:unmounting', ({ target }) => target.matches(roots) && unmount(target));
         document.addEventListener('hyva:admin-grid:updated', ({ target, detail: { previous } }) => {
             if (!target.matches(roots)) return;
             if (previous) unmount(previous);

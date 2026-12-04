@@ -18,30 +18,28 @@ $icons = $viewModels->require(Icons::class);
 $id = $block->getData('dialog_id');
 ?>
 <dialog id="<?= $escaper->escapeHtmlAttr($id) ?>" aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-title') ?>"
-        class="ha-dialog m-auto max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100%-2rem))] rounded-dialog border border-line bg-surface p-4
-               text-ink shadow-modal backdrop:bg-overlay sm:p-5"
-        data-variable-picker data-url="<?= $escaper->escapeUrl($block->getData('variable_url')) ?>"
+        class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-picker" data-variable-picker data-url="<?= $escaper->escapeUrl($block->getData('variable_url')) ?>"
         data-insert-title="<?= $escaper->escapeHtmlAttr(__('Insert Variable')) ?>"
         data-edit-title="<?= $escaper->escapeHtmlAttr(__('Edit Variable')) ?>"
         data-loading="<?= $escaper->escapeHtmlAttr(__('Loading variables…')) ?>"
         data-empty="<?= $escaper->escapeHtmlAttr(__('No matching variables.')) ?>"
         data-load-error="<?= $escaper->escapeHtmlAttr(__('Variables could not be loaded. Try again.')) ?>"
         data-insert-error="<?= $escaper->escapeHtmlAttr(__('The variable could not be inserted. Close the dialog and check your selection.')) ?>">
-    <div class="grid min-w-0 gap-3">
-        <header class="flex items-center justify-between gap-2">
-            <h2 id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>" class="text-base font-semibold" data-variable-title>
+        <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
+            <h2 id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>" data-variable-title>
                 <?= $escaper->escapeHtml(__('Insert Variable')) ?>
             </h2>
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>"
                     data-variable-close data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
                 <?= $icons->xHtml('size-4') ?>
             </button>
         </header>
-        <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" type="search" autocomplete="off" autofocus data-variable-search
-               aria-label="<?= $escaper->escapeHtmlAttr(__('Search variables')) ?>" placeholder="<?= $escaper->escapeHtmlAttr(__('Search variables')) ?>">
-        <p class="text-sm text-muted data-[error]:text-danger" role="status" data-variable-status hidden></p>
-        <ul class="m-0 max-h-[min(44dvh,23rem)] min-w-0 divide-y divide-line overflow-y-auto p-0" data-variable-results></ul>
-    </div>
+        <div class="grid shrink-0 gap-2 px-6 pb-3 max-sm:px-5">
+            <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" type="search" autocomplete="off" autofocus data-variable-search
+                   aria-label="<?= $escaper->escapeHtmlAttr(__('Search variables')) ?>" placeholder="<?= $escaper->escapeHtmlAttr(__('Search variables')) ?>">
+            <p class="text-sm text-muted data-[error]:text-danger" role="status" data-variable-status hidden></p>
+        </div>
+        <ul class="m-0 min-h-0 min-w-0 flex-1 divide-y divide-line overflow-y-auto overscroll-contain border-t border-line px-4 py-1 max-sm:px-3" data-variable-results></ul>
     <template data-variable-option>
         <li>
             <button type="button" class="grid w-full min-w-0 gap-1 px-2 py-2.5 text-start hover:bg-control-hover aria-[current=true]:bg-control-hover">

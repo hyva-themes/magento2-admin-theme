@@ -5,39 +5,57 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
+$exists = (bool) $block->getData('product_exists');
 ?>
-<div class="grid max-w-4xl gap-4" data-product-conflict>
-    <p><?= $escaper->escapeHtml($block->getData('product_exists')
-        ? __('The saved product changed while you were editing. Open the current product to compare and reapply your changes.')
-        : __('This product was deleted while you were editing. You can copy your draft below.')) ?></p>
-    <?php if ($block->getData('product_exists')): ?>
-        <div>
-            <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'primary')) ?>" target="_blank" rel="noopener"
+<div class="grid max-w-4xl min-w-0 gap-5" data-product-conflict>
+    <?php // The notice takes the design's alert treatment: a tinted row with its icon, and the way out beside it. ?>
+    <div class="flex min-w-0 flex-wrap items-start gap-x-3 gap-y-3 rounded-panel bg-warning-subtle px-4 py-3.5 text-body text-ink
+                [box-shadow:inset_0_0_0_1px_var(--color-warning-line)]">
+        <span class="mt-0.5 grid flex-none text-warning" aria-hidden="true"><?= $icons->renderHtml('shell/triangle-alert', 'size-4.5') ?></span>
+        <p class="m-0 min-w-[min(100%,16rem)] flex-1"><?= $escaper->escapeHtml($exists
+            ? __('The saved product changed while you were editing. Open the current product to compare and reapply your changes.')
+            : __('This product was deleted while you were editing. You can copy your draft below.')) ?></p>
+        <?php if ($exists): ?>
+            <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'primary')) ?> shrink-0" target="_blank" rel="noopener"
                href="<?= $escaper->escapeUrl($block->getUrl('catalog/product/edit', $block->getData('edit_params'))) ?>">
                 <?= $escaper->escapeHtml(__('Open current product in a new tab')) ?>
             </a>
-        </div>
-    <?php endif; ?>
+        <?php endif; ?>
+    </div>
     <?php if ($edited = $block->getData('edited')): ?>
-        <dl class="grid gap-3">
-            <?php foreach ($edited as $field): ?>
-                <div>
-                    <dt class="font-semibold"><?= $escaper->escapeHtml($field['label']) ?></dt>
-                    <dd class="whitespace-pre-wrap break-words select-all"><?= $escaper->escapeHtml($field['value']) ?></dd>
-                </div>
-            <?php endforeach; ?>
-        </dl>
+        <section class="min-w-0 rounded-panel bg-subtle" aria-labelledby="hyva-product-conflict-edited">
+            <h2 class="m-0 px-4.5 pt-4 pb-1 text-[.9375rem] font-semibold text-ink" id="hyva-product-conflict-edited">
+                <?= $escaper->escapeHtml(__('Your changes')) ?>
+            </h2>
+            <dl class="m-0 grid min-w-0 divide-y divide-line px-4.5 pb-2">
+                <?php foreach ($edited as $field): ?>
+                    <div class="grid min-w-0 gap-1 py-3 sm:grid-cols-[minmax(8rem,14rem)_minmax(0,1fr)] sm:gap-4">
+                        <dt class="text-small font-medium text-secondary"><?= $escaper->escapeHtml($field['label']) ?></dt>
+                        <dd class="m-0 min-w-0 text-body whitespace-pre-wrap wrap-anywhere text-ink select-all"><?= $escaper->escapeHtml($field['value']) ?></dd>
+                    </div>
+                <?php endforeach; ?>
+            </dl>
+        </section>
     <?php endif; ?>
     <?php if ($assignments = $block->getData('assignments')): ?>
-        <details>
-            <summary class="cursor-pointer font-semibold"><?= $escaper->escapeHtml(__('Copy submitted inventory, assignments and options')) ?></summary>
-            <textarea class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> mt-2 font-mono" rows="12" readonly
+        <details class="group/assignments min-w-0 overflow-hidden rounded-control border border-line bg-surface">
+            <summary class="flex min-h-10 cursor-pointer list-none items-center gap-2 px-3 text-body font-medium text-ink hover:bg-control-hover
+                            [&::-webkit-details-marker]:hidden">
+                <?= $icons->renderHtml('chevron-down', 'size-4 shrink-0 -rotate-90 text-muted transition-transform group-open/assignments:rotate-0') ?>
+                <?= $escaper->escapeHtml(__('Copy submitted inventory, assignments and options')) ?>
+            </summary>
+            <textarea class="<?= $escaper->escapeHtmlAttr(ControlClasses::TEXTAREA) ?> block rounded-none border-0 border-t border-line font-mono shadow-none"
+                      rows="12" readonly
                       aria-label="<?= $escaper->escapeHtmlAttr(__('Submitted inventory, assignments and options')) ?>"><?= $escaper->escapeHtml(
                 json_encode($assignments, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE)
             ) ?></textarea>

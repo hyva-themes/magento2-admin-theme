@@ -263,8 +263,13 @@
 }
 
 /* Product edit side column (Direction B). The sections must stay direct children of the form for
-   attribute-set refreshes, so the column floats beside them instead of using a wrapper grid. */
-@media (width >= 80rem) {
+   attribute-set refreshes, so the column floats beside them instead of using a wrapper grid. It follows the workspace
+   width, not the viewport, so a pinned second navigation level does not squeeze the sections into a strip. */
+[data-product-workspace] {
+    container: product-workspace / inline-size;
+}
+
+@container product-workspace (width >= 68rem) {
     [data-product-form]:has(> [data-product-aside]) {
         display: block;
     }
@@ -281,7 +286,7 @@
     }
 }
 
-@media (width < 80rem) {
+@container product-workspace (width < 68rem) {
     [data-product-form] > [data-product-aside] {
         order: 1;
     }
@@ -306,39 +311,19 @@
         @apply bg-warning shadow-[0_0_0_3px_var(--color-warning-subtle)];
     }
 
-    /* Scope words always show on the product form, as in the design: Global, Website, Default, Overridden. */
+    /* Scope words always show on the product form, as in the design: Global, Website, Default, Overridden. On the
+       default scope a field's level is a plain pill with its scope icon; the field template places the pill. */
     [data-product-form] .ha-aside.is-icon .ha-aside-word {
         @apply not-sr-only;
     }
 
     [data-product-form] .ha-aside.is-icon {
-        @apply gap-1 bg-transparent px-1.5 text-muted;
-    }
-}
-
-/* A text field's scope sits inside the field at its end. The label row is 1.25rem with a .375rem gap. */
-@media (width >= 40rem) {
-    [data-product-section-fields] [data-product-field]:has(input:is([type="text"], [type="number"], :not([type])):not([readonly]), textarea) {
-        --ha-chip-top: calc(1.625rem + (var(--size-field, 2.5rem) - 1.25rem) / 2);
+        @apply gap-1 bg-muted-surface px-2 text-secondary;
     }
 
-    [data-product-section-fields] [data-product-field]:has(textarea) {
-        --ha-chip-top: 2.125rem;
-    }
-
-    [data-product-section-fields] [data-product-field]:is(:has(input:is([type="text"], [type="number"], :not([type])):not([readonly])), :has(textarea))
-        > :is(div, fieldset) > .ha-aside-wrap,
-    [data-product-section-fields] [data-product-field]:is(:has(input:is([type="text"], [type="number"], :not([type])):not([readonly])), :has(textarea))
-        > :is(div, fieldset) > div > .ha-aside-wrap {
-        position: absolute;
-        inset-block-start: var(--ha-chip-top);
-        inset-inline-end: .5rem;
-        z-index: 1;
-    }
-
-    [data-product-section-fields] [data-product-field]:has(> :is(div, fieldset) .ha-aside-wrap)
-        :is(input:is([type="text"], [type="number"], :not([type])):not([readonly]), textarea) {
-        padding-inline-end: 7rem;
+    /* An inherited field reads as the level above until it is overridden (the design's tertiary value text). */
+    [data-product-form] [data-scope-state="inherited"] :is(input:not([type="checkbox"], [type="radio"]), textarea, .ha-input) {
+        @apply text-muted;
     }
 }
 

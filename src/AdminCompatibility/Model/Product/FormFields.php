@@ -783,6 +783,9 @@ class FormFields
             'rootField' => $root,
             'label' => (string) ($config['label'] ?? ''),
             'notice' => (string) ($config['notice'] ?? ''),
+            // A short prefix such as the currency symbol of a price, shown as the design's input addon.
+            'addBefore' => $element === 'input' && is_string($config['addbefore'] ?? null) && mb_strlen($config['addbefore']) <= 4
+                ? $config['addbefore'] : '',
             'type' => $element,
             'value' => $value,
             'omitUntouched' => $element === 'date'
