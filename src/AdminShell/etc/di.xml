@@ -28,6 +28,12 @@
                     <item name="client" xsi:type="boolean">false</item>
                     <item name="sanitiser" xsi:type="object">Hyva\AdminShell\Model\UserSettings\Sanitiser\Avatar</item>
                 </item>
+                <!-- Only the admin's changes to the keyboard shortcuts' defaults; see shortcuts.js. -->
+                <item name="shortcuts" xsi:type="array">
+                    <item name="maxSize" xsi:type="number">8192</item>
+                    <item name="inline" xsi:type="boolean">true</item>
+                    <item name="sanitiser" xsi:type="object">Hyva\AdminShell\Model\UserSettings\Sanitiser\Shortcuts</item>
+                </item>
             </argument>
         </arguments>
     </type>
