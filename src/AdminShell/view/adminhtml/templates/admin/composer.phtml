@@ -22,8 +22,10 @@ $placeholder = $block->getData('placeholder') ?: __('Search this admin or jump t
 $pillLabel = $block->getData('pill_label') ?: __('Search');
 ?>
 <?php /* 460px (560 while typing), 48px, white at 88% with a 14px blur and the Float shadow. Bottom right: 400 (480).
-   composer.js shows the bar only while open and the pill only while tucked, so each rises in as it appears. */ ?>
-<div class="pointer-events-none sticky bottom-4 z-30 mt-4 grid justify-items-center px-4 in-data-[composer=corner]:justify-items-end"
+   composer.js shows the bar only while open and the pill only while tucked, so each rises in as it appears.
+   The anchor has no height and sits between the content and the footer: the bar floats up out of it, so it never
+   adds a strip below the copyright, and at the end of the page it rests in the gap above the footer. */ ?>
+<div class="pointer-events-none sticky bottom-4 z-30 mt-16 flex h-0 flex-col items-center justify-end px-4 in-data-[composer=corner]:items-end"
      data-admin-composer hidden>
     <form class="pointer-events-auto flex h-12 w-[min(28.75rem,100%)] items-center gap-1.5 rounded-panel ps-2.5 pe-2
                  bg-[color-mix(in_srgb,var(--color-surface)_88%,transparent)] shadow-(--shadow-float) backdrop-blur-[14px] focus-within:w-[min(35rem,100%)]
