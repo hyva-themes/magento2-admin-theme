@@ -1,0 +1,253 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/**
+ * The views row above a listing: All, the pre-made, team and personal views as links (the current one has
+ * aria-current), the current view's menu, and Reset / Save view once the grid no longer matches its view.
+ * grid-views.js opens the same view menu from the chevron, a right-click, Shift+F10 or the Menu key, and from the
+ * "…" button with New view and the hidden views added.
+ */
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
+$views = $block->getData('grid_views');
+$viewUrl = $block->getData('view_url');
+if (!is_array($views) || !is_callable($viewUrl)) {
+    return;
+}
+$id = $block->getData('grid_id') . '-views';
+$active = $views['active'];
+$modified = $views['modified'];
+$canUpdate = ($active['actions']['update'] ?? null) === true;
+$countClasses = ControlClasses::TAB_COUNT . ' group-aria-[current=page]:bg-accent-muted group-aria-[current=page]:text-accent-strong';
+$item = ControlClasses::MENU_ITEM . ' w-full justify-start gap-2.5 px-2.5 text-start font-normal';
+$danger = $item . ' text-danger hover:text-danger';
+$menuClasses = 'fixed inset-auto m-0 grid min-w-52 max-w-[calc(100vw-1rem)] gap-px rounded-panel border border-line bg-surface'
+    . ' p-1 text-ink shadow-(--shadow-overlay)';
+$menuLabel = 'truncate px-2.5 pt-1.5 pb-1 text-caption font-medium text-muted';
+$viewData = static fn (array $view): string => json_encode([
+    'ref' => $view['ref'],
+    'label' => $view['label'],
+    'kind' => $view['kind'],
+    'shared' => $view['shared'],
+    'default' => $view['default'],
+    'actions' => $view['actions'],
+], JSON_THROW_ON_ERROR);
+?>
+<div class="flex min-w-0 items-center gap-2 px-4.5 max-lg:px-0" data-grid-views
+     data-endpoint="<?= $escaper->escapeUrl($block->getUrl('hyva_admin_config/grid/views')) ?>"
+     data-namespace="<?= $escaper->escapeHtmlAttr($views['namespace']) ?>"
+     data-form-key="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>"
+     data-current-snapshot="<?= $escaper->escapeHtmlAttr(json_encode((object) $views['current'], JSON_THROW_ON_ERROR)) ?>"
+     data-active="<?= $escaper->escapeHtmlAttr($viewData($active)) ?>"
+     data-error="<?= $escaper->escapeHtmlAttr(__('The view couldn’t be changed. Try again.')) ?>">
+    <nav class="<?= $escaper->escapeHtmlAttr(ControlClasses::TABS) ?> flex-1 scroll-px-4 data-[overflow=end]:[mask-image:linear-gradient(to_right,#000_calc(100%-2.5rem),transparent)] data-[overflow=start]:[mask-image:linear-gradient(to_left,#000_calc(100%-2.5rem),transparent)] data-[overflow=both]:[mask-image:linear-gradient(to_right,transparent,#000_2.5rem,#000_calc(100%-2.5rem),transparent)]"
+         aria-label="<?= $escaper->escapeHtmlAttr(__('Views')) ?>" data-grid-views-tabs>
+        <?php foreach ($views['views'] as $view): ?>
+            <?php $current = $view['ref'] === $active['ref']; ?>
+            <span class="flex shrink-0 items-center">
+                <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::TAB) ?><?= $current ? ' pe-2' : '' ?>"
+                   href="<?= $escaper->escapeUrl($viewUrl($view)) ?>" data-grid-request
+                   data-grid-view="<?= $escaper->escapeHtmlAttr($viewData($view)) ?>"
+                   aria-keyshortcuts="Shift+F10"<?= $current ? ' aria-current="page"' : '' ?>>
+                    <?php if ($view['kind'] === 'personal'): ?>
+                        <span class="sr-only"><?= $escaper->escapeHtml(__('Personal view:')) ?></span>
+                    <?php elseif ($view['kind'] !== 'all'): ?>
+                        <?= $icons->renderHtml('users', 'size-3.5 flex-none opacity-70') ?>
+                        <span class="sr-only"><?= $escaper->escapeHtml(__('Team view:')) ?></span>
+                    <?php endif; ?>
+                    <?= $escaper->escapeHtml($view['label']) ?>
+                    <?php if ($view['count'] !== null): ?>
+                        <span class="<?= $escaper->escapeHtmlAttr($countClasses . ($view['count'] ? '' : ' opacity-55')) ?>"><?= (int) $view['count'] ?></span>
+                    <?php endif; ?>
+                    <?php if ($current && $modified): ?>
+                        <span class="ha-view-changed" aria-hidden="true"></span>
+                        <span class="sr-only"><?= $escaper->escapeHtml(__('(changed)')) ?></span>
+                    <?php endif; ?>
+                </a>
+                <?php if ($current): ?>
+                    <button type="button" class="-ms-1.5 inline-grid size-6 flex-none cursor-pointer place-items-center rounded-md text-accent-strong hover:bg-accent-muted focus-visible:outline-2 focus-visible:outline-focus"
+                            aria-haspopup="menu" aria-expanded="false" data-grid-view-menu-trigger data-admin-tooltip
+                            aria-label="<?= $escaper->escapeHtmlAttr(__('Actions for the %1 view', $view['label'])) ?>">
+                        <?= $icons->renderHtml('compatibility/chevron-down-small', 'size-4') ?>
+                    </button>
+                <?php endif; ?>
+            </span>
+        <?php endforeach; ?>
+    </nav>
+    <div class="flex flex-none items-center gap-1.5">
+        <p role="alert" class="max-w-60 truncate text-small text-danger empty:hidden" data-grid-views-status></p>
+        <?php if ($modified): ?>
+            <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'menu')) ?> gap-1.5 text-secondary"
+               href="<?= $escaper->escapeUrl($viewUrl($active)) ?>" data-grid-request data-grid-view-reset>
+                <?= $icons->renderHtml('compatibility/undo', 'size-4') ?>
+                <?= $escaper->escapeHtml(__('Reset')) ?>
+            </a>
+            <span class="inline-flex">
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small')) ?><?= $canUpdate ? ' rounded-e-none' : '' ?>"
+                        data-grid-view-save="<?= $canUpdate ? 'update' : 'create' ?>"<?= $canUpdate ? '' : ' aria-haspopup="dialog"' ?>>
+                    <?= $escaper->escapeHtml($canUpdate ? __('Save view') : __('Save as view…')) ?>
+                </button>
+                <?php if ($canUpdate): ?>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'secondary', true)) ?> -ms-px rounded-s-none"
+                            aria-haspopup="menu" aria-expanded="false" data-grid-view-save-trigger data-admin-tooltip
+                            aria-label="<?= $escaper->escapeHtmlAttr(__('More ways to save')) ?>">
+                        <?= $icons->renderHtml('compatibility/chevron-down-small', 'size-4') ?>
+                    </button>
+                <?php endif; ?>
+            </span>
+        <?php endif; ?>
+        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?> text-secondary"
+                aria-haspopup="menu" aria-expanded="false" data-grid-view-more data-admin-tooltip
+                aria-label="<?= $escaper->escapeHtmlAttr(__('Views: new, rename, share…')) ?>">
+            <?= $icons->renderHtml('ellipsis', 'size-4') ?>
+        </button>
+    </div>
+
+    <?php /* One menu for every view; grid-views.js shows the entries the chosen view offers. */ ?>
+    <div popover="manual" hidden role="menu" class="<?= $escaper->escapeHtmlAttr($menuClasses) ?>" data-grid-view-menu
+         aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-menu-title') ?>"
+         data-builtin="<?= $escaper->escapeHtmlAttr(__('%1 · team view')) ?>"
+         data-personal="<?= $escaper->escapeHtmlAttr(__('%1 · personal')) ?>">
+        <button type="button" role="menuitem" class="<?= $escaper->escapeHtmlAttr($item) ?>" data-grid-view-action="new" hidden>
+            <?= $icons->renderHtml('plus', 'size-4 flex-none text-muted') ?><?= $escaper->escapeHtml(__('New view…')) ?>
+        </button>
+        <hr class="my-1 border-line" role="separator" data-grid-view-menu-new-separator hidden>
+        <p class="<?= $escaper->escapeHtmlAttr($menuLabel) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-menu-title') ?>" data-grid-view-menu-title></p>
+        <button type="button" role="menuitem" class="<?= $escaper->escapeHtmlAttr($item) ?>" data-grid-view-action="rename" hidden>
+            <?= $icons->renderHtml('compatibility/pencil', 'size-4 flex-none text-muted') ?><?= $escaper->escapeHtml(__('Rename…')) ?>
+        </button>
+        <button type="button" role="menuitem" class="<?= $escaper->escapeHtmlAttr($item) ?>" data-grid-view-action="duplicate" hidden>
+            <?= $icons->renderHtml('compatibility/columns', 'size-4 flex-none text-muted') ?><?= $escaper->escapeHtml(__('Duplicate')) ?>
+        </button>
+        <button type="button" role="menuitem" class="<?= $escaper->escapeHtmlAttr($item) ?>" data-grid-view-action="share" hidden>
+            <?= $icons->renderHtml('users', 'size-4 flex-none text-muted') ?><?= $escaper->escapeHtml(__('Share with the team')) ?>
+        </button>
+        <button type="button" role="menuitem" class="<?= $escaper->escapeHtmlAttr($item) ?>" data-grid-view-action="personal" hidden>
+            <?= $icons->renderHtml('compatibility/lock', 'size-4 flex-none text-muted') ?><?= $escaper->escapeHtml(__('Make personal')) ?>
+        </button>
+        <button type="button" role="menuitem" class="<?= $escaper->escapeHtmlAttr($item) ?>" data-grid-view-action="default" hidden
+                data-label="<?= $escaper->escapeHtmlAttr(__('Make default')) ?>" data-current-label="<?= $escaper->escapeHtmlAttr(__('Default view')) ?>"
+                data-reason="<?= $escaper->escapeHtmlAttr(__('This grid already opens with this view.')) ?>">
+            <?= $icons->renderHtml('pin', 'size-4 flex-none text-muted') ?><span data-grid-view-action-label><?= $escaper->escapeHtml(__('Make default')) ?></span>
+        </button>
+        <hr class="my-1 border-line" role="separator">
+        <button type="button" role="menuitem" class="<?= $escaper->escapeHtmlAttr($item) ?>" data-grid-view-action="reset" hidden>
+            <?= $icons->renderHtml('compatibility/undo', 'size-4 flex-none text-muted') ?><?= $escaper->escapeHtml(__('Reset to original')) ?>
+        </button>
+        <button type="button" role="menuitem" class="<?= $escaper->escapeHtmlAttr($item) ?>" data-grid-view-action="hide" hidden>
+            <?= $icons->renderHtml('compatibility/x-small', 'size-4 flex-none text-muted') ?><?= $escaper->escapeHtml(__('Hide for me')) ?>
+        </button>
+        <button type="button" role="menuitem" class="<?= $escaper->escapeHtmlAttr($item) ?>" data-grid-view-action="show" hidden>
+            <?= $icons->renderHtml('compatibility/history', 'size-4 flex-none text-muted') ?><?= $escaper->escapeHtml(__('Show again')) ?>
+        </button>
+        <button type="button" role="menuitem" class="<?= $escaper->escapeHtmlAttr($danger) ?>" data-grid-view-action="delete" hidden
+                data-label="<?= $escaper->escapeHtmlAttr(__('Delete…')) ?>" data-shared-label="<?= $escaper->escapeHtmlAttr(__('Delete for everyone…')) ?>">
+            <?= $icons->renderHtml('compatibility/trash', 'size-4 flex-none') ?><span data-grid-view-action-label><?= $escaper->escapeHtml(__('Delete…')) ?></span>
+        </button>
+        <?php if ($views['hidden']): ?>
+            <hr class="my-1 border-line" role="separator" data-grid-view-menu-hidden>
+            <p class="<?= $escaper->escapeHtmlAttr($menuLabel) ?>" data-grid-view-menu-hidden><?= $escaper->escapeHtml(__('Hidden views')) ?></p>
+            <?php foreach ($views['hidden'] as $view): ?>
+                <button type="button" role="menuitem" class="<?= $escaper->escapeHtmlAttr($item) ?>" data-grid-view-menu-hidden
+                        data-grid-view-action="show" data-grid-view-ref="<?= $escaper->escapeHtmlAttr($view['ref']) ?>"
+                        data-grid-view-label="<?= $escaper->escapeHtmlAttr($view['label']) ?>">
+                    <?= $icons->renderHtml('compatibility/history', 'size-4 flex-none text-muted') ?>
+                    <span class="truncate"><?= $escaper->escapeHtml(__('Show “%1”', $view['label'])) ?></span>
+                </button>
+            <?php endforeach; ?>
+        <?php endif; ?>
+    </div>
+
+    <?php if ($modified && $canUpdate): ?>
+        <div popover="manual" hidden role="menu" class="<?= $escaper->escapeHtmlAttr($menuClasses) ?> max-w-80" data-grid-view-save-menu
+             aria-label="<?= $escaper->escapeHtmlAttr(__('More ways to save')) ?>">
+            <button type="button" role="menuitem" class="<?= $escaper->escapeHtmlAttr($item) ?> h-auto items-start py-2" data-grid-view-action="update">
+                <?= $icons->renderHtml('compatibility/check', 'mt-0.5 size-4 flex-none text-muted') ?>
+                <span class="grid gap-0.5">
+                    <span class="font-medium"><?= $escaper->escapeHtml($active['shared'] ? __('Update for the team') : __('Update “%1”', $active['label'])) ?></span>
+                    <span class="text-caption whitespace-normal text-muted">
+                        <?= $escaper->escapeHtml($active['shared']
+                            ? __('Everyone using “%1” gets the change', $active['label'])
+                            : __('Replaces the saved filters, sort and columns')) ?>
+                    </span>
+                </span>
+            </button>
+            <button type="button" role="menuitem" class="<?= $escaper->escapeHtmlAttr($item) ?> h-auto items-start py-2" data-grid-view-action="new">
+                <?= $icons->renderHtml('plus', 'mt-0.5 size-4 flex-none text-muted') ?>
+                <span class="grid gap-0.5">
+                    <span class="font-medium"><?= $escaper->escapeHtml(__('Save as new view…')) ?></span>
+                    <span class="text-caption whitespace-normal text-muted"><?= $escaper->escapeHtml(__('“%1” stays as it was', $active['label'])) ?></span>
+                </span>
+            </button>
+        </div>
+    <?php endif; ?>
+
+    <dialog class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-confirm" data-grid-view-dialog
+            aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-dialog-title') ?>"
+            data-new-title="<?= $escaper->escapeHtmlAttr(__('New view')) ?>"
+            data-rename-title="<?= $escaper->escapeHtmlAttr(__('Rename view')) ?>"
+            data-new-name="<?= $escaper->escapeHtmlAttr(__('My view')) ?>">
+        <form class="flex min-h-0 flex-1 flex-col" data-grid-view-form>
+            <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
+                <h2 class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-dialog-title') ?>" data-grid-view-dialog-title></h2>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>" data-grid-view-dialog-cancel
+                        data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
+                    <?= $icons->xHtml('size-4') ?>
+                </button>
+            </header>
+            <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_BODY) ?> text-ink">
+                <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+                    <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>" for="<?= $escaper->escapeHtmlAttr($id . '-name') ?>">
+                        <?= $escaper->escapeHtml(__('View name')) ?>
+                    </label>
+                    <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" type="text" name="label" required maxlength="80"
+                           autocomplete="off" id="<?= $escaper->escapeHtmlAttr($id . '-name') ?>">
+                </div>
+                <?php if ($views['canShare']): ?>
+                    <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?>" data-grid-view-share>
+                        <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" type="checkbox" name="share" value="1">
+                        <span><?= $escaper->escapeHtml(__('Share with the team')) ?></span>
+                    </label>
+                <?php endif; ?>
+                <p role="alert" class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP_ERROR) ?> min-h-5" data-grid-view-error></p>
+            </div>
+            <footer class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-grid-view-dialog-cancel><?= $escaper->escapeHtml(__('Cancel')) ?></button>
+                <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"><?= $escaper->escapeHtml(__('Save')) ?></button>
+            </footer>
+        </form>
+    </dialog>
+
+    <dialog class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-confirm" role="alertdialog" data-grid-view-confirm
+            aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-confirm-title') ?>"
+            aria-describedby="<?= $escaper->escapeHtmlAttr($id . '-confirm-message') ?>"
+            data-title="<?= $escaper->escapeHtmlAttr(__('Delete “%1”?')) ?>"
+            data-personal="<?= $escaper->escapeHtmlAttr(__('The view is deleted for you. This can’t be undone.')) ?>"
+            data-shared="<?= $escaper->escapeHtmlAttr(__('The view is deleted for everyone on the team. Anyone who wants to keep it can make it personal first. This can’t be undone.')) ?>">
+        <form class="flex min-h-0 flex-1 flex-col" data-grid-view-confirm-form>
+            <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
+                <div class="min-w-0 flex-1">
+                    <h2 class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-confirm-title') ?>" data-grid-view-confirm-title></h2>
+                    <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_DESC) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-confirm-message') ?>" data-grid-view-confirm-message></p>
+                    <p role="alert" class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP_ERROR) ?> mt-2 empty:hidden" data-grid-view-error></p>
+                </div>
+            </header>
+            <footer class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-grid-view-dialog-cancel autofocus><?= $escaper->escapeHtml(__('Keep view')) ?></button>
+                <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'destructive')) ?>"><?= $escaper->escapeHtml(__('Delete')) ?></button>
+            </footer>
+        </form>
+    </dialog>
+</div>

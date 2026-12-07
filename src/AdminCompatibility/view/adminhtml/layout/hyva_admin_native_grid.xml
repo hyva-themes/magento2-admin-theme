@@ -15,6 +15,7 @@
         <script src="Hyva_AdminCompatibility::js/grid.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/grid-actions.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/grid-settings.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/grid-views.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/grid-filters.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/grid-columns.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/scope.js" defer="defer"/>
@@ -42,7 +43,7 @@
                 <block name="hyva.admin.grid.button" as="button" template="Hyva_AdminCompatibility::grid/button.phtml"/>
                 <block name="hyva.admin.grid.presentation" as="presentation" template="Hyva_AdminCompatibility::grid/cell/html.phtml"/>
                 <block class="Magento\Backend\Block\Template" name="hyva.admin.grid.views" as="views"
-                       template="Hyva_AdminCompatibility::grid/views.phtml"/>
+                       template="Hyva_AdminCompatibility::grid/views-row.phtml"/>
                 <block name="hyva.admin.grid.columns" as="columns" template="Hyva_AdminCompatibility::grid/columns.phtml"/>
                 <block class="Magento\Backend\Block\Template" name="hyva.admin.grid.export" as="export"
                        template="Hyva_AdminCompatibility::grid/export.phtml"/>

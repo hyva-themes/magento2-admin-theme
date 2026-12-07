@@ -10,6 +10,8 @@ use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Block\Adminhtml\Scope\Switcher as ScopeSwitcher;
 use Hyva\AdminCompatibility\Model\Grid\SourceInterface;
 use Hyva\AdminCompatibility\Model\Grid\UiBookmarks;
+use Hyva\AdminCompatibility\Model\Grid\View\GridViews;
+use Hyva\AdminCompatibility\Model\Grid\View\ViewsRow;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminCompatibility\ViewModel\AssetGridOriginalPage;
 use Hyva\AdminFoundation\ViewModel\OriginalPage;
@@ -47,6 +49,14 @@ $columnOrder = array_values((array) ($block->getData('column_order') ?? $grid['p
 if ($columnOrder && empty($bookmark['data']['positions'])) {
     $grid['columns'] = array_replace(array_intersect_key(array_flip($columnOrder), $grid['columns']), $grid['columns']);
 }
+// A column choice in the address (a view's, or the Columns dialog's) also sets their order.
+$chosenColumns = $grid['state'][UiBookmarks::COLUMNS] ?? null;
+if (is_string($chosenColumns) && $chosenColumns !== '-') {
+    $grid['columns'] = array_replace(
+        array_intersect_key(array_flip(explode(',', $chosenColumns)), $grid['columns']),
+        $grid['columns']
+    );
+}
 $primary = (string) ($block->getData('primary_column') ?? $grid['presentation']['primary_column'] ?? $grid['primaryColumn'] ?? '');
 if (!isset($grid['columns'][$primary]) || $grid['columns'][$primary]['cell'] === 'unavailable') {
     $primary = array_key_first(array_filter($grid['columns'], static fn (array $column): bool => $column['visible'] ?? true))
@@ -57,6 +67,20 @@ $visible = array_filter($grid['columns'], static fn (array $column): bool =>
 $columnChoices = !empty($grid['columnControls'])
     ? array_filter($grid['columns'], static fn (array $column): bool => $column['controllable'] && $column['key'] !== $primary)
     : [];
+// Views: All, the pre-made, team and personal views of a listing that is the page. The current view travels in
+// every grid address, so paging, sorting and filtering stay "in" it until it is left or reset.
+$viewsRow = $block->getData('page_header') !== false ? $block->getChildBlock('views') : null;
+$storeFilter = $query['filters']['store_id'] ?? null;
+$storeFilter = is_array($storeFilter) ? reset($storeFilter) : $storeFilter;
+$storeFilter = is_numeric($storeFilter) ? (int) $storeFilter : null;
+$gridViews = $viewsRow ? $viewModels->require(ViewsRow::class)->prepare(
+    $grid,
+    $grid['view'] ?? $block->getRequest()->getParam(GridViews::PARAM),
+    ['primary' => $primary, 'storeId' => $storeFilter]
+) : null;
+if ($gridViews) {
+    $state[GridViews::PARAM] = $gridViews['active']['ref'];
+}
 $route = $block->getData('page_route');
 $id = preg_replace('/[^a-z0-9_-]/i', '-', $block->getNameInLayout());
 $getUrl = static fn (array $params = []): string => $block->getUrl(
@@ -65,6 +89,12 @@ $getUrl = static fn (array $params = []): string => $block->getUrl(
 );
 $stateUrl = static fn (array $params): string => $getUrl(
     $params + $state + ($params['filters'] === [] ? ($grid['clearQuery'] ?? []) : [])
+);
+// A view's address names its own state only: the current column choice and view don't carry over.
+$viewUrl = static fn (array $view): string => $getUrl(
+    $view['params'] + [GridViews::PARAM => $view['ref']]
+    + array_diff_key($state, [UiBookmarks::COLUMNS => true, GridViews::PARAM => true])
+    + (empty($view['params']['filters']) ? ($grid['clearQuery'] ?? []) : [])
 );
 $changeFilters = static function (string $search, array $filters) use ($query, $stateUrl): string {
     $params = array_replace($query, ['search' => $search, 'filters' => $filters]);
@@ -185,7 +215,7 @@ if ($export) {
          <?= $fill ? 'data-grid-fill' : '' ?>
          data-grid-id="<?= $escaper->escapeHtmlAttr($id) ?>"
          <?= $scopeFilter ? 'data-admin-store-scope="' . $escaper->escapeHtmlAttr($scopeValue) . '"' : '' ?>
-         data-grid-view-index="<?= $escaper->escapeHtmlAttr($bookmark['index'] ?? '') ?>"
+         data-grid-view-index="<?= $escaper->escapeHtmlAttr($gridViews['active']['ref'] ?? $bookmark['index'] ?? '') ?>"
          data-grid-endpoint="<?= $escaper->escapeUrl($getUrl()) ?>"
          data-grid-state-url="<?= $escaper->escapeUrl($stateUrl($query)) ?>"
          data-grid-summary="<?= $escaper->escapeHtmlAttr($summary) ?>"
@@ -220,11 +250,16 @@ if ($export) {
         </div>
     <?php endif; ?>
     <?php if ($pageHeader && ($overview = $block->getChildBlock('summary'))): ?>
-        <?= $overview->addData(['query' => $query, 'change_filters' => $changeFilters, 'filters' => $grid['filters']])->toHtml() ?>
+        <?= $overview->addData([
+            'query' => $query, 'change_filters' => $changeFilters, 'filters' => $grid['filters'],
+            'grid_views' => $gridViews, 'view_url' => $viewUrl, 'store_id' => $storeFilter,
+        ])->toHtml() ?>
     <?php endif; ?>
     <div class="ha-grid-card grid min-w-0 gap-3 lg:gap-0" data-grid-card>
     <?php if ($tabs): ?>
         <?= $tabs->addData(['query' => $query, 'change_filters' => $changeFilters, 'filters' => $grid['filters']])->toHtml() ?>
+    <?php elseif ($gridViews): ?>
+        <?= $viewsRow->addData(['grid_id' => $id, 'grid_views' => $gridViews, 'view_url' => $viewUrl])->toHtml() ?>
     <?php endif; ?>
     <form class="<?= $escaper->escapeHtmlAttr($classes['filters'] ?? '') ?>"
           action="<?= $escaper->escapeUrl($getUrl()) ?>" method="get" role="search" data-grid-request
@@ -297,47 +332,14 @@ if ($export) {
                 <?php if (!$pageHeader): ?>
                     <?= $block->getChildHtml('header_actions', false) ?>
                 <?php endif; ?>
-                <?php if ($bookmark || $columnChoices): ?>
-                    <?php
-                    $settingsMenu = $id . '-settings';
-                    // An amber dot marks a saved view that has changed but isn't saved yet.
-                    $viewChanged = !empty($bookmark['changed']);
-                    $settingsLabel = $viewChanged ? __('Views and columns, unsaved changes') : __('Views and columns');
-                    ?>
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?> relative text-secondary"
-                            popovertarget="<?= $escaper->escapeHtmlAttr($settingsMenu) ?>" data-grid-actions-trigger
-                            aria-label="<?= $escaper->escapeHtmlAttr($settingsLabel) ?>" data-admin-tooltip>
+                <?php if ($columnChoices): ?>
+                    <?php /* Saved views moved to the views row; this opens the Columns dialog (grid-settings.js shows it). */ ?>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?> text-secondary"
+                            data-grid-open-settings="columns" aria-haspopup="dialog" data-grid-actions-trigger data-admin-tooltip
+                            id="<?= $escaper->escapeHtmlAttr($id . '-columns-toggle') ?>"
+                            aria-label="<?= $escaper->escapeHtmlAttr(__('Columns')) ?>" hidden>
                         <?= $icons->renderHtml('compatibility/columns', 'size-4') ?>
-                        <?php if ($viewChanged): ?>
-                            <span class="ha-view-changed absolute end-1 top-1" aria-hidden="true"></span>
-                        <?php endif; ?>
                     </button>
-                    <div id="<?= $escaper->escapeHtmlAttr($settingsMenu) ?>" popover="auto" data-grid-actions-menu
-                         class="fixed inset-auto m-0 w-56 max-w-[calc(100vw-1rem)] rounded-panel border border-line bg-surface p-1 text-ink shadow-overlay">
-                        <?php if ($bookmark): ?>
-                            <button type="button" class="grid w-full rounded-control px-2.5 py-2 text-start text-sm hover:bg-control-hover"
-                                    data-grid-open-settings="views" aria-haspopup="dialog"
-                                    popovertarget="<?= $escaper->escapeHtmlAttr($settingsMenu) ?>" popovertargetaction="hide"
-                                    id="<?= $escaper->escapeHtmlAttr($id . '-views-toggle') ?>" hidden>
-                                <span><?= $escaper->escapeHtml(__('Saved views')) ?></span>
-                                <span class="flex min-w-0 items-center gap-1.5 text-xs text-muted">
-                                    <span class="truncate"><?= $escaper->escapeHtml($bookmark['views'][$bookmark['index']]['label']) ?></span>
-                                    <?php if ($viewChanged): ?>
-                                        <span class="ha-view-changed" aria-hidden="true"></span>
-                                        <span class="shrink-0 text-warning"><?= $escaper->escapeHtml(__('Unsaved changes')) ?></span>
-                                    <?php endif; ?>
-                                </span>
-                            </button>
-                        <?php endif; ?>
-                        <?php if ($columnChoices): ?>
-                            <button type="button" class="block w-full rounded-control px-2.5 py-2 text-start text-sm hover:bg-control-hover"
-                                    data-grid-open-settings="columns" aria-haspopup="dialog"
-                                    popovertarget="<?= $escaper->escapeHtmlAttr($settingsMenu) ?>" popovertargetaction="hide"
-                                    id="<?= $escaper->escapeHtmlAttr($id . '-columns-toggle') ?>" hidden>
-                                <?= $escaper->escapeHtml(__('Columns')) ?>
-                            </button>
-                        <?php endif; ?>
-                    </div>
                 <?php endif; ?>
             </div>
         </div>
@@ -350,15 +352,10 @@ if ($export) {
             ])->toHtml() ?>
         <?php endif; ?>
     </form>
-    <?php if ($bookmark): ?>
-        <?= $block->getChildBlock('views')->addData([
-            'grid_id' => $id, 'bookmark' => $bookmark, 'view_param' => UiBookmarks::VIEW, 'primary' => $primary,
-        ])->toHtml() ?>
-    <?php endif; ?>
     <?php if ($columnChoices): ?>
         <?= $block->getChildBlock('columns')->addData([
             'grid_id' => $id, 'choices' => $columnChoices, 'primary' => $primary, 'column_param' => UiBookmarks::COLUMNS,
-            'view_label' => $bookmark ? (string) ($bookmark['views'][$bookmark['index']]['label'] ?? '') : '',
+            'view_label' => (string) ($gridViews['active']['label'] ?? ''),
         ])->toHtml() ?>
     <?php endif; ?>
     <?php foreach ($export ? $exports : [] as $index => $link): ?>
