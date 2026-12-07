@@ -71,6 +71,29 @@ class ConfigurableExtensionsTest extends TestCase
         );
     }
 
+    public function testAStepReferenceOutsideTheWizardHandlesIsIgnored(): void
+    {
+        // Magento_Swatches names step2 in a handle that only the product page loads.
+        $layout = self::STOCK_WIZARD . '<handle id="catalog_product_superconfig_config"><body>'
+            . '<referenceBlock name="step2"><action method="setTemplate"/></referenceBlock></body></handle>'
+            . '<handle id="catalog_product_configurable"><update handle="catalog_product_superconfig_config"/></handle>';
+
+        self::assertSame([], $this->extensions([], $layout)->find($this->section()));
+    }
+
+    public function testAStepChangeInAHandleTheWizardIncludesIsAnExtension(): void
+    {
+        $layout = self::STOCK_WIZARD . '<handle id="catalog_product_wizard"><update handle="vendor_wizard"/></handle>'
+            . '<handle id="vendor_wizard"><update handle="vendor_steps"/><update handle="catalog_product_wizard"/></handle>'
+            . '<handle id="vendor_steps"><referenceBlock name="step3"><block name="vendor.bulk"/></referenceBlock>'
+            . '<move element="vendor.extra" destination="variation-steps-wizard"/></handle>';
+
+        self::assertSame(
+            ['step:vendor.bulk', 'step:step3', 'step:vendor.extra'],
+            $this->extensions([], $layout)->find($this->section())
+        );
+    }
+
     private function extensions(array $conflicts = [], string $layout = self::STOCK_WIZARD): ConfigurableExtensions
     {
         $javascript = $this->createStub(JsOverrides::class);

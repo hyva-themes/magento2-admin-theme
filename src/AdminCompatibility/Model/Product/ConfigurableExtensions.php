@@ -12,6 +12,7 @@ namespace Hyva\AdminCompatibility\Model\Product;
 use Hyva\AdminCompatibility\Model\Ui\JsOverrides;
 use Magento\Framework\View\Element\UiComponentInterface;
 use Magento\Framework\View\Layout\ProcessorFactory;
+use SimpleXMLElement;
 
 /**
  * Finds changes other modules made to Magento's Configurations panel and its variation wizard.
@@ -81,6 +82,10 @@ class ConfigurableExtensions
      *
      * This runs while the route is prepared, before the page's theme is chosen. The page's own layout update would
      * keep the provisional theme for the rest of the request, so the declarations are read from a separate one.
+     *
+     * Only the handles the wizard request merges count. A declaration in another handle never reaches the wizard:
+     * Magento_Swatches, for example, still names step2 in catalog_product_superconfig_config, which only the product
+     * page loads.
      */
     private function wizardSteps(): array
     {
@@ -89,18 +94,45 @@ class ConfigurableExtensions
             return [];
         }
         $xml = $update->getFileLayoutUpdatesXml();
+        $handles = implode(' or ', array_map(
+            static fn (string $handle): string => '@id="' . $handle . '"',
+            $this->wizardHandles($xml)
+        ));
+        $steps = implode(' or ', array_map(static fn (string $name): string => '@name="' . $name . '"', self::STEPS));
         $changes = [];
-        $quoted = implode(' or ', array_map(static fn (string $name): string => '@name="' . $name . '"', self::STEPS));
-        foreach ($xml->xpath('handle[@id="' . self::WIZARD_HANDLE . '"]//block') ?: [] as $block) {
+        foreach ($xml->xpath('handle[' . $handles . ']//block') ?: [] as $block) {
             $name = (string) $block['name'];
             if (!in_array($name, self::STEPS, true)) {
                 $changes[] = 'step:' . $name;
             }
         }
-        foreach ($xml->xpath('handle//referenceBlock[' . $quoted . '] | handle//move[@destination="variation-steps-wizard"]') ?: [] as $node) {
+        $references = 'handle[' . $handles . ']//referenceBlock[' . $steps . ']'
+            . ' | handle[' . $handles . ']//move[@destination="variation-steps-wizard"]';
+        foreach ($xml->xpath($references) ?: [] as $node) {
             $changes[] = 'step:' . ((string) $node['name'] ?: (string) $node['element']);
         }
 
         return $changes;
+    }
+
+    /**
+     * The wizard's own handle and every handle it pulls in with <update handle="..."/>.
+     *
+     * @param SimpleXMLElement $xml
+     * @return string[]
+     */
+    private function wizardHandles(SimpleXMLElement $xml): array
+    {
+        $handles = [self::WIZARD_HANDLE];
+        for ($i = 0; isset($handles[$i]); $i++) {
+            foreach ($xml->xpath('handle[@id="' . $handles[$i] . '"]//update[@handle]') ?: [] as $update) {
+                $handle = (string) $update['handle'];
+                if (preg_match('/\A[\w.-]+\z/', $handle) && !in_array($handle, $handles, true)) {
+                    $handles[] = $handle;
+                }
+            }
+        }
+
+        return $handles;
     }
 }
