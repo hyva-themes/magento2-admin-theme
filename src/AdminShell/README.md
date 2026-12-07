@@ -207,6 +207,31 @@ A setting saves and applies itself, before the first paint, with no script of yo
 
 Settings only a script knows about can be declared with `hyvaAdminAppearance.define('vendorName', { type: 'switch', default: false, attribute: 'vendor-name' })`, then read with `get()` and saved with `set()`. It returns `false`, with a console warning, for a reserved or already defined name. A control in the dialog saves itself when it has `data-appearance-setting` and the setting's name; `data-appearance-depends="<setting>"` greys out a block while that switch is off.
 
+### Keyboard shortcuts
+
+Every shortcut is in one registry, which `shortcuts.js` dispatches from a single `keydown` listener and the **Keyboard shortcuts** dialog lists (account menu, or `?`). Admins can change or remove any shortcut that is rebindable; only their changes are stored, in the `shortcuts` user setting, as `{ "<id>": "<combination>" | null }` plus `"@singleKeys": false` while single-key shortcuts are off.
+
+Declare a shortcut in your module's `hyva_admin_shortcuts.xml`: a `Hyva\AdminShell\Block\Shortcuts\Shortcut` inside a group (`hyva.admin.shortcuts.global`, `.navigation`, `.lists`, `.editing`), or your own `Hyva\AdminShell\Block\Shortcuts\Group` (`id`, `label`, `sort_order`) inside `hyva.admin.shortcuts`.
+
+```xml
+<referenceBlock name="hyva.admin.shortcuts.lists">
+    <block class="Hyva\AdminShell\Block\Shortcuts\Shortcut" name="vendor.shortcuts.orders.export">
+        <arguments>
+            <argument name="id" xsi:type="string">vendor.orders.export</argument>
+            <argument name="label" xsi:type="string" translate="true">Export the orders</argument>
+            <argument name="keys" xsi:type="string">Mod+Shift+E</argument>
+            <argument name="action" xsi:type="string">click:[data-orders-export]</argument>
+            <argument name="scope" xsi:type="string">page</argument>
+            <argument name="when" xsi:type="string">[data-orders-export]</argument>
+        </arguments>
+    </block>
+</referenceBlock>
+```
+
+Combinations are platform neutral: modifiers in the order `Mod`, `Ctrl`, `Alt`, `Shift`, `Meta`, then one key (`A`–`Z`, `0`–`9`, `F1`–`F24`, a named key such as `Enter` or `ArrowUp`, or one of `` / \ , . ; ' [ ] - = ` ``). `Mod` is ⌘ on macOS and Ctrl elsewhere. `keys` takes one or more, separated by spaces. The other arguments are `description`, `action` (`click:<selector>`, `focus:<selector>` or `event:<name>`, a cancelable event on `document` that a listener claims by cancelling it), `rebindable` (default `true`; `false` lists keys a widget handles itself), `scope` (`global` or `page`), `when` (a selector that must match something shown), `dialogs` (`true` to fire while a dialog is open), `hint` (a selector for controls that get a matching `aria-keyshortcuts`) and `sort_order`. A declaration that can't work, or a second one of the same id, is left out with a warning in the log.
+
+In a script, run a shortcut with `hyvaAdminShortcuts.on('vendor.orders.export', event => …)`; return `false` to leave the keys to the browser. `hyvaAdminShortcuts.define({ id, label, group, groupLabel, keys: ['Mod+Shift+E'], handler })` declares one from JavaScript. Queue either with `(window.hyvaAdminShortcuts ||= []).push(api => …)` if your script may run first. Mark a control with `data-admin-shortcut="<id>"` for its `aria-keyshortcuts` (and its tooltip) to follow the admin's keys, and an element with `data-admin-shortcut-keys="<id>"` to show them. Shortcuts don't fire during IME composition, while a field has focus unless they hold Ctrl, ⌘ or Alt, or while a dialog is open unless they set `dialogs`. Changes fire `hyva-admin-shortcuts-change` on `window`.
+
 ### Admin user settings
 
 Each admin's own settings are JSON documents in the `hyva_admin_user` table, one row per admin and code, removed with the admin user. Appearance is the `appearance` code. The profile picture is the server-only `avatar` code, written by `Model/Avatar/AvatarStorage.php` through `hyva_admin_settings/user/avatar`; templates render any admin's picture or initials with `ViewModel/AdminAvatar.php` (`renderHtml($userId, 'size-8 text-caption')`). A module registers its own code in `etc/di.xml` before the service or the browser can use it:

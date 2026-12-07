@@ -52,6 +52,13 @@ $role = $user->getRole()?->getRoleName();
                 <?= $icons->renderHtml('shell/circle-half', ControlClasses::SIDE_MENU_ICON) ?>
                 <?= $escaper->escapeHtml(__('Appearance')) ?>
             </button></li>
+            <li><button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::SIDE_MENU_ITEM) ?>" aria-haspopup="dialog" aria-controls="hyva-admin-shortcuts"
+                        data-admin-shortcuts-open data-admin-shortcut="global.shortcuts">
+                <?= $icons->renderHtml('shell/keyboard', ControlClasses::SIDE_MENU_ICON) ?>
+                <span class="min-w-0 flex-1"><?= $escaper->escapeHtml(__('Keyboard shortcuts')) ?></span>
+                <kbd class="flex-none rounded-[.3125rem] bg-muted-surface px-1.5 font-sans text-micro/4.5 font-medium text-muted tabular-nums
+                            group-hover/menu-item:bg-surface" aria-hidden="true" data-admin-shortcut-keys="global.shortcuts">?</kbd>
+            </button></li>
             <?= $block->getChildHtml('account_activity') ?>
             <li><a class="<?= $escaper->escapeHtmlAttr(ControlClasses::SIDE_MENU_ITEM) ?>" href="<?= $escaper->escapeUrl($block->getBaseUrl()) ?>" target="_blank" rel="noopener">
                 <?= $icons->renderHtml('shell/external-link', ControlClasses::SIDE_MENU_ICON) ?>

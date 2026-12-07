@@ -1,0 +1,200 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\Block\Shortcuts;
+use Hyva\AdminShell\Ui\AppearanceClasses;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+
+/** @var Shortcuts $block */
+/** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
+$userName = $block->getUserName();
+// Words shortcuts.js and shortcuts-dialog.js put together: key names for screen readers, and the dialog's messages.
+// %1 is the shortcut's name or the keys, %2 the other shortcut's name.
+$labels = [
+    'command' => __('Command'), 'control' => __('Control'), 'ctrl' => __('Ctrl'), 'option' => __('Option'),
+    'alt' => __('Alt'), 'shift' => __('Shift'), 'windows' => __('Windows'), 'super' => __('Super'),
+    'up' => __('Up arrow'), 'down' => __('Down arrow'), 'left' => __('Left arrow'), 'right' => __('Right arrow'),
+    'enter' => __('Enter'), 'escape' => __('Escape'), 'backspace' => __('Backspace'), 'delete' => __('Delete'),
+    'tab' => __('Tab'), 'pageUp' => __('Page Up'), 'pageDown' => __('Page Down'), 'space' => __('Space'),
+    'home' => __('Home'), 'end' => __('End'), 'insert' => __('Insert'), 'menu' => __('Menu key'),
+    'slash' => __('Slash'), 'questionMark' => __('Question mark'), 'period' => __('Full stop'), 'comma' => __('Comma'),
+    'minus' => __('Minus'), 'equals' => __('Equals'),
+    'or' => __('or'), 'notSet' => __('No shortcut'), 'press' => __('Press keys…'),
+    'change' => __('Change the shortcut for %1'), 'reset' => __('Reset %1 to its default'),
+    'default' => __('Default: %1'), 'defaultNone' => __('Default: none'), 'alsoUsed' => __('Also used for “%1”'),
+    'off' => __('Off while single-key shortcuts are off'),
+    'recording' => __('Recording a shortcut for %1. Press the new keys, Escape to cancel, or Backspace to remove the shortcut.'),
+    'recordingHint' => __('Press the new keys. Esc cancels, Backspace removes the shortcut.'),
+    'saved' => __('%1: %2.'), 'removed' => __('%1 has no shortcut now.'), 'cancelled' => __('Shortcut not changed.'),
+    'unchanged' => __('%1 already has %2.'), 'restored' => __('%1 is back to its default.'),
+    'invalid' => __('That key can’t be used for a shortcut. Try another.'),
+    'operating' => __('%1 moves around the page and operates controls, so it can’t be a shortcut. Try another.'),
+    'reserved' => __('%1 belongs to your browser or system. Try another.'),
+    'conflict' => __('%1 is already used for “%2”.'),
+    'shared' => __('%1 is also used for “%2” while that is open.'),
+    'single' => __('%1 is a single key, so it works whenever you’re not typing in a field, and only while single-key shortcuts are on.'),
+    'browser' => __('%1 is a browser shortcut; on admin pages it will do this instead.'),
+    'results' => __('%1 shortcuts'), 'noResults' => __('No shortcuts match “%1”.'),
+];
+$registry = $block->getDefinitions() + ['labels' => array_map('strval', $labels)];
+$titleId = 'hyva-admin-shortcuts-title';
+$capClasses = 'inline-grid h-6 min-w-6 place-items-center rounded-[.3125rem] border border-line bg-surface px-1.5'
+    . ' font-sans text-caption font-medium text-secondary shadow-[0_1px_0_var(--color-line)]';
+?>
+<script type="application/json" id="<?= $escaper->escapeHtmlAttr(Shortcuts::ELEMENT_ID) ?>"><?= /* @noEscape */ json_encode(
+    $registry,
+    JSON_THROW_ON_ERROR | JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+) ?></script>
+<?php /* The Appearance dialog's shell: header, a filter instead of tabs, grouped rows, and the same footer. */ ?>
+<dialog class="ha-dialog ha-appearance-dialog fixed inset-0 m-auto h-160 max-h-[calc(100dvh-2rem)] w-[min(45rem,calc(100%-2rem))]
+               overflow-hidden bg-surface p-0 text-ink backdrop:bg-overlay open:flex open:flex-col"
+        id="hyva-admin-shortcuts" aria-labelledby="<?= $escaper->escapeHtmlAttr($titleId) ?>" data-shortcuts-dialog>
+    <form class="flex min-h-0 flex-1 flex-col" method="dialog" novalidate>
+        <header class="flex flex-none items-start gap-4 pt-6 pe-5 pb-4 ps-6 max-sm:px-5 max-sm:pt-3">
+            <div class="grid min-w-0 flex-1 gap-1">
+                <h2 class="m-0 text-title-md font-semibold tracking-[-.005em] text-ink" id="<?= $escaper->escapeHtmlAttr($titleId) ?>">
+                    <?= $escaper->escapeHtml(__('Keyboard shortcuts')) ?>
+                </h2>
+                <p class="m-0 text-body text-secondary">
+                    <?= $escaper->escapeHtml($userName !== ''
+                        ? __('Saved for %1 on every device. Changes apply right away.', $userName)
+                        : __('Saved to your account on every device. Changes apply right away.')) ?>
+                </p>
+            </div>
+            <button type="submit" class="-mt-1 rounded-full! <?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
+                    aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip>
+                <?= $icons->renderHtml('shell/x', 'size-4') ?>
+            </button>
+        </header>
+        <div class="flex-none border-t border-line bg-subtle px-6 py-3 max-sm:px-5">
+            <label class="relative block">
+                <span class="sr-only"><?= $escaper->escapeHtml(__('Find a shortcut')) ?></span>
+                <?= $icons->renderHtml('shell/search', 'pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-hint') ?>
+                <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> ps-9" type="search" autocomplete="off"
+                       spellcheck="false" maxlength="60" data-shortcuts-filter
+                       placeholder="<?= $escaper->escapeHtmlAttr(__('Find a shortcut or a key…')) ?>">
+            </label>
+        </div>
+        <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain border-t border-line px-6 pt-5 pb-6 max-sm:px-4 max-sm:pt-4">
+            <div class="grid min-w-0 content-start gap-6" data-shortcuts-groups></div>
+            <p class="m-0 px-3 py-8 text-center text-body text-secondary" data-shortcuts-empty hidden></p>
+            <section class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::SECTION) ?> mt-6" aria-labelledby="hyva-admin-shortcuts-options"
+                     data-shortcuts-options>
+                <h3 class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::TITLE) ?> px-3" id="hyva-admin-shortcuts-options">
+                    <?= $escaper->escapeHtml(__('Single-key shortcuts')) ?>
+                </h3>
+                <div class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::ROWS) ?>">
+                    <label class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::ROW) ?>" for="hyva-admin-shortcuts-single-keys">
+                        <span class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::ROW_TEXT) ?>">
+                            <span class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::ROW_LABEL) ?>"><?= $escaper->escapeHtml(__('Use single-key shortcuts')) ?></span>
+                            <span class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::ROW_HELP) ?>" id="hyva-admin-shortcuts-single-keys-help">
+                                <?= $escaper->escapeHtml(__('Shortcuts that are one letter, number or symbol, such as ? for this list. Turn them off if you use speech input or stray key presses set them off.')) ?>
+                            </span>
+                        </span>
+                        <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::SWITCH) ?>" id="hyva-admin-shortcuts-single-keys"
+                               type="checkbox" role="switch" aria-describedby="hyva-admin-shortcuts-single-keys-help" data-shortcuts-single-keys>
+                    </label>
+                </div>
+            </section>
+        </div>
+        <p class="sr-only" role="status" data-shortcuts-status></p>
+        <footer class="flex flex-none flex-wrap items-center justify-between gap-2 border-t border-line bg-subtle px-6 py-4
+                       max-sm:px-5 max-sm:py-3">
+            <div class="contents max-sm:flex max-sm:w-full max-sm:flex-col-reverse max-sm:gap-1" data-shortcuts-actions>
+                <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'menu')) ?> -ms-2 max-sm:ms-0"
+                        type="button" data-shortcuts-reset>
+                    <?= $escaper->escapeHtml(__('Reset to defaults')) ?>
+                </button>
+                <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" type="submit">
+                    <?= $escaper->escapeHtml(__('Done')) ?>
+                </button>
+            </div>
+            <?php // Reset asks first, in place: a dialog never opens another dialog. ?>
+            <div class="flex w-full flex-wrap items-center justify-end gap-2" data-shortcuts-reset-confirm hidden role="group"
+                 aria-labelledby="hyva-admin-shortcuts-reset-question">
+                <p class="m-0 me-auto text-small font-medium text-ink" id="hyva-admin-shortcuts-reset-question">
+                    <?= $escaper->escapeHtml(__('Reset every keyboard shortcut?')) ?>
+                </p>
+                <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" type="button" data-shortcuts-reset-cancel>
+                    <?= $escaper->escapeHtml(__('Keep shortcuts')) ?>
+                </button>
+                <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" type="button"
+                        data-shortcuts-reset-apply data-done="<?= $escaper->escapeHtmlAttr(__('Keyboard shortcuts are back to their defaults.')) ?>">
+                    <?= $escaper->escapeHtml(__('Reset')) ?>
+                </button>
+            </div>
+        </footer>
+    </form>
+    <?php // shortcuts-dialog.js fills the groups from these, so a module's shortcuts look like the built-in ones. ?>
+    <template data-shortcuts-group-template>
+        <section class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::SECTION) ?>" data-shortcuts-group>
+            <h3 class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::TITLE) ?> px-3" data-shortcuts-group-title></h3>
+            <ul class="m-0 grid min-w-0 list-none gap-1 p-0" data-shortcuts-rows></ul>
+        </section>
+    </template>
+    <template data-shortcuts-row-template>
+        <li class="group/row flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-panel bg-subtle py-2 ps-3 pe-2 text-ink
+                   transition-[background-color,box-shadow] duration-(--duration-fast)
+                   data-recording:bg-accent-subtle data-recording:shadow-[inset_0_0_0_1px_var(--color-accent-muted)]
+                   data-prompting:bg-accent-subtle" data-shortcut-row>
+            <span class="grid min-h-8 min-w-0 flex-1 content-center gap-0.5">
+                <span class="text-body font-medium text-ink" data-shortcut-label></span>
+                <span class="text-small text-hint" data-shortcut-note hidden></span>
+            </span>
+            <span class="flex min-h-8 flex-none flex-wrap items-center justify-end gap-1 group-data-recording/row:hidden">
+                <span class="contents" data-shortcut-caps></span>
+                <span class="sr-only" data-shortcut-spoken></span>
+            </span>
+            <span class="hidden h-8 flex-none items-center gap-1.5 rounded-pill bg-surface px-3 text-small font-medium text-accent-strong
+                         shadow-[inset_0_0_0_1px_var(--color-accent)] group-data-recording/row:inline-flex" data-shortcut-recording aria-hidden="true">
+                <span class="size-1.5 flex-none rounded-full bg-accent motion-safe:animate-pulse"></span>
+                <span class="flex items-center gap-1" data-shortcut-held></span>
+            </span>
+            <span class="flex w-[4.625rem] flex-none items-center justify-end gap-0.5" data-shortcut-buttons>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>" hidden
+                        data-shortcut-reset data-admin-tooltip>
+                    <?= $icons->renderHtml('scope/rotate-ccw', 'size-4') ?>
+                </button>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?> aria-pressed:bg-surface aria-pressed:text-accent-strong"
+                        aria-pressed="false" data-shortcut-edit data-admin-tooltip>
+                    <?= $icons->renderHtml('compatibility/pencil', 'size-4') ?>
+                </button>
+            </span>
+            <?php // While recording, or when the keys need a decision, the row says so and offers the choices. ?>
+            <div class="flex basis-full flex-wrap items-center justify-end gap-2 border-t border-accent-muted pt-2" data-shortcut-prompt hidden
+                 role="group">
+                <p class="m-0 me-auto min-w-0 flex-[1_1_16rem] text-small text-ink" data-shortcut-message></p>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small')) ?>" data-shortcut-choice="remove">
+                    <?= $escaper->escapeHtml(__('Remove shortcut')) ?>
+                </button>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small')) ?>" data-shortcut-choice="swap">
+                    <?= $escaper->escapeHtml(__('Swap')) ?>
+                </button>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'primary')) ?>" data-shortcut-choice="replace">
+                    <?= $escaper->escapeHtml(__('Replace')) ?>
+                </button>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'primary')) ?>" data-shortcut-choice="keep">
+                    <?= $escaper->escapeHtml(__('Use anyway')) ?>
+                </button>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small')) ?>" data-shortcut-choice="cancel">
+                    <?= $escaper->escapeHtml(__('Cancel')) ?>
+                </button>
+            </div>
+        </li>
+    </template>
+    <template data-shortcuts-cap-template>
+        <kbd class="<?= $escaper->escapeHtmlAttr($capClasses) ?>" aria-hidden="true"></kbd>
+    </template>
+    <template data-shortcuts-or-template>
+        <span class="px-0.5 text-caption text-hint" aria-hidden="true"></span>
+    </template>
+</dialog>

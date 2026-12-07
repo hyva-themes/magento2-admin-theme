@@ -65,6 +65,7 @@ $classes = (array) $block->getData('classes');
         </main>
     </div>
     <?= $block->getChildHtml('appearance') ?>
+    <?= $block->getChildHtml('shortcuts') ?>
     <?= $block->getChildHtml('session_warning') ?>
     <template data-hyva-admin-picker-icons>
         <?= $icons->renderHtml('controls/close', 'ha-picker-dismiss', ['data-picker-icon' => 'close', 'stroke-width' => 1]) ?>
