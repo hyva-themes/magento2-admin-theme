@@ -316,6 +316,10 @@
        default scope a field's level is a plain pill with its scope icon; the field template places the pill. */
     [data-product-form] .ha-aside.is-icon .ha-aside-word {
         @apply not-sr-only;
+        /* not-sr-only resets white-space to normal, which wraps "Store view" onto two lines inside the field. */
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
     [data-product-form] .ha-aside.is-icon {
