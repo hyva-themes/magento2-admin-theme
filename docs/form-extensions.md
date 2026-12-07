@@ -118,6 +118,86 @@ Remove the entry once a native adapter supports the behaviour.
 
 Hyvä normally reads the controller's Magento `ADMIN_RESOURCE`. If a vendor calculates permissions in `_isAllowed()`, its companion can declare the equivalent concrete ACL by HTTP method and concrete controller class under `PreparedAdminAction::dynamicResources` in admin DI. Verify the mapping against the vendor's controller. For example, Magefan uses distinct resources for viewing, saving and deleting a comment. The original controller still receives and authorizes the request. A replacement controller needs its own matching declaration if it also calculates its ACL dynamically.
 
+## Discovered PHP forms
+
+A page built the stock Magento way from PHP blocks also gets the native form, with no page-specific code. The stock shape is a `Widget\Form\Container` in `content` whose `form` child is a `Widget\Form` that builds a `Magento\Framework\Data\Form` in `_prepareForm()`, optionally with a `Widget\Tabs` in `left` whose tabs are such form blocks too. Hyvä prepares those blocks once before the page renders, reads the elements Magento created and shows them as native sections.
+
+What stays Magento's:
+
+- The native form posts to the form's own action with the original field names and values and the form key. A disabled multiselect still posts Magento's `<name>_disabled` marker.
+- The save controller's ACL decides: if the user may not post to the form action, the original page is kept.
+- If the container names a validation URL, the native form posts to it first exactly as Magento does and only saves when the answer has no error. The error message Magento returns is shown above the form.
+- Draft recovery is the controller's own: after a rejected save, the controller's `setFormData()` values are what its form blocks read, so the native form shows them. If the form is rejected, the session data the blocks consumed is restored for the original page.
+
+Anything outside the stock shape keeps the original page with a `form.legacy.*` reason (see the [playbook](compatibility-playbook.md#fallback-reasons)). A module adjusts that through `LegacyFormExtensions` in its `etc/adminhtml/di.xml`.
+
+### Vendor elements and renderers
+
+An `elements` entry keyed by element class or renderer class says how to read it. Put a one-line comment above each entry saying what was checked.
+
+```xml
+<type name="Hyva\AdminCompatibility\Model\Form\LegacyFormExtensions">
+    <arguments>
+        <argument name="elements" xsi:type="array">
+            <!-- A text input with a different CSS hook; renders and posts like Magento's text element. -->
+            <item name="Vendor\Rates\Block\Element\Code" xsi:type="array">
+                <item name="as" xsi:type="string">text</item>
+            </item>
+            <!-- Only adds a wrapper class around Magento's own element markup. -->
+            <item name="Vendor\Rates\Block\Renderer\Wide" xsi:type="array">
+                <item name="as" xsi:type="string">default</item>
+            </item>
+            <!-- Prints a heading only; it posts nothing. -->
+            <item name="Vendor\Rates\Block\Element\Heading" xsi:type="array">
+                <item name="ignore" xsi:type="boolean">true</item>
+            </item>
+            <item name="Vendor\Rates\Block\Renderer\Range" xsi:type="object">Vendor\Rates\Model\Hyva\RangeElement</item>
+        </argument>
+    </arguments>
+</type>
+```
+
+- `as` on an element class names the stock element it behaves like: `text`, `textarea`, `select`, `multiselect`, `hidden`, `checkbox`, `checkboxes`, `radios`, `date`, `label`, `note` or `password`.
+- `as` = `default` on a renderer class says it draws the element the way Magento's own renderer does.
+- `ignore` drops an element that only displays. An ignored element that has a name is rejected, because it would post a value.
+- An object implementing `LegacyElementAdapterInterface` returns the native fields for one element. It can call `LegacyFormElements::field()` for the stock parts and must return fields whose names are the ones Magento's renderer prints. `RewardRateElement` reads the Reward exchange rate renderer that prints two inputs (`rate[value]`, `rate[equal_value]`) for one element.
+
+### Display-only blocks, style classes and opting out
+
+```xml
+<type name="Hyva\AdminCompatibility\Model\Form\LegacyFormExtensions">
+    <arguments>
+        <!-- Blocks beside the container or inside the form block that only print a notice. -->
+        <argument name="ignoredBlocks" xsi:type="array">
+            <item name="Vendor\Rates\Block\Adminhtml\Notice" xsi:type="boolean">true</item>
+        </argument>
+        <!-- CSS classes on elements that only style them, so they are not read as validation rules. -->
+        <argument name="classes" xsi:type="array">
+            <item name="vendor-wide" xsi:type="boolean">true</item>
+        </argument>
+        <!-- Keep these on Magento, by full action name or container class. -->
+        <argument name="useOriginal" xsi:type="array">
+            <item name="vendor_rates_rate_edit" xsi:type="boolean">true</item>
+        </argument>
+    </arguments>
+</type>
+```
+
+### Forms the controller adds itself
+
+Some controllers create the container with `_addContent()` and `_addLeft()` after the layout loads, so the layout names no container (`form.discovery.legacy_form`). Declare the blocks the controller adds by full action name:
+
+```xml
+<argument name="pages" xsi:type="array">
+    <item name="vendor_rates_rate_edit" xsi:type="array">
+        <item name="content" xsi:type="string">Vendor\Rates\Block\Adminhtml\Rate\Edit</item>
+        <item name="left" xsi:type="string">Vendor\Rates\Block\Adminhtml\Rate\Edit\Tabs</item>
+    </item>
+</argument>
+```
+
+The declaration only describes the controller. When the page renders, the blocks the controller added are removed; if the controller added anything else, Hyvä redirects to the original page instead of showing a partial form.
+
 ## Match an existing element template
 
 A module can keep Magento’s JavaScript component and provide its own `elementTmpl`. Register that exact combination in the companion’s `etc/adminhtml/di.xml`. This example maps one input to the companion’s existing PHTML across discovered, Product, Category, CMS and Customer forms.

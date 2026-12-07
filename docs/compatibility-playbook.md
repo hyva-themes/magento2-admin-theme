@@ -141,6 +141,30 @@ The key is the AMD component id the fallback reason reports as `javascript`. `as
 | `form-payload-unsupported` | Provider record has a non-scalar value no field or section owns | A section or picker must claim that record key |
 | `form.discovery.layout_companions` | An unknown block sits beside the form | `formBlocks` |
 | `grid.discovery.forwarded_request` | Forwarded request other than `new` to `edit` | Stays on fallback |
+| `form.discovery.legacy_form` | A `new` page forwards to an `edit` page whose layout names no form container: the controller adds its PHP form blocks itself | Declare the page in `LegacyFormExtensions` `pages` (see [Discovered PHP forms](form-extensions.md#discovered-php-forms)) |
+| `form.legacy.container` | No `Widget\Form\Container` in `content`, or it is not the declared class, or it changes the container template or its rendering methods | Stays on fallback |
+| `form.legacy.layout` | The page's layout has a node the translator does not read (a script in `head`, a changed block, an argument), or a page layout other than `admin-1column` / `admin-2columns-left` | Stays on fallback, or `ignoredBlocks` for a display-only block |
+| `form.legacy.layout_companions` | A block beside the container or tabs, such as a store switcher or a JavaScript block, named in `block` | `ignoredBlocks` if it only displays; otherwise stays on fallback |
+| `form.legacy.original_requested` | A `useOriginal` entry matched the action or container class | Remove the entry once translated |
+| `form.legacy.container_children` | The container has children other than its `form` block | Stays on fallback |
+| `form.legacy.container_script` | The container prints form scripts or init scripts | Stays on fallback |
+| `form.legacy.form` | The `form` block is not a stock `Widget\Form` with `widget/form.phtml`, or its form does not post to an action itself | Stays on fallback |
+| `form.legacy.form_children` / `form.legacy.dependence` | The form block has child blocks; `dependence` when the child shows and hides fields | `ignoredBlocks` for a display-only child; dependences stay on fallback |
+| `form.legacy.tabs` | The `left` block is not a stock `Widget\Tabs`, targets another form, or has a child that is not a tab | Stays on fallback |
+| `form.legacy.tab_ajax` | A visible tab loads its content by URL or AJAX | Stays on fallback |
+| `form.legacy.tab_content` | A visible tab is not a stock form block, or its content cannot be matched to the form block that rendered it (such as rule conditions) | Stays on fallback |
+| `form.legacy.tab_hidden` | A tab Magento hides still holds fields | Stays on fallback |
+| `form.legacy.element_type` / `element_renderer` | An element class or renderer that is not Magento's, named in `class` | `elements` entry with `as`, or an adapter |
+| `form.legacy.element_upload` / `element_editor` / `element_date` | A file or image input, an enabled WYSIWYG editor, or a date with time, limits or an unknown format | Stays on fallback |
+| `form.legacy.element_html` / `element_script` / `element_style` | Markup before or after an element, a link in its note, an inline script attribute, or a style that hides it | Stays on fallback |
+| `form.legacy.element_name` / `element_value` / `element_options` | A name the native form cannot post unchanged (also used for a duplicate), a value it cannot hold, or unreadable options | Stays on fallback |
+| `form.legacy.element_ignored` / `element_adapter` | An `ignore` declaration on an element that posts a value, or an adapter that returned unusable fields | Fix the declaration |
+| `form.legacy.validator` | A validation class with no native rule, named in `rule` | A `validators` entry in `FieldExtensions` for that one rule |
+| `form.legacy.fieldset` | A fieldset with its own renderer, header bar, comment or extra markup | Stays on fallback |
+| `form.legacy.button` | A container button other than back, reset, delete (posting), save, save and continue, or a link the user may open | Stays on fallback |
+| `form.legacy.controller` / `validation_url` | No ACL resource found for the form action or the container's validation URL, or the user lacks it | Read-only users get the original form |
+| `form.legacy.empty` | The form has no visible field | Stays on fallback |
+| `form.legacy.preparation_failed` | Preparing the blocks threw; the exception is in the debug log | Fix the error or stay on fallback |
 
 ## Worked example: Linked Products
 
