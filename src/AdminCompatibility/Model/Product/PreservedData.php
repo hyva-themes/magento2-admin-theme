@@ -20,6 +20,14 @@ use Magento\Store\Model\Store;
 
 class PreservedData
 {
+    /**
+     * Product data the editor always submits from Magento's prepared record rather than through a field.
+     */
+    public const FIELDS = [
+        'attribute_set_id', 'product_has_weight', 'category_ids', 'website_ids', 'stock_data',
+        'quantity_and_stock_status', 'tier_price',
+    ];
+
     private const EMPTY_DATES = [
         'last_translation_date', 'news_from_date', 'news_to_date', 'custom_design_from', 'custom_design_to',
     ];
@@ -32,7 +40,8 @@ class PreservedData
         Product $product,
         array $source,
         bool $omitInventory = false,
-        bool $scopedOptionTitles = false
+        bool $scopedOptionTitles = false,
+        array $rendered = []
     ): ?array {
         $record = $source['product'];
         $scoped = (int) $product->getStoreId() !== Store::DEFAULT_STORE_ID;
@@ -97,7 +106,7 @@ class PreservedData
         }
 
         if ($scoped) {
-            $inherited = $this->inheritedAttributes($product, $attributes);
+            $inherited = $this->inheritedAttributes($product, array_diff_key($attributes, array_flip($rendered)));
             if ($inherited === null) {
                 return null;
             }

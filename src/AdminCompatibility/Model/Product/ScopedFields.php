@@ -15,6 +15,7 @@ use Magento\Catalog\Api\Data\ProductInterface;
 use Magento\Catalog\Model\Attribute\Backend\DefaultBackend;
 use Magento\Catalog\Model\Attribute\ScopeOverriddenValue;
 use Magento\Catalog\Model\Product;
+use Magento\Catalog\Model\Product\Attribute\Backend\Boolean;
 use Magento\Catalog\Model\Product\Attribute\Backend\Price;
 use Magento\Catalog\Model\Product\Attribute\Backend\Url;
 use Magento\Eav\Model\Entity\Attribute\Backend\ArrayBackend;
@@ -26,7 +27,7 @@ use Magento\Ui\Component\Form\Fieldset;
 class ScopedFields
 {
     private const ELEMENTS = ['input', 'textarea', 'select', 'multiselect', 'checkbox', 'wysiwyg'];
-    private const BACKENDS = ['', DefaultBackend::class, ArrayBackend::class, Price::class];
+    private const BACKENDS = ['', DefaultBackend::class, ArrayBackend::class, Price::class, Boolean::class];
 
     public function __construct(
         private readonly PreservedData $preservedData,
@@ -103,6 +104,17 @@ class ScopedFields
                 $fields[] = $field;
                 continue;
             }
+            $pair = $child instanceof Container ? $this->translator->scopedUseConfigField($child, $record) : false;
+            if ($pair !== false) {
+                $field = $pair === null ? null : $this->useConfigField($pair, $product, $attributes);
+                if ($field === null) {
+                    return null;
+                }
+                if ($field) {
+                    $fields[] = $field;
+                }
+                continue;
+            }
             if ($child instanceof Container && $child->getChildComponents()
                 && empty($config['dataScope'])
                 && in_array($config['component'] ?? '', ['', 'uiComponent', 'Magento_Ui/js/form/components/group'], true)
@@ -118,6 +130,18 @@ class ScopedFields
 
             $name = $child->getName();
             $attribute = $attributes[$name] ?? null;
+            if ($child instanceof Field && !$attribute && empty($config['disabled']) && $name !== 'url_key_create_redirect'
+                && !in_array(strtok((string) ($config['dataScope'] ?? $name), '.'), PreservedData::FIELDS, true)
+            ) {
+                // A field without an attribute, such as Commerce's "Set Product as New", has no store-view value of its
+                // own: Magento's store-view form submits it as it is.
+                $field = $this->translator->scopedField($child, $record);
+                if ($field === null) {
+                    return null;
+                }
+                $fields[] = $field;
+                continue;
+            }
             if (!$child instanceof Field || !$attribute || (!$attribute->isScopeStore() && !$attribute->isScopeWebsite())
                 || $product->isLockedAttribute($name)
             ) {
@@ -168,5 +192,38 @@ class ScopedFields
         }
 
         return $fields;
+    }
+
+    /**
+     * A "Use Config Settings" pair such as Enable RMA or Allow Gift Wrapping, with Magento's "Use Default Value".
+     * Like other fields, a global pair stays out of the store-view form. A pair Magento shows without "Use Default
+     * Value", such as the gift card information, posts as it is.
+     *
+     * @return array|false|null the field, false for a pair the store view does not edit, null when unsupported
+     */
+    private function useConfigField(array $pair, Product $product, array $attributes): array|false|null
+    {
+        $name = $pair['code'];
+        $attribute = $attributes[$name] ?? null;
+        if (!$attribute || (!$attribute->isScopeStore() && !$attribute->isScopeWebsite()) || $product->isLockedAttribute($name)) {
+            return false;
+        }
+        if (!empty($pair['standalone'])) {
+            return $pair['field'];
+        }
+        $backend = (string) $attribute->getBackendModel();
+        $inherited = !$this->overridden->containsValue(ProductInterface::class, $product, $name, (int) $product->getStoreId());
+        if ((!in_array($backend, self::BACKENDS, true) && ($this->scopedBackends[$backend] ?? false) !== true)
+            || $inherited !== $pair['inherited']
+        ) {
+            return null;
+        }
+        // Magento submits the pair even while it uses the default value; the flag then resets with the inheritance.
+        return $pair['field'] + ['inherit' => [
+            'name' => 'use_default[' . $name . ']',
+            'value' => '1',
+            'checked' => $inherited,
+            'label' => __('Use Default Value'),
+        ]];
     }
 }

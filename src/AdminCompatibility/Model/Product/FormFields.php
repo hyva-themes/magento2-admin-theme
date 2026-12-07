@@ -523,6 +523,36 @@ class FormFields
         return [$value, $valueConfig, $flagConfig];
     }
 
+    /**
+     * The use-config pair of a store-view form, without its inheritance. Magento disables the value field while it
+     * uses the default value and the caller supplies "Use Default Value".
+     *
+     * @return array{code: string, field: array, inherited: bool}|false|null false when the group is not a pair at all,
+     *     null when it is one the editor cannot reproduce
+     */
+    public function scopedUseConfigField(UiComponentInterface $group, array $record): array|false|null
+    {
+        $children = $group->getChildComponents();
+        $flags = array_filter(array_keys($children), static fn ($name): bool => str_starts_with((string) $name, 'use_config_'));
+        $flag = count($children) === 2 && count($flags) === 1 ? (string) reset($flags) : '';
+        if ($flag === '' || !isset($children[substr($flag, strlen('use_config_'))])) {
+            return false;
+        }
+        $pair = $this->useConfigPair($group, $this->extensions->configuration($group));
+        if ($pair === null) {
+            $this->diagnostics->record('form-field-unsupported', [
+                'component' => 'product_form', 'field' => $flag, 'control' => 'use-config pair',
+            ]);
+            return null;
+        }
+        [$value, $config] = $pair;
+        $inherited = !empty($config['disabled']);
+        $config['disabled'] = false;
+        $field = $this->useConfigField($value, $config, $record, '', false);
+
+        return $field === null ? null : ['code' => (string) $value->getName(), 'field' => $field, 'inherited' => $inherited];
+    }
+
     private function useConfigField(UiComponentInterface $value, array $config, array $record, string $prefix, bool $creating): ?array
     {
         $code = $value->getName();

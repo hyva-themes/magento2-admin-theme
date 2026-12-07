@@ -99,7 +99,31 @@ class Form
             return null;
         }
         $optionTitles = $scoped && $product->getOptions() ? $this->customOptions->prepare($form, $record, $product) : null;
-        $hidden = $this->preservedData->get($product, $source, $inventory['multiSource'] ?? false, $optionTitles !== null);
+        $rendered = [];
+        foreach ($groups as $group) {
+            foreach ($group['fields'] ?? [] as $field) {
+                if (preg_match('/\Ause_default\[([a-z0-9_]+)\]\z/', (string) ($field['inherit']['name'] ?? ''), $match)) {
+                    $rendered[] = $match[1];
+                }
+                // A store-view field without "Use Default Value", such as a gift card information pair, posts its
+                // own value and flag.
+                foreach (isset($field['inherit']) || $field['disabled'] ? [] : [
+                    $field['name'], $field['useConfig']['name'] ?? '', $field['configFlag']['name'] ?? '',
+                ] as $name) {
+                    if (preg_match('/\Aproduct\[([a-z0-9_]+)\]\z/', (string) $name, $match)) {
+                        $rendered[] = $match[1];
+                    }
+                }
+            }
+        }
+        // Store-view fields the form renders submit their own inheritance, so they are not preserved.
+        $hidden = $this->preservedData->get(
+            $product,
+            $source,
+            $inventory['multiSource'] ?? false,
+            $optionTitles !== null,
+            $rendered
+        );
         if ($hidden === null) {
             return null;
         }
