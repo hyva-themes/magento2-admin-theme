@@ -67,6 +67,18 @@ class JsOverridesTest extends TestCase
         );
     }
 
+    public function testModulesWithoutAFormAreCheckedOnTheirOwn(): void
+    {
+        $step = 'Magento_ConfigurableProduct/js/variations/steps/bulk';
+        $mixins = ['Vendor_A' => [$step => 'Vendor_A/js/bulk-mixin']];
+        self::assertSame(
+            [['code' => 'form-javascript-mixin', 'target' => $step, 'source' => 'Vendor_A/js/bulk-mixin']],
+            $this->conflicts($mixins, modules: [$step])
+        );
+        self::assertSame([], $this->conflicts($mixins, ['Vendor_A/js/bulk-mixin' => true], modules: [$step]));
+        self::assertSame([], $this->conflicts($mixins, modules: ['Magento_ConfigurableProduct/js/variations/steps/summary']));
+    }
+
     public function testAnAliasIsFollowedToTheModuleThatCanBeChanged(): void
     {
         $alias = "var config = {map: {'*': {uiElement: 'Magento_Ui/js/lib/core/element/element'}}};";
@@ -104,7 +116,8 @@ class JsOverridesTest extends TestCase
         array $compatible = [],
         array $sources = [],
         string $component = self::ABSTRACT,
-        array $configs = []
+        array $configs = [],
+        ?array $modules = null
     ): array {
         foreach ($mixins as $module => $targets) {
             $entries = [];
@@ -136,7 +149,7 @@ class JsOverridesTest extends TestCase
         ]);
         $form = new Fieldset($context, ['general' => new Fieldset($context, ['reference' => $field], ['name' => 'general'])]);
 
-        return (new JsOverrides(
+        $overrides = new JsOverrides(
             $collector,
             new RequireJsSource(),
             new Compatibility([], $compatible),
@@ -145,6 +158,8 @@ class JsOverridesTest extends TestCase
             $this->createStub(DesignInterface::class),
             $view,
             $driver
-        ))->conflicts($form, $theme);
+        );
+
+        return $modules === null ? $overrides->conflicts($form, $theme) : $overrides->moduleConflicts($modules, $theme);
     }
 }

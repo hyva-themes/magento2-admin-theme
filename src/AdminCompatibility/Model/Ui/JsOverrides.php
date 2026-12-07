@@ -77,6 +77,19 @@ class JsOverrides
     {
         $modules = array_fill_keys(self::FORM_RUNTIME, true);
         $this->collect($form, $modules);
+        return $this->moduleConflicts(array_keys($modules), $theme);
+    }
+
+    /**
+     * The same check for modules a native widget stands in for without a UI component tree, such as a wizard
+     * Magento loads on demand.
+     *
+     * @param string[] $modules AMD module ids
+     * @return array<int, array{code: string, target?: string, source: string}>
+     */
+    public function moduleConflicts(array $modules, ?ThemeInterface $theme = null): array
+    {
+        $modules = array_fill_keys($modules, true);
         $index = $this->index($theme ?? $this->design->getDesignTheme());
         $conflicts = [];
         foreach ($index['unreadable'] as $source) {

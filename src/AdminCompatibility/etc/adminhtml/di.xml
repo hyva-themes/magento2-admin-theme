@@ -27,6 +27,8 @@
                 <item name="Magento_PageBuilder/js/form/element/validator-rules-mixin" xsi:type="boolean">true</item>
                 <!-- Waits for Page Builder stages before saving. A native form has none. -->
                 <item name="Magento_PageBuilder/js/form/form-mixin" xsi:type="boolean">true</item>
+                <!-- Inventory's quantity per source in the variation matrix. The native variations editor shows it itself. -->
+                <item name="Magento_InventoryConfigurableProductAdminUi/js/dynamic-rows-configurable-mixin" xsi:type="boolean">true</item>
             </argument>
         </arguments>
     </type>
