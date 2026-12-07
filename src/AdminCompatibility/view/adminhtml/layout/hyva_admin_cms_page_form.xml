@@ -10,6 +10,12 @@
 <page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
       xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
     <update handle="hyva_admin_cms_form"/>
+    <head>
+        <!-- Adobe Commerce page hierarchy; does nothing without the Hierarchy section. -->
+        <script src="Hyva_AdminCompatibility::js/cms-hierarchy.js" defer="defer"/>
+        <!-- Adobe Commerce extends the stock page form's jQuery widgets, which the native form does not load. -->
+        <remove src="Magento_VersionsCms::extender.js"/>
+    </head>
     <body>
         <referenceBlock name="cms_page_form" remove="true"/>
     </body>

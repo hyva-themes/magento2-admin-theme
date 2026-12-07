@@ -19,7 +19,8 @@ class CmsFrame
     public static function kind(RequestInterface $request): ?string
     {
         return match ($request->getFullActionName()) {
-            'cms_page_edit' => 'page',
+            // Adobe Commerce's Magento_VersionsCms serves the CMS page routes from its own adminhtml controllers.
+            'cms_page_edit', 'adminhtml_cms_page_edit' => 'page',
             'cms_block_edit' => 'block',
             default => null,
         };

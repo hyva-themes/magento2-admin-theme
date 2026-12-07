@@ -251,6 +251,14 @@
             </argument>
         </arguments>
     </type>
+    <type name="Hyva\AdminCompatibility\Model\Cms\FormFields">
+        <arguments>
+            <argument name="blockFields" xsi:type="array">
+                <!-- Adobe Commerce CMS page hierarchy (Magento_VersionsCms), an htmlContent block in cms_page_form. -->
+                <item name="Magento\VersionsCms\Block\Adminhtml\Cms\Page\Edit\Tab\Hierarchy" xsi:type="object">Hyva\AdminCompatibility\Model\Cms\PageHierarchy</item>
+            </argument>
+        </arguments>
+    </type>
     <type name="Magento\Catalog\Controller\Adminhtml\Product\AlertsPriceGrid">
         <plugin name="hyva_admin_product_alerts" type="Hyva\AdminCompatibility\Plugin\RenderProductAlerts"/>
     </type>
@@ -1989,6 +1997,10 @@
                     <item name="layout" xsi:type="string">hyva_admin_sales_document_view</item>
                 </item>
                 <item name="cms_page_edit" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\CmsFormPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_cms_page_form</item>
+                </item>
+                <item name="adminhtml_cms_page_edit" xsi:type="array">
                     <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\CmsFormPage</item>
                     <item name="layout" xsi:type="string">hyva_admin_cms_page_form</item>
                 </item>

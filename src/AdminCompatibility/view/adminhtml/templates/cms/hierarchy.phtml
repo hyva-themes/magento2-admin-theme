@@ -1,0 +1,69 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$field = $block->getData('field');
+$hierarchy = $field['block'];
+$id = $field['id'];
+$renderNodes = static function (array $nodes) use (&$renderNodes, $escaper): string {
+    if (!$nodes) {
+        return '';
+    }
+    $html = '<ul class="m-0 grid list-none gap-1 border-s border-line ps-4 pt-1">';
+    foreach ($nodes as $node) {
+        $html .= '<li class="grid gap-1">';
+        if ($node['current']) {
+            $html .= '<span class="inline-flex min-h-7 items-center gap-2 text-muted">'
+                . '<span class="size-4 flex-none" aria-hidden="true"></span>'
+                . '<span>' . $escaper->escapeHtml($node['label']) . '</span>'
+                . '<span class="text-micro">' . $escaper->escapeHtml(__('This page')) . '</span></span>';
+        } else {
+            $html .= '<label class="' . $escaper->escapeHtmlAttr(ControlClasses::CHOICE) . '">'
+                . '<input type="checkbox" class="' . $escaper->escapeHtmlAttr(ControlClasses::CHECK) . '"'
+                . ' value="' . $escaper->escapeHtmlAttr($node['id']) . '" data-cms-hierarchy-node'
+                . ($node['selected'] ? ' checked' : '') . '>'
+                . '<span>' . $escaper->escapeHtml($node['label'])
+                . ($node['store'] !== '' ? ' <span class="text-muted">(' . $escaper->escapeHtml($node['store']) . ')</span>' : '')
+                . '</span></label>';
+        }
+        $html .= $renderNodes($node['children']) . '</li>';
+    }
+
+    return $html . '</ul>';
+};
+?>
+<div class="grid min-w-0 gap-1" id="<?= $escaper->escapeHtmlAttr($id) ?>" role="group"
+     aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-label') ?>"
+     data-cms-hierarchy
+     data-root-id="<?= $escaper->escapeHtmlAttr($hierarchy['rootId']) ?>"
+     data-current-page="<?= $escaper->escapeHtmlAttr(json_encode($hierarchy['currentPage'], JSON_THROW_ON_ERROR)) ?>">
+    <input type="hidden" name="node_ids" value="<?= $escaper->escapeHtmlAttr($hierarchy['nodeIds']) ?>">
+    <input type="hidden" name="website_root" value="<?= $escaper->escapeHtmlAttr($hierarchy['websiteRoot']) ?>"
+           data-cms-hierarchy-website-root>
+    <input type="hidden" name="nodes_data" value="<?= $escaper->escapeHtmlAttr($hierarchy['nodesData']) ?>"
+           data-cms-hierarchy-data>
+    <input type="hidden" name="assign_to_root" value="" data-cms-hierarchy-assign-root>
+    <ul class="m-0 grid list-none gap-1 p-0">
+        <li class="grid gap-1">
+            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?>">
+                <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>"
+                       value="<?= $escaper->escapeHtmlAttr($hierarchy['rootId']) ?>" data-cms-hierarchy-node
+                       <?= $hierarchy['rootSelected'] ? 'checked' : '' ?>>
+                <span><?= $escaper->escapeHtml(__('Website Root')) ?></span>
+            </label>
+            <?= /* @noEscape */ $renderNodes($hierarchy['tree']) ?>
+        </li>
+    </ul>
+    <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?> m-0">
+        <?= $escaper->escapeHtml(__('Select the nodes this page appears under in the hierarchy.')) ?>
+    </p>
+</div>
