@@ -17,6 +17,9 @@ The block itself renders nothing. picker.js gives the sort control the admin's s
         <script src="Hyva_AdminCompatibility::js/picker.js" defer="defer"/>
     </head>
     <body>
-        <block class="Magento\Framework\View\Element\Template" name="hyva.admin.media-picker.extensions"/>
+        <block class="Magento\Framework\View\Element\Template" name="hyva.admin.media-picker.extensions">
+            <block name="hyva.admin.media-picker.original-buttons"
+                   template="Hyva_AdminCompatibility::gallery/picker-original-buttons.phtml"/>
+        </block>
     </body>
 </page>
