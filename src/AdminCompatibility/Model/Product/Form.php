@@ -147,7 +147,9 @@ class Form
             if ($pricing === null) {
                 return null;
             }
-            $hidden[ScopedTierPrices::TOKEN] = $pricing['marker'];
+            if ($pricing['marker'] !== null) {
+                $hidden[ScopedTierPrices::TOKEN] = $pricing['marker'];
+            }
             if ($pricing['editProof'] !== null) {
                 $hidden[ScopedTierPriceEdit::PROOF] = $pricing['editProof'];
             }
