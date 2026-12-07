@@ -534,6 +534,19 @@
             </argument>
         </arguments>
     </type>
+    <!--
+        Customer names and emails in grids link to the customer. Columns the naming convention doesn't find are declared
+        here: listing (UI component namespace, or a legacy grid's id) => column => the row field with the customer id,
+        or false to keep a conventional column as plain text. For example:
+        <item name="vendor_quote_listing" xsi:type="array">
+            <item name="requester" xsi:type="string">customer_id</item>
+        </item>
+    -->
+    <type name="Hyva\AdminCompatibility\Model\Grid\CustomerLinks">
+        <arguments>
+            <argument name="columns" xsi:type="array"/>
+        </arguments>
+    </type>
     <type name="Hyva\AdminCompatibility\Model\Grid\LegacyGridInput">
         <arguments>
             <argument name="encodedFilterGrids" xsi:type="array">

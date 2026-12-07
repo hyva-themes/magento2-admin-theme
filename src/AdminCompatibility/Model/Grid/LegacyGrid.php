@@ -25,6 +25,7 @@ class LegacyGrid
         private readonly LegacyMassActions $massActions,
         private readonly ManagerInterface $events,
         private readonly Session $session,
+        private readonly CustomerLinks $customerLinks,
         private readonly ?LegacyExports $exports = null,
         private readonly array $additionalChildren = [],
         private readonly array $rowClickCallbacks = []
@@ -163,6 +164,7 @@ class LegacyGrid
         $rowLinkLabel = $grid->getData('row_link_label') ?: __('Edit');
         $mapRowUrl = $grid->getData('row_url_mapper');
         $rows = [];
+        $sources = [];
         foreach ($items as $item) {
             $row = [];
             foreach ($columns as $key => $column) {
@@ -191,6 +193,7 @@ class LegacyGrid
                 $row['massaction_id'] = (string) $id;
             }
             $rows[] = $row;
+            $sources[] = array_intersect_key((array) $item->getData(), array_flip(CustomerLinks::SOURCE_FIELDS));
         }
         if ($rowLinks && (!$extended || $hasRowLinks)) {
             $columns['native_actions'] = [
@@ -204,6 +207,7 @@ class LegacyGrid
         if ($prepared === null) {
             return null;
         }
+        $prepared['items'] = $this->customerLinks->apply((string) $grid->getId(), $columns, $prepared['items'], $sources);
 
         if ($bulk && $bulk['selectAll'] && count($rows) < $total) {
             $ids = explode(',', (string) $grid->getMassactionBlock()->getGridIdsJson());

@@ -51,6 +51,7 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
         private readonly FallbackDiagnostics $diagnostics,
         private readonly ListingExtensions $extensions,
         private readonly DiscoveredListingControls $discoveredControls,
+        private readonly CustomerLinks $customerLinks,
         private readonly string $namespace,
         private readonly string $resource,
         private readonly array $legacyFilters = [],
@@ -361,6 +362,7 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
             }
             unset($item);
         }
+        $items = $this->customerLinks->apply($this->namespace, $translated, $items);
         $pagingOptions = $this->find($listing, Paging::class)?->getConfiguration()['options'] ?? [];
         $pageSizes = array_map('intval', array_column($pagingOptions, 'value'));
         $declared = $pageSizes;
