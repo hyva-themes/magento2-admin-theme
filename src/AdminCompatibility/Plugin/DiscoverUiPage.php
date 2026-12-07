@@ -148,7 +148,11 @@ class DiscoverUiPage implements ResetAfterRequestInterface
                 return $this->prepareLegacyForm($action, $theme, $xml, $pageLayout);
             }
             if ($forwarded && ($replacement || !$xml->xpath('.//uiComponent'))) {
-                $this->diagnostics->record('grid.discovery.forwarded_request', ['handle' => $action]);
+                // A "new" page whose edit layout has no UI component is a legacy PHP form, not a forwarding problem.
+                $this->diagnostics->record(
+                    $replacement ? 'grid.discovery.forwarded_request' : 'form.discovery.legacy_form',
+                    ['handle' => $action]
+                );
                 return false;
             }
             if ($replacement && $resource) {
