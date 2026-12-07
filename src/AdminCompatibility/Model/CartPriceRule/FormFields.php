@@ -31,14 +31,24 @@ class FormFields
     ) {
     }
 
-    public function prepare(UiForm $form, array $record): ?array
+    /**
+     * @param array<string, array> $sections groups other classes translate, keyed by the form child they replace
+     *        (label, order, fields and inputCount)
+     */
+    public function prepare(UiForm $form, array $record, array $sections = []): ?array
     {
         $groups = [];
         $seen = [];
         $inputCount = 4;
         $shippingNotices = [];
+        foreach ($sections as $section) {
+            $inputCount += $section['inputCount'];
+            if ($section['fields']) {
+                $groups[] = ['label' => $section['label'], 'fields' => $section['fields'], 'order' => $section['order']];
+            }
+        }
         foreach ($form->getChildComponents() as $name => $group) {
-            if ($group instanceof DataSource || $name === 'manage_coupon_codes') {
+            if ($group instanceof DataSource || $name === 'manage_coupon_codes' || isset($sections[$name])) {
                 continue;
             }
             $config = (array) $group->getData('config');

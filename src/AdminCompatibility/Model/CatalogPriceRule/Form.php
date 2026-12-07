@@ -11,6 +11,7 @@ namespace Hyva\AdminCompatibility\Model\CatalogPriceRule;
 
 use Hyva\AdminCompatibility\Model\RuleForm\ProductConditionTree;
 use Hyva\AdminCompatibility\Model\RuleForm\PromoSkuChoices;
+use Hyva\AdminCompatibility\Model\RuleForm\RelatedBanners;
 use Magento\Backend\Model\UrlInterface;
 use Magento\CatalogRule\Api\CatalogRuleRepositoryInterface;
 use Magento\CatalogRule\Block\Adminhtml\Promo\Catalog\Edit\Tab\Conditions as ConditionsBlock;
@@ -22,6 +23,7 @@ use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Locale\ResolverInterface;
 use Magento\Framework\Registry;
 use Magento\Framework\View\Element\UiComponent\ContextFactory;
+use Magento\Framework\View\Element\UiComponent\Control\DummyButton;
 use Magento\Framework\View\Element\UiComponentFactory;
 use Magento\Framework\View\Element\UiComponentInterface;
 use Magento\Framework\View\Layout\Data\StructureFactory;
@@ -34,6 +36,7 @@ class Form
     private const NAMESPACE = 'catalog_rule_form';
     private const ROUTE = 'catalog_rule/promo_catalog/';
     private const CONDITIONS = 'block_promo_catalog_edit_tab_conditions';
+    private const PREFIX = 'ha-catalog-price-rule-';
     private const BUTTONS = [
         'delete' => 'DeleteButton',
         'save_and_apply' => 'SaveAndApplyButton',
@@ -55,7 +58,8 @@ class Form
         private readonly UrlInterface $url,
         private readonly ResolverInterface $locale,
         private readonly FormFields $fields,
-        private readonly ProductConditionTree $conditions
+        private readonly ProductConditionTree $conditions,
+        private readonly RelatedBanners $banners
     ) {
     }
 
@@ -69,7 +73,8 @@ class Form
         $buttons = $declaration['arguments']['data']['buttons'] ?? [];
         $conditions = $declaration['children'][self::CONDITIONS] ?? [];
         $conditionLabel = $this->conditionLabel($conditions);
-        if ($conditionLabel === null || !$this->supportsButtons($buttons)) {
+        $banners = $this->banners->find($declaration['children'] ?? []);
+        if ($conditionLabel === null || $banners === false || !$this->supportsButtons($buttons)) {
             return null;
         }
 
@@ -81,7 +86,7 @@ class Form
         if (!$form instanceof UiForm) {
             return null;
         }
-        $this->prepareComponent($form);
+        $this->prepareComponent($form, $banners ? [$banners['name']] : []);
         $provider = $context->getDataProvider();
         $saveUrl = $this->url->getUrl(self::ROUTE . 'save');
         if (!$provider instanceof DataProvider || $provider->getPrimaryFieldName() !== 'rule_id'
@@ -104,11 +109,18 @@ class Form
             $rule = $id ? $this->rules->get($id) : $this->ruleFactory->create();
         }
 
+        $sections = [];
+        if ($banners) {
+            $sections[$banners['name']] = $this->banners->group($banners, $id, self::PREFIX, $scopedDraft ? $draft[RelatedBanners::FIELD] ?? null : null);
+            if ($sections[$banners['name']] === null) {
+                return null;
+            }
+        }
         $translated = $this->fields->prepare($form, $record, [
             'label' => $conditionLabel,
             'order' => (int) ($conditions['attributes']['sortOrder'] ?? 20),
             'fields' => [['type' => 'catalog_rule_conditions']],
-        ]);
+        ], $sections);
         if ($translated === null || ($tree = $this->conditions->prepare($rule, $postedConditions)) === null) {
             return null;
         }
@@ -130,7 +142,7 @@ class Form
             ] : null,
             'continueUrl' => isset($buttons['save_and_continue'])
                 ? $this->url->getUrl(self::ROUTE . 'save', ['back' => 'edit']) : '',
-            'apply' => isset($buttons['save_and_apply']),
+            'apply' => isset($buttons['save_and_apply']) && $buttons['save_and_apply'] !== DummyButton::class,
             'locale' => str_replace('_', '-', $this->locale->getLocale()),
             'conditions' => $tree + ['budget' => $conditionBudget],
             'skuSearch' => $this->authorization->isAllowed(Chooser::ADMIN_RESOURCE)
@@ -148,6 +160,10 @@ class Form
         }
         unset($buttons['back']);
         foreach ($buttons as $name => $class) {
+            // Magento_CatalogRuleStaging removes "Save and Apply" by declaring it a DummyButton, which renders nothing.
+            if ($class === DummyButton::class && $name !== 'save') {
+                continue;
+            }
             if (!isset(self::BUTTONS[$name]) || $class !== 'Magento\CatalogRule\Block\Adminhtml\Edit\\' . self::BUTTONS[$name]) {
                 return false;
             }
@@ -170,10 +186,11 @@ class Form
         return (string) ($wrapper['label'] ?? __('Conditions'));
     }
 
-    private function prepareComponent(UiComponentInterface $component): void
+    private function prepareComponent(UiComponentInterface $component, array $skip = []): void
     {
+        $skip[] = self::CONDITIONS;
         foreach ($component->getChildComponents() as $name => $child) {
-            if ($name !== self::CONDITIONS) {
+            if (!in_array($name, $skip, true)) {
                 $this->prepareComponent($child);
             }
         }

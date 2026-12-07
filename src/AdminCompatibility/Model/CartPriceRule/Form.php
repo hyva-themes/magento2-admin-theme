@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\CartPriceRule;
 
 use Hyva\AdminCompatibility\Model\RuleForm\PromoSkuChoices;
+use Hyva\AdminCompatibility\Model\RuleForm\RelatedBanners;
 use Magento\Backend\Model\UrlInterface;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Exception\NoSuchEntityException;
@@ -61,7 +62,8 @@ class Form
         private readonly UrlInterface $url,
         private readonly ResolverInterface $locale,
         private readonly FormFields $fields,
-        private readonly ConditionTrees $conditions
+        private readonly ConditionTrees $conditions,
+        private readonly RelatedBanners $banners
     ) {
     }
 
@@ -86,10 +88,19 @@ class Form
         try {
             $declaration = $this->uiConfig->create(['componentName' => self::NAMESPACE])->get(self::NAMESPACE);
             $buttons = $declaration['arguments']['data']['buttons'] ?? [];
-            if (!$this->supportsButtons($buttons) || !$this->supportsBlocks($declaration['children'] ?? [])) {
+            $banners = $this->banners->find($declaration['children'] ?? []);
+            if ($banners === false || !$this->supportsButtons($buttons) || !$this->supportsBlocks($declaration['children'] ?? [])) {
                 return null;
             }
-            $translated = $this->prepareForm($rule, $id, $posted, $restoreFields ? $draft : []);
+            $sections = [];
+            if ($banners) {
+                $postedBanners = $restoreFields ? $draft[RelatedBanners::FIELD] ?? null : null;
+                $sections[$banners['name']] = $this->banners->group($banners, $id, 'ha-cart-price-rule-', $postedBanners);
+                if ($sections[$banners['name']] === null) {
+                    return null;
+                }
+            }
+            $translated = $this->prepareForm($rule, $id, $posted, $restoreFields ? $draft : [], $sections);
         } finally {
             if ($register) {
                 $this->registry->unregister(RegistryConstants::CURRENT_SALES_RULE);
@@ -120,7 +131,7 @@ class Form
         ] + $translated;
     }
 
-    private function prepareForm(Rule $rule, int $id, array $posted, array $draftFields): ?array
+    private function prepareForm(Rule $rule, int $id, array $posted, array $draftFields, array $sections): ?array
     {
         $context = $this->contexts->create(['namespace' => self::NAMESPACE, 'pageLayout' => $this->layouts->create()]);
         $form = $this->components->create(self::NAMESPACE, null, [
@@ -142,7 +153,7 @@ class Form
         if ((int) ($record['rule_id'] ?? 0) !== $id) {
             return null;
         }
-        $fields = $this->fields->prepare($form, $record);
+        $fields = $this->fields->prepare($form, $record, $sections);
         $conditions = $this->conditions->prepare($posted ? $this->rules->create() : $rule, $posted);
         if ($fields === null || $conditions === null) {
             return null;
@@ -152,13 +163,14 @@ class Form
         if (array_sum(array_column($conditions['trees'], 'inputCount')) > $budget) {
             return null;
         }
+        $hidden = array_values(array_filter(array_column($sections, 'hidden')));
         return [
             'action' => $saveUrl,
-            'hidden' => $id ? [[
+            'hidden' => [...($id ? [[
                 'type' => 'hidden', 'name' => 'rule_id', 'id' => 'ha-cart-price-rule-id', 'value' => $id,
                 'notice' => '', 'validation' => [], 'disabled' => false, 'required' => false,
                 'omitUntouched' => false,
-            ]] : [],
+            ]] : []), ...$hidden],
             'conditionFields' => $conditions['fields'],
             'conditionGroups' => $conditions['groups'],
             'conditionTrees' => $conditions['trees'],

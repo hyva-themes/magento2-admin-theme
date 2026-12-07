@@ -2002,6 +2002,23 @@
     <type name="Magento\SalesRule\Controller\Adminhtml\Promo\Quote\Save">
         <plugin name="hyva_admin_cart_price_rule_draft" type="Hyva\AdminCompatibility\Plugin\CartPriceRuleDraft"/>
     </type>
+    <!-- Adobe Commerce (Magento_Banner) adds "Related Dynamic Blocks" to both price rule forms. -->
+    <type name="Hyva\AdminCompatibility\Model\RuleForm\RelatedBanners">
+        <arguments>
+            <argument name="sections" xsi:type="array">
+                <item name="Magento\Banner\Block\Adminhtml\Promo\Catalogrule\Edit\Tab\Banners" xsi:type="array">
+                    <item name="grid" xsi:type="string">Magento\Banner\Block\Adminhtml\Promo\Catalogrule\Edit\Tab\Banners\Grid</item>
+                    <item name="serializer" xsi:type="string">Magento\Banner\Block\Adminhtml\Promo\Catalogrule\Widget\Grid\Serializer</item>
+                    <item name="related" xsi:type="string">getRelatedBannersByCatalogRuleId</item>
+                </item>
+                <item name="Magento\Banner\Block\Adminhtml\Promo\Salesrule\Edit\Tab\Banners" xsi:type="array">
+                    <item name="grid" xsi:type="string">Magento\Banner\Block\Adminhtml\Promo\Salesrule\Edit\Tab\Banners\Grid</item>
+                    <item name="serializer" xsi:type="string">Magento\Banner\Block\Adminhtml\Promo\Salesrule\Widget\Grid\Serializer</item>
+                    <item name="related" xsi:type="string">getRelatedBannersBySalesRuleId</item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
     <type name="Magento\Theme\Model\Theme\Customization\File\CustomCss">
         <plugin name="hyva_admin_theme_custom_css_filename" type="Hyva\AdminCompatibility\Plugin\ThemeCustomCssFilename"/>
     </type>

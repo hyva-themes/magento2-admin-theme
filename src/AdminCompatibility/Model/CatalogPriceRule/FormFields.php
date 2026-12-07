@@ -22,14 +22,27 @@ class FormFields
     {
     }
 
-    public function prepare(UiComponentInterface $form, array $record, array $conditions): ?array
+    /**
+     * @param array<string, array> $sections groups other classes translate, keyed by the form child they replace
+     *        (label, order, fields, hidden and inputCount)
+     */
+    public function prepare(UiComponentInterface $form, array $record, array $conditions, array $sections = []): ?array
     {
         $groups = [$conditions];
         $hidden = [];
         $seen = [];
         $inputCount = 3;
+        foreach ($sections as $section) {
+            $inputCount += $section['inputCount'];
+            if ($section['fields']) {
+                $groups[] = ['label' => $section['label'], 'fields' => $section['fields'], 'order' => $section['order']];
+            }
+            if ($section['hidden']) {
+                $hidden[] = $section['hidden'];
+            }
+        }
         foreach ($form->getChildComponents() as $name => $group) {
-            if ($group instanceof DataSource || $name === 'block_promo_catalog_edit_tab_conditions') {
+            if ($group instanceof DataSource || $name === 'block_promo_catalog_edit_tab_conditions' || isset($sections[$name])) {
                 continue;
             }
             $config = (array) $group->getData('config');
