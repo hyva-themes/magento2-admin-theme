@@ -22,18 +22,19 @@ $placeholder = $block->getData('placeholder') ?: __('Search this admin or jump t
 $pillLabel = $block->getData('pill_label') ?: __('Search');
 ?>
 <?php /* 460px (560 while typing), 48px, white at 88% with a 14px blur and the Float shadow. Bottom right: 400 (480).
+   As in the design, 12px before the mark, 6px after Send and 4px between the parts.
    composer.js shows the bar only while open and the pill only while tucked, so each rises in as it appears.
    The anchor has no height and sits between the content and the footer: the bar floats up out of it, so it never
    adds a strip below the copyright, and at the end of the page it rests in the gap above the footer. */ ?>
 <div class="pointer-events-none sticky bottom-4 z-30 mt-16 flex h-0 flex-col items-center justify-end px-4 in-data-[composer=corner]:items-end"
      data-admin-composer hidden>
-    <form class="pointer-events-auto flex h-12 w-[min(28.75rem,100%)] items-center gap-1.5 rounded-panel ps-2.5 pe-2
+    <form class="pointer-events-auto flex h-12 w-[min(28.75rem,100%)] items-center gap-1 rounded-panel ps-3 pe-1.5
                  bg-[color-mix(in_srgb,var(--color-surface)_88%,transparent)] shadow-(--shadow-float) backdrop-blur-[14px] focus-within:w-[min(35rem,100%)]
                  in-data-[composer=corner]:w-[min(25rem,100%)] in-data-[composer=corner]:focus-within:w-[min(30rem,100%)]
                  motion-safe:[transition:width_300ms_var(--ease-out)] motion-safe:animate-[ha-composer-in_var(--duration-slow)_var(--ease-out)]"
           data-admin-composer-form role="search" aria-label="<?= $escaper->escapeHtmlAttr($fieldLabel) ?>">
         <span class="grid size-6.5 flex-none place-items-center rounded-tile bg-action text-accent-ink" aria-hidden="true"><?= $icons->renderHtml('shell/search', 'size-4') ?></span>
-        <input class="h-full min-w-0 grow border-0 bg-transparent px-1.5 text-body text-ink outline-none placeholder:text-hint max-md:text-large"
+        <input class="h-full min-w-0 grow border-0 bg-transparent px-1 text-body text-ink outline-none placeholder:text-hint max-md:text-large"
                type="text" name="q" autocomplete="off" maxlength="200"
                aria-label="<?= $escaper->escapeHtmlAttr($fieldLabel) ?>"
                placeholder="<?= $escaper->escapeHtmlAttr($placeholder) ?>" data-admin-composer-field>
@@ -44,7 +45,7 @@ $pillLabel = $block->getData('pill_label') ?: __('Search');
                 aria-keyshortcuts="Meta+J Control+J">
             <?= $icons->renderHtml('shell/chevrons-down-up', 'size-4') ?>
         </button>
-        <span class="mx-0.5 h-5 w-px flex-none bg-line" aria-hidden="true"></span>
+        <span class="mx-1 h-5 w-px flex-none bg-line" aria-hidden="true"></span>
         <?php /* Send is the only part that looks like a button, and only once there's something to send. */ ?>
         <button type="submit" class="grid size-8 flex-none cursor-pointer place-items-center rounded-full bg-action text-accent-ink
                                      focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus
