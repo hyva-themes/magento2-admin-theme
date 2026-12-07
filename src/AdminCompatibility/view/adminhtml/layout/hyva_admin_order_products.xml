@@ -28,6 +28,8 @@
                    template="Hyva_AdminCompatibility::order/quote-currency.phtml"/>
             <block name="hyva.admin.sales.order.products.coupon" as="coupon"
                    template="Hyva_AdminCompatibility::order/quote-coupon.phtml"/>
+            <block name="hyva.admin.sales.order.products.sku" as="sku"
+                   template="Hyva_AdminCompatibility::order/quote-sku.phtml"/>
             <block name="hyva.admin.sales.order.products.items" as="items"
                    template="Hyva_AdminCompatibility::order/quote-items.phtml">
                 <block name="hyva.admin.sales.order.products.move" as="move"

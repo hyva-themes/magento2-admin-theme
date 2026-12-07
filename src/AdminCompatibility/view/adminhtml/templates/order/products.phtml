@@ -45,6 +45,7 @@ if (($page['stage'] ?? null) !== 'products') {
     <p id="hyva-order-products-status" class="m-0 text-sm text-muted empty:sr-only" role="status" data-order-products-status></p>
     <?= $block->getChildHtml('activity') ?>
     <?= $block->getChildHtml('coupon') ?>
+    <?= $block->getChildHtml('sku') ?>
     <?php if ($items = $block->getChildBlock('items')): ?>
         <?= $items->setData('page', $page)->toHtml() ?>
     <?php endif; ?>

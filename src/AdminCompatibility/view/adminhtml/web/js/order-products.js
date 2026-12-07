@@ -338,7 +338,8 @@
                 composerError ||= [...picked.values()].some(row => row.review)
                     ? batchSelection.dataset.reviewMessage : batchSelection.dataset.unaddedMessage;
             }
-            if (currencyOperation && !composerError) {
+            // Magento lists SKUs it could not add in its own error grid: reload so the page shows the result.
+            if ((currencyOperation || operation === 'add_by_sku') && !composerError) {
                 reloading = true;
                 location.reload();
                 return;
