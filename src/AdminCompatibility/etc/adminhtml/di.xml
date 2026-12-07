@@ -33,6 +33,11 @@
                 <!-- Inventory's quantity per source in the variation matrix. The native variations editor shows it itself. -->
                 <item name="Magento_InventoryConfigurableProductAdminUi/js/dynamic-rows-configurable-mixin" xsi:type="boolean">true</item>
             </argument>
+            <argument name="sections" xsi:type="array">
+                <!-- Adobe Commerce Visual Merchandiser's Products in Category. The Category editor asks only when the
+                     fieldset is not the stock one, and the section checks the module and the fieldset itself. -->
+                <item name="category_form.assign_products" xsi:type="object">Hyva\AdminCompatibility\Model\Category\MerchandiserSection\Proxy</item>
+            </argument>
         </arguments>
     </type>
     <type name="Hyva\AdminCompatibility\Model\Form\FieldExtensions">

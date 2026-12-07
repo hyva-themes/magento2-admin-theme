@@ -27,6 +27,8 @@
         <script src="Hyva_AdminCompatibility::js/category.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/category-navigation.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/category-assignments.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/product-selector.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/category-merchandiser.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/category-tree-move.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/localized-date.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/category-design.js" defer="defer"/>
@@ -46,6 +48,10 @@
         <referenceBlock name="catalog_category_page_head_components" remove="true"/>
         <referenceBlock name="hyva.category.attribute.liveview" remove="true"/>
         <referenceBlock name="hyva.category.merchandiser.js" remove="true"/>
+        <!-- Scripts of the original Visual Merchandiser and Catalog Permissions fieldsets. The native page renders only
+             when its own merchandiser section replaced the first, and keeps an enabled permissions fieldset on Magento. -->
+        <referenceBlock name="catalog.category.add.product.content" remove="true"/>
+        <referenceBlock name="category.permissions.tab.data" remove="true"/>
         <referenceBlock name="script-alpine-js" remove="true"/>
         <referenceContainer name="content">
             <block class="Hyva\AdminCompatibility\Block\Adminhtml\Category\Editor" name="hyva.admin.category.editor"
