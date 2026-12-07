@@ -68,17 +68,19 @@
         event.preventDefault();
         open(event.detail?.term ?? '');
     });
-    document.addEventListener('keydown', event => {
-        if (event.repeat || event.isComposing || event.defaultPrevented || search?.running
-            || (!event.metaKey && !event.ctrlKey) || event.altKey || event.key.toLowerCase() !== 'k') return;
+    // The global.search keyboard shortcut (hyvaAdminShortcuts) opens it, and closes it again; it works while this
+    // dialog is open, but not while another one is.
+    (window.hyvaAdminShortcuts ||= []).push(shortcuts => shortcuts.on('global.search', () => {
+        if (search?.running) return false;
         if (search?.dialog.open) {
-            event.preventDefault();
             search.dialog.close();
-        } else if (!document.querySelector('dialog[open]')) {
-            event.preventDefault();
+        } else if (document.querySelector('dialog[open]')) {
+            return false;
+        } else {
             open();
         }
-    });
+        return true;
+    }));
 })(function mountSearch(trigger, template, recordReference) {
     const fragment = template.content.cloneNode(true);
     const dialog = fragment.querySelector('[data-quick-search]');

@@ -1,0 +1,138 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+<!-- Quick Search's shortcut and its keys, and the media gallery's, in the Keyboard shortcuts dialog (AdminShell). -->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="hyva.admin.shortcuts.global">
+            <block class="Hyva\AdminShell\Block\Shortcuts\Shortcut" name="hyva.admin.shortcuts.search">
+                <arguments>
+                    <argument name="id" xsi:type="string">global.search</argument>
+                    <argument name="label" xsi:type="string" translate="true">Search or jump to</argument>
+                    <argument name="description" xsi:type="string" translate="true">Press it again to close the search.</argument>
+                    <argument name="keys" xsi:type="string">Mod+K</argument>
+                    <argument name="dialogs" xsi:type="boolean">true</argument>
+                    <argument name="sort_order" xsi:type="number">10</argument>
+                </arguments>
+            </block>
+        </referenceBlock>
+
+        <referenceBlock name="hyva.admin.shortcuts">
+            <block class="Hyva\AdminShell\Block\Shortcuts\Group" name="hyva.admin.shortcuts.quick.search">
+                <arguments>
+                    <argument name="id" xsi:type="string">search</argument>
+                    <argument name="label" xsi:type="string" translate="true">Search or jump to</argument>
+                    <argument name="sort_order" xsi:type="number">50</argument>
+                </arguments>
+                <block class="Hyva\AdminShell\Block\Shortcuts\Shortcut" name="hyva.admin.shortcuts.search.move">
+                    <arguments>
+                        <argument name="id" xsi:type="string">search.move</argument>
+                        <argument name="label" xsi:type="string" translate="true">Highlight the next or previous result</argument>
+                        <argument name="keys" xsi:type="string">ArrowDown ArrowUp</argument>
+                        <argument name="rebindable" xsi:type="boolean">false</argument>
+                        <argument name="sort_order" xsi:type="number">10</argument>
+                    </arguments>
+                </block>
+                <block class="Hyva\AdminShell\Block\Shortcuts\Shortcut" name="hyva.admin.shortcuts.search.open">
+                    <arguments>
+                        <argument name="id" xsi:type="string">search.open</argument>
+                        <argument name="label" xsi:type="string" translate="true">Open the highlighted result</argument>
+                        <argument name="keys" xsi:type="string">Enter</argument>
+                        <argument name="rebindable" xsi:type="boolean">false</argument>
+                        <argument name="sort_order" xsi:type="number">20</argument>
+                    </arguments>
+                </block>
+                <block class="Hyva\AdminShell\Block\Shortcuts\Shortcut" name="hyva.admin.shortcuts.search.star">
+                    <arguments>
+                        <argument name="id" xsi:type="string">search.star</argument>
+                        <argument name="label" xsi:type="string" translate="true">Add the highlighted result to favourites, or remove it</argument>
+                        <argument name="keys" xsi:type="string">Alt+S</argument>
+                        <argument name="rebindable" xsi:type="boolean">false</argument>
+                        <argument name="sort_order" xsi:type="number">30</argument>
+                    </arguments>
+                </block>
+                <block class="Hyva\AdminShell\Block\Shortcuts\Shortcut" name="hyva.admin.shortcuts.search.close">
+                    <arguments>
+                        <argument name="id" xsi:type="string">search.close</argument>
+                        <argument name="label" xsi:type="string" translate="true">Close the search</argument>
+                        <argument name="keys" xsi:type="string">Escape</argument>
+                        <argument name="rebindable" xsi:type="boolean">false</argument>
+                        <argument name="sort_order" xsi:type="number">40</argument>
+                    </arguments>
+                </block>
+            </block>
+            <block class="Hyva\AdminShell\Block\Shortcuts\Group" name="hyva.admin.shortcuts.media">
+                <arguments>
+                    <argument name="id" xsi:type="string">media</argument>
+                    <argument name="label" xsi:type="string" translate="true">Media gallery</argument>
+                    <argument name="sort_order" xsi:type="number">60</argument>
+                </arguments>
+                <block class="Hyva\AdminShell\Block\Shortcuts\Shortcut" name="hyva.admin.shortcuts.media.all">
+                    <arguments>
+                        <argument name="id" xsi:type="string">media.select-all</argument>
+                        <argument name="label" xsi:type="string" translate="true">Select every file shown</argument>
+                        <argument name="keys" xsi:type="string">Mod+A</argument>
+                        <argument name="rebindable" xsi:type="boolean">false</argument>
+                        <argument name="scope" xsi:type="string">page</argument>
+                        <argument name="sort_order" xsi:type="number">10</argument>
+                    </arguments>
+                </block>
+                <block class="Hyva\AdminShell\Block\Shortcuts\Shortcut" name="hyva.admin.shortcuts.media.toggle">
+                    <arguments>
+                        <argument name="id" xsi:type="string">media.toggle</argument>
+                        <argument name="label" xsi:type="string" translate="true">Select or deselect the focused file</argument>
+                        <argument name="keys" xsi:type="string">Space</argument>
+                        <argument name="rebindable" xsi:type="boolean">false</argument>
+                        <argument name="scope" xsi:type="string">page</argument>
+                        <argument name="sort_order" xsi:type="number">20</argument>
+                    </arguments>
+                </block>
+                <block class="Hyva\AdminShell\Block\Shortcuts\Shortcut" name="hyva.admin.shortcuts.media.move">
+                    <arguments>
+                        <argument name="id" xsi:type="string">media.move</argument>
+                        <argument name="label" xsi:type="string" translate="true">Move between files</argument>
+                        <argument name="keys" xsi:type="string">ArrowLeft ArrowRight ArrowUp ArrowDown</argument>
+                        <argument name="rebindable" xsi:type="boolean">false</argument>
+                        <argument name="scope" xsi:type="string">page</argument>
+                        <argument name="sort_order" xsi:type="number">30</argument>
+                    </arguments>
+                </block>
+                <block class="Hyva\AdminShell\Block\Shortcuts\Shortcut" name="hyva.admin.shortcuts.media.delete">
+                    <arguments>
+                        <argument name="id" xsi:type="string">media.delete</argument>
+                        <argument name="label" xsi:type="string" translate="true">Delete the selected files</argument>
+                        <argument name="keys" xsi:type="string">Delete</argument>
+                        <argument name="rebindable" xsi:type="boolean">false</argument>
+                        <argument name="scope" xsi:type="string">page</argument>
+                        <argument name="sort_order" xsi:type="number">40</argument>
+                    </arguments>
+                </block>
+                <block class="Hyva\AdminShell\Block\Shortcuts\Shortcut" name="hyva.admin.shortcuts.media.menu">
+                    <arguments>
+                        <argument name="id" xsi:type="string">media.menu</argument>
+                        <argument name="label" xsi:type="string" translate="true">Open the menu of the focused file</argument>
+                        <argument name="keys" xsi:type="string">Shift+F10 ContextMenu</argument>
+                        <argument name="rebindable" xsi:type="boolean">false</argument>
+                        <argument name="scope" xsi:type="string">page</argument>
+                        <argument name="sort_order" xsi:type="number">50</argument>
+                    </arguments>
+                </block>
+                <block class="Hyva\AdminShell\Block\Shortcuts\Shortcut" name="hyva.admin.shortcuts.media.clear">
+                    <arguments>
+                        <argument name="id" xsi:type="string">media.clear</argument>
+                        <argument name="label" xsi:type="string" translate="true">Clear the selection</argument>
+                        <argument name="keys" xsi:type="string">Escape</argument>
+                        <argument name="rebindable" xsi:type="boolean">false</argument>
+                        <argument name="scope" xsi:type="string">page</argument>
+                        <argument name="sort_order" xsi:type="number">60</argument>
+                    </arguments>
+                </block>
+            </block>
+        </referenceBlock>
+    </body>
+</page>

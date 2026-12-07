@@ -408,8 +408,6 @@
             if (search && typeof HTMLDialogElement !== 'undefined' && 'showModal' in HTMLDialogElement.prototype) {
                 search.hidden = false;
             }
-            const key = shell.querySelector('[data-admin-menu-find-key]');
-            if (key && /Mac|iP/.test(navigator.platform)) key.textContent = '⌘K';
         },
 
         // Notifications, Needs attention and the account menu open beside the menu, level with their row.

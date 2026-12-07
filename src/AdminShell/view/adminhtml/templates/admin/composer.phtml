@@ -40,9 +40,9 @@ $pillLabel = $block->getData('pill_label') ?: __('Search');
                placeholder="<?= $escaper->escapeHtmlAttr($placeholder) ?>" data-admin-composer-field>
         <button type="button" class="grid size-7 flex-none cursor-pointer place-items-center rounded-control text-muted
                                      hover:bg-control-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-focus"
-                data-admin-composer-tuck data-admin-tooltip
+                data-admin-composer-tuck data-admin-tooltip data-admin-shortcut="global.composer"
                 aria-label="<?= $escaper->escapeHtmlAttr(__('Tuck away')) ?>"
-                aria-keyshortcuts="Meta+J Control+J">
+                aria-keyshortcuts="Control+J">
             <?= $icons->renderHtml('shell/chevrons-down-up', 'size-4') ?>
         </button>
         <span class="mx-1 h-5 w-px flex-none bg-line" aria-hidden="true"></span>
@@ -58,9 +58,9 @@ $pillLabel = $block->getData('pill_label') ?: __('Search');
     <button type="button" class="pointer-events-auto inline-flex h-10 cursor-pointer items-center gap-2 rounded-pill ps-2 pe-3
                                  text-small font-medium text-ink bg-[color-mix(in_srgb,var(--color-surface)_88%,transparent)] shadow-(--shadow-float) backdrop-blur-[14px]
                                  focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-safe:animate-[ha-composer-in_var(--duration-slow)_var(--ease-out)]"
-            data-admin-composer-pill aria-keyshortcuts="Meta+J Control+J">
+            data-admin-composer-pill data-admin-shortcut="global.composer" aria-keyshortcuts="Control+J">
         <span class="grid size-5.5 flex-none place-items-center rounded-tile bg-action text-accent-ink" aria-hidden="true"><?= $icons->renderHtml('shell/search', 'size-3.5') ?></span>
         <span><?= $escaper->escapeHtml($pillLabel) ?></span>
-        <kbd class="rounded-check bg-kbd px-1 font-sans text-micro text-muted" aria-hidden="true" data-admin-composer-key>Ctrl J</kbd>
+        <kbd class="rounded-check bg-kbd px-1 font-sans text-micro text-muted" aria-hidden="true" data-admin-shortcut-keys="global.composer">Ctrl J</kbd>
     </button>
 </div>

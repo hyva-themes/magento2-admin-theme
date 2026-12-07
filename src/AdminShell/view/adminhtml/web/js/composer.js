@@ -5,9 +5,10 @@
  */
 
 /* Composer (Hum Backstage): a bar that floats at the bottom of the Stage, centred or bottom right (Appearance).
-   It tucks into a pill and stays tucked across pages until it's opened; Ctrl J (⌘ J on a Mac) toggles it, and
-   opens it even when Appearance hides it. Sending dispatches a cancelable hyva-admin:composer-submit event for an
-   assistant to handle; when nothing handles it, Quick Search opens with the text. Toasts rise above it. */
+   It tucks into a pill and stays tucked across pages until it's opened; its keyboard shortcut (global.composer,
+   Ctrl J or ⌘ J unless the admin changed it) toggles it, and opens it even when Appearance hides it. Sending
+   dispatches a cancelable hyva-admin:composer-submit event for an assistant to handle; when nothing handles it,
+   Quick Search opens with the text. Toasts rise above it (hyva-admin-composer-change says when it moves). */
 (() => {
     'use strict';
 
@@ -20,11 +21,8 @@
     const send = composer.querySelector('[data-admin-composer-send]');
     const tuck = composer.querySelector('[data-admin-composer-tuck]');
     const pill = composer.querySelector('[data-admin-composer-pill]');
-    const key = composer.querySelector('[data-admin-composer-key]');
     const scope = document.querySelector('meta[name="hyva-admin-appearance-scope"]')?.content;
     const storageKey = scope ? `hyva-admin:composer:${scope}` : null;
-    const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
-    if (key && mac) key.textContent = '⌘ J';
 
     let summoned = false;
 
@@ -61,6 +59,7 @@
         // Toasts read this to sit 12px above the bar or the pill.
         if (shown) root.dataset.composerShown = state === 'open' ? 'bar' : 'pill';
         else delete root.dataset.composerShown;
+        window.dispatchEvent(new Event('hyva-admin-composer-change'));
     }
 
     function setState(value, focus) {
@@ -94,11 +93,8 @@
         field.value = '';
         syncSend();
     });
-    document.addEventListener('keydown', event => {
-        if (event.repeat || event.isComposing || event.defaultPrevented || event.altKey || event.shiftKey
-            || (!event.metaKey && !event.ctrlKey) || event.key.toLowerCase() !== 'j') return;
-        if (document.querySelector('dialog[open]')) return;
-        event.preventDefault();
+    // shortcuts.js keeps it quiet while a dialog is open.
+    (window.hyvaAdminShortcuts ||= []).push(shortcuts => shortcuts.on('global.composer', () => {
         if (!enabled() && !summoned) {
             summoned = true;
             setState('open', true);
@@ -107,7 +103,7 @@
         } else {
             setState('open', true);
         }
-    });
+    }));
     field.addEventListener('keydown', event => {
         if (event.key === 'Escape' && summoned && !enabled()) {
             summoned = false;

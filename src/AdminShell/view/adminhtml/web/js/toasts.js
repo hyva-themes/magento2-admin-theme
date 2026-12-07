@@ -346,9 +346,7 @@
     document.addEventListener('click', event => {
         if (event.target.closest?.('[data-admin-composer]')) requestAnimationFrame(place);
     });
-    document.addEventListener('keydown', event => {
-        if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'j') requestAnimationFrame(place);
-    });
+    window.addEventListener('hyva-admin-composer-change', () => requestAnimationFrame(place));
     document.addEventListener('visibilitychange', () => setPaused(document.hidden));
     window.addEventListener('blur', () => setPaused(true));
     window.addEventListener('focus', () => setPaused(false));
