@@ -49,9 +49,10 @@ $discard = $presentation['discard'] ?? null;
 <header class="ha-editor-header grid min-w-0 gap-2" data-editor-header>
     <?php if ($back): ?>
         <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BACK_LINK) ?>" href="<?= $escaper->escapeUrl($back['url']) ?>" data-admin-back
+           data-admin-back-label="<?= $escaper->escapeHtmlAttr(__('Back to %1')) ?>"
            <?php if (preg_match('/\Adata-[a-z0-9-]+\z/', $backMarker)): ?><?= $escaper->escapeHtmlAttr($backMarker) ?><?php endif; ?>>
             <?= $icons->arrowLeftHtml('size-4 rtl:rotate-180') ?>
-            <?= $escaper->escapeHtml($back['text'] ?? $back['label']) ?>
+            <span data-admin-back-text><?= $escaper->escapeHtml($back['text'] ?? $back['label']) ?></span>
         </a>
     <?php endif; ?>
     <div class="flex min-w-0 flex-wrap items-center justify-between gap-3">
