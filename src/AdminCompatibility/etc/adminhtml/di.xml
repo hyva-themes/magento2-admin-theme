@@ -1452,6 +1452,19 @@
                     <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Report\SalesPage</item>
                     <item name="layout" xsi:type="string">hyva_admin_period_report</item>
                 </item>
+                <!-- Adobe Commerce Invitations reports (Magento_Invitation), period reports declared on SalesReportRoutes. -->
+                <item name="invitations_report_invitation_index" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Report\SalesPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_period_report</item>
+                </item>
+                <item name="invitations_report_invitation_customer" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Report\SalesPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_period_report</item>
+                </item>
+                <item name="invitations_report_invitation_order" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Report\SalesPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_period_report</item>
+                </item>
                 <item name="adminhtml_user_edit" xsi:type="array">
                     <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\AdminUserPage</item>
                     <item name="layout" xsi:type="string">hyva_admin_admin_user_form</item>
@@ -2265,6 +2278,94 @@
     </type>
     <type name="Magento\Reports\Controller\Adminhtml\Report\Customer">
         <plugin name="hyva_admin_customer_report_filters" type="Hyva\AdminCompatibility\Plugin\SalesReportFilters"/>
+    </type>
+    <type name="Magento\Invitation\Controller\Adminhtml\Report\Invitation">
+        <plugin name="hyva_admin_invitation_report_filters" type="Hyva\AdminCompatibility\Plugin\SalesReportFilters"/>
+    </type>
+    <!-- Report pages the native report form renders. Modules add their own period or filter-form reports here and
+         register the route with SalesPage on the RouteRegistry (see README, Sales reports). -->
+    <type name="Hyva\AdminCompatibility\Model\Report\SalesReportRoutes">
+        <arguments>
+            <argument name="routes" xsi:type="array">
+                <item name="reports_report_sales_sales" xsi:type="array">
+                    <item name="resource" xsi:type="string">Magento_Reports::salesroot_sales</item>
+                    <item name="container" xsi:type="string">Magento\Reports\Block\Adminhtml\Sales\Sales</item>
+                    <item name="form" xsi:type="string">Magento\Sales\Block\Adminhtml\Report\Filter\Form\Order</item>
+                </item>
+                <item name="reports_report_sales_invoiced" xsi:type="array">
+                    <item name="resource" xsi:type="string">Magento_Reports::invoiced</item>
+                    <item name="container" xsi:type="string">Magento\Reports\Block\Adminhtml\Sales\Invoiced</item>
+                    <item name="form" xsi:type="string">Magento\Sales\Block\Adminhtml\Report\Filter\Form</item>
+                </item>
+                <item name="reports_report_sales_refunded" xsi:type="array">
+                    <item name="resource" xsi:type="string">Magento_Reports::refunded</item>
+                    <item name="container" xsi:type="string">Magento\Reports\Block\Adminhtml\Sales\Refunded</item>
+                    <item name="form" xsi:type="string">Magento\Sales\Block\Adminhtml\Report\Filter\Form</item>
+                </item>
+                <item name="reports_report_sales_shipping" xsi:type="array">
+                    <item name="resource" xsi:type="string">Magento_Reports::shipping</item>
+                    <item name="container" xsi:type="string">Magento\Reports\Block\Adminhtml\Sales\Shipping</item>
+                    <item name="form" xsi:type="string">Magento\Sales\Block\Adminhtml\Report\Filter\Form</item>
+                </item>
+                <item name="reports_report_sales_coupons" xsi:type="array">
+                    <item name="resource" xsi:type="string">Magento_Reports::coupons</item>
+                    <item name="container" xsi:type="string">Magento\Reports\Block\Adminhtml\Sales\Coupons</item>
+                    <item name="form" xsi:type="string">Magento\Sales\Block\Adminhtml\Report\Filter\Form\Coupon</item>
+                </item>
+                <item name="reports_report_sales_tax" xsi:type="array">
+                    <item name="resource" xsi:type="string">Magento_Reports::tax</item>
+                    <item name="container" xsi:type="string">Magento\Reports\Block\Adminhtml\Sales\Tax</item>
+                    <item name="form" xsi:type="string">Magento\Sales\Block\Adminhtml\Report\Filter\Form</item>
+                </item>
+                <item name="reports_report_sales_bestsellers" xsi:type="array">
+                    <item name="resource" xsi:type="string">Magento_Reports::bestsellers</item>
+                    <item name="container" xsi:type="string">Magento\Reports\Block\Adminhtml\Sales\Bestsellers</item>
+                    <item name="form" xsi:type="string">Magento\Sales\Block\Adminhtml\Report\Filter\Form</item>
+                </item>
+                <item name="reports_report_product_viewed" xsi:type="array">
+                    <item name="resource" xsi:type="string">Magento_Reports::viewed</item>
+                    <item name="container" xsi:type="string">Magento\Reports\Block\Adminhtml\Product\Viewed</item>
+                    <item name="form" xsi:type="string">Magento\Reports\Block\Adminhtml\Filter\Form</item>
+                    <item name="block" xsi:type="string">product.report.grid.container</item>
+                </item>
+                <item name="reports_report_product_sold" xsi:type="array">
+                    <item name="resource" xsi:type="string">Magento_Reports::sold</item>
+                    <item name="container" xsi:type="string">Magento\Reports\Block\Adminhtml\Product\Sold</item>
+                    <item name="export" xsi:type="string">Sold</item>
+                </item>
+                <item name="reports_report_customer_accounts" xsi:type="array">
+                    <item name="resource" xsi:type="string">Magento_Reports::accounts</item>
+                    <item name="container" xsi:type="string">Magento\Reports\Block\Adminhtml\Customer\Accounts</item>
+                    <item name="export" xsi:type="string">Accounts</item>
+                </item>
+                <item name="reports_report_customer_orders" xsi:type="array">
+                    <item name="resource" xsi:type="string">Magento_Reports::customers_orders</item>
+                    <item name="container" xsi:type="string">Magento\Reports\Block\Adminhtml\Customer\Orders</item>
+                    <item name="export" xsi:type="string">Orders</item>
+                </item>
+                <item name="reports_report_customer_totals" xsi:type="array">
+                    <item name="resource" xsi:type="string">Magento_Reports::totals</item>
+                    <item name="container" xsi:type="string">Magento\Reports\Block\Adminhtml\Customer\Totals</item>
+                    <item name="export" xsi:type="string">Totals</item>
+                </item>
+                <!-- Adobe Commerce Invitations (Magento_Invitation): its controller allows these pages with Magento_Reports::report. -->
+                <item name="invitations_report_invitation_index" xsi:type="array">
+                    <item name="resource" xsi:type="string">Magento_Reports::report</item>
+                    <item name="container" xsi:type="string">Magento\Invitation\Block\Adminhtml\Report\Invitation\General</item>
+                    <item name="export" xsi:type="string"></item>
+                </item>
+                <item name="invitations_report_invitation_customer" xsi:type="array">
+                    <item name="resource" xsi:type="string">Magento_Reports::report</item>
+                    <item name="container" xsi:type="string">Magento\Invitation\Block\Adminhtml\Report\Invitation\Customer</item>
+                    <item name="export" xsi:type="string">Customer</item>
+                </item>
+                <item name="invitations_report_invitation_order" xsi:type="array">
+                    <item name="resource" xsi:type="string">Magento_Reports::report</item>
+                    <item name="container" xsi:type="string">Magento\Invitation\Block\Adminhtml\Report\Invitation\Order</item>
+                    <item name="export" xsi:type="string">Order</item>
+                </item>
+            </argument>
+        </arguments>
     </type>
     <type name="Magento\UrlRewrite\Controller\Adminhtml\Url\Rewrite\Edit">
         <plugin name="hyva_admin_url_rewrite_editor" type="Hyva\AdminCompatibility\Model\Routing\UrlRewritePage"/>

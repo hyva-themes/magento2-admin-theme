@@ -10,8 +10,8 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Plugin;
 
 use Hyva\AdminCompatibility\Model\Grid\FragmentResponse;
-use Hyva\AdminCompatibility\Model\Report\SalesPage;
 use Hyva\AdminCompatibility\Model\Report\SalesReport;
+use Hyva\AdminCompatibility\Model\Report\SalesReportRoutes;
 use Hyva\AdminFoundation\ViewModel\OriginalPage;
 use Magento\Backend\Block\Widget\Button\Toolbar\Container as ToolbarButton;
 use Magento\Backend\Block\Widget\Grid\Container;
@@ -34,25 +34,27 @@ class RenderSalesReport
         private readonly Request $request,
         private readonly SalesReport $report,
         private readonly OriginalPage $originalPage,
-        private readonly FragmentResponse $fragments
+        private readonly FragmentResponse $fragments,
+        private readonly SalesReportRoutes $routes
     ) {
     }
 
     public function aroundRenderResult(Page $page, callable $proceed, ResponseInterface $response): Page
     {
         $action = $this->request->getFullActionName();
-        if (!$response instanceof Response || !SalesPage::supports($action)) {
+        $containerName = $this->routes->container($action);
+        if (!$response instanceof Response || $containerName === null) {
             return $proceed($response);
         }
         $layout = $page->getLayout();
-        $container = $layout->getBlock(SalesPage::container($action));
+        $container = $layout->getBlock($containerName);
         if (!$container instanceof Container || $container->getTemplate() !== 'Hyva_AdminCompatibility::report/sales.phtml') {
             return $proceed($response);
         }
 
         $grid = $container->getChildBlock('grid');
-        $exportAction = SalesPage::periodExportAction($action);
-        if ($exportAction && $grid instanceof PeriodGrid) {
+        $exportAction = $this->routes->periodExportAction($action);
+        if ($exportAction !== null && $grid instanceof PeriodGrid) {
             [$fields, $result] = $this->report->periodReport($grid, $exportAction) ?? [null, null];
         } else {
             $filter = $container->getChildBlock('grid.filter.form');
