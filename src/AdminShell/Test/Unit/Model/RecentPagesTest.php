@@ -20,6 +20,7 @@ use Magento\Framework\DataObject;
 use Magento\Framework\Module\Manager;
 use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\View\Page\Config;
+use Magento\Framework\View\Page\Title;
 use Magento\User\Model\User;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -61,6 +62,31 @@ class RecentPagesTest extends TestCase
         $entries = $view->getHistory($this->createStub(Menu::class))['entries'];
         self::assertSame($allowed ? ['Order 21'] : [], array_column($entries, 'label'));
         self::assertSame($allowed, !empty($saved['entries']));
+    }
+
+    public function testThePageNotFoundIsNotRecorded(): void
+    {
+        $scope = $this->createStub(RecentPagePermissions::class);
+        $scope->method('fingerprint')->willReturn('same');
+        $session = $this->createStub(Session::class);
+        $session->method('isLoggedIn')->willReturn(true);
+        $session->method('getData')->willReturn(null);
+        $user = $this->createStub(User::class);
+        $session->method('__call')->willReturnCallback(static fn ($method) => $method === 'getUser' ? $user : null);
+        $request = $this->createStub(Http::class);
+        $request->method('isGet')->willReturn(true);
+        $request->method('getRouteName')->willReturn('adminhtml');
+        $request->method('getControllerName')->willReturn('noroute');
+        $request->method('getActionName')->willReturn('index');
+        $request->method('getUserParams')->willReturn([]);
+        $request->method('getQueryValue')->willReturn([]);
+        $title = $this->createStub(Title::class);
+        $title->method('getShortHeading')->willReturn('Page not found');
+        $page = $this->createStub(Config::class);
+        $page->method('getTitle')->willReturn($title);
+        $view = new RecentPages($request, $session, $this->createStub(UrlInterface::class), $page, $scope);
+
+        self::assertSame(['current' => null, 'entries' => []], $view->getHistory($this->createStub(Menu::class)));
     }
 
     public function testFingerprintUsesCurrentRulesAndReusesCachedDigestAcrossSessions(): void

@@ -91,6 +91,8 @@ class RecentPages implements ArgumentInterface
         $route = implode('/', [$request->getRouteName(), $request->getControllerName(), $action]);
         if (!preg_match('~\A[\w-]+/[\w-]+/[\w-]+\z~', $route)
             || str_starts_with($route, 'adminhtml/auth/')
+            // Magento's admin answers an unknown address with adminhtml/noroute/index.
+            || strcasecmp($request->getControllerName(), 'noroute') === 0
             || in_array(strtolower($action), ['denied', 'noroute', 'logout', 'new', 'newaction'], true)
         ) {
             return null;
