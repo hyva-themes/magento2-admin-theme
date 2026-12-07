@@ -300,7 +300,9 @@ document.addEventListener('alpine:init', () => {
                 }
                 const inherit = field.querySelector('[data-config-inherit]');
                 const empty = field.querySelector('[data-config-empty]');
-                const hidden = field.closest('[hidden]') !== null;
+                // A module script that only hides a row still submits it; data-config-post-hidden keeps that.
+                const hidden = field.closest('[hidden]') !== null
+                    && !(field.hasAttribute('data-config-post-hidden') && field.parentElement.closest('[hidden]') === null);
                 if (inherit) {
                     inherit.disabled = hidden || inherit.hasAttribute('data-config-locked');
                 }

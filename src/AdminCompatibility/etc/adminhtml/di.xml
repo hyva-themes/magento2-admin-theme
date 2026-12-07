@@ -111,12 +111,18 @@
                 <item name="shipping-skip-hide" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Control</item>
                 <item name="free-method" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\ShippingFreeMethod</item>
                 <item name="sales/magento_rma/country_id:countries" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Control</item>
+                <item name="magento-grant-select" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Control</item>
+                <item name="magento-grant-select browsing-catagories" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Control</item>
             </argument>
             <argument name="paths" xsi:type="array">
                 <item name="general/store_information/region_id" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\CountryRegion</item>
                 <item name="shipping/origin/region_id" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\CountryRegion</item>
                 <item name="carriers/ups/type" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\UpsType</item>
                 <item name="sales/magento_rma/region_id" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\CountryRegion</item>
+                <item name="catalog/magento_catalogpermissions/grant_catalog_category_view_groups" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\ScriptedDependency</item>
+                <item name="catalog/magento_catalogpermissions/restricted_landing_page" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\ScriptedDependency</item>
+                <item name="catalog/magento_catalogpermissions/grant_catalog_product_price_groups" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\ScriptedDependency</item>
+                <item name="catalog/magento_catalogpermissions/grant_checkout_items_groups" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\ScriptedDependency</item>
             </argument>
             <argument name="cloneModels" xsi:type="array">
                 <item name="Magento\Catalog\Model\Config\CatalogClone\Media\Image" xsi:type="boolean">true</item>
@@ -136,6 +142,46 @@
     <type name="Hyva\AdminCompatibility\Model\Config\Renderer\PersistentCustomer">
         <arguments>
             <argument name="renderers" xsi:type="object">Hyva\AdminCompatibility\Model\Config\RendererRegistry\Proxy</argument>
+        </arguments>
+    </type>
+    <!-- Magento_CatalogPermissions shows these fields from system_config.js instead of system.xml dependencies. -->
+    <type name="Hyva\AdminCompatibility\Model\Config\Renderer\ScriptedDependency">
+        <arguments>
+            <argument name="rules" xsi:type="array">
+                <item name="catalog/magento_catalogpermissions/grant_catalog_category_view_groups" xsi:type="array">
+                    <item name="0" xsi:type="array">
+                        <item name="field" xsi:type="string">grant_catalog_category_view</item>
+                        <item name="values" xsi:type="array">
+                            <item name="0" xsi:type="string">2</item>
+                        </item>
+                    </item>
+                </item>
+                <item name="catalog/magento_catalogpermissions/restricted_landing_page" xsi:type="array">
+                    <item name="0" xsi:type="array">
+                        <item name="field" xsi:type="string">grant_catalog_category_view</item>
+                        <item name="values" xsi:type="array">
+                            <item name="0" xsi:type="string">1</item>
+                        </item>
+                        <item name="negative" xsi:type="boolean">true</item>
+                    </item>
+                </item>
+                <item name="catalog/magento_catalogpermissions/grant_catalog_product_price_groups" xsi:type="array">
+                    <item name="0" xsi:type="array">
+                        <item name="field" xsi:type="string">grant_catalog_product_price</item>
+                        <item name="values" xsi:type="array">
+                            <item name="0" xsi:type="string">2</item>
+                        </item>
+                    </item>
+                </item>
+                <item name="catalog/magento_catalogpermissions/grant_checkout_items_groups" xsi:type="array">
+                    <item name="0" xsi:type="array">
+                        <item name="field" xsi:type="string">grant_checkout_items</item>
+                        <item name="values" xsi:type="array">
+                            <item name="0" xsi:type="string">2</item>
+                        </item>
+                    </item>
+                </item>
+            </argument>
         </arguments>
     </type>
     <type name="Magento\MediaStorage\Controller\Adminhtml\System\Config\System\Storage\Status">
