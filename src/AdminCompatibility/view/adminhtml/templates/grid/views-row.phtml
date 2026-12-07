@@ -57,7 +57,7 @@ $viewData = static fn (array $view): string => json_encode([
         <?php foreach ($views['views'] as $view): ?>
             <?php $current = $view['ref'] === $active['ref']; ?>
             <span class="flex shrink-0 items-center">
-                <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::TAB) ?><?= $current ? ' pe-2' : '' ?>"
+                <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::TAB) ?>"
                    href="<?= $escaper->escapeUrl($viewUrl($view)) ?>" data-grid-request
                    data-grid-view="<?= $escaper->escapeHtmlAttr($viewData($view)) ?>"
                    aria-keyshortcuts="Shift+F10"<?= $current ? ' aria-current="page"' : '' ?>>
@@ -76,13 +76,6 @@ $viewData = static fn (array $view): string => json_encode([
                         <span class="sr-only"><?= $escaper->escapeHtml(__('(changed)')) ?></span>
                     <?php endif; ?>
                 </a>
-                <?php if ($current): ?>
-                    <button type="button" class="-ms-1.5 inline-grid size-6 flex-none cursor-pointer place-items-center rounded-md text-accent-strong hover:bg-accent-muted focus-visible:outline-2 focus-visible:outline-focus"
-                            aria-haspopup="menu" aria-expanded="false" data-grid-view-menu-trigger data-admin-tooltip
-                            aria-label="<?= $escaper->escapeHtmlAttr(__('Actions for the %1 view', $view['label'])) ?>">
-                        <?= $icons->renderHtml('compatibility/chevron-down-small', 'size-4') ?>
-                    </button>
-                <?php endif; ?>
             </span>
         <?php endforeach; ?>
     </nav>
