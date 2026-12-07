@@ -323,4 +323,18 @@
     .ha-compatibility-shell .ha-main-content {
         max-inline-size: none;
     }
+
+    /* Admin usage tracking (Magento_AdminAnalytics) loads Adobe's in-product learning launcher with the original
+       page. It pins itself to the bottom-left corner of the window, over Magento's dark menu, which here is the
+       account menu. Keep its corner, measured from the workspace instead; it can still be dragged up and down. */
+    @supports (anchor-name: --ha-workspace) {
+        .ha-compatibility-shell .ha-workspace {
+            anchor-name: --ha-workspace;
+        }
+
+        .ha-compatibility-shell #apt-widget-controller {
+            position-anchor: --ha-workspace;
+            left: calc(anchor(left) + 16px) !important;
+        }
+    }
 }
