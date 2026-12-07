@@ -38,6 +38,9 @@ class LegacyGrid
         $saved = $this->sessionParams($grid);
         $prepared = null;
         $original = [];
+        // The first render of an extended grid loads its collection with the state Magento remembered (session); a
+        // grid that keeps that collection would otherwise answer the translated request with the previous state.
+        $pristine = $extended && $grid->getCollection() instanceof Collection ? clone $grid->getCollection() : null;
         try {
             if ($extended && !$this->prepareExtended($grid)) {
                 return null;
@@ -54,6 +57,9 @@ class LegacyGrid
             $original = array_intersect_key($request->getUserParams(), $changes) + array_fill_keys(array_keys($changes), null);
             $request->setParams($changes);
             $loaded = $extended && $changes === [];
+            if ($extended && !$loaded && $grid->getCollection()?->isLoaded()) {
+                $grid->setCollection($pristine);
+            }
             if ($extended && array_key_exists($grid->getVarNameFilter(), $changes)) {
                 foreach (array_keys($metadata['filters']) as $name) {
                     $grid->getColumn($name)->getFilter()->setValue(null);
@@ -149,6 +155,9 @@ class LegacyGrid
     private function readGrid(Grid $grid, array $metadata, bool $loaded, array $routeParams): ?array
     {
         $collection = $loaded ? $grid->getCollection() : $grid->getPreparedCollection();
+        if (!$collection instanceof Collection) {
+            return null;
+        }
         $columns = $metadata['columns'];
         $actions = $metadata['actions'];
         $bulk = $metadata['bulk'];
