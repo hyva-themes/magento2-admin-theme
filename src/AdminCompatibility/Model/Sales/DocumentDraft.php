@@ -142,7 +142,10 @@ class DocumentDraft
         $inventory = $layout->getBlock('inventory_shipment');
         if (!$page instanceof Create || !$tracking instanceof Tracking || !$this->documents->supports($entity, includeBundle: true)
             || !$this->supportsControls($layout)
-            || $layout->getChildNames('order_item_extra_info')
+            || array_filter(
+                $layout->getChildNames('order_item_extra_info'),
+                fn (string $name): bool => !$this->documents->readsItemExtra($layout->getBlock($name))
+            )
             || array_diff($layout->getChildNames('extra_shipment_info'), ['inventory_shipment'])
             || ($inventory && !$inventory instanceof Inventory)
         ) {

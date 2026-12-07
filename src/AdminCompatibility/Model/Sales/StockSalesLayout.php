@@ -15,6 +15,7 @@ use Magento\Backend\Block\Widget\Button;
 use Magento\Backend\Block\Widget\Button\Toolbar\Container as ToolbarButton;
 use Magento\Backend\Block\Widget\Container;
 use Magento\Backend\Block\Widget\Grid\Column;
+use Magento\Framework\DataObject;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\Element\AbstractBlock;
 use Magento\Framework\View\Layout\ConfigCondition;
@@ -44,7 +45,10 @@ class StockSalesLayout
      *        server-rendered template is plain markup the native pages can place as it is.
      * @param array<string, array{class: string, template: string, fields: array<string, string>}> $optionalBlocks
      *        Blocks of optional features that print nothing unless the order or one of its items carries one of
-     *        the declared fields. A page whose order uses the feature falls back to the original page.
+     *        the declared fields. A page whose order uses the feature falls back to the original page, unless the
+     *        declaration says how the native pages read it: `rows` (the labels of the item table columns the
+     *        block's item row fills, '' for a column it leaves empty), `pairs` (an item note printed as
+     *        "Label: value"), or `translated` (a page translation reads the block itself).
      */
     public function __construct(
         private readonly ConfigCondition $configCondition,
@@ -61,7 +65,7 @@ class StockSalesLayout
     {
         foreach ($layout->getAllBlocks() as $block) {
             $declaration = $this->optionalDeclaration($block);
-            if ($declaration === null) {
+            if ($declaration === null || $this->isTranslated($declaration)) {
                 continue;
             }
             foreach ([$order, ...$order->getAllItems()] as $record) {
@@ -74,6 +78,126 @@ class StockSalesLayout
         }
 
         return false;
+    }
+
+    /**
+     * True for a declared block whose item rows or notes itemExtraOptions() reads.
+     */
+    public function readsItemExtra(mixed $block): bool
+    {
+        $declaration = $block instanceof AbstractBlock ? $this->optionalDeclaration($block) : null;
+        return isset($declaration['rows']) || !empty($declaration['pairs']);
+    }
+
+    private function isTranslated(array $declaration): bool
+    {
+        return isset($declaration['rows']) || !empty($declaration['pairs']) || !empty($declaration['translated']);
+    }
+
+    /**
+     * Item notes from the declared blocks under the item's extra info (gift wrapping rows and tooltips), or null
+     * when one prints markup the declaration does not describe.
+     */
+    public function itemExtraOptions(LayoutInterface $layout, DataObject $item): ?array
+    {
+        $container = $layout->getBlock('order_item_extra_info');
+        if (!$container instanceof AbstractBlock) {
+            return [];
+        }
+        $names = $layout->getChildNames('order_item_extra_info');
+        foreach ($names as $name) {
+            array_push($names, ...$layout->getChildNames($name));
+        }
+        $previous = $container->getData('item');
+        $container->setData('item', $item);
+        try {
+            $options = [];
+            foreach ($names as $name) {
+                $block = $layout->getBlock($name);
+                $declaration = $block instanceof AbstractBlock ? $this->optionalDeclaration($block) : null;
+                if ($declaration === null || (!isset($declaration['rows']) && empty($declaration['pairs']))) {
+                    continue;
+                }
+                $html = trim((string) $block->toHtml());
+                if ($html === '') {
+                    continue;
+                }
+                $lines = isset($declaration['rows'])
+                    ? $this->rowOptions($html, array_values((array) $declaration['rows']))
+                    : $this->pairOptions($html);
+                if ($lines === null) {
+                    return null;
+                }
+                array_push($options, ...$lines);
+            }
+            return $options;
+        } finally {
+            $container->setData('item', $previous);
+        }
+    }
+
+    private function rowOptions(string $html, array $columns): ?array
+    {
+        $xpath = $this->markup('<table>' . $html . '</table>');
+        $options = [];
+        foreach ($xpath->query('//tr') as $row) {
+            $cells = [];
+            foreach ($xpath->query('./td|./th', $row) as $cell) {
+                $cells[] = $this->cellText($cell);
+                for ($span = (int) $cell->getAttribute('colspan'); $span > 1; $span--) {
+                    $cells[] = '';
+                }
+            }
+            if (count($cells) !== count($columns) || $cells[0] === '') {
+                return null;
+            }
+            $parts = [];
+            foreach (array_slice($cells, 1, null, true) as $index => $text) {
+                if ($text === '') {
+                    continue;
+                }
+                if ((string) $columns[$index] === '') {
+                    return null;
+                }
+                $parts[] = (string) __('%1: %2', __((string) $columns[$index]), $text);
+            }
+            $options[] = ['label' => $cells[0], 'value' => implode(', ', $parts)];
+        }
+        return $options ?: null;
+    }
+
+    private function pairOptions(string $html): ?array
+    {
+        $text = $this->cellText($this->markup('<div>' . $html . '</div>')->query('//body')->item(0));
+        if ($text === '') {
+            return [];
+        }
+        if (!preg_match('/\A([^:]+?)\s*:\s*(\S.*)\z/su', $text, $match)) {
+            return null;
+        }
+        return [['label' => $match[1], 'value' => $match[2]]];
+    }
+
+    private function markup(string $html): \DOMXPath
+    {
+        $document = new \DOMDocument();
+        $previous = libxml_use_internal_errors(true);
+        try {
+            $document->loadHTML('<?xml encoding="UTF-8"><body>' . $html . '</body>', LIBXML_NONET);
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($previous);
+        }
+        $xpath = new \DOMXPath($document);
+        foreach (iterator_to_array($xpath->query('//script|//style')) as $node) {
+            $node->parentNode->removeChild($node);
+        }
+        return $xpath;
+    }
+
+    private function cellText(?\DOMNode $node): string
+    {
+        return $node ? trim((string) preg_replace('/\s+/u', ' ', $node->textContent)) : '';
     }
 
     public function isOptionalBlock(mixed $block): bool

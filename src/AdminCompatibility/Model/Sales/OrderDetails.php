@@ -15,6 +15,7 @@ use Magento\Bundle\Block\Adminhtml\Sales\Order\View\Items\Renderer as BundleRend
 use Magento\Downloadable\Block\Adminhtml\Sales\Items\Column\Downloadable\Name as DownloadableName;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\DataObject;
+use Magento\Framework\Phrase;
 use Magento\Framework\View\LayoutInterface;
 use Magento\InventoryShippingAdminUi\Block\Adminhtml\Order\View\ShipButton;
 use Magento\LoginAsCustomerAdminUi\Controller\Adminhtml\Login\Login;
@@ -40,7 +41,7 @@ class OrderDetails
 {
     private const METHODS = ['checkmo', 'banktransfer', 'cashondelivery', 'free', 'purchaseorder'];
     private const ITEM_TYPES = ['simple', 'configurable', 'virtual'];
-    private const VIEW_ITEM_TYPES = [...self::ITEM_TYPES, 'grouped', 'downloadable', 'bundle'];
+    private const VIEW_ITEM_TYPES = [...self::ITEM_TYPES, 'grouped', 'downloadable', 'bundle', StockSalesItem::GIFT_CARD];
     private const ITEM_COLUMNS = [
         'product', 'status', 'price-original', 'price', 'ordered-qty', 'subtotal',
         'tax-amount', 'tax-percent', 'discont', 'total',
@@ -139,11 +140,13 @@ class OrderDetails
         if (!is_array($header) || array_keys($header) !== self::ITEM_COLUMNS) {
             return null;
         }
-        $itemRows = $this->items($items, $order);
+        $giftCards = [];
+        $itemRows = $this->items($items, $order, $giftCards);
         $summary = $this->totals($totals, $order);
         $paymentDetails = $this->payments->prepare($order, $layout);
         $gifts = $this->gifts->prepare($order, $layout);
-        if ($itemRows === null || $summary === null || $paymentDetails === null || $gifts === null) {
+        $wrapping = $this->gifts->wrapping($order, $layout);
+        if ($itemRows === null || $summary === null || $paymentDetails === null || $gifts === null || $wrapping === null) {
             return null;
         }
 
@@ -162,12 +165,13 @@ class OrderDetails
             'totals' => $summary,
             'paymentDetails' => $paymentDetails,
             'gifts' => $gifts,
+            'giftWrapping' => $wrapping,
             'editAddresses' => $editAddresses,
             'orderTrackingUrl' => $this->trackingUrl($order, $layout),
             'comment' => $this->comment($order, $history, $view),
             'history' => $this->history($order, $history),
             'documents' => $this->documents($order, $info),
-        ] + $this->overview->prepare($order, $info, $history);
+        ] + $this->overview->prepare($order, $info, $history, $giftCards);
     }
 
     private function trackingUrl(Order $order, LayoutInterface $layout): string
@@ -221,7 +225,11 @@ class OrderDetails
         ];
     }
 
-    private function items(Items $block, Order $order): ?array
+    /**
+     * @param array<int, array> $giftCards Receives the options of gift card items, keyed by item ID: the stock gift
+     *     card column adds the sender, recipient and accounts to them.
+     */
+    private function items(Items $block, Order $order, array &$giftCards = []): ?array
     {
         $rows = [];
         foreach ($block->getItemsCollection() as $item) {
@@ -247,9 +255,14 @@ class OrderDetails
             $renderer->setItem($item);
             $name = $this->salesItem->name($renderer, $item);
             $options = $name ? $this->options($name, $item) : null;
-            if ($options === null) {
+            $extra = $this->salesLayout->itemExtraOptions($block->getLayout(), $item);
+            if ($options === null || $extra === null) {
                 return null;
             }
+            if ($item->getProductType() === StockSalesItem::GIFT_CARD) {
+                $giftCards[(int) $item->getId()] = $options;
+            }
+            $options = [...$options, ...$extra];
             $rows[] = [
                 'name' => (string) $item->getName(),
                 'sku' => (string) $name->getSku(),
@@ -351,6 +364,11 @@ class OrderDetails
     {
         $options = [];
         foreach ($source as $option) {
+            if (!is_array($option)) {
+                return null;
+            }
+            // Gift card options carry translated phrases for their labels and Yes/No values.
+            $option = array_map(static fn (mixed $part): mixed => $part instanceof Phrase ? (string) $part : $part, $option);
             $value = $option['print_value'] ?? $option['value'] ?? '';
             if (!is_scalar($value) || !is_scalar($option['label'] ?? null)) {
                 return null;

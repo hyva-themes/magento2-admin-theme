@@ -108,6 +108,45 @@ class StockSalesLayoutTest extends TestCase
         self::assertTrue($layout->usesOptionalBlocks($pageLayout, $order));
     }
 
+    public function testDeclaredItemExtraRowsAndPairsBecomeItemNotes(): void
+    {
+        $row = $this->createPartialMock(Template::class, ['getTemplate', 'toHtml']);
+        $row->method('getTemplate')->willReturn('Vendor_Wrapping::row.phtml');
+        $pair = $this->createPartialMock(Template::class, ['getTemplate', 'toHtml']);
+        $pair->method('getTemplate')->willReturn('Vendor_Wrapping::link.phtml');
+        $container = $this->createPartialMock(Template::class, ['getTemplate']);
+        $link = $this->createPartialMock(Template::class, ['getTemplate']);
+        $link->method('getTemplate')->willReturn('Vendor_Wrapping::container.phtml');
+        $layout = new StockSalesLayout($this->createStub(ConfigCondition::class), [], [], [
+            'row' => ['class' => $row::class, 'template' => 'Vendor_Wrapping::row.phtml', 'rows' => ['', '', 'Price', '', 'Tax Amount']],
+            'pair' => ['class' => $pair::class, 'template' => 'Vendor_Wrapping::link.phtml', 'pairs' => true],
+        ]);
+        $page = $this->createStub(LayoutInterface::class);
+        $page->method('getBlock')->willReturnMap([
+            ['order_item_extra_info', $container], ['row', $row], ['link', $link], ['pair', $pair],
+        ]);
+        $page->method('getChildNames')->willReturnMap([
+            ['order_item_extra_info', ['row', 'link']], ['row', []], ['link', ['pair']], ['pair', []],
+        ]);
+        $item = new \Magento\Framework\DataObject(['gw_id' => 3]);
+
+        $row->method('toHtml')->willReturnOnConsecutiveCalls(
+            '<tr><td>Gift Wrapping</td><td></td><td>$3.00</td><td></td><td>$0.00</td></tr>',
+            '<tr><td>Gift Wrapping</td><td colspan="2">$3.00</td><td></td><td></td></tr>',
+            '<tr><td>Gift Wrapping</td><td>$3.00</td></tr>',
+        );
+        $pair->method('toHtml')->willReturn('<div><span>Gift Wrapping Design</span>: QA wrap</div>');
+
+        self::assertSame([
+            ['label' => 'Gift Wrapping', 'value' => 'Price: $3.00, Tax Amount: $0.00'],
+            ['label' => 'Gift Wrapping Design', 'value' => 'QA wrap'],
+        ], $layout->itemExtraOptions($page, $item));
+        self::assertNull($container->getData('item'));
+        // A value in a column the declaration leaves unnamed, or another column count, keeps the original page.
+        self::assertNull($layout->itemExtraOptions($page, $item));
+        self::assertNull($layout->itemExtraOptions($page, $item));
+    }
+
     public function testToolbarButtonsOfOtherModulesBecomeLinksOrKeepTheOriginalPage(): void
     {
         $view = $this->createStub(Container::class);

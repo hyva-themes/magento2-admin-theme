@@ -19,6 +19,9 @@ use Magento\Sales\Model\Order\Item;
 class StockSalesItem
 {
     public const GROUPED_AND_DOWNLOADABLE = ['grouped', 'downloadable'];
+    public const GIFT_CARD = 'giftcard';
+    // Adobe Commerce gift cards: the stock name column, which adds the gift card details to the item options.
+    private const GIFT_CARD_NAME = 'Magento\\GiftCard\\Block\\Adminhtml\\Sales\\Items\\Column\\Name\\Giftcard';
 
     public function priceText(string $html): string
     {
@@ -53,7 +56,9 @@ class StockSalesItem
                 ? $name : null;
         }
 
-        return $name instanceof Name && $this->matches($name, Name::class, $template) ? $name : null;
+        return $name instanceof Name
+            && ($this->matches($name, Name::class, $template) || $this->matches($name, self::GIFT_CARD_NAME, $template))
+            ? $name : null;
     }
 
     public function downloads(DownloadableName $column, string $context = 'order'): array

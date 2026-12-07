@@ -33,13 +33,17 @@ class OrderOverview
         private readonly AuthorizationInterface $authorization,
         private readonly Image $images,
         private readonly OrderCollectionFactory $orders,
-        private readonly TaxConfig $tax
+        private readonly TaxConfig $tax,
+        private readonly StockSalesLayout $salesLayout
     ) {
     }
 
-    public function prepare(Order $order, Info $info, History $history): array
+    /**
+     * @param array<int, array> $giftCards Translated options of gift card items, keyed by item ID.
+     */
+    public function prepare(Order $order, Info $info, History $history, array $giftCards = []): array
     {
-        $lines = $this->lines($order, $info);
+        $lines = $this->lines($order, $info, $giftCards);
         $shippable = array_filter($lines, static fn (array $line): bool => $line['needsShipping']);
         $shipped = array_filter($shippable, static fn (array $line): bool => $line['shippedAll']);
         $started = array_filter($shippable, static fn (array $line): bool => $line['shippedAny']);
@@ -99,7 +103,7 @@ class OrderOverview
         };
     }
 
-    private function lines(Order $order, Info $info): array
+    private function lines(Order $order, Info $info, array $giftCards): array
     {
         $editProducts = $this->authorization->isAllowed('Magento_Catalog::products');
         // Lines follow the store's setting for sales subtotals, so they add up to the Subtotal shown below them.
@@ -126,7 +130,15 @@ class OrderOverview
             $total = (float) ($inclTax ? ($item->getRowTotalInclTax() ?: $item->getRowTotal()) : $item->getRowTotal());
             $lines[] = [
                 'name' => (string) $item->getName(),
-                'detail' => implode(' · ', array_filter([...$this->options($item), (string) $item->getSku()])),
+                'detail' => implode(' · ', array_filter([
+                    // Gift cards show what the stock gift card column lists: sender, recipient and accounts.
+                    ...(isset($giftCards[(int) $item->getId()])
+                        ? array_map($this->note(...), $giftCards[(int) $item->getId()])
+                        : $this->options($item)),
+                    // Notes other modules print under the item (gift wrapping); the items translation rejects others.
+                    ...array_map($this->note(...), $this->salesLayout->itemExtraOptions($info->getLayout(), $item) ?? []),
+                    (string) $item->getSku(),
+                ])),
                 'url' => $editProducts && $item->getProductId()
                     ? $info->getUrl('catalog/product/edit', ['id' => (int) $item->getProductId()]) : '',
                 'image' => $this->image($item),
@@ -140,6 +152,13 @@ class OrderOverview
         }
 
         return $lines;
+    }
+
+    private function note(array $note): string
+    {
+        $value = str_replace("\n", ', ', (string) ($note['value'] ?? ''));
+
+        return $value === '' ? (string) $note['label'] : $note['label'] . ': ' . $value;
     }
 
     /**

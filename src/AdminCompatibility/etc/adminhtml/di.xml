@@ -2313,11 +2313,14 @@
                 <item name="sales_archive_buttons" xsi:type="string">Magento\SalesArchive\Block\Adminhtml\Sales\Order\View\Buttons</item>
                 <item name="app_builder_buttons" xsi:type="string">Magento\CommerceBackendUix\Block\Adminhtml\Order\View\CustomButton</item>
             </argument>
-            <!-- Adobe Commerce gift wrapping prints nothing for orders without it; wrapped orders keep the original pages. -->
+            <!-- Adobe Commerce gift wrapping prints nothing for orders without it. The native pages read the declared
+                 item rows (`rows`: the column each cell fills), the item design note (`pairs`) and the order options
+                 (`translated`); a wrapped order on a page with another of its blocks keeps the original page. -->
             <argument name="optionalBlocks" xsi:type="array">
                 <item name="gift_wrapping_order_info" xsi:type="array">
                     <item name="class" xsi:type="string">Magento\GiftWrapping\Block\Adminhtml\Order\View\Info</item>
                     <item name="template" xsi:type="string">Magento_GiftWrapping::order/view/info.phtml</item>
+                    <item name="translated" xsi:type="boolean">true</item>
                     <item name="fields" xsi:type="array">
                         <item name="gw_id" xsi:type="string">gw_id</item>
                         <item name="gw_add_card" xsi:type="string">gw_add_card</item>
@@ -2327,6 +2330,7 @@
                 <item name="gift_wrapping_order_items" xsi:type="array">
                     <item name="class" xsi:type="string">Magento\GiftWrapping\Block\Adminhtml\Order\View\Items</item>
                     <item name="template" xsi:type="string">Magento_GiftWrapping::order/view/items.phtml</item>
+                    <item name="translated" xsi:type="boolean">true</item>
                     <item name="fields" xsi:type="array">
                         <item name="gw_id" xsi:type="string">gw_id</item>
                         <item name="gw_add_card" xsi:type="string">gw_add_card</item>
@@ -2336,6 +2340,7 @@
                 <item name="gift_wrapping_item_link" xsi:type="array">
                     <item name="class" xsi:type="string">Magento\GiftWrapping\Block\Adminhtml\Sales\Order\View\Link</item>
                     <item name="template" xsi:type="string">Magento_GiftWrapping::sales/order/link.phtml</item>
+                    <item name="pairs" xsi:type="boolean">true</item>
                     <item name="fields" xsi:type="array">
                         <item name="gw_id" xsi:type="string">gw_id</item>
                         <item name="gw_add_card" xsi:type="string">gw_add_card</item>
@@ -2345,6 +2350,18 @@
                 <item name="gift_wrapping_order_view_row" xsi:type="array">
                     <item name="class" xsi:type="string">Magento\GiftWrapping\Block\Adminhtml\Sales\Order\View\Items</item>
                     <item name="template" xsi:type="string">Magento_GiftWrapping::sales/order/view/renderer.phtml</item>
+                    <item name="rows" xsi:type="array">
+                        <item name="c0" xsi:type="string"></item>
+                        <item name="c1" xsi:type="string"></item>
+                        <item name="c2" xsi:type="string">Original Price</item>
+                        <item name="c3" xsi:type="string">Price</item>
+                        <item name="c4" xsi:type="string"></item>
+                        <item name="c5" xsi:type="string"></item>
+                        <item name="c6" xsi:type="string">Tax Amount</item>
+                        <item name="c7" xsi:type="string"></item>
+                        <item name="c8" xsi:type="string"></item>
+                        <item name="c9" xsi:type="string"></item>
+                    </item>
                     <item name="fields" xsi:type="array">
                         <item name="gw_id" xsi:type="string">gw_id</item>
                         <item name="gw_add_card" xsi:type="string">gw_add_card</item>
@@ -2354,6 +2371,15 @@
                 <item name="gift_wrapping_invoice_view_row" xsi:type="array">
                     <item name="class" xsi:type="string">Magento\GiftWrapping\Block\Adminhtml\Sales\Order\View\Items</item>
                     <item name="template" xsi:type="string">Magento_GiftWrapping::sales/invoice/view/renderer.phtml</item>
+                    <item name="rows" xsi:type="array">
+                        <item name="c0" xsi:type="string"></item>
+                        <item name="c1" xsi:type="string">Price</item>
+                        <item name="c2" xsi:type="string"></item>
+                        <item name="c3" xsi:type="string"></item>
+                        <item name="c4" xsi:type="string">Tax Amount</item>
+                        <item name="c5" xsi:type="string"></item>
+                        <item name="c6" xsi:type="string"></item>
+                    </item>
                     <item name="fields" xsi:type="array">
                         <item name="gw_id" xsi:type="string">gw_id</item>
                         <item name="gw_add_card" xsi:type="string">gw_add_card</item>
@@ -2363,6 +2389,16 @@
                 <item name="gift_wrapping_invoice_create_row" xsi:type="array">
                     <item name="class" xsi:type="string">Magento\GiftWrapping\Block\Adminhtml\Sales\Order\View\Items</item>
                     <item name="template" xsi:type="string">Magento_GiftWrapping::sales/invoice/create/renderer.phtml</item>
+                    <item name="rows" xsi:type="array">
+                        <item name="c0" xsi:type="string"></item>
+                        <item name="c1" xsi:type="string">Price</item>
+                        <item name="c2" xsi:type="string"></item>
+                        <item name="c3" xsi:type="string"></item>
+                        <item name="c4" xsi:type="string"></item>
+                        <item name="c5" xsi:type="string">Tax Amount</item>
+                        <item name="c6" xsi:type="string"></item>
+                        <item name="c7" xsi:type="string"></item>
+                    </item>
                     <item name="fields" xsi:type="array">
                         <item name="gw_id" xsi:type="string">gw_id</item>
                         <item name="gw_add_card" xsi:type="string">gw_add_card</item>
@@ -2372,6 +2408,15 @@
                 <item name="gift_wrapping_creditmemo_view_row" xsi:type="array">
                     <item name="class" xsi:type="string">Magento\GiftWrapping\Block\Adminhtml\Sales\Order\View\Items</item>
                     <item name="template" xsi:type="string">Magento_GiftWrapping::sales/creditmemo/view/renderer.phtml</item>
+                    <item name="rows" xsi:type="array">
+                        <item name="c0" xsi:type="string"></item>
+                        <item name="c1" xsi:type="string">Price</item>
+                        <item name="c2" xsi:type="string"></item>
+                        <item name="c3" xsi:type="string"></item>
+                        <item name="c4" xsi:type="string">Tax Amount</item>
+                        <item name="c5" xsi:type="string"></item>
+                        <item name="c6" xsi:type="string"></item>
+                    </item>
                     <item name="fields" xsi:type="array">
                         <item name="gw_id" xsi:type="string">gw_id</item>
                         <item name="gw_add_card" xsi:type="string">gw_add_card</item>
@@ -2381,6 +2426,17 @@
                 <item name="gift_wrapping_creditmemo_create_row" xsi:type="array">
                     <item name="class" xsi:type="string">Magento\GiftWrapping\Block\Adminhtml\Sales\Order\View\Items</item>
                     <item name="template" xsi:type="string">Magento_GiftWrapping::sales/creditmemo/create/renderer.phtml</item>
+                    <item name="rows" xsi:type="array">
+                        <item name="c0" xsi:type="string"></item>
+                        <item name="c1" xsi:type="string">Price</item>
+                        <item name="c2" xsi:type="string"></item>
+                        <item name="c3" xsi:type="string"></item>
+                        <item name="c4" xsi:type="string"></item>
+                        <item name="c5" xsi:type="string"></item>
+                        <item name="c6" xsi:type="string">Tax Amount</item>
+                        <item name="c7" xsi:type="string"></item>
+                        <item name="c8" xsi:type="string"></item>
+                    </item>
                     <item name="fields" xsi:type="array">
                         <item name="gw_id" xsi:type="string">gw_id</item>
                         <item name="gw_add_card" xsi:type="string">gw_add_card</item>
@@ -2390,6 +2446,10 @@
                 <item name="gift_wrapping_shipment_view_row" xsi:type="array">
                     <item name="class" xsi:type="string">Magento\GiftWrapping\Block\Adminhtml\Sales\Order\View\Items</item>
                     <item name="template" xsi:type="string">Magento_GiftWrapping::sales/shipment/view/renderer.phtml</item>
+                    <item name="rows" xsi:type="array">
+                        <item name="c0" xsi:type="string"></item>
+                        <item name="c1" xsi:type="string"></item>
+                    </item>
                     <item name="fields" xsi:type="array">
                         <item name="gw_id" xsi:type="string">gw_id</item>
                         <item name="gw_add_card" xsi:type="string">gw_add_card</item>
@@ -2399,6 +2459,11 @@
                 <item name="gift_wrapping_shipment_create_row" xsi:type="array">
                     <item name="class" xsi:type="string">Magento\GiftWrapping\Block\Adminhtml\Sales\Order\View\Items</item>
                     <item name="template" xsi:type="string">Magento_GiftWrapping::sales/shipment/create/renderer.phtml</item>
+                    <item name="rows" xsi:type="array">
+                        <item name="c0" xsi:type="string"></item>
+                        <item name="c1" xsi:type="string"></item>
+                        <item name="c2" xsi:type="string"></item>
+                    </item>
                     <item name="fields" xsi:type="array">
                         <item name="gw_id" xsi:type="string">gw_id</item>
                         <item name="gw_add_card" xsi:type="string">gw_add_card</item>

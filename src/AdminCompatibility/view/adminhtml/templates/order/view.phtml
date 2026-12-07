@@ -283,6 +283,23 @@ $meta = array_filter([
                     <?= $gifts->setData('order', $order)->toHtml() ?>
                 <?php endif; ?>
 
+                <?php if (!empty($order['giftWrapping'])): ?>
+                    <section id="hyva-order-gift-wrapping" class="min-w-0 scroll-mt-18 rounded-panel border border-line bg-surface"
+                             aria-labelledby="hyva-order-gift-wrapping-title">
+                        <h2 id="hyva-order-gift-wrapping-title" class="m-0 px-4 py-3 text-base font-semibold text-ink">
+                            <?= $escaper->escapeHtml(__('Gift Wrapping for the Entire Order')) ?>
+                        </h2>
+                        <dl class="m-0 grid gap-2 border-t border-line p-4 text-sm">
+                            <?php foreach ($order['giftWrapping'] as $line): ?>
+                                <div class="flex flex-wrap justify-between gap-x-3">
+                                    <dt class="text-muted"><?= $escaper->escapeHtml($line['label']) ?></dt>
+                                    <dd class="m-0 wrap-anywhere tabular-nums"><?= $escaper->escapeHtml($line['value']) ?></dd>
+                                </div>
+                            <?php endforeach; ?>
+                        </dl>
+                    </section>
+                <?php endif; ?>
+
                 <?php if ($order['transactions']): ?>
                     <section id="hyva-order-transactions" class="grid min-w-0 scroll-mt-18 gap-3"
                              aria-labelledby="hyva-order-transactions-title">
