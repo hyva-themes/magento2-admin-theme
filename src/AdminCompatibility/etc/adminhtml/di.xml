@@ -3623,6 +3623,23 @@
             </argument>
         </arguments>
     </type>
+    <!-- Adobe Commerce order drafts: the store credit and reward point checkboxes above the payment methods. -->
+    <type name="Hyva\AdminCompatibility\Model\Sales\OrderQuotePayment">
+        <arguments>
+            <argument name="balanceControls" xsi:type="array">
+                <item name="customerbalance" xsi:type="array">
+                    <item name="class" xsi:type="string">Magento\CustomerBalance\Block\Adminhtml\Sales\Order\Create\Payment</item>
+                    <item name="template" xsi:type="string">Magento_CustomerBalance::sales/order/create/payment.phtml</item>
+                    <item name="field" xsi:type="string">use_customer_balance</item>
+                </item>
+                <item name="reward_points" xsi:type="array">
+                    <item name="class" xsi:type="string">Magento\Reward\Block\Adminhtml\Sales\Order\Create\Payment</item>
+                    <item name="template" xsi:type="string">Magento_Reward::sales/order/create/payment.phtml</item>
+                    <item name="field" xsi:type="string">use_reward_points</item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
     <type name="Hyva\AdminCompatibility\Model\Routing\DesignConfigurationPage">
         <arguments>
             <argument name="draft" xsi:type="object">Hyva\AdminCompatibility\Model\Design\ConfigurationDraft\Proxy</argument>

@@ -109,6 +109,10 @@ class OrderQuoteProducts
 
         $quote = $this->order->getQuote();
         $currency = (string) $this->session->getCurrencyId();
+        // Magento applies only a currency the store offers; the original page posts "false" when none is chosen.
+        if (!in_array($currency, $quote->getStore()->getAvailableCurrencyCodes(true), true)) {
+            $currency = '';
+        }
         if (!$quote->getId() || $quote->getIsActive()
             || (int) $quote->getStoreId() !== (int) $this->session->getStoreId()
             || (int) $quote->getCustomerId() !== (int) $this->session->getCustomerId()

@@ -27,6 +27,7 @@ if (($page['stage'] ?? null) !== 'payment') {
          data-quote-token="<?= $escaper->escapeHtmlAttr($page['token']) ?>"
          data-working="<?= $escaper->escapeHtmlAttr(__('Saving payment method…')) ?>"
          data-saved="<?= $escaper->escapeHtmlAttr(__('Payment method saved.')) ?>"
+         data-balance-saved="<?= $escaper->escapeHtmlAttr(__('Order totals updated.')) ?>"
          data-error="<?= $escaper->escapeHtmlAttr(__('Refresh this draft to check its current payment method.')) ?>">
     <header class="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-4">
         <div>

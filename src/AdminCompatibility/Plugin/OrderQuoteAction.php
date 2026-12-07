@@ -83,7 +83,7 @@ class OrderQuoteAction
                 OrderCustomerActivityReturn::OPERATION => $this->returns,
                 'set_currency' => $this->currency,
                 'collect_shipping', 'select_shipping' => $this->shipping,
-                'select_payment' => $this->payment,
+                'select_payment', OrderQuotePayment::USE_BALANCE => $this->payment,
                 'order_account' => $this->review,
                 default => $this->products,
             };

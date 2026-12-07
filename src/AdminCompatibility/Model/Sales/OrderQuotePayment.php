@@ -9,7 +9,9 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Sales;
 
+use Hyva\AdminCompatibility\Model\Grid\LegacyLayout;
 use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
+use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\Exception\InputException;
 use Magento\Framework\View\Design\ThemeInterface;
@@ -30,6 +32,7 @@ use Magento\Store\Model\StoreManagerInterface;
 
 class OrderQuotePayment
 {
+    public const USE_BALANCE = 'use_balance';
     private const FORM = 'order.create.billing.method.form';
     private const BILLING_AGREEMENT = 'paypal_billing_agreement';
     private const METHODS = [
@@ -41,13 +44,20 @@ class OrderQuotePayment
         self::BILLING_AGREEMENT => [Agreement::class, AgreementForm::class, 'Magento_Paypal::payment/form/billing/agreement.phtml'],
     ];
 
+    /**
+     * @param array<string, array{class: string, template: string, field: string}> $balanceControls Blocks other
+     *        modules add to the payment methods (Adobe Commerce store credit and reward points), by layout name. Each
+     *        stock template prints one checkbox named `payment[field]`, or nothing when Magento does not offer it.
+     */
     public function __construct(
         private readonly OrderQuoteProducts $context,
         private readonly OrderQuoteShipping $shipping,
         private readonly StoreManagerInterface $stores,
         private readonly DesignInterface $design,
         private readonly ProcessorFactory $updates,
-        private readonly LegacyLayoutFactory $layouts
+        private readonly LegacyLayoutFactory $layouts,
+        private readonly FallbackDiagnostics $diagnostics,
+        private readonly array $balanceControls = []
     ) {
     }
 
@@ -88,10 +98,12 @@ class OrderQuotePayment
             $layout->prepare($update);
             $wrapper = $layout->getBlock('billing_method');
             $form = $layout->getBlock(self::FORM);
+            $children = $layout->getChildNames('billing_method');
             if (!$this->matches($wrapper, Method::class) || !$this->matches($form, Form::class)
                 || $wrapper->getTemplate() !== 'Magento_Sales::order/create/abstract.phtml'
                 || $form->getTemplate() !== 'Magento_Sales::order/create/billing/method/form.phtml'
-                || $layout->getChildNames('billing_method') !== [self::FORM]
+                || !in_array(self::FORM, $children, true)
+                || ($balances = $this->balances($layout, array_diff($children, [self::FORM]))) === null
             ) {
                 return null;
             }
@@ -101,6 +113,7 @@ class OrderQuotePayment
             foreach ($form->getMethods() as $method) {
                 $code = $method->getCode();
                 if (!isset(self::METHODS[$code])) {
+                    $this->diagnostics->record('order-payment-method-unsupported', ['method' => (string) $code]);
                     return null;
                 }
                 [$model, $formType, $template] = self::METHODS[$code];
@@ -151,11 +164,13 @@ class OrderQuotePayment
             $field = $methods[$selected]['field'] ?? null;
             $value = $field['value'] ?? '';
             $ready = $selected !== '' && ($field === null || trim($value) !== '');
+            $used = array_map(static fn (): string => '1', array_filter(array_column($balances, 'checked', 'field')));
             return [
                 'methods' => $methods,
+                'balances' => $balances,
                 'selected' => $selected,
                 'suggested' => (string) $form->getSelectedMethodCode(),
-                'submission' => $ready ? ['method' => $selected] + ($field ? [$field['name'] => $value] : []) : [],
+                'submission' => $ready ? ['method' => $selected] + ($field ? [$field['name'] => $value] : []) + $used : [],
                 'detail' => !$ready || !$field ? '' : (string) (isset($field['options'])
                     ? __('Billing agreement %1', $field['options'][$value])
                     : __('Purchase order %1', $value)),
@@ -168,6 +183,9 @@ class OrderQuotePayment
     public function prepareMutation(Http $request): ?array
     {
         $raw = $this->context->checkedPost($request);
+        if ($raw && ($raw['operation'] ?? null) === self::USE_BALANCE) {
+            return $this->balanceMutation($raw);
+        }
         if (!$raw || ($raw['operation'] ?? null) !== 'select_payment'
             || array_diff(array_keys($raw), [OrderQuoteProducts::TOKEN, 'form_key', 'operation', 'payment'])
             || !is_array($raw['payment'] ?? null) || !is_string($raw['payment']['method'] ?? null)
@@ -196,6 +214,84 @@ class OrderQuotePayment
             );
         }
         return $payload;
+    }
+
+    /**
+     * Magento's store credit and reward point checkboxes reload the totals with only their own payment field.
+     */
+    private function balanceMutation(array $raw): ?array
+    {
+        $posted = $raw['payment'] ?? null;
+        if (array_diff(array_keys($raw), [OrderQuoteProducts::TOKEN, 'form_key', 'operation', 'payment'])
+            || !is_array($posted) || count($posted) !== 1 || !in_array(reset($posted), ['0', '1'], true)
+            || !($quote = $this->getQuote())
+        ) {
+            return null;
+        }
+        $field = (string) key($posted);
+        $offered = $this->methods($quote, $this->design->getDesignTheme())['balances'] ?? [];
+        if (!in_array($field, array_column($offered, 'field'), true)) {
+            return null;
+        }
+        return ['form_key' => $raw['form_key'], 'payment' => [$field => $posted[$field]]];
+    }
+
+    /**
+     * Returns the balance controls Magento prints, or null when a block or its markup is not the stock one.
+     */
+    private function balances(LegacyLayout $layout, array $names): ?array
+    {
+        $balances = [];
+        foreach ($names as $name) {
+            $definition = $this->balanceControls[$name] ?? null;
+            $block = $layout->getBlock($name);
+            $control = $definition && $this->matches($block, $definition['class'])
+                && $block->getTemplate() === $definition['template'] && !$layout->getChildNames($name)
+                ? $this->balanceControl((string) $block->toHtml(), $definition['field']) : null;
+            if ($control === null) {
+                $this->diagnostics->record('order-payment-block-unsupported', ['block' => (string) $name]);
+                return null;
+            }
+            if ($control) {
+                $balances[$name] = $control;
+            }
+        }
+        return $balances;
+    }
+
+    /**
+     * Reads the one checkbox a stock balance template prints. Empty markup means Magento hides the control.
+     */
+    public function balanceControl(string $html, string $field): ?array
+    {
+        if (trim($html) === '') {
+            return [];
+        }
+        $document = new \DOMDocument();
+        $previous = libxml_use_internal_errors(true);
+        try {
+            $document->loadHTML('<?xml encoding="UTF-8"><body>' . $html . '</body>', LIBXML_NONET);
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($previous);
+        }
+        $xpath = new \DOMXPath($document);
+        foreach (iterator_to_array($xpath->query('//script')) as $script) {
+            $script->parentNode->removeChild($script);
+        }
+        $controls = $xpath->query('//input|//select|//textarea|//button|//a|//form|//iframe|//object|//embed');
+        $labels = $xpath->query('//label');
+        $input = $controls->item(0);
+        $id = $input instanceof \DOMElement ? $input->getAttribute('id') : '';
+        if ($controls->length !== 1 || $labels->length !== 1 || $input->nodeName !== 'input'
+            || strtolower($input->getAttribute('type')) !== 'checkbox' || $input->getAttribute('value') !== '1'
+            || $input->getAttribute('name') !== 'payment[' . $field . ']' || $id === ''
+            || $labels->item(0)->getAttribute('for') !== $id
+        ) {
+            return null;
+        }
+        $label = trim((string) preg_replace('/\s+/u', ' ', $labels->item(0)->textContent));
+        return $label === '' ? null : ['field' => $field, 'label' => $label, 'checked' => $input->hasAttribute('checked')];
     }
 
     private function paymentData(array $field, array $posted, Quote\Payment $payment): array
