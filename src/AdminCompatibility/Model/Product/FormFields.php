@@ -88,7 +88,9 @@ class FormFields
         private readonly FieldExtensions $extensions,
         private readonly array $sectionTranslators = [],
         private readonly array $legacyFields = [],
-        private readonly array $useConfigFlags = []
+        private readonly array $useConfigFlags = [],
+        private readonly array $rowFields = [],
+        private readonly array $componentAliases = []
     ) {
     }
 
@@ -253,9 +255,65 @@ class FormFields
 
         usort($groups, static fn (array $first, array $second): int => $first['sortOrder'] <=> $second['sortOrder']);
 
-        return $groups ?: null;
+        return $groups && $this->dependenciesResolve($groups) ? $groups : null;
     }
 
+    /**
+     * Fields that follow another field of the form, such as gift card open amounts following "Open Amount", need that
+     * field among the ones the editor shows.
+     */
+    private function dependenciesResolve(array $groups): bool
+    {
+        $controls = [];
+        foreach ($groups as $group) {
+            foreach ($group['fields'] ?? [] as $field) {
+                $controls[$field['id'] ?? ''] = $field['type'] ?? '';
+            }
+        }
+        foreach ($groups as $group) {
+            foreach ($group['fields'] ?? [] as $field) {
+                $trigger = $field['enabledBy'] ?? null;
+                $minimum = $field['minimumFrom'] ?? null;
+                if (($trigger !== null && ($controls[$trigger] ?? null) !== 'checkbox')
+                    || ($minimum !== null && ($controls[$minimum] ?? null) !== 'input')
+                ) {
+                    $this->diagnostics->record('form-field-unsupported', [
+                        'component' => 'product_form', 'field' => (string) $field['scope'],
+                        'control' => 'depends on ' . ($trigger ?? $minimum),
+                    ]);
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /**
+     * A list Magento edits with dynamic rows and a module declares under `rowFields`, keyed by attribute code.
+     *
+     * @return array|false|null the field, false when no declared translator owns the component, null when it is unsupported
+     */
+    public function rowField(UiComponentInterface $node, array $record, Product $product, bool $scoped): array|false|null
+    {
+        $translator = $this->rowFields[(string) $node->getName()] ?? null;
+        if (!$translator instanceof RowFieldInterface || ($node->getData('config/componentType') ?? '') !== 'dynamicRows') {
+            return false;
+        }
+        $field = $translator->translate($node, $record, $product, $scoped);
+        if ($field === null) {
+            $this->diagnostics->record('form-field-unsupported', [
+                'component' => 'product_form', 'field' => (string) $node->getName(),
+                'control' => (string) ($node->getData('config/component') ?? ''),
+            ]);
+        }
+        return $field;
+    }
+
+    public function restoreRows(array &$posted, array &$field): bool
+    {
+        $translator = $this->rowFields[(string) ($field['rowField'] ?? '')] ?? null;
+        return $translator instanceof RowFieldInterface && $translator->restoreRows($posted, $field);
+    }
 
     public function fixedTaxField(UiComponentInterface $node, array $record, Product $product, bool $scoped = false): ?array
     {
@@ -336,6 +394,14 @@ class FormFields
             if (isset($config['visible']) && !$config['visible'] && ($config['formElement'] ?? '') !== 'hidden') {
                 continue;
             }
+            $rows = $root || $prefix !== '' ? false : $this->rowField($child, $record, $product, false);
+            if ($rows !== false) {
+                if ($rows === null) {
+                    return null;
+                }
+                $fields[] = $rows;
+                continue;
+            }
             if (($config['dataType'] ?? null) === FixedProductTax::TYPE) {
                 $field = $root || $prefix !== '' ? null : $this->fixedTaxField($child, $record, $product);
                 if ($field === null) {
@@ -355,6 +421,15 @@ class FormFields
             $pair = $root ? null : $this->useConfigPair($child, $config);
             if ($pair !== null) {
                 $field = $this->useConfigField($pair[0], $pair[1], $record, $prefix, $creating);
+                if ($field === null) {
+                    return null;
+                }
+                $fields[] = $field;
+                continue;
+            }
+            $checked = $root ? null : $this->checkedPair($child, $config);
+            if ($checked !== null) {
+                $field = $this->checkedPairField($checked, $record, $prefix, $creating);
                 if ($field === null) {
                     return null;
                 }
@@ -429,9 +504,23 @@ class FormFields
             if ($bundle && $prefix === '' && in_array($fieldScope, ['price_type', 'weight_type', 'sku_type'], true)) {
                 $config['required'] = false;
             }
+            $config = $root ? $config : $this->alias($child, $config);
+            if ($config === null) {
+                return null;
+            }
+            $enabledBy = $root || $prefix !== '' ? null : $this->checkedImport($config);
+            $minimumFrom = $root || $prefix !== '' ? null : $this->minimumRule($config);
             $field = $this->field($child, $config, $record, $root, $prefix, $website, $creating);
             if ($field === null) {
                 return null;
+            }
+            if ($enabledBy !== null) {
+                // Magento disables the field while the switch is off and still posts its value.
+                $field['enabledBy'] = 'product_' . $enabledBy;
+                $field['omitUntouched'] = false;
+            }
+            if ($minimumFrom !== null) {
+                $field['minimumFrom'] = 'product_' . $minimumFrom;
             }
             if ($stock !== null) {
                 $field['hidden'] = empty($record['stock_data']['manage_stock']);
@@ -524,6 +613,152 @@ class FormFields
     }
 
     /**
+     * Adobe Commerce gift card information pairs: a value of any kind and a plain `use_config_<field>` checkbox whose
+     * `checked` state disables it. Magento posts both, the value also while it is disabled.
+     *
+     * @return array{0: UiComponentInterface, 1: array, 2: array, 3: bool}|null the value field, its configuration
+     *     without the import, the flag's configuration, and whether the value is a Yes/No switch
+     */
+    private function checkedPair(UiComponentInterface $group, array $config): ?array
+    {
+        $children = $group->getChildComponents();
+        if (count($children) !== 2 || !empty($config['dataScope'])
+            || !in_array($config['component'] ?? '', ['', 'uiComponent', 'Magento_Ui/js/form/components/group'], true)
+            || array_filter(array_intersect_key($config, array_flip(['imports', 'exports', 'links', 'listens'])))
+        ) {
+            return null;
+        }
+        $flagName = '';
+        foreach (array_keys($children) as $name) {
+            if (str_starts_with((string) $name, 'use_config_')) {
+                $flagName = (string) $name;
+            }
+        }
+        $code = substr($flagName, strlen('use_config_'));
+        $value = $children[$code] ?? null;
+        $flag = $children[$flagName] ?? null;
+        if ($code === '' || !$value || !$flag instanceof Field || $value->getChildComponents() || $flag->getChildComponents()) {
+            return null;
+        }
+        $valueConfig = $this->extensions->configuration($value);
+        $flagConfig = $this->extensions->configuration($flag);
+        $binary = static fn (array $settings): bool => (string) ($settings['valueMap']['true'] ?? '') === '1'
+            && (string) ($settings['valueMap']['false'] ?? '') === '0';
+        $imports = array_diff_key((array) ($valueConfig['imports'] ?? []), ['__disableTmpl' => true]);
+        $active = ['imports', 'exports', 'links', 'listens', 'switcherConfig'];
+        if ($imports !== ['disabled' => '${$.parentName}.' . $flagName . ':checked']
+            || ($valueConfig['dataScope'] ?? '') !== $code || ($flagConfig['dataScope'] ?? '') !== $flagName
+            || ($flagConfig['component'] ?? '') !== 'Magento_Ui/js/form/element/single-checkbox'
+            || ($flagConfig['formElement'] ?? '') !== 'checkbox' || !$binary($flagConfig)
+            || array_filter(array_intersect_key($flagConfig, array_flip($active)))
+            || array_filter(array_intersect_key($valueConfig, array_flip(['exports', 'links', 'listens', 'switcherConfig'])))
+            || (isset($valueConfig['visible']) && !$valueConfig['visible'])
+            || (isset($flagConfig['visible']) && !$flagConfig['visible'])
+            || !empty($flagConfig['disabled'])
+        ) {
+            return null;
+        }
+        unset($valueConfig['imports']);
+        $switch = ($valueConfig['component'] ?? '') === 'Magento_Ui/js/form/element/single-checkbox';
+        if ($switch && !$binary($valueConfig)) {
+            return null;
+        }
+        if ($switch) {
+            // Magento shows it as a switch whatever its element; the editor's Yes/No choice posts the same values.
+            $valueConfig['formElement'] = 'checkbox';
+        }
+
+        return [$value, $valueConfig, $flagConfig, $switch];
+    }
+
+    private function checkedPairField(array $pair, array $record, string $prefix, bool $creating): ?array
+    {
+        [$value, $config, $flagConfig, $switch] = $pair;
+        if ($switch) {
+            return $this->useConfigField($value, $config, $record, $prefix, $creating);
+        }
+        // Magento's select without a caption shows its first choice for a missing value, and posts it.
+        $field = $this->field($value, $config, $record, false, $prefix, false, true);
+        if ($field === null) {
+            return null;
+        }
+        $scope = $this->nestedScope($prefix, 'use_config_' . $value->getName());
+        $flag = $record;
+        foreach (explode('.', $scope) as $part) {
+            $flag = is_array($flag) ? ($flag[$part] ?? null) : null;
+        }
+        if (!in_array((string) $flag, ['', '0', '1'], true)) {
+            return null;
+        }
+        $field['configFlag'] = [
+            'name' => 'product[' . str_replace('.', '][', $scope) . ']',
+            'checked' => (string) $flag === '1',
+            'label' => (string) ($flagConfig['description'] ?? $flagConfig['label'] ?? __('Use Config Settings')),
+        ];
+        $field['omitUntouched'] = false;
+
+        return $field;
+    }
+
+    /**
+     * `disabled` imported as "not checked" from a switch of the same form, as gift card open amounts follow
+     * "Open Amount". The import is replaced by the editor's own dependency.
+     */
+    private function checkedImport(array &$config): ?string
+    {
+        $imports = array_diff_key((array) ($config['imports'] ?? []), ['__disableTmpl' => true]);
+        if (count($imports) !== 1
+            || !preg_match('/\A!ns = \$\{ \$\.ns \}, index = ([a-z][a-z0-9_]*):checked\z/', (string) ($imports['disabled'] ?? ''), $match)
+        ) {
+            return null;
+        }
+        unset($config['imports']);
+        return $match[1];
+    }
+
+    /**
+     * Magento's `greater-than-equals-to` rule pointing at another field of the product, such as the gift card open
+     * amount range: the editor compares the two fields itself.
+     */
+    private function minimumRule(array &$config): ?string
+    {
+        $rule = $config['validation']['greater-than-equals-to'] ?? null;
+        if (!is_string($rule) || !preg_match("/\\A\\[name\\*='([a-z][a-z0-9_]*)'\\]\\z/", $rule, $match)) {
+            return null;
+        }
+        unset($config['validation']['greater-than-equals-to']);
+        return $match[1];
+    }
+
+    /**
+     * A module's component that behaves as a stock one for the imports declared with it under `componentAliases`, such
+     * as Adobe Commerce's gift card weight.
+     */
+    private function alias(UiComponentInterface $field, array $config): ?array
+    {
+        $alias = $this->componentAliases[$config['component'] ?? ''] ?? null;
+        if ($alias === null) {
+            return $config;
+        }
+        $imports = array_diff_key((array) ($config['imports'] ?? []), ['__disableTmpl' => true]);
+        $dropped = (array) ($alias['imports'] ?? []);
+        if (!is_array($alias) || !is_string($alias['as'] ?? null) || ($alias['dataScope'] ?? null) !== ($config['dataScope'] ?? '')
+            || array_intersect_assoc($imports, $dropped) != $dropped
+        ) {
+            $this->diagnostics->record('form-field-unsupported', [
+                'component' => 'product_form', 'field' => (string) $field->getName(), 'control' => (string) $config['component'],
+            ]);
+            return null;
+        }
+        $config['component'] = $alias['as'];
+        $config['imports'] = array_diff_key((array) $config['imports'], $dropped);
+        if (!array_diff_key($config['imports'], ['__disableTmpl' => true])) {
+            unset($config['imports']);
+        }
+        return $config;
+    }
+
+    /**
      * The use-config pair of a store-view form, without its inheritance. Magento disables the value field while it
      * uses the default value and the caller supplies "Use Default Value".
      *
@@ -539,6 +774,14 @@ class FormFields
             return false;
         }
         $pair = $this->useConfigPair($group, $this->extensions->configuration($group));
+        $checked = $pair === null ? $this->checkedPair($group, $this->extensions->configuration($group)) : null;
+        if ($checked !== null) {
+            // Magento's store view edits this pair without "Use Default Value" and posts it as it is.
+            $field = $this->checkedPairField($checked, $record, '', false);
+            return $field === null ? null : [
+                'code' => (string) $checked[0]->getName(), 'field' => $field, 'inherited' => false, 'standalone' => true,
+            ];
+        }
         if ($pair === null) {
             $this->diagnostics->record('form-field-unsupported', [
                 'component' => 'product_form', 'field' => $flag, 'control' => 'use-config pair',

@@ -38,6 +38,7 @@
         <script src="Hyva_AdminCompatibility::js/product-category.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/product-frame.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/product-fixed-tax.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/product-amount-rows.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/product-collections.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/rich-text.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/scope.js" defer="defer"/>

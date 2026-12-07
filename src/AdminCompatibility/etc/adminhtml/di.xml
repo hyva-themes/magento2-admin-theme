@@ -241,6 +241,14 @@
             </argument>
         </arguments>
     </type>
+    <type name="Hyva\AdminCompatibility\Model\Product\RejectedSave">
+        <arguments>
+            <argument name="sourceTypes" xsi:type="array">
+                <!-- A rejected gift card save keeps its draft in the editor, like a Simple product. -->
+                <item name="giftcard" xsi:type="boolean">true</item>
+            </argument>
+        </arguments>
+    </type>
     <type name="Hyva\AdminCompatibility\Model\Product\Translator\AdvancedInventory">
         <arguments>
             <argument name="conditionalGroups" xsi:type="array">
@@ -269,6 +277,21 @@
                 <!-- Adobe Commerce returns: the stock checkbox plus `disableIsReturnable`, true while checked or disabled. -->
                 <item name="Magento_Rma/js/components/use-config-settings/single-checkbox" xsi:type="array">
                     <item name="disables" xsi:type="string">disableIsReturnable</item>
+                </item>
+            </argument>
+            <argument name="rowFields" xsi:type="array">
+                <!-- Adobe Commerce gift card amounts (Magento_GiftCard). -->
+                <item name="giftcard_amounts" xsi:type="object">Hyva\AdminCompatibility\Model\Product\Translator\GiftCardAmounts</item>
+            </argument>
+            <argument name="componentAliases" xsi:type="array">
+                <!-- Adobe Commerce gift card weight (Magento_GiftCard): disabled only while the Card Type is empty,
+                     and that select has no empty choice, so it behaves as a plain input. -->
+                <item name="Magento_GiftCard/component/weight-input" xsi:type="array">
+                    <item name="as" xsi:type="string">Magento_Ui/js/form/element/abstract</item>
+                    <item name="dataScope" xsi:type="string">weight</item>
+                    <item name="imports" xsi:type="array">
+                        <item name="isVirtual" xsi:type="string">product_form.product_form.product-details.container_giftcard_type.giftcard_type:value</item>
+                    </item>
                 </item>
             </argument>
         </arguments>

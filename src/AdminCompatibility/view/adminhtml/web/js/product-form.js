@@ -103,6 +103,30 @@
         flag.addEventListener('change', sync);
         sync();
     }
+    // A field Magento disables while a switch is off, such as a gift card open amount; its value is still posted.
+    const switched = [...form.querySelectorAll('[data-product-enabled-by]')].map(control => ({
+        control, trigger: document.getElementById(control.dataset.productEnabledBy),
+    })).filter(({ trigger }) => trigger);
+    for (const { control, trigger } of switched) {
+        const sync = () => { control.disabled = !trigger.checked; };
+        trigger.addEventListener('change', sync);
+        sync();
+    }
+    // Magento's greater-than-equals-to rule between two number fields.
+    for (const control of form.querySelectorAll('[data-product-minimum-from]')) {
+        const minimum = document.getElementById(control.dataset.productMinimumFrom);
+        if (!minimum) continue;
+        const check = () => {
+            const low = minimum.value.trim();
+            const high = control.value.trim();
+            const invalid = low !== '' && high !== '' && Number.isFinite(Number(low)) && Number.isFinite(Number(high))
+                && Number(high) < Number(low);
+            control.setCustomValidity(invalid ? control.dataset.productMinimumMessage.replace('%1', low) : '');
+        };
+        control.addEventListener('input', check);
+        minimum.addEventListener('input', check);
+        check();
+    }
     for (const field of form.querySelectorAll('[data-product-condition]')) {
         const trigger = document.getElementById(field.dataset.productCondition);
         if (!trigger) continue;
@@ -154,6 +178,9 @@
         }
         for (const { flag, control } of configFlags) {
             if (flag.checked && !flag.disabled) formData.set(control.name, control.value);
+        }
+        for (const { control } of switched) {
+            if (control.disabled) formData.set(control.name, control.value);
         }
         for (const control of form.querySelectorAll('[data-product-use-config]:not(:disabled)')) {
             const useConfig = control.value === '2';

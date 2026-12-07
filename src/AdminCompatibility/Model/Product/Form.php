@@ -229,6 +229,7 @@ class Form
                 $names[$name] = true;
                 $controlCount += isset($field['inherit']) ? 1 : 0;
                 $controlCount += isset($field['configFlag']) ? 2 : 0;
+                $controlCount += (int) ($field['inputCount'] ?? 0);
                 $controlCount += match ($field['type']) {
                     'multiselect' => count(is_array($field['value']) ? $field['value'] : explode(',', (string) $field['value'])) + 1,
                     'checkbox' => 2,

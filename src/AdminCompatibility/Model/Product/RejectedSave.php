@@ -57,13 +57,22 @@ class RejectedSave
         private readonly ScopedBundleTitles $bundleTitles,
         private readonly ScopedDownloadable $scopedDownloadable,
         private readonly FixedProductTax $fixedTax,
-        private readonly array $styleFields = []
+        private readonly FormFields $fields,
+        private readonly array $styleFields = [],
+        private readonly array $sourceTypes = []
     ) {
     }
 
+    /**
+     * Other modules' product types the editor handles like Simple products, such as Adobe Commerce gift cards, are
+     * declared in DI as `sourceTypes` (type code => true), as for the product page.
+     */
     public function appliesTo(Product $product): bool
     {
         $type = $product->getTypeId();
+        if (($this->sourceTypes[$type] ?? false) === true) {
+            return true;
+        }
         if ($product->getId()) {
             return in_array($type, self::TYPES, true) || $type === Downloadable::TYPE_DOWNLOADABLE || $type === Bundle::TYPE_CODE
                 || (isset(self::COLLECTION_SECTIONS[$type]) && (int) $product->getStoreId() === Store::DEFAULT_STORE_ID);
@@ -582,6 +591,9 @@ class RejectedSave
         $name = $field['name'];
         if ($field['type'] === FixedProductTax::TYPE) {
             return $this->fixedTax->restoreRows($posted, $field);
+        }
+        if (isset($field['rowField'])) {
+            return $this->fields->restoreRows($posted, $field);
         }
         if ($field['type'] === 'multiselect') {
             return $this->restoreMultiSelect($posted, $field);

@@ -96,6 +96,15 @@ class ScopedFields
             if (!($config['visible'] ?? true) || !empty($config['componentDisabled'])) {
                 continue;
             }
+            // Magento's store view edits and posts every row of such a list, so it stays in the store-view form.
+            $rows = $this->translator->rowField($child, $record, $product, true);
+            if ($rows !== false) {
+                if ($rows === null) {
+                    return null;
+                }
+                $fields[] = $rows;
+                continue;
+            }
             if (($config['dataType'] ?? null) === FixedProductTax::TYPE) {
                 $field = $this->translator->fixedTaxField($child, $record, $product, true);
                 if ($field === null) {

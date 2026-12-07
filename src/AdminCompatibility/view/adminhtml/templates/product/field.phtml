@@ -55,6 +55,13 @@ if (!empty($field['mask'])) {
     $attrs .= ' data-product-mask="' . $escaper->escapeHtmlAttr($field['mask']) . '"';
     $attrs .= empty($field['autoImportIfEmpty']) ? '' : ' data-product-mask-refill';
 }
+if (isset($field['enabledBy'])) {
+    $attrs .= ' data-product-enabled-by="' . $escaper->escapeHtmlAttr($field['enabledBy']) . '"';
+}
+if (isset($field['minimumFrom'])) {
+    $attrs .= ' data-product-minimum-from="' . $escaper->escapeHtmlAttr($field['minimumFrom']) . '"'
+        . ' data-product-minimum-message="' . $escaper->escapeHtmlAttr(__('Please enter a value greater than or equal to %1.')) . '"';
+}
 $configFlag = $field['configFlag'] ?? null;
 if ($configFlag && $configFlag['checked'] && !$field['disabled']) {
     $attrs .= ' disabled';
