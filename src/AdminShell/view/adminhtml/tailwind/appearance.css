@@ -404,6 +404,8 @@
     .ha-appearance-palette[data-swatch='pine'] { --swatch: #30674e; }
     .ha-appearance-palette[data-swatch='blossom'] { --swatch: #d9009c; }
     .ha-appearance-palette[data-swatch='graphite'] { --swatch: #26272a; }
+    .ha-appearance-palette[data-swatch='magento'] { --swatch: #eb5202; }
+    .ha-appearance-palette[data-swatch='adobe'] { --swatch: #eb1000; }
 
     .ha-appearance-palette > span {
         @apply size-8 rounded-full;

@@ -32,7 +32,7 @@
     const systemReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const defaultStock = { low: 5, high: 100 };
     // Each edition starts on its own palette; a person's choice replaces it (Custom is the accent colour).
-    const palettes = ['cosmos', 'plum', 'pine', 'blossom', 'graphite'];
+    const palettes = ['cosmos', 'plum', 'pine', 'blossom', 'graphite', 'magento', 'adobe'];
     const colours = {
         accent: ['--color-accent', '--color-accent-ink', '--color-action', '--color-action-highlight'],
         navigation: [
