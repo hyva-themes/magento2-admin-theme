@@ -18,4 +18,17 @@
     <type name="Magento\Integration\Helper\Oauth\Data">
         <plugin name="hyva_admin_integration_transport" type="Hyva\AdminCompatibility\Plugin\IntegrationTransport"/>
     </type>
+    <!-- Personal grid views, the default view and hidden views per listing. Read and written by the grid's own
+         endpoint (hyva_admin_config/grid/views), which checks the listing's views, so not open to the browser. -->
+    <type name="Hyva\AdminShell\Model\UserSettings\CodeRegistry">
+        <arguments>
+            <argument name="codes" xsi:type="array">
+                <item name="grid_views" xsi:type="array">
+                    <item name="maxSize" xsi:type="number">131072</item>
+                    <item name="client" xsi:type="boolean">false</item>
+                    <item name="sanitiser" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\View\PersonalViewsSanitiser</item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
 </config>
