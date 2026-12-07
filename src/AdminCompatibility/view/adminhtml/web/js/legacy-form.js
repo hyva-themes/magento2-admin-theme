@@ -5,6 +5,56 @@
  */
 
 (() => {
+    // A Magento PHP form container can name a validation URL: Magento posts the form there first and saves only when
+    // the answer carries no error, which it shows instead.
+    for (const form of document.querySelectorAll('form[data-legacy-form][data-legacy-validation-url]')) {
+        const message = form.querySelector('[data-legacy-validation-message]');
+        let pending = false;
+        let approved = null;
+        const show = text => {
+            if (!message) return;
+            message.textContent = text;
+            message.hidden = text === '';
+            if (text !== '') message.focus();
+        };
+        form.addEventListener('submit', event => {
+            if (event.defaultPrevented) return;
+            if (approved && approved.submitter === (event.submitter ?? null)) {
+                approved = null;
+                return;
+            }
+            event.preventDefault();
+            if (pending) return;
+            pending = true;
+            const submitter = event.submitter ?? null;
+            const body = new URLSearchParams();
+            for (const [name, value] of new FormData(form)) {
+                if (typeof value === 'string') body.append(name, value);
+            }
+            // Magento's admin AJAX setup marks the request with isAjax, which its controllers read.
+            const url = new URL(form.dataset.legacyValidationUrl, location.href);
+            url.searchParams.set('isAjax', 'true');
+            fetch(url, {
+                method: 'POST',
+                body,
+                credentials: 'same-origin',
+                headers: {'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json'}
+            }).then(response => response.ok ? response.json() : Promise.reject(response)).then(result => {
+                if (result && !result.error) {
+                    show('');
+                    approved = {submitter};
+                    form.requestSubmit(submitter || undefined);
+                    return;
+                }
+                const markup = String(result?.html_message || result?.message || '');
+                const text = new DOMParser().parseFromString(markup, 'text/html').body.textContent.trim();
+                show(text || form.dataset.legacyValidationFailed);
+            }).catch(() => show(form.dataset.legacyValidationFailed)).finally(() => { pending = false; });
+        }, true);
+    }
+})();
+
+(() => {
     function bindDateTime(form, input) {
         const storage = input.nextElementSibling;
         if (!storage || storage.disabled) return;

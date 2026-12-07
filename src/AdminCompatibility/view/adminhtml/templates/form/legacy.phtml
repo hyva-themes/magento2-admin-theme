@@ -54,6 +54,10 @@ $withSections = count($data['groups']) >= 3;
     <?php if ($confirmation): ?>
         data-legacy-confirmation="<?= $escaper->escapeHtmlAttr(json_encode($confirmation, JSON_THROW_ON_ERROR)) ?>"
     <?php endif; ?>
+    <?php if (!empty($data['validationUrl'])): ?>
+        data-legacy-validation-url="<?= $escaper->escapeUrl($data['validationUrl']) ?>"
+        data-legacy-validation-failed="<?= $escaper->escapeHtmlAttr(__('The form could not be checked. Try again.')) ?>"
+    <?php endif; ?>
     <?php if ($block->getData('reject_blank_text')): ?>
         data-legacy-reject-blank-text="<?= $escaper->escapeHtmlAttr(__('This is a required field.')) ?>"
     <?php endif; ?>
@@ -74,6 +78,10 @@ $withSections = count($data['groups']) >= 3;
         'deleteId' => $deleteId,
     ]); ?>
     <?= $block->getChildHtml('toolbar') ?>
+    <?php if (!empty($data['validationUrl'])): ?>
+        <div class="rounded-control border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger" role="alert"
+             tabindex="-1" data-legacy-validation-message hidden></div>
+    <?php endif; ?>
     <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
     <?php foreach ($data['hidden'] as $field): ?>
         <?= $fieldBlock->setData('field', $field)->toHtml() ?>
