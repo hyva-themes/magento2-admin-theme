@@ -24,6 +24,28 @@
     });
     const viewportSelector = '[data-grid-viewport]';
 
+    // A click on a quiet part of a row opens the row's own link (the real <a> stays the accessible control);
+    // Cmd/Ctrl-click and middle-click open it in a new tab. Controls, actions and selected text keep their own click.
+    const ownClick = 'a, button, input, label, select, textarea, summary, details, dialog, [popover], [contenteditable]:not([contenteditable="false"]), [data-grid-pin="end"]';
+
+    function openRow(event) {
+        const row = event.target.closest?.('[data-grid-row]');
+        if (!row || event.defaultPrevented || event.shiftKey || event.altKey || event.button > 1
+            || event.target.closest(ownClick) || getSelection()?.toString().trim()) return;
+        const link = row.querySelector('a[data-grid-open][href]');
+        if (!link) return;
+        if (event.button === 1 || event.ctrlKey || event.metaKey) {
+            window.open(link.href, '_blank', 'noopener');
+            return;
+        }
+        link.click();
+    }
+
+    document.addEventListener('click', openRow);
+    document.addEventListener('auxclick', event => {
+        if (event.button === 1) openRow(event);
+    });
+
     function enhance(grid) {
         const table = grid.querySelector('[data-grid-table]');
         if (table) {

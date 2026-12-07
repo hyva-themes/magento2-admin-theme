@@ -61,10 +61,24 @@
             }
         }
 
+        // Shift-click gives every row between the last clicked checkbox and this one this one's new state.
+        // The click comes before the change, which then counts the selection; Space has no Shift so stays single.
+        let anchor = null;
         for (const row of rows) {
             const label = row.closest('[data-grid-row-selection]');
             label.hidden = false;
             label.removeAttribute('data-grid-pending');
+            label.addEventListener('mousedown', event => {
+                if (event.shiftKey) event.preventDefault();
+            });
+            row.addEventListener('click', event => {
+                const from = event.shiftKey && anchor ? rows.indexOf(anchor) : -1;
+                const to = rows.indexOf(row);
+                anchor = row;
+                for (const other of from < 0 ? [] : rows.slice(Math.min(from, to), Math.max(from, to) + 1)) {
+                    setRow(other.value, row.checked);
+                }
+            });
             row.addEventListener('change', () => {
                 setRow(row.value, row.checked);
                 update();

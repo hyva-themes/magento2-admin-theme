@@ -31,6 +31,11 @@
         --ha-grid-row-color: var(--color-accent-subtle);
     }
 
+    /* grid.js opens the row's own link when the row is clicked. */
+    [data-grid-ready] [data-grid-row]:has(a[data-grid-open][href]) {
+        cursor: pointer;
+    }
+
     @media (prefers-reduced-motion: no-preference) {
         [data-grid-row],
         [data-grid-cell][data-grid-pin] {
