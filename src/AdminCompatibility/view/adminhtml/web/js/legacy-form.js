@@ -110,6 +110,14 @@
             form.addEventListener('reset', event => queueMicrotask(() => { if (!event.defaultPrevented) validate(); }));
             validate();
         }
+        for (const control of form.querySelectorAll('[data-product-no-marginal-whitespace]')) {
+            const validate = () => control.setCustomValidity(
+                control.value.trim() === control.value ? '' : form.dataset.invalidWhitespace
+            );
+            control.addEventListener('input', validate);
+            form.addEventListener('reset', event => queueMicrotask(() => { if (!event.defaultPrevented) validate(); }));
+            validate();
+        }
 
         if (deleteDialog) {
             deleteTrigger.addEventListener('click', () => deleteDialog.showModal());

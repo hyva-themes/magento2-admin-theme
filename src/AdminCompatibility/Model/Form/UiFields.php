@@ -29,6 +29,13 @@ class UiFields
         'checkbox' => ['checkbox', 'single-checkbox'],
     ];
     private const VALIDATION = ['required-entry', 'min_text_length', 'max_text_length'];
+    // Stock Magento_Ui rules the shared text input (product/field.phtml) enforces itself: number type, min and step,
+    // the URL and hyphen patterns, and the marginal whitespace check. A custom element template does not get them.
+    private const TEXT_VALIDATION = [
+        'no-marginal-whitespace', 'validate-number', 'validate-digits', 'validate-integer', 'validate-zero-or-greater',
+        'validate-url', 'validate-trailing-hyphen',
+    ];
+    private const NESTED_SCOPE = '/\A[a-zA-Z][a-zA-Z0-9_]*(?:\.[a-zA-Z0-9_]+){1,2}\z/';
     private const BEHAVIORS = ['imports', 'exports', 'links', 'listens', 'switcherConfig', 'filterBy', 'service', 'deps'];
 
     public function __construct(
@@ -76,6 +83,7 @@ class UiFields
         $owned = [];
         $handles = [];
         $names = ['form_key' => true, 'back' => true];
+        $roots = [];
         $namespace = (string) $form->getContext()->getNamespace();
         foreach ($this->ordered($form) as $group) {
             if ($group instanceof DataSource) {
@@ -95,7 +103,8 @@ class UiFields
                         : $section->translate($group, $record, $namespace);
                 }
                 if ($native === null || $this->extensions->resolveTemplate($native->template, $theme) === null
-                    || array_filter($native->recordKeys, static fn (mixed $key): bool => !is_string($key) || isset($names[$key]))
+                    || array_filter($native->recordKeys, static fn (mixed $key): bool =>
+                        !is_string($key) || isset($names[$key]) || isset($roots[$key]))
                 ) {
                     if ($unsupported !== null) {
                         $unsupported($blocked ?? $group, $automatic ? 'form-control-unsupported' : 'form-section-unsupported');
@@ -112,13 +121,7 @@ class UiFields
                 ];
                 continue;
             }
-            if (!$this->isCore($group, Fieldset::class) || $this->hasBehavior($config)
-                || !empty($config['dataScope']) || ($label = $this->text($config['label'] ?? '')) === null
-                || ($label === '' && array_diff(array_keys($config), ['label', 'sortOrder', 'visible']))
-                || ($record === null && $group->getData('js_config/component') !== 'Magento_Ui/js/form/components/fieldset')
-                || (isset($config['visible']) && !$config['visible'])
-                || !empty($config['disabled'])
-            ) {
+            if (($label = $this->fieldsetLabel($group, $record)) === null) {
                 if ($unsupported !== null) {
                     $unsupported($group);
                 }
@@ -126,7 +129,7 @@ class UiFields
             }
 
             $fields = [];
-            foreach ($this->ordered($group) as $component) {
+            foreach ($this->controls($group, $record) as $component) {
                 $config = $this->extensions->configuration($component);
                 $id = spl_object_id($component);
                 if (isset($switchers['sources'][$id])) {
@@ -136,7 +139,12 @@ class UiFields
                 $name = $isDynamicRows ? $component->getName() : ($config['dataScope'] ?? $component->getName());
                 $field = null;
                 $reason = 'form-controls-unsupported';
-                $supportedName = is_string($name) && preg_match('/\A[a-zA-Z][a-zA-Z0-9_]*\z/', $name) && !isset($names[$name]);
+                $detail = [];
+                // A nested data scope such as "store_labels.1" posts as store_labels[1], as Magento's form serializer does.
+                $nested = !$isDynamicRows && is_string($name) && preg_match(self::NESTED_SCOPE, $name) === 1;
+                $supportedName = is_string($name) && !isset($names[$name]) && ($nested
+                    ? !isset($names[explode('.', $name)[0]])
+                    : preg_match('/\A[a-zA-Z][a-zA-Z0-9_]*\z/', $name) && !isset($roots[$name]));
                 if ($supportedName && $isDynamicRows) {
                     $field = $this->dynamicRows->translate($component, $record, $prefix);
                 } elseif ($supportedName && $component instanceof Field && !$component->getChildComponents()) {
@@ -160,7 +168,11 @@ class UiFields
                         ? $this->extensions->valueAdapter($namespace . '.' . $name, $componentName, $config) : null;
                     $adapted = null;
                     if ($adapter !== null) {
-                        $adapted = $adapter->prepare($config, $record[$name] ?? $config['value'] ?? null, $record !== null);
+                        $adapted = $adapter->prepare(
+                            $config,
+                            $this->recordValue($record, $name) ?? $config['value'] ?? null,
+                            $record !== null
+                        );
                         if ($adapted === null || !$this->isCore($component, Field::class)
                             || ($javascript['extends'] ?? $parentElement) !== $parentElement || isset($switchers['targets'][$id])
                             || $this->extensions->resolveTemplate($adapted->template, $theme) === null
@@ -186,16 +198,17 @@ class UiFields
                         && ($nativeTemplate !== null || ($javascript['extends'] ?? $parentElement) === $parentElement)
                     ) {
                         $rules = $config['validation'] ?? [];
+                        $known = [...self::VALIDATION, ...array_keys($patterns)];
+                        if ($element === 'input' && $nativeTemplate === null) {
+                            $known = [...$known, ...self::TEXT_VALIDATION];
+                        }
                         $validation = is_string($element) && is_array($rules)
-                            ? $this->extensions->validation(
-                                $element,
-                                $rules,
-                                [...self::VALIDATION, ...array_keys($patterns)],
-                                $namespace . '.' . $name
-                            )
+                            ? $this->extensions->validation($element, $rules, $known, $namespace . '.' . $name)
                             : null;
                         if ($validation === null) {
                             $reason = 'form-field-validator-unsupported';
+                            $active = is_array($rules) ? array_keys(array_filter($rules)) : [];
+                            $detail = ['rule' => (string) (array_values(array_diff($active, $known))[0] ?? $active[0] ?? '')];
                         } else {
                             $field = $this->translateField(
                                 $config,
@@ -213,11 +226,14 @@ class UiFields
                 }
                 if ($field === null) {
                     if ($unsupported !== null) {
-                        $unsupported($component, $reason);
+                        $unsupported($component, $reason, $detail);
                     }
                     return null;
                 }
                 $names[$name] = true;
+                if ($nested) {
+                    $roots[explode('.', $name)[0]] = true;
+                }
                 if ($field['type'] === 'hidden') {
                     $hidden[] = $field;
                 } else {
@@ -248,7 +264,13 @@ class UiFields
     ): ?array {
         $element = $adapted ? 'input' : ($config['formElement'] ?? '');
         $validation = $config['validation'] ?? [];
-        $value = $adapted?->value ?? $record[$name] ?? $config['value'] ?? $config['default'] ?? '';
+        // The field template tests these rules with isset(); a rule switched off must not reach it.
+        foreach (is_array($validation) ? self::TEXT_VALIDATION : [] as $rule) {
+            if (empty($validation[$rule])) {
+                unset($validation[$rule]);
+            }
+        }
+        $value = $adapted?->value ?? $this->recordValue($record, $name) ?? $config['value'] ?? $config['default'] ?? '';
         if (!is_string($element) || !isset(self::ELEMENTS[$element])
             || ($element !== 'multiselect' && !is_scalar($value))
             || $this->hasBehavior($config) || (!empty($config['disabled']) && empty($effects['enabled'])
@@ -309,8 +331,8 @@ class UiFields
         }
         $field = [
             'type' => $renderControl ? $type : 'hidden',
-            'id' => $prefix . '-' . $name,
-            'name' => $name,
+            'id' => $prefix . '-' . str_replace('.', '-', $name),
+            'name' => $this->postName($name),
             'scope' => $name,
             'scopeLabel' => '',
             'label' => $label,
@@ -369,6 +391,66 @@ class UiFields
         }
 
         return ($lengths['min_text_length'] ?? 0) <= ($lengths['max_text_length'] ?? PHP_INT_MAX);
+    }
+
+    /**
+     * The fieldset label, or null when the fieldset carries behaviour or data scope the native form cannot reproduce.
+     */
+    private function fieldsetLabel(UiComponentInterface $group, ?array $record): ?string
+    {
+        $config = (array) $group->getData('config');
+        $label = $this->text($config['label'] ?? '');
+        if ($label === null || !$this->isCore($group, Fieldset::class) || $this->hasBehavior($config)
+            || !empty($config['dataScope'])
+            || ($label === '' && array_diff(array_keys($config), ['label', 'sortOrder', 'visible']))
+            || ($record === null && $group->getData('js_config/component') !== 'Magento_Ui/js/form/components/fieldset')
+            || (isset($config['visible']) && !$config['visible'])
+            || !empty($config['disabled'])
+        ) {
+            return null;
+        }
+        return $label;
+    }
+
+    /**
+     * A fieldset's controls in order. A plain nested fieldset (a data provider modifier's store view labels, for
+     * example) contributes its own controls in its place; any other nested component is returned for the caller to judge.
+     *
+     * @return UiComponentInterface[]
+     */
+    private function controls(UiComponentInterface $group, ?array $record): array
+    {
+        $controls = [];
+        foreach ($this->ordered($group) as $component) {
+            if ($component instanceof Fieldset && $component->getChildComponents()
+                && $this->fieldsetLabel($component, $record) !== null
+            ) {
+                foreach ($this->controls($component, $record) as $control) {
+                    $controls[] = $control;
+                }
+            } else {
+                $controls[] = $component;
+            }
+        }
+        return $controls;
+    }
+
+    private function recordValue(?array $record, string $scope): mixed
+    {
+        $value = $record;
+        foreach (explode('.', $scope) as $key) {
+            if (!is_array($value) || !array_key_exists($key, $value)) {
+                return null;
+            }
+            $value = $value[$key];
+        }
+        return $value;
+    }
+
+    private function postName(string $scope): string
+    {
+        $keys = explode('.', $scope);
+        return array_shift($keys) . implode('', array_map(static fn (string $key): string => '[' . $key . ']', $keys));
     }
 
     private function ordered(UiComponentInterface $component): array

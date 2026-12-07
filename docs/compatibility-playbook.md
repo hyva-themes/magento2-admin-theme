@@ -125,9 +125,9 @@ The key is the AMD component id the fallback reason reports as `javascript`. `as
 | Code | Meaning | Usual fix |
 | --- | --- | --- |
 | `form-control-unsupported` | A control inside a picker fieldset is not stock | `controls` entry for the reported `javascript` |
-| `form-controls-unsupported` | A fieldset or field has a shape the field translator rejects | Check for `imports`, `links`, `listens`, nested containers; consider a section |
+| `form-controls-unsupported` | A fieldset or field has a shape the field translator rejects | Check for `imports`, `links`, `listens`, a nested fieldset with its own `dataScope`, other nested containers; consider a section |
 | `form-field-renderer-unsupported` | Custom field component or element template | `renderers`, `elementTemplates` or `valueAdapters` |
-| `form-field-validator-unsupported` | Unknown or combined validation rule | `validators` or `fieldValidators` |
+| `form-field-validator-unsupported` | Unknown or combined validation rule, named in `rule` | `validators` or `fieldValidators` |
 | `form-section-unsupported` | A registered section declined, or its template is missing | Fix the section class |
 | `form-javascript-mixin` | Unknown mixin on a module the form uses | Review it, then `compatibleMixins`, or translate its behaviour |
 | `form-javascript-replaced` | A `map` entry replaces a module the form uses | As above, keyed by the replacement module |

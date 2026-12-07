@@ -122,14 +122,18 @@ class UiForm
         if ($conflicts) {
             return null;
         }
-        $rejectControl = fn (UiComponentInterface $control, string $reason = 'form-controls-unsupported') => $this->reject(
+        $rejectControl = fn (
+            UiComponentInterface $control,
+            string $reason = 'form-controls-unsupported',
+            array $detail = []
+        ) => $this->reject(
             $namespace,
             $reason,
             [
                 'control' => $control->getName(),
                 'class' => $control::class,
                 'javascript' => $control->getData('config/component') ?? $control->getData('js_config/component'),
-            ]
+            ] + $detail
         );
         $switchers = $mapRecord === null ? $this->switchers->translate(
             $form,
@@ -208,30 +212,59 @@ class UiForm
 
     private function addProviderValues(array &$fields, array $record, string $prefix): bool
     {
-        $names = array_merge(array_column($fields['hidden'], 'name'), ...array_map(
+        $names = array_fill_keys(array_merge(array_column($fields['hidden'], 'name'), ...array_map(
             static fn (array $group): array => array_column($group['fields'], 'name'),
             $fields['groups']
-        ));
-        foreach (array_diff_key($record, array_fill_keys([...$names, ...$fields['owned'] ?? []], true)) as $name => $value) {
-            // Magento's form serializer omits null provider properties when it flattens the record.
-            if ($value === null && $this->isFieldName($name)) {
-                continue;
-            }
-            if (!$this->isFieldName($name) || !is_scalar($value)) {
+        )), true);
+        foreach (array_diff_key($record, array_fill_keys($fields['owned'] ?? [], true)) as $name => $value) {
+            if ((!isset($names[$name]) && !$this->isFieldName($name))
+                || !$this->addProviderValue($fields['hidden'], $names, $prefix, $name, $value)
+            ) {
                 return false;
             }
-            $fields['hidden'][] = [
-                'type' => 'hidden',
-                'id' => $prefix . '-' . $name,
-                'name' => $name,
-                'value' => is_bool($value) ? ($value ? 'true' : 'false') : (string) $value,
-                'notice' => '',
-                'validation' => [],
-                'disabled' => false,
-                'required' => false,
-                'omitUntouched' => false,
-            ];
         }
+        return true;
+    }
+
+    /**
+     * Post a provider value no field shows, as Magento's form serializer would: arrays flatten to name[key] pairs.
+     */
+    private function addProviderValue(
+        array &$hidden,
+        array $names,
+        string $prefix,
+        string $name,
+        mixed $value,
+        int $depth = 0
+    ): bool {
+        // Magento's form serializer omits null provider properties when it flattens the record.
+        if (isset($names[$name]) || $value === null) {
+            return true;
+        }
+        if (is_array($value) && $depth < 3) {
+            foreach ($value as $key => $item) {
+                if (!preg_match('/\A[a-zA-Z0-9_]+\z/', (string) $key)
+                    || !$this->addProviderValue($hidden, $names, $prefix, $name . '[' . $key . ']', $item, $depth + 1)
+                ) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        if (!is_scalar($value)) {
+            return false;
+        }
+        $hidden[] = [
+            'type' => 'hidden',
+            'id' => $prefix . '-' . str_replace(['[', ']'], ['-', ''], $name),
+            'name' => $name,
+            'value' => is_bool($value) ? ($value ? 'true' : 'false') : (string) $value,
+            'notice' => '',
+            'validation' => [],
+            'disabled' => false,
+            'required' => false,
+            'omitUntouched' => false,
+        ];
         return true;
     }
 
