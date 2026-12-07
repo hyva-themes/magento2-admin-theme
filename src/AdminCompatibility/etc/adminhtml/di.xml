@@ -3729,6 +3729,13 @@
                 <item name="sales_order_grid" xsi:type="string">hyva_admin_orders</item>
             </argument>
             <argument name="presentation" xsi:type="array">
+                <!-- The New Return order picker: the order number names the row (Model\Rma\ReturnOrders). -->
+                <item name="magento_rma_rma_create_order_grid" xsi:type="array">
+                    <item name="primary_column" xsi:type="string">real_order_id</item>
+                    <item name="identifier_columns" xsi:type="array">
+                        <item name="real_order_id" xsi:type="string">real_order_id</item>
+                    </item>
+                </item>
                 <item name="adminhtml.newsletter.queue.grid" xsi:type="array">
                     <item name="primary_column" xsi:type="string">newsletter_subject</item>
                     <item name="identifier_columns" xsi:type="array">
