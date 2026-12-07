@@ -60,8 +60,9 @@
     }
 
     /* A page without actions still renders the actions bar when it holds only hidden markup, such as Aligent PCI's
-       session modal, which would otherwise show as an empty bar. */
-    .ha-compatibility-shell .page-main-actions:not(:has(> :not(script, style, template, link, [hidden], #session-expire-warning-modal))) {
+       session modal, which would otherwise show as an empty bar. A bar with no element at all may hold text (the
+       Braintree settlement report's guidance), so it stays unless it is empty. */
+    .ha-compatibility-shell .page-main-actions:is(:empty, :has(> :is(script, style, template, link, [hidden], #session-expire-warning-modal))):not(:has(> :not(script, style, template, link, [hidden], #session-expire-warning-modal))) {
         display: none;
     }
 
