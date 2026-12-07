@@ -377,6 +377,12 @@
     .ha-field-pairs {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+
+    /* A text area (or an editor built on one) is tall: beside a short field such as a Yes/No switch it leaves a hole,
+       so it takes the whole row and short fields pair up around it. */
+    :is(.ha-field-pairs, [data-product-section-fields]) > .ha-field:has(textarea) {
+        grid-column: 1 / -1;
+    }
 }
 
 /* Category editor, wide: the section list and the tree stand open beside the form. Unlayered, so the menus' own
