@@ -17,7 +17,8 @@ use Magento\Store\Model\StoreManagerInterface;
 
 class LayerCompatibilityStyles
 {
-    private const LAYERS = '@layer properties, theme, base, magento-legacy, components, utilities;';
+    /** magento-runtime: style elements the page's scripts add (js/legacy-styles.js), above Hyvä's layers. */
+    private const LAYERS = '@layer properties, theme, base, magento-legacy, components, utilities, magento-runtime;';
     private const LINK = '~<!--.*?-->|<link((?:\s+[a-z][\w:-]*="[^"]*")+)\s*/?>~is';
 
     public function __construct(

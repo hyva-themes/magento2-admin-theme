@@ -60,7 +60,9 @@ $adminStylesheet = $styles->getStylesheetUrl($compatibility);
         <link rel="stylesheet" href="<?= $escaper->escapeUrl($url) ?>">
     <?php endif; ?>
 <?php endforeach; ?>
-<?php if (!$compatibility): ?>
+<?php if ($compatibility): ?>
+    <script src="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminShell::js/legacy-styles.js')) ?>"></script>
+<?php else: ?>
     <?php /* The original page's RequireJS handles Magento's data-post links; native pages need this instead. */ ?>
     <script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminShell::js/data-post.js')) ?>"
             data-form-key="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>"></script>

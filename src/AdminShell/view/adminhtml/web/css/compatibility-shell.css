@@ -18,6 +18,21 @@
     }
 }
 
+/* Style elements the original page's scripts add sit above Hyvä's layers, so they still win on the page's own
+   content as they do in Magento; the same rollback keeps them off Hyvä's chrome. */
+@layer magento-runtime {
+    .ha-compatibility-shell :is(.ha-sidebar, .ha-topbar, .ha-footer, .ha-skip-link, .ha-navigation-scrim,
+        .ha-appearance-dialog, .ha-menu-dialog, .ha-tooltip, [data-admin-composer],
+        [data-admin-critical-notification], [data-admin-session-warning]) {
+        all: revert-layer;
+    }
+
+    .ha-compatibility-shell :is(.ha-sidebar, .ha-topbar, .ha-footer, .ha-appearance-dialog, .ha-menu-dialog,
+        [data-admin-composer], [data-admin-critical-notification], [data-admin-session-warning]) :where(*) {
+        all: revert-layer;
+    }
+}
+
 @layer components {
     .ha-compatibility-shell {
         background-color: var(--color-frame);
