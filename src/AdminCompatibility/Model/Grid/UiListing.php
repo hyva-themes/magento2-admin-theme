@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Grid;
 
+use Hyva\AdminCompatibility\Model\Grid\View\GridViews;
+use Hyva\AdminCompatibility\Model\Grid\View\Snapshot;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
 use Hyva\AdminFoundation\Model\Routing\RouteCapabilityInterface;
 use Magento\Framework\App\RequestInterface;
@@ -23,7 +25,9 @@ use Magento\Framework\View\LayoutFactory;
 use Magento\Ui\Component\Bookmark;
 use Magento\Ui\Component\ExportButton;
 use Magento\Ui\Component\Filters;
+use Magento\Ui\Component\Filters\Type\Date;
 use Magento\Ui\Component\Filters\Type\Input;
+use Magento\Ui\Component\Filters\Type\Range;
 use Magento\Ui\Component\Filters\Type\Search;
 use Magento\Ui\Component\Listing;
 use Magento\Ui\Component\Listing\Columns;
@@ -52,6 +56,8 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
         private readonly ListingExtensions $extensions,
         private readonly DiscoveredListingControls $discoveredControls,
         private readonly CustomerLinks $customerLinks,
+        private readonly GridViews $gridViews,
+        private readonly Snapshot $snapshots,
         private readonly string $namespace,
         private readonly string $resource,
         private readonly array $legacyFilters = [],
@@ -165,7 +171,22 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
             $bookmark->prepare();
             $views = $this->bookmarks->read($bookmark, $request, $this->namespace);
         }
-        $restoreView = !$hasQuery && !empty($views['data']);
+        // A bare address opens the view it names (grid_view) or the administrator's default view; an address with a
+        // grid state shows that state. Without either, Magento's remembered working state still applies.
+        $opening = !$hasQuery && $request->getParam(UiBookmarks::COLUMNS) === null
+            && $request->getParam(UiBookmarks::VIEW) === null
+            ? $this->openingView($request, $listing, $columns) : null;
+        if ($opening !== null) {
+            if (isset($opening['params']['filters'])) {
+                $opening['params']['filters'] = array_diff_key(
+                    $opening['params']['filters'],
+                    $deniedFilters,
+                    array_flip($this->legacyFilters)
+                );
+            }
+            $request->setParams($opening['params']);
+        }
+        $restoreView = !$hasQuery && $opening === null && !empty($views['data']);
         if ($restoreView) {
             $saved = $this->bookmarks->query($views['data'], $views['state'] === UiBookmarks::CURRENT, $filterAdapters);
             if ($saved === null || array_intersect_key($saved['filters'], $deniedFilters)) {
@@ -178,7 +199,7 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
             return $this->reject('grid.input.legacy_filter');
         }
         $request->setParams($params);
-        if ($restoreView && $params['filters']) {
+        if (($restoreView || $opening !== null) && ($params['filters'] || $params['search'] !== '')) {
             $listingParts = $this->createListing($scope);
             if ($listingParts === null) {
                 return false;
@@ -243,6 +264,14 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
             return $this->reject('grid.columns.empty');
         }
 
+        // The columns a listing shows before anyone chooses: what a view's column choice is compared with.
+        $defaultColumns = [];
+        $components = $columns->getChildComponents();
+        foreach ($translated as $name => $column) {
+            if ($column['controllable'] && ($components[$name] ?? null)?->getData('config/visible') !== false) {
+                $defaultColumns[] = $name;
+            }
+        }
         if ($views) {
             $translated = $this->bookmarks->order($translated, $views['data']);
         }
@@ -373,6 +402,10 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
         $pageSizes = array_unique([...$pageSizes, $query['paging']['pageSize']]);
         sort($pageSizes, SORT_NUMERIC);
         $this->grid = [
+            'namespace' => $this->namespace,
+            // What "All" shows; views store only what they change from it.
+            'defaults' => ['sorting' => $defaultSorting, 'pageSize' => $this->defaultPageSize, 'columns' => $defaultColumns],
+            'view' => $opening['ref'] ?? null,
             'buttons' => $buttons,
             'columns' => $translated,
             'columnControls' => $columnControls,
@@ -543,6 +576,45 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
     {
         $this->diagnostics->record($code, $context + ['component' => $this->namespace]);
         return false;
+    }
+
+    /**
+     * The view a bare address opens with, limited to the filters, sort fields and columns this listing declares.
+     *
+     * @return array{ref: string, params: array}|null
+     */
+    private function openingView(RequestInterface $request, UiComponentInterface $listing, Columns $columns): ?array
+    {
+        $requested = $request->getParam(GridViews::PARAM);
+        $view = is_string($requested) && $requested !== ''
+            ? $this->gridViews->find($this->namespace, $requested)
+            : $this->gridViews->defaultView($this->namespace);
+        if ($view === null) {
+            return null;
+        }
+        $shape = ['filters' => [], 'sortable' => [], 'columns' => [], 'searchable' => $this->find($listing, Search::class) !== null];
+        foreach ($this->find($listing, Filters::class)?->getChildComponents() ?? [] as $filter) {
+            $shape['filters'][$filter->getName()] = $filter instanceof Range || $filter instanceof Date ? 'dateRange' : 'text';
+        }
+        foreach ($columns->getChildComponents() as $name => $column) {
+            $config = (array) $column->getData('config');
+            $filter = $config['filter'] ?? null;
+            $filter = is_array($filter) ? ($filter['filterType'] ?? null) : $filter;
+            if (is_string($filter) && $filter !== '' && !isset($shape['filters'][$name])) {
+                $shape['filters'][$name] = $filter;
+            }
+            $shape['columns'][$name] = true;
+            $shape['sortable'][$name] = (bool) ($config['sortable'] ?? true);
+        }
+        $snapshot = $this->snapshots->restrict($view['snapshot'], $shape);
+
+        return [
+            'ref' => $view['ref'],
+            'params' => $this->snapshots->toParams($snapshot, [
+                'sorting' => $this->defaultSorting($columns),
+                'pageSize' => $this->defaultPageSize,
+            ]),
+        ];
     }
 
     private function defaultSorting(Columns $columns): array

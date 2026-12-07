@@ -15,6 +15,7 @@ use Hyva\AdminCompatibility\Model\Grid\DiscoveredLegacyGrid;
 use Hyva\AdminCompatibility\Model\Grid\DiscoveredListing;
 use Hyva\AdminCompatibility\Model\Grid\ListingCompanions;
 use Hyva\AdminCompatibility\Model\Grid\UiBookmarks;
+use Hyva\AdminCompatibility\Model\Grid\View\GridViews;
 use Hyva\AdminCompatibility\Model\Grid\ListingSourceFactory;
 use Hyva\AdminCompatibility\Model\Ui\LayoutPresentation;
 use Hyva\AdminFoundation\Model\Layout\HyvaHandles;
@@ -41,7 +42,9 @@ use Psr\Log\LoggerInterface;
 
 class DiscoverUiPage implements ResetAfterRequestInterface
 {
-    private const GRID_QUERY = ['search', 'filters', 'sorting', 'paging', UiBookmarks::VIEW, UiBookmarks::COLUMNS];
+    private const GRID_QUERY = [
+        'search', 'filters', 'sorting', 'paging', UiBookmarks::VIEW, UiBookmarks::COLUMNS, GridViews::PARAM,
+    ];
 
     private ?string $checkedAction = null;
     private ?string $replacementAction = null;
