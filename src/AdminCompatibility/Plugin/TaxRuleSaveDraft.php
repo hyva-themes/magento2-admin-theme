@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Plugin;
 
 use Hyva\AdminCompatibility\Model\Form\TaxRuleDraft;
+use Hyva\AdminCompatibility\Model\RedirectTarget;
 use Magento\Backend\Model\Session;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\AuthorizationInterface;
@@ -58,7 +59,7 @@ class TaxRuleSaveDraft
             return $result;
         }
         // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Keep the original encoded URI components for the redirect check.
-        $path = (string) parse_url($result->getUrl(), PHP_URL_PATH);
+        $path = (string) parse_url(RedirectTarget::url($result), PHP_URL_PATH);
         if (!preg_match('~/tax/rule(?:/?$|/(?:index|edit|new)(?:/|$))~i', $path)) {
             return $result;
         }

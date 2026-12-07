@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Form;
 
+use Hyva\AdminCompatibility\Model\RedirectTarget;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Magento\Backend\Model\Auth\Session as AuthSession;
 use Magento\Backend\Model\Session;
@@ -63,7 +64,7 @@ class OrderStatusDraft
         }
 
         // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Keep PHP path and origin parsing for Magento URLs.
-        $path = (string) parse_url($result->getUrl(), PHP_URL_PATH);
+        $path = (string) parse_url(RedirectTarget::url($result), PHP_URL_PATH);
         $key = $this->key($kind, $target);
         if (preg_match('~/sales/order_status/index(?:/|$)~i', $path)) {
             $this->data->clear($key);

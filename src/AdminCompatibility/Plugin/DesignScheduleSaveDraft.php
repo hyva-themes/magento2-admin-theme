@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Plugin;
 
 use Hyva\AdminCompatibility\Model\Design\ScheduleDraft;
+use Hyva\AdminCompatibility\Model\RedirectTarget;
 use Magento\Backend\Controller\Adminhtml\System\Design\Save;
 use Magento\Backend\Model\Session;
 use Magento\Framework\App\Request\Http;
@@ -68,7 +69,7 @@ class DesignScheduleSaveDraft
             return $result;
         }
         // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Keep the original encoded URI components for the redirect check.
-        $path = (string) parse_url($result->getUrl(), PHP_URL_PATH);
+        $path = (string) parse_url(RedirectTarget::url($result), PHP_URL_PATH);
         $stored = $this->session->getDesignData();
         if ($this->matchesEdit($path, $id) && is_array($stored) && $this->matchesPost($post, $stored)
             && $this->hasNewError($before)

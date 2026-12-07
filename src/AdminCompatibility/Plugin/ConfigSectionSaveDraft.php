@@ -11,6 +11,7 @@ namespace Hyva\AdminCompatibility\Plugin;
 
 use Hyva\AdminCompatibility\Model\Config\SectionDraft;
 use Hyva\AdminCompatibility\Model\Config\SectionForm;
+use Hyva\AdminCompatibility\Model\RedirectTarget;
 use Hyva\AdminCompatibility\Model\Routing\LegacyFrame;
 use Magento\Config\Controller\Adminhtml\System\Config\Save;
 use Magento\Config\Model\Config\Backend\Baseurl;
@@ -77,7 +78,7 @@ class ConfigSectionSaveDraft
                 && $snapshot === $this->drafts->snapshot($form)
             ) {
                 $this->drafts->remember($form, $flow, $fields, $snapshot);
-                $result->setUrl($this->urls->addRequestParam($result->getUrl(), [SectionDraft::FLOW => $flow]));
+                $result->setUrl($this->urls->addRequestParam(RedirectTarget::url($result), [SectionDraft::FLOW => $flow]));
             } else {
                 $this->drafts->clear($form, $flow);
             }

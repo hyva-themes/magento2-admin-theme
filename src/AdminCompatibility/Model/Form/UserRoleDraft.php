@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Form;
 
+use Hyva\AdminCompatibility\Model\RedirectTarget;
 use Magento\Backend\Model\Auth\Session as AuthSession;
 use Magento\Backend\Model\Session;
 use Magento\Framework\App\Request\DataPersistorInterface;
@@ -91,7 +92,7 @@ class UserRoleDraft
             return $result;
         }
         // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Keep PHP path and origin parsing for Magento URLs.
-        $path = (string) parse_url($result->getUrl(), PHP_URL_PATH);
+        $path = (string) parse_url(RedirectTarget::url($result), PHP_URL_PATH);
         $target = is_int($owner) ? '/rid/' . $owner : '';
         $name = $post['rolename'] ?? null;
         if ($native && preg_match('~/user_role/editrole' . $target . '/(?:key/[^/]+/)?$~i', $path)

@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Plugin;
 
 use Hyva\AdminCompatibility\Model\Form\VariableDraft;
+use Hyva\AdminCompatibility\Model\RedirectTarget;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Controller\Result\Redirect;
@@ -53,7 +54,7 @@ class VariableSaveDraft
             return $result;
         }
         // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Keep the original encoded URI components for the redirect check.
-        $path = (string) parse_url($result->getUrl(), PHP_URL_PATH);
+        $path = (string) parse_url(RedirectTarget::url($result), PHP_URL_PATH);
         if ($this->hasNewMessage(MessageInterface::TYPE_SUCCESS, $before)) {
             $this->draft->clear($id, $store, $flow);
         } elseif (preg_match('~/system_variable/edit(?:/|$)~i', $path)
