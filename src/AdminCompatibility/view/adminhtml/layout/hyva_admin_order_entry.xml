@@ -21,6 +21,10 @@
         <referenceBlock name="after.body.start.product_composite_configure" remove="true"/>
         <referenceBlock name="admin.sri.hashes" remove="true"/>
         <referenceBlock name="order.create.storepickup-script-load" remove="true"/>
+        <!-- RequireJS scripts of the original form. Braintree loads its card form, which the native payment step never
+             offers; Adobe Commerce gift card accounts drive the original items grid, whose page keeps the original form. -->
+        <referenceBlock name="braintree_payment_script" remove="true"/>
+        <referenceBlock name="giftcardaccount_js" remove="true"/>
         <referenceContainer name="content">
             <block name="hyva.admin.sales.order.entry" before="hyva.admin.grid"
                    template="Hyva_AdminCompatibility::order/entry.phtml">
