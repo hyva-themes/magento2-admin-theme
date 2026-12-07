@@ -24,7 +24,7 @@ $form = $toolbar->getPresentation()['form'];
 <?php if ($form['recoveryToken']): ?>
     <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
        href="<?= $escaper->escapeUrl($editor->getResetUrl($form)) ?>"
-       aria-label="<?= $escaper->escapeHtmlAttr(__('Discard draft')) ?>" data-admin-tooltip>
+       aria-label="<?= $escaper->escapeHtmlAttr(__('Discard draft')) ?>" data-admin-tooltip data-discard-changes>
         <?= $icons->renderHtml('compatibility/history', 'size-4') ?>
     </a>
 <?php endif; ?>

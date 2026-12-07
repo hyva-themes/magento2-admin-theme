@@ -56,7 +56,7 @@ $canBrowse = false;
         <div class="ms-auto flex shrink-0 flex-wrap items-center justify-end gap-1.5">
             <?php if (!empty($data['discard'])): ?>
                 <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>"
-                   href="<?= $escaper->escapeUrl($data['discard']) ?>"><?= $escaper->escapeHtml(__('Discard draft')) ?></a>
+                   href="<?= $escaper->escapeUrl($data['discard']) ?>" data-discard-changes><?= $escaper->escapeHtml(__('Discard draft')) ?></a>
             <?php endif; ?>
             <button type="submit" name="back" value="1" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>">
                 <?= $escaper->escapeHtml(__('Save and Continue')) ?>

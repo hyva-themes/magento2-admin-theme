@@ -75,7 +75,7 @@ $renderRow = static function (array $row) use (
                 <?php else: ?> hidden<?php endif; ?>>
         </div>
         <div class="min-w-0">
-            <a class="block truncate text-sm font-medium text-ink hover:underline" data-variation-link data-product-leave
+            <a class="block truncate text-sm font-medium text-ink hover:underline" data-variation-link
                 <?php if (!empty($row['url'])): ?>
                     href="<?= $escaper->escapeUrl($row['url']) ?>"
                 <?php else: ?> hidden<?php endif; ?>

@@ -8,7 +8,8 @@
  * The shared editor header and save bar (toolbar/frame.phtml), for the editors other than the product's:
  * - the store view menu sets its hidden select, whose own handler asks before leaving with unsaved changes;
  * - the bar mirrors the editor's own unsaved state, read from the element its data-dirty-source selector names
- *   (a state element with text, an element that is not hidden, or an attribute on the editor);
+ *   (a state element with text, an element that is not hidden, or an attribute on the editor); its data-dirty is
+ *   also what leave-guard.js reads to ask before the page is left;
  * - "Show changes only" uses the store view banner's filter, so both always agree.
  */
 (() => {

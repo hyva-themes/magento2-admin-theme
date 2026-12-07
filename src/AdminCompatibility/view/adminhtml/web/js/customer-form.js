@@ -190,6 +190,8 @@
                 }
                 if (!form.reportValidity()) return;
                 if (continueValue) continueValue.disabled = !event.submitter?.hasAttribute('data-customer-continue');
+                // form.submit() fires no submit event, so leave-guard.js is told the page is saving.
+                document.dispatchEvent(new Event('hyva:admin-editor:leave'));
                 HTMLFormElement.prototype.submit.call(form);
                 saved = true;
             } catch {

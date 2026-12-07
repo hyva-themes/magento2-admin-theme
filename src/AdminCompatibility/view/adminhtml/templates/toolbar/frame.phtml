@@ -97,7 +97,7 @@ $discard = $presentation['discard'] ?? null;
     <div class="ms-auto flex shrink-0 flex-wrap items-center justify-end gap-1.5">
         <?php if ($discard !== null && $dirtySource !== ''): ?>
             <a class="hidden h-(--size-control) items-center rounded-control px-3 text-sm font-medium text-secondary hover:bg-control-hover hover:text-ink"
-               href="<?= $escaper->escapeUrl($discard) ?>" data-editor-discard><?= $escaper->escapeHtml(__('Discard')) ?></a>
+               href="<?= $escaper->escapeUrl($discard) ?>" data-editor-discard data-discard-changes><?= $escaper->escapeHtml(__('Discard')) ?></a>
         <?php endif; ?>
         <?= /* @noEscape */ $actions ?>
     </div>

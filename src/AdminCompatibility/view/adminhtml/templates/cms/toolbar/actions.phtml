@@ -23,7 +23,7 @@ $save = $form['saveActions'];
 <?php if (!empty($form['resetUrl'])): ?>
     <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
        href="<?= $escaper->escapeUrl($form['resetUrl']) ?>" aria-label="<?= $escaper->escapeHtmlAttr(__('Reset')) ?>"
-       data-admin-tooltip data-cms-reset>
+       data-admin-tooltip data-cms-reset data-discard-changes>
         <?= $icons->renderHtml('compatibility/undo', 'size-4 rtl:-scale-x-100') ?>
     </a>
 <?php endif; ?>

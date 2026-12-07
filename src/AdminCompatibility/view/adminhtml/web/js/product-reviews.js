@@ -129,7 +129,6 @@
                                 if (target.origin === window.location.origin) {
                                     const link = create('a', 'text-accent underline', action.label);
                                     link.href = target.href;
-                                    link.dataset.productLeave = '';
                                     td.append(link);
                                 }
                             } catch {

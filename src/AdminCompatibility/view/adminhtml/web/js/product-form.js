@@ -8,29 +8,30 @@
     const editor = document.querySelector('[data-product-editor]');
     if (!editor) return;
 
+    // leave-guard.js asks before leaving while data-dirty is set; this form and the framed original page
+    // (product-frame.js) both report through data-product-dirty.
+    const syncDirty = () => editor.toggleAttribute('data-dirty', editor.hasAttribute('data-product-dirty'));
+    new MutationObserver(syncDirty).observe(editor, { attributes: true, attributeFilter: ['data-product-dirty'] });
+    syncDirty();
+
     const sections = editor.querySelector('[data-product-section-nav]');
     const wide = window.matchMedia('(min-width: 64rem)');
     sections.open = wide.matches;
     wide.addEventListener('change', () => { sections.open = wide.matches; });
 
-    const confirmLeave = () => !editor.hasAttribute('data-product-dirty') || window.confirm(editor.dataset.confirmLeave);
+    // Asked here, so a refusal can put the select back; the page then leaves without asking again.
     for (const select of editor.querySelectorAll('[data-product-context]')) {
         const initial = select.value;
         select.addEventListener('change', () => {
             if (!select.value || select.value === initial) return;
-            if (confirmLeave()) {
+            if (!editor.hasAttribute('data-product-dirty') || window.confirm(editor.dataset.confirmLeave)) {
+                document.dispatchEvent(new Event('hyva:admin-editor:leave'));
                 window.location.assign(select.value);
             } else {
                 select.value = initial;
             }
         });
     }
-    editor.addEventListener('click', event => {
-        if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey
-            && event.target.closest('[data-product-leave]') && !confirmLeave()) {
-            event.preventDefault();
-        }
-    });
 
     const form = editor.querySelector('[data-product-form]');
     if (!form) return;

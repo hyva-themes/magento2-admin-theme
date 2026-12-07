@@ -343,6 +343,8 @@ document.addEventListener('alpine:init', () => {
                 }
             }
             this.dirty = true;
+            // leave-guard.js asks before the page is left with these changes.
+            this.$root.toggleAttribute('data-dirty', true);
             this.refreshFields();
         },
 
@@ -363,6 +365,7 @@ document.addEventListener('alpine:init', () => {
             }
             const url = inherit ? widget.inherit : /^[A-Z]{2}$/i.test(control.value)
                 ? widget.preview.replace('__country__', control.value) : widget.reset;
+            document.dispatchEvent(new Event('hyva:admin-editor:leave'));
             window.location.assign(url);
             return true;
         },
@@ -475,11 +478,9 @@ document.addEventListener('alpine:init', () => {
                 select.value = this.startingScope;
                 return;
             }
+            // Asked here, so a refusal can put the select back; the page then leaves without asking again.
+            document.dispatchEvent(new Event('hyva:admin-editor:leave'));
             window.location.assign(select.value);
-        },
-
-        openPayflowActivation(event) {
-            if (this.dirty && !window.confirm(event.currentTarget.dataset.confirm)) event.preventDefault();
         },
     }));
 });

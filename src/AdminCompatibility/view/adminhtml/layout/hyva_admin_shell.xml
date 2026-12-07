@@ -12,5 +12,7 @@
         <script src="Hyva_AdminCompatibility::js/store-switcher.js" defer="defer"/>
         <!-- Back links return to the grid as it was left in this tab. -->
         <script src="Hyva_AdminCompatibility::js/back-links.js" defer="defer"/>
+        <!-- Any editor with unsaved changes asks before the page is left. -->
+        <script src="Hyva_AdminCompatibility::js/leave-guard.js" defer="defer"/>
     </head>
 </page>

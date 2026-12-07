@@ -36,7 +36,7 @@ $actions = $block->getChildBlock('actions');
 ?>
 <header class="grid min-w-0 gap-2" data-product-header>
     <?php if ($back): ?>
-        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BACK_LINK) ?>" href="<?= $escaper->escapeUrl($back['url']) ?>" data-admin-back data-product-leave>
+        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BACK_LINK) ?>" href="<?= $escaper->escapeUrl($back['url']) ?>" data-admin-back>
             <?= $icons->arrowLeftHtml('size-4 rtl:rotate-180') ?>
             <?= $escaper->escapeHtml(__('Products')) ?>
         </a>
@@ -90,7 +90,7 @@ $actions = $block->getChildBlock('actions');
         <?php if ($native): ?>
             <a class="hidden h-(--size-control) items-center rounded-control px-3 text-sm font-medium text-secondary hover:bg-control-hover hover:text-ink
                       group-data-[product-dirty]/editor:inline-flex group-data-[product-saving]/editor:hidden"
-               href="" data-product-leave><?= $escaper->escapeHtml(__('Discard')) ?></a>
+               href="" data-discard-changes><?= $escaper->escapeHtml(__('Discard')) ?></a>
         <?php endif; ?>
         <?= $actions?->setData('part', 'bar')->toHtml() ?>
     </div>

@@ -150,7 +150,7 @@ foreach ($groups as $group) {
 }
 $asideCards = array_filter($asideCards, static fn (array $card): bool => $card['fields'] !== [] || !empty($card['salable']));
 ?>
-<div class="<?= $escaper->escapeHtmlAttr($classes['wrapper'] ?? '') ?>" data-product-editor
+<div class="<?= $escaper->escapeHtmlAttr($classes['wrapper'] ?? '') ?>" data-product-editor data-leave-guard
      <?= !empty($form['restoredDraft']) ? 'data-product-dirty' : '' ?>
      data-confirm-leave="<?= $escaper->escapeHtmlAttr(__('Leave this editor and discard unsaved changes?')) ?>"
      data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
@@ -168,7 +168,6 @@ $asideCards = array_filter($asideCards, static fn (array $card): bool => $card['
                 'url' => $productsUrl,
                 'label' => __('Back to Products'),
                 'class' => $native ? ' max-[29rem]:hidden' : '',
-                'marker' => 'data-product-leave',
             ],
             'hasContext' => $hasContext,
             'stores' => $stores,

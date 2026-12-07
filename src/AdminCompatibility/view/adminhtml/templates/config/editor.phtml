@@ -92,8 +92,7 @@ $renderGroup = static function (array $group) use (
             <?php endforeach; ?>
             <?php if (isset($activationLinks[$id])): ?>
                 <p class="<?= $escaper->escapeHtmlAttr(Classes::HELP) ?>">
-                    <a class="text-accent underline" @click="openPayflowActivation"
-                       data-confirm="<?= $escaper->escapeHtmlAttr(__('Discard unsaved changes and open gateway activation?')) ?>"
+                    <a class="text-accent underline"
                        href="<?= $escaper->escapeUrl($block->getPayflowActivationUrl($activationLinks[$id])) ?>">
                         <?= $escaper->escapeHtml(__('Configure gateway activation')) ?>
                     </a>
@@ -104,7 +103,7 @@ $renderGroup = static function (array $group) use (
     <?php
 };
 ?>
-<div class="ha-config"
+<div class="ha-config" data-leave-guard
      x-data="hyvaAdminConfig" @hashchange.window="openLinkedGroup" @pageshow.window="resetSaving"
      @resize.window.debounce="syncDirectoryMode"
      @hyva-admin-config-control-replaced="refreshFields" @hyva-admin-config-field-state="refreshFields"
@@ -149,7 +148,7 @@ $renderGroup = static function (array $group) use (
                     <?php if ($hasNativeForm): ?>
                         <?php if (isset($section['discardQuery'])): ?>
                             <a class="<?= $escaper->escapeHtmlAttr(Classes::BUTTON) ?>"
-                               href="<?= $escaper->escapeUrl($block->getDraftDiscardUrl($section['discardQuery'])) ?>">
+                               href="<?= $escaper->escapeUrl($block->getDraftDiscardUrl($section['discardQuery'])) ?>" data-discard-changes>
                                 <?= $escaper->escapeHtml(__('Discard draft')) ?>
                             </a>
                         <?php endif; ?>

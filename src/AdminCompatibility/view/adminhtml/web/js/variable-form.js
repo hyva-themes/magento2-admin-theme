@@ -29,7 +29,10 @@
         });
         if (dialog) {
             dialog.querySelectorAll('[data-variable-scope-cancel]').forEach(button => button.addEventListener('click', () => dialog.close()));
-            dialog.querySelector('[data-variable-scope-accept]').addEventListener('click', () => window.location.assign(scope.value));
+            dialog.querySelector('[data-variable-scope-accept]').addEventListener('click', () => {
+                document.dispatchEvent(new Event('hyva:admin-editor:leave'));
+                window.location.assign(scope.value);
+            });
             dialog.addEventListener('close', () => {
                 scope.value = original;
                 scope.dispatchEvent(new Event('change', { bubbles: true }));

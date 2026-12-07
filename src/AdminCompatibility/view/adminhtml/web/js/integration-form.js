@@ -35,12 +35,10 @@
                 const response = await fetch(sameOrigin(form.action), { ...ajax, method: 'POST', body });
                 if (!response.ok) throw new Error('Integration save failed');
                 const result = await response.json();
-                if (result._redirect) {
-                    location.assign(sameOrigin(result._redirect));
-                    return;
-                }
-                if (!result.reviewUrl) throw new Error('Missing integration review URL');
-                location.assign(sameOrigin(result.reviewUrl));
+                if (!result._redirect && !result.reviewUrl) throw new Error('Missing integration review URL');
+                // Saved: leave-guard.js lets the page go without asking.
+                document.dispatchEvent(new Event('hyva:admin-editor:leave'));
+                location.assign(sameOrigin(result._redirect || result.reviewUrl));
             } catch {
                 error.hidden = false;
                 form.removeEventListener('submit', blockSubmit, true);

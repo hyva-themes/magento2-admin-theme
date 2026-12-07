@@ -131,15 +131,10 @@
         }
     }
 
-    const warnBeforeLeaving = event => {
-        if (!submitting) event.preventDefault();
-    };
     function setEdited(value) {
         edited = value;
         editor.toggleAttribute('data-cms-edited', value);
         updateStatus();
-        if (edited) window.addEventListener('beforeunload', warnBeforeLeaving);
-        else window.removeEventListener('beforeunload', warnBeforeLeaving);
     }
     setEdited(edited);
     const markEdited = () => {
