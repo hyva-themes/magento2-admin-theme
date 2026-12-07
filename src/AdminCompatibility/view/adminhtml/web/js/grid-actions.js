@@ -329,12 +329,13 @@
                 event.preventDefault();
                 return;
             }
-            const selection = selectionFields(grid);
+            // Export selected (in the bulk bar) sends the selection; the page's Export sends everything filtered.
+            const selection = event.submitter?.closest('[data-grid-massaction]') ? selectionFields(grid) : [];
             writeActionFields(form, selection.length ? selection : [['selected', 'false']]);
-            const menu = event.submitter?.closest('details');
-            if (menu) {
-                menu.open = false;
-                menu.querySelector('summary')?.focus({ preventScroll: true });
+            const menu = event.submitter?.closest(menuSelector);
+            if (menu?.matches(':popover-open')) {
+                menu.hidePopover();
+                menu.previousElementSibling?.focus({ preventScroll: true });
             }
             return;
         }

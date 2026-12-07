@@ -390,7 +390,13 @@ if ($export) {
         <?php if ($paged): ?><?= $block->getChildHtml('pagination', false) ?><?php endif; ?>
     </div>
     <?php if (!empty($grid['bulk']) && $rows): ?>
-        <?= $block->getChildBlock('massaction')->addData(['bulk' => $grid['bulk'], 'total' => $total])->toHtml() ?>
+        <?= $block->getChildBlock('massaction')->addData([
+            'bulk' => $grid['bulk'],
+            'total' => $total,
+            // Export selected: the export forms below, which take the selection like a bulk action.
+            'exports' => $export ? array_filter($exports, static fn (array $link): bool => isset($link['fields'])) : [],
+            'export_prefix' => $exportPrefix,
+        ])->toHtml() ?>
     <?php endif; ?>
     <?php $block->getChildBlock('table')->setData('grid', ['columns' => $visible] + $grid)
         ->setData('primary', $primary)->setData('grid_id', $id)->setData('sort_url', $sortUrl)

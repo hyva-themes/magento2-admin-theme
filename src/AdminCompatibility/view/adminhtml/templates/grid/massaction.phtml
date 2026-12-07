@@ -20,6 +20,9 @@ $small = ControlClasses::button('small', 'secondary');
 $quiet = $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet'));
 $total = (int) $block->getData('total');
 $excludedSelection = !empty($bulk['excludedSelection']);
+$exports = (array) $block->getData('exports');
+$exportPrefix = (string) $block->getData('export_prefix');
+$exportMenu = $exportPrefix . 'selected-menu';
 // A small icon for actions whose label says what they do; anything else stays text only.
 $iconNames = [
     'print' => 'compatibility/printer',
@@ -56,7 +59,7 @@ $iconFor = static function (string $label) use ($iconNames, $icons): string {
     <p class="text-[.8125rem] font-semibold text-ink tabular-nums" role="status" data-grid-selection-count>
         <?= $escaper->escapeHtml(__('0 selected')) ?>
     </p>
-    <?php if ($bulk['actions'] || isset($bulk['inlineEdit'])): ?>
+    <?php if ($bulk['actions'] || isset($bulk['inlineEdit']) || $exports): ?>
         <div class="flex min-w-0 flex-wrap items-center gap-1.5" role="group"
              aria-label="<?= $escaper->escapeHtmlAttr(__('Actions for the selected records')) ?>" data-grid-bulk-actions hidden>
             <?php foreach ($bulk['actions'] as $action): ?>
@@ -77,6 +80,30 @@ $iconFor = static function (string $label) use ($iconNames, $icons): string {
                     <?= $escaper->escapeHtml($action['label']) ?>
                 </button>
             <?php endforeach; ?>
+            <?php if (count($exports) === 1): ?>
+                <button type="submit" class="<?= $escaper->escapeHtmlAttr($small) ?> gap-1.5"
+                        form="<?= $escaper->escapeHtmlAttr($exportPrefix . array_key_first($exports)) ?>">
+                    <?= $icons->renderHtml('compatibility/download', 'size-3.5 shrink-0') ?>
+                    <?= $escaper->escapeHtml(__('Export selected')) ?>
+                    <span class="sr-only"><?= $escaper->escapeHtml(reset($exports)['label']) ?></span>
+                </button>
+            <?php elseif ($exports): ?>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($small) ?> gap-1.5" aria-haspopup="menu"
+                        popovertarget="<?= $escaper->escapeHtmlAttr($exportMenu) ?>" data-grid-actions-trigger>
+                    <?= $icons->renderHtml('compatibility/download', 'size-3.5 shrink-0') ?>
+                    <?= $escaper->escapeHtml(__('Export selected')) ?>
+                </button>
+                <div id="<?= $escaper->escapeHtmlAttr($exportMenu) ?>" popover="auto" role="menu" data-grid-actions-menu
+                     data-menu-align="start" aria-label="<?= $escaper->escapeHtmlAttr(__('Export format')) ?>"
+                     class="fixed inset-auto m-0 grid w-max min-w-40 max-w-[calc(100vw-1rem)] rounded-panel border border-line bg-surface p-1 text-ink shadow-(--shadow-overlay)">
+                    <?php foreach ($exports as $index => $link): ?>
+                        <button type="submit" form="<?= $escaper->escapeHtmlAttr($exportPrefix . $index) ?>" role="menuitem"
+                                class="flex min-h-8 w-full items-center rounded-control px-2.5 py-1.5 text-start text-sm text-ink hover:bg-control-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus">
+                            <?= $escaper->escapeHtml($link['label']) ?>
+                        </button>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
             <?php if (isset($bulk['inlineEdit'])): ?>
                 <button type="button" class="<?= $escaper->escapeHtmlAttr($small) ?>"
                         data-grid-inline-batch aria-haspopup="dialog" disabled>

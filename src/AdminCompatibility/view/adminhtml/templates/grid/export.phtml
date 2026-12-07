@@ -11,32 +11,58 @@ use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
-/** @var Template $block */
-/** @var Escaper $escaper */
-/** @var ViewModelRegistry $viewModels */
+/**
+ * The page's Export control, a secondary button beside the primary action as in the design. One format exports
+ * straight away; several open a menu of formats. It exports every record the filters match; the bulk bar has
+ * Export selected for a selection (grid/massaction.phtml).
+ *
+ * @var Template $block
+ * @var Escaper $escaper
+ * @var ViewModelRegistry $viewModels
+ */
 $icons = $viewModels->require(Icons::class);
+$links = (array) $block->getData('links');
+$prefix = (string) $block->getData('form_prefix');
+$buttonClass = $escaper->escapeHtmlAttr(ControlClasses::BUTTON);
+$itemClass = 'flex w-full min-h-8 items-center rounded-control px-2.5 py-1.5 text-start text-sm text-ink hover:bg-control-hover'
+    . ' focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus';
+$menu = $prefix . 'menu';
 ?>
-<details class="relative" data-navigation-progress="off">
-    <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'tinted')) ?> list-none [&::-webkit-details-marker]:hidden"
-             aria-haspopup="menu">
+<?php if (count($links) === 1): ?>
+    <?php $index = array_key_first($links); $link = $links[$index]; ?>
+    <?php if (isset($link['fields'])): ?>
+        <button type="submit" form="<?= $escaper->escapeHtmlAttr($prefix . $index) ?>" class="<?= /* @noEscape */ $buttonClass ?>">
+            <?= $icons->renderHtml('compatibility/download', 'size-4') ?>
+            <?= $escaper->escapeHtml(__('Export')) ?>
+            <span class="sr-only"><?= $escaper->escapeHtml($link['label']) ?></span>
+        </button>
+    <?php else: ?>
+        <a href="<?= $escaper->escapeUrl($link['url']) ?>" class="<?= /* @noEscape */ $buttonClass ?>" data-navigation-progress="off">
+            <?= $icons->renderHtml('compatibility/download', 'size-4') ?>
+            <?= $escaper->escapeHtml(__('Export')) ?>
+            <span class="sr-only"><?= $escaper->escapeHtml($link['label']) ?></span>
+        </a>
+    <?php endif; ?>
+<?php elseif ($links): ?>
+    <button type="button" class="<?= /* @noEscape */ $buttonClass ?>" popovertarget="<?= $escaper->escapeHtmlAttr($menu) ?>"
+            aria-haspopup="menu" data-grid-actions-trigger>
         <?= $icons->renderHtml('compatibility/download', 'size-4') ?>
         <?= $escaper->escapeHtml(__('Export')) ?>
-    </summary>
-    <ul class="absolute end-0 top-full z-30 mt-1 grid min-w-32 rounded-panel border border-line bg-surface p-1 shadow-overlay">
-        <?php foreach ($block->getData('links') as $index => $link): ?>
-            <li>
-                <?php if (isset($link['fields'])): ?>
-                    <button type="submit" form="<?= $escaper->escapeHtmlAttr($block->getData('form_prefix') . $index) ?>"
-                            class="block w-full rounded-control px-3 py-2 text-start text-sm text-ink hover:bg-control-hover focus-visible:outline-focus">
-                        <?= $escaper->escapeHtml($link['label']) ?>
-                    </button>
-                <?php else: ?>
-                    <a href="<?= $escaper->escapeUrl($link['url']) ?>"
-                       class="block rounded-control px-3 py-2 text-sm text-ink hover:bg-control-hover focus-visible:outline-focus">
-                        <?= $escaper->escapeHtml($link['label']) ?>
-                    </a>
-                <?php endif; ?>
-            </li>
+    </button>
+    <div id="<?= $escaper->escapeHtmlAttr($menu) ?>" popover="auto" role="menu" data-grid-actions-menu data-navigation-progress="off"
+         aria-label="<?= $escaper->escapeHtmlAttr(__('Export format')) ?>"
+         class="fixed inset-auto m-0 grid w-max min-w-40 max-w-[calc(100vw-1rem)] rounded-panel border border-line bg-surface p-1 text-ink shadow-(--shadow-overlay)">
+        <?php foreach ($links as $index => $link): ?>
+            <?php if (isset($link['fields'])): ?>
+                <button type="submit" form="<?= $escaper->escapeHtmlAttr($prefix . $index) ?>" role="menuitem"
+                        class="<?= $escaper->escapeHtmlAttr($itemClass) ?>">
+                    <?= $escaper->escapeHtml($link['label']) ?>
+                </button>
+            <?php else: ?>
+                <a href="<?= $escaper->escapeUrl($link['url']) ?>" role="menuitem" class="<?= $escaper->escapeHtmlAttr($itemClass) ?>">
+                    <?= $escaper->escapeHtml($link['label']) ?>
+                </a>
+            <?php endif; ?>
         <?php endforeach; ?>
-    </ul>
-</details>
+    </div>
+<?php endif; ?>
