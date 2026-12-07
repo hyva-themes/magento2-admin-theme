@@ -11,7 +11,7 @@ namespace Hyva\AdminCompatibility\Model\Product;
 
 use Hyva\AdminCompatibility\Model\Ui\JsOverrides;
 use Magento\Framework\View\Element\UiComponentInterface;
-use Magento\Framework\View\LayoutInterface;
+use Magento\Framework\View\Layout\ProcessorFactory;
 
 /**
  * Finds changes other modules made to Magento's Configurations panel and its variation wizard.
@@ -48,7 +48,7 @@ class ConfigurableExtensions
 
     public function __construct(
         private readonly JsOverrides $javascript,
-        private readonly LayoutInterface $layout
+        private readonly ProcessorFactory $updates
     ) {
     }
 
@@ -78,10 +78,13 @@ class ConfigurableExtensions
 
     /**
      * The wizard loads with its own layout handle, so its steps never reach the product form's UI components.
+     *
+     * This runs while the route is prepared, before the page's theme is chosen. The page's own layout update would
+     * keep the provisional theme for the rest of the request, so the declarations are read from a separate one.
      */
     private function wizardSteps(): array
     {
-        $update = $this->layout->getUpdate();
+        $update = $this->updates->create();
         if (!method_exists($update, 'getFileLayoutUpdatesXml')) {
             return [];
         }
