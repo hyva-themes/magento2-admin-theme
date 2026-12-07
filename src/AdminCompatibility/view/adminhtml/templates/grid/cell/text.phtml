@@ -6,12 +6,15 @@
  */
 
 use Hyva\AdminCompatibility\Ui\StatusPill;
+use Hyva\AdminCompatibility\ViewModel\GridDate;
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Magento\Framework\Escaper;
 use Magento\Framework\Phrase;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
 $column = $block->getData('column');
 $row = $block->getData('row');
 $value = $row[$column['key']] ?? '';
@@ -45,6 +48,15 @@ if (!empty($column['choices']) && $value !== '') {
     $value = implode(', ', array_map(static fn ($item) => $labels[(string) $item] ?? (string) $item, $selected));
 }
 $text = is_scalar($value) || $value instanceof Phrase ? (string) $value : '';
+// Dates read short in the admin locale; the exact stored value stays in the title and the datetime attribute.
+$moment = null;
+if (!empty($column['date']) && $tone === null && $text !== '') {
+    $formatted = $viewModels->require(GridDate::class)->format($text, $column['date'] === 'datetime');
+    if ($formatted !== null) {
+        $moment = $text;
+        $text = $formatted;
+    }
+}
 $href = $tone === null && $text !== '' ? $block->getData('row_href') : null;
 ?>
 <div class="flex min-w-0 max-w-full items-center gap-1<?php if (!empty($column['textClasses'])): ?> <?= $escaper->escapeHtmlAttr($column['textClasses']) ?><?php endif; ?>">
@@ -58,6 +70,9 @@ $href = $tone === null && $text !== '' ? $block->getData('row_href') : null;
         ]) ?>
     <?php elseif (trim($text) === '' && empty($column['cellTemplate'])): ?>
         <span class="text-hint"><span aria-hidden="true">—</span><span class="sr-only"><?= $escaper->escapeHtml(__('Empty')) ?></span></span>
+    <?php elseif ($moment !== null): ?>
+        <time class="min-w-0 wrap-anywhere" datetime="<?= $escaper->escapeHtmlAttr(str_replace(' ', 'T', $moment)) ?>"
+              title="<?= $escaper->escapeHtmlAttr($moment) ?>" data-grid-clip data-admin-tooltip-text><?= $escaper->escapeHtml($text) ?></time>
     <?php else: ?>
         <span class="min-w-0 wrap-anywhere" data-grid-clip data-admin-tooltip-text><?= $escaper->escapeHtml($text) ?></span>
     <?php endif; ?>

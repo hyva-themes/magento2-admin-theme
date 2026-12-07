@@ -126,6 +126,11 @@
             width: var(--ha-grid-column-width, 15.5rem);
         }
 
+        /* A 9-digit increment ID beside the select box, with the first column's wider start padding. */
+        [data-grid-size="primary-identifier"] {
+            width: var(--ha-grid-column-width, 9.5rem);
+        }
+
         [data-grid-size="image"] {
             width: var(--ha-grid-column-width, 7rem);
         }
@@ -166,6 +171,10 @@
 
         [data-grid-size="compact"] {
             width: var(--ha-grid-column-width, 8.75rem);
+        }
+
+        [data-grid-size="datetime"] {
+            width: var(--ha-grid-column-width, 11rem);
         }
 
         [data-grid-size="identifier"] {

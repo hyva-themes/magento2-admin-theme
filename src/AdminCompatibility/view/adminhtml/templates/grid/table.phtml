@@ -109,10 +109,14 @@ foreach ($ordered as $key => $column) {
         <colgroup>
             <?php foreach ($ordered as $key => $column): ?>
                 <?php $size = match (true) {
-                    $key === $primary => 'primary',
+                    // A record number (an order's increment ID) needs room for itself and the select box, not a name's width.
+                    $key === $primary => in_array($key, $identifiers, true) || $key === 'id' || str_ends_with($key, '_id')
+                        ? 'primary-identifier' : 'primary',
                     isset($actions[$key]) => $inlineEdit ? 'actions-wide' : 'actions',
                     $column['cell'] === 'image' => 'image',
                     in_array($key, $identifiers, true) => 'identifier',
+                    // Room for a short localised date and time ("Dec 12, 2026, 10:30 AM"), see cell/text.phtml.
+                    ($column['date'] ?? null) === 'datetime' => 'datetime',
                     isset($quantities[$key]) || in_array($column['filter']['type'] ?? '', ['textRange', 'dateRange'], true) => 'compact',
                     default => 'text',
                 }; ?>

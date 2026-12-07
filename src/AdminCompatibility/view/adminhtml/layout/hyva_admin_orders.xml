@@ -13,6 +13,14 @@
         <referenceBlock name="hyva.admin.grid">
             <arguments>
                 <argument name="search_placeholder" xsi:type="string" translate="true">Search by order, email or name</argument>
+                <!-- What an order list is read by, first; the other columns follow in their usual order. -->
+                <argument name="column_order" xsi:type="array">
+                    <item name="increment_id" xsi:type="string">increment_id</item>
+                    <item name="created_at" xsi:type="string">created_at</item>
+                    <item name="billing_name" xsi:type="string">billing_name</item>
+                    <item name="grand_total" xsi:type="string">grand_total</item>
+                    <item name="status" xsi:type="string">status</item>
+                </argument>
                 <argument name="compact_columns" xsi:type="array">
                     <item name="created_at" xsi:type="string">created_at</item>
                     <item name="status" xsi:type="string">status</item>

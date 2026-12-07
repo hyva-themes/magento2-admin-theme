@@ -41,6 +41,12 @@ if ($unavailableSort !== null && $originalPage instanceof OriginalPage) {
 $scopeQuery = $grid['scopeQuery'] ?? [];
 $state = ($grid['state'] ?? []) + $scopeQuery;
 $bookmark = $grid['bookmark'] ?? [];
+// A grid can name the columns it starts with (column_order); the rest follow in their own order. An admin's saved
+// view keeps its own order, and saving a view from here stores the order shown.
+$columnOrder = array_values((array) ($block->getData('column_order') ?? $grid['presentation']['column_order'] ?? []));
+if ($columnOrder && empty($bookmark['data']['positions'])) {
+    $grid['columns'] = array_replace(array_intersect_key(array_flip($columnOrder), $grid['columns']), $grid['columns']);
+}
 $primary = (string) ($block->getData('primary_column') ?? $grid['presentation']['primary_column'] ?? $grid['primaryColumn'] ?? '');
 if (!isset($grid['columns'][$primary]) || $grid['columns'][$primary]['cell'] === 'unavailable') {
     $primary = array_key_first(array_filter($grid['columns'], static fn (array $column): bool => $column['visible'] ?? true))
