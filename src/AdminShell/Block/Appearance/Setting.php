@@ -14,7 +14,7 @@ use Magento\Framework\View\Element\AbstractBlock;
 use Magento\Framework\View\Element\Template;
 
 /**
- * One Appearance setting declared in layout XML and stored with the others for the admin in this browser.
+ * One Appearance setting declared in layout XML and stored with the others in the admin's Appearance document.
  *
  * Arguments: `setting` (the stored name: letters and digits, starting with a letter; prefix it with your module,
  * such as `vendorOrderTotals`), `control` (`switch`, the default, or `choice`; not `type`, which Magento

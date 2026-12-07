@@ -5,8 +5,13 @@
  */
 
 /*
- * Appearance: the admin's own settings, saved per admin in this browser and applied to <html> as data attributes
- * before the page paints. Runs in the head. The dialog (appearance.phtml) is bound once the page is parsed.
+ * Appearance: the admin's own settings, applied to <html> as data attributes before the page paints. Runs in the
+ * head. The dialog (appearance.phtml) is bound once the page is parsed.
+ *
+ * The settings are one document, the `appearance` user setting (user-settings.js): saved to the admin's account
+ * and kept in this browser's localStorage, so a page paints from the local copy without waiting for the server.
+ * Custom palettes are part of it, one `palettes:<workspace>` entry per workspace. Names this page doesn't define
+ * (a module that is off for now) are kept as they are.
  *
  * Settings are defined by name: a `switch` (true or false), a `choice` (one of `values`) or a `range` (a number).
  * A setting with an `attribute` is reflected as data-<attribute> on <html>: present while a switch is on (with the
@@ -18,6 +23,8 @@
     const root = document.documentElement;
     const scope = document.querySelector('meta[name="hyva-admin-appearance-scope"]')?.content;
     const storageKey = scope ? `hyva-admin:appearance:${scope}` : null;
+    // The account's copy when an admin is signed in; this browser's own otherwise.
+    const userSettings = window.hyvaAdminUserSettings?.has?.('appearance') ? window.hyvaAdminUserSettings : null;
     const workspace = document.querySelector('meta[name="hyva-admin-appearance-workspace"]')?.content;
     const paletteKey = workspace ? `palettes:${workspace}` : 'palettes';
     if (workspace) root.dataset.appearanceWorkspace = workspace;
@@ -108,6 +115,7 @@
     }
 
     function readSavedPreferences() {
+        if (userSettings) return userSettings.get('appearance');
         try {
             const saved = storageKey ? JSON.parse(window.localStorage.getItem(storageKey)) : null;
             return saved && typeof saved === 'object' ? saved : null;
@@ -243,14 +251,22 @@
         window.dispatchEvent(new Event('hyva-admin-appearance-change'));
     }
 
-    function savePreferences(changes) {
+    function writeSavedPreferences(saved) {
+        if (userSettings) {
+            // A reset that leaves nothing behind forgets the document on the account too.
+            if (Object.keys(saved).length) userSettings.set('appearance', saved);
+            else userSettings.delete('appearance');
+            return;
+        }
         try {
-            if (storageKey) {
-                window.localStorage.setItem(storageKey, JSON.stringify({ ...readSavedPreferences(), ...changes }));
-            }
+            if (storageKey) window.localStorage.setItem(storageKey, JSON.stringify(saved));
         } catch {
             // Apply preferences for the current page when storage is unavailable.
         }
+    }
+
+    function savePreferences(changes) {
+        writeSavedPreferences({ ...readSavedPreferences(), ...changes });
         applyPreferences();
     }
 
@@ -315,11 +331,7 @@
     function reset() {
         const saved = readSavedPreferences() ?? {};
         [...settings.keys(), 'palette', 'stock', paletteKey].forEach(name => delete saved[name]);
-        try {
-            if (storageKey) window.localStorage.setItem(storageKey, JSON.stringify(saved));
-        } catch {
-            // Reset this page when storage is unavailable.
-        }
+        writeSavedPreferences(saved);
         preferences = readPreferences();
         applyPreferences();
     }
