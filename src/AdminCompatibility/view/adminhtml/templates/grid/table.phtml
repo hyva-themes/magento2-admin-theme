@@ -255,37 +255,37 @@ foreach ($ordered as $key => $column) {
                     <?php endforeach; ?>
                 </tr>
             <?php endforeach; ?>
-            <?php if (!$grid['items']): ?>
-                <?php
-                // Empty states say why there's nothing here and what to do next; the header and controls stay.
-                $filtered = $grid['query']['filters'] || $grid['query']['search'] !== '';
-                $clearUrl = $block->getData('clear_url');
-                ?>
-                <tr role="row">
-                    <td class="rounded-panel border-line max-lg:block max-lg:border" colspan="<?= count($columns) ?>" role="cell">
-                        <div class="ha-empty is-entering" role="status">
-                            <span class="ha-empty-icon" aria-hidden="true">
-                                <?= $icons->renderHtml($filtered ? 'compatibility/list-filter' : 'compatibility/box', 'size-5') ?>
-                            </span>
-                            <p class="ha-empty-title">
-                                <?= $escaper->escapeHtml($filtered ? __('No results match these filters') : __('Nothing here yet')) ?>
-                            </p>
-                            <p class="ha-empty-text">
-                                <?= $escaper->escapeHtml($filtered
-                                    ? __('Try other filters, or reset the view to see everything.')
-                                    : __('Records appear here once they are created or imported.')) ?>
-                            </p>
-                            <?php if ($filtered && $clearUrl): ?>
-                                <div class="ha-empty-actions">
-                                    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" href="<?= $escaper->escapeUrl($clearUrl) ?>" data-grid-request>
-                                        <?= $escaper->escapeHtml(__('Reset view')) ?>
-                                    </a>
-                                </div>
-                            <?php endif; ?>
-                        </div>
-                    </td>
-                </tr>
-            <?php endif; ?>
         </tbody>
     </table>
+    <?php if (!$grid['items']): ?>
+        <?php
+        // Empty states say why there's nothing here and what to do next; the header and controls stay. The message
+        // sits after the table, as wide as the visible area and held at its start, so it stays centred in view
+        // however far the columns run.
+        $filtered = $grid['query']['filters'] || $grid['query']['search'] !== '';
+        $clearUrl = $block->getData('clear_url');
+        ?>
+        <div class="sticky start-0 rounded-panel border-line max-lg:border">
+            <div class="ha-empty is-entering" role="status">
+                <span class="ha-empty-icon" aria-hidden="true">
+                    <?= $icons->renderHtml($filtered ? 'compatibility/list-filter' : 'compatibility/box', 'size-5') ?>
+                </span>
+                <p class="ha-empty-title">
+                    <?= $escaper->escapeHtml($filtered ? __('No results match these filters') : __('Nothing here yet')) ?>
+                </p>
+                <p class="ha-empty-text">
+                    <?= $escaper->escapeHtml($filtered
+                        ? __('Try other filters, or reset the view to see everything.')
+                        : __('Records appear here once they are created or imported.')) ?>
+                </p>
+                <?php if ($filtered && $clearUrl): ?>
+                    <div class="ha-empty-actions">
+                        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" href="<?= $escaper->escapeUrl($clearUrl) ?>" data-grid-request>
+                            <?= $escaper->escapeHtml(__('Reset view')) ?>
+                        </a>
+                    </div>
+                <?php endif; ?>
+            </div>
+        </div>
+    <?php endif; ?>
 </div>
