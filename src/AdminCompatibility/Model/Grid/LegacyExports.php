@@ -15,10 +15,17 @@ use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\DataObject;
 use Magento\Framework\Phrase;
 
+/**
+ * Translates a legacy grid's export choices.
+ *
+ * A grid declared in `grids` keeps its declared routes and resources. The stock export block of any other grid is
+ * read from its own export types when each type's signed admin route names a controller that declares its resource.
+ */
 class LegacyExports
 {
     public function __construct(
         private readonly AuthorizationInterface $authorization,
+        private readonly PreparedAdminAction $actions,
         private readonly array $grids = [],
         private readonly array $scopedGrids = []
     ) {
@@ -27,7 +34,8 @@ class LegacyExports
     public function prepare(Grid $grid): ?array
     {
         $block = $grid->getChildBlock('grid.export');
-        $allowed = $this->grids[$grid->getNameInLayout()] ?? [];
+        $declared = $this->grids[$grid->getNameInLayout()] ?? null;
+        $allowed = $declared ?? [];
         if (!$block) {
             return $grid instanceof Grid\Extended ? $this->prepareExtended($grid, $allowed) : [];
         }
@@ -44,9 +52,12 @@ class LegacyExports
 
         $exports = [];
         foreach (array_combine(array_keys($types), $prepared) as $key => $option) {
-            $path = $allowed[$key]['route'] ?? null;
+            $path = $declared === null ? ($types[$key]['urlPath'] ?? null) : ($allowed[$key]['route'] ?? null);
+            $resource = $declared === null
+                ? (is_string($path) ? $this->actions->getResource($block->getUrl($path), 'GET') : null)
+                : ($allowed[$key]['resource'] ?? null);
             $label = $types[$key]['label'] ?? null;
-            if (!$path || ($types[$key]['urlPath'] ?? null) !== $path
+            if (!is_string($path) || $path === '' || $resource === null || ($types[$key]['urlPath'] ?? null) !== $path
                 || array_diff_key($types[$key], ['urlPath' => true, 'label' => true])
                 || !$option instanceof DataObject || (!is_string($label) && !$label instanceof Phrase)
                 || (string) $option->getLabel() !== (string) $label
@@ -54,7 +65,7 @@ class LegacyExports
             ) {
                 return null;
             }
-            if ($this->authorization->isAllowed($allowed[$key]['resource'])) {
+            if ($this->authorization->isAllowed($resource)) {
                 $exports[] = ['route' => $path, 'label' => (string) $label];
             }
         }
