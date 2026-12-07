@@ -306,7 +306,7 @@
                 if (!gallery.isConnected) return;
                 uploadPanel = createUploadPanel(uploadDialog, {
                     url: uploadDialog.querySelector('form').action, formKey: formKey(), limit: Number(labels.uploadLimit),
-                    extensions: ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif'], messages: labels,
+                    extensions: labels.uploadExtensions.split(' ').filter(Boolean), messages: labels,
                 });
                 uploadInput.addEventListener('change', () => uploadPanel.add([...uploadInput.files]));
 

@@ -12,6 +12,7 @@ namespace Hyva\AdminImprovements\ViewModel;
 use Hyva\AdminImprovements\Api\MediaGalleryActionsProviderInterface;
 use Hyva\AdminCompatibility\Model\MediaGallery\EnhancedFolderDeletion;
 use Magento\Backend\Model\UrlInterface;
+use Magento\Cms\Model\Wysiwyg\Images\Storage;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\File\Size;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
@@ -29,7 +30,8 @@ class MediaGalleryActions implements ArgumentInterface
         private readonly AuthorizationInterface $authorization,
         private readonly UrlInterface $url,
         private readonly Size $size,
-        private readonly EnhancedFolderDeletion $folderDeletion
+        private readonly EnhancedFolderDeletion $folderDeletion,
+        private readonly Storage $storage
     ) {
     }
 
@@ -88,6 +90,33 @@ class MediaGalleryActions implements ArgumentInterface
     public function getDetailsUrl(): string
     {
         return $this->url->getUrl('media_gallery/image/details');
+    }
+
+    /**
+     * The image extensions Magento's upload accepts, lower case: Mage-OS adds WebP and AVIF to the GIF, JPEG and PNG
+     * of Magento Open Source and Adobe Commerce.
+     *
+     * @return list<string>
+     */
+    public function getUploadExtensions(): array
+    {
+        return array_values(array_unique(array_map(
+            static fn (mixed $extension): string => strtolower((string) $extension),
+            $this->storage->getAllowedExtensions('image')
+        )));
+    }
+
+    /**
+     * The upload extensions as a reader would name the formats, such as "JPG, PNG, GIF".
+     */
+    public function getUploadTypesLabel(): string
+    {
+        $labels = ['jpg' => 'JPG', 'jpeg' => 'JPG', 'webp' => 'WebP', 'avif' => 'AVIF'];
+
+        return implode(', ', array_unique(array_map(
+            static fn (string $extension): string => $labels[$extension] ?? strtoupper($extension),
+            $this->getUploadExtensions()
+        )));
     }
 
     public function getUploadLimit(): int

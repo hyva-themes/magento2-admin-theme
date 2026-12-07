@@ -568,6 +568,9 @@
         }
 
         const files = gallery.querySelector('[data-gallery-files]');
+        // The file input lists the extensions Magento's upload accepts on this edition (WebP and AVIF on Mage-OS).
+        const accepted = new Set((files?.accept || '').split(',').map(type => type.trim().replace(/^\./, '').toLowerCase()));
+        const uploadTypes = new Map([...imageTypes].filter(([extension]) => accepted.has(extension)));
         gallery.querySelector('[data-gallery-choose]')?.addEventListener('click', () => files.click());
         files?.addEventListener('change', () => {
             const batch = [...files.files];
@@ -588,7 +591,7 @@
                 if (!carriesFiles(event)) return;
                 event.preventDefault();
                 addTile.removeAttribute('data-gallery-dropping');
-                const batch = [...event.dataTransfer.files].filter(file => imageTypes.has(imageExtension(file.name)));
+                const batch = [...event.dataTransfer.files].filter(file => uploadTypes.has(imageExtension(file.name)));
                 if (batch.length) uploadBatch(batch);
                 else status.textContent = gallery.dataset.uploadError;
             });
@@ -609,7 +612,7 @@
                 form.after(picker);
 
                 async function selectImage(content, path, metadata) {
-                    const types = imageTypes.get(imageExtension(path));
+                    const types = uploadTypes.get(imageExtension(path));
                     if (pending || importing || !types?.includes(metadata.type) || typeof content !== 'string'
                         || !content.startsWith('/') || content.startsWith('//')
                     ) return false;
@@ -646,7 +649,7 @@
                         openPicker ??= createMediaPicker(picker, {
                             formKey,
                             pathStore: filesystem ? undefined : 0,
-                            acceptAsset: path => imageTypes.has(imageExtension(path)),
+                            acceptAsset: path => uploadTypes.has(imageExtension(path)),
                             multiple: true,
                             selectImage,
                         });
