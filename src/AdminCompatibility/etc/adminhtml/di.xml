@@ -95,6 +95,10 @@
                 <item name="Magento\PricePermissions\Block\Adminhtml\Catalog\Product\Price\DefaultPrice" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\PreparedState</item>
                 <item name="Magento\Analytics\Block\Adminhtml\System\Config\Vertical" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\AnalyticsVertical</item>
                 <item name="Magento\Analytics\Block\Adminhtml\System\Config\AdditionalComment" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\CommentRow</item>
+                <item name="Magento\Logging\Block\Adminhtml\System\Config\Actions" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\LoggingActions</item>
+                <item name="Magento\PersistentHistory\Block\Adminhtml\System\Config\Customer" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\PersistentCustomer</item>
+                <item name="Magento\ScheduledImportExport\Block\Adminhtml\System\Config\Clean" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\ScheduledLogClean</item>
+                <item name="Magento\GiftCardAccount\Block\Adminhtml\System\Config\Generate" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\GiftCardPoolGenerate</item>
             </argument>
             <argument name="frontendModelParents" xsi:type="array">
                 <item name="Magento\Config\Block\System\Config\Form\Field\FieldArray\AbstractFieldArray" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Rows</item>
@@ -125,6 +129,11 @@
         </arguments>
     </type>
     <type name="Hyva\AdminCompatibility\Model\Config\Renderer\AnalyticsVertical">
+        <arguments>
+            <argument name="renderers" xsi:type="object">Hyva\AdminCompatibility\Model\Config\RendererRegistry\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Config\Renderer\PersistentCustomer">
         <arguments>
             <argument name="renderers" xsi:type="object">Hyva\AdminCompatibility\Model\Config\RendererRegistry\Proxy</argument>
         </arguments>

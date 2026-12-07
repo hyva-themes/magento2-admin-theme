@@ -207,9 +207,71 @@
         inspect();
     }
 
+    // Posts to a Magento action that works on the saved configuration, such as generating a code pool.
+    function bindPostAction(row, widget) {
+        const button = row.querySelector('[data-config-post-action]');
+        const formKey = button?.form?.elements.namedItem('form_key');
+        const url = new URL(widget.url, document.baseURI);
+        if (!formKey || url.origin !== window.location.origin) {
+            if (button) button.disabled = true;
+            return;
+        }
+        document.getElementById(widget.changedWithin)?.addEventListener('change', event => {
+            if (!row.contains(event.target)) button.disabled = true;
+        });
+        button.addEventListener('click', () => {
+            if (button.disabled || !window.confirm(widget.confirm)) return;
+            const form = document.createElement('form');
+            form.method = 'post';
+            form.action = url.href;
+            form.hidden = true;
+            form.append(Object.assign(document.createElement('input'), {
+                type: 'hidden', name: 'form_key', value: formKey.value,
+            }));
+            document.body.append(form);
+            button.disabled = true;
+            document.dispatchEvent(new Event('hyva:admin-editor:leave'));
+            form.submit();
+        });
+    }
+
+    // Keeps a field read-only with a fixed value while other fields have the listed values.
+    function bindLockedValue(row, widget) {
+        const control = row.querySelector('[data-config-input]');
+        const sources = widget.when.map(rule => ({ ...rule, element: document.getElementById(rule.id) }));
+        if (!control || sources.some(source => !source.element)) return;
+        const update = () => {
+            const locked = sources.every(({ element, values }) => values.includes(element.value));
+            control.toggleAttribute('data-config-unavailable', locked);
+            if (locked) {
+                control.disabled = true;
+                if (control.value !== widget.value) {
+                    control.value = widget.value;
+                    control.dispatchEvent(new Event('change'));
+                }
+            }
+        };
+        for (const { element } of sources) element.addEventListener('change', update);
+        update();
+        row.closest('.ha-config')?.dispatchEvent(new CustomEvent('hyva-admin-config-field-state'));
+    }
+
+    function bindCheckAll(row) {
+        const button = row.querySelector('[data-config-check-all]');
+        const boxes = [...row.querySelectorAll('input[type="checkbox"][data-config-check]')];
+        button?.addEventListener('click', () => {
+            const checked = boxes.some(box => !box.checked);
+            for (const box of boxes) box.checked = checked;
+            boxes[0]?.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+    }
+
     for (const row of document.querySelectorAll('[data-config-widget]')) {
         const widget = JSON.parse(row.dataset.configWidget);
         if (widget.kind === 'sessionSize') bindSessionSize(row, widget);
         if (widget.kind === 'mediaSynchronization') bindMediaStorage(row, widget);
+        if (widget.kind === 'postAction') bindPostAction(row, widget);
+        if (widget.kind === 'lockedValue') bindLockedValue(row, widget);
+        if (widget.kind === 'checkboxes') bindCheckAll(row);
     }
 })();

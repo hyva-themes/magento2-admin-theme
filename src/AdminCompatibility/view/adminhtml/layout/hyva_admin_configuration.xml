@@ -62,6 +62,10 @@
                            template="Hyva_AdminCompatibility::config/control/action-link.phtml"/>
                     <block name="hyva.admin.config.field.media.sync" as="mediaSynchronization"
                            template="Hyva_AdminCompatibility::config/control/media-synchronization.phtml"/>
+                    <block name="hyva.admin.config.field.post.action" as="postAction"
+                           template="Hyva_AdminCompatibility::config/control/post-action.phtml"/>
+                    <block name="hyva.admin.config.field.checkboxes" as="checkboxes"
+                           template="Hyva_AdminCompatibility::config/control/checkboxes.phtml"/>
                 </block>
             </block>
         </referenceContainer>
