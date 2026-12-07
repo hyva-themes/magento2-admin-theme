@@ -476,10 +476,15 @@ class RejectedSave
             return true;
         }
         if (isset($field['useConfig'])) {
-            $usesConfig = (string) $field['value'] === '2';
-            $expected[$field['useConfig']['name']] = $usesConfig ? '1' : '0';
-            $expected[$name] = $usesConfig ? $field['useConfig']['value'] : (string) $field['value'];
-            return true;
+            return $this->restoreUseConfig($posted, $field);
+        }
+        if (isset($field['configFlag'])) {
+            $flag = $posted[$field['configFlag']['name']] ?? null;
+            if (!in_array($flag, ['0', '1'], true)) {
+                return false;
+            }
+            unset($posted[$field['configFlag']['name']]);
+            $field['configFlag']['checked'] = $flag === '1';
         }
 
         $root = explode('.', $field['scope'], 2)[0];
@@ -503,6 +508,36 @@ class RejectedSave
         }
 
         return $this->restoreValue($posted, $field);
+    }
+
+    /**
+     * A "Use Config Settings" pair posts its value with the flag, and in a store view with "Use Default Value".
+     */
+    private function restoreUseConfig(array &$posted, array &$field): bool
+    {
+        $name = $field['name'];
+        $flagName = $field['useConfig']['name'];
+        $inherit = isset($field['inherit']) ? ($posted[$field['inherit']['name']] ?? null) : null;
+        if ($inherit !== null) {
+            if (!in_array($inherit, ['0', '1'], true)) {
+                return false;
+            }
+            unset($posted[$field['inherit']['name']]);
+            $field['inherit']['originalValue'] = (string) $field['value'];
+            $field['inherit']['originalChecked'] = $field['inherit']['checked'];
+            $field['inherit']['checked'] = $inherit === '1';
+        } elseif (isset($field['inherit']) && !array_key_exists($name, $posted) && !array_key_exists($flagName, $posted)) {
+            // An untouched store-view override posts nothing.
+            return true;
+        }
+        $value = $posted[$name] ?? null;
+        $flag = $posted[$flagName] ?? null;
+        if (!is_string($value) || !in_array($flag, ['0', '1'], true) || ($flag === '0' && !in_array($value, ['0', '1'], true))) {
+            return false;
+        }
+        unset($posted[$name], $posted[$flagName]);
+        $field['value'] = $flag === '1' ? '2' : $value;
+        return true;
     }
 
     private function restoreScopedField(array &$posted, array &$field, string $root): bool
