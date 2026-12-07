@@ -44,6 +44,8 @@ class AvatarStorage
         IMAGETYPE_WEBP => 'webp',
     ];
 
+    private ?bool $webp = null;
+
     public function __construct(
         private readonly UserSettingsInterface $settings,
         private readonly UploaderFactory $uploaders,
@@ -53,6 +55,25 @@ class AvatarStorage
         private readonly LoggerInterface $logger,
         private readonly File $fileDriver
     ) {
+    }
+
+    /**
+     * Whether pictures can be WebP: Magento's image adapter must read and write it. Mage-OS's adapters do; the GD
+     * adapter of Magento Open Source and Adobe Commerce 2.4 does not.
+     */
+    public function acceptsWebp(): bool
+    {
+        if ($this->webp === null) {
+            try {
+                $image = $this->images->create();
+                $this->webp = method_exists($image, 'getSupportedFormats')
+                    && in_array('webp', (array) $image->getSupportedFormats(), true);
+            } catch (\Throwable) {
+                $this->webp = false;
+            }
+        }
+
+        return $this->webp;
     }
 
     /**
@@ -91,7 +112,9 @@ class AvatarStorage
             $bytes = $temporary->readFile($work);
         } catch (\Throwable $error) {
             $this->logger->warning('Hyvä Admin could not process a profile picture.', ['exception' => $error]);
-            throw new LocalizedException(__('The picture couldn’t be read. Try a JPEG, PNG or WebP image.'));
+            throw new LocalizedException($this->acceptsWebp()
+                ? __('The picture couldn’t be read. Try a JPEG, PNG or WebP image.')
+                : __('The picture couldn’t be read. Try a JPEG or PNG image.'));
         } finally {
             $temporary->isExist($work) && $temporary->delete($work);
         }
@@ -171,7 +194,9 @@ class AvatarStorage
      */
     private function validUpload(string $fileId): array
     {
-        $limits = __('Choose a JPEG, PNG or WebP image of up to 2 MB.');
+        $limits = $this->acceptsWebp()
+            ? __('Choose a JPEG, PNG or WebP image of up to 2 MB.')
+            : __('Choose a JPEG or PNG image of up to 2 MB.');
         try {
             $uploader = $this->uploaders->create(['fileId' => $fileId]);
             $file = $uploader->validateFile();
@@ -198,7 +223,7 @@ class AvatarStorage
         }
         $info = $this->readImageMetadata(static fn () => getimagesizefromstring($bytes));
         $type = is_array($info) ? (int) $info[2] : 0;
-        if (!isset(self::TYPES[$type])) {
+        if (!isset(self::TYPES[$type]) || ($type === IMAGETYPE_WEBP && !$this->acceptsWebp())) {
             throw new LocalizedException($limits);
         }
         [$width, $height] = $info;
