@@ -144,11 +144,17 @@
         }
 
         .hyva-admin-original-content .entry-edit.form-inline
-            .admin__fieldset > .admin__field:not(.hidden, ._hidden, .no-display, [hidden]):has(> .admin__field-label + .admin__field-control) {
+            :is(.admin__fieldset > .admin__field, .fieldset > .field):not(.hidden, ._hidden, .no-display, [hidden]):is(
+                :has(> .admin__field-label + .admin__field-control), :has(> .label + .control)) {
             column-gap: 2.4rem;
             display: grid;
             grid-template-columns: minmax(13rem, 25%) minmax(0, 48rem);
             margin-inline: 0;
+
+            /* A grid row beside a floated legacy legend would shrink to the space left of the float. */
+            &:not(.admin__field) {
+                clear: both;
+            }
 
             > :is(.admin__field-label, .label) {
                 float: none;
@@ -179,7 +185,8 @@
         /* Same weight as the rule above, so the narrow layout wins. */
         @container ha-legacy-form (width < 44rem) {
             .hyva-admin-original-content .entry-edit.form-inline
-                .admin__fieldset > .admin__field:not(.hidden, ._hidden, .no-display, [hidden]):has(> .admin__field-label + .admin__field-control) {
+                :is(.admin__fieldset > .admin__field, .fieldset > .field):not(.hidden, ._hidden, .no-display, [hidden]):is(
+                :has(> .admin__field-label + .admin__field-control), :has(> .label + .control)) {
                 grid-template-columns: minmax(0, 1fr);
                 row-gap: .6rem;
 
