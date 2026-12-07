@@ -110,6 +110,87 @@
                 margin-block: 1.6rem;
                 padding: 1.6rem 0 0;
             }
+
+            /* Tabbed forms nest a second form-inline panel for each tab inside the first: one panel is enough. */
+            .entry-edit.form-inline {
+                background: none;
+                border: 0;
+                border-radius: 0;
+                padding: 0;
+            }
+        }
+
+        /* Magento sizes the label column of a legacy form as a percentage of the form with 30px of padding on each
+           side, and sizes the side column of a two-column page for its own full-width workspace. Beside the shell's
+           navigation a tabbed form is half as wide, so the label shrinks to a few characters and wraps inside words.
+           Size the label column from its text instead, and stack the label above its control when the form is too
+           narrow for both. Only the plain label + control rows are rearranged; hidden rows stay hidden. */
+        .hyva-admin-original-content .entry-edit.form-inline {
+            container: ha-legacy-form / inline-size;
+        }
+
+        .hyva-admin-original-content .page-columns:not(:has(.categories-side-col)) {
+            --page-layout-sidebar-size: clamp(20rem, 28%, 32rem);
+        }
+
+        /* Magento puts the side column beside the form from a 1024px window; beside the shell's navigation the
+           workspace can be far narrower than that, so the side column (tabs) goes above the form instead. The
+           repeated class outranks the admin theme's own two-column grid, which has the same specificity. The width is
+           in pixels: the Adobe Commerce admin theme sets the root font size to 10px, which would halve a rem width. */
+        @container (width < 1216px) {
+            .hyva-admin-original-content .page-columns.page-columns {
+                grid-template-columns: minmax(0, 1fr);
+            }
+        }
+
+        .hyva-admin-original-content .entry-edit.form-inline
+            .admin__fieldset > .admin__field:not(.hidden, ._hidden, .no-display, [hidden]):has(> .admin__field-label + .admin__field-control) {
+            column-gap: 2.4rem;
+            display: grid;
+            grid-template-columns: minmax(13rem, 25%) minmax(0, 48rem);
+            margin-inline: 0;
+
+            > :is(.admin__field-label, .label) {
+                float: none;
+                grid-column: 1;
+                hyphens: manual;
+                margin-inline: 0;
+                min-width: 0;
+                overflow-wrap: normal;
+                padding-inline: 0;
+                white-space: normal;
+                width: auto;
+
+                > span {
+                    overflow-wrap: normal;
+                    word-break: normal;
+                }
+            }
+
+            > :not(.admin__field-label, .label) {
+                float: none;
+                grid-column: 2;
+                margin-inline: 0;
+                min-width: 0;
+                width: auto;
+            }
+        }
+
+        /* Same weight as the rule above, so the narrow layout wins. */
+        @container ha-legacy-form (width < 44rem) {
+            .hyva-admin-original-content .entry-edit.form-inline
+                .admin__fieldset > .admin__field:not(.hidden, ._hidden, .no-display, [hidden]):has(> .admin__field-label + .admin__field-control) {
+                grid-template-columns: minmax(0, 1fr);
+                row-gap: .6rem;
+
+                > :is(.admin__field-label, .label) {
+                    text-align: start;
+                }
+
+                > :not(.admin__field-label, .label) {
+                    grid-column: 1;
+                }
+            }
         }
 
         .hyva-admin-original-content:has(.entry-edit.form-inline) > .page-main-actions {
