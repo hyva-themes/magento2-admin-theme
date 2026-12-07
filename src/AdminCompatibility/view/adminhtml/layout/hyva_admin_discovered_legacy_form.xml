@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+
+<!-- Added to hyva_admin_discovered_form when the form was read from Magento PHP form blocks. -->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <script src="Hyva_AdminCompatibility::js/localized-date.js" defer="defer"/>
+    </head>
+    <body>
+        <referenceBlock name="hyva.admin.discovered.form">
+            <block name="hyva.admin.discovered.form.localized.date" as="localized_date"
+                   template="Hyva_AdminCompatibility::form/localized-date.phtml"/>
+        </referenceBlock>
+    </body>
+</page>

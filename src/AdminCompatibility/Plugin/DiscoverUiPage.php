@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Plugin;
 
 use Hyva\AdminCompatibility\Model\Form\DiscoveredForm;
+use Hyva\AdminCompatibility\Model\Form\DiscoveredLegacyForm;
 use Hyva\AdminCompatibility\Model\Form\UiForm;
 use Hyva\AdminCompatibility\Model\Grid\DiscoveredLegacyGrid;
 use Hyva\AdminCompatibility\Model\Grid\DiscoveredListing;
@@ -66,7 +67,8 @@ class DiscoverUiPage implements ResetAfterRequestInterface
         private readonly FallbackDiagnostics $diagnostics,
         private readonly LoggerInterface $logger,
         private readonly HyvaHandles $hyvaHandles,
-        private readonly LayoutPresentation $layoutPresentation
+        private readonly LayoutPresentation $layoutPresentation,
+        private readonly DiscoveredLegacyForm $legacyForms
     ) {
     }
 
@@ -134,11 +136,16 @@ class DiscoverUiPage implements ResetAfterRequestInterface
             $replacement = $xml->xpath('./update[@handle="' . HyvaHandles::REPLACEMENT_CONTENT . '"]');
             if ($gridForward) {
                 // Only a legacy grid page: its addresses (paging, sorting, filters) name the target action itself.
-                if ($replacement || $xml->xpath('.//uiComponent') || ($pageLayout && $pageLayout !== 'admin-1column')) {
+                if ($replacement || $xml->xpath('.//uiComponent') || $this->legacyForms->recognises($action, $xml)
+                    || ($pageLayout && $pageLayout !== 'admin-1column')
+                ) {
                     $this->diagnostics->record('grid.discovery.forwarded_request', ['handle' => $action]);
                     return false;
                 }
                 $forwarded = false;
+            }
+            if ($forwarded && !$replacement && !$xml->xpath('.//uiComponent') && $this->legacyForms->recognises($action, $xml)) {
+                return $this->prepareLegacyForm($action, $theme, $xml, $pageLayout);
             }
             if ($forwarded && ($replacement || !$xml->xpath('.//uiComponent'))) {
                 $this->diagnostics->record('grid.discovery.forwarded_request', ['handle' => $action]);
@@ -157,6 +164,9 @@ class DiscoverUiPage implements ResetAfterRequestInterface
                 }
                 $elements = [$component, [$component => ''], [], null, []];
             } elseif (!$xml->xpath('.//uiComponent')) {
+                if ($this->legacyForms->recognises($action, $xml)) {
+                    return $this->prepareLegacyForm($action, $theme, $xml, $pageLayout);
+                }
                 if ($pageLayout && $pageLayout !== 'admin-1column') {
                     return false;
                 }
@@ -329,6 +339,23 @@ class DiscoverUiPage implements ResetAfterRequestInterface
 
         $this->themeSelector->selectDiscoveredTheme($this->design, $theme);
         $this->form->prepare($action, $component, $prepared, $hasSiblings, [...$layoutHandles, ...($prepared['handles'] ?? [])]);
+        return true;
+    }
+
+    private function prepareLegacyForm(string $action, ThemeInterface $theme, \SimpleXMLElement $xml, ?string $pageLayout): bool
+    {
+        if ($this->request->getHeader('X-Hyva-Admin-Grid')) {
+            return false;
+        }
+        $prepared = $this->themeSelector->duringRoutePreparation(
+            fn () => $this->legacyForms->prepare($action, $theme, $this->request, $xml, $pageLayout)
+        );
+        if ($prepared === null) {
+            return false;
+        }
+
+        $this->themeSelector->selectDiscoveredTheme($this->design, $theme);
+        $this->form->prepare($action, $action, $prepared, false, $prepared['handles']);
         return true;
     }
 

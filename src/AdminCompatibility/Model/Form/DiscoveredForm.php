@@ -85,7 +85,8 @@ class DiscoveredForm implements ArgumentInterface
 
     public function getReplacedElements(LayoutInterface $layout): array
     {
-        return $this->page?->getLayout() === $layout ? [$this->component] : [];
+        // A discovered PHP form replaces its container, tabs and declared display-only blocks.
+        return $this->page?->getLayout() === $layout ? ($this->prepared['replaced'] ?? [$this->component]) : [];
     }
 
     public function getPrepared(): ?array
