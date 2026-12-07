@@ -33,6 +33,7 @@ $adminStylesheet = $styles->getStylesheetUrl($compatibility);
     <meta name="hyva-admin-appearance-workspace" content="<?= $escaper->escapeHtmlAttr($workspace) ?>">
 <?php endif; ?>
 <link rel="preload" as="script" href="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminShell::js/shell.js')) ?>">
+<?= /* @noEscape */ $block->getChildHtml('user_settings') ?>
 <?= /* @noEscape */ $block->getChildHtml('appearance_settings') ?>
 <script src="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminShell::js/appearance.js')) ?>"></script>
 <script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminShell::js/appearance-dialog.js')) ?>"></script>

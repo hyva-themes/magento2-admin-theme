@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <!-- An admin's own Hyvä Admin settings: one JSON document per admin and registered code (see the README). -->
+    <table name="hyva_admin_user" resource="default" engine="innodb" comment="Hyva Admin User Settings">
+        <column xsi:type="int" name="entity_id" unsigned="true" nullable="false" identity="true" comment="Entity ID"/>
+        <column xsi:type="int" name="user_id" unsigned="true" nullable="false" identity="false" comment="Admin User ID"/>
+        <column xsi:type="varchar" name="code" length="64" nullable="false" comment="Setting Code"/>
+        <column xsi:type="mediumtext" name="value" nullable="true" comment="Setting JSON Document"/>
+        <column xsi:type="timestamp" name="updated_at" on_update="true" nullable="false" default="CURRENT_TIMESTAMP"
+                comment="Updated At"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="entity_id"/>
+        </constraint>
+        <constraint xsi:type="unique" referenceId="HYVA_ADMIN_USER_USER_ID_CODE">
+            <column name="user_id"/>
+            <column name="code"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="HYVA_ADMIN_USER_USER_ID_ADMIN_USER_USER_ID"
+                    table="hyva_admin_user" column="user_id"
+                    referenceTable="admin_user" referenceColumn="user_id" onDelete="CASCADE"/>
+    </table>
+</schema>

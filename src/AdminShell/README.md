@@ -50,7 +50,7 @@ When Aligent PCI 4 Compatibility is installed, Hyvä Admin warns before the Mage
 
 When Magento’s admin inline translation is enabled, **Translate page labels** opens a searchable list of phrases prepared for the current page. Administrators with Content translation permission can save through Magento’s signed action. Reload the page to see the saved labels.
 
-Open **Appearance** from the account menu. Its tabs hold the admin's own look, saved for your account in the current browser and applied before the page paints:
+Open **Appearance** from the account menu. Its tabs hold the admin's own look, saved to the admin's account (so it follows them to other browsers and devices), cached in the browser and applied before the page paints:
 
 - **Theme**: **System**, **Light** or **Dark** mode, a palette (or a **Custom** accent with a contrast check), **Surroundings** from light to deep, and navigation, page background and panel colours. Light and Dark each keep their own colours.
 - **Layout**: **Flex** navigation (the default: pages in a panel beside the menu) or **Tree**, and **Comfortable** or **Compact** density.
@@ -206,6 +206,30 @@ A setting saves and applies itself, before the first paint, with no script of yo
 ```
 
 Settings only a script knows about can be declared with `hyvaAdminAppearance.define('vendorName', { type: 'switch', default: false, attribute: 'vendor-name' })`, then read with `get()` and saved with `set()`. It returns `false`, with a console warning, for a reserved or already defined name. A control in the dialog saves itself when it has `data-appearance-setting` and the setting's name; `data-appearance-depends="<setting>"` greys out a block while that switch is off.
+
+### Admin user settings
+
+Each admin's own settings are JSON documents in the `hyva_admin_user` table, one row per admin and code, removed with the admin user. Appearance is the `appearance` code. A module registers its own code in `etc/di.xml` before the service or the browser can use it:
+
+```xml
+<type name="Hyva\AdminShell\Model\UserSettings\CodeRegistry">
+    <arguments>
+        <argument name="codes" xsi:type="array">
+            <item name="vendor_feature" xsi:type="array">
+                <item name="maxSize" xsi:type="number">8192</item>
+                <item name="inline" xsi:type="boolean">true</item>
+                <item name="sanitiser" xsi:type="object">Vendor\Module\Model\FeatureSanitiser</item>
+            </item>
+        </argument>
+    </arguments>
+</type>
+```
+
+Codes are lowercase letters, digits and `_`. `maxSize` limits the stored JSON (default 16 KB, at most 1 MB). `inline` prints the admin's document in the head of every page, so a script has it before the first paint without a request; it is for small documents and is ignored above 64 KB. `client` (default `true`) opens the code to the browser endpoint; `aclResource` limits that to admins with the resource. A `sanitiser` implements `Hyva\AdminShell\Api\UserSettingSanitiserInterface` and rejects a document by throwing a `LocalizedException`.
+
+In PHP, inject `Hyva\AdminShell\Api\UserSettingsInterface`: `get()`, `getEntry()`, `set()`, `merge()` (a JSON Merge Patch: `null` removes a key) and `delete()`, for the signed-in admin unless you pass a user id.
+
+In the browser, `window.hyvaAdminUserSettings` has `get(code)` (the local copy), `load(code)` (a promise of the account's copy), `set(code, value)`, `merge(code, patch)`, `delete(code)`, `flush()` and `onChange(code, callback)`. A change is kept in `localStorage` at once and sent to the account shortly after, or straight away when the page is left. A script that may run before the client queues itself with `(window.hyvaAdminUserSettings ||= []).push(api => …)`. Every change also fires `hyva-admin-user-settings-change` on `window`. When the browser and the account disagree, the most recent change wins.
 
 ## Phase 2 reference
 

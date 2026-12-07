@@ -10,4 +10,29 @@
     <type name="Magento\Deploy\Service\DeployStaticContent">
         <plugin name="hyva_admin_login_assets" type="Hyva\AdminShell\Plugin\PublishLoginAssets"/>
     </type>
+
+    <!-- Admin user settings (hyva_admin_user): register a code here before the service or the endpoint accepts it.
+         See the README for the optional fields. -->
+    <preference for="Hyva\AdminShell\Api\UserSettingsInterface" type="Hyva\AdminShell\Model\UserSettings"/>
+    <type name="Hyva\AdminShell\Model\UserSettings\CodeRegistry">
+        <arguments>
+            <argument name="codes" xsi:type="array">
+                <item name="appearance" xsi:type="array">
+                    <item name="maxSize" xsi:type="number">32768</item>
+                    <item name="inline" xsi:type="boolean">true</item>
+                    <item name="sanitiser" xsi:type="object">Hyva\AdminShell\Model\UserSettings\Sanitiser\Appearance</item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminShell\Model\UserSettings">
+        <arguments>
+            <argument name="session" xsi:type="object">Magento\Backend\Model\Auth\Session\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminShell\Block\UserSettings">
+        <arguments>
+            <argument name="session" xsi:type="object">Magento\Backend\Model\Auth\Session\Proxy</argument>
+        </arguments>
+    </type>
 </config>

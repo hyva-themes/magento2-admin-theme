@@ -24,6 +24,7 @@
             <arguments>
                 <argument name="view_model" xsi:type="object">Hyva\AdminFoundation\ViewModel\Styles</argument>
             </arguments>
+            <block class="Hyva\AdminShell\Block\UserSettings" name="hyva.admin.user.settings" as="user_settings"/>
         </block>
         <referenceContainer name="after.body.start">
             <block name="hyva.admin.building" template="Hyva_AdminShell::admin/building.phtml" before="-">

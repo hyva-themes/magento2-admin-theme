@@ -13,5 +13,8 @@
         <route id="hyva_admin_attention" frontName="hyva_admin_attention">
             <module name="Hyva_AdminShell"/>
         </route>
+        <route id="hyva_admin_settings" frontName="hyva_admin_settings">
+            <module name="Hyva_AdminShell"/>
+        </route>
     </router>
 </config>
