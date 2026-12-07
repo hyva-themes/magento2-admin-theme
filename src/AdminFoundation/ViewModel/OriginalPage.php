@@ -31,16 +31,29 @@ class OriginalPage implements ArgumentInterface
 
     public function getUrl(): string
     {
+        return $this->buildUrl(SelectTheme::LEGACY_PARAM);
+    }
+
+    /**
+     * Magento's page for the current request inside the Hyvä compatibility shell, instead of the original theme.
+     */
+    public function getCompatibilityUrl(): string
+    {
+        return $this->buildUrl(SelectTheme::COMPATIBILITY_PARAM);
+    }
+
+    private function buildUrl(string $mode): string
+    {
         $params = array_filter(
             $this->request->getUserParams(),
             static fn ($name): bool => is_string($name) && !str_starts_with($name, '_'),
             ARRAY_FILTER_USE_KEY
         );
         $query = $this->getQuery();
-        foreach (['key', 'form_key', 'hyva_admin_config_frame', 'hyva_admin_product_frame', ...array_keys($this->excludedParams)] as $key) {
+        foreach (['key', 'form_key', SelectTheme::LEGACY_PARAM, SelectTheme::COMPATIBILITY_PARAM, 'hyva_admin_config_frame', 'hyva_admin_product_frame', ...array_keys($this->excludedParams)] as $key) {
             unset($params[$key], $query[$key]);
         }
-        $params['_query'] = [SelectTheme::LEGACY_PARAM => 1] + $query;
+        $params['_query'] = [$mode => 1] + $query;
 
         $forward = $this->request->getBeforeForwardInfo();
         $route = !empty($forward['route_name']) && !empty($forward['controller_name']) && !empty($forward['action_name'])

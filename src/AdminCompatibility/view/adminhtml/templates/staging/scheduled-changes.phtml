@@ -1,0 +1,83 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$scheduled = $block->getData('scheduled_changes');
+$updates = is_array($scheduled) ? $scheduled['updates'] : null;
+$original = (string) $block->getData('original_url');
+$id = 'hyva-admin-scheduled-changes-' . substr(md5((string) $block->getNameInLayout()), 0, 8);
+?>
+<section class="<?= $escaper->escapeHtmlAttr(ControlClasses::PANEL) ?> mb-6 grid gap-3" aria-labelledby="<?= $escaper->escapeHtmlAttr($id) ?>"
+         data-staging-scheduled-changes>
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <h2 class="m-0 text-title-sm font-semibold text-ink" id="<?= $escaper->escapeHtmlAttr($id) ?>">
+            <?= $escaper->escapeHtml(__('Scheduled Changes')) ?>
+        </h2>
+        <?php if ($updates): ?>
+            <span class="rounded-pill bg-control-hover px-2 py-0.5 text-micro font-medium text-secondary">
+                <?= $escaper->escapeHtml(__('%1 upcoming', count($updates))) ?>
+            </span>
+        <?php endif; ?>
+        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small')) ?> ms-auto"
+           href="<?= $escaper->escapeUrl($original) ?>" data-admin-original-page>
+            <?= $escaper->escapeHtml(__('Schedule New Update')) ?>
+        </a>
+    </div>
+    <?php if ($updates === null): ?>
+        <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?> m-0">
+            <?= $escaper->escapeHtml(__('Open the original Magento page to see and edit the scheduled changes.')) ?>
+        </p>
+    <?php elseif (!$updates): ?>
+        <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?> m-0">
+            <?= $escaper->escapeHtml(__('No changes are scheduled. New updates are scheduled in the original Magento page.')) ?>
+        </p>
+    <?php else: ?>
+        <ol class="m-0 grid list-none gap-2 p-0">
+            <?php foreach ($updates as $update): ?>
+                <li class="flex flex-wrap items-start gap-x-4 gap-y-1 rounded-control bg-surface px-4 py-3">
+                    <div class="grid min-w-0 flex-1 gap-0.5">
+                        <p class="m-0 font-medium wrap-anywhere text-ink">
+                            <?= $escaper->escapeHtml($update['name']) ?>
+                            <?php if ($update['campaign']): ?>
+                                <span class="ms-1 text-micro font-normal text-muted"><?= $escaper->escapeHtml(__('Campaign')) ?></span>
+                            <?php endif; ?>
+                        </p>
+                        <p class="m-0 text-small tabular-nums text-secondary">
+                            <?= $escaper->escapeHtml($update['end'] === ''
+                                ? __('From %1', $update['start'])
+                                : __('%1 – %2', $update['start'], $update['end'])) ?>
+                        </p>
+                        <?php if ($update['description'] !== ''): ?>
+                            <p class="m-0 text-small wrap-anywhere text-muted"><?= $escaper->escapeHtml($update['description']) ?></p>
+                        <?php endif; ?>
+                    </div>
+                    <div class="flex shrink-0 items-center gap-2">
+                        <?php if ($update['preview'] !== ''): ?>
+                            <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?>"
+                               href="<?= $escaper->escapeUrl($update['preview']) ?>" target="_blank" rel="noopener">
+                                <?= $escaper->escapeHtml(__('Preview')) ?>
+                            </a>
+                        <?php endif; ?>
+                        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small')) ?>"
+                           href="<?= $escaper->escapeUrl($original) ?>" data-admin-original-page
+                           aria-label="<?= $escaper->escapeHtmlAttr(__('View or edit %1 in the original Magento page', $update['name'])) ?>">
+                            <?= $escaper->escapeHtml(__('View/Edit')) ?>
+                        </a>
+                    </div>
+                </li>
+            <?php endforeach; ?>
+        </ol>
+        <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?> m-0">
+            <?= $escaper->escapeHtml(__('Scheduled updates open in the original Magento page.')) ?>
+        </p>
+    <?php endif; ?>
+</section>

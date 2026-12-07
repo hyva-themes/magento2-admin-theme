@@ -259,6 +259,10 @@
             </argument>
         </arguments>
     </type>
+    <!-- Adobe Commerce Staging: the "Scheduled Changes" panel of every staged editor, on native pages. -->
+    <type name="Magento\Staging\Block\Adminhtml\Update\Upcoming">
+        <plugin name="hyva_admin_scheduled_changes" type="Hyva\AdminCompatibility\Plugin\RenderScheduledChanges"/>
+    </type>
     <type name="Magento\Catalog\Controller\Adminhtml\Product\AlertsPriceGrid">
         <plugin name="hyva_admin_product_alerts" type="Hyva\AdminCompatibility\Plugin\RenderProductAlerts"/>
     </type>
