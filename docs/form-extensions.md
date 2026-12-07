@@ -58,7 +58,7 @@ The PHTML receives the host’s field data and escaped input attributes. Use the
 
 Use `FieldRendererInterface::templateFor()` when a component has more than one configuration. Return a template only for configurations the adapter supports. A renderer owns its input behaviour, including dependent controls. The host owns field names, scope, inheritance and submit actions. Magento’s original save must still validate the input. A discovered form with an unsupported active field or validation rule uses the original form.
 
-A plain text input needs no registration for the stock rules the native control enforces itself: `required-entry`, `min_text_length`, `max_text_length`, `no-marginal-whitespace`, `validate-number`, `validate-digits`, `validate-integer`, `validate-zero-or-greater`, `validate-url` and `validate-trailing-hyphen`. Other rules, and these rules on any other element, still need a validator. A nested fieldset without its own data scope or behaviour adds its fields in place, and a nested data scope such as `store_labels.1` posts as `store_labels[1]`, as Magento's form serializer does. Provider values no field shows are posted back the same way. A top-level fieldset with its own plain data scope, such as `general`, nests its fields the same way (`general[provider_id]`); this includes providers that return a plain item list, which Magento's form wraps as `general`. A toolbar button named `reset` with no handler of its own resets the form, as Magento's form button adapter does.
+A plain text input needs no registration for the stock rules the native control enforces itself: `required-entry`, `min_text_length`, `max_text_length`, `no-marginal-whitespace`, `validate-number`, `validate-digits`, `validate-integer`, `validate-zero-or-greater`, `validate-url` and `validate-trailing-hyphen`. Other rules, and these rules on any other element, still need a validator. A nested fieldset without its own data scope or behaviour adds its fields in place, and a nested data scope such as `store_labels.1` posts as `store_labels[1]`, as Magento's form serializer does. Provider values no field shows are posted back the same way. A top-level fieldset with its own plain data scope, such as `general`, nests its fields the same way (`general[provider_id]`); this includes providers that return a plain item list, which Magento's form wraps as `general`. A toolbar button named `reset` with no handler of its own resets the form, as Magento's form button adapter does. The adapter also saves the form from a plain button named `save` (a label and a class, no handler), as Adobe Commerce's System Report page uses. A form with Magento's `tabs` layout gives each top-level fieldset its name as data scope (`general[report_groups]`); on such a form a fieldset that declares its own data scope keeps the original page, and a two-column page layout is accepted when its side column only holds the form's tab navigation. A select whose options have no empty caption starts on its first option when the record has no value, because Magento's select element selects and posts that option.
 
 `PatternValidation` maps a single additional enabled input rule to an HTML pattern and its message. Register the renderer and validator independently if a module uses just one. Supply any JavaScript and styles for the control from the module’s layout. A discovered form loads `hyva_<ui_component_name>` after successful preparation.
 
@@ -157,8 +157,9 @@ An `elements` entry keyed by element class or renderer class says how to read it
 </type>
 ```
 
-- `as` on an element class names the stock element it behaves like: `text`, `textarea`, `select`, `multiselect`, `hidden`, `checkbox`, `checkboxes`, `radios`, `date`, `label`, `note` or `password`.
+- `as` on an element class names the stock element it behaves like: `text`, `textarea`, `select`, `multiselect`, `hidden`, `checkbox`, `checkboxes`, `radios`, `date`, `time`, `image`, `label`, `note` or `password`. An `image` keeps Magento's preview, delete checkbox (`<name>[delete]`) and stored value (`<name>[value]`); the form then posts as `multipart/form-data`. A `date` with a time format posts the date and time in the element's own format. A note may contain plain links.
 - `as` = `default` on a renderer class says it draws the element the way Magento's own renderer does.
+- `UseDefaultElementRenderer` reads a renderer that prints a "Use Default Value" checkbox beside the element on a store view scope. Declare it as a virtual type with the renderer's exact `template`, and the checkbox `name` and `value` as the template prints them (placeholders `{name}`, `{suffix}` and `{attribute_code}`). The renderer's own `canDisplayUseDefault()` and `usedDefault()` decide whether the checkbox shows and is checked; while it is checked the field is left out of the post, as Magento's `toggleValueElements()` does. The gift wrapping, catalog event and customer attribute renderers are declared this way.
 - `ignore` drops an element that only displays. An ignored element that has a name is rejected, because it would post a value.
 - An object implementing `LegacyElementAdapterInterface` returns the native fields for one element. It can call `LegacyFormElements::field()` for the stock parts and must return fields whose names are the ones Magento's renderer prints. `RewardRateElement` reads the Reward exchange rate renderer that prints two inputs (`rate[value]`, `rate[equal_value]`) for one element.
 
@@ -197,6 +198,46 @@ Some controllers create the container with `_addContent()` and `_addLeft()` afte
 ```
 
 The declaration only describes the controller. When the page renders, the blocks the controller added are removed; if the controller added anything else, Hyvä redirects to the original page instead of showing a partial form.
+
+### Blocks, scripts and tabs beside the form
+
+Each of these is declared, never guessed. Anything undeclared keeps the original page with its `form.legacy.*` reason.
+
+```xml
+<type name="Hyva\AdminCompatibility\Model\Form\LegacyFormExtensions">
+    <arguments>
+        <!-- A block of this class anywhere on the page. -->
+        <argument name="companions" xsi:type="array">
+            <item name="Magento\Backend\Block\Store\Switcher" xsi:type="object">Hyva\AdminCompatibility\Model\Form\StoreSwitcherCompanion</item>
+        </argument>
+        <!-- A block by page and layout name: an adapter, or `ignore` for a block that is harmless or has a native equivalent. -->
+        <argument name="pageCompanions" xsi:type="array">
+            <item name="adminhtml_rma_item_attribute_edit" xsi:type="array">
+                <item name="fieldset_element_renderer" xsi:type="string">ignore</item>
+                <item name="js.magento_rma_attributes" xsi:type="object">Hyva\AdminCompatibility\Model\Form\AttributeInputTypesCompanion\Rma</item>
+            </item>
+        </argument>
+        <!-- Container classes whose scripts only do what a native behaviour replaces (the gift wrapping image preview). -->
+        <argument name="scripts" xsi:type="array">
+            <item name="Magento\GiftWrapping\Block\Adminhtml\Giftwrapping\Edit" xsi:type="boolean">true</item>
+        </argument>
+        <!-- A tab block read by an adapter instead of as a plain form tab. -->
+        <argument name="tabs" xsi:type="array">
+            <item name="Magento\Rma\Block\Adminhtml\Rma\Item\Attribute\Edit\Tab\Options" xsi:type="object">Hyva\AdminCompatibility\Model\Form\AttributeOptionsTab</item>
+        </argument>
+        <!-- A rendering method that only adds markup the native form does not need. -->
+        <argument name="renderers" xsi:type="array">
+            <item name="Magento\Eav\Block\Adminhtml\Attribute\Edit\Main\AbstractMain::_afterToHtml" xsi:type="boolean">true</item>
+        </argument>
+    </arguments>
+</type>
+```
+
+- A companion implements `LegacyCompanionInterface`. `scripts()` returns the inline element scripts that only call the block's own script, as `[element ID => [attribute => exact script]]`; any other script still rejects with `form.legacy.element_script`. `apply()` returns the prepared form with the block's behaviour added, and throws `LegacyFormRejected` when the block is not in the shape the adapter knows.
+- Field dependencies are added with `LegacyPreparedFields::depend()` and applied by `legacy-form.js` after the page's other change handlers. A `fields` rule maps each value of a source field to target states: `show`, `hide` (hidden, still posted, as Magento hides a row), `on` and `off` (hidden and not posted). An `options` rule keeps only some options of a list, after its first (empty) option. A `required` rule makes a field required while other fields have given values. A field is named by its code, or by `#` and its HTML ID when several fields share a name.
+- `StoreSwitcherCompanion` shows the page's store or website switcher in the native toolbar and keeps the parameter the original switcher sets.
+- `AttributeInputTypesCompanion` reads the script block of the customer, customer address and RMA item attribute editors: per input type, the default value row, the line count, the file and date rows, and the listed input validations and filters. The editors' "Manage Label / Options" tab is `AttributeOptionsTab`, which shows the product attribute editor's own labels and option list.
+- `ImportBehaviourCompanion` and `ScheduledOperationAfterCompanion` read the scheduled import and export blocks: the import behaviour list of each entity type, and the server fields of each server type.
 
 ## Match an existing element template
 

@@ -76,6 +76,8 @@
             panel.hidden = panel !== options;
             displayOptions(panel);
         }
+        // A form that borrows only the option list (a discovered attribute editor) keeps its own field rules.
+        if (form.hasAttribute('data-attribute-options-only')) return;
         const hasDefault = !hidden.includes('_default_value');
         setField('default_value_text', hasDefault && ['text', 'price', 'texteditor'].includes(current));
         setField('default_value_yesno', hasDefault && current === 'boolean');

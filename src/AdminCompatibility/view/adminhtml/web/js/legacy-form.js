@@ -192,8 +192,9 @@
                 approved = false;
             });
         }
-        form.addEventListener('submit', event => {
-            if (event.defaultPrevented) return;
+        // On the document, so a page script's own submit check on the form (the attribute editor's) runs first.
+        document.addEventListener('submit', event => {
+            if (event.target !== form || event.defaultPrevented) return;
             if (submitting) {
                 event.preventDefault();
                 return;
@@ -232,5 +233,90 @@
         if (!menu) return;
         menu.open = false;
         menu.querySelector('summary').focus();
+    });
+})();
+
+(() => {
+    // A chosen image shows beside Magento's image input before it is uploaded with the form.
+    document.addEventListener('change', ({target}) => {
+        if (!target.matches?.('form[data-legacy-form] [data-legacy-image-input]')) return;
+        const preview = target.closest('[data-legacy-image]')?.querySelector('[data-legacy-image-preview]');
+        if (!preview) return;
+        if (preview.src) URL.revokeObjectURL(preview.src);
+        const file = target.files?.[0];
+        preview.hidden = !file || !file.type.startsWith('image/');
+        if (preview.hidden) preview.removeAttribute('src');
+        else preview.src = URL.createObjectURL(file);
+    });
+})();
+
+(() => {
+    // Field dependencies a PHP form's script declared (LegacyCompanionInterface, LegacyPreparedFields): per value of a
+    // source field, each target is shown, hidden (Magento hides the row and still posts it), turned on or turned off
+    // (hidden and not posted), a list can keep only some options, and a field can be required while other fields have
+    // given values. They apply after the page's other change handlers.
+    for (const form of document.querySelectorAll('form[data-legacy-form][data-legacy-dependencies]')) {
+        const {fields = [], options = [], required = []} = JSON.parse(form.dataset.legacyDependencies);
+        // A field is named by its code (input name), or by `#` and its ID where several fields share a name.
+        const wrapper = code => code.startsWith('#')
+            ? form.querySelector(`#${CSS.escape(code.slice(1))}`)?.closest('[data-product-field]')
+            : form.querySelector(`[data-product-field-code="${CSS.escape(code)}"]`);
+        const controls = code => [...(wrapper(code)?.querySelectorAll('input[name], select[name], textarea[name]') ?? [])];
+        const source = code => controls(code).find(control => control.type !== 'hidden');
+        const initial = new Map([...form.elements].map(control => [control, {disabled: control.disabled, required: control.required}]));
+        const lists = new Map(options.map(rule => {
+            const select = source(rule.target);
+            return [rule, select ? [...select.options].map(option => option.cloneNode(true)) : []];
+        }));
+        const setState = (code, state) => {
+            const field = wrapper(code);
+            if (!field) return;
+            field.hidden = state === 'hide' || state === 'off';
+            for (const control of controls(code)) {
+                const {disabled, required} = initial.get(control) ?? {disabled: control.disabled, required: control.required};
+                control.disabled = state === 'off' ? true : (state === 'on' ? false : disabled);
+                // Magento's validation skips hidden rows.
+                control.required = required && !field.hidden;
+            }
+        };
+        const apply = () => {
+            for (const rule of fields) {
+                const value = source(rule.source)?.value ?? '';
+                for (const [code, state] of Object.entries(rule.cases[value] ?? rule.otherwise ?? {})) setState(code, state);
+            }
+            for (const rule of options) {
+                const select = source(rule.target);
+                const allowed = rule.cases[source(rule.source)?.value ?? ''] ?? rule.otherwise ?? null;
+                if (!select || !allowed) continue;
+                const current = select.value;
+                // Magento keeps the first (empty) option and lists the allowed ones after it.
+                const kept = lists.get(rule).filter((option, index) => index === 0 || allowed.includes(option.value));
+                if (kept.map(option => option.value).join('\n') === [...select.options].map(option => option.value).join('\n')) continue;
+                select.replaceChildren(...kept.map(option => option.cloneNode(true)));
+                select.value = [...select.options].some(option => option.value === current) ? current : select.options[0]?.value ?? '';
+                // The list's picker shows the selected label from the change event.
+                select.dispatchEvent(new Event('change', {bubbles: true}));
+            }
+            // A field required only while other fields have given values (`when`: field code => values).
+            for (const rule of required) {
+                const on = Object.entries(rule.when).every(([code, values]) => values.includes(source(code)?.value ?? ''));
+                for (const control of controls(rule.target)) {
+                    if (control.type !== 'hidden') control.required = on && !wrapper(rule.target).hidden;
+                }
+            }
+        };
+        // Other scripts of the page may change the same fields on any change, so every change applies them again.
+        form.addEventListener('change', () => setTimeout(apply));
+        setTimeout(apply);
+    }
+})();
+
+(() => {
+    // A "Use Default Value" checkbox beside a field (UseDefaultElementRenderer) leaves the field's own value out of
+    // the post while it is checked, as Magento's toggleValueElements() does.
+    document.addEventListener('change', ({target}) => {
+        if (!target.matches?.('form[data-legacy-form] [data-product-inherit]')) return;
+        const values = target.closest('[data-product-field]')?.querySelector('[data-product-scope-values]');
+        if (values) values.disabled = target.checked;
     });
 })();

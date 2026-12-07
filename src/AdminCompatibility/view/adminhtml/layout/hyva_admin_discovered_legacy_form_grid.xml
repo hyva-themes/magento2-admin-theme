@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+
+<!-- Added with hyva_admin_native_grid when a discovered PHP form shows an ajax grid tab (LegacyGridTabs). -->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="hyva.admin.discovered.form">
+            <block class="Magento\Backend\Block\Template" name="hyva.admin.discovered.form.grid.tab" as="after_form"
+                   template="Hyva_AdminCompatibility::form/legacy-grid-tab.phtml">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Form\LegacyGridTabs</argument>
+                </arguments>
+            </block>
+        </referenceBlock>
+        <move element="hyva.admin.grid" destination="hyva.admin.discovered.form.grid.tab" as="grid"/>
+        <referenceBlock name="hyva.admin.grid">
+            <arguments>
+                <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Form\LegacyGridTabs</argument>
+                <argument name="page_route" xsi:type="helper" helper="Hyva\AdminCompatibility\Model\Form\LegacyGridTabs::getPageRoute"/>
+                <argument name="listing_label" xsi:type="helper" helper="Hyva\AdminCompatibility\Model\Form\LegacyGridTabs::getLabel"/>
+                <argument name="page_header" xsi:type="boolean">false</argument>
+            </arguments>
+        </referenceBlock>
+    </body>
+</page>

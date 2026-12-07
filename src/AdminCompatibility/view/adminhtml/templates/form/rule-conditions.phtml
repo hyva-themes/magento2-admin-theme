@@ -1,0 +1,32 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$field = $block->getData('field');
+$texts = [
+    'add' => __('Add condition'),
+    'choose' => __('Choose a condition to add'),
+    'remove' => __('Remove condition'),
+    'failed' => __('This condition could not be added here. Use the original Magento page to add it.'),
+];
+?>
+<div class="grid min-w-0 gap-2" data-rule-conditions
+     id="<?= $escaper->escapeHtmlAttr($field['id']) ?>"
+     data-rule-prefix="<?= $escaper->escapeHtmlAttr($field['rulePrefix']) ?>"
+     data-rule-tree="<?= $escaper->escapeHtmlAttr(json_encode($field['ruleTree'], JSON_THROW_ON_ERROR)) ?>"
+     data-rule-new-child-url="<?= $escaper->escapeHtmlAttr($field['newChildUrl']) ?>"
+     data-rule-texts="<?= $escaper->escapeHtmlAttr(json_encode($texts, JSON_THROW_ON_ERROR)) ?>"
+     data-rule-input-class="<?= $escaper->escapeHtmlAttr(ControlClasses::INLINE_INPUT) ?>"
+     data-rule-button-class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small')) ?>"
+     data-rule-remove-class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?>">
+    <p class="text-sm text-danger" role="alert" data-rule-error hidden></p>
+</div>

@@ -12,6 +12,8 @@
       xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
     <head>
         <script src="Hyva_AdminCompatibility::js/localized-date.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/rule-conditions.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/confirm-link.js" defer="defer"/>
     </head>
     <body>
         <referenceBlock name="hyva.admin.discovered.form">

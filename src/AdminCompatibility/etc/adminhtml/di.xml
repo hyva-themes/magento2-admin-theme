@@ -16,6 +16,21 @@
                 <!-- Adobe Commerce controllers that authorize in _isAllowed(). -->
                 <item name="customersegment/index/new" xsi:type="string">Magento_CustomerSegment::customersegment</item>
                 <item name="admin/reminder/new" xsi:type="string">Magento_Reminder::magento_reminder</item>
+                <!-- The back, "Refresh Segment Data" and "Run Now" buttons of their native rule forms. -->
+                <item name="customersegment/index/index" xsi:type="string">Magento_CustomerSegment::customersegment</item>
+                <item name="customersegment/index/match" xsi:type="string">Magento_CustomerSegment::customersegment</item>
+                <item name="admin/reminder/index" xsi:type="string">Magento_Reminder::magento_reminder</item>
+                <item name="admin/reminder/run" xsi:type="string">Magento_Reminder::magento_reminder</item>
+                <item name="admin/reminder/customerGrid" xsi:type="string">Magento_Reminder::magento_reminder</item>
+            </argument>
+            <argument name="dynamicResources" xsi:type="array">
+                <item name="POST" xsi:type="array">
+                    <!-- Adobe Commerce rule forms whose save controllers authorize in _isAllowed(). -->
+                    <item name="Magento\CustomerSegment\Controller\Adminhtml\Index\Save" xsi:type="string">Magento_CustomerSegment::customersegment</item>
+                    <item name="Magento\Reminder\Controller\Adminhtml\Reminder\Save" xsi:type="string">Magento_Reminder::magento_reminder</item>
+                    <item name="Magento\CustomerSegment\Controller\Adminhtml\Index\Delete" xsi:type="string">Magento_CustomerSegment::customersegment</item>
+                    <item name="Magento\Reminder\Controller\Adminhtml\Reminder\Delete" xsi:type="string">Magento_Reminder::magento_reminder</item>
+                </item>
             </argument>
             <argument name="actions" xsi:type="object">Magento\Framework\App\Router\ActionList\Proxy</argument>
         </arguments>
@@ -45,8 +60,18 @@
             <argument name="valueAdapters" xsi:type="array">
                 <item name="Magento_Ui/js/form/element/date#date#datetime" xsi:type="object">Hyva\AdminCompatibility\Model\Form\UiDateTime</item>
             </argument>
+            <argument name="validators" xsi:type="array">
+                <!-- Magento's rule fails a value with an opening or closing tag (</?\w). -->
+                <item name="validate-no-html-tags" xsi:type="object">Hyva\AdminCompatibility\Model\Form\PatternValidation\NoHtmlTags</item>
+            </argument>
         </arguments>
     </type>
+    <virtualType name="Hyva\AdminCompatibility\Model\Form\PatternValidation\NoHtmlTags" type="Hyva\AdminCompatibility\Model\Form\PatternValidation">
+        <arguments>
+            <argument name="pattern" xsi:type="string"><![CDATA[(?:(?!</?\w)[\s\S])*]]></argument>
+            <argument name="message" xsi:type="string" translate="true">HTML tags are not allowed.</argument>
+        </arguments>
+    </virtualType>
     <type name="Hyva\AdminCompatibility\Model\Config\RendererRegistry">
         <arguments>
             <argument name="types" xsi:type="array">
@@ -3165,6 +3190,214 @@
             <argument name="elements" xsi:type="array">
                 <!-- Reward exchange rate: two inputs for the points and currency sides of the rate. -->
                 <item name="Magento\Reward\Block\Adminhtml\Reward\Rate\Edit\Form\Renderer\Rate" xsi:type="object">Hyva\AdminCompatibility\Model\Form\RewardRateElement</item>
+                <!-- Rule condition trees (reminders, customer segments, target rules): read by RuleConditionsElement. -->
+                <item name="Magento\Rule\Block\Conditions" xsi:type="object">Hyva\AdminCompatibility\Model\Form\RuleConditionsElement</item>
+                <item name="Magento\TargetRule\Block\Adminhtml\Rule\Conditions" xsi:type="object">Hyva\AdminCompatibility\Model\Form\RuleConditionsElement</item>
+                <item name="Magento\TargetRule\Block\Adminhtml\Actions\Conditions" xsi:type="object">Hyva\AdminCompatibility\Model\Form\RuleConditionsElement</item>
+                <!-- Image inputs that only change where the stored image URL comes from. -->
+                <item name="Magento\GiftWrapping\Block\Adminhtml\Giftwrapping\Helper\Image" xsi:type="array">
+                    <item name="as" xsi:type="string">image</item>
+                </item>
+                <item name="Magento\CatalogEvent\Block\Adminhtml\Event\Helper\Image" xsi:type="array">
+                    <item name="as" xsi:type="string">image</item>
+                </item>
+                <!-- A text input with validate-zero-or-greater; it adds the currency symbol only for an entity attribute. -->
+                <item name="Magento\Catalog\Block\Adminhtml\Product\Helper\Form\Price" xsi:type="array">
+                    <item name="as" xsi:type="string">text</item>
+                </item>
+                <!-- Field renderers with a "Use Default Value" checkbox beside the element's own control. -->
+                <item name="Magento\GiftWrapping\Block\Adminhtml\Giftwrapping\Form\Renderer\Element" xsi:type="object">Hyva\AdminCompatibility\Model\Form\UseDefaultElementRenderer\GiftWrapping</item>
+                <item name="Magento\CustomerCustomAttributes\Block\Adminhtml\Form\Renderer\Fieldset\Element" xsi:type="object">Hyva\AdminCompatibility\Model\Form\UseDefaultElementRenderer\CustomAttributes</item>
+                <item name="Magento\CatalogEvent\Block\Adminhtml\Form\Renderer\Fieldset\Element" xsi:type="object">Hyva\AdminCompatibility\Model\Form\UseDefaultElementRenderer\CatalogEvent</item>
+            </argument>
+            <argument name="companions" xsi:type="array">
+                <!-- The store view or website switcher above a form: the native scope switcher, same store parameter. -->
+                <item name="Magento\Backend\Block\Store\Switcher" xsi:type="object">Hyva\AdminCompatibility\Model\Form\StoreSwitcherCompanion</item>
+            </argument>
+            <argument name="pageCompanions" xsi:type="array">
+                <!-- Scheduled import and export: the behaviour lists per entity and the fields per server type. -->
+                <item name="adminhtml_scheduled_operation_new" xsi:type="array">
+                    <item name="export.form.before" xsi:type="object">Hyva\AdminCompatibility\Model\Form\ImportBehaviourCompanion</item>
+                    <item name="operation.form.after" xsi:type="object">Hyva\AdminCompatibility\Model\Form\ScheduledOperationAfterCompanion</item>
+                    <!-- Applies the export filter grid's filters, which an import form does not have. -->
+                    <item name="export.form.after" xsi:type="array">
+                        <item name="ignore" xsi:type="boolean">true</item>
+                    </item>
+                </item>
+                <item name="adminhtml_scheduled_operation_edit" xsi:type="array">
+                    <item name="export.form.before" xsi:type="object">Hyva\AdminCompatibility\Model\Form\ImportBehaviourCompanion</item>
+                    <item name="operation.form.after" xsi:type="object">Hyva\AdminCompatibility\Model\Form\ScheduledOperationAfterCompanion</item>
+                    <!-- Applies the export filter grid's filters, which an import form does not have. -->
+                    <item name="export.form.after" xsi:type="array">
+                        <item name="ignore" xsi:type="boolean">true</item>
+                    </item>
+                </item>
+                <!-- Customer, customer address and RMA item attribute editors. -->
+                <item name="adminhtml_customer_attribute_edit" xsi:type="array">
+                    <!-- The use-default field renderer the tabs take from the layout (UseDefaultElementRenderer reads it). -->
+                    <item name="fieldset_element_renderer" xsi:type="array">
+                        <item name="ignore" xsi:type="boolean">true</item>
+                    </item>
+                    <item name="js.customer_custom_attributes_attribute" xsi:type="object">Hyva\AdminCompatibility\Model\Form\AttributeInputTypesCompanion\Customer</item>
+                    <!-- A messages block that prints an empty placeholder; the native form shows its own messages. -->
+                    <item name="customer.address.attribute.validationmessages" xsi:type="array">
+                        <item name="ignore" xsi:type="boolean">true</item>
+                    </item>
+                </item>
+                <item name="adminhtml_customer_address_attribute_edit" xsi:type="array">
+                    <!-- The use-default field renderer the tabs take from the layout (UseDefaultElementRenderer reads it). -->
+                    <item name="fieldset_element_renderer" xsi:type="array">
+                        <item name="ignore" xsi:type="boolean">true</item>
+                    </item>
+                    <item name="js.customer_custom_attributes_attribute" xsi:type="object">Hyva\AdminCompatibility\Model\Form\AttributeInputTypesCompanion\Customer</item>
+                    <!-- A messages block that prints an empty placeholder; the native form shows its own messages. -->
+                    <item name="customer.address.attribute.validationmessages" xsi:type="array">
+                        <item name="ignore" xsi:type="boolean">true</item>
+                    </item>
+                </item>
+                <item name="adminhtml_rma_item_attribute_edit" xsi:type="array">
+                    <!-- The use-default field renderer the tabs take from the layout (UseDefaultElementRenderer reads it). -->
+                    <item name="fieldset_element_renderer" xsi:type="array">
+                        <item name="ignore" xsi:type="boolean">true</item>
+                    </item>
+                    <item name="js.magento_rma_attributes" xsi:type="object">Hyva\AdminCompatibility\Model\Form\AttributeInputTypesCompanion\Rma</item>
+                </item>
+            </argument>
+            <argument name="tabs" xsi:type="array">
+                <!-- "Manage Label / Options": the product attribute editor's labels and option list. -->
+                <item name="Magento\CustomerCustomAttributes\Block\Adminhtml\Customer\Attribute\Edit\Tab\Options" xsi:type="object">Hyva\AdminCompatibility\Model\Form\AttributeOptionsTab</item>
+                <item name="Magento\CustomerCustomAttributes\Block\Adminhtml\Customer\Address\Attribute\Edit\Tab\Options" xsi:type="object">Hyva\AdminCompatibility\Model\Form\AttributeOptionsTab</item>
+                <item name="Magento\Rma\Block\Adminhtml\Rma\Item\Attribute\Edit\Tab\Options" xsi:type="object">Hyva\AdminCompatibility\Model\Form\AttributeOptionsTab</item>
+            </argument>
+            <argument name="renderers" xsi:type="array">
+                <!-- Attribute editors' main tab: adds the textarea/text editor input type switch, which the customer and
+                     RMA item attribute input types do not offer (the type of a saved attribute is kept by the save). -->
+                <item name="Magento\Eav\Block\Adminhtml\Attribute\Edit\Main\AbstractMain::_afterToHtml" xsi:type="boolean">true</item>
+            </argument>
+            <argument name="scripts" xsi:type="array">
+                <!-- Defines uploadImagesForPreview(), which nothing calls: the native image input previews the file. -->
+                <item name="Magento\GiftWrapping\Block\Adminhtml\Giftwrapping\Edit" xsi:type="boolean">true</item>
+            </argument>
+            <argument name="classes" xsi:type="array">
+                <!-- Catalog events: a sort order class no validation rule reads (Magento has validate-number). -->
+                <item name="validate-num" xsi:type="boolean">true</item>
+            </argument>
+            <argument name="pages" xsi:type="array">
+                <!-- Customer segments: the edit controller (also behind "new") adds the container and tabs itself. -->
+                <item name="customersegment_index_edit" xsi:type="array">
+                    <item name="content" xsi:type="string">Magento\CustomerSegment\Block\Adminhtml\Customersegment\Edit</item>
+                    <item name="left" xsi:type="string">Magento\CustomerSegment\Block\Adminhtml\Customersegment\Edit\Tabs</item>
+                </item>
+                <item name="customersegment_index_new" xsi:type="array">
+                    <item name="content" xsi:type="string">Magento\CustomerSegment\Block\Adminhtml\Customersegment\Edit</item>
+                    <item name="left" xsi:type="string">Magento\CustomerSegment\Block\Adminhtml\Customersegment\Edit\Tabs</item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
+    <virtualType name="Hyva\AdminCompatibility\Model\Form\UseDefaultElementRenderer\GiftWrapping" type="Hyva\AdminCompatibility\Model\Form\UseDefaultElementRenderer">
+        <arguments>
+            <argument name="template" xsi:type="string">form/renderer/element.phtml</argument>
+            <argument name="value" xsi:type="string">{attribute_code}</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="Hyva\AdminCompatibility\Model\Form\UseDefaultElementRenderer\CustomAttributes" type="Hyva\AdminCompatibility\Model\Form\UseDefaultElementRenderer">
+        <arguments>
+            <argument name="template" xsi:type="string">Magento_CustomerCustomAttributes::form/renderer/fieldset/element.phtml</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="Hyva\AdminCompatibility\Model\Form\UseDefaultElementRenderer\CatalogEvent" type="Hyva\AdminCompatibility\Model\Form\UseDefaultElementRenderer">
+        <arguments>
+            <argument name="template" xsi:type="string">form/renderer/fieldset/element.phtml</argument>
+            <argument name="name" xsi:type="string">{suffix}[{name}][is_default]</argument>
+            <argument name="value" xsi:type="string">1</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="Hyva\AdminCompatibility\Model\Form\AttributeInputTypesCompanion\Customer" type="Hyva\AdminCompatibility\Model\Form\AttributeInputTypesCompanion">
+        <arguments>
+            <argument name="block" xsi:type="string">Magento\CustomerCustomAttributes\Block\Adminhtml\Customer\Attribute\Edit\Js</argument>
+            <argument name="template" xsi:type="string">Magento_CustomerCustomAttributes::attribute/js.phtml</argument>
+            <argument name="validateRows" xsi:type="array">
+                <item name="max_file_size" xsi:type="string">max_file_size</item>
+                <item name="file_extensions" xsi:type="string">file_extensions</item>
+                <item name="max_image_width" xsi:type="string">max_image_width</item>
+                <item name="max_image_heght" xsi:type="string">max_image_heght</item>
+            </argument>
+            <argument name="dateRows" xsi:type="array">
+                <item name="date_range_min" xsi:type="string">date_range_min</item>
+                <item name="date_range_max" xsi:type="string">date_range_max</item>
+            </argument>
+            <argument name="lengthRows" xsi:type="array">
+                <item name="min_text_length" xsi:type="string">min_text_length</item>
+                <item name="max_text_length" xsi:type="string">max_text_length</item>
+            </argument>
+            <argument name="requiredForms" xsi:type="boolean">true</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="Hyva\AdminCompatibility\Model\Form\AttributeInputTypesCompanion\Rma" type="Hyva\AdminCompatibility\Model\Form\AttributeInputTypesCompanion">
+        <arguments>
+            <argument name="block" xsi:type="string">Magento\Rma\Block\Adminhtml\Rma\Item\Attribute\Edit\Js</argument>
+            <argument name="template" xsi:type="string">Magento_Rma::attribute/js.phtml</argument>
+            <argument name="validateRows" xsi:type="array">
+                <item name="min_text_length" xsi:type="string">min_text_length</item>
+                <item name="max_text_length" xsi:type="string">max_text_length</item>
+                <item name="max_file_size" xsi:type="string">max_file_size</item>
+                <item name="file_extensions" xsi:type="string">file_extensions</item>
+                <item name="max_image_width" xsi:type="string">max_image_width</item>
+                <item name="max_image_heght" xsi:type="string">max_image_heght</item>
+            </argument>
+        </arguments>
+    </virtualType>
+    <type name="Hyva\AdminCompatibility\Model\Form\RuleConditionsElement">
+        <arguments>
+            <argument name="trees" xsi:type="array">
+                <item name="Magento\Rule\Block\Conditions" xsi:type="string">conditions</item>
+                <item name="Magento\TargetRule\Block\Adminhtml\Rule\Conditions" xsi:type="string">conditions</item>
+                <item name="Magento\TargetRule\Block\Adminhtml\Actions\Conditions" xsi:type="string">actions</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Form\LegacyFormElements">
+        <arguments>
+            <argument name="recognisers" xsi:type="object">Hyva\AdminCompatibility\Model\Form\LegacyElementRecognisers</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Form\DiscoveredLegacyForm">
+        <arguments>
+            <argument name="dependence" xsi:type="object">Hyva\AdminCompatibility\Model\Form\LegacyFormDependence</argument>
+            <argument name="gridTabs" xsi:type="object">Hyva\AdminCompatibility\Model\Form\LegacyGridTabs</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Form\LegacyGridTabs">
+        <arguments>
+            <argument name="tabs" xsi:type="array">
+                <!-- Adobe Commerce Customer Segments: Matched Registered Customers. -->
+                <item name="customersegment/report_customer_customersegment/customerGrid" xsi:type="array">
+                    <item name="handle" xsi:type="string">customersegment_report_customer_customersegment_customergrid</item>
+                    <item name="name" xsi:type="string">report.customersegment.detail.grid</item>
+                    <item name="wrappers" xsi:type="array">
+                        <item name="container" xsi:type="string">report.customersegment.detail.grid.container</item>
+                    </item>
+                    <item name="params" xsi:type="array">
+                        <item name="segment_id" xsi:type="string">segment_id</item>
+                    </item>
+                </item>
+                <!-- Adobe Commerce Email Reminders: Matched Customers. -->
+                <item name="admin/reminder/customerGrid" xsi:type="array">
+                    <item name="block" xsi:type="string">Magento\Reminder\Block\Adminhtml\Reminder\Edit\Tab\Customers</item>
+                    <item name="params" xsi:type="array">
+                        <item name="rule_id" xsi:type="string">rule_id</item>
+                    </item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Form\LegacyElementRecognisers">
+        <arguments>
+            <argument name="recognisers" xsi:type="array">
+                <!-- Adobe Commerce: the target rule's Customer Segments select and the reminder's cart price rule chooser. -->
+                <item name="customer_segment_note" xsi:type="object">Hyva\AdminCompatibility\Model\Form\CustomerSegmentNoteElement</item>
+                <item name="cart_price_rule_chooser" xsi:type="object">Hyva\AdminCompatibility\Model\Form\CartPriceRuleChooserElement</item>
             </argument>
         </arguments>
     </type>

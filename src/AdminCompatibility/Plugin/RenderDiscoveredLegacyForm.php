@@ -52,7 +52,7 @@ class RenderDiscoveredLegacyForm
                 }
             }
         }
-        $expected = [...($legacy['content'] ?? []), DiscoveredLegacyForm::ELEMENT];
+        $expected = [...($legacy['content'] ?? []), DiscoveredLegacyForm::ELEMENT, ...($prepared['retained'] ?? [])];
         $unexpected = array_diff($layout->getChildNames('content'), $expected);
         if ($unexpected || ($layout->hasElement('left') && $layout->getChildNames('left'))) {
             return $this->original($page, $response, implode(', ', [...$unexpected, ...($layout->hasElement('left') ? $layout->getChildNames('left') : [])]));

@@ -30,7 +30,8 @@ $hasMore = $additionalSave !== '' || $hasReset || !empty($data['deleteUrl']) || 
 ?>
 <?= $editor->getChildHtml('actions') ?>
 <?php foreach ($data['links'] ?? [] as $link): ?>
-    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" href="<?= $escaper->escapeUrl($link['url']) ?>">
+    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" href="<?= $escaper->escapeUrl($link['url']) ?>"
+        <?php if (!empty($link['confirm'])): ?>data-admin-confirm="<?= $escaper->escapeHtmlAttr($link['confirm']) ?>"<?php endif; ?>>
         <?= $escaper->escapeHtml($link['label']) ?>
     </a>
 <?php endforeach; ?>

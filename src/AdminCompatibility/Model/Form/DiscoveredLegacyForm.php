@@ -70,7 +70,9 @@ class DiscoveredLegacyForm
         private readonly BackendSession $session,
         private readonly LoggerInterface $logger,
         private readonly LayoutPresentation $layoutPresentation,
-        private readonly Registry $registry
+        private readonly Registry $registry,
+        private readonly ?LegacyFormDependence $dependence = null,
+        private readonly ?LegacyGridTabs $gridTabs = null
     ) {
     }
 
@@ -97,6 +99,7 @@ class DiscoveredLegacyForm
         }
         $session = $this->sessionData();
         $ruleForms = $this->ruleForms();
+        $registered = $this->registryKeys();
         try {
             return $this->providerDraft->prepare(fn (): array => $this->translate($action, $theme, $xml, $pageLayout));
         } catch (LegacyFormRejected $rejection) {
@@ -109,7 +112,19 @@ class DiscoveredLegacyForm
         }
         // Magento's form blocks can consume input a rejected save left in the session; the original page needs it.
         $this->restoreSessionData($session);
+        // A container that registers its record while it is built (scheduled import and export) registers it again on
+        // the original page, which Magento's registry refuses.
+        foreach (array_diff($this->registryKeys(), $registered) as $key) {
+            $this->registry->unregister($key);
+        }
         return null;
+    }
+
+    /** @return string[] */
+    private function registryKeys(): array
+    {
+        $entries = (new ReflectionClass(Registry::class))->getProperty('_registry')->getValue($this->registry);
+        return is_array($entries) ? array_map('strval', array_keys($entries)) : [];
     }
 
     /**
@@ -132,6 +147,7 @@ class DiscoveredLegacyForm
         $update->load([$pageLayout, 'default', $action, ...$this->handles->for([$action], $action)]);
         $layout = $this->layouts->create(['cacheable' => false]);
         $layout->prepare($update);
+        $companions = $this->companionBlocks($layout, $regions['companions']);
 
         if ($regions['content'] !== null) {
             [$containerName, $containerClass] = $regions['content'];
@@ -166,9 +182,15 @@ class DiscoveredLegacyForm
         $formId = (string) $form->getId();
         $formAction = (string) $form->getAction();
 
-        $prepared = $this->elements->translate($form);
-        if ($tabs instanceof Tabs) {
-            $prepared = $this->merge($prepared, ...$this->tabs($layout, $tabs, $formId));
+        $prepared = $this->elements->withScripts($companions['scripts'], function () use ($form, $tabs, $layout, $formId): array {
+            $prepared = $this->elements->translate($form);
+            if ($tabs instanceof Tabs) {
+                $prepared = $this->merge($prepared, ...$this->tabs($layout, $tabs, $formId));
+            }
+            return $prepared;
+        });
+        foreach ($companions['blocks'] as [$block, $companion]) {
+            $prepared = $companion->apply($block, $prepared, $form);
         }
         $this->checkNames($prepared);
         if (!array_filter($prepared['groups'], static fn (array $group): bool => $group['fields'] !== [])) {
@@ -190,16 +212,25 @@ class DiscoveredLegacyForm
         }
 
         $replaced = array_values(array_filter([
-            $regions['content'][0] ?? null, $left[0] ?? null, ...$regions['ignored'],
+            $left[0] ?? null, ...$regions['ignored'], ...array_column($regions['companions'], 0),
         ]));
-        $content = array_values(array_diff($layout->getChildNames('content'), [$container->getNameInLayout(), ...$replaced]));
+        // The controller may still reach the layout's form container by name (Email Reminders sets its form action).
+        $retained = array_values(array_filter([$regions['content'][0] ?? null]));
+        $content = array_values(array_diff($layout->getChildNames('content'), [$container->getNameInLayout(), ...$replaced, ...$retained]));
 
-        return $prepared + $toolbar + [
+        $fields = array_merge($prepared['hidden'], ...array_column($prepared['groups'], 'fields'));
+        return [
+            'handles' => array_values(array_unique([self::HANDLE, ...($prepared['handles'] ?? [])])),
+            'multipart' => (bool) array_filter($fields, static fn (array $field): bool => !empty($field['upload'])),
+        ] + $prepared + $toolbar + [
             'action' => $formAction,
-            'validationUrl' => (string) $validationUrl,
-            'switchers' => [],
-            'handles' => [self::HANDLE],
+            // A section whose own script posts to the validation URL (the attribute option list) receives it as
+            // `validate`, and the generic validation request is left out.
+            'validationUrl' => empty($prepared['ownValidation']) ? (string) $validationUrl : '',
+            'validate' => (string) $validationUrl,
+            'switchers' => $this->dependenceSwitchers($layout, $prepared),
             'replaced' => $replaced,
+            'retained' => $retained,
             'legacy' => [
                 'content' => $content,
                 'declared' => $regions['content'] === null ? $declared : null,
@@ -215,7 +246,7 @@ class DiscoveredLegacyForm
      */
     private function regions(string $action, SimpleXMLElement $xml): array
     {
-        $result = ['content' => null, 'left' => null, 'ignored' => []];
+        $result = ['content' => null, 'left' => null, 'ignored' => [], 'companions' => []];
         foreach ($xml->children() as $region) {
             $tag = $region->getName();
             if ($tag === 'update') {
@@ -242,6 +273,11 @@ class DiscoveredLegacyForm
                 if ($container->getName() === 'referenceContainer' && $name !== '' && count($container->attributes()) === 1
                     && $container->count() === 0
                 ) {
+                    continue;
+                }
+                if ($container->getName() === 'block' && ($companion = $this->companion($action, $container)) !== null) {
+                    // A block outside any container, such as a renderer the form blocks fetch by name.
+                    $result['companions'][] = $companion;
                     continue;
                 }
                 if ($container->getName() !== 'referenceContainer' || count($container->attributes()) !== 1) {
@@ -271,10 +307,60 @@ class DiscoveredLegacyForm
                         $result['left'] = [$block, $class];
                         continue;
                     }
+                    if (($companion = $this->companion($action, $child)) !== null) {
+                        $result['companions'][] = $companion;
+                        continue;
+                    }
                     throw new LegacyFormRejected('form.legacy.layout_companions', [
                         'handle' => $action, 'block' => $block, 'class' => $class,
                     ]);
                 }
+            }
+        }
+        return $result;
+    }
+
+    /**
+     * A block declared in LegacyFormExtensions companions, with no layout instructions besides its arguments.
+     *
+     * @return array{0: string, 1: string, 2: array|LegacyCompanionInterface}|null
+     */
+    private function companion(string $action, SimpleXMLElement $node): ?array
+    {
+        $class = ltrim((string) $node['class'], '\\');
+        $name = (string) $node['name'];
+        if ($class === '' || !preg_match('/\A[a-zA-Z0-9_.-]+\z/', $name)
+            || array_diff(array_keys(iterator_to_array($node->attributes())), ['name', 'class', 'template', 'as', 'before', 'after'])
+        ) {
+            return null;
+        }
+        foreach ($node->children() as $child) {
+            if ($child->getName() !== 'arguments') {
+                return null;
+            }
+        }
+        $declaration = $this->extensions->companion($action, $name, $class);
+        return $declaration === null ? null : [$name, $class, $declaration];
+    }
+
+    /**
+     * The companion blocks of the prepared layout, each the declared class, and the inline scripts they replace.
+     *
+     * @param array<int, array{0: string, 1: string, 2: array|LegacyCompanionInterface}> $declared
+     * @return array{blocks: array<int, array{0: AbstractBlock, 1: LegacyCompanionInterface}>, scripts: array}
+     * @throws LegacyFormRejected
+     */
+    private function companionBlocks(LegacyLayout $layout, array $declared): array
+    {
+        $result = ['blocks' => [], 'scripts' => []];
+        foreach ($declared as [$name, $class, $declaration]) {
+            $block = $layout->getBlock($name);
+            if (!$block instanceof AbstractBlock || $this->elements->className($block) !== $class) {
+                throw new LegacyFormRejected('form.legacy.layout_companions', ['block' => $name, 'class' => $class]);
+            }
+            if ($declaration instanceof LegacyCompanionInterface) {
+                $result['blocks'][] = [$block, $declaration];
+                $result['scripts'] = array_replace_recursive($result['scripts'], $declaration->scripts($block));
             }
         }
         return $result;
@@ -315,7 +401,9 @@ class DiscoveredLegacyForm
         if (!$form instanceof AbstractBlock || $layout->getChildNames($name) !== [$form->getNameInLayout()]) {
             throw new LegacyFormRejected('form.legacy.container_children', ['class' => $this->elements->className($container)]);
         }
-        if ($container->getFormScripts() !== '' || $container->getFormInitScripts() !== '') {
+        if (($container->getFormScripts() !== '' || $container->getFormInitScripts() !== '')
+            && !$this->extensions->allowsScripts($this->elements->className($container))
+        ) {
             throw new LegacyFormRejected('form.legacy.container_script', ['class' => $this->elements->className($container)]);
         }
     }
@@ -341,6 +429,10 @@ class DiscoveredLegacyForm
             $childBlock = $layout->getBlock($child);
             $class = $childBlock ? $this->elements->className($childBlock) : '';
             if ($childBlock && $this->extensions->ignoresBlock($class)) {
+                continue;
+            }
+            if ($childBlock && ($this->dependence ?? new LegacyFormDependence())->accepts($childBlock)) {
+                // Read into field switchers once the fields are known (dependenceSwitchers()).
                 continue;
             }
             throw new LegacyFormRejected(
@@ -400,7 +492,23 @@ class DiscoveredLegacyForm
             if (($url !== '' && $url !== '#') || str_contains(' ' . (string) $tabs->getTabClass($tab) . ' ', ' ajax ')
                 || $tab->getData('skip_generate_content')
             ) {
-                throw new LegacyFormRejected('form.legacy.tab_ajax', $context);
+                // An ajax tab that only loads a declared grid is shown by the native grid listing (LegacyGridTabs).
+                $section = $url !== '' && $url !== '#' && !$tab->getData('skip_generate_content')
+                    ? $this->gridTabs?->translate($layout, $url, $label, $context) : null;
+                if ($section === null) {
+                    throw new LegacyFormRejected('form.legacy.tab_ajax', $context);
+                }
+                $sections[] = $section;
+                continue;
+            }
+            $adapter = $tab instanceof AbstractBlock ? $this->extensions->tab($this->elements->className($tab)) : null;
+            if ($adapter !== null) {
+                $section = $adapter->translate($tab, $label, $this->elements);
+                if ($tabs->getTabIsHidden($tab) && $section['groups']) {
+                    throw new LegacyFormRejected('form.legacy.tab_hidden', $context);
+                }
+                $sections[] = $section;
+                continue;
             }
             $block = $tab instanceof AbstractBlock ? $tab : $this->tabBlock($created, $tab, $context);
             $this->checkFormBlock($layout, $block, 'form.legacy.tab_content');
@@ -434,7 +542,7 @@ class DiscoveredLegacyForm
                 continue;
             }
             try {
-                $html = $block->getForm()->getHtml();
+                $html = $this->withFreshRuleForms(fn (): string => (string) $block->getForm()->getHtml());
             } catch (\Throwable) {
                 // A form that cannot render twice, such as rule conditions, cannot be matched to its tab.
                 throw new LegacyFormRejected('form.legacy.tab_content', $context);
@@ -451,6 +559,14 @@ class DiscoveredLegacyForm
 
     private function normalise(string $html): string
     {
+        // Magento gives each rendered element and option a random hook ID; two renders of one form differ only there.
+        $html = (string) preg_replace(['/\sformelementhookid="elemId[A-Za-z0-9]+"/', '/\sid="optId[A-Za-z0-9]+"/'], '', $html);
+        $html = (string) preg_replace('/\belem[A-Za-z0-9]+Array\b/', 'elemArray', $html);
+        // A rule's conditions name their test hooks after the block that last rendered a form.
+        $html = (string) preg_replace('/\sdata-ui-id="[^"]*"/', '', $html);
+        // A second render repeats the classes an element adds to itself while rendering.
+        $html = (string) preg_replace_callback('/\sclass="([^"]*)"/', static fn (array $match): string =>
+            ' class="' . implode(' ', array_unique(preg_split('/\s+/', trim($match[1]), -1, PREG_SPLIT_NO_EMPTY))) . '"', $html);
         return trim((string) preg_replace(['/>\s+</', '/\s+/'], ['><', ' '], $html));
     }
 
@@ -482,6 +598,9 @@ class DiscoveredLegacyForm
         foreach ($sections as $section) {
             array_push($prepared['groups'], ...$section['groups']);
             array_push($prepared['hidden'], ...$section['hidden']);
+            $handles = [...($prepared['handles'] ?? []), ...($section['handles'] ?? [])];
+            $prepared = array_replace($prepared, array_diff_key($section, ['groups' => true, 'hidden' => true]));
+            $prepared['handles'] = array_values(array_unique($handles));
         }
         return $prepared;
     }
@@ -513,7 +632,9 @@ class DiscoveredLegacyForm
                 continue;
             }
             $declaring = $type->getMethod($method)->getDeclaringClass()->getName();
-            if ($declaring !== $stock && is_subclass_of($declaring, $stock)) {
+            if ($declaring !== $stock && is_subclass_of($declaring, $stock)
+                && !$this->extensions->allowsRendering($declaring, $method)
+            ) {
                 return true;
             }
         }
@@ -552,6 +673,36 @@ class DiscoveredLegacyForm
             }
         }
         return $models;
+    }
+
+    /**
+     * @throws LegacyFormRejected
+     */
+    private function dependenceSwitchers(LegacyLayout $layout, array $prepared): array
+    {
+        $blocks = array_values(array_filter($layout->getAllBlocks(), static fn ($block): bool => $block instanceof Dependence));
+        return $blocks ? ($this->dependence ?? new LegacyFormDependence())->switchers(
+            $blocks,
+            array_merge($prepared['hidden'], ...array_column($prepared['groups'], 'fields'))
+        ) : [];
+    }
+
+    /**
+     * Renders with every registered rule model on a new condition form, then puts its own form back: the second render
+     * of a rule's conditions on the form that already holds them fails on duplicate IDs.
+     */
+    private function withFreshRuleForms(callable $render): mixed
+    {
+        $models = $this->ruleForms();
+        $property = $models ? (new ReflectionClass(self::RULE_MODEL))->getProperty('_form') : null;
+        foreach ($models as [$model]) {
+            $property->setValue($model, null);
+        }
+        try {
+            return $render();
+        } finally {
+            $this->restoreRuleForms($models);
+        }
     }
 
     private function restoreRuleForms(array $models): void

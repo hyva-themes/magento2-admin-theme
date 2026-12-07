@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Plugin;
 
+use Hyva\AdminCompatibility\Model\Form\LegacyGridTabs;
 use Hyva\AdminCompatibility\Model\Form\DiscoveredForm;
 use Hyva\AdminCompatibility\Model\Form\DiscoveredLegacyForm;
 use Hyva\AdminCompatibility\Model\Form\UiForm;
@@ -33,8 +34,10 @@ use Magento\Framework\View\DesignInterface;
 use Magento\Framework\View\Element\Text;
 use Magento\Framework\View\Element\UiComponent\Config\ManagerInterface;
 use Magento\Framework\View\Element\UiComponent\DataProvider\DataProviderInterface;
+use Magento\Framework\View\Layout;
 use Magento\Framework\View\Layout\ConfigCondition;
 use Magento\Framework\View\Layout\ProcessorFactory;
+use Magento\Framework\View\Model\Layout\Merge;
 use Magento\Framework\View\Result\Page;
 use Magento\Framework\View\Result\PageFactory;
 use Magento\Ui\Component\Form;
@@ -93,6 +96,7 @@ class DiscoverUiPage implements ResetAfterRequestInterface
         $addActionHandles = true
     ): void {
         if (!$handles && $generateBlocks && $generateXml && $addActionHandles && $this->prepare()) {
+            $this->rebindUpdate($view);
             $this->bind($view->getPage());
         }
     }
@@ -265,6 +269,28 @@ class DiscoverUiPage implements ResetAfterRequestInterface
         return $result;
     }
 
+    /**
+     * A "new" action that adds its layout handles before forwarding to "edit" (the customer and RMA attribute editors)
+     * creates the page's layout update for the theme of that dispatch. Nothing is loaded into it yet, so it starts
+     * again for the discovered theme with the same handles. An update that already holds layout is left alone.
+     */
+    private function rebindUpdate(View $view): void
+    {
+        $layout = $view->getLayout();
+        $update = $layout->getUpdate();
+        $theme = $this->design->getDesignTheme();
+        if (!$layout instanceof Layout || !$update instanceof Merge || $update->getTheme()->getId() === $theme->getId()
+            || $update->asString() !== ''
+        ) {
+            return;
+        }
+        $fresh = $this->updates->create(['theme' => $theme]);
+        $fresh->addHandle($update->getHandles());
+        \Closure::bind(function () use ($fresh): void {
+            $this->_update = $fresh;
+        }, $layout, Layout::class)();
+    }
+
     private function bind(Page $page): void
     {
         $action = strtolower($this->request->getFullActionName());
@@ -301,7 +327,8 @@ class DiscoverUiPage implements ResetAfterRequestInterface
         return ($before['action_name'] ?? null) === 'new' && $this->request->getActionName() === 'edit'
             && ($before['controller_name'] ?? null) === $this->request->getControllerName()
             && ($before['route_name'] ?? null) === $this->request->getRouteName()
-            && !array_diff_key((array) ($before['params'] ?? []), ['key' => true]);
+            // The forward keeps the address's own parameters (a catalog event's category); it adds none.
+            && (array) ($before['params'] ?? []) == $this->request->getParams();
     }
 
     private function isPage(PageFactory|ResultFactory $factory, mixed $type): bool
@@ -348,13 +375,13 @@ class DiscoverUiPage implements ResetAfterRequestInterface
 
     private function prepareLegacyForm(string $action, ThemeInterface $theme, \SimpleXMLElement $xml, ?string $pageLayout): bool
     {
-        if ($this->request->getHeader('X-Hyva-Admin-Grid')) {
-            return false;
-        }
         $prepared = $this->themeSelector->duringRoutePreparation(
             fn () => $this->legacyForms->prepare($action, $theme, $this->request, $xml, $pageLayout)
         );
-        if ($prepared === null) {
+        // A grid request is answered only by a form that shows a grid below it (an ajax grid tab).
+        if ($prepared === null || ($this->request->getHeader('X-Hyva-Admin-Grid')
+            && !in_array(LegacyGridTabs::HANDLE, (array) ($prepared['handles'] ?? []), true))
+        ) {
             return false;
         }
 

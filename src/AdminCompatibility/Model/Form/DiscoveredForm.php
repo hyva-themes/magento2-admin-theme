@@ -89,6 +89,16 @@ class DiscoveredForm implements ArgumentInterface
         return $this->page?->getLayout() === $layout ? ($this->prepared['replaced'] ?? [$this->component]) : [];
     }
 
+    /**
+     * Blocks a discovered PHP form replaces that its controller still reaches by name: kept as inert, hidden blocks.
+     *
+     * @return string[]
+     */
+    public function getRetainedElements(LayoutInterface $layout): array
+    {
+        return $this->page?->getLayout() === $layout ? ($this->prepared['retained'] ?? []) : [];
+    }
+
     public function getPrepared(): ?array
     {
         return $this->page === null ? null : $this->prepared;

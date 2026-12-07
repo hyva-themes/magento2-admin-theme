@@ -29,14 +29,56 @@ class LegacyFormExtensions
      *        container (and tabs) itself after loading the layout (`_addContent()`, `_addLeft()`), with those classes
      * @param array<string, bool> $classes CSS classes on elements that Magento's form validation does not read, for
      *        a class named like a validation rule (validate-*, required-*) that is only a style hook
+     * @param array<string, array|LegacyCompanionInterface> $companions blocks the page layout adds beside the form,
+     *        keyed by block class: ['ignore' => true] for a block whose output the native form makes unnecessary, or
+     *        an adapter that carries its behaviour into the native form
+     * @param array<string, array<string, array|LegacyCompanionInterface>> $pageCompanions the same, for one page only:
+     *        keyed by full action name, then by block name in the layout
+     * @param array<string, bool> $scripts container classes whose form scripts only do what the native form does
+     *        itself (checked by reading the script)
+     * @param array<string, LegacyTabAdapterInterface> $tabs tab blocks that are not form blocks, keyed by class, with
+     *        the adapter that reads them
+     * @param array<string, bool> $renderers rendering methods of form blocks ("Class::method", the class that declares
+     *        it) that only add a script the native form does without
      */
     public function __construct(
         private readonly array $elements = [],
         private readonly array $ignoredBlocks = [],
         private readonly array $useOriginal = [],
         private readonly array $pages = [],
-        private readonly array $classes = []
+        private readonly array $classes = [],
+        private readonly array $companions = [],
+        private readonly array $pageCompanions = [],
+        private readonly array $scripts = [],
+        private readonly array $tabs = [],
+        private readonly array $renderers = []
     ) {
+    }
+
+    /**
+     * The declaration for a block beside the form: by page and block name first, then by class.
+     */
+    public function companion(string $action, string $name, string $class): array|LegacyCompanionInterface|null
+    {
+        $declaration = $this->pageCompanions[$action][$name] ?? $this->companions[$class] ?? null;
+        return $declaration instanceof LegacyCompanionInterface || (is_array($declaration) && !empty($declaration['ignore']))
+            ? $declaration : null;
+    }
+
+    public function allowsScripts(string $containerClass): bool
+    {
+        return !empty($this->scripts[$containerClass]);
+    }
+
+    public function allowsRendering(string $class, string $method): bool
+    {
+        return !empty($this->renderers[$class . '::' . $method]);
+    }
+
+    public function tab(string $class): ?LegacyTabAdapterInterface
+    {
+        $adapter = $this->tabs[$class] ?? null;
+        return $adapter instanceof LegacyTabAdapterInterface ? $adapter : null;
     }
 
     public function element(string ...$classes): array|LegacyElementAdapterInterface|null

@@ -43,11 +43,17 @@ class LegacyFormElements
         Element\Password::class => 'password',
         Element\Editor::class => 'editor',
         'Magento\PageBuilder\Block\Element\Editor' => 'editor',
-        Element\Image::class => 'upload',
+        Element\Image::class => 'image',
+        Element\Time::class => 'time',
         Element\Imagefile::class => 'upload',
         Element\File::class => 'upload',
     ];
     private const DISPLAY_TYPES = ['label', 'note'];
+    private const NOTE_TEMPLATE = 'Hyva_AdminCompatibility::form/field/legacy-note.phtml';
+    private const IMAGE_TEMPLATE = 'Hyva_AdminCompatibility::form/field/legacy-image.phtml';
+    private const TIME_TEMPLATE = 'Hyva_AdminCompatibility::form/field/legacy-time.phtml';
+    private const DATE_TOKENS = 'y{1,4}|M{1,2}|d{1,2}';
+    private const TIME_TOKENS = 'H{1,2}|h{1,2}|m{1,2}|s{1,2}|a';
     private const RENDERERS = [Renderer\Element::class, Renderer\Fieldset::class, Renderer\Fieldset\Element::class];
     private const SCRIPT_ATTRIBUTES = [
         'onclick', 'onchange', 'onblur', 'onfocus', 'onkeydown', 'onkeyup', 'onkeypress', 'oninput', 'onselect',
@@ -78,8 +84,27 @@ class LegacyFormElements
         private readonly FieldExtensions $fieldExtensions,
         private readonly LegacyFields $legacyFields,
         private readonly TimezoneInterface $timezone,
-        private readonly ResolverInterface $locale
+        private readonly ResolverInterface $locale,
+        private readonly ?LegacyElementRecognisers $recognisers = null
     ) {
+    }
+
+    /** @var array<string, array<string, string>> */
+    private array $allowedScripts = [];
+
+    /**
+     * Runs a translation in which the given inline scripts are accepted: [element ID => [attribute => exact script]],
+     * declared by a companion whose behaviour the native form carries.
+     */
+    public function withScripts(array $scripts, callable $translate): mixed
+    {
+        $before = $this->allowedScripts;
+        $this->allowedScripts = $scripts;
+        try {
+            return $translate();
+        } finally {
+            $this->allowedScripts = $before;
+        }
     }
 
     /**
@@ -128,7 +153,7 @@ class LegacyFormElements
     }
 
     /**
-     * Read one element as Magento renders it. Adapters may call this for the stock part of their element.
+     * Read one element as Magento renders it. Adapters call stock() for the stock part of their own element.
      *
      * @return array<int, array>
      * @throws LegacyFormRejected
@@ -138,9 +163,13 @@ class LegacyFormElements
         $class = $this->className($element);
         $renderer = $element->getRenderer();
         $rendererClass = $renderer ? $this->className($renderer) : '';
-        $declaration = $this->extensions->element($class, $rendererClass);
-        if ($declaration instanceof LegacyElementAdapterInterface) {
-            $fields = $declaration->translate($element, $this);
+        $declaration = $this->extensions->element($class);
+        $rendererDeclaration = $rendererClass !== '' ? $this->extensions->element($rendererClass) : null;
+        // An element adapter reads the element whatever its renderer; a renderer adapter reads the elements it renders.
+        $adapter = $declaration instanceof LegacyElementAdapterInterface ? $declaration
+            : ($rendererDeclaration instanceof LegacyElementAdapterInterface ? $rendererDeclaration : null);
+        if ($adapter !== null) {
+            $fields = $adapter->translate($element, $this);
             if (!is_array($fields) || array_filter($fields, static fn ($field): bool => !is_array($field)
                 || !isset($field['type'], $field['name'], $field['id']) || !is_string($field['name']))
             ) {
@@ -148,17 +177,42 @@ class LegacyFormElements
             }
             return array_values($fields);
         }
+        // Stock elements a module dresses with its own markup, recognised by that markup (LegacyElementRecognisers).
+        $recognised = $this->recognisers?->translate($element, $this);
+        if ($recognised !== null) {
+            return $recognised;
+        }
         if (!empty($declaration['ignore'])) {
             if ((string) $element->getData('name') !== '') {
                 throw new LegacyFormRejected('form.legacy.element_ignored', ['element' => (string) $element->getId()]);
             }
             return [];
         }
+        $type = $this->stockType($element);
+        if ($renderer && !$this->isStockRenderer($element, $rendererClass, $type)
+            && !(is_array($rendererDeclaration) && ($rendererDeclaration['as'] ?? null) === 'default')
+        ) {
+            throw new LegacyFormRejected('form.legacy.element_renderer', [
+                'element' => (string) $element->getId(), 'class' => $rendererClass,
+            ]);
+        }
 
+        return $this->stock($element, $type);
+    }
+
+    /**
+     * The stock type an element is read as: its own Magento class, or a custom class declared `as` a stock type.
+     *
+     * @throws LegacyFormRejected
+     */
+    public function stockType(AbstractElement $element): string
+    {
+        $class = $this->className($element);
         $type = self::STOCK_TYPES[$class] ?? null;
+        $declaration = $this->extensions->element($class);
         $as = is_array($declaration) ? ($declaration['as'] ?? null) : null;
         if ($type === null && is_string($as) && !in_array($as, ['editor', 'upload'], true)
-            && in_array($as, self::STOCK_TYPES, true) && $this->extensions->element($class) !== null
+            && in_array($as, self::STOCK_TYPES, true)
         ) {
             $type = $as;
         }
@@ -167,15 +221,19 @@ class LegacyFormElements
                 'element' => (string) $element->getId(), 'class' => $class, 'type' => (string) $element->getType(),
             ]);
         }
-        if ($renderer && !$this->isStockRenderer($element, $rendererClass, $type)
-            && !(is_array($this->extensions->element($rendererClass)) && ($this->extensions->element($rendererClass)['as'] ?? null) === 'default')
-        ) {
-            throw new LegacyFormRejected('form.legacy.element_renderer', [
-                'element' => (string) $element->getId(), 'class' => $rendererClass,
-            ]);
-        }
+        return $type;
+    }
 
-        $field = $this->field($element, $type);
+    /**
+     * Read an element of a stock type, with the hidden marker Magento posts for a disabled checkbox when it has one.
+     * A renderer adapter calls this for the control its renderer prints.
+     *
+     * @return array<int, array>
+     * @throws LegacyFormRejected
+     */
+    public function stock(AbstractElement $element, ?string $type = null): array
+    {
+        $field = $this->field($element, $type ?? $this->stockType($element));
         $marker = $field['disabledMarker'] ?? null;
         unset($field['disabledMarker']);
         return $marker === null ? [$field] : [$field, [
@@ -204,7 +262,13 @@ class LegacyFormElements
             throw $reject('form.legacy.element_html');
         }
         foreach (self::SCRIPT_ATTRIBUTES as $attribute) {
-            if ($element->getData($attribute) !== null && $element->getData($attribute) !== '' && $element->getData($attribute) !== false) {
+            $script = $element->getData($attribute);
+            if (is_string($script) && isset($this->allowedScripts[$id][$attribute])
+                && trim($script) === trim($this->allowedScripts[$id][$attribute])
+            ) {
+                continue;
+            }
+            if ($script !== null && $script !== '' && $script !== false) {
                 throw $reject('form.legacy.element_script', ['attribute' => $attribute]);
             }
         }
@@ -212,7 +276,8 @@ class LegacyFormElements
         if (str_contains($style, 'display') || str_contains($style, 'visibility')) {
             throw $reject('form.legacy.element_style');
         }
-        $after = $this->plainText($element->getAfterElementHtml());
+        // getAfterElementHtml() adds the scripts Magento prints for the style and event attributes checked above.
+        $after = $this->plainText($element->getData('after_element_html'));
         $note = $this->plainText($element->getNote());
         if ($after === null || $note === null) {
             throw $reject('form.legacy.element_html');
@@ -221,12 +286,15 @@ class LegacyFormElements
 
         $rawName = (string) $element->getData('name');
         $name = in_array($type, self::DISPLAY_TYPES, true) ? '' : (string) $element->getName();
-        if (in_array($type, ['multiselect', 'checkboxes'], true)) {
+        if (in_array($type, ['multiselect', 'checkboxes', 'time'], true)) {
             if (!str_ends_with($name, '[]')) {
                 throw $reject('form.legacy.element_name', ['name' => $rawName]);
             }
             $name = substr($name, 0, -2);
         }
+        // A hidden input named like a list (Magento's single website, `website_ids[]`) posts its one value as the list.
+        $list = $type === 'hidden' && str_ends_with($name, '[]') && is_scalar($element->getValue()) ? '[]' : '';
+        $name = $list === '' ? $name : substr($name, 0, -2);
         if ($name !== '' && !preg_match('/\A[a-zA-Z0-9_]+(?:\[[a-zA-Z0-9_]+\])*\z/', $name)) {
             throw $reject('form.legacy.element_name', ['name' => $rawName]);
         }
@@ -238,7 +306,7 @@ class LegacyFormElements
         [$fieldType, $validation, $required, $presentation] = $this->validation($element, $type);
         $field = [
             'id' => 'legacy-form-' . preg_replace('/[^a-zA-Z0-9_-]/', '-', (string) $element->getHtmlId()),
-            'name' => $name,
+            'name' => $name . $list,
             'scope' => $name !== '' ? $name : $id,
             'scopeLabel' => '',
             'label' => $this->text($element->getLabel()),
@@ -247,7 +315,8 @@ class LegacyFormElements
             'value' => $value,
             'options' => [],
             'required' => $required,
-            'disabled' => (bool) $element->getDisabled(),
+            // Checkboxes::getDisabled() asks about one option; choices() reads its options' flags.
+            'disabled' => $element instanceof Element\Checkboxes ? false : (bool) $element->getDisabled(),
             'validation' => $validation,
             'omitUntouched' => false,
             'omitEmptySentinel' => true,
@@ -262,6 +331,8 @@ class LegacyFormElements
             'checkbox' => $this->checkbox($element, $field),
             'date' => $this->date($element, $field),
             'label', 'note' => $this->display($element, $field, $type),
+            'image' => $this->image($element, $field),
+            'time' => $this->time($element, $field),
             'password' => $field + ['autocomplete' => 'new-password', 'value' => ''],
             'text', 'textarea', 'hidden', 'default' => $this->plain($element, $field),
             default => throw $reject('form.legacy.element_type', ['type' => $type]),
@@ -288,12 +359,18 @@ class LegacyFormElements
             throw new LegacyFormRejected('form.legacy.fieldset', ['element' => $id, 'class' => $renderer ? $this->className($renderer) : $this->className($fieldset)]);
         }
         if ($fieldset->getBeforeElementHtml() || $fieldset->getAfterElementHtml() || $fieldset->getHeaderBar()
-            || $fieldset->getFieldsetContainerId() || $fieldset->hasHtmlContent() || $this->plainText($fieldset->getComment()) !== ''
+            || $fieldset->getFieldsetContainerId() || $fieldset->hasHtmlContent() || ($comment = $this->plainText($fieldset->getComment())) === null
         ) {
             throw new LegacyFormRejected('form.legacy.fieldset', ['element' => $id]);
         }
         $groups = [];
-        $fields = [];
+        // Magento shows a fieldset's comment as a notice above its fields.
+        $fields = $comment === '' ? [] : [[
+            'type' => 'text', 'id' => 'legacy-form-' . preg_replace('/[^a-zA-Z0-9_-]/', '-', $id) . '-comment', 'name' => '',
+            'scope' => $id . '-comment', 'scopeLabel' => '', 'label' => '', 'labelHidden' => true, 'notice' => '',
+            'value' => $comment, 'options' => [], 'required' => false, 'disabled' => false, 'validation' => [],
+            'omitUntouched' => false, 'displayText' => true, 'displayClass' => 'block py-2 text-sm text-muted',
+        ]];
         foreach ($fieldset->getElements() as $child) {
             if ($child instanceof Element\Fieldset) {
                 array_push($groups, ...$this->fieldset($child));
@@ -355,7 +432,32 @@ class LegacyFormElements
         $field['type'] = 'select';
         $field['options'] = $options;
         $field['value'] = (string) $value;
+        if ($type === 'select') {
+            // Magento's select marks every option equal to the value in PHP's loose comparison (option 0 for no
+            // value), and the browser selects the last one marked.
+            foreach ($this->rawOptionValues($element->getValues() ?: ($element->getOptions() ?: [])) as $raw) {
+                if (in_array($raw, [$value])) {
+                    $field['value'] = (string) $raw;
+                }
+            }
+        }
         return $field;
+    }
+
+    /** @return array<int, mixed> the option values as Magento's select compares them */
+    private function rawOptionValues(mixed $values): array
+    {
+        $raw = [];
+        foreach (is_array($values) ? $values : [] as $key => $option) {
+            if (!is_array($option)) {
+                $raw[] = $key;
+            } elseif (is_array($option['value'] ?? null)) {
+                array_push($raw, ...$this->rawOptionValues(array_values($option['value'])));
+            } elseif (array_key_exists('value', $option)) {
+                $raw[] = $option['value'];
+            }
+        }
+        return $raw;
     }
 
     private function choices(AbstractElement $element, array $field, string $type): array
@@ -414,22 +516,82 @@ class LegacyFormElements
     private function date(AbstractElement $element, array $field): array
     {
         $pattern = (string) $element->getDateFormat();
+        $time = $element instanceof Element\Date ? (string) $element->getTimeFormat() : '';
         $locale = (string) $this->locale->getLocale();
-        if (!$element instanceof Element\Date || $element->getTimeFormat() || $element->getData('min_date')
-            || $element->getData('max_date')
+        $separators = '[\s.,:\/\-\p{Cf}\p{Zs}]';
+        if (!$element instanceof Element\Date || $element->getData('min_date') || $element->getData('max_date')
             || !in_array($pattern, [$this->timezone->getDateFormatWithLongYear(), $this->timezone->getDateFormat()], true)
-            || !preg_match('/\A(?:y{1,4}|M{1,2}|d{1,2}|[\s.\/\-\p{Cf}])+\z/u', $pattern)
+            || !preg_match('/\A(?:' . self::DATE_TOKENS . '|' . $separators . ')+\z/u', $pattern)
+            || ($time !== '' && (!in_array($time, [$this->timezone->getTimeFormat(), $this->timezone->getTimeFormat(\IntlDateFormatter::SHORT)], true)
+                || !preg_match('/\A(?:' . self::TIME_TOKENS . '|' . $separators . ')+\z/u', $time)
+                || !preg_match('/[Hh]/', $time) || !str_contains($time, 'm')))
             || !preg_match('/\A[a-z]{2,3}(?:_[A-Za-z0-9]{2,8})*\z/', $locale)
         ) {
             throw new LegacyFormRejected('form.legacy.element_date', ['element' => (string) $element->getId()]);
         }
-        $field['type'] = 'date';
-        $field['value'] = $element->getValueInstance()?->format('Y-m-d') ?? '';
+        // Magento posts the shown text: the date and time in the element's own pattern and time zone.
+        $field['type'] = $time === '' ? 'date' : 'datetime-local';
+        $format = $time === '' ? 'Y-m-d' : (str_contains($time, 's') ? 'Y-m-d\TH:i:s' : 'Y-m-d\TH:i');
+        $field['value'] = $element->getValueInstance()?->format($format) ?? '';
         $field['localizedDate'] = [
             'locale' => str_replace('_', '-', $locale),
-            'pattern' => $pattern,
+            'pattern' => $time === '' ? $pattern : $pattern . ' ' . $time,
             'saved' => (string) $element->getValue(),
         ];
+        return $field;
+    }
+
+    /**
+     * Magento's image input: the file input, and once an image is stored, its preview, a delete checkbox and the
+     * stored name, each with the name Magento's element prints.
+     */
+    private function image(AbstractElement $element, array $field): array
+    {
+        if (!$element instanceof Element\Image || $element->getReadonly()) {
+            throw new LegacyFormRejected('form.legacy.element_upload', ['element' => (string) $element->getId()]);
+        }
+        $stored = \Closure::bind(function (): array {
+            $value = (string) $this->getEscapedValue();
+            if ($value === '') {
+                return ['', '', ''];
+            }
+            $url = (string) $this->_getUrl();
+            if (!preg_match('/^http\:\/\/|https\:\/\//', $url)) {
+                $url = $this->_urlBuilder->getBaseUrl(['_type' => \Magento\Framework\UrlInterface::URL_TYPE_MEDIA]) . $url;
+            }
+            return [$value, $url, (string) parent::getName()];
+        }, $element, Element\Image::class)();
+        [$value, $url, $base] = $stored;
+        if ($value !== '' && !preg_match('/\A[a-zA-Z0-9_]+(?:\[[a-zA-Z0-9_]+\])*\z/', $base)) {
+            throw new LegacyFormRejected('form.legacy.element_name', ['element' => (string) $element->getId(), 'name' => $base]);
+        }
+        $field['value'] = '';
+        $field['upload'] = true;
+        $field['nativeTemplate'] = self::IMAGE_TEMPLATE;
+        $field['parameters'] = [
+            'accept' => 'image/*',
+            // The browser posts the attribute value Magento escaped, decoded once.
+            'stored' => $value === '' ? null : [
+                'url' => $url,
+                'value' => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+                'valueName' => $base . '[value]',
+                'deleteName' => $base . '[delete]',
+            ],
+        ];
+        return $field;
+    }
+
+    /**
+     * Magento's time element: three lists (hours, minutes, seconds) posted under one name.
+     */
+    private function time(AbstractElement $element, array $field): array
+    {
+        $parts = explode(',', (string) $element->getValue());
+        $parts = count($parts) === 3 ? array_map('intval', $parts) : [0, 0, 0];
+        $field['name'] .= '[]';
+        $field['value'] = implode(',', $parts);
+        $field['nativeTemplate'] = self::TIME_TEMPLATE;
+        $field['parameters'] = ['parts' => $parts];
         return $field;
     }
 
@@ -437,6 +599,16 @@ class LegacyFormElements
     {
         // A note prints its text as markup; a label escapes its value.
         $value = $element->getValue();
+        $segments = $type === 'note' ? $this->linkedText($element->getText()) : null;
+        if ($segments !== null) {
+            $field['type'] = 'text';
+            $field['name'] = '';
+            $field['value'] = implode('', array_column($segments, 'text'));
+            $field['nativeTemplate'] = self::NOTE_TEMPLATE;
+            $field['parameters'] = ['segments' => $segments];
+            $field['required'] = false;
+            return $field;
+        }
         $text = $type === 'note' ? $this->plainText($element->getText())
             : (is_string($value) || $value instanceof Phrase || $value === null ? trim((string) $value) : null);
         if ($text === null) {
@@ -455,6 +627,15 @@ class LegacyFormElements
     {
         if ($type === 'password' || in_array($type, self::DISPLAY_TYPES, true) || $type === 'date') {
             return '';
+        }
+        $method = new \ReflectionMethod($this->className($element), 'getEscapedValue');
+        if (in_array($type, ['text', 'textarea', 'hidden'], true)
+            && $method->getDeclaringClass()->getName() !== AbstractElement::class
+        ) {
+            // A custom element formats the value it prints (a price with two decimals): post what it prints.
+            $printed = $element->getEscapedValue();
+            return is_scalar($printed) || $printed === null
+                ? html_entity_decode((string) $printed, ENT_QUOTES | ENT_HTML5, 'UTF-8') : $element->getValue();
         }
         $value = $element->getValue();
         $filter = $element->getValueFilter();
@@ -496,6 +677,12 @@ class LegacyFormElements
                 $validation['validate-integer'] = true;
             } elseif ($text && in_array($class, self::NATIVE_RULES, true)) {
                 $validation[$class] = true;
+            } elseif ($text && $class === 'validate-digits-range' && ($range = $this->digitsRange($classes)) !== null) {
+                $presentation = $range;
+            } elseif ($type === 'text' && $class === 'validate-forbidden-extensions'
+                && ($forbidden = $this->forbiddenExtensions($element)) !== null
+            ) {
+                $presentation = $forbidden;
             } elseif (in_array($class, self::STYLE_CLASSES, true) || $this->extensions->isStyleClass($class)
                 || !$this->isRule($class)
             ) {
@@ -511,7 +698,7 @@ class LegacyFormElements
             }
         }
         if ($other) {
-            $mapped = $type === 'text' && !$validation ? $this->fieldExtensions->validation('input', $other, []) : null;
+            $mapped = $type === 'text' && !$validation && !$presentation ? $this->fieldExtensions->validation('input', $other, []) : null;
             if ($mapped === null || $mapped === []) {
                 throw new LegacyFormRejected('form.legacy.validator', [
                     'element' => (string) $element->getId(), 'rule' => (string) array_key_first($other),
@@ -521,6 +708,41 @@ class LegacyFormElements
         }
 
         return [$fieldType, $validation, $required, $presentation];
+    }
+
+    /**
+     * Magento's validate-digits-range with its `digits-range-<min>-<max>` class, for a short range of whole numbers:
+     * a pattern that accepts those numbers (Magento also reads a fraction inside the range, which no such field holds).
+     */
+    private function digitsRange(array $classes): ?array
+    {
+        $ranges = preg_grep('/\Adigits-range-/', $classes);
+        if (count($ranges) !== 1 || !preg_match('/\Adigits-range-(\d+)-(\d+)\z/', (string) reset($ranges), $match)
+            || (int) $match[2] < (int) $match[1] || (int) $match[2] - (int) $match[1] > 200
+        ) {
+            return null;
+        }
+        return [
+            'nativePattern' => '\s*0*(?:' . implode('|', range((int) $match[2], (int) $match[1])) . ')(?:\.0*)?\s*',
+            'nativePatternMessage' => 'The value is not within the specified range.',
+        ];
+    }
+
+    /**
+     * Magento's validate-forbidden-extensions: the comma-separated value must not list an extension from the
+     * element's `data-validation-params`, compared exactly as Magento does (no trimming, case kept).
+     */
+    private function forbiddenExtensions(AbstractElement $element): ?array
+    {
+        $params = (string) $element->getData('data-validation-params');
+        $forbidden = explode(',', $params);
+        if ($params === '' || preg_grep('/\A\w+\z/', $forbidden, PREG_GREP_INVERT)) {
+            return null;
+        }
+        return [
+            'nativePattern' => '(?![\s\S]*(?:^|,)(?:' . implode('|', $forbidden) . ')(?:,|$))[\s\S]*',
+            'nativePatternMessage' => 'Forbidden extensions has been used. Avoid usage of ' . $params,
+        ];
     }
 
     private function isRule(string $class): bool
@@ -549,6 +771,41 @@ class LegacyFormElements
     private function text(mixed $value): string
     {
         return is_scalar($value) || $value instanceof Phrase ? (string) $value : '';
+    }
+
+    /**
+     * Note text with links (`<a href="…">text</a>`, nothing else on the tag) as text and link segments. Null when the
+     * text has no link or any other markup than plainText() reads; a link to anything but http(s) or a path rejects.
+     *
+     * @return array<int, array{text: string, url: string}>|null
+     */
+    private function linkedText(mixed $value): ?array
+    {
+        if ((!is_string($value) && !$value instanceof Phrase) || !preg_match('~<a\s~i', (string) $value)) {
+            return null;
+        }
+        $parts = preg_split('~<a\s+href="([^"<>]*)"\s*>(.*?)</a\s*>~is', (string) $value, -1, PREG_SPLIT_DELIM_CAPTURE);
+        $segments = [];
+        foreach ($parts as $index => $part) {
+            $kind = $index % 3;
+            if ($kind === 1) {
+                $url = html_entity_decode($part, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                if (!preg_match('~\A(?:https?://|/(?!/))~i', $url)) {
+                    return null;
+                }
+                continue;
+            }
+            $text = $this->plainText($part);
+            if ($text === null) {
+                return null;
+            }
+            if ($text !== '') {
+                // Keep the spaces around a link that plainText() trims.
+                $text = (preg_match('/\A\s/', $part) ? ' ' : '') . $text . (preg_match('/\s\z/', $part) ? ' ' : '');
+                $segments[] = ['text' => $text, 'url' => $kind === 2 ? $url : ''];
+            }
+        }
+        return $segments;
     }
 
     /**

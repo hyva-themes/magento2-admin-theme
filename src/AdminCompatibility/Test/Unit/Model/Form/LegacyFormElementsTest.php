@@ -9,6 +9,7 @@ use Hyva\AdminCompatibility\Model\Form\LegacyFields;
 use Hyva\AdminCompatibility\Model\Form\LegacyFormElements;
 use Hyva\AdminCompatibility\Model\Form\LegacyFormExtensions;
 use Hyva\AdminCompatibility\Model\Form\LegacyFormRejected;
+use Hyva\AdminCompatibility\Model\Form\UseDefaultElementRenderer;
 use Magento\Framework\Data\Form;
 use Magento\Framework\Data\Form\Element;
 use Magento\Framework\Data\Form\Element\AbstractElement;
@@ -94,6 +95,78 @@ class LegacyFormElementsTest extends TestCase
         self::assertSame([], $elements->element($this->element(VendorNoteElement::class, 'hint', [])));
     }
 
+    public function testRangeAndForbiddenExtensionRulesBecomeExactPatterns(): void
+    {
+        $elements = $this->elements();
+        [$range] = $elements->element($this->element(Element\Text::class, 'lines', [
+            'name' => 'multiline_count', 'class' => 'validate-digits-range digits-range-2-4',
+        ]));
+        self::assertSame('\s*0*(?:4|3|2)(?:\.0*)?\s*', $range['nativePattern']);
+        $pattern = '/\A(?:' . $range['nativePattern'] . ')\z/';
+        self::assertSame([1, 1, 0, 0], array_map(static fn (string $value) => preg_match($pattern, $value), ['3', ' 04.0', '5', '1']));
+
+        [$extensions] = $elements->element($this->element(Element\Text::class, 'file_extensions', [
+            'name' => 'file_extensions', 'class' => 'validate-forbidden-extensions', 'data-validation-params' => 'php,exe',
+        ]));
+        $pattern = '/\A(?:' . $extensions['nativePattern'] . ')\z/';
+        // Magento splits on commas and compares each part exactly: no trimming, case kept.
+        self::assertSame(
+            [1, 0, 0, 1, 1, 1],
+            array_map(static fn (string $value) => preg_match($pattern, $value), ['jpg,png', 'jpg,php', 'exe', 'jpg, php', 'PHP', 'phpx'])
+        );
+        self::assertStringEndsWith('php,exe', $extensions['nativePatternMessage']);
+    }
+
+    public function testSelectWithoutValueSelectsTheOptionMagentoMarks(): void
+    {
+        // Magento marks every option equal to the value in PHP's loose comparison, and the browser keeps the last.
+        [$field] = $this->elements()->element($this->element(Element\Select::class, 'passive', [
+            'name' => 'passive', 'values' => [['value' => 1, 'label' => 'Yes'], ['value' => 0, 'label' => 'No']],
+        ]));
+        self::assertSame('0', $field['value']);
+    }
+
+    public function testImageKeepsItsPreviewAndDeleteCheckboxNames(): void
+    {
+        $image = $this->element(Element\Image::class, 'image', ['name' => 'wrapping[image]', 'value' => 'w/q&amp;a.png']);
+        $urls = $this->createStub(\Magento\Framework\UrlInterface::class);
+        $urls->method('getBaseUrl')->willReturn('https://example.test/media/');
+        (new ReflectionClass(Element\Image::class))->getProperty('_urlBuilder')->setValue($image, $urls);
+        [$field] = $this->elements()->element($image);
+        self::assertSame(['', true], [$field['value'], $field['upload']]);
+        self::assertSame([
+            'url' => 'https://example.test/media/w/q&amp;a.png',
+            'value' => 'w/q&a.png',
+            'valueName' => 'wrapping[image][value]',
+            'deleteName' => 'wrapping[image][delete]',
+        ], $field['parameters']['stored']);
+    }
+
+    public function testUseDefaultRendererAddsTheCheckboxItsTemplatePrints(): void
+    {
+        $renderer = new UseDefaultRendererFake();
+        $declared = new UseDefaultElementRenderer('Vendor_Module::element.phtml', '{suffix}[{name}][is_default]', '1');
+        $elements = $this->elements(new LegacyFormExtensions([UseDefaultRendererFake::class => $declared]));
+        $form = (new ReflectionClass(Form::class))->newInstanceWithoutConstructor();
+        $form->setData('field_name_suffix', 'event');
+        $element = $this->element(Element\Text::class, 'sort', ['name' => 'sort_order', 'value' => '3', 'disabled' => true]);
+        $element->setForm($form);
+        $element->setRenderer($renderer);
+
+        [$field] = $elements->element($element);
+        self::assertFalse($field['disabled']);
+        // As the catalog event template prints it: the suffix, then the element name (which carries the suffix too).
+        self::assertSame(['event[event[sort_order]][is_default]', '1', true], [
+            $field['inherit']['name'], $field['inherit']['value'], $field['inherit']['checked'],
+        ]);
+
+        $renderer->display = false;
+        self::assertArrayNotHasKey('inherit', $elements->element($element)[0]);
+        $renderer->template = 'Other_Module::element.phtml';
+        $this->expectExceptionObject(new LegacyFormRejected('form.legacy.element_renderer'));
+        $elements->element($element);
+    }
+
     #[DataProvider('rejections')]
     public function testUnsupportedElementsRejectTheFormWithTheirReason(string $reason, \Closure $element): void
     {
@@ -114,7 +187,14 @@ class LegacyFormElementsTest extends TestCase
                 $element = $test->element(Element\Text::class, 'field', ['name' => 'field']);
                 return $element->setRenderer($test->createStub(RendererInterface::class));
             }],
-            'upload' => ['form.legacy.element_upload', static fn (self $test) => $test->element(Element\Image::class, 'image', ['name' => 'image'])],
+            'upload' => ['form.legacy.element_upload', static fn (self $test) => $test->element(Element\File::class, 'file', ['name' => 'file'])],
+            'read-only image' => ['form.legacy.element_upload', static fn (self $test) => $test->element(Element\Image::class, 'image', [
+                'name' => 'image', 'readonly' => true,
+            ])],
+            'wide digits range' => ['form.legacy.validator', $text(['class' => 'validate-digits-range digits-range-1-1000'])],
+            'forbidden extensions with a pattern character' => ['form.legacy.validator', $text([
+                'class' => 'validate-forbidden-extensions', 'data-validation-params' => 'php,ph.p',
+            ])],
             'markup before' => ['form.legacy.element_html', $text(['before_element_html' => '<span>x</span>'])],
             'link in note' => ['form.legacy.element_html', $text(['note' => 'See <a href="/help">help</a>'])],
             'script attribute' => ['form.legacy.element_script', $text(['onchange' => 'toggle()'])],
@@ -236,4 +316,36 @@ class VendorRangeElement extends Element\Text
 
 class VendorNoteElement extends Element\Note
 {
+}
+
+class UseDefaultRendererFake implements RendererInterface
+{
+    public string $template = 'Vendor_Module::element.phtml';
+    public bool $display = true;
+    protected $_element;
+
+    public function render(AbstractElement $element)
+    {
+        return '';
+    }
+
+    public function getTemplate(): string
+    {
+        return $this->template;
+    }
+
+    public function canDisplayUseDefault(): bool
+    {
+        return $this->display && $this->_element instanceof AbstractElement;
+    }
+
+    public function usedDefault(): bool
+    {
+        return true;
+    }
+
+    public function getAttributeCode(): string
+    {
+        return 'sort_order';
+    }
 }

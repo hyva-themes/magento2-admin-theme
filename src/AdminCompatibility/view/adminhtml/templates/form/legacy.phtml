@@ -6,6 +6,7 @@
  */
 
 use Hyva\AdminCompatibility\Block\Adminhtml\Form\Toolbar;
+use Hyva\AdminCompatibility\Block\Adminhtml\Scope\Switcher;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
@@ -31,6 +32,10 @@ $heading = $pageTitle instanceof Title ? $pageTitle->getPageHeading() : '';
 $optional = $block->getData('optional_content');
 $sidebar = $optional?->render($block, 'optional_sidebar') ?? '';
 $actions = $optional?->render($block, 'optional_actions') ?? '';
+// The page's own store or website switcher, as a PHP form page declares it (scopeSwitcher: Scope\Switcher data).
+if (!empty($data['scopeSwitcher'])) {
+    $actions = trim($block->getLayout()->createBlock(Switcher::class)->setData($data['scopeSwitcher'])->toHtml()) . $actions;
+}
 $closeIcon = $confirmation || $delete ? $viewModels->require(Icons::class)->xHtml('size-4') : '';
 ?>
 <?php if ($actions !== ''): ?>
@@ -45,14 +50,21 @@ $sectionsId = str_replace('.', '-', $block->getNameInLayout()) . '-sections';
 $withSections = count($data['groups']) >= 3;
 ?>
 <form action="<?= $escaper->escapeUrl($data['action']) ?>" method="post" data-legacy-form
+    <?php if (!empty($data['multipart'])): ?>enctype="multipart/form-data"<?php endif; ?>
       data-legacy-sections="<?= $escaper->escapeHtmlAttr($sectionsId) ?>"
     <?php if ($block->getData('form_id')): ?>id="<?= $escaper->escapeHtmlAttr($block->getData('form_id')) ?>"<?php endif; ?>
+    <?php foreach ((array) $block->getData('form_flags') as $flag => $on): ?>
+        <?php if ($on && preg_match('/\A[a-z][a-z-]*\z/', (string) $flag)): ?>data-<?= $escaper->escapeHtmlAttr($flag) ?><?php endif; ?>
+    <?php endforeach; ?>
       class="grid w-full min-w-0 gap-5"
     <?php if (!empty($data['switchers'])): ?>
         data-ui-switchers="<?= $escaper->escapeHtmlAttr(json_encode($data['switchers'], JSON_THROW_ON_ERROR)) ?>"
     <?php endif; ?>
     <?php if ($confirmation): ?>
         data-legacy-confirmation="<?= $escaper->escapeHtmlAttr(json_encode($confirmation, JSON_THROW_ON_ERROR)) ?>"
+    <?php endif; ?>
+    <?php if (!empty($data['dependencies'])): ?>
+        data-legacy-dependencies="<?= $escaper->escapeHtmlAttr(json_encode($data['dependencies'], JSON_THROW_ON_ERROR)) ?>"
     <?php endif; ?>
     <?php if (!empty($data['validationUrl'])): ?>
         data-legacy-validation-url="<?= $escaper->escapeUrl($data['validationUrl']) ?>"

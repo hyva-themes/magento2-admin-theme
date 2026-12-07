@@ -38,6 +38,50 @@ class LegacyFormButtonsTest extends TestCase
         }
     }
 
+    public function testDeleteWithoutPostDataNeedsAControllerThatTakesPost(): void
+    {
+        $items = ['save' => $this->stock()['save'], 'delete' => self::item(['label' => 'Delete', 'onclick' => "deleteConfirm('Sure?', '/rate/delete')"])];
+
+        self::assertSame('/rate/delete', $this->buttons()->translate($items, 'edit_form', '/rate/save')['deletePost']['url']);
+        try {
+            $this->buttons(static fn (string $url, string $method): ?string => $method === 'POST' ? null : 'Vendor_Rates::rates')
+                ->translate($items, 'edit_form', '/rate/save');
+            self::fail('Expected form.legacy.button');
+        } catch (LegacyFormRejected $rejection) {
+            self::assertSame('form.legacy.button', $rejection->reason);
+        }
+    }
+
+    public function testDeletePostDataBecomesHiddenFields(): void
+    {
+        $items = ['save' => $this->stock()['save'], 'delete' => self::item([
+            'label' => 'Delete',
+            'onclick' => "deleteConfirm('Sure?', '/segment/delete/id/5', {data: {customersegment_id: 5, 'mode': \"all\"}})",
+        ])];
+
+        $delete = $this->buttons()->translate($items, 'edit_form', '/segment/save')['deletePost'];
+
+        self::assertSame('/segment/delete/id/5', $delete['url']);
+        self::assertSame(['customersegment_id' => '5', 'mode' => 'all'], $delete['fields']);
+    }
+
+    public function testConfirmSetLocationBecomesAConfirmedLink(): void
+    {
+        $items = ['save' => $this->stock()['save'], 'run_now' => self::item([
+            'label' => 'Run Now',
+            'onclick' => "confirmSetLocation('Match &quot;now&quot;?', '/reminder/run/id/2')",
+        ])];
+
+        $links = $this->buttons()->translate($items, 'edit_form', '/reminder/save')['links'] ?? [];
+
+        self::assertSame([['/reminder/run/id/2', 'Match "now"?']], array_map(static fn (array $link): array => [$link['url'], $link['confirm'] ?? null], $links));
+    }
+
+    public function testSaveAfterAFailedSaveDropsTheReturnedBackParameter(): void
+    {
+        self::assertSame('/rate/save/back/edit/', $this->buttons()->translate($this->stock(), 'edit_form', '/rate/save/back/edit')['continueUrl']);
+    }
+
     public static function rejections(): array
     {
         $save = ['save' => self::item(['label' => 'Save', 'data_attribute' => ['mage-init' => ['button' => ['event' => 'save', 'target' => '#edit_form']]]])];
@@ -47,7 +91,8 @@ class LegacyFormButtonsTest extends TestCase
             'unknown key' => [$save + ['print' => self::item(['label' => 'Print', 'onclick' => "setLocation('/rate/print')", 'disabled' => true])]],
             'submit type' => [$save + ['apply' => self::item(['label' => 'Apply', 'type' => 'submit'])]],
             'script' => [$save + ['apply' => self::item(['label' => 'Apply', 'onclick' => 'vendor.apply()'])]],
-            'delete with GET' => [$save + ['delete' => self::item(['label' => 'Delete', 'onclick' => "deleteConfirm('Sure?', '/rate/delete')"])]],
+            'delete posting the form key' => [$save + ['delete' => self::item(['label' => 'Delete', 'onclick' => "deleteConfirm('Sure?', '/rate/delete', {data: {form_key: 'x'}})"])]],
+            'delete posting a script value' => [$save + ['delete' => self::item(['label' => 'Delete', 'onclick' => "deleteConfirm('Sure?', '/rate/delete', {data: {id: rate.id()}})"])]],
             'reset with script' => [$save + ['reset' => self::item(['label' => 'Reset', 'onclick' => 'form.reset()'])]],
             'save-like link' => [$save + ['save_and_continue' => self::item(['label' => 'Continue', 'onclick' => "setLocation('/rate/save')"])]],
         ];
@@ -76,13 +121,13 @@ class LegacyFormButtonsTest extends TestCase
         return $item;
     }
 
-    private function buttons(): LegacyFormButtons
+    private function buttons(?\Closure $resource = null): LegacyFormButtons
     {
         $actions = $this->createStub(PreparedAdminAction::class);
         $actions->method('getNavigationUrl')->willReturnCallback(
             static fn (?string $click): ?string => preg_match("~\\AsetLocation\\('([^']+)'\\)\\z~", (string) $click, $m) ? $m[1] : null
         );
-        $actions->method('getResource')->willReturn('Vendor_Rates::rates');
+        $actions->method('getResource')->willReturnCallback($resource ?? static fn (): string => 'Vendor_Rates::rates');
         $acl = $this->createStub(AuthorizationInterface::class);
         $acl->method('isAllowed')->willReturn(true);
         return new LegacyFormButtons(new UiFormButtons($this->createStub(ButtonProviderFactory::class), $acl, $actions));

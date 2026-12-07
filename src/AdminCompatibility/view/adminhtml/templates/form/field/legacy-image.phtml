@@ -1,0 +1,45 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+// Magento's image input: the stored image with its delete checkbox and stored name, and the file to upload, which
+// legacy-form.js previews once chosen.
+$field = $block->getData('field');
+$stored = $field['parameters']['stored'];
+$disabled = $field['disabled'] ? ' disabled' : '';
+?>
+<div class="grid min-w-0 gap-2" data-legacy-image>
+    <?php if ($stored): ?>
+        <div class="flex min-w-0 items-center gap-3">
+            <a href="<?= $escaper->escapeUrl($stored['url']) ?>" target="_blank" rel="noopener"
+               class="shrink-0 overflow-hidden rounded-control border border-line bg-surface">
+                <img src="<?= $escaper->escapeUrl($stored['url']) ?>" alt="<?= $escaper->escapeHtmlAttr($stored['value']) ?>"
+                     class="size-16 object-contain" loading="lazy">
+            </a>
+            <span class="min-w-0 truncate text-sm text-muted"><?= $escaper->escapeHtml($stored['value']) ?></span>
+        </div>
+    <?php endif; ?>
+    <input type="file" name="<?= $escaper->escapeHtmlAttr($field['name']) ?>"
+           accept="<?= $escaper->escapeHtmlAttr($field['parameters']['accept']) ?>"
+           class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> file:me-3 file:border-0 file:bg-transparent file:text-sm file:font-medium"
+           data-legacy-image-input<?= /* @noEscape */ $block->getData('input_attributes') ?>>
+    <img alt="" class="size-16 rounded-control border border-line object-contain" data-legacy-image-preview hidden>
+    <?php if ($stored): ?>
+        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?> text-sm">
+            <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>"
+                   name="<?= $escaper->escapeHtmlAttr($stored['deleteName']) ?>" value="1"<?= /* @noEscape */ $disabled ?>>
+            <span><?= $escaper->escapeHtml(__('Delete Image')) ?></span>
+        </label>
+        <input type="hidden" name="<?= $escaper->escapeHtmlAttr($stored['valueName']) ?>"
+               value="<?= $escaper->escapeHtmlAttr($stored['value']) ?>"<?= /* @noEscape */ $disabled ?>>
+    <?php endif; ?>
+</div>

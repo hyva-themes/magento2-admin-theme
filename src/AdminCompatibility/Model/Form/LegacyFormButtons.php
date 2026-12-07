@@ -33,6 +33,8 @@ class LegacyFormButtons
     public function translate(array $items, string $formId, string $saveUrl): array
     {
         $buttons = [];
+        $deleteFields = [];
+        $confirmations = [];
         foreach ($items as $id => $item) {
             $id = (string) $id;
             $data = $item->getData();
@@ -44,25 +46,39 @@ class LegacyFormButtons
             if (($data['type'] ?? 'button') !== 'button') {
                 throw new LegacyFormRejected('form.legacy.button', ['button' => $id, 'key' => 'type']);
             }
-            [$name, $button] = $this->button($id, $data, $formId);
+            [$name, $button, $fields] = $this->button($id, $data, $formId);
+            $deleteFields = $name === 'delete' ? $fields : $deleteFields;
+            if (isset($fields['confirm'])) {
+                $confirmations[$button['url']] = $fields['confirm'];
+            }
             if (isset($buttons[$name])) {
                 throw new LegacyFormRejected('form.legacy.button', ['button' => $id]);
             }
             $buttons[$name] = $button;
         }
-        $toolbar = $this->buttons->translate($buttons, '', $saveUrl);
+        // After a failed save Magento returns to the form with `back/edit` in its address, which the form action keeps;
+        // "Save and Continue Edit" adds that parameter itself.
+        $toolbar = $this->buttons->translate($buttons, '', preg_replace('~/back/[\w-]+(?=/|\z)~', '', $saveUrl));
         if ($toolbar === null) {
             throw new LegacyFormRejected('form.legacy.button', ['button' => (string) implode('.', array_keys($items))]);
         }
         if (!isset($buttons['save'])) {
             throw new LegacyFormRejected('form.legacy.button', ['button' => 'save']);
         }
+        if ($deleteFields && isset($toolbar['deletePost'])) {
+            $toolbar['deletePost']['fields'] = $deleteFields;
+        }
+        foreach ($toolbar['links'] ?? [] as $index => $link) {
+            if (isset($confirmations[$link['url']])) {
+                $toolbar['links'][$index]['confirm'] = $confirmations[$link['url']];
+            }
+        }
 
         return $toolbar;
     }
 
     /**
-     * @return array{0: string, 1: array}
+     * @return array{0: string, 1: array, 2: array<string, string>}
      */
     private function button(string $id, array $data, string $formId): array
     {
@@ -85,6 +101,14 @@ class LegacyFormButtons
             $button['data_attribute'] = ['mage-init' => ['button' => ['event' => $event]]];
         }
 
+        $confirm = $this->confirmedLocation((string) $click);
+        if ($confirm !== null && !in_array($id, ['back', 'delete', 'reset', 'save', 'save_and_continue', 'saveandcontinue'], true)) {
+            // Magento's confirmSetLocation(): a link the user confirms first.
+            unset($button['on_click']);
+            $button['url'] = $confirm[1];
+            return [$id, $button, ['confirm' => $confirm[0]]];
+        }
+
         $name = match (true) {
             $event === 'save' => 'save',
             $event === 'saveAndContinueEdit' => 'save_and_continue',
@@ -105,11 +129,56 @@ class LegacyFormButtons
             }
             $button['on_click'] = 'location.reload();';
         }
-        if ($name === 'delete' && !preg_match('~,\s*\{\s*"?data"?\s*:\s*\{\s*\}\s*\}\s*\)\s*;?\s*\z~', (string) $click)) {
-            // Without post data Magento's deleteConfirm() opens the URL with GET; the native delete always posts.
-            throw new LegacyFormRejected('form.legacy.button', ['button' => $id]);
+        $fields = [];
+        if ($name === 'delete') {
+            // Without post data Magento's deleteConfirm() opens the URL with GET; the native delete always posts, which
+            // the toolbar accepts only for a controller that takes POST (one without a method interface takes both).
+            [$click, $fields] = $this->deleteData((string) $click) ?? throw new LegacyFormRejected('form.legacy.button', ['button' => $id]);
+            $button['on_click'] = $click;
         }
 
-        return [$name, $button];
+        return [$name, $button, $fields];
+    }
+
+    /**
+     * confirmSetLocation('message', 'url'): the message as text and the URL.
+     *
+     * @return array{0: string, 1: string}|null
+     */
+    private function confirmedLocation(string $click): ?array
+    {
+        $literal = '\'((?:[^\'\x22\x5c\x00-\x1f]|\x5cu[0-9a-fA-F]{4})+)\'';
+        if (!preg_match('~\AconfirmSetLocation\(\s*' . $literal . '\s*,\s*' . $literal . '\s*\);?\z~D', trim($click), $match)) {
+            return null;
+        }
+        $message = json_decode('"' . $match[1] . '"', true);
+        $url = json_decode('"' . $match[2] . '"', true);
+        return is_string($message) && is_string($url)
+            // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Decode Magento markup before rendering it as plain text.
+            ? [html_entity_decode($message, ENT_QUOTES | ENT_HTML5, 'UTF-8'), $url] : null;
+    }
+
+    /**
+     * deleteConfirm() with its post data: the call with empty data, and the scalar values it posts (Customer
+     * Segments post their ID beside the URL's).
+     *
+     * @return array{0: string, 1: array<string, string>}|null
+     */
+    private function deleteData(string $click): ?array
+    {
+        if (!preg_match('~\A(.*?),\s*\{\s*([\x22\x27]?)data\2\s*:\s*\{(.*)\}\s*\}\s*\)\s*;?\s*\z~s', $click, $match)) {
+            return str_starts_with(trim($click), 'deleteConfirm(') ? [$click, []] : null;
+        }
+        $fields = [];
+        $pairs = trim($match[3]);
+        $pair = '~\A([\x22\x27]?)([A-Za-z_][A-Za-z0-9_]*)\1\s*:\s*(-?[0-9]+|\x27[^\x27\x5c]*\x27|\x22[^\x22\x5c]*\x22)\s*(?:,\s*|\z)~';
+        while ($pairs !== '') {
+            if (!preg_match($pair, $pairs, $found) || isset($fields[$found[2]]) || $found[2] === 'form_key') {
+                return null;
+            }
+            $fields[$found[2]] = trim($found[3], '\'"');
+            $pairs = (string) substr($pairs, strlen($found[0]));
+        }
+        return [$match[1] . ', {"data": {}});', $fields];
     }
 }
