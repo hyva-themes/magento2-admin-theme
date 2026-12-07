@@ -18,6 +18,9 @@
                 <item name="security_session_activity" xsi:type="array">
                     <item name="capability" xsi:type="string">Hyva\AdminShell\Model\AccountActivity</item>
                 </item>
+                <item name="adminhtml_noroute_index" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminShell\Model\NotFoundPage</item>
+                </item>
             </argument>
         </arguments>
     </type>

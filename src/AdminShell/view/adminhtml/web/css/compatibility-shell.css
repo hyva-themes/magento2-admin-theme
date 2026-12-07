@@ -59,6 +59,12 @@
         display: none;
     }
 
+    /* A page without actions still renders the actions bar when it holds only hidden markup, such as Aligent PCI's
+       session modal, which would otherwise show as an empty bar. */
+    .ha-compatibility-shell .page-main-actions:not(:has(> :not(script, style, template, link, [hidden], #session-expire-warning-modal))) {
+        display: none;
+    }
+
     :root[data-compatibility-styles-disabled] .ha-compatibility-shell :is(
         .hyva-admin-original-content, .ha-main .page-header, .modals-wrapper, .ui-dialog, .ui-datepicker
     ) {
