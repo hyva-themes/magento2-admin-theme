@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+
+<!-- The original Media Gallery in the compatibility shell: presses a button the native gallery handed off to it. -->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceContainer name="before.body.end">
+            <block class="Magento\Backend\Block\Template" name="hyva.admin.gallery.original-button"
+                   template="Hyva_AdminImprovements::gallery/original-button.phtml">
+                <arguments>
+                    <argument name="controls" xsi:type="object">Hyva\AdminImprovements\Model\MediaGallery\ListingControls</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

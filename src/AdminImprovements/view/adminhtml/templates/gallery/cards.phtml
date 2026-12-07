@@ -224,6 +224,11 @@ $sortHeader = static function (string $label, string $field, string $first) use 
                         <?php if ($filename !== $title): ?>
                             <span class="block truncate text-xs text-muted"><?= $escaper->escapeHtml($filename) ?></span>
                         <?php endif; ?>
+                        <?php // Labels of the listing's overlay columns, such as Adobe Stock's "Unlicensed". ?>
+                        <?php foreach ($item['overlays'] ?? [] as $overlay): ?>
+                            <span class="mt-1 me-1 inline-block max-w-full truncate rounded-pill bg-warning-subtle px-2 py-0.5 text-xs font-medium text-warning"
+                                  data-gallery-overlay><?= $escaper->escapeHtml($overlay) ?></span>
+                        <?php endforeach; ?>
                         <?php if ($relative !== ''): ?>
                             <span class="flex min-w-0 items-center gap-1 text-xs text-muted <?= $spansFolders ? '@3xl:group-data-[gallery-view=list]/gallery:hidden' : '' ?>"
                                   data-gallery-relative-folder>

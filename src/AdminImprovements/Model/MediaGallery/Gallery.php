@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminImprovements\Model\MediaGallery;
 
 use Hyva\AdminFoundation\Model\Routing\RouteCapabilityInterface;
+use Hyva\AdminFoundation\Plugin\SelectTheme;
 use Magento\Backend\Model\Session;
 use Magento\Backend\Model\UrlInterface;
 use Magento\Framework\Api\FilterBuilder;
@@ -27,7 +28,6 @@ use Magento\MediaContentApi\Model\Config;
 use Magento\MediaGalleryUi\Controller\Adminhtml\Media\Index;
 use Magento\MediaGalleryUi\Model\Directories\GetDirectoryTree;
 use Magento\MediaGalleryUi\Model\Listing\DataProvider;
-use Magento\MediaGalleryUi\Ui\Component\Control;
 use Magento\MediaGalleryUi\Ui\Component\Listing\Columns\Url;
 use Magento\Store\Model\StoreManagerInterface;
 use Magento\Ui\Component\Listing;
@@ -42,12 +42,6 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
     private const VIEW_PREFERENCE = 'hyva_admin_media_gallery_view';
     private const ROUTE = 'media_gallery/media/index';
     private const SUB_FOLDER_LIMIT = 500;
-    private const BUTTONS = [
-        'upload_image' => Control\UploadAssets::class,
-        'delete_folder' => Control\DeleteFolder::class,
-        'create_folder' => Control\CreateFolder::class,
-        'delete_massaction' => Control\DeleteAssets::class,
-    ];
 
     private array $gallery = [];
 
@@ -66,6 +60,7 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
         private readonly LoggerInterface $logger,
         private readonly FolderCounts $folderCounts,
         private readonly Session $session,
+        private readonly ListingControls $controls,
         private readonly string $resource = Index::ADMIN_RESOURCE,
         private readonly array $libraries = []
     ) {
@@ -152,8 +147,10 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
         $toolbar = ($children['listing_top'] ?? null)?->getChildComponents() ?? [];
         $paging = $toolbar['listing_paging'] ?? null;
         $columns = $children['media_gallery_columns'] ?? null;
-        if (!$paging instanceof Paging || !$columns instanceof Columns
-            || !$this->supports($listing, $children, $toolbar, $columns)
+        $handOffs = $this->controls->handOffButtons((array) $listing->getData('buttons'));
+        $overlays = $columns instanceof Columns ? $this->overlayColumns($columns) : null;
+        if (!$paging instanceof Paging || !$columns instanceof Columns || $handOffs === null || $overlays === null
+            || !$this->supports($children, $toolbar, $columns)
         ) {
             return false;
         }
@@ -205,12 +202,18 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
             return false;
         }
         $thumbnail = $columns->getChildComponents()['thumbnail_url'];
-        $data = $thumbnail->prepareDataSource($listing->getDataSourceData())['data'] ?? [];
-        if (!isset($data['items'], $data['totalRecords']) || isset($data['errorMessage'])) {
+        $dataSource = $thumbnail->prepareDataSource($listing->getDataSourceData());
+        foreach ($overlays as $overlay) {
+            $dataSource = $columns->getChildComponents()[$overlay]->prepareDataSource($dataSource);
+        }
+        $data = $dataSource['data'] ?? [];
+        if (!isset($data['items'], $data['totalRecords']) || isset($data['errorMessage'])
+            || !$this->controls->supportsImages((string) $thumbnail->getData('config/component'), $data['items'])
+        ) {
             return false;
         }
 
-        $items = $this->prepareItems($data['items']);
+        $items = $this->prepareItems($data['items'], $overlays);
         if ($useDefaultOrder) {
             $positions = array_flip($ids);
             usort($items, static fn (array $a, array $b): int => $positions[$a['id']] <=> $positions[$b['id']]);
@@ -234,11 +237,12 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
             'childFolders' => $this->childFolders($folders, $folder, $params, $library),
             'folderRoots' => array_column($roots, 'path'),
             'pageUrl' => $this->urls->getUrl(self::ROUTE),
+            'originalButtons' => $this->originalButtons($handOffs),
         ];
         return true;
     }
 
-    private function supports(Listing $listing, array $children, array $toolbar, Columns $columns): bool
+    private function supports(array $children, array $toolbar, Columns $columns): bool
     {
         if (array_diff(array_keys($children), [
             'listing_top', 'media_gallery_listing_data_source', 'messages', 'media_gallery_directories',
@@ -248,26 +252,34 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
         ]) || !isset($toolbar['listing_filters'], $toolbar['fulltext'])) {
             return false;
         }
-        $buttons = (array) $listing->getData('buttons');
-        if (count($buttons) !== count(self::BUTTONS)) {
-            return false;
-        }
-        foreach (self::BUTTONS as $name => $class) {
-            if (($buttons[$name] ?? null) !== $class) {
-                return false;
-            }
+
+        return ($columns->getChildComponents()['thumbnail_url'] ?? null) instanceof Url;
+    }
+
+    private function overlayColumns(Columns $columns): ?array
+    {
+        $config = array_map(static fn (UiComponentInterface $column): array => [
+            'visible' => $column->getData('config/visible'),
+            'component' => $column->getData('config/component'),
+        ], $columns->getChildComponents());
+
+        return $this->controls->overlayColumns($config);
+    }
+
+    /**
+     * Buttons offered by the original page only: each opens it in the compatibility shell, which presses the button.
+     */
+    private function originalButtons(array $handOffs): array
+    {
+        $buttons = [];
+        foreach ($handOffs as $name => $label) {
+            $buttons[] = ['name' => $name, 'label' => $label, 'url' => $this->urls->getUrl(self::ROUTE, ['_query' => [
+                SelectTheme::COMPATIBILITY_PARAM => 1,
+                ListingControls::PRESS_PARAM => $name,
+            ]])];
         }
 
-        $fields = $columns->getChildComponents();
-        if (!(($fields['thumbnail_url'] ?? null) instanceof Url)) {
-            return false;
-        }
-        foreach ($fields as $name => $column) {
-            if ($name !== 'thumbnail_url' && $column->getData('config/visible') !== false) {
-                return false;
-            }
-        }
-        return true;
+        return $buttons;
     }
 
     private function prepareComponent(UiComponentInterface $component): void
@@ -368,7 +380,7 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
         return [];
     }
 
-    private function prepareItems(array $items): array
+    private function prepareItems(array $items, array $overlays): array
     {
         $mediaUrl = $this->stores->getStore()->getBaseUrl(FrameworkUrl::URL_TYPE_MEDIA);
         $keys = array_fill_keys([
@@ -376,7 +388,11 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
             'created_at', 'updated_at', 'keywords', 'thumbnail_url', 'preview_url', 'encoded_id',
         ], true);
         foreach ($items as &$item) {
-            $item = array_intersect_key($item, $keys);
+            $labels = array_values(array_filter(
+                array_map(static fn (string $column): string => (string) ($item[$column] ?? ''), $overlays),
+                'strlen'
+            ));
+            $item = array_intersect_key($item, $keys) + ['overlays' => $labels];
             $item['media_url'] = $mediaUrl . implode('/', array_map('rawurlencode', explode('/', $item['path'])));
         }
         return $items;

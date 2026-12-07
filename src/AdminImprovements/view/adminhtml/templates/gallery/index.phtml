@@ -136,6 +136,15 @@ if ($preferences = $block->getChildBlock('preferences')) {
                 <?= $block->getChildHtml('preferences') ?>
                 <?= $block->getChildHtml('library') ?>
                 <?= $block->getChildHtml('actions') ?>
+                <?php // Buttons whose panels only Magento's original gallery has open that page and press the button there. ?>
+                <?php foreach ($gallery['originalButtons'] ?? [] as $original): ?>
+                    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"
+                       href="<?= $escaper->escapeUrl($original['url']) ?>"
+                       data-gallery-original-button="<?= $escaper->escapeHtmlAttr($original['name']) ?>"
+                       title="<?= $escaper->escapeHtmlAttr(__('Opens the original Media Gallery')) ?>">
+                        <?= $escaper->escapeHtml($original['label']) ?>
+                    </a>
+                <?php endforeach; ?>
             </div>
             <?= $block->getChildHtml('headerViews') ?>
         </div>

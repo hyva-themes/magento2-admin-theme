@@ -62,4 +62,13 @@
         <plugin name="hyva_admin_improvements_order_grid_shipping_filter"
                 type="Hyva\AdminImprovements\Plugin\OrderGridShippingFilter"/>
     </type>
+    <type name="Hyva\AdminImprovements\Model\MediaGallery\ListingControls">
+        <arguments>
+            <argument name="imageComponents" xsi:type="array">
+                <item name="media_gallery" xsi:type="array">
+                    <item name="component" xsi:type="string">Magento_MediaGalleryUi/js/grid/columns/image</item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
 </config>
