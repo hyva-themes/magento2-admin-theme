@@ -366,6 +366,16 @@
             </argument>
         </arguments>
     </type>
+    <!--
+        UI listings whose data source uses its own browser provider keep the original grid. A module whose provider
+        loads rows exactly like Magento_Ui/js/grid/provider declares it here, for example:
+        <item name="vendor_provider" xsi:type="string">Vendor_Module/js/grid/provider</item>
+    -->
+    <type name="Hyva\AdminCompatibility\Model\Grid\ListingDataSource">
+        <arguments>
+            <argument name="components" xsi:type="array"/>
+        </arguments>
+    </type>
     <type name="Hyva\AdminCompatibility\Model\Grid\UiListing">
         <arguments>
             <argument name="discoveredControls" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\DiscoveredListingControls\Proxy</argument>

@@ -58,6 +58,7 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
         private readonly CustomerLinks $customerLinks,
         private readonly GridViews $gridViews,
         private readonly Snapshot $snapshots,
+        private readonly ListingDataSource $dataSource,
         private readonly string $namespace,
         private readonly string $resource,
         private readonly array $legacyFilters = [],
@@ -545,6 +546,11 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
         $listing = $this->factory->create($this->namespace, null, ['context' => $context]);
         if (!$listing instanceof Listing) {
             $this->reject('grid.listing.component_type', ['class' => $listing::class]);
+            return null;
+        }
+        $providerComponent = $this->dataSource->unsupportedComponent($this->namespace);
+        if ($providerComponent !== null) {
+            $this->reject('grid.listing.data_source_component', ['javascript' => $providerComponent]);
             return null;
         }
         $provider = $listing->getContext()->getDataProvider();
