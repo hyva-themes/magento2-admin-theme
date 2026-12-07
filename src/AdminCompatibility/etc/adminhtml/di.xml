@@ -2745,6 +2745,12 @@
                     </item>
                 </item>
             </argument>
+            <!-- Filters components that behave like Magento_Ui/js/grid/filters/filters. hide_scoped_filters: the component
+                 also hides the filter of a field the page address fixes (a scoped listing). -->
+            <argument name="filterComponents" xsi:type="array">
+                <!-- Adobe Commerce Webhooks logs: hides the filter of the hook the log page is opened for. -->
+                <item name="Magento_AdobeCommerceWebhooks/js/grid/filters/logs-filter" xsi:type="string">hide_scoped_filters</item>
+            </argument>
         </arguments>
     </type>
     <type name="Hyva\AdminCompatibility\Model\Grid\DiscoveredListing">

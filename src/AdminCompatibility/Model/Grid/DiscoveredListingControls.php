@@ -33,8 +33,28 @@ class DiscoveredListingControls
         private readonly ListingEditor $editor,
         private readonly ButtonProviderFactory $buttonProviders,
         private readonly FallbackDiagnostics $diagnostics,
-        private readonly array $listings = []
+        private readonly array $listings = [],
+        private readonly array $filterComponents = []
     ) {
+    }
+
+    /**
+     * Whether the listing's filters component is a declared one that hides the filter of each field the page address
+     * scopes (`hide_scoped_filters` in `filterComponents`), so the native grid offers no filter for those fields.
+     */
+    public function hidesScopedFilters(UiComponentInterface $listing): bool
+    {
+        foreach ($listing->getChildComponents() as $child) {
+            foreach ($child instanceof Container ? $child->getChildComponents() : [] as $control) {
+                if ($control instanceof Filters) {
+                    $component = $control->getData('config/component');
+                    return is_string($component)
+                        && ($this->filterComponents[$component] ?? null) === 'hide_scoped_filters';
+                }
+            }
+        }
+
+        return false;
     }
 
     public function supports(UiComponentInterface $listing, string $massActionType = MassAction::class): bool
@@ -69,7 +89,8 @@ class DiscoveredListingControls
                     $control instanceof Bookmark => $component === 'Magento_Ui/js/grid/controls/bookmarks/bookmarks',
                     $control instanceof Search => $component === 'Magento_Ui/js/grid/search/search',
                     $control instanceof Paging => $component === 'Magento_Ui/js/grid/paging/paging',
-                    $control instanceof Filters => $component === 'Magento_Ui/js/grid/filters/filters',
+                    $control instanceof Filters => $component === 'Magento_Ui/js/grid/filters/filters'
+                        || isset($this->filterComponents[$component]),
                     $control instanceof $massActionType => in_array($component, [
                         'Magento_Ui/js/grid/massactions', 'Magento_Ui/js/grid/tree-massactions',
                     ], true),

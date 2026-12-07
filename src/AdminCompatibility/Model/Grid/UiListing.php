@@ -321,6 +321,10 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
             }
         }
 
+        if ($scope && $this->discover && $this->discoveredControls->hidesScopedFilters($listing)) {
+            // The page address fixes these fields; the listing's declared filters component offers no filter for them.
+            $filters = array_diff_key($filters, $scope);
+        }
         $searchable = $this->find($listing, Search::class) !== null;
         $query = $this->input->read($request, $translated, $filters, $searchable, $defaultSorting, $filterAdapters);
         if ($query === null) {
