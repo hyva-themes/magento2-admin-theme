@@ -137,6 +137,29 @@ export const openMediaAssetDetails = (() => {
                 return row;
             });
             metadata.replaceChildren(...rows);
+            renderSections(entry);
+        }
+
+        // Rows other modules add under their own key of the details response, as Magento's dialog shows them.
+        function renderSections(entry) {
+            const extra = get('extra');
+            if (!extra) return;
+            const sections = JSON.parse(dialog.dataset.detailsSections || '[]').flatMap(({ key, label }) => {
+                const rows = (Array.isArray(entry[key]) ? entry[key] : [])
+                    .filter(row => row && row.value !== null && row.value !== undefined && row.value !== '');
+                if (!rows.length) return [];
+                const section = clone('section');
+                section.querySelector('h3').textContent = label;
+                section.querySelector('dl').replaceChildren(...rows.map(({ title, value }) => {
+                    const row = clone('row');
+                    row.querySelector('dt').textContent = String(title ?? '');
+                    row.querySelector('dd').textContent = String(value);
+                    return row;
+                }));
+                return [section];
+            });
+            extra.replaceChildren(...sections);
+            extra.hidden = !sections.length;
         }
 
         function renderAsset() {

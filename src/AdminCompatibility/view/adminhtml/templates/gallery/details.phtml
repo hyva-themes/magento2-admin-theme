@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\ViewModel\MediaAssetSections;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
@@ -22,6 +23,7 @@ $canEdit = $authorization->isAllowed($block->getData('details_save_acl') ?: Save
 $detailsRoute = $block->getData('details_route') ?: 'media_gallery/image/details';
 $saveDetailsRoute = $block->getData('details_save_route') ?: 'media_gallery/image/saveDetails';
 $commerceDetails = $block->getData('commerce_details');
+$sections = $commerceDetails ? [] : $viewModels->require(MediaAssetSections::class)->getSections();
 $pickerId = $block->getData('picker_dialog_id');
 $canDelete = !$pickerId && $block->getData('can_delete') !== false && $authorization->isAllowed(Delete::ADMIN_RESOURCE);
 $mediaLibrary = $block->getData('media_library');
@@ -41,6 +43,9 @@ $tagId = $pickerId ? $id . '-new-tag' : 'ha-media-gallery-new-tag';
             data-label-height="<?= $escaper->escapeHtmlAttr(__('Height')) ?>"
             data-label-size="<?= $escaper->escapeHtmlAttr(__('Size')) ?>"
             data-label-usage="<?= $escaper->escapeHtmlAttr(__('Used in')) ?>"
+        <?php endif; ?>
+        <?php if ($sections): ?>
+            data-details-sections="<?= $escaper->escapeHtmlAttr(json_encode($sections, JSON_THROW_ON_ERROR)) ?>"
         <?php endif; ?>
         data-read-title="<?= $escaper->escapeHtmlAttr(__('Asset details')) ?>"
         data-edit-title="<?= $escaper->escapeHtmlAttr(__('Edit asset details')) ?>"
@@ -102,6 +107,9 @@ $tagId = $pickerId ? $id . '-new-tag' : 'ha-media-gallery-new-tag';
                         data-details-tags hidden></ul>
                 </div>
                 <dl class="grid gap-1.5 border-t border-line pt-3 text-sm" data-details-metadata></dl>
+                <?php if ($sections): ?>
+                    <div class="grid gap-3" data-details-extra hidden></div>
+                <?php endif; ?>
             </div>
             <?php if ($canEdit): ?>
                 <form id="<?= $escaper->escapeHtmlAttr($editId) ?>" method="post"
@@ -173,6 +181,14 @@ $tagId = $pickerId ? $id . '-new-tag' : 'ha-media-gallery-new-tag';
             <dd class="grid min-w-0 gap-1 wrap-anywhere"></dd>
         </div>
     </template>
+    <?php if ($sections): ?>
+        <template data-details-section-template>
+            <section class="grid gap-1.5 border-t border-line pt-3 text-sm">
+                <h3 class="font-semibold text-ink"></h3>
+                <dl class="grid gap-1.5"></dl>
+            </section>
+        </template>
+    <?php endif; ?>
     <template data-details-usage-link-template>
         <a class="w-fit text-accent underline underline-offset-3 hover:text-ink"></a>
     </template>

@@ -229,6 +229,10 @@ The dialog dispatches these events; `event.detail.picker` is the same object:
 
 Hyvä Commerce's favourites, recently used images, recent folders and Trash are added this way by `Hyva_AdminMediaGalleryCompatibility`.
 
+Buttons that a module adds to Magento's picker listing and that only an original page offers are declared on `Hyva\AdminCompatibility\ViewModel\MediaPickerOriginalButtons` (`provider`, `route`, `query`, `aclResource`). The picker shows each one in its toolbar when Magento would, as a link that opens the page in a new tab so the edited form stays open. Magento's **Search Adobe Stock** opens the Media Gallery with the Adobe Stock panel open.
+
+Rows that a module adds to Magento's image details response under its own key appear as a section of the asset details dialog when the key is declared on `Hyva\AdminCompatibility\ViewModel\MediaAssetSections`, with its label and the ACL resource Magento's dialog requires. Adobe Stock's ID, status, category and author show this way.
+
 Media Gallery Asset Details opens Categories, Pages, Blocks, and Products with the current asset selected. The grids use Magento’s prepared listings and signed Asset search. Product, Page, and Block bulk actions keep the active asset filter, and saved views preserve Magento’s asset selections. Listing and edit permissions come from Magento. Asset search requires Media Gallery access.
 
 When Enhanced Media Gallery is disabled, the visual editor’s image picker browses Magento’s filesystem Media Storage and searches within the current folder. With the relevant permissions, it uploads images, creates subfolders, and confirms deletion of an image or a folder and its contents. Folder deletion protects configured roots and checks for changes before submitting. The picker keeps the editor draft and returns to the parent after deleting a folder. Upload, folder creation, deletion, and insertion use Magento’s original signed actions. Catalog editors insert the image for the selected store view.
