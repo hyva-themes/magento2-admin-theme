@@ -1834,6 +1834,10 @@
                     <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Report\SalesPage</item>
                     <item name="layout" xsi:type="string">hyva_admin_product_views_report</item>
                 </item>
+                <item name="multiplewishlist_report_customer_wishlist_wishlist" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Report\GridPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_wishlist_report</item>
+                </item>
                 <item name="reports_report_product_lowstock" xsi:type="array">
                     <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Report\GridPage</item>
                     <item name="layout" xsi:type="string">hyva_admin_low_stock_report</item>
@@ -2841,6 +2845,7 @@
         <plugin name="hyva_admin_rating_theme" type="Hyva\AdminCompatibility\Model\Routing\RatingFormPage"/>
         <plugin name="hyva_admin_reviews_theme" type="Hyva\AdminCompatibility\Model\Grid\ReviewListings"/>
         <plugin name="hyva_admin_review_form_theme" type="Hyva\AdminCompatibility\Model\Routing\ReviewFormPage"/>
+        <plugin name="hyva_admin_report_grid_theme" type="Hyva\AdminCompatibility\Model\Report\GridPage"/>
     </type>
     <type name="Magento\Catalog\Controller\Adminhtml\Product\Attribute\Index">
         <plugin name="hyva_admin_product_attributes_grid" type="Hyva\AdminCompatibility\Model\Grid\ProductAttributes"/>
@@ -3476,6 +3481,17 @@
     <type name="Hyva\AdminCompatibility\Model\Report\GridPage">
         <arguments>
             <argument name="translator" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\LegacyGrid\Proxy</argument>
+            <argument name="routes" xsi:type="array">
+                <!-- Adobe Commerce Wish List report: its store switcher sets store_ids, the parameter its grid reads. -->
+                <item name="multiplewishlist_report_customer_wishlist_wishlist" xsi:type="array">
+                    <item name="resource" xsi:type="string">Magento_MultipleWishlist::wishlist</item>
+                    <item name="path" xsi:type="string">multiplewishlist/report_customer_wishlist/wishlist</item>
+                    <item name="container" xsi:type="string">Magento\MultipleWishlist\Block\Adminhtml\Report\Customer\Wishlist</item>
+                    <item name="block" xsi:type="string">adminhtml.block.report.customer.wishlist.container</item>
+                    <item name="scope" xsi:type="string">store.switcher</item>
+                    <item name="store_var" xsi:type="string">store_ids</item>
+                </item>
+            </argument>
         </arguments>
     </type>
     <type name="Hyva\AdminCompatibility\Model\Routing\AgreementPage">

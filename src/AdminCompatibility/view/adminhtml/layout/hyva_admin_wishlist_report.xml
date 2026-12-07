@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+<!-- Adobe Commerce Wish List report (multiplewishlist/report_customer_wishlist), read by Model\Report\GridPage. -->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_product_report_grid"/>
+    <body>
+        <referenceBlock name="store.switcher" remove="true"/>
+        <referenceBlock name="adminhtml.block.report.customer.wishlist.container" remove="true"/>
+        <referenceBlock name="hyva.admin.grid">
+            <arguments>
+                <argument name="page_route" xsi:type="string">multiplewishlist/report_customer_wishlist/wishlist</argument>
+                <argument name="listing_label" xsi:type="string">Customer's Wish List Report</argument>
+                <argument name="primary_column" xsi:type="string">customer_name</argument>
+            </arguments>
+        </referenceBlock>
+    </body>
+</page>
