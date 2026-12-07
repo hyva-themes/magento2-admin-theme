@@ -121,12 +121,14 @@ class UiFields
                 ];
                 continue;
             }
-            if (($label = $this->fieldsetLabel($group, $record)) === null) {
+            if (($label = $this->fieldsetLabel($group, $record, true)) === null) {
                 if ($unsupported !== null) {
                     $unsupported($group);
                 }
                 return null;
             }
+            // A top-level fieldset's own data scope ("general") nests its fields' values, which post as general[field].
+            $scope = (string) ($config['dataScope'] ?? '');
 
             $fields = [];
             foreach ($this->controls($group, $record) as $component) {
@@ -137,6 +139,9 @@ class UiFields
                 }
                 $isDynamicRows = $allowDynamicRows && ($config['componentType'] ?? null) === 'dynamicRows';
                 $name = $isDynamicRows ? $component->getName() : ($config['dataScope'] ?? $component->getName());
+                if ($scope !== '' && is_string($name)) {
+                    $name = $isDynamicRows ? null : $scope . '.' . $name;
+                }
                 $field = null;
                 $reason = 'form-controls-unsupported';
                 $detail = [];
@@ -395,12 +400,13 @@ class UiFields
     /**
      * The fieldset label, or null when the fieldset carries behaviour or data scope the native form cannot reproduce.
      */
-    private function fieldsetLabel(UiComponentInterface $group, ?array $record): ?string
+    private function fieldsetLabel(UiComponentInterface $group, ?array $record, bool $ownScope = false): ?string
     {
         $config = (array) $group->getData('config');
         $label = $this->text($config['label'] ?? '');
+        $scope = $config['dataScope'] ?? '';
         if ($label === null || !$this->isCore($group, Fieldset::class) || $this->hasBehavior($config)
-            || !empty($config['dataScope'])
+            || (!empty($scope) && (!$ownScope || !is_string($scope) || !preg_match('/\A[a-zA-Z][a-zA-Z0-9_]*\z/', $scope)))
             || ($label === '' && array_diff(array_keys($config), ['label', 'sortOrder', 'visible']))
             || ($record === null && $group->getData('js_config/component') !== 'Magento_Ui/js/form/components/fieldset')
             || (isset($config['visible']) && !$config['visible'])

@@ -131,6 +131,31 @@ class StockUiFormTest extends TestCase
         self::assertNull($this->fields->translate($form, [], 'example'));
     }
 
+    public function testTopLevelFieldsetDataScopeNestsItsFieldsLikeMagentosSerializer(): void
+    {
+        // Modelled on Adobe Commerce's event_provider_form: the provider returns a plain item list, which Magento's
+        // form wraps as ['general' => item], and the fieldset's data scope "general" maps the fields into it.
+        $general = $this->fieldset('general', 'Event Provider configuration', 10, [
+            'provider_id' => ['validation' => ['required-entry' => true]],
+            'label' => [],
+        ], [], ['dataScope' => 'general', 'collapsible' => false, 'opened' => true]);
+        $form = new Fieldset($this->context, ['general' => $general]);
+        self::assertTrue($this->fields->supports($form, static function (UiComponentInterface $control, string $reason = ''): void {
+            self::fail('Unexpected rejection of ' . $control->getName() . ': ' . $reason);
+        }));
+
+        $translated = $this->fields->translate($form, ['general' => ['id' => '4', 'provider_id' => 'QA', 'label' => 'Label']], 'event');
+
+        self::assertSame(['general[provider_id]', 'general[label]'], array_column($translated['groups'][0]['fields'], 'name'));
+        self::assertSame(['QA', 'Label'], array_column($translated['groups'][0]['fields'], 'value'));
+
+        $invalid = $this->fieldset('general', 'General', 10, ['label' => []], [], ['dataScope' => 'general.nested']);
+        self::assertFalse($this->fields->supports(new Fieldset($this->context, ['general' => $invalid]), static fn () => null));
+        // A plain field elsewhere cannot use the scope's name.
+        $other = $this->fieldset('other', 'Other', 20, ['general' => []]);
+        self::assertNull($this->fields->translate(new Fieldset($this->context, ['general' => $general, 'other' => $other]), [], 'event'));
+    }
+
     private function form(array $overrides = [], array $websiteConfig = []): Fieldset
     {
         $required = ['required-entry' => true];
