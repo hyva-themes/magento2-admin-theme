@@ -88,8 +88,8 @@
     }
 
     define('scheme', { type: 'choice', values: ['system', 'light', 'dark'], default: 'system' });
-    // Adaptive (pages in a panel beside the menu) is the default; Tree unfolds pages inside the menu.
-    define('navigation', { type: 'choice', values: ['adaptive', 'tree'], default: 'adaptive' });
+    // Flex (pages in a panel beside the menu) is the default; Tree unfolds pages inside the menu.
+    define('navigation', { type: 'choice', values: ['flex', 'tree'], default: 'flex' });
     define('surroundings', { type: 'range', min: 0, max: 100, default: 50 });
     define('density', { type: 'choice', values: ['comfortable', 'compact'], default: 'comfortable', attribute: 'density' });
     define('motion', { type: 'choice', values: ['system', 'full', 'reduced'], default: 'system', attribute: 'motion' });
@@ -120,6 +120,8 @@
         const setting = settings.get(name);
         let value = saved?.[name];
         if (name === 'surroundings' && Object.hasOwn(legacySurroundings, value)) value = legacySurroundings[value];
+        // Flex navigation used to be called Adaptive.
+        if (name === 'navigation' && value === 'adaptive') value = 'flex';
 
         return isValid(setting, value) ? value : setting.default;
     }

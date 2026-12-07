@@ -76,8 +76,8 @@
                                 <item name="label" xsi:type="string" translate="true">Tree</item>
                                 <item name="description" xsi:type="string" translate="true">Pages unfold in the menu</item>
                             </item>
-                            <item name="adaptive" xsi:type="array">
-                                <item name="label" xsi:type="string" translate="true">Adaptive</item>
+                            <item name="flex" xsi:type="array">
+                                <item name="label" xsi:type="string" translate="true">Flex</item>
                                 <item name="description" xsi:type="string" translate="true">Pages in a panel beside the menu</item>
                             </item>
                         </argument>

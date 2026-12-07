@@ -15,7 +15,7 @@ use Magento\Framework\Escaper;
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
 $icons = $viewModels->require(Icons::class);
-// Navigation: a labelled list of top-level menus. Adaptive docks the open menu in a panel beside the list;
+// Navigation: a labelled list of top-level menus. Flex docks the open menu in a panel beside the list;
 // Tree unfolds each menu in place (shell.js moves the panels into the list). Pinned destinations and recently
 // opened pages share one menu at the top of the list.
 $menuIcon = static fn (string $id, string $class): string => match ($id) {

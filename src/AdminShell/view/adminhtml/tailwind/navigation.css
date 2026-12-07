@@ -674,10 +674,10 @@ details[data-side-pop]::details-content {
     transition: none;
 }
 
-/* Adaptive, wide screens: the open menu's pages sit in a tinted container as tall as the page, which tucks
+/* Flex, wide screens: the open menu's pages sit in a tinted container as tall as the page, which tucks
    under the page's left edge so only its own left corners show rounded; the page's corners sit on top of it. */
 @media (min-width: 48rem) {
-    .ha-shell[data-navigation-layout='adaptive'] > .ha-sidebar {
+    .ha-shell[data-navigation-layout='flex'] > .ha-sidebar {
         overflow: visible;
     }
 
@@ -686,11 +686,11 @@ details[data-side-pop]::details-content {
         z-index: 1;
     }
 
-    .ha-navigation[data-navigation-layout='adaptive'] .ha-nav-panels {
+    .ha-navigation[data-navigation-layout='flex'] .ha-nav-panels {
         border-inline-start: 0;
     }
 
-    .ha-navigation[data-navigation-layout='adaptive'] .ha-nav-panel {
+    .ha-navigation[data-navigation-layout='flex'] .ha-nav-panel {
         inset: 0.625rem -1rem 0.625rem 0;
         padding: 0.5rem 1.75rem 0.75rem 0.75rem;
         border-radius: 1rem 0 0 1rem;
@@ -700,12 +700,12 @@ details[data-side-pop]::details-content {
     }
 
     /* In dark mode that mix lands on the page's own colour, so sit halfway between the frame and the page. */
-    :root[data-appearance='dark'] .ha-navigation[data-navigation-layout='adaptive'] .ha-nav-panel {
+    :root[data-appearance='dark'] .ha-navigation[data-navigation-layout='flex'] .ha-nav-panel {
         background: color-mix(in oklab, var(--color-canvas) 45%, var(--color-navigation));
         outline-color: color-mix(in oklab, var(--color-navigation-text) 9%, transparent);
     }
 
-    .ha-navigation[data-navigation-layout='adaptive'] .ha-nav-panel-head {
+    .ha-navigation[data-navigation-layout='flex'] .ha-nav-panel-head {
         position: sticky;
         inset-block-start: -0.5rem;
         z-index: 1;
@@ -715,7 +715,7 @@ details[data-side-pop]::details-content {
         border-radius: 1rem 0 0 0;
     }
 
-    .ha-navigation[data-navigation-layout='adaptive'] .ha-nav-item:hover {
+    .ha-navigation[data-navigation-layout='flex'] .ha-nav-item:hover {
         background: color-mix(in oklab, var(--color-accent-subtle) 70%, transparent);
     }
 }

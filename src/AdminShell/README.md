@@ -53,7 +53,7 @@ When Magento’s admin inline translation is enabled, **Translate page labels** 
 Open **Appearance** from the account menu. Its tabs hold the admin's own look, saved for your account in the current browser and applied before the page paints:
 
 - **Theme**: **System**, **Light** or **Dark** mode, a palette (or a **Custom** accent with a contrast check), **Surroundings** from light to deep, and navigation, page background and panel colours. Light and Dark each keep their own colours.
-- **Layout**: **Adaptive** navigation (the default: pages in a panel beside the menu) or **Tree**, and **Comfortable** or **Compact** density.
+- **Layout**: **Flex** navigation (the default: pages in a panel beside the menu) or **Tree**, and **Comfortable** or **Compact** density.
 - **Composer**: show or hide the composer, put it in the centre or the bottom right, and start it tucked away.
 - **Accessibility**: motion (System, Full or Reduced), increased contrast, a cross and a tick inside every switch, and underlines on every link.
 - **Catalog**: the low and plenty stock levels, and their colours.

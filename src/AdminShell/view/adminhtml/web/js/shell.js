@@ -134,8 +134,8 @@
         pins: readList('navigation-pins'),
         recentMenus: readList('navigation-recent'),
         recent: null,
-        // Tree unfolds menus inside the list; Adaptive docks the open menu beside it (Appearance setting).
-        navigationModel: document.documentElement.dataset.navigationModel === 'tree' ? 'tree' : 'adaptive',
+        // Tree unfolds menus inside the list; Flex docks the open menu beside it (Appearance setting).
+        navigationModel: document.documentElement.dataset.navigationModel === 'tree' ? 'tree' : 'flex',
         treeOpen: new Set(readList('navigation-tree')),
         panelHome: null,
         navigationInteracted: false,
@@ -168,7 +168,7 @@
 
         // Tree needs room for the labels, so a collapsed (icon) menu and the mobile drawer dock panels instead.
         get navigationLayout() {
-            return this.desktopNavigation && !this.navigationCompact && this.navigationModel === 'tree' ? 'tree' : 'adaptive';
+            return this.desktopNavigation && !this.navigationCompact && this.navigationModel === 'tree' ? 'tree' : 'flex';
         },
 
         get collapseLabel() {
@@ -357,7 +357,7 @@
             this.layoutMenu();
         },
 
-        // Tree puts each menu's panel right under its button; Adaptive keeps them together beside the list.
+        // Tree puts each menu's panel right under its button; Flex keeps them together beside the list.
         layoutMenu() {
             if (!this.panes.size || !this.panelHome) return;
             const tree = this.navigationLayout === 'tree';
@@ -371,7 +371,7 @@
         },
 
         applyNavigationModel() {
-            const model = document.documentElement.dataset.navigationModel === 'tree' ? 'tree' : 'adaptive';
+            const model = document.documentElement.dataset.navigationModel === 'tree' ? 'tree' : 'flex';
             if (model === this.navigationModel) return;
             this.navigationModel = model;
             this.navigationInteracted = true;
@@ -407,7 +407,7 @@
                 pop.style.setProperty('--side-pop-y', `${Math.round(Math.min(Math.max(8, top), innerHeight - height - 8))}px`);
             };
             // The panels open in the browser's top layer (popover), so the page, which sits above the menu so
-            // Adaptive's panel can tuck under it, never covers them.
+            // Flex's panel can tuck under it, never covers them.
             for (const details of pops) {
                 const pop = details.querySelector('.ha-side-pop');
                 details.addEventListener('toggle', () => {
@@ -671,10 +671,10 @@
     }
     document.addEventListener('alpine:init', () => Alpine.data('hyvaAdminShell', () => state));
 
-    // Keep the menu (and the open Adaptive panel) scrolled where it was.
+    // Keep the menu (and the open Flex panel) scrolled where it was.
     const scrollKey = scope ? `hyva-admin:navigation-scroll:${scope}` : null;
     const rail = menu?.querySelector('.ha-rail');
-    const openPanel = () => menu?.querySelector(':scope[data-navigation-layout="adaptive"] .ha-nav-panel.is-shown');
+    const openPanel = () => menu?.querySelector(':scope[data-navigation-layout="flex"] .ha-nav-panel.is-shown');
     try {
         const saved = scrollKey && JSON.parse(sessionStorage.getItem(scrollKey) ?? 'null');
         if (Array.isArray(saved)) {

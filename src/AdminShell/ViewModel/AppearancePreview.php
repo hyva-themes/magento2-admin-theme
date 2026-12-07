@@ -30,7 +30,7 @@ class AppearancePreview implements ArgumentInterface
                 . '<span class="ha-mini is-dark is-half">' . self::SIDE . self::STAGE . '</span>'],
             'tree' => ['', '<span class="ha-mini-side"><i class="is-logo"></i><i></i><i class="is-on"></i>'
                 . '<i class="is-in"></i><i class="is-in"></i><i></i><i></i></span>' . self::STAGE],
-            'adaptive' => ['', '<span class="ha-mini-side is-narrow"><i class="is-logo"></i><i></i><i class="is-on"></i><i></i><i></i></span>'
+            'flex' => ['', '<span class="ha-mini-side is-narrow"><i class="is-logo"></i><i></i><i class="is-on"></i><i></i><i></i></span>'
                 . '<span class="ha-mini-panel"><i class="is-on"></i><i></i><i></i><i></i></span>'
                 . '<span class="ha-mini-stage is-beside"><span class="ha-mini-title"></span><span class="ha-mini-button"></span>'
                 . '<span class="ha-mini-cards is-2"><i></i><i></i></span></span>'],
