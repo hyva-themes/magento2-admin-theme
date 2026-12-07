@@ -184,8 +184,12 @@
                     import(folderBrowserModule.href), importOwnOrigin(gallery.dataset.galleryLibraryModule),
                 ]);
                 if (current !== state || !gallery.isConnected) return;
-                const roots = [...gallery.querySelectorAll('[data-gallery-folder-tree] > li > a')].map(link => ({
+                // The sidebar's top-level folders, and whether it knows they have none below them.
+                const tree = gallery.querySelector('[data-gallery-folder-tree]');
+                const roots = [...tree?.querySelectorAll(':scope > li > a') ?? []].map(link => ({
                     path: link.dataset.galleryFolderLink, text: link.textContent.trim(),
+                    children: tree.hasAttribute('data-directories-url')
+                        && Boolean(link.parentElement.querySelector(':scope > [data-gallery-folder-toggle]')),
                 }));
                 state.browser = createMediaFolderBrowser(root, roots, (path, signal) => getMediaFolderChildren(
                     labels.directoriesUrl, path, AbortSignal.any([signal, AbortSignal.timeout(15000)])
