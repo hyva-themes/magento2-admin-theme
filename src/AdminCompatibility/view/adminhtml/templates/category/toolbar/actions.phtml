@@ -28,6 +28,11 @@ $form = $toolbar->getPresentation()['form'];
         <?= $icons->renderHtml('compatibility/history', 'size-4') ?>
     </a>
 <?php endif; ?>
+<?php foreach ($form['links'] ?? [] as $link): ?>
+    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" href="<?= $escaper->escapeUrl($link['url']) ?>">
+        <?= $escaper->escapeHtml($link['label']) ?>
+    </a>
+<?php endforeach; ?>
 <?= $editor->getChildHtml('delete') ?>
 <?php if ($form['groups']): ?>
     <button type="submit" form="hyva-admin-category-edit"

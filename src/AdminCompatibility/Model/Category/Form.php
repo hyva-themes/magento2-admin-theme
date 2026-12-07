@@ -14,6 +14,7 @@ use Hyva\AdminCompatibility\Model\Form\FieldExtensions;
 use Hyva\AdminCompatibility\Model\Form\FormSectionDraftInterface;
 use Hyva\AdminCompatibility\Model\Form\NativeSection;
 use Hyva\AdminCompatibility\Model\Form\OriginalToolbarActions;
+use Hyva\AdminCompatibility\Model\Grid\PreparedAdminAction;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
 use Magento\Catalog\Api\Data\CategoryInterface;
 use Magento\Catalog\Block\Adminhtml\Category\Edit\DeleteButton;
@@ -50,7 +51,8 @@ class Form
         private readonly FormDraft $drafts,
         private readonly FallbackDiagnostics $diagnostics,
         private readonly Compatibility $compatibility,
-        private readonly FieldExtensions $extensions
+        private readonly FieldExtensions $extensions,
+        private readonly PreparedAdminAction $actions
     ) {
     }
 
@@ -149,6 +151,15 @@ class Form
             }
         }
 
+        $links = [];
+        foreach (array_keys($originalActions) as $button) {
+            $link = $this->navigationLink((string) $declaredButtons[$button]);
+            if ($link !== null) {
+                $links[] = $link;
+                unset($originalActions[$button]);
+            }
+        }
+
         $result = [
             'id' => (int) $category->getId(),
             'store' => (int) $category->getStoreId(),
@@ -159,6 +170,7 @@ class Form
             'assignments' => $prepared['assignments'],
             'assignmentsReadonly' => (bool) $category->getProductsReadonly(),
             'sections' => $this->sectionData($sections),
+            'links' => $links,
             'groups' => $prepared['groups'],
             'imageField' => $image,
             'hidden' => $hidden,
@@ -226,6 +238,24 @@ class Form
         return $data;
     }
 
+    /**
+     * A toolbar button that only opens another admin page, such as Catalog Events' Add Event, becomes a link.
+     */
+    private function navigationLink(string $provider): ?array
+    {
+        $button = $this->buttons->create($provider)->getButtonData();
+        if (!is_array($button) || array_diff(array_keys($button), ['id', 'label', 'on_click', 'class', 'sort_order', 'aclResource'])) {
+            return null;
+        }
+        $url = $this->actions->getNavigationUrl($button['on_click'] ?? null);
+        $resource = $button['aclResource'] ?? null;
+        $link = $url !== null ? $this->actions->toolbarLink($url, is_string($resource) ? $resource : null) : null;
+        if ($link === null || ($link['resource'] !== null && !$this->authorization->isAllowed($link['resource']))) {
+            return null;
+        }
+
+        return ['label' => (string) $button['label'], 'url' => $link['url'], 'sortOrder' => (int) ($button['sort_order'] ?? 0)];
+    }
 
     private function preserveImages(Category $category): ?array
     {
