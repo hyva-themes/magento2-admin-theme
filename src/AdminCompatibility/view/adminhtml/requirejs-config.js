@@ -14,5 +14,15 @@ var config = {
                 'Hyva_AdminCompatibility/js/grid/original-search-state': true
             }
         }
+    },
+    // Magento's tabs template requires mage/backend/tabs inline while the page is still parsing, before the mixins
+    // loader wraps require, so a mixin does not reach it. A map does: the original page loads the corrected widget.
+    map: {
+        '*': {
+            'mage/backend/tabs': 'Hyva_AdminCompatibility/js/original-tabs'
+        },
+        'Hyva_AdminCompatibility/js/original-tabs': {
+            'mage/backend/tabs': 'mage/backend/tabs'
+        }
     }
 };
