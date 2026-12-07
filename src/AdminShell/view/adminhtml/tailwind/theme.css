@@ -78,7 +78,13 @@
     --color-stock-low: #a2000f;
     --color-stock-between: #824700;
     --color-stock-high: #00671d;
+    /* Solid tone fills: the live dot, progress and the toast's outcome tile. */
+    --color-success-fill: #007f35;
+    --color-warning-fill: #a15b00;
+    --color-info-fill: #007694;
     --color-overlay: rgb(22 45 99 / 0.18);
+    --color-focus-inverse: #fff;
+    --color-skeleton: #e6e6e8;
 
     /* Controls: 36px (30 small, 42 large, 44 on touch). */
     --size-control: 2.25rem;
@@ -98,17 +104,34 @@
     --radius-dialog: 1.125rem;
     --radius-pill: 999px;
 
-    /* Elevation is a height; every shadow carries the edition tint (tint-ink). */
-    --shadow-control: 0 1px 2px 0 rgb(24 25 27 / 0.05);
-    --shadow-frame-control: 0 0 0 1px rgb(22 45 99 / 0.07), 0 1px 2px rgb(22 45 99 / 0.07);
+    /* Elevation is a height: a hairline, a contact shadow and a soft drop, all in the palette tint (tint-ink).
+       Raised (xs) for fields and white buttons, Stage 6, Float 8 (menus, popovers, tooltips, toasts), Lifted 14
+       (held or dragged), Modal 24 (dialogs over the scrim). Inside the Stage, surfaces separate by tone instead. */
+    --shadow-control: 0 1px 2px 0 color-mix(in srgb, var(--color-tint-ink) 5%, transparent);
+    --shadow-frame-control: 0 0 0 1px color-mix(in srgb, var(--color-tint-ink) 7%, transparent),
+        0 1px 2px color-mix(in srgb, var(--color-tint-ink) 7%, transparent);
     --shadow-panel: none;
-    --shadow-workspace: 0 0 0 1px rgb(22 45 99 / 0.09), 0 2px 6px -2px rgb(22 45 99 / 0.11), 0 12px 32px -12px rgb(22 45 99 / 0.16);
+    --shadow-workspace: 0 0 0 1px color-mix(in srgb, var(--color-tint-ink) 8%, transparent),
+        0 1.75px 3.5px -0.5px color-mix(in srgb, var(--color-tint-ink) 9.8%, transparent),
+        0 10px 29px -8.6px color-mix(in srgb, var(--color-tint-ink) 17.7%, transparent);
     --shadow-navigation-selected: none;
-    --shadow-float: 0 0 0 1px rgb(22 45 99 / 0.07), 0 12px 28px -14px rgb(22 45 99 / 0.32);
-    --shadow-tooltip: 0 0 0 1px rgb(22 45 99 / 0.08), 0 4px 14px -4px rgb(22 45 99 / 0.22);
-    --shadow-overlay: 0 0 0 1px rgb(22 45 99 / 0.08), 0 12px 32px -8px rgb(22 45 99 / 0.24);
-    --shadow-modal: 0 0 0 1px rgb(22 45 99 / 0.09), 0 24px 64px -16px rgb(22 45 99 / 0.38);
-    --shadow-segment: 0 1px 2px rgb(24 25 27 / 0.08), 0 0 0 1px rgb(24 25 27 / 0.04);
+    --shadow-float: 0 0 0 1px color-mix(in srgb, var(--color-tint-ink) 8%, transparent),
+        0 2px 4px -0.67px color-mix(in srgb, var(--color-tint-ink) 9.4%, transparent),
+        0 12px 34px -9.9px color-mix(in srgb, var(--color-tint-ink) 19.6%, transparent);
+    --shadow-tooltip: var(--shadow-float);
+    --shadow-overlay: var(--shadow-float);
+    --shadow-lifted: 0 0 0 1px color-mix(in srgb, var(--color-tint-ink) 8%, transparent),
+        0 2.75px 5.5px -1.17px color-mix(in srgb, var(--color-tint-ink) 8.2%, transparent),
+        0 17px 46.5px -13.25px color-mix(in srgb, var(--color-tint-ink) 25.3%, transparent);
+    --shadow-modal: 0 0 0 1px color-mix(in srgb, var(--color-tint-ink) 8%, transparent),
+        0 4px 8px -2px color-mix(in srgb, var(--color-tint-ink) 6.2%, transparent),
+        0 24px 64px -17.8px color-mix(in srgb, var(--color-tint-ink) 34.8%, transparent);
+    --shadow-segment: 0 1px 3px color-mix(in srgb, var(--color-tint-ink) 12%, transparent),
+        0 0 0 0.5px color-mix(in srgb, var(--color-tint-ink) 6%, transparent);
+    --shadow-tab: 0 1px 2px color-mix(in srgb, var(--color-tint-ink) 6%, transparent);
+    --shadow-knob: 0 1px 3px color-mix(in srgb, var(--color-tint-ink) 10%, transparent),
+        0 1px 2px color-mix(in srgb, var(--color-tint-ink) 6%, transparent),
+        0 0 0 0.5px color-mix(in srgb, var(--color-tint-ink) 4%, transparent);
 
     /* Type: seven steps on a 14px base, every line height on the 4px grid. */
     --text-micro: 0.6875rem;
@@ -133,8 +156,28 @@
     --container-measure-prose: 42.5rem;
     --container-measure-detail: 75rem;
 
+    /* Motion: short for what the merchant caused (hover, press), longer for content that arrives.
+       Ease-out for most things; the spring overshoots slightly for things that land or snap. */
     --ease-admin: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     --ease-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+    --ease-spring-soft: cubic-bezier(0.3, 1.25, 0.5, 1);
+    --ease-in-out: cubic-bezier(0.45, 0, 0.55, 1);
+    --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+    --duration-fast: 120ms;
+    --duration-base: 180ms;
+    --duration-slow: 280ms;
+    --duration-settle: 420ms;
+    --duration-mark: 460ms;
+    --delay-tooltip: 300ms;
+    --delay-skeleton: 300ms;
+
+    /* Layers: sticky headers, peeks, menus, dialogs, then toasts above everything. */
+    --z-sticky: 6;
+    --z-peek: 45;
+    --z-dropdown: 60;
+    --z-modal: 200;
+    --z-toast: 300;
 }
 
 @layer theme {
@@ -143,10 +186,16 @@
         /* Fields show where the caret lives: a 2px accent edge and a 3px halo. */
         --focus-halo: color-mix(in oklab, var(--color-focus) 20%, transparent);
         --focus-halo-error: color-mix(in oklab, var(--color-danger) 20%, transparent);
+        /* Switch icons (switch.css): masks for the knob's cross (off) and tick (on), for any module's switches. */
+        --switch-glyph-off: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E");
+        --switch-glyph-on: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
     }
 
-    /* Editions are themes: the accent and the frame tint change, nothing else. */
-    :root[data-theme="enterprise"] {
+    /* Palettes: the accent and the frame tint change, nothing else; shadows follow tint-ink on their own.
+       Each person picks one in Appearance (data-palette). Without a choice the edition decides (data-theme):
+       Commerce starts on Cosmos, Enterprise on Plum, Trade on Pine. :where keeps these light values below the dark
+       theme, the surroundings and the contrast setting, as a plain [data-palette] selector is. */
+    :root:where([data-palette="plum"], [data-theme="enterprise"]:not([data-palette])) {
         --color-frame: #f7f8fc;
         --color-panel: #fcfcfe;
         --color-tint-ink: #2a2c63;
@@ -167,15 +216,9 @@
         --color-hairline-soft: rgb(42 44 99 / 0.06);
         --color-kbd: #f2f4fe;
         --color-overlay: rgb(42 44 99 / 0.18);
-        --shadow-frame-control: 0 0 0 1px rgb(42 44 99 / 0.07), 0 1px 2px rgb(42 44 99 / 0.07);
-        --shadow-workspace: 0 0 0 1px rgb(42 44 99 / 0.09), 0 2px 6px -2px rgb(42 44 99 / 0.11), 0 12px 32px -12px rgb(42 44 99 / 0.16);
-        --shadow-float: 0 0 0 1px rgb(42 44 99 / 0.07), 0 12px 28px -14px rgb(42 44 99 / 0.32);
-        --shadow-tooltip: 0 0 0 1px rgb(42 44 99 / 0.08), 0 4px 14px -4px rgb(42 44 99 / 0.22);
-        --shadow-overlay: 0 0 0 1px rgb(42 44 99 / 0.08), 0 12px 32px -8px rgb(42 44 99 / 0.24);
-        --shadow-modal: 0 0 0 1px rgb(42 44 99 / 0.09), 0 24px 64px -16px rgb(42 44 99 / 0.38);
     }
 
-    :root[data-theme="trade"] {
+    :root:where([data-palette="pine"], [data-theme="trade"]:not([data-palette])) {
         --color-frame: #f6faf9;
         --color-panel: #fcfdfd;
         --color-tint-ink: #22332c;
@@ -196,17 +239,173 @@
         --color-hairline-soft: rgb(34 51 44 / 0.06);
         --color-kbd: #f0faf5;
         --color-overlay: rgb(34 51 44 / 0.18);
-        --shadow-frame-control: 0 0 0 1px rgb(34 51 44 / 0.07), 0 1px 2px rgb(34 51 44 / 0.07);
-        --shadow-workspace: 0 0 0 1px rgb(34 51 44 / 0.09), 0 2px 6px -2px rgb(34 51 44 / 0.11), 0 12px 32px -12px rgb(34 51 44 / 0.16);
-        --shadow-float: 0 0 0 1px rgb(34 51 44 / 0.07), 0 12px 28px -14px rgb(34 51 44 / 0.32);
-        --shadow-tooltip: 0 0 0 1px rgb(34 51 44 / 0.08), 0 4px 14px -4px rgb(34 51 44 / 0.22);
-        --shadow-overlay: 0 0 0 1px rgb(34 51 44 / 0.08), 0 12px 32px -8px rgb(34 51 44 / 0.24);
-        --shadow-modal: 0 0 0 1px rgb(34 51 44 / 0.09), 0 24px 64px -16px rgb(34 51 44 / 0.38);
+    }
+
+    :root[data-palette="blossom"] {
+        --color-frame: #fcf7fa;
+        --color-panel: #fefcfd;
+        --color-tint-ink: #572444;
+        --color-accent: #d9009c;
+        --color-accent-subtle: #fff0f7;
+        --color-accent-muted: #ffdeef;
+        --color-accent-line: #ffc0e2;
+        --color-accent-strong: #ad007b;
+        --color-action: #d9009c;
+        --color-action-highlight: #ad007b;
+        --color-navigation-muted: #74395d;
+        --color-navigation-hint: #7e4869;
+        --color-navigation-hover: rgb(255 240 247 / 0.6);
+        --color-navigation-open: rgb(255 222 239 / 0.45);
+        --color-navigation-icon: #623e54;
+        --color-navigation-line: rgb(87 36 68 / 0.12);
+        --color-hairline: rgb(87 36 68 / 0.09);
+        --color-hairline-soft: rgb(87 36 68 / 0.06);
+        --color-kbd: #fef1f8;
+        --color-overlay: rgb(87 36 68 / 0.18);
+    }
+
+    :root[data-palette="graphite"] {
+        --color-frame: #fafafb;
+        --color-panel: #fdfdfd;
+        --color-tint-ink: #1d1e20;
+        --color-accent: #26272a;
+        --color-accent-subtle: #fafafb;
+        --color-accent-muted: #f4f4f5;
+        --color-accent-line: #e6e6e8;
+        --color-accent-strong: #18191b;
+        --color-action: #26272a;
+        --color-action-highlight: #18191b;
+        --color-navigation-muted: #2e2f31;
+        --color-navigation-hint: #3c3d41;
+        --color-navigation-hover: rgb(250 250 251 / 0.6);
+        --color-navigation-open: rgb(244 244 245 / 0.45);
+        --color-navigation-icon: #353639;
+        --color-navigation-line: rgb(29 30 32 / 0.12);
+        --color-hairline: rgb(29 30 32 / 0.09);
+        --color-hairline-soft: rgb(29 30 32 / 0.06);
+        --color-kbd: #fafafb;
+        --color-overlay: rgb(29 30 32 / 0.18);
+    }
+
+    /* Dark keeps the palette: each one brings a light accent that reads on the deep frame, and a fill for buttons. */
+    :root[data-appearance="dark"]:is([data-palette="plum"], [data-theme="enterprise"]:not([data-palette])) {
+        --color-accent: #929aff;
+        --color-accent-strong: #b2bbff;
+        --color-action: #6660ff;
+        --color-action-highlight: #5940ff;
+        --color-focus: #929aff;
+        --color-navigation-accent: #b2bbff;
+        --color-navigation-icon: #929aff;
+    }
+
+    :root[data-appearance="dark"]:is([data-palette="pine"], [data-theme="trade"]:not([data-palette])) {
+        --color-accent: #9cc6b0;
+        --color-accent-strong: #c1e0cf;
+        --color-action: #467f64;
+        --color-action-highlight: #30674e;
+        --color-focus: #9cc6b0;
+        --color-navigation-accent: #c1e0cf;
+        --color-navigation-icon: #9cc6b0;
+    }
+
+    :root[data-appearance="dark"][data-palette="blossom"] {
+        --color-accent: #ff8fcb;
+        --color-accent-strong: #ffc0e2;
+        --color-action: #d9009c;
+        --color-action-highlight: #ad007b;
+        --color-focus: #ff8fcb;
+        --color-navigation-accent: #ffc0e2;
+        --color-navigation-icon: #ff8fcb;
+    }
+
+    :root[data-appearance="dark"][data-palette="graphite"] {
+        --color-accent: #d4d5d7;
+        --color-accent-strong: #f4f4f5;
+        --color-accent-ink: #18191b;
+        --color-action: #e6e6e8;
+        --color-action-highlight: #f4f4f5;
+        --color-focus: #d4d5d7;
+        --color-navigation-accent: #f4f4f5;
+        --color-navigation-icon: #d4d5d7;
+    }
+
+    /* Surroundings (Appearance): how strongly the frame, the menu and the panels take the palette, on a slider.
+       The middle is the palette's own frame (no attribute). Towards Light the frame mixes up to 5% of the accent into
+       neutral grey (--surroundings-tint, set by appearance.js); towards Deep, 5% to 14% into white. Dark keeps its
+       neutral frame on the light half and takes up to 12% of the accent towards Deep. The Stage never changes. */
+    :root[data-surroundings="light"]:not([data-appearance="dark"]) {
+        --color-frame: color-mix(in oklab, var(--color-accent) var(--surroundings-tint, 0%), #fafafb);
+        --color-panel: color-mix(in oklab, var(--color-accent) calc(var(--surroundings-tint, 0%) / 2), #fcfcfd);
+        --color-navigation-hover: color-mix(in oklab, var(--color-accent) var(--surroundings-tint, 0%), rgb(24 25 27 / 0.04));
+        --color-navigation-open: color-mix(in oklab, var(--color-accent) calc(var(--surroundings-tint, 0%) / 2), rgb(24 25 27 / 0.03));
+    }
+
+    :root[data-surroundings="deep"]:not([data-appearance="dark"]) {
+        --color-frame: color-mix(in oklab, var(--color-accent) var(--surroundings-tint, 14%), #fff);
+        --color-panel: color-mix(in oklab, var(--color-accent) calc(var(--surroundings-tint, 14%) / 2), #fff);
+        --color-navigation-hover: color-mix(in oklab, var(--color-accent) 9%, var(--color-frame));
+        --color-navigation-open: color-mix(in oklab, var(--color-accent) 6%, var(--color-frame));
+    }
+
+    :root[data-surroundings="deep"][data-appearance="dark"] {
+        --color-frame: color-mix(in oklab, var(--color-accent) var(--surroundings-tint-dark, 12%), #0b0b0d);
+        --color-panel: color-mix(in oklab, var(--color-accent) calc(var(--surroundings-tint-dark, 12%) / 2), #1a1b1e);
+    }
+
+    /* Increase contrast (Appearance → Accessibility): darker secondary and tertiary text, stronger borders,
+       hairlines and menu icons. */
+    :root[data-contrast="more"]:not([data-appearance="dark"]) {
+        --color-secondary: #26272a;
+        --color-muted: #414245;
+        --color-hint: #57585c;
+        --color-line: #d4d5d7;
+        --color-line-strong: #727377;
+        --color-line-hover: #57585c;
+        --color-hairline: color-mix(in oklab, var(--color-tint-ink) 32%, transparent);
+        --color-hairline-soft: color-mix(in oklab, var(--color-tint-ink) 22%, transparent);
+        --color-navigation-icon: #414245;
+        --color-navigation-line: #a2a3a6;
+    }
+
+    :root[data-contrast="more"][data-appearance="dark"] {
+        --color-secondary: #f4f4f5;
+        --color-muted: #d4d5d7;
+        --color-hint: #b4b5b8;
+        --color-line: #57585c;
+        --color-line-strong: #8e8f93;
+        --color-hairline: rgb(255 255 255 / 0.2);
+        --color-hairline-soft: rgb(255 255 255 / 0.14);
+    }
+
+    /* Density: rows and fields; buttons keep their size because density is about fitting more data. */
+    :root {
+        --size-field: var(--size-control);
+        --size-row: 2.75rem;
+        /* Cell padding leaves room for the row's 30px controls inside the row height. */
+        --size-row-pad: 0.375rem;
+    }
+
+    :root[data-density="compact"] {
+        --size-field: 2rem;
+        --size-row: 2.25rem;
+        --size-row-pad: 0.125rem;
     }
 
     @media (width < 48rem) {
         :root {
             --size-control: 2.75rem;
+        }
+    }
+
+    /* Touch: buttons, menu rows, fields and grid rows reach 44px in either density. */
+    @media (pointer: coarse) {
+        :root,
+        :root[data-density="compact"] {
+            --size-control: var(--size-control-touch);
+            --size-field: var(--size-control-touch);
+            /* Grid rows grow to 52px so the row menu and checkbox are easy to hit. */
+            --size-row: 3.25rem;
+            --size-row-pad: 0.375rem;
         }
     }
 

@@ -1,0 +1,39 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Block\Appearance\Section;
+use Hyva\AdminShell\Ui\AppearanceClasses;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+
+/** @var Section $block */
+/** @var Escaper $escaper */
+$id = $block->getSectionId();
+$colours = [
+    'stockLow' => [__('Low'), __('At or below the low level')],
+    'stockBetween' => [__('Between'), __('Between the two')],
+    'stockHigh' => [__('Plenty'), __('At or above the high level')],
+];
+?>
+<section class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::SECTION) ?>" aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-title') ?>">
+    <h3 class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::TITLE) ?> px-3" id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>">
+        <?= $escaper->escapeHtml($block->getTitle()) ?>
+    </h3>
+    <p class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::HINT) ?>"><?= $escaper->escapeHtml($block->getHint()) ?></p>
+    <div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-2">
+        <?php foreach ($colours as $value => [$label, $help]): ?>
+            <label class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::ROW) ?>">
+                <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::COLOR_INPUT) ?>" type="color"
+                       name="<?= $escaper->escapeHtmlAttr($value) ?>" data-appearance-colour>
+                <span class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::ROW_TEXT) ?>">
+                    <span class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::ROW_LABEL) ?>"><?= $escaper->escapeHtml($label) ?></span>
+                    <span class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::ROW_HELP) ?>"><?= $escaper->escapeHtml($help) ?></span>
+                </span>
+            </label>
+        <?php endforeach; ?>
+    </div>
+</section>

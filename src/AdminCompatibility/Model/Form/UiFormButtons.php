@@ -45,7 +45,11 @@ class UiFormButtons
             if ($translation === null) {
                 return null;
             }
-            $result = array_replace($result, $translation);
+            if (isset($translation['link'])) {
+                $result['links'][] = $translation['link'];
+            } else {
+                $result = array_replace($result, $translation);
+            }
         }
 
         return isset($result['saveLabel']) ? $result : null;
@@ -68,6 +72,13 @@ class UiFormButtons
             $url ??= $this->actions->getNavigationUrl($click);
             return is_string($url) && $this->isAllowedAction($url, 'GET')
                 ? ['backUrl' => $url, 'backLabel' => $label] : null;
+        }
+        if (!in_array($name, ['back', 'delete', 'reset', 'save', 'save_and_continue'], true)
+            && !$data && ($url === null || $click === null)
+        ) {
+            $url ??= $this->actions->getNavigationUrl($click);
+            return is_string($url) && $this->isAllowedAction($url, 'GET')
+                ? ['link' => ['label' => $label, 'url' => $url]] : null;
         }
         if ($url !== null) {
             return null;
@@ -114,9 +125,10 @@ class UiFormButtons
 
     private function translateDelete(string $label, mixed $handler): ?array
     {
+        $literal = '\'((?:[^\'\x22\x5c\x00-\x1f]|\x5cu[0-9a-fA-F]{4})+)\'';
         if (!is_string($handler) || !preg_match(
-            '~\AdeleteConfirm\(\s*\'((?:[^\'\x22\x5c\x00-\x1f]|\x5cu[0-9a-fA-F]{4})+)\'\s*,\s*\'([^\'\x5c]+)\'\s*,'
-            . '\s*\{(?:"data"|data):\s*\{\}\}\s*\);?\z~D',
+            '~\AdeleteConfirm\(\s*' . $literal . '\s*,\s*' . $literal
+            . '(?:\s*,\s*\{(?:"data"|data):\s*\{\}\})?\s*\);?\z~D',
             $handler,
             $matches
         )) {
@@ -124,7 +136,8 @@ class UiFormButtons
         }
         [, $prompt, $url] = $matches;
         $prompt = json_decode('"' . $prompt . '"', true);
-        if (!is_string($prompt) || !$this->isAllowedAction($url, 'POST')) {
+        $url = json_decode('"' . $url . '"', true);
+        if (!is_string($prompt) || !is_string($url) || !$this->isAllowedAction($url, 'POST')) {
             return null;
         }
 

@@ -16,5 +16,26 @@
             "PRIMARY": true,
             "HYVA_ADMIN_ORDER_ACTIVITY_RETURN_QUOTE_ID_QUOTE_ENTITY_ID": true
         }
+    },
+    "hyva_admin_grid_view": {
+        "column": {
+            "view_id": true,
+            "namespace": true,
+            "code": true,
+            "label": true,
+            "snapshot": true,
+            "sort_order": true,
+            "created_by": true,
+            "created_at": true,
+            "updated_at": true
+        },
+        "index": {
+            "HYVA_ADMIN_GRID_VIEW_NAMESPACE": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "HYVA_ADMIN_GRID_VIEW_NAMESPACE_CODE": true,
+            "HYVA_ADMIN_GRID_VIEW_CREATED_BY_ADMIN_USER_USER_ID": true
+        }
     }
 }

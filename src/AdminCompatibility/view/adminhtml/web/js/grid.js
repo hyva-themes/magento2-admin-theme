@@ -24,6 +24,42 @@
     });
     const viewportSelector = '[data-grid-viewport]';
 
+    // A click on a quiet part of a row opens the row's own link (the real <a> stays the accessible control);
+    // Cmd/Ctrl-click and middle-click open it in a new tab. Controls, actions and selected text keep their own click.
+    const ownClick = 'a, button, input, label, select, textarea, summary, details, dialog, [popover], [contenteditable]:not([contenteditable="false"]), [data-grid-pin="end"]';
+
+    function openRow(event) {
+        const row = event.target.closest?.('[data-grid-row]');
+        if (!row || event.defaultPrevented || event.shiftKey || event.altKey || event.button > 1
+            || event.target.closest(ownClick) || getSelection()?.toString().trim()) return;
+        const link = row.querySelector('a[data-grid-open][href]');
+        if (!link) return;
+        if (event.button === 1 || event.ctrlKey || event.metaKey) {
+            window.open(link.href, '_blank', 'noopener');
+            return;
+        }
+        link.click();
+    }
+
+    document.addEventListener('click', openRow);
+    document.addEventListener('auxclick', event => {
+        if (event.button === 1) openRow(event);
+    });
+
+    // "/" jumps to the first visible grid search, unless the key is meant for a field, a dialog or an open menu.
+    document.addEventListener('keydown', event => {
+        if (event.key !== '/' || event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+        const focused = document.activeElement;
+        if (focused?.closest('input, textarea, select') || focused?.isContentEditable
+            || document.querySelector('dialog[open], :popover-open')) return;
+        const search = [...document.querySelectorAll('[data-admin-grid] [data-grid-search]')]
+            .find(input => !input.disabled && input.getClientRects().length);
+        if (!search) return;
+        event.preventDefault();
+        search.focus();
+        search.select();
+    });
+
     function enhance(grid) {
         const table = grid.querySelector('[data-grid-table]');
         if (table) {
@@ -54,24 +90,6 @@
             });
             search.form.addEventListener('submit', () => clearTimeout(timer));
         }
-
-        const input = grid.querySelector('[data-grid-filter-search-input]');
-        if (!input) return;
-        const fields = [...grid.querySelectorAll('[data-grid-filter-field]')];
-        const empty = grid.querySelector('[data-grid-filter-empty]');
-        input.closest('[data-grid-filter-search]').hidden = false;
-        input.addEventListener('input', () => {
-            const term = input.value.trim().toLocaleLowerCase();
-            let visible = 0;
-            for (const field of fields) {
-                field.hidden = !field.dataset.gridFilterField.toLocaleLowerCase().includes(term);
-                visible += Number(!field.hidden);
-            }
-            empty.hidden = visible > 0;
-        });
-        input.addEventListener('keydown', event => {
-            if (event.key === 'Enter') event.preventDefault();
-        });
     }
 
     function getFragment(html, id) {
@@ -143,6 +161,12 @@
                     const state = grid.dataset.gridStateUrl;
                     history.pushState({ ...history.state, hyvaAdminGridState: state }, '', state);
                 }
+                return;
+            }
+            if (grid.hasAttribute('data-grid-page-navigation')) {
+                if (followHistory || reload) location.reload();
+                else if (replace) location.replace(url);
+                else location.assign(url);
                 return;
             }
             clearTimeout(pageJumpTimer);

@@ -5,57 +5,92 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
-$dialog = 'm-auto w-[min(26rem,calc(100%-2rem))] rounded-panel border border-line bg-surface p-5 text-ink'
-    . ' shadow-overlay backdrop:bg-black/45';
-$button = ControlClasses::BUTTON;
-$primary = ControlClasses::PRIMARY_BUTTON;
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
+$dialog = $escaper->escapeHtmlAttr(ControlClasses::DIALOG . ' ha-dialog-confirm');
+$head = $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD);
+$title = $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE);
+$body = $escaper->escapeHtmlAttr(ControlClasses::DIALOG_BODY . ' text-ink');
+$foot = $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT);
+$close = $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE);
+$closeLabel = $escaper->escapeHtmlAttr(__('Close'));
+$button = $escaper->escapeHtmlAttr(ControlClasses::BUTTON);
+$primary = $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON);
 ?>
-<dialog class="<?= $escaper->escapeHtmlAttr($dialog) ?>" data-set-group-dialog aria-labelledby="hyva-set-group-title">
-    <h2 class="font-semibold" id="hyva-set-group-title" data-set-dialog-title><?= $escaper->escapeHtml(__('Add Group')) ?></h2>
-    <form class="mt-4 grid gap-4" method="dialog">
-        <label class="grid gap-1.5 text-sm font-semibold" data-set-group-name>
-            <?= $escaper->escapeHtml(__('Group name')) ?>
-            <input type="text" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> font-normal" required maxlength="255"
-                   pattern="(?=.*\S)[^&lt;&gt;]+" title="<?= $escaper->escapeHtmlAttr(__('Enter a group name without HTML tags.')) ?>">
-        </label>
-        <p class="text-sm text-muted" data-set-remove-note hidden>
-            <?= $escaper->escapeHtml(__('Attributes in this group will become unassigned when you save.')) ?>
-        </p>
-        <p class="text-sm text-danger" data-set-dialog-error role="alert" hidden></p>
-        <div class="flex justify-end gap-2">
-            <button type="button" class="<?= $escaper->escapeHtmlAttr($button) ?>" data-set-cancel><?= $escaper->escapeHtml(__('Cancel')) ?></button>
-            <button type="submit" class="<?= $escaper->escapeHtmlAttr($primary) ?>" data-set-confirm><?= $escaper->escapeHtml(__('Done')) ?></button>
+<dialog class="<?= /* @noEscape */ $dialog ?>" data-set-group-dialog aria-labelledby="hyva-set-group-title">
+    <form class="flex min-h-0 flex-1 flex-col" method="dialog">
+        <header class="<?= /* @noEscape */ $head ?>">
+            <h2 class="<?= /* @noEscape */ $title ?>" id="hyva-set-group-title" data-set-dialog-title><?= $escaper->escapeHtml(__('Add Group')) ?></h2>
+            <button type="button" class="<?= /* @noEscape */ $close ?>" data-set-close data-admin-tooltip aria-label="<?= /* @noEscape */ $closeLabel ?>">
+                <?= $icons->xHtml('size-4') ?>
+            </button>
+        </header>
+        <div class="<?= /* @noEscape */ $body ?>">
+            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>" data-set-group-name>
+                <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Group name')) ?></span>
+                <input type="text" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" required maxlength="255"
+                       pattern="(?=.*\S)[^&lt;&gt;]+" title="<?= $escaper->escapeHtmlAttr(__('Enter a group name without HTML tags.')) ?>">
+            </label>
+            <?php /* Reserved line, so a name error doesn't resize the dialog. */ ?>
+            <div class="-mt-2 min-h-5"><p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP_ERROR) ?> m-0" data-set-dialog-error role="alert" hidden></p></div>
+            <p class="m-0" data-set-remove-note hidden>
+                <?= $escaper->escapeHtml(__('Attributes in this group will become unassigned when you save.')) ?>
+            </p>
         </div>
+        <footer class="<?= /* @noEscape */ $foot ?>">
+            <button type="button" class="<?= /* @noEscape */ $button ?>" data-set-cancel><?= $escaper->escapeHtml(__('Cancel')) ?></button>
+            <button type="submit" class="<?= /* @noEscape */ $primary ?>" data-set-confirm><?= $escaper->escapeHtml(__('Done')) ?></button>
+        </footer>
     </form>
 </dialog>
-<dialog class="<?= $escaper->escapeHtmlAttr($dialog) ?>" data-set-move-dialog aria-labelledby="hyva-set-move-title">
-    <h2 class="font-semibold" id="hyva-set-move-title" data-set-dialog-title><?= $escaper->escapeHtml(__('Move Attribute')) ?></h2>
-    <form class="mt-4 grid gap-4" method="dialog">
-        <label class="grid gap-1.5 text-sm font-semibold">
-            <?= $escaper->escapeHtml(__('Destination group')) ?>
-            <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> font-normal" required></select>
-        </label>
-        <div class="flex justify-end gap-2">
-            <button type="button" class="<?= $escaper->escapeHtmlAttr($button) ?>" data-set-cancel><?= $escaper->escapeHtml(__('Cancel')) ?></button>
-            <button type="submit" class="<?= $escaper->escapeHtmlAttr($primary) ?>"><?= $escaper->escapeHtml(__('Move')) ?></button>
+<dialog class="<?= /* @noEscape */ $dialog ?>" data-set-move-dialog aria-labelledby="hyva-set-move-title">
+    <form class="flex min-h-0 flex-1 flex-col" method="dialog">
+        <header class="<?= /* @noEscape */ $head ?>">
+            <h2 class="<?= /* @noEscape */ $title ?>" id="hyva-set-move-title" data-set-dialog-title><?= $escaper->escapeHtml(__('Move Attribute')) ?></h2>
+            <button type="button" class="<?= /* @noEscape */ $close ?>" data-set-close data-admin-tooltip aria-label="<?= /* @noEscape */ $closeLabel ?>">
+                <?= $icons->xHtml('size-4') ?>
+            </button>
+        </header>
+        <div class="<?= /* @noEscape */ $body ?>">
+            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+                <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Destination group')) ?></span>
+                <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" required></select>
+            </label>
         </div>
+        <footer class="<?= /* @noEscape */ $foot ?>">
+            <button type="button" class="<?= /* @noEscape */ $button ?>" data-set-cancel><?= $escaper->escapeHtml(__('Cancel')) ?></button>
+            <button type="submit" class="<?= /* @noEscape */ $primary ?>"><?= $escaper->escapeHtml(__('Move')) ?></button>
+        </footer>
     </form>
 </dialog>
 <?php if ($url = $block->getData('delete_url')): ?>
-    <dialog id="hyva-attribute-set-delete" class="<?= $escaper->escapeHtmlAttr($dialog) ?>"
-            aria-labelledby="hyva-attribute-set-delete-title">
-        <h2 class="font-semibold" id="hyva-attribute-set-delete-title"><?= $escaper->escapeHtml(__('Delete Attribute Set?')) ?></h2>
-        <p class="mt-2 text-sm text-muted"><?= $escaper->escapeHtml(__('You are about to delete all products in this attribute set.')) ?></p>
-        <form action="<?= $escaper->escapeUrl($url) ?>" method="post" class="mt-5 flex justify-end gap-2">
+    <dialog id="hyva-attribute-set-delete" class="<?= /* @noEscape */ $dialog ?>" role="alertdialog"
+            aria-labelledby="hyva-attribute-set-delete-title" aria-describedby="hyva-attribute-set-delete-message">
+        <form action="<?= $escaper->escapeUrl($url) ?>" method="post" class="flex min-h-0 flex-1 flex-col">
             <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
-            <button type="button" class="<?= $escaper->escapeHtmlAttr($button) ?>" data-set-cancel autofocus><?= $escaper->escapeHtml(__('Cancel')) ?></button>
-            <button type="submit" class="<?= $escaper->escapeHtmlAttr($button) ?> text-danger"><?= $escaper->escapeHtml(__('Delete')) ?></button>
+            <header class="<?= /* @noEscape */ $head ?>">
+                <div class="min-w-0 flex-1">
+                    <h2 class="<?= /* @noEscape */ $title ?>" id="hyva-attribute-set-delete-title"><?= $escaper->escapeHtml(__('Delete Attribute Set?')) ?></h2>
+                    <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_DESC) ?>" id="hyva-attribute-set-delete-message">
+                        <?= $escaper->escapeHtml(__('You are about to delete all products in this attribute set.')) ?>
+                    </p>
+                </div>
+                <button type="button" class="<?= /* @noEscape */ $close ?>" data-set-close data-admin-tooltip aria-label="<?= /* @noEscape */ $closeLabel ?>">
+                    <?= $icons->xHtml('size-4') ?>
+                </button>
+            </header>
+            <footer class="<?= /* @noEscape */ $foot ?>">
+                <button type="button" class="<?= /* @noEscape */ $button ?>" data-set-cancel autofocus><?= $escaper->escapeHtml(__('Cancel')) ?></button>
+                <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'destructive')) ?>"><?= $escaper->escapeHtml(__('Delete')) ?></button>
+            </footer>
         </form>
     </dialog>
 <?php endif; ?>

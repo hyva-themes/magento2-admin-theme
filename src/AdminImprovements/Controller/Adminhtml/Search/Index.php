@@ -13,13 +13,13 @@ use Hyva\AdminCompatibility\Model\Config\PaymentSection;
 use Hyva\AdminImprovements\Model\Config\SearchAccess;
 use Hyva\AdminImprovements\Model\Config\SettingSearch;
 use Magento\Backend\App\Action;
-use Magento\Framework\App\Action\HttpGetActionInterface;
+use Magento\Framework\App\Action\HttpPostActionInterface;
 use Magento\Framework\Controller\Result\Json;
 use Magento\Framework\Controller\Result\JsonFactory;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Store\Model\StoreManagerInterface;
 
-class Index extends Action implements HttpGetActionInterface
+class Index extends Action implements HttpPostActionInterface
 {
     public const ADMIN_RESOURCE = SearchAccess::RESOURCE;
 
@@ -43,7 +43,7 @@ class Index extends Action implements HttpGetActionInterface
         $result = $this->jsonFactory->create();
         $result->setHeader('Cache-Control', 'private, no-store', true);
         $request = $this->getRequest();
-        $query = $request->getParam('q', '');
+        $query = $request->getPostValue('q', '');
         $payment = PaymentSection::getCountryParameters($request);
         try {
             $scope = $this->getScope();

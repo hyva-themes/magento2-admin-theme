@@ -24,7 +24,7 @@ $button = ControlClasses::button('small');
      data-error="<?= $escaper->escapeHtmlAttr(__('Could not dismiss task notifications. Refresh the page and try again.')) ?>">
     <p class="sr-only" data-bulk-notification-status role="status" tabindex="-1"></p>
     <?php if ($rows): ?>
-        <section class="mb-6 rounded-panel border border-line bg-surface px-4 py-3" aria-labelledby="bulk-notifications-title">
+        <section class="mb-6 rounded-panel px-4 py-3 bg-subtle" aria-labelledby="bulk-notifications-title">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h2 class="font-semibold text-ink" id="bulk-notifications-title">
                     <?= $escaper->escapeHtml(__('Task Notifications')) ?>

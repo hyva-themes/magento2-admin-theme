@@ -20,22 +20,17 @@ $data = $section['data'];
 $payload = $data['preserved'];
 unset($data['preserved']);
 $labels = [
-    'search' => __('Search products'),
-    'searchBy' => __('Search by'),
-    'name' => __('Name'),
-    'sku' => __('SKU'),
-    'close' => __('Close'),
-    'previous' => __('Previous page'),
-    'next' => __('Next page'),
-    'choose' => __('Choose %1'),
     'placeholder' => __('Choose an option'),
     'openFailed' => __('The product listing could not be loaded. Try again.'),
-    'empty' => __('No matching products.'),
-    'adding' => __('Loading products…'),
-    'selectedCount' => __('%1 selected'),
     'up' => __('Move up'),
     'down' => __('Move down'),
-    'reorder' => __('Reorder %1 with the arrow keys'),
+    'reorder' => __('Reorder %1'),
+    'reorderHelp' => __('Drag to reorder. With the keyboard, press Space to pick up, the arrow keys to move, Space to drop and Escape to cancel.'),
+    'lifted' => __('Picked up %1 at position %2 of %3.'),
+    'dropped' => __('Dropped %1 at position %2 of %3.'),
+    'cancelled' => __('Reorder cancelled. %1 is back at position %2 of %3.'),
+    'sku' => __('SKU'),
+    'tableRow' => __('Row %1'),
     'removeProduct' => __('Remove %1'),
     'removed' => __('Removed %1.'),
     'moved' => __('Moved %1 to position %2 of %3.'),
@@ -61,15 +56,20 @@ $classes = [
     'label' => ControlClasses::LABEL,
     'input' => ControlClasses::INPUT,
     'textarea' => ControlClasses::TEXTAREA,
-    'switch' => 'ha-picker-switch relative has-disabled:cursor-not-allowed has-disabled:opacity-65',
-    'track' => 'ha-picker-track peer-checked:bg-action peer-checked:ha-accent-fill peer-checked:after:start-[calc(100%_-_1.025rem)]'
-        . ' peer-checked:after:bg-accent-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus',
+    'switch' => ControlClasses::SWITCH_LABEL,
+    'switchInput' => ControlClasses::SWITCH_INPUT,
+    'track' => ControlClasses::SWITCH_TRACK,
+    // A switch sits at the end of its label's row, level with the inputs beside it.
+    'switchItem' => 'grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 self-end sm:min-h-(--size-field)'
+        . ' [&>.ha-help]:col-span-full',
     'button' => ControlClasses::button('small'),
     'quiet' => ControlClasses::button('small', 'quiet'),
     'primary' => ControlClasses::button('small', 'primary'),
     'icon' => ControlClasses::button('small', 'quiet', true),
-    'card' => 'grid min-w-0 gap-4 rounded-panel border border-line bg-surface p-4',
-    'row' => 'grid min-w-0 items-start gap-3 sm:grid-cols-2',
+    // An option card: its fields flow in columns, with move and remove as icon buttons at the top end.
+    'card' => 'grid min-w-0 gap-3 rounded-panel border border-line bg-surface p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-x-3',
+    'cardActions' => 'flex items-center justify-end gap-0.5 sm:col-start-2 sm:row-start-1 sm:self-start sm:pt-6',
+    'row' => 'grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,9rem),1fr))] items-start gap-x-4 gap-y-3',
     'fieldset' => 'm-0 min-w-0 border-0 p-0',
     'item' => 'grid min-w-0 gap-1.5',
     'actions' => 'flex flex-wrap items-center gap-2',
@@ -78,35 +78,62 @@ $classes = [
     'sourceQuantity' => 'flex flex-wrap items-center gap-1',
     'sourceAmount' => 'tabular-nums',
     'sourceDetails' => 'cursor-pointer',
-    'wide' => 'sm:col-span-2',
+    'wide' => 'col-span-full',
     'help' => ControlClasses::HELP,
     'error' => 'text-sm font-medium text-danger',
     'list' => 'grid min-w-0 gap-3',
     'section' => 'grid min-w-0 gap-3',
     'heading' => 'text-sm font-semibold text-ink',
-    'product' => 'flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-control border border-line px-3 py-2',
-    'productCards' => 'grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-3',
-    'productCard' => 'grid min-w-0 grid-cols-[3.75rem_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 rounded-panel border border-line bg-surface p-3'
-        . ' data-[collection-dragging]:opacity-50 data-[collection-drop-target]:outline-2 data-[collection-drop-target]:outline-accent',
-    'productIdentity' => 'col-start-2 grid min-w-0 gap-1',
-    'productName' => 'line-clamp-2 wrap-anywhere text-sm font-semibold leading-tight text-ink',
-    'productSku' => 'truncate text-xs text-muted',
-    'productRemove' => 'col-start-3 row-start-1',
-    'productOrder' => 'col-start-2 col-span-2 flex flex-wrap items-center justify-end gap-0.5 self-end',
-    'productDrag' => 'touch-none select-none cursor-grab active:cursor-grabbing',
-    'thumbnail' => 'relative grid size-15 shrink-0 place-items-center overflow-hidden rounded-control border border-line bg-canvas text-muted',
-    'thumbnailDrag' => 'touch-none cursor-grab select-none active:cursor-grabbing',
+    // Every linked product list (related, up-sell, cross-sell, grouped, bundle selections, module link lists) is one
+    // list of rows: a grab handle, the thumbnail, the name over quiet meta (SKU, price, status…), any settings inline,
+    // and remove. Rows reorder by dragging the handle or from the keyboard; the drop line shows where a row lands. On
+    // a phone the settings wrap under the name.
+    'productRows' => 'm-0 grid min-w-0 list-none divide-y divide-line overflow-hidden rounded-panel border border-line bg-surface p-0',
+    'productRow' => 'relative flex min-w-0 items-center gap-3 py-2 ps-3 pe-2 has-[>[data-collection-handle]]:ps-1.5'
+        . ' motion-safe:transition-[background-color,opacity] motion-safe:duration-150'
+        . ' data-[collection-dragging]:bg-subtle data-[collection-dragging]:opacity-60 data-[collection-lifted]:bg-accent-subtle'
+        . ' data-[collection-drop=before]:shadow-[inset_0_2px_0_var(--color-accent)]'
+        . ' data-[collection-drop=after]:shadow-[inset_0_-2px_0_var(--color-accent)]',
+    'rowHandle' => ControlClasses::button('small', 'quiet', true) . ' shrink-0 cursor-grab! touch-none text-muted select-none'
+        . ' hover:text-ink active:cursor-grabbing!',
+    'rowThumbnail' => 'relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-control border border-line bg-canvas text-hint',
+    'rowMain' => 'flex min-w-0 flex-1 flex-wrap items-center gap-x-5 gap-y-2',
+    'rowIdentity' => 'grid min-w-0 flex-1 basis-48 gap-0.5',
+    'rowReadout' => 'grid min-w-0 gap-0.5',
+    'productName' => 'truncate text-body font-medium text-ink',
+    'rowMeta' => 'flex min-w-0 flex-wrap items-center gap-x-1.5 text-small text-muted',
+    'rowMetaItem' => 'inline-flex min-w-0 items-baseline gap-1',
+    'rowMetaKey' => 'font-medium text-secondary',
+    'rowMetaSeparator' => 'text-hint',
+    'rowFields' => 'flex min-w-0 flex-wrap items-center gap-x-5 gap-y-2',
+    'rowField' => 'flex min-w-0 items-center gap-2 [&>.ha-input]:w-20 [&>.ha-input]:tabular-nums [&>.ha-picker]:min-w-28',
+    'rowLabel' => ControlClasses::LABEL . ' whitespace-nowrap',
+    'rowActions' => 'flex shrink-0 items-center gap-0.5',
+    'rowRemove' => ControlClasses::button('small', 'quiet', true) . ' text-muted hover:text-danger',
     'image' => 'absolute inset-0 block size-full object-cover',
-    'pickerIdentity' => 'flex min-w-0 flex-wrap items-center gap-2',
-    'dialog' => 'm-auto w-[min(94vw,42rem)] overflow-auto rounded-panel border border-line bg-surface p-4 text-ink backdrop:bg-black/40',
+    // A row editor (customer group prices): column headings over aligned rows on a wide section; on a narrow one
+    // each row stacks its labelled fields in two columns. The grid is chosen by column count, plus the remove column.
+    'tableFrame' => '@container min-w-0',
+    'table' => 'grid min-w-0 divide-y divide-line overflow-hidden rounded-panel border border-line bg-surface',
+    'tableColumns4' => '@min-[42rem]:grid-cols-[minmax(0,1.5fr)_minmax(5.5rem,.7fr)_minmax(0,1fr)_minmax(0,1.2fr)_auto]',
+    'tableColumns5' => '@min-[42rem]:grid-cols-[minmax(0,1.3fr)_minmax(0,1.3fr)_minmax(5.5rem,.7fr)_minmax(0,1fr)_minmax(0,1.2fr)_auto]',
+    'tableHead' => 'hidden gap-x-3 bg-subtle py-2 ps-3 pe-2 text-caption font-medium text-muted @min-[42rem]:col-span-full'
+        . ' @min-[42rem]:grid @min-[42rem]:grid-cols-subgrid',
+    'tableRow' => 'grid min-w-0 grid-cols-2 items-start gap-x-3 gap-y-2.5 py-3 ps-3 pe-2 @min-[42rem]:col-span-full'
+        . ' @min-[42rem]:grid-cols-subgrid @min-[42rem]:items-center @min-[42rem]:py-2',
+    'tableCell' => 'grid min-w-0 gap-1 [&_.ha-label]:text-caption @min-[42rem]:[&_.ha-label]:sr-only',
+    'tableActions' => 'col-span-2 flex justify-end @min-[42rem]:col-span-1',
+    'tableEmpty' => 'm-0 rounded-panel border border-dashed border-line px-4 py-5 text-center text-small text-muted',
+    'addIcon' => 'size-4 shrink-0',
+    // A currency or percent sign joined to its input.
+    'inputGroup' => 'flex min-w-0 [&>.ha-input]:min-w-0 [&>.ha-input]:flex-1 [&>.ha-input]:tabular-nums',
+    'inputPrefix' => 'inline-flex shrink-0 items-center rounded-s-control border border-e-0 border-line-strong bg-subtle px-2.5'
+        . ' text-small text-muted',
+    'inputSuffix' => 'inline-flex shrink-0 items-center rounded-e-control border border-s-0 border-line-strong bg-subtle px-2.5'
+        . ' text-small text-muted',
+    'inputPrefixed' => 'rounded-s-none!',
+    'inputSuffixed' => 'rounded-e-none!',
 ];
-if (in_array($section['id'], ['related', 'linked'], true)) {
-    $classes['productCards'] .= ' max-sm:grid-cols-[repeat(auto-fill,minmax(min(100%,9.25rem),1fr))]';
-    $classes['productCard'] .= ' max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:px-1.5 max-sm:py-2';
-    $classes['productIdentity'] .= ' max-sm:col-span-full max-sm:row-start-2';
-    $classes['productRemove'] .= ' max-sm:col-start-2';
-    $classes['productOrder'] .= ' max-sm:col-span-full max-sm:row-start-3 max-sm:flex-nowrap max-sm:justify-between max-sm:gap-0';
-}
 $encode = static fn (array $value): string => json_encode($value, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
 $iconNames = [
     'image' => 'collections/image',
@@ -114,6 +141,7 @@ $iconNames = [
     'chevron-up' => 'chevron-up',
     'chevron-down' => 'chevron-down',
     'remove' => 'collections/remove',
+    'plus' => 'plus',
     'sort-up' => 'controls/sort-up',
     'sort-down' => 'controls/sort-down',
 ];
@@ -135,5 +163,10 @@ $iconNames = [
     <?php endforeach; ?>
     <div data-collection-controls class="grid min-w-0 gap-5"></div>
     <p data-collection-error class="text-sm font-medium text-danger" tabindex="-1" role="alert" hidden></p>
+    <?php if (array_filter(array_column($data['collections'], 'picker'))): ?>
+        <?= $block->getLayout()->createBlock(Template::class)
+            ->setTemplate('Hyva_AdminCompatibility::product/selector.phtml')
+            ->toHtml() ?>
+    <?php endif; ?>
     <noscript><?= $escaper->escapeHtml(__('Enable JavaScript to edit this section. Existing values will be kept.')) ?></noscript>
 </div>

@@ -38,10 +38,10 @@ $kbd = static fn (string $text): string => '<kbd>' . $text . '</kbd>';
 ?>
 <button type="button" class="ha-side-row ha-menu-find" data-admin-menu-find hidden
         aria-label="<?= $escaper->escapeHtmlAttr(__('Search or jump to')) ?>"
-        aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k">
-    <?= $icons->renderHtml('search/search', 'ha-side-icon') ?>
-    <span class="ha-side-label"><?= $escaper->escapeHtml(__('Search…')) ?></span>
-    <kbd class="ha-side-kbd" data-admin-menu-find-key aria-hidden="true">Ctrl K</kbd>
+        aria-haspopup="dialog" aria-keyshortcuts="Control+K" data-admin-shortcut="global.search">
+    <?= $icons->renderHtml('search/search', ControlClasses::SIDE_ICON) ?>
+    <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::SIDE_LABEL) ?>"><?= $escaper->escapeHtml(__('Search…')) ?></span>
+    <kbd class="<?= $escaper->escapeHtmlAttr(ControlClasses::SIDE_KBD) ?>" data-admin-menu-find-key data-admin-shortcut-keys="global.search" aria-hidden="true">Ctrl K</kbd>
 </button>
 <template data-quick-search-template>
     <dialog class="ha-menu-dialog ha-quick-search" data-quick-search
@@ -151,7 +151,11 @@ $kbd = static fn (string $text): string => '<kbd>' . $text . '</kbd>';
         </div>
         <footer class="ha-quick-search-footer" aria-hidden="true">
             <span><?= /* @noEscape */ $kbd('↑') . $kbd('↓') ?> <?= $escaper->escapeHtml(__('move')) ?></span>
-            <span><?= /* @noEscape */ $kbd('↵') ?> <?= $escaper->escapeHtml(__('open')) ?></span>
+            <?php // Says what Enter does for the highlighted row: open it, open it in a new tab, or review an action first. ?>
+            <span><?= /* @noEscape */ $kbd('↵') ?> <span data-quick-search-enter-label
+                  data-open="<?= $escaper->escapeHtmlAttr(__('open')) ?>"
+                  data-new-tab="<?= $escaper->escapeHtmlAttr(__('open in new tab')) ?>"
+                  data-review="<?= $escaper->escapeHtmlAttr(__('review')) ?>"><?= $escaper->escapeHtml(__('open')) ?></span></span>
             <span><?= /* @noEscape */ $kbd('<span data-quick-search-alt-key>Alt</span>') . $kbd('S') ?> <?= $escaper->escapeHtml(__('star')) ?></span>
             <span><?= /* @noEscape */ $kbd('esc') ?> <?= $escaper->escapeHtml(__('close')) ?></span>
             <span class="ha-quick-search-footer-note"><?= $escaper->escapeHtml(__('Respects your role and store scope')) ?></span>

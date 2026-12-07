@@ -30,7 +30,28 @@
     const label = editor.querySelector('[data-customer-section-label]');
     const error = editor.querySelector('[data-customer-section-alert]');
     const loading = new Map();
+    const tabNames = new Map(tabs.map(tab => [tab.dataset.customerSectionTarget, tab]));
+    const viewParam = 'hyva_customer_view';
     let requested;
+
+    // Each tab has its own address (the server renders that tab first), so a refresh, a bookmark or Back and Forward
+    // open the tab that was showing. Only names of this customer's tabs are accepted from the address or history.
+    function tabFromLocation() {
+        const segments = location.pathname.split('/');
+        const index = segments.indexOf(viewParam);
+        return tabNames.get(index === -1 ? 'account' : segments[index + 1]);
+    }
+
+    function remember(tab, push) {
+        const name = tab.dataset.customerSectionTarget;
+        if (history.state?.hyvaCustomerSection === name) return;
+        const state = { hyvaCustomerSection: name };
+        if (push) history.pushState(state, '', tab.dataset.sectionUrl);
+        else history.replaceState({ ...history.state, ...state }, '');
+    }
+
+    const initial = tabs.find(tab => tab.getAttribute('aria-selected') === 'true');
+    if (initial) remember(initial, false);
 
     function show(tab, panel) {
         if (panel !== current) {
@@ -81,7 +102,7 @@
         return panel;
     }
 
-    async function activate(tab) {
+    async function activate(tab, push = true) {
         const selection = {};
         requested = selection;
         error.hidden = true;
@@ -98,7 +119,10 @@
                 }
                 panel = await loading.get(tab);
             }
-            if (selection === requested) show(tab, panel);
+            if (selection === requested) {
+                show(tab, panel);
+                remember(tab, push);
+            }
         } catch {
             if (selection === requested) {
                 error.textContent = editor.dataset.customerSectionError;
@@ -114,6 +138,12 @@
         if (!tab) return;
         if (trigger !== tab) tab.focus();
         activate(tab);
+    });
+
+    window.addEventListener('popstate', event => {
+        const name = event.state?.hyvaCustomerSection;
+        const tab = name === undefined ? tabFromLocation() : tabNames.get(name);
+        if (tab) activate(tab, false);
     });
 
     nav.addEventListener('keydown', event => {

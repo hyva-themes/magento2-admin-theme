@@ -78,6 +78,8 @@ class FormFields
         'msrp_display_actual_price_type' => 'price_type',
     ];
 
+    private ?array $legacyPaths = null;
+
     public function __construct(
         private readonly ScopeConfigInterface $config,
         private readonly Manager $modules,
@@ -187,6 +189,24 @@ class FormFields
                     $details = $sections['product-details'] ?? null;
                     $section['sortOrder'] = (int) ($details?->getData('config')['sortOrder'] ?? 10) + 2;
                 }
+                foreach ((array) ($translated['fieldsets'] ?? []) as $nested) {
+                    // Plain fieldsets inside a translated section still come from Magento's merged configuration.
+                    $child = $group?->getChildComponents()[$nested] ?? null;
+                    $extra = $child instanceof Fieldset && ($child->getData('config')['dataScope'] ?? '') === 'data.product'
+                        ? $this->fields($child, $name . '/' . $nested, $source['product'], false, $product, '', $bundle)
+                        : null;
+                    if ($extra === null) {
+                        $this->diagnostics->record('form-group-unsupported', [
+                            'component' => 'product_form', 'group' => $name, 'field' => (string) $nested,
+                        ]);
+                        return null;
+                    }
+                    if ($extra) {
+                        $translated['fields'] = [...($translated['fields'] ?? []), ...$this->withCreationDefaults($extra, $product)];
+                        $translated['fieldsFirst'] = true;
+                    }
+                }
+                unset($translated['fieldsets']);
                 if (!empty($translated['fields']) || !empty($translated['template'])) {
                     $groups[] = $translated + $section;
                 }
@@ -302,7 +322,8 @@ class FormFields
         $creating = !$product->getId();
         foreach ($this->ordered($group) as $child) {
             $childPath = $path . '/' . $child->getName();
-            if (in_array($childPath, [...self::LEGACY_FIELDS, ...$this->legacyFields], true)) {
+            $this->legacyPaths ??= array_flip(array_filter([...self::LEGACY_FIELDS, ...$this->legacyFields], 'is_string'));
+            if (isset($this->legacyPaths[$childPath])) {
                 continue;
             }
             $config = $this->extensions->configuration($child);
@@ -425,6 +446,9 @@ class FormFields
             if ($weightSwitch) {
                 $field['omitUntouched'] = false;
             }
+            if ($category) {
+                $field['categorySelector'] = true;
+            }
             if ($category && !$field['disabled']) {
                 $field['replacesPreserved'] = $field['name'];
                 $field['omitEmptySentinel'] = true;
@@ -453,18 +477,23 @@ class FormFields
         return $prefix === '' || str_starts_with($scope, $prefix . '.') ? $scope : $prefix . '.' . $scope;
     }
 
-    private function treeOptions(array $options, string $parent = ''): array
+    private function treeOptions(array $options): array
     {
         $result = [];
+        $this->collectTreeOptions($options, '', $result);
+
+        return $result;
+    }
+
+    private function collectTreeOptions(array $options, string $parent, array &$result): void
+    {
         foreach ($options as $option) {
             $label = $parent . (string) ($option['label'] ?? '');
             if (isset($option['value']) && ctype_digit((string) $option['value'])) {
                 $result[] = ['value' => $option['value'], 'label' => $label];
             }
-            $result = [...$result, ...$this->treeOptions($option['optgroup'] ?? [], $label . ' / ')];
+            $this->collectTreeOptions($option['optgroup'] ?? [], $label . ' / ', $result);
         }
-
-        return $result;
     }
 
     private function websiteCopyFields(UiComponentInterface $rows, array $record, string $website): ?array
@@ -687,8 +716,8 @@ class FormFields
         $editable = $element === 'hidden' || !empty($config['visible']) || !isset($config['visible']);
         $fixedComponent = $root ? null : (self::EXISTING_PRODUCT_FIELDS[$scope] ?? null);
         $standard = in_array($component, self::STANDARD_COMPONENTS[$element] ?? [], true) || $component === $fixedComponent;
-        $nativeTemplate = !$standard && isset(self::STANDARD_COMPONENTS[$element]) && $element !== 'hidden'
-            ? $this->extensions->template($component, $config) : null;
+        $nativeTemplate = $config['nativePresentation']['nativeTemplate'] ?? (!$standard
+            && isset(self::STANDARD_COMPONENTS[$element]) && $element !== 'hidden' ? $this->extensions->template($component, $config) : null);
         $extensionValidation = $this->extensions->validation($element, $validation, $supportedRules);
         $unsupportedRules = array_diff(array_keys($validation), $supportedRules);
         if (!preg_match('/\A[a-zA-Z0-9_]+(?:\.[a-zA-Z0-9_]+)*\z/', $scope)
@@ -757,6 +786,9 @@ class FormFields
             'rootField' => $root,
             'label' => (string) ($config['label'] ?? ''),
             'notice' => (string) ($config['notice'] ?? ''),
+            // A short prefix such as the currency symbol of a price, shown as the design's input addon.
+            'addBefore' => $element === 'input' && is_string($config['addbefore'] ?? null) && mb_strlen($config['addbefore']) <= 4
+                ? $config['addbefore'] : '',
             'type' => $element,
             'value' => $value,
             'omitUntouched' => $element === 'date'

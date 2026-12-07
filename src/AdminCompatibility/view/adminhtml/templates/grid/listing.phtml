@@ -7,8 +7,11 @@
 
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminCompatibility\Block\Adminhtml\Scope\Switcher as ScopeSwitcher;
 use Hyva\AdminCompatibility\Model\Grid\SourceInterface;
 use Hyva\AdminCompatibility\Model\Grid\UiBookmarks;
+use Hyva\AdminCompatibility\Model\Grid\View\GridViews;
+use Hyva\AdminCompatibility\Model\Grid\View\ViewsRow;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminCompatibility\ViewModel\AssetGridOriginalPage;
 use Hyva\AdminFoundation\ViewModel\OriginalPage;
@@ -40,6 +43,20 @@ if ($unavailableSort !== null && $originalPage instanceof OriginalPage) {
 $scopeQuery = $grid['scopeQuery'] ?? [];
 $state = ($grid['state'] ?? []) + $scopeQuery;
 $bookmark = $grid['bookmark'] ?? [];
+// A grid can name the columns it starts with (column_order); the rest follow in their own order. An admin's saved
+// view keeps its own order, and saving a view from here stores the order shown.
+$columnOrder = array_values((array) ($block->getData('column_order') ?? $grid['presentation']['column_order'] ?? []));
+if ($columnOrder && empty($bookmark['data']['positions'])) {
+    $grid['columns'] = array_replace(array_intersect_key(array_flip($columnOrder), $grid['columns']), $grid['columns']);
+}
+// A column choice in the address (a view's, or the Columns dialog's) also sets their order.
+$chosenColumns = $grid['state'][UiBookmarks::COLUMNS] ?? null;
+if (is_string($chosenColumns) && $chosenColumns !== '-') {
+    $grid['columns'] = array_replace(
+        array_intersect_key(array_flip(explode(',', $chosenColumns)), $grid['columns']),
+        $grid['columns']
+    );
+}
 $primary = (string) ($block->getData('primary_column') ?? $grid['presentation']['primary_column'] ?? $grid['primaryColumn'] ?? '');
 if (!isset($grid['columns'][$primary]) || $grid['columns'][$primary]['cell'] === 'unavailable') {
     $primary = array_key_first(array_filter($grid['columns'], static fn (array $column): bool => $column['visible'] ?? true))
@@ -50,6 +67,20 @@ $visible = array_filter($grid['columns'], static fn (array $column): bool =>
 $columnChoices = !empty($grid['columnControls'])
     ? array_filter($grid['columns'], static fn (array $column): bool => $column['controllable'] && $column['key'] !== $primary)
     : [];
+// Views: All, the pre-made, team and personal views of a listing that is the page. The current view travels in
+// every grid address, so paging, sorting and filtering stay "in" it until it is left or reset.
+$viewsRow = $block->getData('page_header') !== false ? $block->getChildBlock('views') : null;
+$storeFilter = $query['filters']['store_id'] ?? null;
+$storeFilter = is_array($storeFilter) ? reset($storeFilter) : $storeFilter;
+$storeFilter = is_numeric($storeFilter) ? (int) $storeFilter : null;
+$gridViews = $viewsRow ? $viewModels->require(ViewsRow::class)->prepare(
+    $grid,
+    $grid['view'] ?? $block->getRequest()->getParam(GridViews::PARAM),
+    ['primary' => $primary, 'storeId' => $storeFilter]
+) : null;
+if ($gridViews) {
+    $state[GridViews::PARAM] = $gridViews['active']['ref'];
+}
 $route = $block->getData('page_route');
 $id = preg_replace('/[^a-z0-9_-]/i', '-', $block->getNameInLayout());
 $getUrl = static fn (array $params = []): string => $block->getUrl(
@@ -58,6 +89,12 @@ $getUrl = static fn (array $params = []): string => $block->getUrl(
 );
 $stateUrl = static fn (array $params): string => $getUrl(
     $params + $state + ($params['filters'] === [] ? ($grid['clearQuery'] ?? []) : [])
+);
+// A view's address names its own state only: the current column choice and view don't carry over.
+$viewUrl = static fn (array $view): string => $getUrl(
+    $view['params'] + [GridViews::PARAM => $view['ref']]
+    + array_diff_key($state, [UiBookmarks::COLUMNS => true, GridViews::PARAM => true])
+    + (empty($view['params']['filters']) ? ($grid['clearQuery'] ?? []) : [])
 );
 $changeFilters = static function (string $search, array $filters) use ($query, $stateUrl): string {
     $params = array_replace($query, ['search' => $search, 'filters' => $filters]);
@@ -119,6 +156,8 @@ $export = $exports ? $block->getChildBlock('export') : null;
 $exportPrefix = $id . '-export-';
 $presentation = $block->getChildBlock('presentation');
 $pageHeader = $block->getData('page_header') !== false;
+// Only a listing that is the page stretches down to the footer; one placed inside a record's own layout keeps its size.
+$fill = $pageHeader && $block->getData('fill') !== false;
 $tabs = $block->getChildBlock('tabs');
 // A listing filtered by store view gets a scope picker beside its count, like the store switcher on records.
 $scopeFilter = null;
@@ -130,24 +169,39 @@ foreach (['store_id', 'store_ids', 'store'] as $scopeKey) {
 }
 $scopeValue = $scopeFilter ? (string) (is_array($activeFilters[$scopeFilter['key']] ?? null)
     ? reset($activeFilters[$scopeFilter['key']]) : ($activeFilters[$scopeFilter['key']] ?? '')) : '';
-$scopeLabel = __('All store views');
-$scopeGroups = $scopeFilter ? PickerConfig::optionGroups($scopeFilter['options']) : [];
-foreach ($scopeGroups as $scopeOptions) {
-    foreach ($scopeOptions as $scopeOption) {
-        if ($scopeValue !== '' && (string) ($scopeOption['value'] ?? '') === $scopeValue) {
-            $scopeLabel = $scopeOption['label'];
+$scopeSwitcher = '';
+if ($scopeFilter) {
+    $scopeUrl = static function (string $value) use ($scopeFilter, $activeFilters, $query, $changeFilters): string {
+        $filters = $activeFilters;
+        unset($filters[$scopeFilter['key']]);
+        if ($value !== '') {
+            $filters[$scopeFilter['key']] = $value;
+        }
+
+        return $changeFilters($query['search'], $filters);
+    };
+    $scopeOptions = [['level' => 'all', 'value' => $scopeUrl(''), 'current' => $scopeValue === '']];
+    foreach (PickerConfig::optionGroups($scopeFilter['options']) as $scopeGroup => $groupOptions) {
+        foreach ($groupOptions as $scopeOption) {
+            $optionValue = (string) ($scopeOption['value'] ?? '');
+            if ($optionValue === '' || $optionValue === '0' && $scopeGroup === '') {
+                continue;
+            }
+            $scopeOptions[] = [
+                'level' => 'view',
+                'id' => $optionValue,
+                'label' => (string) ($scopeOption['label'] ?? ''),
+                'value' => $scopeUrl($optionValue),
+                'current' => $optionValue === $scopeValue,
+            ];
         }
     }
+    $scopeSwitcher = $block->getLayout()->createBlock(ScopeSwitcher::class)->setData([
+        'id' => $id . '-scope',
+        'options' => $scopeOptions,
+        'link_attributes' => ['data-grid-request'],
+    ])->toHtml();
 }
-$scopeUrl = static function (string $value) use ($scopeFilter, $activeFilters, $query, $changeFilters): string {
-    $filters = $activeFilters;
-    unset($filters[$scopeFilter['key']]);
-    if ($value !== '') {
-        $filters[$scopeFilter['key']] = $value;
-    }
-
-    return $changeFilters($query['search'], $filters);
-};
 if ($headerActions = $block->getChildBlock('header_actions')) {
     $headerActions->setData('buttons', $grid['buttons'] ?? [])->setData('has_export', (bool) $export);
 }
@@ -157,10 +211,11 @@ if ($export) {
 ?>
 <section class="<?= $escaper->escapeHtmlAttr($classes['wrapper'] ?? '') ?>"
          aria-label="<?= $escaper->escapeHtmlAttr($label) ?>" tabindex="-1" data-admin-grid
-         <?= $block->getData('page_header') !== false ? 'data-grid-fill' : '' ?>
+         <?= $block->getData('page_navigation') ? 'data-grid-page-navigation' : '' ?>
+         <?= $fill ? 'data-grid-fill' : '' ?>
          data-grid-id="<?= $escaper->escapeHtmlAttr($id) ?>"
          <?= $scopeFilter ? 'data-admin-store-scope="' . $escaper->escapeHtmlAttr($scopeValue) . '"' : '' ?>
-         data-grid-view-index="<?= $escaper->escapeHtmlAttr($bookmark['index'] ?? '') ?>"
+         data-grid-view-index="<?= $escaper->escapeHtmlAttr($gridViews['active']['ref'] ?? $bookmark['index'] ?? '') ?>"
          data-grid-endpoint="<?= $escaper->escapeUrl($getUrl()) ?>"
          data-grid-state-url="<?= $escaper->escapeUrl($stateUrl($query)) ?>"
          data-grid-summary="<?= $escaper->escapeHtmlAttr($summary) ?>"
@@ -168,44 +223,19 @@ if ($export) {
          data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
          data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
     <?php foreach ($grid['beforeListing'] ?? [] as $content): ?>
-        <?= $presentation->setData('content', $content)->toHtml() ?>
+        <?= isset($content['blockAlias']) ? $block->getChildHtml($content['blockAlias'])
+            : $presentation->setData('content', $content)->toHtml() ?>
     <?php endforeach; ?>
     <?= $block->getChildHtml('scope') ?>
     <?php if ($pageHeader): ?>
-        <header class="ha-page-header">
+        <header class="flex min-w-0 flex-wrap items-end justify-between gap-x-4 gap-y-3">
             <div class="min-w-0">
-                <h2 class="ha-heading"><?= $escaper->escapeHtml($label) ?></h2>
-                <p class="ha-page-subtitle flex flex-wrap items-center gap-x-1.5 tabular-nums">
+                <h2 class="<?= $escaper->escapeHtmlAttr(ControlClasses::HEADING) ?>"><?= $escaper->escapeHtml($label) ?></h2>
+                <p class="mt-1 flex flex-wrap items-center gap-x-1.5 text-small text-muted tabular-nums">
                     <span><?= $escaper->escapeHtml($total === 1 ? __('1 record') : __('%1 records', $total)) ?></span>
-                    <?php if ($scopeFilter): ?>
+                    <?php if ($scopeSwitcher !== ''): ?>
                         <span aria-hidden="true">·</span>
-                        <button type="button" class="ha-scope-trigger" popovertarget="<?= $escaper->escapeHtmlAttr($id . '-scope') ?>"
-                                aria-label="<?= $escaper->escapeHtmlAttr(__('Store view: %1', $scopeLabel)) ?>" data-grid-actions-trigger>
-                            <?= $icons->renderHtml('compatibility/store', 'size-3.5') ?>
-                            <span class="truncate"><?= $escaper->escapeHtml($scopeLabel) ?></span>
-                            <?= $icons->renderHtml('compatibility/chevron-down', 'size-3.5', ['stroke-width' => '1.75']) ?>
-                        </button>
-                        <span id="<?= $escaper->escapeHtmlAttr($id . '-scope') ?>" popover="auto" data-grid-actions-menu
-                              class="fixed inset-auto m-0 max-h-[min(60dvh,26rem)] w-64 max-w-[calc(100vw-1rem)] overflow-auto rounded-panel border border-line bg-surface p-1 text-ink shadow-overlay"
-                              role="menu" aria-label="<?= $escaper->escapeHtmlAttr(__('Store view')) ?>">
-                            <a class="ha-scope-option" role="menuitemradio" aria-checked="<?= $scopeValue === '' ? 'true' : 'false' ?>"
-                               href="<?= $escaper->escapeUrl($scopeUrl('')) ?>" data-grid-request>
-                                <?= $escaper->escapeHtml(__('All store views')) ?>
-                            </a>
-                            <?php foreach ($scopeGroups as $scopeGroup => $scopeOptions): ?>
-                                <?php if ($scopeGroup !== ''): ?>
-                                    <span class="ha-scope-group" role="presentation"><?= $escaper->escapeHtml($scopeGroup) ?></span>
-                                <?php endif; ?>
-                                <?php foreach ($scopeOptions as $scopeOption): ?>
-                                    <?php $optionValue = (string) ($scopeOption['value'] ?? ''); ?>
-                                    <?php if ($optionValue === '' || $optionValue === '0' && $scopeGroup === '') { continue; } ?>
-                                    <a class="ha-scope-option" role="menuitemradio" aria-checked="<?= $optionValue === $scopeValue ? 'true' : 'false' ?>"
-                                       href="<?= $escaper->escapeUrl($scopeUrl($optionValue)) ?>" data-grid-request>
-                                        <?= $escaper->escapeHtml($scopeOption['label'] ?? '') ?>
-                                    </a>
-                                <?php endforeach; ?>
-                            <?php endforeach; ?>
-                        </span>
+                        <?= /* @noEscape */ $scopeSwitcher ?>
                     <?php endif; ?>
                 </p>
             </div>
@@ -219,9 +249,17 @@ if ($export) {
             <p class="message message-notice"><?= $escaper->escapeHtml(__('The %1 column cannot be sorted.', $unavailableSort)) ?></p>
         </div>
     <?php endif; ?>
+    <?php if ($pageHeader && ($overview = $block->getChildBlock('summary'))): ?>
+        <?= $overview->addData([
+            'query' => $query, 'change_filters' => $changeFilters, 'filters' => $grid['filters'],
+            'grid_views' => $gridViews, 'view_url' => $viewUrl, 'store_id' => $storeFilter,
+        ])->toHtml() ?>
+    <?php endif; ?>
     <div class="ha-grid-card grid min-w-0 gap-3 lg:gap-0" data-grid-card>
     <?php if ($tabs): ?>
         <?= $tabs->addData(['query' => $query, 'change_filters' => $changeFilters, 'filters' => $grid['filters']])->toHtml() ?>
+    <?php elseif ($gridViews): ?>
+        <?= $viewsRow->addData(['grid_id' => $id, 'grid_views' => $gridViews, 'view_url' => $viewUrl])->toHtml() ?>
     <?php endif; ?>
     <form class="<?= $escaper->escapeHtmlAttr($classes['filters'] ?? '') ?>"
           action="<?= $escaper->escapeUrl($getUrl()) ?>" method="get" role="search" data-grid-request
@@ -246,48 +284,44 @@ if ($export) {
                     <input class="<?= /* @noEscape */ $inputClass ?> h-8 min-h-8 ps-8.5! text-[.84375rem]" type="search" maxlength="200"
                            name="<?= $escaper->escapeHtmlAttr($quickFilter ? 'filters[' . $quickFilter['key'] . ']' : 'search') ?>"
                            value="<?= $escaper->escapeHtmlAttr($quickFilter ? ($activeFilters[$quickFilter['key']] ?? '') : $query['search']) ?>"
-                           placeholder="<?= $escaper->escapeHtmlAttr($searchPlaceholder) ?>" data-grid-search autocomplete="off">
+                           placeholder="<?= $escaper->escapeHtmlAttr($searchPlaceholder) ?>" data-grid-search autocomplete="off"
+                           aria-keyshortcuts="/">
                 </label>
                 <noscript><button class="<?= /* @noEscape */ $secondary ?>" type="submit"><?= $escaper->escapeHtml(__('Search')) ?></button></noscript>
             <?php endif; ?>
-            <?php if ($activeFilterCount): ?>
-                <?php $chips = $block->getChildBlock('chips'); ?>
-                <?= $chips->setData('query', $query)->setData('filters', $grid['filters'])
-                    ->setData('change_filters', $changeFilters)->setData('without_search', true)->toHtml() ?>
+            <?php
+            // Filters: Add filter and a chip per active filter ("One at a time", the default), or the Filters dialog
+            // ("All at once"); Appearance → Layout → Filters picks one and grid.css shows its button.
+            $filterMenu = $filters ? $block->getChildBlock('filter_menu') : null;
+            ?>
+            <?php if ($filterMenu): ?>
+                <?= $filterMenu->addData([
+                    'grid_id' => $id,
+                    'filters' => $filters,
+                    'applied' => array_intersect_key($activeFilters, $filters),
+                ])->toHtml() ?>
+            <?php endif; ?>
+            <?php if ($activeFilterCount || $filterMenu): ?>
+                <div class="contents" role="group" aria-label="<?= $escaper->escapeHtmlAttr(__('Active filters')) ?>" data-grid-chips>
+                    <?php $chips = $block->getChildBlock('chips'); ?>
+                    <?= $chips->setData('query', $query)->setData('filters', $grid['filters'])
+                        ->setData('change_filters', $changeFilters)->setData('without_search', true)
+                        ->setData('editable', array_keys($filters))->setData('grid_id', $id)->toHtml() ?>
+                </div>
             <?php endif; ?>
             <?php if ($filters): ?>
-                <details class="min-w-0" data-grid-filter-panel>
-                    <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'menu')) ?> gap-1.5 list-none text-secondary [&::-webkit-details-marker]:hidden">
-                        <?= $icons->plusHtml('size-4') ?>
-                        <span><?= $escaper->escapeHtml(__('Add filter')) ?></span>
-                    </summary>
-                    <div class="absolute inset-x-0 top-full z-30 mx-0 mt-1 grid gap-4 rounded-panel border border-line bg-surface p-3 shadow-overlay sm:p-4 lg:mx-4.5">
-                        <?php if (count($filters) > 5): ?>
-                            <label class="block max-w-xs" data-grid-filter-search hidden>
-                                <span class="mb-1 block text-sm font-semibold text-ink"><?= $escaper->escapeHtml(__('Find a filter')) ?></span>
-                                <input type="search" class="<?= /* @noEscape */ $inputClass ?>"
-                                       data-grid-filter-search-input autocomplete="off">
-                            </label>
-                        <?php endif; ?>
-                        <div class="grid max-h-[min(60dvh,32rem)] gap-x-4 gap-y-3 overflow-y-auto sm:grid-cols-2 xl:grid-cols-3">
-                            <?php $field = $block->getChildBlock('filter'); ?>
-                            <?php foreach ($filters as $key => $filter): ?>
-                                <div class="min-w-0" data-grid-filter-field="<?= $escaper->escapeHtmlAttr($filter['label']) ?>">
-                                    <?php $field->setData('filter', $filter)->setData('value', $activeFilters[$key] ?? ''); ?>
-                                    <?= $block->getChildHtml('filter', false) ?>
-                                </div>
-                            <?php endforeach; ?>
-                        </div>
-                        <p class="text-sm text-muted" role="status" data-grid-filter-empty hidden>
-                            <?= $escaper->escapeHtml(__('No matching filters.')) ?>
-                        </p>
-                        <div class="flex justify-end border-t border-line pt-3">
-                            <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" type="submit" data-grid-apply>
-                                <?= $escaper->escapeHtml(__('Apply filters')) ?>
-                            </button>
-                        </div>
-                    </div>
-                </details>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'menu')) ?> gap-1.5 text-secondary"
+                        id="<?= $escaper->escapeHtmlAttr($id . '-filters-toggle') ?>" aria-haspopup="dialog"
+                        aria-controls="<?= $escaper->escapeHtmlAttr($id . '-filters') ?>" data-grid-open-filters>
+                    <?= $icons->renderHtml('compatibility/list-filter', 'size-4') ?>
+                    <span><?= $escaper->escapeHtml(__('Filters')) ?></span>
+                    <?php if ($activeFilterCount): ?>
+                        <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::TAB_COUNT) ?> tabular-nums">
+                            <span class="sr-only"><?= $escaper->escapeHtml(__('Active:')) ?></span>
+                            <?= (int) $activeFilterCount ?>
+                        </span>
+                    <?php endif; ?>
+                </button>
             <?php endif; ?>
             <?php if ($hasQuery): ?>
                 <a class="<?= /* @noEscape */ $quiet ?> h-8 min-h-8 text-[.8125rem] text-muted" href="<?= $escaper->escapeUrl($changeFilters('', [])) ?>" data-grid-request>
@@ -298,45 +332,30 @@ if ($export) {
                 <?php if (!$pageHeader): ?>
                     <?= $block->getChildHtml('header_actions', false) ?>
                 <?php endif; ?>
-                <?php if ($bookmark || $columnChoices): ?>
-                    <?php $settingsMenu = $id . '-settings'; ?>
+                <?php if ($columnChoices): ?>
+                    <?php /* Saved views moved to the views row; this opens the Columns dialog (grid-settings.js shows it). */ ?>
                     <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?> text-secondary"
-                            popovertarget="<?= $escaper->escapeHtmlAttr($settingsMenu) ?>" data-grid-actions-trigger
-                            aria-label="<?= $escaper->escapeHtmlAttr(__('Views and columns')) ?>" data-admin-tooltip>
+                            data-grid-open-settings="columns" aria-haspopup="dialog" data-grid-actions-trigger data-admin-tooltip
+                            id="<?= $escaper->escapeHtmlAttr($id . '-columns-toggle') ?>"
+                            aria-label="<?= $escaper->escapeHtmlAttr(__('Columns')) ?>" hidden>
                         <?= $icons->renderHtml('compatibility/columns', 'size-4') ?>
                     </button>
-                    <div id="<?= $escaper->escapeHtmlAttr($settingsMenu) ?>" popover="auto" data-grid-actions-menu
-                         class="fixed inset-auto m-0 w-56 max-w-[calc(100vw-1rem)] rounded-panel border border-line bg-surface p-1 text-ink shadow-overlay">
-                        <?php if ($bookmark): ?>
-                            <button type="button" class="grid w-full rounded-control px-2.5 py-2 text-start text-sm hover:bg-control-hover"
-                                    data-grid-open-settings="views" aria-haspopup="dialog"
-                                    popovertarget="<?= $escaper->escapeHtmlAttr($settingsMenu) ?>" popovertargetaction="hide"
-                                    id="<?= $escaper->escapeHtmlAttr($id . '-views-toggle') ?>" hidden>
-                                <span><?= $escaper->escapeHtml(__('Saved views')) ?></span>
-                                <span class="truncate text-xs text-muted"><?= $escaper->escapeHtml($bookmark['views'][$bookmark['index']]['label']) ?></span>
-                            </button>
-                        <?php endif; ?>
-                        <?php if ($columnChoices): ?>
-                            <button type="button" class="block w-full rounded-control px-2.5 py-2 text-start text-sm hover:bg-control-hover"
-                                    data-grid-open-settings="columns" aria-haspopup="dialog"
-                                    popovertarget="<?= $escaper->escapeHtmlAttr($settingsMenu) ?>" popovertargetaction="hide"
-                                    id="<?= $escaper->escapeHtmlAttr($id . '-columns-toggle') ?>" hidden>
-                                <?= $escaper->escapeHtml(__('Columns')) ?>
-                            </button>
-                        <?php endif; ?>
-                    </div>
                 <?php endif; ?>
             </div>
         </div>
+        <?php if ($filters && ($filtersDialog = $block->getChildBlock('filters_dialog'))): ?>
+            <?= $filtersDialog->addData([
+                'grid_id' => $id,
+                'filters' => $filters,
+                'applied' => array_intersect_key($activeFilters, $filters),
+                'field' => $block->getChildBlock('filter'),
+            ])->toHtml() ?>
+        <?php endif; ?>
     </form>
-    <?php if ($bookmark): ?>
-        <?= $block->getChildBlock('views')->addData([
-            'grid_id' => $id, 'bookmark' => $bookmark, 'view_param' => UiBookmarks::VIEW, 'primary' => $primary,
-        ])->toHtml() ?>
-    <?php endif; ?>
     <?php if ($columnChoices): ?>
         <?= $block->getChildBlock('columns')->addData([
             'grid_id' => $id, 'choices' => $columnChoices, 'primary' => $primary, 'column_param' => UiBookmarks::COLUMNS,
+            'view_label' => (string) ($gridViews['active']['label'] ?? ''),
         ])->toHtml() ?>
     <?php endif; ?>
     <?php foreach ($export ? $exports : [] as $index => $link): ?>
@@ -384,10 +403,17 @@ if ($export) {
         <?php if ($paged): ?><?= $block->getChildHtml('pagination', false) ?><?php endif; ?>
     </div>
     <?php if (!empty($grid['bulk']) && $rows): ?>
-        <?= $block->getChildBlock('massaction')->addData(['bulk' => $grid['bulk'], 'total' => $total])->toHtml() ?>
+        <?= $block->getChildBlock('massaction')->addData([
+            'bulk' => $grid['bulk'],
+            'total' => $total,
+            // Export selected: the export forms below, which take the selection like a bulk action.
+            'exports' => $export ? array_filter($exports, static fn (array $link): bool => isset($link['fields'])) : [],
+            'export_prefix' => $exportPrefix,
+        ])->toHtml() ?>
     <?php endif; ?>
     <?php $block->getChildBlock('table')->setData('grid', ['columns' => $visible] + $grid)
-        ->setData('primary', $primary)->setData('grid_id', $id)->setData('sort_url', $sortUrl); ?>
+        ->setData('primary', $primary)->setData('grid_id', $id)->setData('sort_url', $sortUrl)
+        ->setData('clear_url', $hasQuery ? $changeFilters('', []) : null); ?>
     <?= $block->getChildHtml('table') ?>
     <div class="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 lg:px-4.5 lg:py-2.5"
          data-grid-footer>
@@ -400,7 +426,8 @@ if ($export) {
     </div>
     <?= $block->getChildHtml('after_grid') ?>
     <?php foreach ($grid['afterListing'] ?? [] as $content): ?>
-        <?= $presentation->setData('content', $content)->toHtml() ?>
+        <?= isset($content['blockAlias']) ? $block->getChildHtml($content['blockAlias'])
+            : $presentation->setData('content', $content)->toHtml() ?>
     <?php endforeach; ?>
     <?php if (!empty($grid['bulk']) || !empty($grid['hasPostActions']) || !empty($grid['hasConfirmedLinks']) || $block->getData('confirm_toolbar_actions')): ?>
         <?= $block->getChildBlock('action_confirm')->setData('grid_id', $id)->toHtml() ?>

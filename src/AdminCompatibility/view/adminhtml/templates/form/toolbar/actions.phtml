@@ -29,6 +29,11 @@ $hasReset = !empty($data['reset']);
 $hasMore = $additionalSave !== '' || $hasReset || !empty($data['deleteUrl']) || $delete;
 ?>
 <?= $editor->getChildHtml('actions') ?>
+<?php foreach ($data['links'] ?? [] as $link): ?>
+    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" href="<?= $escaper->escapeUrl($link['url']) ?>">
+        <?= $escaper->escapeHtml($link['label']) ?>
+    </a>
+<?php endforeach; ?>
 <?php if ($hasMore): ?>
     <details class="relative" data-toolbar-more>
         <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'tinted', true)) ?> list-none [&::-webkit-details-marker]:hidden"
@@ -62,7 +67,7 @@ $hasMore = $additionalSave !== '' || $hasReset || !empty($data['deleteUrl']) || 
     </details>
 <?php endif; ?>
 <?php if (empty($data['readOnly'])): ?>
-    <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-legacy-save>
+    <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-legacy-save data-admin-save aria-keyshortcuts="Meta+S Control+S">
         <?= $escaper->escapeHtml($data['saveLabel'] ?? __($editor->getData('save_label'))) ?>
     </button>
 <?php endif; ?>

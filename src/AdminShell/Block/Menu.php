@@ -9,22 +9,102 @@ declare(strict_types=1);
 
 namespace Hyva\AdminShell\Block;
 
+use Hyva\AdminShell\Model\RecentPagePermissions;
+use Hyva\AdminShell\ViewModel\RecentPages;
+use Magento\Backend\Block\AnchorRenderer;
 use Magento\Backend\Block\Menu as BackendMenu;
+use Magento\Backend\Block\MenuItemChecker;
+use Magento\Backend\Block\Template\Context;
+use Magento\Backend\Model\Auth\Session;
 use Magento\Backend\Model\Menu as MenuModel;
+use Magento\Backend\Model\Menu\Config;
+use Magento\Backend\Model\Menu\Filter\IteratorFactory;
 use Magento\Backend\Model\Menu\Item;
+use Magento\Backend\Model\UrlInterface;
+use Magento\Framework\App\Cache\Type\Config as ConfigCache;
+use Magento\Framework\App\Route\ConfigInterface;
+use Magento\Framework\Locale\ResolverInterface;
+use Magento\Framework\Translate\InlineInterface;
+use Magento\User\Model\User;
 
+/**
+ * The cached menu HTML is the same on every page for one admin; the current page and the recent-pages history
+ * are added to it after it is loaded.
+ */
 class Menu extends BackendMenu
 {
+    private const RECENT_PLACEHOLDER = ' data-nav-recent=""';
+
+    private ?string $permissionKey = null;
+
+    private bool $permissionKeyLoaded = false;
+
+    public function __construct(
+        Context $context,
+        UrlInterface $url,
+        IteratorFactory $iteratorFactory,
+        Session $authSession,
+        Config $menuConfig,
+        ResolverInterface $localeResolver,
+        private readonly RecentPages $recentPages,
+        private readonly RecentPagePermissions $permissions,
+        private readonly InlineInterface $inlineTranslator,
+        array $data = [],
+        ?MenuItemChecker $menuItemChecker = null,
+        ?AnchorRenderer $anchorRenderer = null,
+        ?ConfigInterface $routeConfig = null
+    ) {
+        parent::__construct(
+            $context,
+            $url,
+            $iteratorFactory,
+            $authSession,
+            $menuConfig,
+            $localeResolver,
+            $data,
+            $menuItemChecker,
+            $anchorRenderer,
+            $routeConfig
+        );
+    }
+
+    protected function _construct()
+    {
+        parent::_construct();
+        // The menu model lives in the config cache; refreshing that cache type rebuilds the HTML too.
+        $this->setCacheTags([self::CACHE_TAGS, ConfigCache::CACHE_TAG]);
+    }
+
     public function getCacheLifetime(): ?int
     {
-        return null;
+        return $this->getPermissionKey() === null ? null : (int) parent::getCacheLifetime();
+    }
+
+    public function getCacheKeyInfo()
+    {
+        $info = [
+            'hyva_admin_nav',
+            (int) $this->_authSession->getUser()?->getId(),
+            (string) $this->getPermissionKey(),
+            $this->_localeResolver->getLocale(),
+            (string) $this->_design->getDesignTheme()->getId(),
+            (string) $this->getTemplate(),
+            $this->_url->getBaseUrl(),
+            $this->inlineTranslator->isAllowed() ? 'translate' : '',
+        ];
+        $additional = $this->getAdditionalCacheKeyInfo();
+
+        return is_array($additional) && $additional ? array_merge($info, $additional) : $info;
     }
 
     public function getNavigation(): array
     {
-        $current = $this->getActiveItemModel();
+        return $this->getItems($this->getMenuModel());
+    }
 
-        return $this->getItems($this->getMenuModel(), $current ? $current->getId() : null);
+    public function getPaneId(string $id): string
+    {
+        return 'hyva-admin-nav-' . substr(hash('sha256', $id), 0, 16);
     }
 
     /** @return Item[] */
@@ -48,25 +128,68 @@ class Menu extends BackendMenu
         return $destinations;
     }
 
-    private function getItems(MenuModel $menu, ?string $currentId): array
+    protected function _afterToHtml($html)
+    {
+        $html = $this->markCurrent((string) parent::_afterToHtml($html));
+        $position = strpos($html, self::RECENT_PLACEHOLDER);
+        if ($position === false) {
+            return $html;
+        }
+        $recent = json_encode($this->recentPages->getHistory($this), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
+
+        return substr_replace(
+            $html,
+            ' data-nav-recent="' . $this->escapeHtmlAttr($recent) . '"',
+            $position,
+            strlen(self::RECENT_PLACEHOLDER)
+        );
+    }
+
+    private function markCurrent(string $html): string
+    {
+        $current = $this->getActiveItemModel();
+        if (!$current) {
+            return $html;
+        }
+
+        $link = 'data-nav-item="' . $this->escapeHtmlAttr((string) $current->getId()) . '"';
+        $html = str_replace($link, $link . ' aria-current="page"', $html, $count);
+        if ($count === 0) {
+            return $html;
+        }
+        $top = $this->getMenuModel()->getParentItems($current->getId())[0] ?? $current;
+        $pane = 'data-nav-forward="' . $this->escapeHtmlAttr($this->getPaneId((string) $top->getId())) . '"';
+
+        return str_replace($pane, $pane . ' data-current-ancestor', $html);
+    }
+
+    private function getPermissionKey(): ?string
+    {
+        if (!$this->permissionKeyLoaded) {
+            $user = $this->_authSession->getUser();
+            $this->permissionKey = $user instanceof User ? $this->permissions->fingerprint($user) : null;
+            $this->permissionKeyLoaded = true;
+        }
+
+        return $this->permissionKey;
+    }
+
+    private function getItems(MenuModel $menu): array
     {
         $items = [];
 
         /** @var Item $item */
         foreach ($this->_getMenuIterator($menu) as $item) {
-            $children = $item->hasChildren() ? $this->getItems($item->getChildren(), $currentId) : [];
+            $children = $item->hasChildren() ? $this->getItems($item->getChildren()) : [];
             $url = $item->getUrl();
             if ($url === '#' && !$children) {
                 continue;
             }
 
-            $current = $item->getId() === $currentId;
             $items[] = [
                 'item' => $item,
                 'url' => $url,
                 'children' => $children,
-                'current' => $current,
-                'active' => $current || in_array(true, array_column($children, 'active'), true),
             ];
         }
 

@@ -15,6 +15,8 @@
         <script src="Hyva_AdminCompatibility::js/grid.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/grid-actions.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/grid-settings.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/grid-views.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/grid-filters.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/grid-columns.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/scope.js" defer="defer"/>
     </head>
@@ -41,7 +43,7 @@
                 <block name="hyva.admin.grid.button" as="button" template="Hyva_AdminCompatibility::grid/button.phtml"/>
                 <block name="hyva.admin.grid.presentation" as="presentation" template="Hyva_AdminCompatibility::grid/cell/html.phtml"/>
                 <block class="Magento\Backend\Block\Template" name="hyva.admin.grid.views" as="views"
-                       template="Hyva_AdminCompatibility::grid/views.phtml"/>
+                       template="Hyva_AdminCompatibility::grid/views-row.phtml"/>
                 <block name="hyva.admin.grid.columns" as="columns" template="Hyva_AdminCompatibility::grid/columns.phtml"/>
                 <block class="Magento\Backend\Block\Template" name="hyva.admin.grid.export" as="export"
                        template="Hyva_AdminCompatibility::grid/export.phtml"/>
@@ -49,6 +51,8 @@
                     <block name="hyva.admin.grid.options" as="options" template="Hyva_AdminCompatibility::grid/filter/options.phtml"/>
                 </block>
                 <block name="hyva.admin.grid.filter.chips" as="chips" template="Hyva_AdminCompatibility::grid/filter/chips.phtml"/>
+                <block name="hyva.admin.grid.filters.dialog" as="filters_dialog" template="Hyva_AdminCompatibility::grid/filters.phtml"/>
+                <block name="hyva.admin.grid.filter.menu" as="filter_menu" template="Hyva_AdminCompatibility::grid/filter/menu.phtml"/>
                 <block name="hyva.admin.grid.pagination" as="pagination" template="Hyva_AdminCompatibility::grid/pagination.phtml"/>
                 <block name="hyva.admin.grid.massaction" as="massaction" template="Hyva_AdminCompatibility::grid/massaction.phtml"/>
                 <block class="Magento\Backend\Block\Template" name="hyva.admin.grid.action.confirm" as="action_confirm"
@@ -60,8 +64,8 @@
                         <argument name="classes" xsi:type="array">
                             <item name="viewport" xsi:type="string">min-w-0 rounded-panel focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus lg:overflow-auto lg:overscroll-x-contain lg:rounded-none lg:scroll-pt-12</item>
                             <item name="table" xsi:type="string">group/table w-full border-separate border-spacing-0 text-start text-sm text-ink max-lg:block</item>
-                            <item name="heading" xsi:type="string">sticky top-0 z-20 h-9 border-b border-line bg-subtle px-3 py-2 text-start text-[.78125rem] font-medium text-muted first:ps-4.5 last:pe-4.5</item>
-                            <item name="cell" xsi:type="string">align-middle wrap-anywhere lg:h-11 lg:border-b lg:border-line lg:px-3 lg:py-2 lg:first:ps-4.5 lg:last:pe-4.5 lg:group-last/row:border-b-0</item>
+                            <item name="heading" xsi:type="string">sticky top-0 z-20 h-9 border-b border-line bg-subtle px-3 py-2 text-start text-[.78125rem] font-medium text-muted first:ps-4.5 last:pe-4.5 data-[grid-pin]:z-30</item>
+                            <item name="cell" xsi:type="string">align-middle wrap-anywhere lg:h-(--size-row) lg:border-b lg:border-line lg:px-3 lg:py-(--size-row-pad) lg:first:ps-4.5 lg:last:pe-4.5 lg:group-last/row:border-b-0</item>
                         </argument>
                     </arguments>
                     <block name="hyva.admin.grid.cell.custom" as="custom"/>

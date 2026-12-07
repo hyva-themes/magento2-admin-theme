@@ -15,8 +15,7 @@ use Magento\Framework\Escaper;
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
 $icons = $viewModels->require(Icons::class);
-$recentPages = $viewModels->require(RecentPages::class);
-// Navigation: a labelled list of top-level menus. Adaptive docks the open menu in a panel beside the list;
+// Navigation: a labelled list of top-level menus. Flex docks the open menu in a panel beside the list;
 // Tree unfolds each menu in place (shell.js moves the panels into the list). Pinned destinations and recently
 // opened pages share one menu at the top of the list.
 $menuIcon = static fn (string $id, string $class): string => match ($id) {
@@ -40,15 +39,13 @@ $link = static function (array $entry, string $class) use ($escaper, $label): st
     return '<a class="' . $escaper->escapeHtmlAttr($class) . '" href="' . $escaper->escapeUrl($entry['url']) . '"'
         . ' data-nav-item="' . $escaper->escapeHtmlAttr((string) $item->getId()) . '"'
         . ($item->getTarget() ? ' target="' . $escaper->escapeHtmlAttr($item->getTarget()) . '" rel="noopener"' : '')
-        . ($tooltip !== '' ? ' title="' . $escaper->escapeHtmlAttr($tooltip) . '"' : '')
-        . ($entry['current'] ? ' aria-current="page"' : '') . '>'
+        . ($tooltip !== '' ? ' title="' . $escaper->escapeHtmlAttr($tooltip) . '"' : '') . '>'
         . '<span' . $labelClass . '>' . $escaper->escapeHtml($label($entry)) . '</span></a>';
 };
 $pinButton = static fn (string $text): string => '<button type="button" class="ha-nav-pin" data-nav-pin aria-pressed="false"'
     . ' aria-label="' . $escaper->escapeHtmlAttr(__('Pin %1', $text)) . '"'
     . ' data-label-pin="' . $escaper->escapeHtmlAttr(__('Pin %1', $text)) . '"'
-    . ' data-label-unpin="' . $escaper->escapeHtmlAttr(__('Unpin %1', $text)) . '">'
-    . $icons->pinHtml('size-3.5') . '</button>';
+    . ' data-label-unpin="' . $escaper->escapeHtmlAttr(__('Unpin %1', $text)) . '"></button>';
 // Flatten a menu's children into titled groups; deeper sections become groups of their own.
 $collect = static function (array $entries, ?array $heading, array &$groups) use (&$collect): void {
     $index = count($groups);
@@ -65,20 +62,22 @@ $collect = static function (array $entries, ?array $heading, array &$groups) use
     }
 };
 // Pinned keeps the panel open on the next page; unpinned, it closes once you go to a page.
+$navButton = 'grid size-7 flex-none cursor-pointer place-items-center rounded-control border-0 bg-transparent'
+    . ' text-navigation-muted hover:bg-navigation-hover hover:text-navigation-accent';
 $closeButton = '<div class="flex flex-none items-center gap-0.5 max-md:hidden'
     . ' group-data-[navigation-layout=tree]/navigation:hidden">'
-    . '<button type="button" class="ha-nav-close ha-nav-keep" data-nav-keep aria-pressed="true"'
+    . '<button type="button" class="' . $navButton . ' aria-pressed:bg-accent-muted aria-pressed:text-accent-strong"'
+    . ' data-nav-keep aria-pressed="true"'
     . ' aria-label="' . $escaper->escapeHtmlAttr(__('Keep menu open')) . '" data-admin-tooltip>'
     . $icons->pinHtml('size-4') . '</button>'
-    . '<button type="button" class="ha-nav-close" data-nav-close aria-label="' . $escaper->escapeHtmlAttr(__('Close menu')) . '"'
+    . '<button type="button" class="' . $navButton . '" data-nav-close aria-label="' . $escaper->escapeHtmlAttr(__('Close menu')) . '"'
     . ' data-admin-tooltip>' . $icons->xHtml('size-4') . '</button></div>';
 $root = 'hyva-admin-nav-root';
 $shortcuts = 'hyva-admin-nav-shortcuts';
 $navigation = $block->getNavigation();
-$recent = $recentPages->getHistory($block);
 ?>
 <nav class="ha-navigation group/navigation" x-ref="menu" aria-label="<?= $escaper->escapeHtmlAttr(__('Admin navigation')) ?>"
-     data-nav-recent="<?= $escaper->escapeHtmlAttr(json_encode($recent, JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR)) ?>"
+     data-nav-recent=""
      data-nav-recent-limit="<?= /* @noEscape */ RecentPages::LIMIT ?>">
     <div class="ha-rail" id="<?= $escaper->escapeHtmlAttr($root) ?>" data-nav-pane="<?= $escaper->escapeHtmlAttr($root) ?>">
         <ul class="m-0 grid list-none gap-0.5 p-0 [@media(max-height:51.25rem)]:gap-[.0625rem]" data-nav-rail-list>
@@ -98,15 +97,14 @@ $recent = $recentPages->getHistory($block);
             <?php foreach ($navigation as $entry): ?>
                 <?php
                 $id = (string) $entry['item']->getId();
-                $target = 'hyva-admin-nav-' . substr(hash('sha256', $id), 0, 16);
+                $target = $block->getPaneId($id);
                 $text = $label($entry);
                 ?>
                 <li class="min-w-0">
                     <?php if ($entry['children']): ?>
                         <button type="button" class="ha-rail-item" data-nav-forward="<?= $escaper->escapeHtmlAttr($target) ?>"
                                 aria-controls="<?= $escaper->escapeHtmlAttr($target) ?>" aria-expanded="false"
-                                data-admin-tooltip="<?= $escaper->escapeHtmlAttr($text) ?>"
-                                <?= $entry['active'] ? 'data-current-ancestor' : '' ?>>
+                                data-admin-tooltip="<?= $escaper->escapeHtmlAttr($text) ?>">
                             <?= /* @noEscape */ $menuIcon($id, 'ha-rail-icon') ?>
                             <span class="min-w-0 truncate group-data-[sidebar-compact=true]/shell:max-w-full">
                                 <?= $escaper->escapeHtml($text) ?>
@@ -117,8 +115,7 @@ $recent = $recentPages->getHistory($block);
                         <a class="ha-rail-item" href="<?= $escaper->escapeUrl($entry['url']) ?>"
                            data-nav-item="<?= $escaper->escapeHtmlAttr($id) ?>"
                            data-admin-tooltip="<?= $escaper->escapeHtmlAttr($text) ?>"
-                           <?= $entry['item']->getTarget() ? 'target="' . $escaper->escapeHtmlAttr($entry['item']->getTarget()) . '" rel="noopener"' : '' ?>
-                           <?= $entry['current'] ? 'aria-current="page"' : '' ?>>
+                           <?= $entry['item']->getTarget() ? 'target="' . $escaper->escapeHtmlAttr($entry['item']->getTarget()) . '" rel="noopener"' : '' ?>>
                             <?= /* @noEscape */ $menuIcon($id, 'ha-rail-icon') ?>
                             <span class="min-w-0 truncate group-data-[sidebar-compact=true]/shell:max-w-full">
                                 <?= $escaper->escapeHtml($text) ?>
@@ -133,22 +130,22 @@ $recent = $recentPages->getHistory($block);
         <section class="ha-nav-panel" id="<?= $escaper->escapeHtmlAttr($shortcuts) ?>" data-nav-pane="<?= $escaper->escapeHtmlAttr($shortcuts) ?>"
                  aria-label="<?= $escaper->escapeHtmlAttr(__('Pinned and recent')) ?>" data-nav-shortcuts>
             <div class="ha-nav-panel-head">
-                <h2 class="ha-nav-panel-title">
-                    <span class="ha-nav-panel-icon"><?= $icons->pinHtml('size-4') ?></span>
+                <h2 class="ha-nav-panel-title m-0 flex min-w-0 items-center gap-2.5 p-0 text-[.9375rem]/5 font-semibold text-navigation-accent">
+                    <span class="grid size-7 flex-none place-items-center rounded-control bg-accent-subtle text-accent group-data-[navigation-layout=tree]/navigation:hidden"><?= $icons->pinHtml('size-4') ?></span>
                     <span class="min-w-0 truncate"><?= $escaper->escapeHtml(__('Pinned and recent')) ?></span>
                 </h2>
                 <?= /* @noEscape */ $closeButton ?>
             </div>
             <div class="grid gap-3 group-data-[navigation-layout=tree]/navigation:gap-2">
                 <div class="ha-nav-group">
-                    <h3 class="ha-nav-group-title"><?= $escaper->escapeHtml(__('Pinned')) ?></h3>
+                    <h3 class="ha-nav-group-title m-0 px-2.5 pb-1 text-caption font-semibold text-navigation-muted group-data-[navigation-layout=tree]/navigation:pt-1"><?= $escaper->escapeHtml(__('Pinned')) ?></h3>
                     <ul class="m-0 grid list-none gap-[.0625rem] p-0" data-nav-pin-list></ul>
                     <p class="m-0 px-2.5 py-1 text-[.8125rem] text-navigation-muted" data-nav-pin-empty>
                         <?= $escaper->escapeHtml(__('Hover a page in the menu and select its pin to keep it here.')) ?>
                     </p>
                 </div>
                 <div class="ha-nav-group">
-                    <h3 class="ha-nav-group-title"><?= $escaper->escapeHtml(__('Recent')) ?></h3>
+                    <h3 class="ha-nav-group-title m-0 px-2.5 pb-1 text-caption font-semibold text-navigation-muted group-data-[navigation-layout=tree]/navigation:pt-1"><?= $escaper->escapeHtml(__('Recent')) ?></h3>
                     <ul class="m-0 grid list-none gap-[.0625rem] p-0" data-nav-recent-list></ul>
                     <p class="m-0 px-2.5 py-1 text-[.8125rem] text-navigation-muted" data-nav-recent-empty>
                         <?= $escaper->escapeHtml(__('Recently opened admin pages and records appear here.')) ?>
@@ -160,17 +157,17 @@ $recent = $recentPages->getHistory($block);
             <?php if (!$entry['children']) { continue; } ?>
             <?php
             $id = (string) $entry['item']->getId();
-            $target = 'hyva-admin-nav-' . substr(hash('sha256', $id), 0, 16);
+            $target = $block->getPaneId($id);
             $groups = [];
             $collect($entry['children'], null, $groups);
             ?>
             <section class="ha-nav-panel" id="<?= $escaper->escapeHtmlAttr($target) ?>" data-nav-pane="<?= $escaper->escapeHtmlAttr($target) ?>"
                      aria-label="<?= $escaper->escapeHtmlAttr($label($entry)) ?>">
                 <div class="ha-nav-panel-head">
-                    <h2 class="ha-nav-panel-title">
-                        <span class="ha-nav-panel-icon"><?= /* @noEscape */ $menuIcon($id, 'size-4') ?></span>
+                    <h2 class="ha-nav-panel-title m-0 flex min-w-0 items-center gap-2.5 p-0 text-[.9375rem]/5 font-semibold text-navigation-accent">
+                        <span class="grid size-7 flex-none place-items-center rounded-control bg-accent-subtle text-accent group-data-[navigation-layout=tree]/navigation:hidden"><?= /* @noEscape */ $menuIcon($id, 'size-4') ?></span>
                         <?php if ($entry['url'] !== '#'): ?>
-                            <?= /* @noEscape */ $link($entry, 'ha-nav-panel-link') ?>
+                            <?= /* @noEscape */ $link($entry, 'ha-nav-panel-link min-w-0 rounded-control text-inherit aria-[current=page]:text-navigation-accent') ?>
                         <?php else: ?>
                             <span class="min-w-0 truncate"><?= $escaper->escapeHtml($label($entry)) ?></span>
                         <?php endif; ?>
@@ -178,26 +175,45 @@ $recent = $recentPages->getHistory($block);
                     <?= /* @noEscape */ $closeButton ?>
                 </div>
                 <div class="grid gap-3 group-data-[navigation-layout=tree]/navigation:gap-2">
-                    <?php foreach ($groups as $group): ?>
-                        <div class="ha-nav-group">
+                    <?php foreach (array_values($groups) as $index => $group): ?>
+                        <?php
+                        // Flex folds a titled group under its heading; shell.js decides which start open. A heading
+                        // link keeps its own click, so only its chevron folds; otherwise the whole heading row does.
+                        $foldable = $group['heading'] !== null && $group['items'];
+                        $headingLink = $group['heading'] !== null && $group['heading']['url'] !== '#';
+                        $fold = $target . '-' . $index;
+                        ?>
+                        <div class="ha-nav-group"<?= $foldable ? ' data-nav-group="' . $escaper->escapeHtmlAttr((string) $group['heading']['item']->getId()) . '"' : '' ?>>
                             <?php if ($group['heading'] !== null): ?>
-                                <h3 class="ha-nav-group-title" data-nav-heading>
-                                    <?php if ($group['heading']['url'] !== '#'): ?>
-                                        <?= /* @noEscape */ $link($group['heading'], 'ha-nav-heading-link') ?>
+                                <h3 class="ha-nav-group-title relative m-0 flex items-center gap-1 rounded-control px-2.5 pb-1 text-caption font-semibold text-navigation-muted has-[[data-nav-group-toggle]:hover]:text-navigation-accent has-[[data-nav-group-toggle=row]:hover]:bg-navigation-hover group-data-[navigation-layout=flex]/navigation:py-0.5 group-data-[navigation-layout=tree]/navigation:pt-1" data-nav-heading>
+                                    <?php if ($headingLink): ?>
+                                        <?= /* @noEscape */ $link($group['heading'], 'ha-nav-heading-link min-w-0 rounded-control text-inherit aria-[current=page]:text-navigation-accent') ?>
                                     <?php else: ?>
-                                        <?= $escaper->escapeHtml($label($group['heading'])) ?>
+                                        <span class="min-w-0"><?= $escaper->escapeHtml($label($group['heading'])) ?></span>
+                                    <?php endif; ?>
+                                    <?php if ($foldable): ?>
+                                        <button type="button" data-nav-group-toggle="<?= $headingLink ? 'chevron' : 'row' ?>" aria-expanded="true"
+                                                aria-controls="<?= $escaper->escapeHtmlAttr($fold) ?>"
+                                                aria-label="<?= $escaper->escapeHtmlAttr($label($group['heading'])) ?>"
+                                                class="<?= $headingLink
+                                                    ? 'ms-auto hidden size-6 flex-none cursor-pointer place-items-center rounded-control border-0 bg-transparent p-0 text-navigation-muted hover:bg-navigation-hover hover:text-navigation-accent aria-[expanded=false]:*:-rotate-90 group-data-[navigation-layout=flex]/navigation:grid'
+                                                    : 'ms-auto hidden size-6 flex-none cursor-pointer place-items-center rounded-control border-0 bg-transparent p-0 text-inherit after:absolute after:inset-0 after:rounded-control aria-[expanded=false]:*:-rotate-90 group-data-[navigation-layout=flex]/navigation:grid' ?>">
+                                            <?= $icons->chevronDownHtml('size-4', ['stroke-width' => '2']) ?>
+                                        </button>
                                     <?php endif; ?>
                                 </h3>
                             <?php endif; ?>
                             <?php if ($group['items']): ?>
-                                <ul class="m-0 grid list-none gap-[.0625rem] p-0">
-                                    <?php foreach ($group['items'] as $item): ?>
-                                        <li class="relative min-w-0" data-nav-entry>
-                                            <?= /* @noEscape */ $link($item, 'ha-nav-item') ?>
-                                            <?= /* @noEscape */ $pinButton($label($item)) ?>
-                                        </li>
-                                    <?php endforeach; ?>
-                                </ul>
+                                <div class="ha-nav-fold" id="<?= $escaper->escapeHtmlAttr($fold) ?>">
+                                    <ul class="m-0 grid list-none gap-[.0625rem] p-0">
+                                        <?php foreach ($group['items'] as $item): ?>
+                                            <li class="relative min-w-0" data-nav-entry>
+                                                <?= /* @noEscape */ $link($item, 'ha-nav-item') ?>
+                                                <?= /* @noEscape */ $pinButton($label($item)) ?>
+                                            </li>
+                                        <?php endforeach; ?>
+                                    </ul>
+                                </div>
                             <?php endif; ?>
                         </div>
                     <?php endforeach; ?>
@@ -205,4 +221,5 @@ $recent = $recentPages->getHistory($block);
             </section>
         <?php endforeach; ?>
     </div>
+    <template data-nav-pin-icon><?= $icons->pinHtml('size-3.5') ?></template>
 </nav>

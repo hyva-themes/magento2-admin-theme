@@ -4,7 +4,64 @@
  * See COPYING.txt for license details.
  */
 
+const PAGE_SIZE = 20;
+
+/**
+ * Product kinds (SKU conditions, product links) open the shared product selector over the same endpoint; the
+ * dialog element still supplies the title, the apply label and the messages. Categories and pages use the dialog.
+ */
+async function openProductSelector(dialog, { url, values, apply, close, fallback, single }) {
+    const endpoint = new URL(url, location.href);
+    if (endpoint.origin !== location.origin) return false;
+    if (!window.hyvaAdminProductSelector) await import(new URL('product-selector.js', import.meta.url));
+    const selector = window.hyvaAdminProductSelector;
+    if (!selector || selector.isOpen) return false;
+    const filtered = dialog.dataset.skuProducts === 'choices';
+    const key = single ? item => String(item.id ?? item.value ?? '') : item => typeof item.path === 'string' ? item.path : '';
+    selector.open({
+        title: dialog.querySelector('[data-sku-title]')?.textContent.trim(),
+        confirmLabel: dialog.querySelector('[data-sku-use]')?.textContent.trim(),
+        applyError: dialog.dataset.applyError,
+        multiple: !single,
+        key,
+        filters: filtered ? ['type', 'status'] : [],
+        selected: values.filter(Boolean).map(value => single ? { id: value, label: '#' + value } : { path: value, label: value }),
+        async source({ search, filters, page, pageSize, signal }) {
+            if (single && !filtered && !search) return { prompt: dialog.dataset.start ?? '' };
+            const request = new URL(endpoint);
+            request.searchParams.set('searchKey', search);
+            request.searchParams.set('page', String(page));
+            request.searchParams.set('limit', String(pageSize));
+            if (filtered) {
+                if (filters.type) request.searchParams.set('hyva_product_type', filters.type);
+                if (filters.status) request.searchParams.set('hyva_product_status', filters.status);
+            }
+            const response = await fetch(request, {
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                mode: 'same-origin', cache: 'no-store', redirect: 'error', signal,
+            });
+            if (response.status === 422 && fallback) throw Object.assign(new Error('Legacy chooser'), { closeReason: 'legacy' });
+            if (!response.ok) throw new Error('Products unavailable');
+            const data = await response.json();
+            if (!data?.options) throw new Error('Products unavailable');
+            const items = Object.values(data.options).filter(item => typeof item?.label === 'string' && key(item)
+                && (!single || /^[1-9][0-9]{0,9}$/.test(key(item))));
+            return { items, total: Number(data.total ?? items.length) };
+        },
+        onConfirm: (items, signal) => apply(items.map(key), signal),
+        onClose(reason) {
+            if (reason === 'legacy') fallback?.();
+            else close?.(reason === 'confirm');
+        },
+        pageSize: PAGE_SIZE,
+    });
+    return true;
+}
+
 export function openConditionPicker(dialog, { url, options, values, apply, close, fallback, single = false }) {
+    if (!options && dialog.dataset.skuProducts) {
+        return openProductSelector(dialog, { url, values, apply, close, fallback, single }).catch(() => false);
+    }
     const endpoint = options ? null : new URL(url, location.href);
     if ((endpoint && endpoint.origin !== location.origin) || dialog.open) return false;
 
@@ -14,7 +71,7 @@ export function openConditionPicker(dialog, { url, options, values, apply, close
     const more = dialog.querySelector('[data-sku-more]');
     const submit = dialog.querySelector('[data-sku-use]');
     const selected = new Set(values);
-    const pageSize = 20;
+    const pageSize = PAGE_SIZE;
     const events = new AbortController();
     let request;
     let term = '';

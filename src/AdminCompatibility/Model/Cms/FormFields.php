@@ -98,8 +98,8 @@ class FormFields
         if ($preserveContent && $stylesField !== '' && isset($record[$stylesField]) && $group?->getComponent($stylesField)) {
             $duplicateFields[$stylesField] = empty($record[$stylesField]) ? '0' : '1';
         }
-        $inputCount = 7;
-        $namespace = $form->getContext()->getNamespace();
+        $inputCount = $id && $idField === 'page_id' ? 8 : 7;
+        $namespace = (string) $form->getContext()->getNamespace();
 
         foreach ($this->ordered($form) as $group) {
             if ($group instanceof DataSource || in_array($group->getName(), $this->legacyGroups, true)) {
@@ -123,7 +123,7 @@ class FormFields
                 if (in_array($child->getName(), [$editorField, $stylesField], true)) {
                     $allowed = $name === $editorField ? $selectEditor : !$protectedContent && !$this->isInactive($configField);
                     if ($allowed) {
-                        if (!$child instanceof Field || ($field = $this->field($configField, $name, $values)) === null
+                        if (!$child instanceof Field || ($field = $this->field($configField, $name, $values, $namespace)) === null
                             || $field['type'] !== 'checkbox'
                         ) {
                             return null;
@@ -141,12 +141,10 @@ class FormFields
                 if ($selectEditor && $idField === 'block_id' && $child->getName() === $previewField
                     && !$this->isInactive($configField)
                 ) {
-                    $expected = ['no-whitespace' => true, 'pattern' => '^[a-z0-9_/-]+(.html)?$'];
-                    if (($configField['validation'] ?? []) !== $expected) {
+                    if (!$child instanceof Field || $this->hasBehavior($configField)) {
                         return null;
                     }
-                    $configField['validation'] = [];
-                    $field = $this->field($configField, $name, $values);
+                    $field = $this->field($configField, $name, $values, $namespace);
                     if ($field === null) {
                         return null;
                     }
@@ -177,9 +175,9 @@ class FormFields
                 }
 
                 $inactive = $this->isInactive($config) || $this->isInactive($configField);
-                $field = $this->field($configField, $name, $inactive ? $record : $values);
+                $field = $this->field($configField, $name, $inactive ? $record : $values, $namespace);
                 if ($field === null && !$inactive && array_key_exists($name, $draft)) {
-                    $field = $this->field($configField, $name, $record);
+                    $field = $this->field($configField, $name, $record, $namespace);
                     if ($field !== null) {
                         $field['notice'] = trim($field['notice'] . ' ' . __('The submitted value is no longer available.'));
                     }
@@ -192,7 +190,7 @@ class FormFields
                     return null;
                 }
                 if (!$inactive && array_key_exists($name, $draft) && (!empty($field['displayText']) || !empty($field['readOnly']))) {
-                    $field = $this->field($configField, $name, $record);
+                    $field = $this->field($configField, $name, $record, $namespace);
                     if ($field === null) {
                         return null;
                     }
@@ -254,7 +252,7 @@ class FormFields
         ];
     }
 
-    private function field(array $config, string $name, array $record): ?array
+    private function field(array $config, string $name, array $record, string $namespace): ?array
     {
         $config = $this->extensions->prepareField($config);
         if ($config === null) {
@@ -273,8 +271,9 @@ class FormFields
         }
         $component = $config['component'] ?? '';
         $standard = $component === $expected || $this->isSupportedWysiwyg($config);
-        $template = !$standard && is_string($component) ? $this->extensions->template($component, $config) : null;
-        $constraints = $this->extensions->validation($element, $validation, self::VALIDATION);
+        $template = $config['nativePresentation']['nativeTemplate'] ?? (!$standard && is_string($component)
+            ? $this->extensions->template($component, $config) : null);
+        $constraints = $this->extensions->validation($element, $validation, self::VALIDATION, $namespace . '.' . $name);
         if ((!$standard && $template === null) || $constraints === null) {
             return null;
         }

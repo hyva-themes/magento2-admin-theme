@@ -31,13 +31,13 @@ $notice = match ($mode) {
     default => __('Products are added to new sources with zero quantity.'),
 };
 ?>
-<form action="<?= $escaper->escapeUrl($data['action']) ?>" method="post" class="mx-auto grid w-full max-w-3xl gap-6" data-bulk-inventory
+<form action="<?= $escaper->escapeUrl($data['action']) ?>" method="post" class="grid w-full gap-6" data-bulk-inventory
       data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
       data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
     <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
     <input type="hidden" name="<?= $escaper->escapeHtmlAttr(Selection::PARAM) ?>" value="<?= $escaper->escapeHtmlAttr($data['intent']) ?>">
     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
-        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" href="<?= $escaper->escapeUrl($data['back']) ?>">
+        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" href="<?= $escaper->escapeUrl($data['back']) ?>" data-admin-back>
             <?= $icons->arrowLeftHtml('size-4 rtl:rotate-180') ?>
             <?= $escaper->escapeHtml(__('Products')) ?>
         </a>
@@ -98,14 +98,25 @@ $notice = match ($mode) {
         </div>
     <?php endif; ?>
     <?php if ($data['canProceed'] && ($unassign || $transfer)): ?>
-        <dialog class="m-auto w-[min(27rem,calc(100%-2rem))] rounded-panel border border-line bg-surface p-5 text-ink shadow-overlay backdrop:bg-overlay"
-                data-bulk-inventory-confirm aria-labelledby="bulk-inventory-confirm-title">
-            <h2 id="bulk-inventory-confirm-title" class="font-semibold"><?= $escaper->escapeHtml(__('%1 for %2 products?', $data['label'], $data['productCount'])) ?></h2>
-            <p class="mt-2 text-sm text-muted"><?= $escaper->escapeHtml($notice) ?></p>
-            <div class="mt-5 flex flex-wrap justify-end gap-2">
+        <dialog class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-confirm"
+                data-bulk-inventory-confirm aria-labelledby="bulk-inventory-confirm-title" aria-describedby="bulk-inventory-confirm-message">
+            <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
+                <div class="min-w-0 flex-1">
+                    <h2 id="bulk-inventory-confirm-title" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>">
+                        <?= $escaper->escapeHtml(__('%1 for %2 products?', $data['label'], $data['productCount'])) ?>
+                    </h2>
+                    <p id="bulk-inventory-confirm-message" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_DESC) ?>"><?= $escaper->escapeHtml($notice) ?></p>
+                </div>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>" data-bulk-inventory-cancel
+                        data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
+                    <?= $icons->xHtml('size-4') ?>
+                </button>
+            </header>
+            <footer class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
                 <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-bulk-inventory-cancel autofocus><?= $escaper->escapeHtml(__('Cancel')) ?></button>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-bulk-inventory-accept><?= $escaper->escapeHtml($data['label']) ?></button>
-            </div>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($unassign ? ControlClasses::button('default', 'destructive') : ControlClasses::PRIMARY_BUTTON) ?>"
+                        data-bulk-inventory-accept><?= $escaper->escapeHtml($data['label']) ?></button>
+            </footer>
         </dialog>
     <?php endif; ?>
 </form>

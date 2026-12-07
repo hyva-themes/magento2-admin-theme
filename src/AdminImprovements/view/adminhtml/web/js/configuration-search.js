@@ -20,7 +20,8 @@
         list: group.querySelector('ul'),
         kind: group.dataset.settingSearchKind,
     }));
-    const wide = window.matchMedia('(min-width: 68rem)');
+    // The page's width, not the window's: a docked second menu level narrows the page (shell.js).
+    const wide = (window.hyvaAdminPageQuery?.('52rem') ?? window.matchMedia('(min-width: 68rem)'));
     let timer;
     let request;
 
@@ -49,6 +50,10 @@
         const link = document.createElement('a');
         const label = document.createElement('strong');
         const path = document.createElement('span');
+        link.className = 'grid gap-0.5 rounded-control px-2.5 py-1.75 text-ink wrap-anywhere hover:bg-control-hover'
+            + ' focus-visible:bg-control-hover';
+        label.className = 'text-[.8125rem] font-semibold';
+        path.className = 'text-xs text-muted';
         link.href = href.href;
         label.textContent = title;
         path.textContent = context.join(' / ');
@@ -60,8 +65,8 @@
     async function loadResults(query, currentRequest) {
         try {
             const url = new URL(widget.dataset.settingSearchUrl, window.location.href);
-            url.searchParams.set('q', query);
             const response = await fetch(url, {
+                method: 'POST', body: new URLSearchParams({ q: query, form_key: widget.dataset.formKey }),
                 headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
                 mode: 'same-origin',
                 signal: currentRequest.signal,

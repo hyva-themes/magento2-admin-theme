@@ -36,6 +36,12 @@ $picker = match (true) {
     (bool) $block->getData('page_builder') => 'data-page-builder-skus',
     default => 'data-catalog-rule-sku-dialog',
 };
+// Product kinds open the shared product selector; 'choices' is Magento's SKU chooser, which also filters.
+$products = match (true) {
+    $linkType === 'product' => 'search',
+    !$link && !$category => 'choices',
+    default => null,
+};
 $applyError = $link ? __('This selection could not be applied. Your previous link is still selected.')
     : ($category ? __('The category selection could not be applied.') : __('The SKU selection could not be applied.'));
 $applyLabel = match ($linkType) {
@@ -45,17 +51,18 @@ $applyLabel = match ($linkType) {
     default => $category ? __('Use Selected Categories') : __('Use Selected SKUs'),
 };
 ?>
-<dialog class="m-auto max-h-[calc(100dvh-2rem)] w-[min(30rem,calc(100%-2rem))] overflow-auto
-               rounded-panel border border-line bg-surface p-4 text-ink shadow-overlay backdrop:bg-overlay sm:p-5"
+<dialog class="ha-dialog m-auto max-h-[calc(100dvh-2rem)] w-[min(30rem,calc(100%-2rem))] overflow-auto
+               rounded-dialog border border-line bg-surface p-4 text-ink shadow-modal backdrop:bg-overlay sm:p-5"
         id="<?= $escaper->escapeHtmlAttr($dialogId) ?>" aria-labelledby="<?= $escaper->escapeHtmlAttr($dialogId . '-title') ?>"
         <?= /* @noEscape */ $picker ?>
+        <?php if ($products): ?>data-sku-products="<?= /* @noEscape */ $products ?>"<?php endif; ?>
         data-url="<?= $escaper->escapeUrl($block->getData('sku_url') ?? '') ?>"
         data-apply-error="<?= $escaper->escapeHtmlAttr($applyError) ?>"
         <?php if ($linkType === 'product'): ?>data-start="<?= $escaper->escapeHtmlAttr(__('Start typing to find products.')) ?>"<?php endif; ?>
         data-error="<?= $escaper->escapeHtmlAttr($page ? __('Pages could not be loaded.') : ($category ? __('Categories could not be loaded.') : __('Products could not be loaded.'))) ?>"
         data-empty="<?= $escaper->escapeHtmlAttr($page ? __('No matching pages.') : ($category ? __('No matching categories.') : __('No matching products.'))) ?>">
     <header class="flex items-center justify-between gap-2">
-        <h3 class="text-base font-semibold" id="<?= $escaper->escapeHtmlAttr($dialogId . '-title') ?>"><?= $escaper->escapeHtml($title) ?></h3>
+        <h3 class="text-base font-semibold" data-sku-title id="<?= $escaper->escapeHtmlAttr($dialogId . '-title') ?>"><?= $escaper->escapeHtml($title) ?></h3>
         <button class="<?= /* @noEscape */ $iconButton ?>" type="button" data-sku-close data-admin-tooltip
                 aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
             <?= $icons->xHtml('size-4', ['stroke-width' => '2']) ?>
@@ -91,3 +98,8 @@ $applyLabel = match ($linkType) {
         </button>
     </footer>
 </dialog>
+<?php if ($products): ?>
+    <?= $block->getLayout()->createBlock(Template::class)
+        ->setTemplate('Hyva_AdminCompatibility::product/selector.phtml')
+        ->toHtml() ?>
+<?php endif; ?>

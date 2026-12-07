@@ -52,6 +52,16 @@ class EnhancedFolderDeletion
         return $folder === null ? null : $this->deletion->revision($folder);
     }
 
+    /**
+     * @return array{revision: string, files: int, folders: int}|null
+     */
+    public function inspect(mixed $path): ?array
+    {
+        $folder = $this->resolve($path);
+
+        return $folder === null ? null : $this->deletion->inspect($folder);
+    }
+
     private function resolve(mixed $path): ?string
     {
         if (!is_string($path) || $path === '' || strlen($path) > 1024 || trim($path, '/') !== $path

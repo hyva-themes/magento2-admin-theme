@@ -32,10 +32,11 @@ class SettingSearch
         array $scope,
         array $paymentParameters = [],
         bool $deep = true,
-        int $limit = self::LIMIT
+        int $limit = self::LIMIT,
+        array $pinIds = []
     ): array {
         $query = $this->normalise($query);
-        if (mb_strlen($query) < 2) {
+        if (!$pinIds && mb_strlen($query) < 2) {
             return [];
         }
 
@@ -43,10 +44,20 @@ class SettingSearch
         $terms = explode(' ', $query);
         foreach ($this->getSections() as [$tab, $section]) {
             $sectionId = $section->getId();
+            if ($pinIds && !array_filter($pinIds, static fn (string $id): bool =>
+                $id === $sectionId || str_starts_with($id, $sectionId . '/'))) {
+                continue;
+            }
             if ($sectionId === 'payment') {
                 $section = $this->structure->getElement($sectionId);
             }
             foreach ($this->getRecords($section, [$tab], $sectionId) as $record) {
+                if ($pinIds) {
+                    if (in_array(implode('/', $record['path']), $pinIds, true)) {
+                        $matches[] = $record + ['score' => 1];
+                    }
+                    continue;
+                }
                 $score = $this->score($record, $query, $terms, $deep);
                 if ($score !== 0) {
                     $matches[] = $record + ['score' => $score];
@@ -146,6 +157,7 @@ class SettingSearch
         return [
             'title' => $record['title'],
             'context' => array_values(array_filter($record['context'])),
+            'pinId' => implode('/', $path),
             'kind' => $record['field'] ? 'field' : 'section',
             'url' => $this->backendUrl->getUrl('adminhtml/system_config/edit', $params),
         ];

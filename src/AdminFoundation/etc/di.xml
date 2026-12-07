@@ -32,6 +32,9 @@
             <argument name="pageLayoutCollector" xsi:type="object">HyvaAdminPageLayoutCollector</argument>
         </arguments>
     </type>
+    <type name="Magento\Deploy\Service\DeployStaticContent">
+        <plugin name="hyva_admin_deployed_styles" type="Hyva\AdminFoundation\Plugin\BuildDeployedStyles"/>
+    </type>
     <type name="Magento\Framework\Console\CommandList">
         <arguments>
             <argument name="commands" xsi:type="array">

@@ -1,0 +1,41 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/**
+ * The section list beside a long form, as on the product and category editors: find a field or value, then jump to
+ * a section. editor-sections.js builds the links from the form's [data-editor-find-section] sections and follows the
+ * scroll; editor-find.js hides what does not match.
+ *
+ * Data: target (a selector for the form), label (the list's accessible name), id (unique on the page).
+ *
+ * @var Template $block
+ * @var Escaper $escaper
+ * @var ViewModelRegistry $viewModels
+ */
+$icons = $viewModels->require(Icons::class);
+$target = (string) $block->getData('target');
+$id = (string) ($block->getData('id') ?: 'hyva-admin-editor-sections');
+$label = (string) ($block->getData('label') ?: __('Sections'));
+?>
+<aside class="ha-editor-sections z-3 grid min-w-0 content-start gap-2 bg-canvas" aria-label="<?= $escaper->escapeHtmlAttr($label) ?>" data-editor-sections="<?= $escaper->escapeHtmlAttr($target) ?>">
+    <label class="relative block text-sm">
+        <span class="sr-only"><?= $escaper->escapeHtml(__('Find a field or value')) ?></span>
+        <?= $icons->renderHtml('records/search', 'pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted') ?>
+        <input type="search" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> ps-9!"
+               placeholder="<?= $escaper->escapeHtmlAttr(__('Find a field or value')) ?>" autocomplete="off"
+               data-editor-find="<?= $escaper->escapeHtmlAttr($target) ?>" aria-describedby="<?= $escaper->escapeHtmlAttr($id) ?>-status">
+    </label>
+    <p id="<?= $escaper->escapeHtmlAttr($id) ?>-status" class="px-2 text-xs text-muted empty:sr-only" role="status"
+       data-matches="<?= $escaper->escapeHtmlAttr(__('%1 matches')) ?>" data-one="<?= $escaper->escapeHtmlAttr(__('1 match')) ?>"></p>
+    <nav class="ha-editor-section-nav" aria-label="<?= $escaper->escapeHtmlAttr($label) ?>" data-editor-section-nav></nav>
+</aside>

@@ -17,9 +17,13 @@ $activation = $data['activation'];
 <p role="alert" data-integration-error class="rounded-control border border-danger p-3 text-sm text-danger" hidden>
     <?= $escaper->escapeHtml(__('The response could not be read. Check the integration status before trying again.')) ?>
 </p>
-<?php if ($activation): ?>
+<?php if ($data['insecureExchange']): ?>
+    <p class="text-sm text-danger">
+        <?= $escaper->escapeHtml(__('Set the callback and identity link URLs to HTTPS before authorizing this integration.')) ?>
+    </p>
+<?php elseif ($activation): ?>
     <section aria-labelledby="integration-authorization-heading"
-             class="grid min-w-0 gap-3 rounded-panel border border-line bg-surface px-4 py-4 sm:px-6">
+             class="grid min-w-0 gap-3 rounded-panel px-4 py-4 sm:px-6 bg-subtle">
         <h2 id="integration-authorization-heading" class="font-semibold"><?= $escaper->escapeHtml(__('Authorization')) ?></h2>
         <?php if ($activation['review']): ?>
             <?php $exchange = $activation['exchange'] ?? null; ?>

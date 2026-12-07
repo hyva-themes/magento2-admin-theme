@@ -30,6 +30,8 @@ $photo = array_key_first($images);
 $ordered = [$primary => $columns[$primary]] + array_diff_key($columns, $actions) + $actions;
 $compact = array_fill_keys((array) ($listing->getData('compact_columns') ?? $grid['presentation']['compact_columns'] ?? []), true);
 $identifiers = (array) ($listing->getData('identifier_columns') ?? $grid['presentation']['identifier_columns'] ?? ['id', 'entity_id']);
+// Further columns that name the row, such as its scope, open the row like the primary column.
+$linkColumns = (array) ($listing->getData('link_columns') ?? $grid['presentation']['link_columns'] ?? []);
 $quantities = array_fill_keys((array) ($listing->getData('quantity_columns') ?? $grid['presentation']['quantity_columns'] ?? []), true);
 $statuses = (array) ($listing->getData('status_tones') ?? $grid['presentation']['status_tones'] ?? []);
 $extra = array_diff_key($ordered, array_fill_keys(array_filter([$primary, $photo]), true), $compact, $actions);
@@ -75,6 +77,29 @@ $openHref = static function (array $row) use ($actions, $openLabels): ?string {
 
     return null;
 };
+// Cell attributes repeat on every row, so they are escaped once per column (by photo state for the two
+// columns whose classes depend on it).
+$cellAttributes = [];
+foreach ($ordered as $key => $column) {
+    $cellClasses = [];
+    foreach ([false, true] as $hasPhoto) {
+        $cellClasses[(int) $hasPhoto] = $escaper->escapeHtmlAttr(($classes['cell'] ?? '') . match (true) {
+            $key === $primary => ' col-span-full min-w-0 text-start font-medium'
+                . ($hasPhoto ? ' max-lg:min-h-10 max-lg:ps-13' : ''),
+            $key === $photo => ' max-lg:absolute max-lg:start-3 max-lg:top-3' . ($hasPhoto ? '' : ' max-lg:hidden'),
+            isset($actions[$key]) => ' col-span-full min-w-0',
+            isset($extra[$key]) => ' col-span-full min-w-0 max-lg:group-data-[grid-ready]/table:group-not-data-[grid-expanded]/row:hidden',
+            default => ' min-w-0',
+        });
+    }
+    $pinned = $key === $primary ? 'start' : (isset($actions[$key]) ? 'end' : null);
+    $cellAttributes[$key] = [
+        'class' => $cellClasses,
+        'headers' => $escaper->escapeHtmlAttr($id . '-column-' . $key),
+        'cell' => $escaper->escapeHtmlAttr($key),
+        'pin' => $pinned ? $escaper->escapeHtmlAttr($pinned) : null,
+    ];
+}
 ?>
 <div class="<?= $escaper->escapeHtmlAttr($classes['viewport'] ?? '') ?>"
      tabindex="0" role="region" aria-label="<?= $escaper->escapeHtmlAttr(__('%1 results', $label)) ?>" data-grid-viewport>
@@ -84,10 +109,14 @@ $openHref = static function (array $row) use ($actions, $openLabels): ?string {
         <colgroup>
             <?php foreach ($ordered as $key => $column): ?>
                 <?php $size = match (true) {
-                    $key === $primary => 'primary',
+                    // A record number (an order's increment ID) needs room for itself and the select box, not a name's width.
+                    $key === $primary => in_array($key, $identifiers, true) || $key === 'id' || str_ends_with($key, '_id')
+                        ? 'primary-identifier' : 'primary',
                     isset($actions[$key]) => $inlineEdit ? 'actions-wide' : 'actions',
                     $column['cell'] === 'image' => 'image',
                     in_array($key, $identifiers, true) => 'identifier',
+                    // Room for a short localised date and time ("Dec 12, 2026, 10:30 AM"), see cell/text.phtml.
+                    ($column['date'] ?? null) === 'datetime' => 'datetime',
                     isset($quantities[$key]) || in_array($column['filter']['type'] ?? '', ['textRange', 'dateRange'], true) => 'compact',
                     default => 'text',
                 }; ?>
@@ -121,12 +150,12 @@ $openHref = static function (array $row) use ($actions, $openLabels): ?string {
                                 <a class="min-w-0 items-center gap-1.5 rounded-control hover:text-accent"
                                    href="<?= $escaper->escapeUrl($sortUrl($key)) ?>" data-grid-request data-grid-sort-link>
                                     <span data-grid-clip data-admin-tooltip-text><?= $escaper->escapeHtml($column['label']) ?></span>
-                                    <?php if ($active): ?>
-                                        <?= $icons->renderHtml(
-                                            $ascending ? 'controls/sort-up' : 'controls/sort-down',
-                                            'inline-block size-3'
-                                        ) ?>
-                                    <?php endif; ?>
+                                    <?php // Sorted: an accent arrow. Sortable: a faint one, so it's clear the header sorts. ?>
+                                    <?= $icons->renderHtml(
+                                        $active && $ascending ? 'controls/sort-up' : 'controls/sort-down',
+                                        $active ? 'inline-block size-3 shrink-0 text-accent' : 'inline-block size-3 shrink-0 text-disabled',
+                                        ['aria-hidden' => 'true']
+                                    ) ?>
                                 </a>
                                 <span data-grid-sort-label><?= $escaper->escapeHtml($column['label']) ?></span>
                             <?php elseif (isset($actions[$key])): ?>
@@ -179,23 +208,16 @@ $openHref = static function (array $row) use ($actions, $openLabels): ?string {
                                 ->setData('status_tones', $statuses[$key] ?? [])
                                 ->setData('inline_edit', $inlineEdit)
                                 ->setData('row_label', $rowLabel)
-                                ->setData('row_href', $key === $primary || in_array($key, $identifiers, true) ? $rowHref : null);
+                                ->setData('row_href', $key === $primary || in_array($key, $identifiers, true)
+                                    || in_array($key, $linkColumns, true) ? $rowHref : null);
                         }
                         $detail = isset($extra[$key]);
-                        $cellClass = ($classes['cell'] ?? '') . match (true) {
-                            $key === $primary => ' col-span-full min-w-0 text-start font-medium'
-                                . ($hasPhoto ? ' max-lg:min-h-10 max-lg:ps-13' : ''),
-                            $key === $photo => ' max-lg:absolute max-lg:start-3 max-lg:top-3' . ($hasPhoto ? '' : ' max-lg:hidden'),
-                            isset($actions[$key]) => ' col-span-full min-w-0',
-                            $detail => ' col-span-full min-w-0 max-lg:group-data-[grid-ready]/table:group-not-data-[grid-expanded]/row:hidden',
-                            default => ' min-w-0',
-                        };
-                        $pinned = $key === $primary ? 'start' : (isset($actions[$key]) ? 'end' : null);
+                        $attributes = $cellAttributes[$key];
                         $tag = $key === $primary ? 'th' : 'td'; ?>
-                        <<?= /* @noEscape */ $tag ?> class="<?= $escaper->escapeHtmlAttr($cellClass) ?>"
-                            headers="<?= $escaper->escapeHtmlAttr($id . '-column-' . $key) ?>"
-                            data-grid-cell="<?= $escaper->escapeHtmlAttr($key) ?>"
-                            <?php if ($pinned): ?>data-grid-pin="<?= $escaper->escapeHtmlAttr($pinned) ?>"<?php endif; ?>
+                        <<?= /* @noEscape */ $tag ?> class="<?= /* @noEscape */ $attributes['class'][(int) $hasPhoto] ?>"
+                            headers="<?= /* @noEscape */ $attributes['headers'] ?>"
+                            data-grid-cell="<?= /* @noEscape */ $attributes['cell'] ?>"
+                            <?php if ($attributes['pin']): ?>data-grid-pin="<?= /* @noEscape */ $attributes['pin'] ?>"<?php endif; ?>
                             <?= $column['cell'] === 'text' ? 'data-admin-tooltip-overflow' : '' ?>
                             <?= $key === $primary ? 'scope="row" role="rowheader"' : 'role="cell"' ?>
                             <?php if ($detail): ?>data-grid-detail id="<?= $escaper->escapeHtmlAttr($rowId . '-' . $key) ?>"<?php endif; ?>>
@@ -233,15 +255,37 @@ $openHref = static function (array $row) use ($actions, $openLabels): ?string {
                     <?php endforeach; ?>
                 </tr>
             <?php endforeach; ?>
-            <?php if (!$grid['items']): ?>
-                <tr role="row">
-                    <td class="rounded-panel border-line p-8 text-center text-muted max-lg:block max-lg:border"
-                        colspan="<?= count($columns) ?>" role="cell">
-                        <?= $escaper->escapeHtml($grid['query']['filters'] || $grid['query']['search'] !== ''
-                            ? __('No results match these filters.') : __('No records found.')) ?>
-                    </td>
-                </tr>
-            <?php endif; ?>
         </tbody>
     </table>
+    <?php if (!$grid['items']): ?>
+        <?php
+        // Empty states say why there's nothing here and what to do next; the header and controls stay. The message
+        // sits after the table, as wide as the visible area and held at its start, so it stays centred in view
+        // however far the columns run.
+        $filtered = $grid['query']['filters'] || $grid['query']['search'] !== '';
+        $clearUrl = $block->getData('clear_url');
+        ?>
+        <div class="sticky start-0 rounded-panel border-line max-lg:border">
+            <div class="ha-empty is-entering" role="status">
+                <span class="ha-empty-icon" aria-hidden="true">
+                    <?= $icons->renderHtml($filtered ? 'compatibility/list-filter' : 'compatibility/box', 'size-5') ?>
+                </span>
+                <p class="ha-empty-title">
+                    <?= $escaper->escapeHtml($filtered ? __('No results match these filters') : __('Nothing here yet')) ?>
+                </p>
+                <p class="ha-empty-text">
+                    <?= $escaper->escapeHtml($filtered
+                        ? __('Try other filters, or reset the view to see everything.')
+                        : __('Records appear here once they are created or imported.')) ?>
+                </p>
+                <?php if ($filtered && $clearUrl): ?>
+                    <div class="ha-empty-actions">
+                        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" href="<?= $escaper->escapeUrl($clearUrl) ?>" data-grid-request>
+                            <?= $escaper->escapeHtml(__('Reset view')) ?>
+                        </a>
+                    </div>
+                <?php endif; ?>
+            </div>
+        </div>
+    <?php endif; ?>
 </div>

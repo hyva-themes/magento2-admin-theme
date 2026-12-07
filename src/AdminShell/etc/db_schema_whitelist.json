@@ -1,0 +1,16 @@
+{
+    "hyva_admin_user": {
+        "column": {
+            "entity_id": true,
+            "user_id": true,
+            "code": true,
+            "value": true,
+            "updated_at": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "HYVA_ADMIN_USER_USER_ID_CODE": true,
+            "HYVA_ADMIN_USER_USER_ID_ADMIN_USER_USER_ID": true
+        }
+    }
+}

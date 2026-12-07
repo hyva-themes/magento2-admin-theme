@@ -31,7 +31,10 @@ class FieldExtensions
         private readonly TextFieldPresentation $text,
         private readonly AuthorizationInterface $authorization,
         private readonly array $renderers = [],
-        private readonly array $validators = []
+        private readonly array $validators = [],
+        private readonly array $elementTemplates = [],
+        private readonly array $fieldValidators = [],
+        private readonly array $valueAdapters = []
     ) {
     }
 
@@ -56,6 +59,31 @@ class FieldExtensions
         }
         $element = $config['formElement'] ?? '';
         $component = $config['component'] ?? '';
+        $original = $config['elementTmpl'] ?? '';
+        $template = null;
+        if (is_string($component) && is_string($element) && is_string($original)) {
+            $original = $original === '' ? 'ui/form/element/' . $element : $original;
+            $templates = $this->elementTemplates[$component][$element] ?? [];
+            $template = $templates[$original] ?? null;
+            if ($templates && $template === null && $original !== 'ui/form/element/' . $element
+                && !isset($this->renderers[$component]) && !in_array($element, ['input', 'textarea', 'text'], true)
+            ) {
+                return null;
+            }
+        }
+        if ($template !== null) {
+            if ($element === 'hidden' || !is_string($template) || ($config['template'] ?? 'ui/form/field') !== 'ui/form/field'
+                || array_filter(array_intersect_key($config, array_flip([
+                    'imports', 'exports', 'links', 'listens', 'switcherConfig', 'filterBy', 'service',
+                    'deps', 'actions', 'additionalForGroup', 'customScope', 'readonly', 'readOnly',
+                ])))
+                || $this->resolveTemplate($template, $theme) === null
+            ) {
+                return null;
+            }
+            $config['nativePresentation'] = ['nativeTemplate' => $template];
+            return $config;
+        }
         if (!in_array($element, ['input', 'textarea', 'text'], true) || !is_string($component)
             || isset($this->renderers[$component])
             || !in_array($component, [
@@ -111,9 +139,19 @@ class FieldExtensions
     {
         $renderer = $this->renderers[$component] ?? null;
         $template = $renderer instanceof FieldRendererInterface ? $renderer->templateFor($configuration) : null;
-        if ($template === null) {
-            return null;
-        }
+        return $template === null ? null : $this->resolveTemplate($template, $theme);
+    }
+
+    public function valueAdapter(string $field, string $javascript, array $configuration): ?FieldValueAdapterInterface
+    {
+        $element = $configuration['formElement'] ?? null;
+        $type = $configuration['dataType'] ?? null;
+        $shape = is_string($element) && is_string($type) ? "$javascript#$element#$type" : '';
+        return $this->valueAdapters[$field] ?? $this->valueAdapters[$javascript] ?? $this->valueAdapters[$shape] ?? null;
+    }
+
+    public function resolveTemplate(string $template, ?ThemeInterface $theme): ?string
+    {
         $parameters = ['area' => Area::AREA_ADMINHTML];
         if ($theme !== null) {
             $parameters['themeModel'] = $theme;
@@ -122,20 +160,37 @@ class FieldExtensions
         return $file && $this->templateValidator->isValid($file) ? $template : null;
     }
 
-    public function validation(string $element, array $rules, array $known): ?array
+    public function validation(string $element, array $rules, array $known, string $field = ''): ?array
     {
-        $additional = array_diff_key(array_filter($rules), array_fill_keys($known, true));
-        if (!$additional) {
+        $active = array_filter($rules);
+        $additional = array_diff_key($active, array_fill_keys($known, true));
+        $scoped = $this->fieldValidators[$field] ?? null;
+        if (!$additional && $scoped === null) {
             return [];
         }
-        if ($element !== 'input' || count($additional) !== 1
-            || array_intersect_key($rules, array_fill_keys(self::INCOMPATIBLE_PATTERN_RULES, true))
-        ) {
+        if ($element !== 'input' || array_intersect_key($active, array_fill_keys(self::INCOMPATIBLE_PATTERN_RULES, true))) {
             return null;
         }
-        $name = array_key_first($additional);
-        $validator = $this->validators[$name] ?? null;
-        $constraint = $validator instanceof FieldValidatorInterface ? $validator->constraint($additional[$name]) : null;
+        if (is_array($scoped)) {
+            $expected = $scoped['rules'] ?? null;
+            if (!is_array($expected)) {
+                return null;
+            }
+            ksort($expected);
+            ksort($active);
+            if ($active !== $expected) {
+                return null;
+            }
+            $validator = $scoped['validator'] ?? null;
+            $setting = true;
+        } elseif (count($additional) === 1) {
+            $name = array_key_first($additional);
+            $validator = $this->validators[$name] ?? null;
+            $setting = $additional[$name];
+        } else {
+            return null;
+        }
+        $constraint = $validator instanceof FieldValidatorInterface ? $validator->constraint($setting) : null;
         if ($constraint === null || $constraint->pattern === '' || $constraint->message === '') {
             return null;
         }

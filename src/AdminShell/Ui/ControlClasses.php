@@ -57,15 +57,22 @@ class ControlClasses
     public const MENU_ITEM = self::BUTTON_BASE . ' ' . self::QUIET;
     public const PRIMARY_BUTTON = self::BUTTON_BASE . ' ' . self::PRIMARY;
     public const ICON_BUTTON = self::BUTTON_FRAME . ' ' . self::BUTTON_SIZE . ' ' . self::QUIET . ' w-(--size-control) flex-none px-0';
-    public const INPUT = self::INPUT_BASE . ' min-h-(--size-control) w-full';
-    public const INLINE_INPUT = self::INPUT_BASE . ' ha-input-inline min-h-(--size-control) w-auto max-w-full';
+    // Fields follow the density (32px in Compact); buttons keep 36px in either density.
+    public const INPUT = self::INPUT_BASE . ' min-h-(--size-field) w-full';
+    public const INLINE_INPUT = self::INPUT_BASE . ' ha-input-inline min-h-(--size-field) w-auto max-w-full';
     public const TEXTAREA = self::INPUT_BASE . ' min-h-24 w-full resize-y';
     public const MULTISELECT = self::INPUT_BASE . ' min-h-24 w-full';
     public const COLOR_INPUT = 'ha-input h-8 w-9.5 flex-none cursor-pointer rounded-control border border-line-strong bg-surface p-0.75';
     public const CHECK = 'ha-check mt-[.15em] size-4 flex-none rounded-check accent-action'
         . ' disabled:cursor-not-allowed disabled:opacity-65';
     public const CHOICE = 'ha-choice inline-flex min-h-7 cursor-pointer items-start gap-2';
-    public const HELP = 'ha-help text-small text-muted';
+    // Switches (switch.css draws every state, Switch icons included): an <input type="checkbox" role="switch"> with
+    // SWITCH on its own, or a SWITCH_LABEL wrapping a SWITCH_INPUT followed by <span class="SWITCH_TRACK">.
+    public const SWITCH = 'ha-switch';
+    public const SWITCH_LABEL = 'ha-picker-switch relative w-fit';
+    public const SWITCH_INPUT = 'peer absolute inset-0 z-1 m-0 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed';
+    public const SWITCH_TRACK = 'ha-picker-track';
+    public const HELP ='ha-help text-small text-muted';
     public const HELP_ERROR = 'ha-help ha-help-error text-small text-danger';
     public const LABEL = 'ha-label text-small font-medium text-secondary';
     public const FIELD = 'ha-field grid min-w-0 gap-1.5';
@@ -73,6 +80,20 @@ class ControlClasses
     public const FIELDSET = 'ha-fieldset grid min-w-0 gap-3 [&>legend]:font-semibold [&>legend]:text-ink';
     // Cards separate by tone, not borders: bg-subtle on the white Stage, radius 14, inset-card 20 (16 on phones).
     public const PANEL = 'ha-panel min-w-0 rounded-panel bg-subtle p-5 text-ink max-sm:p-4';
+
+    // Dialog parts: a head (title 20/28, description, round close), a body that scrolls on its own and a foot on
+    // bg-subtle under a hairline, buttons at the end. With a size tier (ha-dialog-confirm, -form, -picker, -wide)
+    // on the dialog, the head and foot stay put and only the body scrolls.
+    public const DIALOG = 'ha-dialog m-auto overflow-hidden bg-surface p-0 text-ink backdrop:bg-overlay open:flex open:flex-col';
+    public const DIALOG_HEAD = 'flex shrink-0 items-start gap-4 ps-6 pe-5 pt-6 pb-4 max-sm:px-5 max-sm:pt-3';
+    public const DIALOG_TITLE = 'm-0 min-w-0 flex-1 text-title-md font-semibold tracking-[-.005em] wrap-anywhere text-ink';
+    public const DIALOG_DESC = 'mt-1 text-body text-secondary';
+    public const DIALOG_BODY = 'grid min-h-0 flex-1 content-start gap-4 overflow-y-auto overscroll-contain px-6 pb-6'
+        . ' text-body text-secondary max-sm:px-5 max-sm:pb-5';
+    public const DIALOG_FOOT = 'flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-line bg-subtle px-6 py-4'
+        . ' max-sm:px-5 max-sm:pb-[max(1rem,calc(env(safe-area-inset-bottom)+.75rem))]';
+    public const DIALOG_CLOSE = 'ha-button ha-button-quiet -mt-1 inline-grid size-8 flex-none cursor-pointer place-items-center'
+        . ' rounded-full border-0 bg-transparent text-muted hover:bg-control-hover hover:text-ink pointer-coarse:size-11';
 
     // phpcs:ignore Magento2.Functions.StaticFunction -- Preserve the class helper API shared by Admin Shell and compatibility templates.
     public static function button(string $size = 'default', string $variant = 'secondary', bool $icon = false): string
@@ -93,4 +114,44 @@ class ControlClasses
         return self::BUTTON_FRAME . ' ' . $base . ' ' . $style . $touch
             . ($icon ? ' ' . $width . ' flex-none px-0' . ($touch ? ' pointer-coarse:min-w-11' : '') : ' ' . $padding);
     }
+
+    // Rows in the sidebar's account menu; the icon takes the row's hover colour.
+    public const SIDE_MENU_ITEM = 'group/menu-item flex min-h-8 w-full cursor-pointer items-center gap-2.5 rounded-control'
+        . ' border-0 bg-transparent px-2 py-1.5 text-start text-small/4.5 font-normal text-ink no-underline'
+        . ' hover:bg-accent-subtle hover:text-accent-strong';
+    public const SIDE_MENU_ICON = 'size-4 flex-none text-muted group-hover/menu-item:text-current';
+
+    // Sidebar row parts: icon, label and shortcut. The compact sidebar shows only the icon.
+    public const SIDE_ICON = 'size-4.5 flex-none text-navigation-muted';
+    public const SIDE_LABEL = 'min-w-0 flex-1 overflow-hidden text-ellipsis group-data-[sidebar-compact=true]/shell:hidden';
+    public const SIDE_KBD = 'flex-none rounded-[.375rem] border border-navigation-line px-1.5 py-[.0625rem] font-sans'
+        . ' text-[.6875rem]/4 font-medium text-navigation-muted group-data-[sidebar-compact=true]/shell:hidden';
+
+    // An admin's avatar: their picture over their initials (AdminAvatar::renderHtml()); callers add a size and text size.
+    public const AVATAR = 'relative grid flex-none place-items-center overflow-hidden rounded-full bg-surface font-semibold'
+        . ' leading-none text-ink not-italic ring-1 ring-hairline select-none';
+    public const AVATAR_IMAGE = 'absolute inset-0 size-full object-cover';
+
+    // Panels that open beside the sidebar. The class stays for shell.js and the unlayered phone and desktop
+    // placement rules in navigation.css, which must beat these utilities.
+    private const SIDE_POP_BASE = 'ha-side-pop fixed inset-auto start-(--side-pop-x,.75rem) top-(--side-pop-y,auto) z-40 m-0'
+        . ' grid max-h-[min(70dvh,34rem)] overflow-auto overscroll-contain rounded-panel border border-line bg-surface'
+        . ' text-start text-small font-normal whitespace-normal text-ink shadow-(--shadow-overlay) not-open:hidden';
+    public const SIDE_POP = self::SIDE_POP_BASE . ' w-[min(22rem,calc(100vw-1.5rem))] p-0';
+    public const ACCOUNT_POP = self::SIDE_POP_BASE . ' w-[min(16rem,calc(100vw-1.5rem))] p-1.5';
+
+    // Page heading: 28/36 bold, 24/32 on phones. ha-heading tells the shell the page has a heading of its own.
+    public const HEADING = 'ha-heading m-0 text-display font-bold tracking-[-.01em] wrap-anywhere text-ink max-sm:text-title-lg';
+    public const BACK_LINK = 'inline-flex w-max items-center gap-1.5 rounded-control text-[.8125rem] font-medium text-muted'
+        . ' hover:text-ink';
+    // Metric: label, a figure (28/36 bold, tabular) and a meta line, on the card tone.
+    public const KPI = 'grid min-w-0 content-start gap-1 rounded-panel bg-subtle px-5 py-4 text-ink max-sm:px-4'
+        . ' hover:bg-muted-surface';
+    // Direction E tabs: small pills; hover is neutral and only the current tab takes the brand tint.
+    public const TABS = 'flex min-w-0 gap-1 overflow-x-auto py-3 [scrollbar-width:none]';
+    public const TAB = 'group relative inline-flex h-7.5 shrink-0 items-center gap-1.5 rounded-lg px-3 text-[.8125rem]'
+        . ' font-medium whitespace-nowrap text-muted hover:bg-control-hover hover:text-ink'
+        . ' aria-[current=page]:bg-accent-subtle aria-[current=page]:text-accent-strong';
+    public const TAB_COUNT = 'inline-grid h-4.5 min-w-4.5 place-items-center rounded-pill bg-control-hover px-1.5 text-micro'
+        . ' font-semibold text-secondary tabular-nums';
 }

@@ -5,7 +5,9 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Block\Adminhtml\Scope\Switcher as ScopeSwitcher;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Backend\Block\Page;
 use Magento\Backend\Block\Store\Switcher;
@@ -31,17 +33,34 @@ $scopeUrl = static fn (?int $id): string => $switcher->getUrl('*/*/*', [
         <h1 class="text-xl font-semibold tracking-tight"><?= $escaper->escapeHtml($title) ?></h1>
         <?php if ($websites): ?>
             <div class="grid min-w-0 gap-1.5">
-                <div class="flex items-center justify-between gap-2">
-                    <label for="newsletter-preview-scope" class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>">
-                        <?= $escaper->escapeHtml(__('Scope')) ?>
-                    </label>
+                <?php
+                $scopeOptions = $switcher->hasDefaultOption() ? [[
+                    'level' => 'default', 'label' => (string) $switcher->getDefaultSelectionName(),
+                    'value' => $scopeUrl(null), 'current' => !$switcher->getStoreId(),
+                ]] : [];
+                foreach ($websites as $website) {
+                    foreach ($website->getGroups() as $group) {
+                        foreach ($switcher->getStores($group) as $store) {
+                            $scopeOptions[] = ['level' => 'view', 'id' => (int) $store->getId(),
+                                'value' => $scopeUrl((int) $store->getId()), 'current' => $switcher->isStoreSelected($store)];
+                        }
+                    }
+                }
+                ?>
+                <div class="flex flex-wrap items-center gap-x-1.5 text-small text-muted">
+                    <span><?= $escaper->escapeHtml(__('Scope')) ?></span>
+                    <?= $block->getLayout()->createBlock(ScopeSwitcher::class)->setData([
+                        'id' => 'newsletter-preview-scope-menu',
+                        'options' => $scopeOptions,
+                        'select_id' => 'newsletter-preview-scope',
+                        'label' => __('Scope'),
+                    ])->toHtml() ?>
                     <?php if ($hintUrl = $switcher->getHintUrl()): ?>
                         <a class="text-xs underline" target="_blank" rel="noopener"
                            href="<?= $escaper->escapeUrl($hintUrl) ?>"><?= $escaper->escapeHtml(__('What is this?')) ?></a>
                     <?php endif; ?>
                 </div>
-                <select id="newsletter-preview-scope" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
-                        data-newsletter-preview-scope data-config-picker>
+                <select id="newsletter-preview-scope" hidden aria-hidden="true" tabindex="-1" data-newsletter-preview-scope>
                     <?php if ($switcher->hasDefaultOption()): ?>
                         <option value="<?= $escaper->escapeUrl($scopeUrl(null)) ?>"<?= $switcher->getStoreId() ? '' : ' selected' ?>>
                             <?= $escaper->escapeHtml($switcher->getDefaultSelectionName()) ?>
@@ -67,19 +86,32 @@ $scopeUrl = static fn (?int $id): string => $switcher->getUrl('*/*/*', [
     <?= $block->getChildHtml('preview_frame') ?>
     <div hidden><?= $block->getChildHtml('preview_form') ?></div>
     <?php if ($websites && $switcher->getUseConfirm()): ?>
-        <dialog class="m-auto w-[min(26rem,calc(100%-2rem))] rounded-panel border border-line bg-surface p-5 text-ink shadow-overlay backdrop:bg-black/45"
-                aria-labelledby="newsletter-preview-scope-title" data-newsletter-preview-confirm>
-            <form method="dialog">
-                <h2 class="font-semibold" id="newsletter-preview-scope-title"><?= $escaper->escapeHtml(__('Change scope?')) ?></h2>
-                <p class="mt-2 text-sm text-muted"><?= $escaper->escapeHtml(__('Unsaved changes will be lost.')) ?></p>
-                <div class="mt-5 flex justify-end gap-2">
+        <dialog class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-confirm"
+                aria-labelledby="newsletter-preview-scope-title" aria-describedby="newsletter-preview-scope-message"
+                data-newsletter-preview-confirm>
+            <form method="dialog" class="flex min-h-0 flex-1 flex-col">
+                <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
+                    <div class="min-w-0 flex-1">
+                        <h2 class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>" id="newsletter-preview-scope-title">
+                            <?= $escaper->escapeHtml(__('Change scope?')) ?>
+                        </h2>
+                        <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_DESC) ?>" id="newsletter-preview-scope-message">
+                            <?= $escaper->escapeHtml(__('Unsaved changes will be lost.')) ?>
+                        </p>
+                    </div>
+                    <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>" value="cancel"
+                            data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
+                        <?= $viewModels->require(Icons::class)->xHtml('size-4') ?>
+                    </button>
+                </header>
+                <footer class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
                     <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" value="cancel" autofocus>
                         <?= $escaper->escapeHtml(__('Cancel')) ?>
                     </button>
                     <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" value="continue">
                         <?= $escaper->escapeHtml(__('Continue')) ?>
                     </button>
-                </div>
+                </footer>
             </form>
         </dialog>
     <?php endif; ?>

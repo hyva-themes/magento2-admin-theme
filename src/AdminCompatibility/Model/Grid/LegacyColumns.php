@@ -65,12 +65,15 @@ class LegacyColumns
         $this->renderers = $renderers + ['prepared_text' => $preparedText];
     }
 
-    public function translate(Grid $grid, bool $withMassAction = false): ?array
+    public function translate(Grid $grid, bool $withMassAction = false, ?array $requested = null): ?array
     {
         $columns = $filters = $actions = [];
         $rowLinkHandled = false;
         $showFilters = $grid instanceof Grid\Extended ? $grid->getFilterVisibility() : $grid->getColumnSet()->isFilterVisible();
         foreach ($grid->getColumns() as $key => $column) {
+            if ($requested !== null && !in_array($key, $requested, true)) {
+                continue;
+            }
             if (!$column instanceof Column || $column->getEditable() || $column->isGrouped()) {
                 return null;
             }

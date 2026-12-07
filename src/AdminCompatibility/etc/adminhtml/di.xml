@@ -17,6 +17,28 @@
             <argument name="actions" xsi:type="object">Magento\Framework\App\Router\ActionList\Proxy</argument>
         </arguments>
     </type>
+    <type name="Hyva\AdminCompatibility\Model\Form\Compatibility">
+        <arguments>
+            <argument name="compatibleMixins" xsi:type="array">
+                <!-- Reached only through "imports", which already keep a form on Magento. -->
+                <item name="Magento_PageBuilder/js/form/element/conditional-disable-mixin" xsi:type="boolean">true</item>
+                <item name="Magento_PageBuilder/js/form/element/dependent-value-mixin" xsi:type="boolean">true</item>
+                <!-- Redefines required-entry for margin and padding objects only. Scalar values use the stock rule. -->
+                <item name="Magento_PageBuilder/js/form/element/validator-rules-mixin" xsi:type="boolean">true</item>
+                <!-- Waits for Page Builder stages before saving. A native form has none. -->
+                <item name="Magento_PageBuilder/js/form/form-mixin" xsi:type="boolean">true</item>
+                <!-- Inventory's quantity per source in the variation matrix. The native variations editor shows it itself. -->
+                <item name="Magento_InventoryConfigurableProductAdminUi/js/dynamic-rows-configurable-mixin" xsi:type="boolean">true</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Form\FieldExtensions">
+        <arguments>
+            <argument name="valueAdapters" xsi:type="array">
+                <item name="Magento_Ui/js/form/element/date#date#datetime" xsi:type="object">Hyva\AdminCompatibility\Model\Form\UiDateTime</item>
+            </argument>
+        </arguments>
+    </type>
     <type name="Hyva\AdminCompatibility\Model\Config\RendererRegistry">
         <arguments>
             <argument name="types" xsi:type="array">
@@ -44,8 +66,6 @@
                 <item name="Magento\ReCaptchaAdminUi\Block\Adminhtml\System\Config\Form\Field\Notice" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\ReCaptchaNotice</item>
                 <item name="Magento\Paypal\Block\Adminhtml\System\Config\Payflowlink\Info" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\PayflowNotice</item>
                 <item name="Magento\Paypal\Block\Adminhtml\System\Config\Payflowlink\Advanced" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\PayflowNotice</item>
-                <item name="Magento\CatalogInventory\Block\Adminhtml\Form\Field\Minsaleqty" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Rows</item>
-                <item name="Magento\OrderCancellation\Block\Adminhtml\Form\Field\Reasons" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Rows</item>
                 <item name="Magento\Catalog\Block\Adminhtml\Form\Renderer\Config\DateFieldsOrder" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Sequence</item>
                 <item name="Magento\Catalog\Block\Adminhtml\Form\Renderer\Config\YearRange" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Sequence</item>
                 <item name="Magento\Reports\Block\Adminhtml\Config\Form\Field\YtdStart" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Sequence</item>
@@ -66,6 +86,9 @@
                 <item name="Magento\PageCache\Block\System\Config\Form\Field\Export\Varnish6" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\VarnishExport</item>
                 <item name="Magento\PageCache\Block\System\Config\Form\Field\Export\Varnish7" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\VarnishExport</item>
                 <item name="Magento\MediaStorage\Block\System\Config\System\Storage\Media\Synchronize" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\MediaSynchronization</item>
+            </argument>
+            <argument name="frontendModelParents" xsi:type="array">
+                <item name="Magento\Config\Block\System\Config\Form\Field\FieldArray\AbstractFieldArray" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Rows</item>
             </argument>
             <argument name="frontendClasses" xsi:type="array">
                 <item name="general/store_information/country_id:countries" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Control</item>
@@ -179,6 +202,7 @@
         </arguments>
     </type>
     <type name="Magento\Catalog\Controller\Adminhtml\Product\Save">
+        <plugin name="hyva_admin_product_edit_revision" type="Hyva\AdminCompatibility\Plugin\ProductEditSave" sortOrder="-200"/>
         <plugin name="hyva_admin_scoped_gallery_draft" type="Hyva\AdminCompatibility\Plugin\ScopedGallerySave"/>
         <plugin name="hyva_admin_configurable_conversion" type="Hyva\AdminCompatibility\Plugin\SaveConfigurableConversion" sortOrder="-100"/>
         <plugin name="hyva_admin_generated_variation_media" type="Hyva\AdminCompatibility\Plugin\SaveGeneratedVariationMedia" sortOrder="-90"/>
@@ -246,6 +270,9 @@
     <type name="Magento\InventorySalesAdminUi\Model\ResourceModel\GetStockNamesByIds">
         <plugin name="hyva_admin_listing_stock_assignments" type="Hyva\AdminCompatibility\Model\Grid\Column\StockAssignments"/>
     </type>
+    <type name="Magento\InventoryReservations\Model\ResourceModel\GetReservationsQuantity">
+        <plugin name="hyva_admin_listing_stock_reservations" type="Hyva\AdminCompatibility\Model\Grid\Column\StockReservations"/>
+    </type>
     <type name="Hyva\AdminCompatibility\Model\Grid\ListingExtensions">
         <arguments>
             <argument name="rowActions" xsi:type="array">
@@ -265,9 +292,81 @@
             </argument>
         </arguments>
     </type>
+    <!-- Pre-made grid views: the tabs after All above a listing. The Orders summary tiles open the same views and
+         OrderViewCounts counts them with the same filters. Pickup matches the In-Store Pickup carrier's default title
+         in the order's shipping information; change that filter here when the carrier has another title. -->
+    <type name="Hyva\AdminCompatibility\Model\Grid\View\ViewPool">
+        <arguments>
+            <argument name="listings" xsi:type="array">
+                <item name="sales_order_grid" xsi:type="array">
+                    <item name="all" xsi:type="array">
+                        <item name="countProvider" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\View\OrderViewCounts</item>
+                    </item>
+                    <item name="to_ship" xsi:type="array">
+                        <item name="label" xsi:type="string" translate="true">To ship</item>
+                        <item name="sortOrder" xsi:type="number">10</item>
+                        <item name="countProvider" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\View\OrderViewCounts</item>
+                        <item name="snapshot" xsi:type="array">
+                            <item name="filters" xsi:type="array">
+                                <item name="status" xsi:type="string">processing</item>
+                            </item>
+                            <item name="sorting" xsi:type="array">
+                                <item name="field" xsi:type="string">created_at</item>
+                                <item name="direction" xsi:type="string">asc</item>
+                            </item>
+                        </item>
+                    </item>
+                    <item name="awaiting_payment" xsi:type="array">
+                        <item name="label" xsi:type="string" translate="true">Awaiting payment</item>
+                        <item name="sortOrder" xsi:type="number">20</item>
+                        <item name="countProvider" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\View\OrderViewCounts</item>
+                        <item name="snapshot" xsi:type="array">
+                            <item name="filters" xsi:type="array">
+                                <item name="status" xsi:type="string">pending_payment</item>
+                            </item>
+                            <item name="sorting" xsi:type="array">
+                                <item name="field" xsi:type="string">created_at</item>
+                                <item name="direction" xsi:type="string">asc</item>
+                            </item>
+                        </item>
+                    </item>
+                    <item name="pickup" xsi:type="array">
+                        <item name="label" xsi:type="string" translate="true">Pickup</item>
+                        <item name="sortOrder" xsi:type="number">30</item>
+                        <item name="countProvider" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\View\OrderViewCounts</item>
+                        <item name="snapshot" xsi:type="array">
+                            <item name="filters" xsi:type="array">
+                                <item name="status" xsi:type="string">processing</item>
+                                <item name="shipping_information" xsi:type="string">In-Store Pickup</item>
+                            </item>
+                            <item name="sorting" xsi:type="array">
+                                <item name="field" xsi:type="string">created_at</item>
+                                <item name="direction" xsi:type="string">asc</item>
+                            </item>
+                        </item>
+                    </item>
+                    <item name="failed_payments" xsi:type="array">
+                        <item name="label" xsi:type="string" translate="true">Failed payments</item>
+                        <item name="sortOrder" xsi:type="number">40</item>
+                        <item name="countProvider" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\View\OrderViewCounts</item>
+                        <item name="snapshot" xsi:type="array">
+                            <item name="filters" xsi:type="array">
+                                <item name="status" xsi:type="string">payment_review</item>
+                            </item>
+                            <item name="sorting" xsi:type="array">
+                                <item name="field" xsi:type="string">created_at</item>
+                                <item name="direction" xsi:type="string">desc</item>
+                            </item>
+                        </item>
+                    </item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
     <type name="Hyva\AdminCompatibility\Model\Grid\UiListing">
         <arguments>
             <argument name="discoveredControls" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\DiscoveredListingControls\Proxy</argument>
+            <argument name="gridViews" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\View\GridViews\Proxy</argument>
         </arguments>
     </type>
     <type name="Hyva\AdminCompatibility\Model\Grid\CellTemplates">
@@ -507,6 +606,19 @@
             <argument name="rowClickCallbacks" xsi:type="array">
                 <item name="Magento\Integration\Block\Adminhtml\Integration\Grid" xsi:type="string"/>
             </argument>
+        </arguments>
+    </type>
+    <!--
+        Customer names and emails in grids link to the customer. Columns the naming convention doesn't find are declared
+        here: listing (UI component namespace, or a legacy grid's id) => column => the row field with the customer id,
+        or false to keep a conventional column as plain text. For example:
+        <item name="vendor_quote_listing" xsi:type="array">
+            <item name="requester" xsi:type="string">customer_id</item>
+        </item>
+    -->
+    <type name="Hyva\AdminCompatibility\Model\Grid\CustomerLinks">
+        <arguments>
+            <argument name="columns" xsi:type="array"/>
         </arguments>
     </type>
     <type name="Hyva\AdminCompatibility\Model\Grid\LegacyGridInput">
@@ -1217,7 +1329,7 @@
                 </item>
                 <item name="adminhtml_dashboard_index" xsi:type="array">
                     <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Report\DashboardPage</item>
-                    <item name="layout" xsi:type="string">hyva_admin_dashboard</item>
+                    <item name="replacementLayout" xsi:type="string">hyva_admin_dashboard</item>
                 </item>
                 <item name="adminhtml_system_currency_index" xsi:type="array">
                     <item name="resource" xsi:type="string">Magento_CurrencySymbol::currency_rates</item>
@@ -1612,9 +1724,11 @@
     <type name="Hyva\AdminCompatibility\Model\Routing\CategoryFormPage">
         <arguments>
             <argument name="form" xsi:type="object">Hyva\AdminCompatibility\Model\Category\Form\Proxy</argument>
+            <argument name="categories" xsi:type="object">Magento\Catalog\Api\CategoryRepositoryInterface\Proxy</argument>
         </arguments>
     </type>
     <type name="Magento\Cms\Controller\Adminhtml\Page\Save">
+        <plugin name="hyva_admin_cms_page_edit_save" type="Hyva\AdminCompatibility\Plugin\CmsPageEditSave" sortOrder="-15"/>
         <plugin name="hyva_admin_cms_save_draft" type="Hyva\AdminCompatibility\Plugin\CmsSaveDraft" sortOrder="-10"/>
     </type>
     <type name="Magento\Cms\Controller\Adminhtml\Block\Save">
@@ -2272,6 +2386,21 @@
     <type name="Magento\Catalog\Controller\Adminhtml\Product\Widget\Chooser">
         <plugin name="hyva_admin_widget_catalog_product_choices" type="Hyva\AdminCompatibility\Plugin\WidgetCatalogChooser"/>
     </type>
+    <type name="Magento\Catalog\Ui\DataProvider\Product\ProductDataProvider">
+        <plugin name="hyva_admin_product_selector_listing" type="Hyva\AdminCompatibility\Plugin\ProductSelectorListing"/>
+    </type>
+    <!-- Pages that choose categories with the shared category selector may read category names through it. -->
+    <type name="Hyva\AdminCompatibility\Controller\Adminhtml\Category\Selector">
+        <arguments>
+            <argument name="resources" xsi:type="array">
+                <item name="products" xsi:type="string">Magento_Catalog::products</item>
+                <item name="catalog_rules" xsi:type="string">Magento_CatalogRule::promo_catalog</item>
+                <item name="cart_rules" xsi:type="string">Magento_SalesRule::quote</item>
+                <item name="widgets" xsi:type="string">Magento_Widget::widget_instance</item>
+                <item name="url_rewrites" xsi:type="string">Magento_UrlRewrite::urlrewrite</item>
+            </argument>
+        </arguments>
+    </type>
     <type name="Magento\Catalog\Controller\Adminhtml\Category\Widget\Chooser">
         <plugin name="hyva_admin_widget_catalog_category_choices" type="Hyva\AdminCompatibility\Plugin\WidgetCatalogChooser"/>
     </type>
@@ -2306,6 +2435,138 @@
     <type name="Hyva\AdminCompatibility\Plugin\DiscoverUiPage">
         <arguments>
             <argument name="legacyGrids" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\DiscoveredLegacyGrid\Proxy</argument>
+            <argument name="forms" xsi:type="object">Hyva\AdminCompatibility\Model\Form\UiForm\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Routing\SearchSynonymPage">
+        <arguments>
+            <argument name="forms" xsi:type="object">Hyva\AdminCompatibility\Model\Form\UiForm\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Grid\NewsletterTemplates">
+        <arguments>
+            <argument name="translator" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\LegacyGrid\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Grid\ReviewListings">
+        <arguments>
+            <argument name="translator" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\LegacyGrid\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Report\GridPage">
+        <arguments>
+            <argument name="translator" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\LegacyGrid\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Routing\AgreementPage">
+        <arguments>
+            <argument name="translator" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\LegacyGrid\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Sales\OrderPage">
+        <arguments>
+            <argument name="grids" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\LegacyGrid\Proxy</argument>
+            <argument name="documents" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\OrderDocuments\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Sales\PaypalDetailPage">
+        <arguments>
+            <argument name="grids" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\LegacyGrid\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Sales\TransactionPage">
+        <arguments>
+            <argument name="grids" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\LegacyGrid\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Sales\OrderEntryPage">
+        <arguments>
+            <argument name="translator" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\LegacyGrid\Proxy</argument>
+            <argument name="products" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\OrderProductsPage\Proxy</argument>
+            <argument name="configuration" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\OrderConfigurationPage\Proxy</argument>
+            <argument name="addresses" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\OrderAddressesPage\Proxy</argument>
+            <argument name="shipping" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\OrderShippingPage\Proxy</argument>
+            <argument name="payment" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\OrderPaymentPage\Proxy</argument>
+            <argument name="review" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\OrderReviewPage\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Sales\OrderQuoteProducts">
+        <arguments>
+            <argument name="products" xsi:type="object">Magento\Catalog\Api\ProductRepositoryInterface\Proxy</argument>
+            <argument name="order" xsi:type="object">Magento\Sales\Model\AdminOrder\Create\Proxy</argument>
+            <argument name="prices" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\OrderQuotePrice\Proxy</argument>
+            <argument name="configuration" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\OrderProductConfiguration\Proxy</argument>
+            <argument name="sources" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\OrderDraftSource\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Routing\ReviewFormPage">
+        <arguments>
+            <argument name="products" xsi:type="object">Magento\Catalog\Api\ProductRepositoryInterface\Proxy</argument>
+            <argument name="picker" xsi:type="object">Hyva\AdminCompatibility\Model\Review\ProductPicker\Proxy</argument>
+            <argument name="fields" xsi:type="object">Hyva\AdminCompatibility\Model\Review\ReviewFormFields\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Routing\CmsFormPage">
+        <arguments>
+            <argument name="form" xsi:type="object">Hyva\AdminCompatibility\Model\Cms\Form\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Sales\OrderAddressPage">
+        <arguments>
+            <argument name="fields" xsi:type="object">Hyva\AdminCompatibility\Model\Form\OrderAddressFields\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Routing\ProductBulkAttributePage">
+        <arguments>
+            <argument name="attributes" xsi:type="object">Hyva\AdminCompatibility\Model\ProductBulkAttribute\Attributes\Proxy</argument>
+            <argument name="inventory" xsi:type="object">Hyva\AdminCompatibility\Model\ProductBulkAttribute\Inventory\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Routing\NewsletterQueuePage">
+        <arguments>
+            <argument name="source" xsi:type="object">Hyva\AdminCompatibility\Model\Newsletter\SourceControls\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Routing\NewsletterTemplatePage">
+        <arguments>
+            <argument name="source" xsi:type="object">Hyva\AdminCompatibility\Model\Newsletter\SourceControls\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Sales\DocumentPage">
+        <arguments>
+            <argument name="details" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\DocumentDetails\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Sales\DocumentCreatePage">
+        <arguments>
+            <argument name="draft" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\DocumentDraft\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Routing\DesignConfigurationPage">
+        <arguments>
+            <argument name="draft" xsi:type="object">Hyva\AdminCompatibility\Model\Design\ConfigurationDraft\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Routing\IntegrationPage">
+        <arguments>
+            <argument name="drafts" xsi:type="object">Hyva\AdminCompatibility\Model\Form\IntegrationDraft\Proxy</argument>
+            <argument name="exchange" xsi:type="object">Hyva\AdminCompatibility\Model\Form\IntegrationExchange\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Routing\WidgetPage">
+        <arguments>
+            <argument name="fields" xsi:type="object">Hyva\AdminCompatibility\Model\Widget\WidgetFields\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Routing\UrlRewritePage">
+        <arguments>
+            <argument name="editor" xsi:type="object">Hyva\AdminCompatibility\Model\UrlRewrite\Editor\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Plugin\RenderTransferResult">
+        <arguments>
+            <argument name="export" xsi:type="object">Hyva\AdminCompatibility\Plugin\ExportFilters\Proxy</argument>
+            <argument name="import" xsi:type="object">Hyva\AdminCompatibility\Plugin\ImportResult\Proxy</argument>
         </arguments>
     </type>
     <type name="Hyva\AdminCompatibility\Model\Grid\ListingSourceFactory">
@@ -2339,6 +2600,33 @@
                 <item name="reports_report_review_product" xsi:type="string">Magento_Reports::review_product</item>
                 <item name="search_term_index" xsi:type="string">Magento_Search::search</item>
                 <item name="indexer_indexer_list" xsi:type="string">Magento_Indexer::index</item>
+            </argument>
+        </arguments>
+    </type>
+    <!--
+        Mage-OS Page Builder Template Import/Export adds an Import Template modal to Content > Templates. The native
+        grid handle (hyva_admin_pagebuilder_templates.xml) removes that modal and its button and supplies its own.
+    -->
+    <type name="Hyva\AdminCompatibility\Model\Ui\LayoutPresentation">
+        <arguments>
+            <argument name="replacedGridBlocks" xsi:type="array">
+                <item name="pagebuilder.template.import" xsi:type="array">
+                    <item name="class" xsi:type="string">Magento\Backend\Block\Template</item>
+                    <item name="template" xsi:type="string">MageOS_PageBuilderTemplateImportExport::import/modal.phtml</item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Grid\DiscoveredListingControls">
+        <arguments>
+            <argument name="listings" xsi:type="array">
+                <item name="pagebuilder_template_grid" xsi:type="array">
+                    <item name="buttons" xsi:type="array">
+                        <item name="import_pagebuilder_template" xsi:type="array">
+                            <item name="replaced" xsi:type="boolean">true</item>
+                        </item>
+                    </item>
+                </item>
             </argument>
         </arguments>
     </type>
@@ -2588,6 +2876,11 @@
                 </item>
                 <item name="design_config_listing" xsi:type="array">
                     <item name="primary_column" xsi:type="string">default</item>
+                    <item name="link_columns" xsi:type="array">
+                        <item name="website" xsi:type="string">store_website_id</item>
+                        <item name="store" xsi:type="string">store_group_id</item>
+                        <item name="store_view" xsi:type="string">store_id</item>
+                    </item>
                     <item name="compact_columns" xsi:type="array">
                         <item name="website" xsi:type="string">store_website_id</item>
                         <item name="store_view" xsi:type="string">store_id</item>

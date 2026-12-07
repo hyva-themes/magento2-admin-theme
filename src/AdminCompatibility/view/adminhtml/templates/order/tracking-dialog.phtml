@@ -14,25 +14,26 @@ use Magento\Framework\Escaper;
 /** @var ViewModelRegistry $viewModels */
 $icons = $viewModels->require(Icons::class);
 ?>
-<dialog class="m-auto max-h-[calc(100dvh-2rem)] w-[min(40rem,calc(100%-2rem))] rounded-panel border border-line
-               bg-surface text-ink shadow-overlay backdrop:bg-overlay"
+<dialog class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-picker"
         aria-labelledby="hyva-tracking-details-title" data-tracking-dialog
         data-loading="<?= $escaper->escapeHtmlAttr(__('Loading tracking information…')) ?>"
         data-error="<?= $escaper->escapeHtmlAttr(__('Could not load tracking information. Try again or open the original tracking page.')) ?>">
-    <header class="sticky top-0 z-1 flex items-center justify-between gap-3 border-b border-line bg-surface px-4 py-3 sm:px-5">
-        <h2 id="hyva-tracking-details-title" class="text-lg font-semibold"><?= $escaper->escapeHtml(__('Tracking details')) ?></h2>
+    <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
+        <h2 id="hyva-tracking-details-title" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>"><?= $escaper->escapeHtml(__('Tracking details')) ?></h2>
         <form method="dialog">
-            <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
+            <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>"
                     aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip autofocus>
                 <?= $icons->xHtml('size-4') ?>
             </button>
         </form>
     </header>
-    <div class="grid min-w-0 gap-3 px-4 py-4 sm:px-5">
+    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_BODY) ?> min-w-0 gap-3 text-ink">
         <p class="text-sm text-muted empty:hidden data-[error]:text-danger" role="status" data-tracking-status></p>
         <div class="min-w-0 empty:hidden" data-tracking-result></div>
-        <a class="w-fit text-sm text-accent underline underline-offset-4" target="_blank" rel="noopener" data-tracking-original>
+    </div>
+    <footer class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
+        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" target="_blank" rel="noopener" data-tracking-original>
             <?= $escaper->escapeHtml(__('Open original tracking page')) ?>
         </a>
-    </div>
+    </footer>
 </dialog>

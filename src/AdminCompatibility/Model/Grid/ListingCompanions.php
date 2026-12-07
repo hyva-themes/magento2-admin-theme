@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Grid;
 
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
+use Hyva\AdminFoundation\Model\Routing\NativeHandles;
 use Magento\Backend\Block\Widget\Button;
 use Magento\Backend\Block\Widget\Button\SplitButton;
 use Magento\Backend\Block\Widget\Button\Toolbar\Container as ToolbarButton;
@@ -17,6 +18,7 @@ use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Phrase;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\Element\AbstractBlock;
+use Magento\Framework\View\Element\Template;
 use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\Framework\View\LayoutInterface;
 
@@ -30,12 +32,18 @@ class ListingCompanions
         private readonly PreparedAdminAction $actions,
         private readonly AuthorizationInterface $authorization,
         private readonly PreparedHtml $html,
-        private readonly FallbackDiagnostics $diagnostics
+        private readonly FallbackDiagnostics $diagnostics,
+        private readonly NativeHandles $nativeHandles
     ) {
     }
 
-    public function prepare(ThemeInterface $theme, string $component, array $siblings, array $toolbar = []): ?array
-    {
+    public function prepare(
+        ThemeInterface $theme,
+        string $component,
+        array $siblings,
+        array $toolbar = [],
+        string $action = ''
+    ): ?array {
         if (count($siblings) === 1 && !$toolbar) {
             return ['replaced' => [$component], 'before' => [], 'after' => [], 'buttons' => []];
         }
@@ -49,7 +57,8 @@ class ListingCompanions
         $layout = $this->layouts->create(['cacheable' => false]);
         $layout->prepare($update);
 
-        $result = ['replaced' => array_merge(array_keys($siblings), array_keys($toolbar)), 'before' => [], 'after' => [], 'buttons' => []];
+        $result = ['replaced' => [$component, ...array_keys($toolbar)], 'before' => [], 'after' => [], 'buttons' => []];
+        $nativePage = $action !== '' && $this->nativeHandles->contains($action);
         $region = 'before';
         $children = $layout->getChildNames('content');
         $mismatch = [...array_diff(array_keys($siblings), $children), ...array_diff($children, array_keys($siblings))];
@@ -70,6 +79,15 @@ class ListingCompanions
             }
 
             $output = trim($layout->renderElement($name));
+            if ($nativePage && $block instanceof Template && str_ends_with((string) $block->getTemplate(), '.phtml')
+                && !$this->usesLegacyScripts($output)
+            ) {
+                $alias = 'companion.' . $name;
+                $result['native'][$name] = $alias;
+                $result[$region][] = ['blockAlias' => $alias];
+                continue;
+            }
+            $result['replaced'][] = $name;
             if ($this->isUrlFilterApplier($output, $component)) {
                 continue;
             }
@@ -87,6 +105,52 @@ class ListingCompanions
 
         $result['buttons'] = $this->toolbarButtons($layout, $siblings, $component);
         return $result['buttons'] === null ? null : $result;
+    }
+
+    private function usesLegacyScripts(string $html): bool
+    {
+        if (!str_contains($html, '<')) {
+            return false;
+        }
+
+        $doc = new \DOMDocument();
+        $doc->loadHTML($html, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new \DOMXPath($doc);
+        if ($xpath->evaluate('boolean(//*[@data-mage-init or @data-bind] | //comment()['
+            . 'starts-with(normalize-space(.), "ko ") or normalize-space(.) = "/ko"])')
+        ) {
+            return true;
+        }
+
+        foreach ($doc->getElementsByTagName('script') as $script) {
+            $type = strtolower(trim(explode(';', $script->getAttribute('type'))[0]));
+            if (str_starts_with($type, 'text/x-magento-')) {
+                return true;
+            }
+            if (!in_array($type, ['', 'text/javascript', 'application/javascript', 'module'], true)) {
+                continue;
+            }
+            $source = $script->getAttribute('src');
+            if (preg_match('~(?:^|/)(?:requirejs/require|requirejs-config)(?:\.min)?\.js(?:[?#]|$)~', $source)
+                || $this->usesLegacyRuntime($script->textContent)
+            ) {
+                return true;
+            }
+        }
+        foreach ($xpath->query('//@*[starts-with(name(), "on")]') as $attribute) {
+            if ($this->usesLegacyRuntime($attribute->value)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private function usesLegacyRuntime(string $js): bool
+    {
+        return (bool) preg_match(
+            '/\b(?:require(?:js)?|define)\s*(?:\(|\.config\s*\()|\bjQuery\s*[(.]|\bko\s*\./',
+            $js
+        );
     }
 
     private function isUrlFilterApplier(string $html, string $namespace): bool

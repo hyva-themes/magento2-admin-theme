@@ -107,10 +107,11 @@ class ConfigurableSourceQuantities
         $current = array_map('intval', array_merge(...array_values($type->getChildrenIds((int) $parent->getId(), false))));
         sort($current, SORT_NUMERIC);
         sort($selected, SORT_NUMERIC);
+        $known = array_flip($current);
         $seen = [];
         foreach ($matrix as $row) {
             $id = $row['id'] ?? null;
-            if (!is_array($row) || !is_int($id) || !in_array($id, $current, true) || isset($seen[$id])
+            if (!is_array($row) || !is_int($id) || !isset($known[$id]) || isset($seen[$id])
                 || (array_key_exists('price', $row) ? !$this->variantValues->isValueChange($row, ['price'])
                     : count($row) !== 4 || ($row['newProduct'] ?? null) !== 0 || ($row['was_changed'] ?? null) !== true
                         || !in_array($row['status'] ?? null, [1, 2], true))

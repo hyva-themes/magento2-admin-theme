@@ -11,7 +11,12 @@
       xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
     <update handle="hyva_admin_native_grid"/>
     <update handle="hyva_admin_product_configuration_fields"/>
+    <update handle="hyva_admin_full_width"/>
     <head>
+        <script src="Hyva_AdminCompatibility::js/grid-actions.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/editor-savebar.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/editor-sections.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/editor-find.js" defer="defer"/>
         <remove src="Magento_Customer::js/bootstrap/customer-post-action.js"/>
         <script src="Hyva_AdminCompatibility::js/picker.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/customer-attachments.js" defer="defer"/>
@@ -35,6 +40,7 @@
                        template="Hyva_AdminCompatibility::toolbar/frame.phtml">
                     <arguments>
                         <argument name="hook" xsi:type="string">customer</argument>
+                        <argument name="dirty_source" xsi:type="string">[data-customer-edit-state]</argument>
                     </arguments>
                     <block name="hyva.admin.customer.toolbar.identity" as="identity" template="Hyva_AdminCompatibility::toolbar/identity.phtml">
                         <block name="hyva.admin.customer.toolbar.metadata" as="metadata" template="Hyva_AdminCompatibility::customer/toolbar/metadata.phtml"/>
@@ -80,6 +86,7 @@
                 <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\CustomerFormPage</argument>
                 <argument name="listing_label" xsi:type="string">Customer activity</argument>
                 <argument name="page_route" xsi:type="string">customer/index/edit</argument>
+                <argument name="fill" xsi:type="boolean">false</argument>
             </arguments>
             <block name="hyva.admin.customer.cart.scope" as="scope" template="Hyva_AdminCompatibility::customer/cart-scope.phtml">
                 <arguments>

@@ -4,11 +4,77 @@
  * See COPYING.txt for license details.
  */
 
+/* Page width queries: like matchMedia, but they follow the page's own width (.ha-main) instead of the window's, so
+   a docked second menu level that narrows the page also switches layouts. The page-lg and max-page-lg variants
+   (host.css) are the CSS side: pass the same width, 47rem, which is the page's width in a 64rem (Tailwind lg)
+   window with the menu closed. The result has matches and change events, like a MediaQueryList. */
+(() => {
+    const queries = new Map();
+    let observer = null;
+    let observed = null;
+
+    const remToPx = value => parseFloat(value) * (String(value).endsWith('rem')
+        ? parseFloat(getComputedStyle(document.documentElement).fontSize) || 16 : 1);
+
+    function pageWidth(page) {
+        if (!page) return window.innerWidth;
+        const style = getComputedStyle(page);
+        return page.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    }
+
+    function update(width) {
+        queries.forEach(query => {
+            const matches = width >= remToPx(query.media);
+            if (matches === query.matches) return;
+            query.matches = matches;
+            query.listeners.forEach(listener => listener.call(query, { matches, media: query.media }));
+        });
+    }
+
+    function watch() {
+        const page = document.querySelector('.ha-main');
+        if (!page || page === observed || typeof ResizeObserver !== 'function') return page;
+        observer?.disconnect();
+        observed = page;
+        observer = new ResizeObserver(entries => update(entries[entries.length - 1].contentRect.width));
+        observer.observe(page);
+        return page;
+    }
+
+    window.hyvaAdminPageQuery = (minWidth = '47rem') => {
+        const page = watch();
+        if (!queries.has(minWidth)) {
+            const listeners = new Set();
+            queries.set(minWidth, {
+                media: minWidth,
+                matches: pageWidth(page) >= remToPx(minWidth),
+                listeners,
+                addEventListener: (type, listener) => type === 'change' && listeners.add(listener),
+                removeEventListener: (type, listener) => type === 'change' && listeners.delete(listener),
+                addListener: listener => listeners.add(listener),
+                removeListener: listener => listeners.delete(listener),
+            });
+        }
+        const query = queries.get(minWidth);
+        if (page) query.matches = pageWidth(page) >= remToPx(minWidth);
+        return query;
+    };
+})();
+
 (() => {
     const shell = document.currentScript.closest('.ha-shell');
     const menu = shell.querySelector('.ha-navigation');
     const sidebar = shell.querySelector('.ha-sidebar');
     const appearance = window.hyvaAdminAppearance;
+    const editorSession = document.querySelector('[data-admin-notices]')?.dataset.session;
+    try {
+        for (const name of Object.keys(sessionStorage).filter(key => key.startsWith('hyva-admin:pending-edit:'))) {
+            const draft = JSON.parse(sessionStorage.getItem(name));
+            if (!draft || draft.expires <= Date.now() || (draft.afterSave && draft.session === editorSession)) {
+                sessionStorage.removeItem(name);
+            }
+        }
+    } catch { /* Storage is optional on restricted browsers. */ }
     const desktop = window.matchMedia('(min-width: 48rem)');
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const scope = document.querySelector('meta[name="hyva-admin-appearance-scope"]')?.content;
@@ -43,6 +109,23 @@
         }
     }
 
+    // The Appearance motion setting overrides the system preference.
+    function motionAllowed() {
+        const motion = document.documentElement.dataset.motion;
+        return motion === 'full' || (motion !== 'reduced' && !reducedMotion.matches);
+    }
+
+    // Groups you folded or unfolded yourself in a Flex panel, by menu item ID.
+    function readGroupChoices() {
+        try {
+            const value = JSON.parse(window.localStorage.getItem(storageKey('navigation-groups')) ?? '{}');
+            return value && typeof value === 'object' && !Array.isArray(value)
+                ? Object.fromEntries(Object.entries(value).filter(([, open]) => typeof open === 'boolean')) : {};
+        } catch {
+            return {};
+        }
+    }
+
     function animatePanel(panel) {
         if (reducedMotion.matches || typeof panel.animate !== 'function') return;
         panel.animate([
@@ -68,9 +151,11 @@
         pins: readList('navigation-pins'),
         recentMenus: readList('navigation-recent'),
         recent: null,
-        // Tree unfolds menus inside the list; Adaptive docks the open menu beside it (Appearance setting).
-        navigationModel: document.documentElement.dataset.navigationModel === 'adaptive' ? 'adaptive' : 'tree',
+        // Tree unfolds menus inside the list; Flex docks the open menu beside it (Appearance setting).
+        navigationModel: document.documentElement.dataset.navigationModel === 'tree' ? 'tree' : 'flex',
         treeOpen: new Set(readList('navigation-tree')),
+        groupChoices: readGroupChoices(),
+        groupsToggledHere: new Set(),
         panelHome: null,
         navigationInteracted: false,
         currentPane: '',
@@ -102,7 +187,7 @@
 
         // Tree needs room for the labels, so a collapsed (icon) menu and the mobile drawer dock panels instead.
         get navigationLayout() {
-            return this.desktopNavigation && !this.navigationCompact && this.navigationModel === 'tree' ? 'tree' : 'adaptive';
+            return this.desktopNavigation && !this.navigationCompact && this.navigationModel === 'tree' ? 'tree' : 'flex';
         },
 
         get collapseLabel() {
@@ -158,10 +243,16 @@
             }
             this.currentPane = menu.querySelector('button[data-current-ancestor]')?.dataset.navForward ?? '';
             this.panelHome = menu.querySelector('.ha-nav-panels');
+            // The open Flex panel refits its groups when the window's height (and so the panel's) changes.
+            if (this.panelHome && typeof ResizeObserver === 'function') {
+                new ResizeObserver(() => this.fitGroups()).observe(this.panelHome);
+            }
             // Tree opens the current page's menu; the others keep the state you left them in.
             if (this.currentPane) this.treeOpen.add(this.currentPane);
             this.layoutMenu();
             menu.setAttribute('data-navigation-ready', '');
+            // Measured again now that the open panel scrolls on its own.
+            this.fitGroups();
             this.initialiseSearch();
             this.recordRecent();
             this.renderShortcuts();
@@ -193,12 +284,22 @@
             const page = typeof destination === 'string' ? null : destination;
             const link = page ? null : this.menuLink(destination);
             if (!link && !page) return null;
+            let href = link?.href;
+            if (page) {
+                try {
+                    const url = new URL(String(page.url ?? ''), location.href);
+                    if (url.origin !== location.origin || url.username || url.password) return null;
+                    href = url.href;
+                } catch {
+                    return null;
+                }
+            }
             const item = document.createElement('li');
             item.className = 'relative min-w-0';
             item.dataset.navEntry = '';
             const copy = document.createElement('a');
             copy.className = 'ha-nav-item';
-            copy.href = page?.url ?? link.href;
+            copy.href = href;
             copy.dataset.navCopy = '';
             if (link) {
                 copy.dataset.navItem = destination;
@@ -230,7 +331,9 @@
 
         renderShortcuts() {
             this.pins = this.pins.filter(id => this.menuLink(id));
+            const icon = menu.querySelector('template[data-nav-pin-icon]')?.content.firstElementChild;
             for (const button of menu.querySelectorAll('[data-nav-pin]')) {
+                if (icon && !button.firstElementChild) button.append(icon.cloneNode(true));
                 const id = button.parentElement.querySelector(':scope > a[data-nav-item]')?.dataset.navItem;
                 const pinned = this.pins.includes(id);
                 button.setAttribute('aria-pressed', String(pinned));
@@ -279,7 +382,7 @@
             this.layoutMenu();
         },
 
-        // Tree puts each menu's panel right under its button; Adaptive keeps them together beside the list.
+        // Tree puts each menu's panel right under its button; Flex keeps them together beside the list.
         layoutMenu() {
             if (!this.panes.size || !this.panelHome) return;
             const tree = this.navigationLayout === 'tree';
@@ -293,7 +396,7 @@
         },
 
         applyNavigationModel() {
-            const model = document.documentElement.dataset.navigationModel === 'adaptive' ? 'adaptive' : 'tree';
+            const model = document.documentElement.dataset.navigationModel === 'tree' ? 'tree' : 'flex';
             if (model === this.navigationModel) return;
             this.navigationModel = model;
             this.navigationInteracted = true;
@@ -305,8 +408,6 @@
             if (search && typeof HTMLDialogElement !== 'undefined' && 'showModal' in HTMLDialogElement.prototype) {
                 search.hidden = false;
             }
-            const key = shell.querySelector('[data-admin-menu-find-key]');
-            if (key && /Mac|iP/.test(navigator.platform)) key.textContent = '⌘K';
         },
 
         // Notifications, Needs attention and the account menu open beside the menu, level with their row.
@@ -329,7 +430,7 @@
                 pop.style.setProperty('--side-pop-y', `${Math.round(Math.min(Math.max(8, top), innerHeight - height - 8))}px`);
             };
             // The panels open in the browser's top layer (popover), so the page, which sits above the menu so
-            // Adaptive's panel can tuck under it, never covers them.
+            // Flex's panel can tuck under it, never covers them.
             for (const details of pops) {
                 const pop = details.querySelector('.ha-side-pop');
                 details.addEventListener('toggle', () => {
@@ -389,10 +490,53 @@
                 pane.inert = !shown || closed;
                 this.forwardButtons.get(id).setAttribute('aria-expanded', String(shown && !closed));
             }
+            if (!closed) this.fitGroups();
             if (animate && !closed) {
                 animatePanel(this.panes.get(this.currentPane));
             }
             focus?.focus({ preventScroll: true });
+        },
+
+        // Flex: when every titled group of the open panel fits without scrolling, they all open. Otherwise only the
+        // first group and the current page's stay open, as in the design. A group you folded or unfolded keeps your
+        // choice, except that the current page's group opens again on each page.
+        fitGroups() {
+            const pane = this.panes.get(this.currentPane);
+            if (!pane || this.navigationLayout === 'tree' || !pane.classList.contains('is-shown') || !pane.clientHeight) {
+                return;
+            }
+            const groups = [...pane.querySelectorAll('[data-nav-group]')];
+            if (!groups.length) return;
+            const first = pane.querySelector('.ha-nav-group');
+            const fixed = group => {
+                const id = group.dataset.navGroup;
+                if (!this.groupsToggledHere.has(id) && group.querySelector('a[aria-current="page"]')) return true;
+                return this.groupChoices[id];
+            };
+            groups.forEach(group => this.setGroupOpen(group, fixed(group) ?? true));
+            if (pane.scrollHeight <= pane.clientHeight + 1) return;
+            groups.forEach(group => {
+                if (group !== first && fixed(group) === undefined) this.setGroupOpen(group, false);
+            });
+        },
+
+        setGroupOpen(group, open) {
+            group.toggleAttribute('data-nav-group-shut', !open);
+            group.querySelector('[data-nav-group-toggle]')?.setAttribute('aria-expanded', String(open));
+        },
+
+        toggleGroup(group) {
+            const id = group.dataset.navGroup;
+            const open = group.hasAttribute('data-nav-group-shut');
+            this.groupChoices = { ...this.groupChoices, [id]: open };
+            this.groupsToggledHere.add(id);
+            store('navigation-groups', JSON.stringify(this.groupChoices));
+            clearTimeout(Number(group.dataset.navGroupMoving));
+            delete group.dataset.navGroupMoving;
+            if (motionAllowed()) {
+                group.dataset.navGroupMoving = String(setTimeout(() => delete group.dataset.navGroupMoving, 400));
+            }
+            this.setGroupOpen(group, open);
         },
 
         setCollapsed(collapsed) {
@@ -488,6 +632,12 @@
                 return;
             }
 
+            const fold = event.target.closest('button[data-nav-group-toggle]');
+            if (fold) {
+                this.toggleGroup(fold.closest('[data-nav-group]'));
+                return;
+            }
+
             const forward = event.target.closest('button[data-nav-forward]');
             if (forward && this.navigationLayout === 'tree') {
                 const pane = forward.dataset.navForward;
@@ -562,74 +712,19 @@
             }
         },
 
+        // The dialog is bound by appearance-dialog.js; the shell only opens it and follows the navigation setting.
         openAppearance() {
-            if (appearance && this.$refs.appearanceDialog) {
-                sidebar.querySelectorAll('details[data-side-pop][open]').forEach(details => { details.open = false; });
-                this.syncAppearance();
-                this.$refs.appearanceDialog.showModal();
-            }
+            if (!appearance?.openDialog) return;
+            sidebar.querySelectorAll('details[data-side-pop][open]').forEach(details => {
+                // The menu item hides with its menu; its button takes focus so closing the dialog returns there.
+                if (details.contains(document.activeElement)) details.querySelector('summary').focus();
+                details.open = false;
+            });
+            appearance.openDialog();
         },
 
         syncAppearance() {
-            const dialog = this.$refs.appearanceDialog;
-            if (!dialog) {
-                return;
-            }
             this.applyNavigationModel();
-            dialog.querySelectorAll('input[name="scheme"]').forEach(input => {
-                input.checked = input.value === appearance.scheme;
-            });
-            dialog.querySelectorAll('input[name="navigation"]').forEach(input => {
-                input.checked = input.value === appearance.navigation;
-            });
-            dialog.querySelectorAll('input[type="color"]').forEach(input => {
-                input.value = appearance.getColour(input.name);
-            });
-            dialog.querySelectorAll('[data-stock-threshold]').forEach(input => {
-                if (document.activeElement !== input) input.value = appearance.stock[input.name];
-            });
-            const compatibilityStyles = dialog.querySelector('[name="compatibilityStyles"]');
-            if (compatibilityStyles) compatibilityStyles.checked = appearance.compatibilityStyles;
-            this.validateStock();
-        },
-
-        changeAppearanceSetting(event) {
-            if (event.target.name === 'scheme') {
-                appearance.setScheme(event.target.value);
-            }
-            if (event.target.name === 'navigation') {
-                appearance.setNavigation(event.target.value);
-            }
-            if (event.target.name === 'compatibilityStyles') {
-                appearance.setCompatibilityStyles(event.target.checked);
-            }
-            if (event.target.hasAttribute('data-stock-threshold')) {
-                const stock = this.validateStock();
-                if (stock) appearance.setStock(stock.low, stock.high);
-            }
-        },
-
-        changeAppearanceColour(event) {
-            if (event.target.type === 'color') {
-                appearance.setColour(event.target.name, event.target.value);
-            }
-            if (event.target.hasAttribute('data-stock-threshold')) this.validateStock();
-        },
-
-        validateStock() {
-            const [low, high] = this.$refs.appearanceDialog.querySelectorAll('[data-stock-threshold]');
-            const error = this.$refs.appearanceDialog.querySelector('[data-stock-error]');
-            if (!low || !high || !error) return null;
-            const invalidOrder = Number.isFinite(low.valueAsNumber) && Number.isFinite(high.valueAsNumber)
-                && low.valueAsNumber >= high.valueAsNumber;
-            high.setCustomValidity(invalidOrder ? error.dataset.message : '');
-            error.textContent = invalidOrder ? error.dataset.message : '';
-            error.hidden = !invalidOrder;
-            return low.validity.valid && high.validity.valid ? { low: low.valueAsNumber, high: high.valueAsNumber } : null;
-        },
-
-        resetAppearance() {
-            appearance.reset();
         },
     };
 
@@ -648,10 +743,10 @@
     }
     document.addEventListener('alpine:init', () => Alpine.data('hyvaAdminShell', () => state));
 
-    // Keep the menu (and the open Adaptive panel) scrolled where it was.
+    // Keep the menu (and the open Flex panel) scrolled where it was.
     const scrollKey = scope ? `hyva-admin:navigation-scroll:${scope}` : null;
     const rail = menu?.querySelector('.ha-rail');
-    const openPanel = () => menu?.querySelector(':scope[data-navigation-layout="adaptive"] .ha-nav-panel.is-shown');
+    const openPanel = () => menu?.querySelector(':scope[data-navigation-layout="flex"] .ha-nav-panel.is-shown');
     try {
         const saved = scrollKey && JSON.parse(sessionStorage.getItem(scrollKey) ?? 'null');
         if (Array.isArray(saved)) {

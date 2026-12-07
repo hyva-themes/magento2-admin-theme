@@ -14,18 +14,15 @@ use Magento\Backend\Block\Template;
 $icons = $viewModels->require(Icons::class);
 $verification = $block->getData('verification_block');
 ?>
-<main class="grid min-h-dvh place-items-center bg-sign-in-frame px-4 py-6 font-sign-in text-sm/5 text-sign-in-ink">
-    <section class="w-full max-w-110 overflow-hidden rounded-2xl bg-sign-in-surface px-11 pt-10 pb-11 shadow-sign-in
-                    max-[480px]:px-6 max-[480px]:py-8" aria-labelledby="sign-in-title">
+<main class="page">
+    <section class="card" aria-labelledby="sign-in-title">
         <?= $icons->renderHtml(
             'shell/hyva-mark',
-            'ha-login-mark -ms-0.5 mb-5 block size-12 overflow-visible text-sign-in-accent',
+            'mark',
             ['role' => 'img', 'aria-label' => (string) __('Hyvä Admin'), 'aria-hidden' => null, 'focusable' => null]
         ) ?>
-        <div class="motion-safe:animate-sign-in-view">
-            <?php if ($messages = $block->getChildHtml('messages')): ?>
-                <div class="mb-4"><?= /* @noEscape */ $messages ?></div>
-            <?php endif; ?>
+        <div class="view">
+            <?= /* @noEscape */ $block->getChildHtml('messages') ?>
             <?= $verification ? $verification->toHtml() : $block->getChildHtml('form') ?>
         </div>
     </section>

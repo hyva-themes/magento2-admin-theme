@@ -6,13 +6,18 @@
  */
 
 use Hyva\AdminCompatibility\Block\Adminhtml\Form\Toolbar;
-use Hyva\AdminCompatibility\Ui\EditorToolbar;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminCompatibility\Block\Adminhtml\Scope\Switcher as ScopeSwitcher;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
-/** @var Escaper $escaper */
-/** @var Toolbar $toolbar */
+/**
+ * The store view being edited, under the record's name, in the shared store view switcher. The switcher drives a
+ * hidden select, so the editor's own handler still asks before leaving with unsaved changes.
+ *
+ * @var Template $block
+ * @var Escaper $escaper
+ * @var Toolbar $toolbar
+ */
 $toolbar = $block->getData('toolbar');
 $presentation = $toolbar->getPresentation();
 $stores = $presentation['stores'];
@@ -22,38 +27,34 @@ $id = 'hyva-admin-' . $hook . '-store';
 if (!$stores) {
     return;
 }
-$scopeOptions = [];
-foreach ($stores as $label => $options) {
-    foreach ($options as $store) {
-        $scopeOptions[] = [
-            'level' => $label === '' ? 'default' : 'view',
+$options = [];
+foreach ($stores as $group) {
+    foreach ($group as $store) {
+        $options[] = [
+            'level' => (int) $store['id'] === 0 ? 'default' : 'view',
             'id' => (int) $store['id'],
             'label' => (string) $store['label'],
-            'url' => (string) $store['url'],
+            'value' => (string) $store['url'],
             'current' => (int) $store['id'] === (int) $form['store'],
         ];
     }
 }
 ?>
-<div class="<?= $escaper->escapeHtmlAttr(EditorToolbar::CONTEXT_FIELD) ?>">
-    <div class="flex max-w-44 min-w-0 @min-[58rem]:max-w-60 @min-[72rem]:max-w-80">
-        <?= $block->getLayout()->createBlock(Template::class)
-            ->setTemplate('Hyva_AdminCompatibility::scope/switcher.phtml')
-            ->setData(['options' => $scopeOptions, 'select_id' => $id])
-            ->toHtml() ?>
-        <select id="<?= $escaper->escapeHtmlAttr($id) ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" hidden
-                aria-label="<?= $escaper->escapeHtmlAttr(__('Store view')) ?>"
-                data-<?= $escaper->escapeHtmlAttr($hook) ?>-store
-                <?= $block->getData('navigation_context') ? ' data-' . $escaper->escapeHtmlAttr($hook) . '-context' : '' ?>>
-            <?php foreach ($stores as $label => $options): ?>
-                <?php if ($label !== ''): ?><optgroup label="<?= $escaper->escapeHtmlAttr($label) ?>"><?php endif; ?>
-                <?php foreach ($options as $store): ?>
-                    <option value="<?= $escaper->escapeUrl($store['url']) ?>"<?= (int) $store['id'] === $form['store'] ? ' selected' : '' ?>>
-                        <?= $escaper->escapeHtml($store['label']) ?>
-                    </option>
-                <?php endforeach; ?>
-                <?php if ($label !== ''): ?></optgroup><?php endif; ?>
+<p class="m-0 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-small text-muted">
+    <?= $block->getLayout()->createBlock(ScopeSwitcher::class)->setData([
+        'id' => $id . '-menu',
+        'options' => $options,
+        'select_id' => $id,
+    ])->toHtml() ?>
+    <select id="<?= $escaper->escapeHtmlAttr($id) ?>" hidden aria-hidden="true" tabindex="-1"
+            data-<?= $escaper->escapeHtmlAttr($hook) ?>-store
+            <?= $block->getData('navigation_context') ? ' data-' . $escaper->escapeHtmlAttr($hook) . '-context' : '' ?>>
+        <?php foreach ($stores as $group): ?>
+            <?php foreach ($group as $store): ?>
+                <option value="<?= $escaper->escapeUrl($store['url']) ?>"<?= (int) $store['id'] === (int) $form['store'] ? ' selected' : '' ?>>
+                    <?= $escaper->escapeHtml($store['label']) ?>
+                </option>
             <?php endforeach; ?>
-        </select>
-    </div>
-</div>
+        <?php endforeach; ?>
+    </select>
+</p>

@@ -28,7 +28,8 @@
                     <item name="state" xsi:type="array">
                         <item name="1" xsi:type="string">warning</item>
                         <item name="2" xsi:type="string">success</item>
-                        <item name="3" xsi:type="string">danger</item>
+                        <!-- Canceled documents are an outcome, not an error. -->
+                        <item name="3" xsi:type="string">neutral</item>
                     </item>
                 </argument>
             </arguments>

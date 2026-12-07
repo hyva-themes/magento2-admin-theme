@@ -30,14 +30,15 @@ if (empty($presentation['stacked'])) {
     $titleClasses .= ' @min-[68rem]:flex @min-[68rem]:items-baseline @min-[68rem]:gap-3';
 }
 if (!empty($presentation['mobileNavigation'])) {
-    $titleClasses .= ' max-lg:hidden';
+    $titleClasses .= ' max-page-lg:hidden';
 }
 ?>
 <div class="<?= $escaper->escapeHtmlAttr(EditorToolbar::IDENTITY) ?>">
     <?php if ($back): ?>
         <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON . ($back['class'] ?? '')) ?>"
            href="<?= $escaper->escapeUrl($back['url']) ?>" aria-label="<?= $escaper->escapeHtmlAttr($back['label']) ?>"
-           data-admin-tooltip<?php if (preg_match('/\Adata-[a-z0-9-]+\z/', $backMarker)): ?> <?= $escaper->escapeHtmlAttr($backMarker) ?><?php endif; ?>>
+           data-admin-back-label="<?= $escaper->escapeHtmlAttr(__('Back to %1')) ?>"
+           data-admin-tooltip data-admin-back<?php if (preg_match('/\Adata-[a-z0-9-]+\z/', $backMarker)): ?> <?= $escaper->escapeHtmlAttr($backMarker) ?><?php endif; ?>>
             <?= $icons->arrowLeftHtml('size-4 shrink-0 rtl:rotate-180') ?>
         </a>
     <?php endif; ?>

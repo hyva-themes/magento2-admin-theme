@@ -33,6 +33,10 @@ $pickerId = 'hyva-product-gallery-picker';
      data-move-earlier-label="<?= $escaper->escapeHtmlAttr(__('Move %1 earlier')) ?>"
      data-move-later-label="<?= $escaper->escapeHtmlAttr(__('Move %1 later')) ?>"
      data-remove-label="<?= $escaper->escapeHtmlAttr(__('Remove %1')) ?>"
+     data-edit-label="<?= $escaper->escapeHtmlAttr(__('Edit details of %1')) ?>"
+     data-roles-label="<?= $escaper->escapeHtmlAttr(__('Set roles of %1')) ?>"
+     data-hide-label="<?= $escaper->escapeHtmlAttr(__('Hide %1 from product page')) ?>"
+     data-show-label="<?= $escaper->escapeHtmlAttr(__('Show %1 on product page')) ?>"
      data-move-announcement="<?= $escaper->escapeHtmlAttr(__('Moved %1 to position %2 of %3.')) ?>"
      data-upload-error="<?= $escaper->escapeHtmlAttr(__('The image could not be uploaded.')) ?>"
      data-video-error="<?= $escaper->escapeHtmlAttr(__('Enter a YouTube or Vimeo video URL.')) ?>"
@@ -59,9 +63,6 @@ $pickerId = 'hyva-product-gallery-picker';
     </noscript>
     <?php if ($data['canEdit'] && !$data['scoped']): ?>
         <div class="flex flex-wrap items-center gap-3">
-            <button type="button" class="<?= /* @noEscape */ $button ?>" data-gallery-choose>
-                <?= $escaper->escapeHtml(__('Add images')) ?>
-            </button>
             <?php if ($mediaConfig): ?>
                 <button type="button" class="<?= /* @noEscape */ $button ?>" data-gallery-library hidden
                         aria-haspopup="dialog" aria-controls="<?= $escaper->escapeHtmlAttr($pickerId) ?>">
@@ -123,56 +124,112 @@ $pickerId = 'hyva-product-gallery-picker';
         <?= $escaper->escapeHtml(__('Drag the reorder handle or use its arrow keys.')) ?>
     </p>
     <p class="sr-only" role="status" data-gallery-order-status></p>
+    <?php /* An even grid of square tiles; the add tile, when the gallery can change, closes the grid. */ ?>
     <div class="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,9rem),1fr))] items-start gap-3
                 md:grid-cols-[repeat(auto-fill,minmax(min(100%,11rem),1fr))]"
-         data-gallery-items></div>
+         data-gallery-items>
+        <?php if ($data['canEdit'] && !$data['scoped']): ?>
+            <button type="button" data-gallery-choose data-gallery-add
+                    class="grid aspect-square min-w-0 cursor-pointer content-center justify-items-center gap-1 rounded-panel border border-dashed
+                           border-line-strong bg-surface p-3 text-center text-caption text-muted outline-offset-2
+                           hover:border-accent hover:text-ink focus-visible:outline-2 focus-visible:outline-focus
+                           motion-safe:transition-colors motion-safe:duration-150
+                           data-[gallery-dropping]:border-accent data-[gallery-dropping]:bg-accent-subtle data-[gallery-dropping]:text-ink">
+                <?= $icons->renderHtml('plus', 'mb-1 size-5 shrink-0') ?>
+                <span class="text-small font-medium text-ink"><?= $escaper->escapeHtml(__('Add images')) ?></span>
+                <span><?= $escaper->escapeHtml(__('or drop files here')) ?></span>
+            </button>
+        <?php endif; ?>
+    </div>
     <?php if ($data['canEdit'] && $data['roles']): ?>
-        <fieldset class="m-0 grid min-w-0 gap-3 border-t border-line pt-2 sm:grid-cols-2 xl:grid-cols-4">
+        <fieldset class="m-0 grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,10rem),1fr))] gap-3 border-t border-line pt-2">
             <legend class="pe-2 text-sm font-semibold text-ink"><?= $escaper->escapeHtml(__('Image roles')) ?></legend>
             <?php foreach ($data['roles'] as $code => $role): ?>
                 <label class="<?= $escaper->escapeHtmlAttr($labelClass) ?>">
                     <span><?= $escaper->escapeHtml($role['label']) ?></span>
-                    <select class="<?= /* @noEscape */ $input ?>" data-gallery-role="<?= $escaper->escapeHtmlAttr($code) ?>">
-                        <option value="no_selection"><?= $escaper->escapeHtml(__('No selection')) ?></option>
-                    </select>
+                    <span class="relative grid min-w-0">
+                        <select class="<?= /* @noEscape */ $input ?> cursor-pointer appearance-none truncate pe-8" data-gallery-role="<?= $escaper->escapeHtmlAttr($code) ?>">
+                            <option value="no_selection"><?= $escaper->escapeHtml(__('No selection')) ?></option>
+                        </select>
+                        <?= $icons->renderHtml('chevron-down', 'pointer-events-none absolute end-3 top-1/2 size-4 -translate-y-1/2 text-muted') ?>
+                    </span>
                 </label>
             <?php endforeach; ?>
         </fieldset>
     <?php endif; ?>
+    <?php
+    // A tile: the square preview carries role badges, the video glyph and the hidden label; its action row appears on
+    // hover or focus (always on touch screens), and the caption opens the details. A drop line shows where a dragged
+    // tile lands.
+    $tileAction = 'inline-grid size-7 shrink-0 place-items-center rounded-control text-secondary hover:bg-control-hover'
+        . ' hover:text-ink focus-visible:outline-2 focus-visible:outline-focus disabled:pointer-events-none disabled:opacity-40';
+    ?>
     <template data-gallery-card>
-        <article data-gallery-item class="min-w-0 overflow-hidden rounded-panel border border-line bg-surface motion-safe:transition-[border-color,opacity]
-                        data-[gallery-dragging]:opacity-55 data-[gallery-drop]:border-accent data-[gallery-drop]:outline-2 data-[gallery-drop]:outline-offset-2 data-[gallery-drop]:outline-accent">
+        <article data-gallery-item class="group/tile relative min-w-0 rounded-panel border border-line bg-surface
+                        motion-safe:transition-[border-color,box-shadow,opacity] motion-safe:duration-150
+                        hover:border-line-hover has-[:focus-visible]:border-accent has-[[data-gallery-details][open]]:border-accent
+                        data-[gallery-dragging]:opacity-50 data-[gallery-dragging]:shadow-(--shadow-lifted)
+                        data-[gallery-drop]:before:absolute data-[gallery-drop]:before:inset-y-1 data-[gallery-drop]:before:w-0.5
+                        data-[gallery-drop]:before:rounded-pill data-[gallery-drop]:before:bg-accent
+                        data-[gallery-drop=before]:before:-start-[0.4375rem] data-[gallery-drop=after]:before:-end-[0.4375rem]">
             <div class="grid min-w-0" data-gallery-present>
-                <div class="relative aspect-[4/3] overflow-hidden border-b border-line bg-control-hover select-none" data-gallery-preview>
-                    <img class="pointer-events-none absolute inset-0 size-full object-contain" alt="" loading="lazy"
-                         decoding="async" draggable="false">
-                    <div class="absolute start-2 top-2" data-gallery-order>
-                        <button type="button" class="<?= /* @noEscape */ $icon ?> touch-none cursor-grab! select-none active:cursor-grabbing!"
-                                aria-describedby="hyva-gallery-order-help" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"
-                                data-gallery-move data-admin-tooltip>
-                            <?= $icons->renderHtml('records/grip-vertical', 'size-4') ?>
+                <div class="relative aspect-square overflow-hidden rounded-t-panel border-b border-line bg-canvas select-none" data-gallery-preview>
+                    <img class="pointer-events-none absolute inset-0 size-full object-contain motion-safe:transition-[opacity,filter]
+                                motion-safe:duration-150 group-data-[gallery-hidden]/tile:opacity-40 group-data-[gallery-hidden]/tile:grayscale"
+                         alt="" loading="lazy" decoding="async" draggable="false">
+                    <span class="pointer-events-none absolute start-1.5 top-1.5 flex max-w-[calc(100%-0.75rem)] flex-wrap gap-1"
+                          data-gallery-role-badges></span>
+                    <span class="pointer-events-none absolute inset-0 grid place-items-center" data-gallery-video-badge hidden>
+                        <span class="grid size-10 place-items-center rounded-full bg-surface/90 text-ink shadow-(--shadow-float)">
+                            <?= $icons->renderHtml('compatibility/play', 'ms-0.5 size-5') ?>
+                            <span class="sr-only"><?= $escaper->escapeHtml(__('Video')) ?></span>
+                        </span>
+                    </span>
+                    <span class="pointer-events-none absolute bottom-1.5 start-1.5 inline-flex h-5 items-center gap-1 rounded-pill bg-surface/90
+                                 px-1.5 text-micro font-medium text-secondary" data-gallery-visibility-badge hidden>
+                        <?= $icons->renderHtml('login/eye-off', 'size-3 shrink-0') ?>
+                        <?= $escaper->escapeHtml(__('Hidden')) ?>
+                    </span>
+                    <div class="absolute end-1.5 bottom-1.5 flex items-center gap-0.5 rounded-control border border-line bg-surface/95 p-0.5
+                                shadow-(--shadow-float) motion-safe:transition-opacity motion-safe:duration-150
+                                opacity-0 group-hover/tile:opacity-100 group-focus-within/tile:opacity-100 group-data-[gallery-dragging]/tile:opacity-0
+                                [@media(hover:none)]:opacity-100" data-gallery-actions>
+                        <span class="contents" data-gallery-order>
+                            <button type="button" class="<?= $escaper->escapeHtmlAttr($tileAction) ?> touch-none cursor-grab! select-none active:cursor-grabbing!"
+                                    aria-describedby="hyva-gallery-order-help" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"
+                                    data-gallery-move data-admin-tooltip>
+                                <?= $icons->renderHtml('records/grip-vertical', 'size-4') ?>
+                            </button>
+                        </span>
+                        <button type="button" class="<?= $escaper->escapeHtmlAttr($tileAction) ?>" data-gallery-edit data-admin-tooltip>
+                            <?= $icons->renderHtml('records/pencil', 'size-4') ?>
+                        </button>
+                        <?php if ($data['canEdit'] && $data['roles']): ?>
+                            <button type="button" class="<?= $escaper->escapeHtmlAttr($tileAction) ?>" data-gallery-set-roles data-admin-tooltip>
+                                <?= $icons->renderHtml('search/star', 'size-4') ?>
+                            </button>
+                        <?php endif; ?>
+                        <button type="button" class="<?= $escaper->escapeHtmlAttr($tileAction) ?> group/hide" aria-pressed="false"
+                                data-gallery-hide data-admin-tooltip <?= $data['canEdit'] ? '' : 'hidden' ?>>
+                            <?= $icons->renderHtml('login/eye-off', 'size-4 group-aria-pressed/hide:hidden') ?>
+                            <?= $icons->renderHtml('login/eye', 'hidden size-4 group-aria-pressed/hide:block') ?>
+                        </button>
+                        <button type="button" class="<?= $escaper->escapeHtmlAttr($tileAction) ?> hover:text-danger" data-gallery-remove data-admin-tooltip>
+                            <?= $icons->renderHtml('compatibility/trash-outline', 'size-4') ?>
                         </button>
                     </div>
-                    <button type="button" class="<?= /* @noEscape */ $icon ?> absolute end-2 top-2 hover:text-danger"
-                            data-gallery-remove data-admin-tooltip>
-                        <?= $icons->xHtml('size-4', ['stroke-width' => '2']) ?>
-                    </button>
-                    <span class="absolute bottom-2 start-2 rounded-control border border-line bg-surface px-2 py-0.5 text-xs font-medium"
-                          data-gallery-video-badge hidden><?= $escaper->escapeHtml(__('Video')) ?></span>
-                    <span class="pointer-events-none absolute end-2 bottom-2 rounded-control border border-line bg-surface px-2 py-0.5 text-xs font-medium text-ink"
-                          data-gallery-visibility-badge hidden><?= $escaper->escapeHtml(__('Hidden')) ?></span>
                 </div>
-                <div class="grid min-w-0 gap-2 px-2.5 py-2">
+                <div class="grid min-w-0 gap-2 px-2.5 py-1.5">
                     <details class="group/media min-w-0" data-gallery-details>
                         <summary class="flex min-h-7 cursor-pointer list-none items-center justify-between gap-1 rounded-control
-                                        text-sm font-semibold hover:text-accent [&::-webkit-details-marker]:hidden">
+                                        text-small font-medium text-ink hover:text-accent [&::-webkit-details-marker]:hidden">
                             <span class="truncate" data-gallery-filename></span>
                             <?= $icons->chevronDownHtml(
                                 'size-3.5 shrink-0 text-muted group-open/media:rotate-180 motion-safe:transition-transform',
                                 ['stroke-width' => '2']
                             ) ?>
                         </summary>
-                        <div class="mt-2 grid min-w-0 gap-2.5 border-b border-line pb-3">
+                        <div class="mt-1.5 grid min-w-0 gap-2.5 pb-1.5">
                             <label class="<?= $escaper->escapeHtmlAttr($labelClass) ?>">
                                 <span><?= $escaper->escapeHtml(__('Alt text')) ?></span>
                                 <input type="text" class="<?= /* @noEscape */ $input ?>" maxlength="255" data-gallery-field="label">
@@ -181,6 +238,33 @@ $pickerId = 'hyva-product-gallery-picker';
                                 <label class="flex items-center gap-2 text-xs text-muted">
                                     <input type="checkbox" class="size-4 shrink-0 accent-action" data-gallery-default="label"
                                            aria-label="<?= $escaper->escapeHtmlAttr(__('Use Default Value for Alt text')) ?>">
+                                    <?= $escaper->escapeHtml(__('Use Default Value')) ?>
+                                </label>
+                            <?php endif; ?>
+                            <?php if ($data['canEdit'] && $data['roles']): ?>
+                                <fieldset class="m-0 grid min-w-0 gap-1 border-0 p-0" data-gallery-tile-roles>
+                                    <legend class="mb-1 text-sm"><?= $escaper->escapeHtml(__('Roles')) ?></legend>
+                                    <?php foreach ($data['roles'] as $code => $role): ?>
+                                        <label class="flex min-w-0 items-center gap-2 text-sm">
+                                            <input type="checkbox" class="size-4 shrink-0 accent-action"
+                                                   data-gallery-role-toggle="<?= $escaper->escapeHtmlAttr($code) ?>">
+                                            <span class="truncate"><?= $escaper->escapeHtml($role['label']) ?></span>
+                                        </label>
+                                    <?php endforeach; ?>
+                                </fieldset>
+                            <?php endif; ?>
+                            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::SWITCH_LABEL) ?>">
+                                <input type="checkbox" role="switch"
+                                       class="<?= $escaper->escapeHtmlAttr(ControlClasses::SWITCH_INPUT) ?>"
+                                       data-gallery-field="disabled">
+                                <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::SWITCH_TRACK) ?>"
+                                      aria-hidden="true"></span>
+                                <span class="text-xs"><?= $escaper->escapeHtml(__('Hide from product page')) ?></span>
+                            </label>
+                            <?php if ($data['scoped'] && $data['canEdit']): ?>
+                                <label class="flex items-center gap-2 text-xs text-muted">
+                                    <input type="checkbox" class="size-4 shrink-0 accent-action" data-gallery-default="disabled"
+                                           aria-label="<?= $escaper->escapeHtmlAttr(__('Use Default Value for visibility')) ?>">
                                     <?= $escaper->escapeHtml(__('Use Default Value')) ?>
                                 </label>
                             <?php endif; ?>
@@ -233,27 +317,11 @@ $pickerId = 'hyva-product-gallery-picker';
                             </div>
                         </div>
                     </details>
-                    <label class="ha-picker-switch relative w-fit has-disabled:cursor-not-allowed has-disabled:opacity-65">
-                        <input type="checkbox" role="switch"
-                               class="peer absolute inset-0 z-1 m-0 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
-                               data-gallery-field="disabled">
-                        <span class="ha-picker-track peer-checked:bg-action peer-checked:ha-accent-fill peer-checked:after:start-[calc(100%_-_1.025rem)] peer-checked:after:bg-accent-ink
-                                     peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus"
-                              aria-hidden="true"></span>
-                        <span class="text-xs"><?= $escaper->escapeHtml(__('Hide from product page')) ?></span>
-                    </label>
-                    <?php if ($data['scoped'] && $data['canEdit']): ?>
-                        <label class="flex items-center gap-2 text-xs text-muted">
-                            <input type="checkbox" class="size-4 shrink-0 accent-action" data-gallery-default="disabled"
-                                   aria-label="<?= $escaper->escapeHtmlAttr(__('Use Default Value for visibility')) ?>">
-                            <?= $escaper->escapeHtml(__('Use Default Value')) ?>
-                        </label>
-                    <?php endif; ?>
                 </div>
             </div>
-            <div class="grid gap-2 p-3 text-sm text-muted" data-gallery-removed hidden>
-                <span class="min-w-0 wrap-anywhere" data-gallery-removed-label></span>
-                <button type="button" class="<?= /* @noEscape */ $small ?> justify-self-start" data-gallery-undo>
+            <div class="grid aspect-square content-center justify-items-center gap-2 p-3 text-center text-sm text-muted" data-gallery-removed hidden>
+                <span class="min-w-0 max-w-full wrap-anywhere" data-gallery-removed-label></span>
+                <button type="button" class="<?= /* @noEscape */ $small ?>" data-gallery-undo>
                     <?= $escaper->escapeHtml(__('Undo removal')) ?>
                 </button>
             </div>

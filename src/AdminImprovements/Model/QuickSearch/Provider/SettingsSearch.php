@@ -50,14 +50,16 @@ class SettingsSearch implements SearchProviderInterface
             $scope,
             PaymentSection::getCountryParameters($this->request),
             $context->deep,
-            $context->limit
+            $context->limit,
+            $context->pinIds
         );
         return array_map(
             static fn (array $result): SearchResult => SearchResult::link(
                 $result['title'],
                 $result['url'],
                 $result['context'],
-                (string) __('Setting')
+                (string) __('Setting'),
+                $result['pinId']
             ),
             $matches
         );

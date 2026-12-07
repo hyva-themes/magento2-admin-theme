@@ -27,7 +27,8 @@ class Toolbar extends Template
         $name = $editorName . '.toolbar';
         $toolbar = $layout->addBlock(self::class, $name, $editorName, 'toolbar')
             ->setTemplate('Hyva_AdminCompatibility::toolbar/frame.phtml')
-            ->setData('hook', 'legacy-form');
+            ->setData('hook', 'legacy-form')
+            ->setData('dirty_source', '[data-legacy-edit-state]');
         $identity = $name . '.identity';
         $layout->addBlock(Template::class, $identity, $name, 'identity')
             ->setTemplate('Hyva_AdminCompatibility::toolbar/identity.phtml');

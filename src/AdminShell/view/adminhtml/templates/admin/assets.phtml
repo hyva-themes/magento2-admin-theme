@@ -19,9 +19,11 @@ $workspace = $block->getData('appearance_workspace');
 $additionalStyles = $block->getData('additional_stylesheets') ?? [];
 if ($compatibility) {
     $additionalStyles[] = 'Hyva_AdminShell::css/compatibility-shell.css';
+    $additionalStyles[] = 'Hyva_AdminShell::css/compatibility-controls.css';
     $additionalStyles[] = 'Hyva_AdminShell::css/compatibility-dark.css';
 }
-$stylesheets = $styles->getUrls($compatibility ? 'Hyva_AdminShell::css/admin-compatibility.css' : null, $additionalStyles);
+$stylesheets = $styles->getUrls($compatibility, $additionalStyles);
+$adminStylesheet = $styles->getStylesheetUrl($compatibility);
 ?>
 <?php if ($user): ?>
     <meta name="hyva-admin-appearance-scope"
@@ -31,14 +33,39 @@ $stylesheets = $styles->getUrls($compatibility ? 'Hyva_AdminShell::css/admin-com
     <meta name="hyva-admin-appearance-workspace" content="<?= $escaper->escapeHtmlAttr($workspace) ?>">
 <?php endif; ?>
 <link rel="preload" as="script" href="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminShell::js/shell.js')) ?>">
+<?= /* @noEscape */ $block->getChildHtml('user_settings') ?>
+<?= /* @noEscape */ $block->getChildHtml('appearance_settings') ?>
 <script src="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminShell::js/appearance.js')) ?>"></script>
+<script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminShell::js/appearance-dialog.js')) ?>"></script>
 <link rel="preload" as="font" type="font/woff2" crossorigin
       href="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminShell::fonts/inter-hum-latin.woff2')) ?>">
 <link rel="stylesheet" href="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminShell::css/fonts.css')) ?>">
+<?php if ($styles->isBuilding($compatibility)): ?>
+    <link rel="stylesheet" href="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminShell::css/building.css')) ?>">
+<?php endif; ?>
 <?php foreach ($stylesheets as $url): ?>
-    <link rel="stylesheet" href="<?= $escaper->escapeUrl($url) ?>">
+    <?php if ($url === $adminStylesheet): ?>
+        <link rel="stylesheet" href="<?= $escaper->escapeUrl($url) ?>" data-hyva-admin-styles>
+    <?php endif; ?>
+<?php endforeach; ?>
+<?php if ($styles->needsBuild($compatibility)): ?>
+    <template id="hyva-admin-styles-build"
+        <?php foreach ($styles->getBuildConfig($compatibility) as $name => $value): ?>
+              data-<?= /* @noEscape */ $name ?>="<?= $escaper->escapeHtmlAttr($value) ?>"
+        <?php endforeach; ?>></template>
+    <script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminShell::js/styles-build.js')) ?>"></script>
+<?php endif; ?>
+<?php foreach ($stylesheets as $url): ?>
+    <?php if ($url !== $adminStylesheet): ?>
+        <link rel="stylesheet" href="<?= $escaper->escapeUrl($url) ?>">
+    <?php endif; ?>
 <?php endforeach; ?>
 <script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminShell::js/navigation-progress.js')) ?>"></script>
 <script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl($block->getData('alpine_runtime') ?: 'Hyva_AdminShell::js/alpine-csp.min.js')) ?>"></script>
 <script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminShell::js/tooltips.js')) ?>"></script>
+<script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminShell::js/motion.js')) ?>"></script>
 <script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminShell::js/notices.js')) ?>"></script>
+<template id="hyva-admin-toast-labels" data-region="<?= $escaper->escapeHtmlAttr(__('Notifications')) ?>"
+          data-dismiss="<?= $escaper->escapeHtmlAttr(__('Dismiss')) ?>" data-clear="<?= $escaper->escapeHtmlAttr(__('Clear all')) ?>"></template>
+<script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminShell::js/toasts.js')) ?>"></script>
+<script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminShell::js/composer.js')) ?>"></script>

@@ -41,8 +41,12 @@ $activityTitle = match ($form['view']) {
     default => null,
 };
 $activityId = 'hyva-customer-activity-' . $form['view'];
+// A tab that is a listing fills the rest of the page on wide screens (grid.css), so its table scrolls in place.
+$listing = $activityTitle !== null && $form['view'] !== Form::OVERVIEW && !$itemConfiguration
+    && empty($form['tabs'][$form['view']]['nativeSection']);
 ?>
 <div class="grid min-w-0 gap-5" data-customer-section="<?= $escaper->escapeHtmlAttr($form['view']) ?>"
+     <?= $listing ? 'data-customer-fill' : '' ?>
      <?php if ($form['tabs']): ?>
      id="hyva-customer-panel-<?= $escaper->escapeHtmlAttr($form['view']) ?>" role="tabpanel" tabindex="0"
      aria-labelledby="hyva-customer-tab-<?= $escaper->escapeHtmlAttr($form['view']) ?>"
@@ -61,10 +65,6 @@ $activityId = 'hyva-customer-activity-' . $form['view'];
                href="<?= $escaper->escapeUrl($form['addAddressUrl']) ?>"><?= $escaper->escapeHtml(__('Add Address')) ?></a>
         <?php endif; ?>
         <?php if ($editable): ?>
-            <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"
-                    type="submit" form="<?= $escaper->escapeHtmlAttr($formId) ?>" data-customer-save <?= $saveHere ? 'data-customer-continue' : '' ?> disabled>
-                <?= $escaper->escapeHtml($creating ? $form['actions']['save'] : __('Save')) ?>
-            </button>
             <?php if ($continue && !$newsletter): ?>
                 <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"
                         type="submit" form="<?= $escaper->escapeHtmlAttr($formId) ?>" data-customer-save-option
@@ -72,6 +72,12 @@ $activityId = 'hyva-customer-activity-' . $form['view'];
                     <?= $escaper->escapeHtml($creating ? $form['actions']['save_and_continue'] : __('Save and Close')) ?>
                 </button>
             <?php endif; ?>
+            <?php // Save comes last, as in every save bar. ?>
+            <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"
+                    type="submit" form="<?= $escaper->escapeHtmlAttr($formId) ?>" data-customer-save <?= $saveHere ? 'data-customer-continue' : '' ?> disabled
+                    data-admin-save aria-keyshortcuts="Meta+S Control+S">
+                <?= $escaper->escapeHtml($creating ? $form['actions']['save'] : __('Save')) ?>
+            </button>
         <?php endif; ?>
     </div>
     <?php if ($editable): ?>
@@ -100,23 +106,23 @@ $activityId = 'hyva-customer-activity-' . $form['view'];
             <?php if ($newsletter): ?>
                 <?= $block->getChildBlock('subscriptions')->setData('subscriptions', $form['subscriptions'])->toHtml() ?>
             <?php else: ?>
-                <div class="grid min-w-0 gap-4">
-                    <h2 class="border-b border-line pb-3 text-base font-semibold"><?= $escaper->escapeHtml(__('Account Information')) ?></h2>
-                    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_GROUP) ?>">
+                <section class="@container min-w-0 rounded-panel bg-subtle" aria-labelledby="hyva-admin-customer-account">
+                    <h2 id="hyva-admin-customer-account" class="px-4.5 pt-4 pb-1 text-[.9375rem] font-semibold"><?= $escaper->escapeHtml(__('Account Information')) ?></h2>
+                    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_GROUP) ?> gap-x-4 px-4.5 pt-3 pb-4.5 ha-field-pairs">
                         <?php foreach ($form['fields'] as $field): ?>
                             <?= ($field['type'] === AttachmentField::TYPE ? $attachmentBlock : $fieldBlock)->setData('field', $field)->toHtml() ?>
                         <?php endforeach; ?>
                     </div>
-                </div>
+                </section>
             <?php endif; ?>
         </form>
         <?php if (!$creating && !$newsletter): ?>
-        <aside class="grid min-w-0 gap-4" aria-labelledby="hyva-admin-customer-addresses">
-            <h2 id="hyva-admin-customer-addresses" class="border-b border-line pb-3 text-base font-semibold">
+        <aside class="grid min-w-0 gap-3 rounded-panel bg-subtle px-4.5 pt-4 pb-4.5" aria-labelledby="hyva-admin-customer-addresses">
+            <h2 id="hyva-admin-customer-addresses" class="text-[.9375rem] font-semibold">
                 <?= $escaper->escapeHtml(__('Default Addresses')) ?>
             </h2>
             <?php foreach (['billing' => __('Billing'), 'shipping' => __('Shipping')] as $type => $label): ?>
-                <section class="grid min-w-0 gap-1.5 border-b border-line pb-4">
+                <section class="grid min-w-0 gap-1.5 rounded-control bg-surface px-3.5 py-3">
                     <h3 class="text-sm font-semibold"><?= $escaper->escapeHtml($label) ?></h3>
                     <?php if ($form['addresses'][$type]): ?>
                         <address class="wrap-anywhere text-sm not-italic text-muted">

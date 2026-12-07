@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\FormCard;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
@@ -47,13 +48,13 @@ $row = static function (array $source, int $index) use ($sources, $labels, $icon
     <?php
 };
 ?>
-<fieldset class="m-0 min-w-0 rounded-panel border border-line bg-surface px-4 pt-2 pb-5 sm:px-6"
+<fieldset class="<?= $escaper->escapeHtmlAttr(FormCard::CARD) ?>"
           data-stock-sources
           data-input-limit="<?= (int) ini_get('max_input_vars') ?>"
           data-added-label="<?= $escaper->escapeHtmlAttr(__('%1 sources assigned')) ?>"
           data-removed-label="<?= $escaper->escapeHtmlAttr(__('%1 unassigned')) ?>"
           data-position-label="<?= $escaper->escapeHtmlAttr(__('%1 moved to position %2')) ?>">
-    <legend class="px-2 text-base font-semibold text-ink"><?= $escaper->escapeHtml($sources['label']) ?></legend>
+    <legend class="<?= $escaper->escapeHtmlAttr(FormCard::LEGEND) ?>"><?= $escaper->escapeHtml($sources['label']) ?></legend>
     <?php if ($sources['notice'] !== ''): ?>
         <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>"><?= $escaper->escapeHtml($sources['notice']) ?></p>
     <?php endif; ?>
@@ -62,8 +63,7 @@ $row = static function (array $source, int $index) use ($sources, $labels, $icon
                 aria-haspopup="dialog" aria-controls="hyva-stock-source-picker" data-stock-source-open hidden>
             <?= $escaper->escapeHtml($sources['addLabel']) ?>
         </button>
-        <dialog class="m-auto max-h-[min(88dvh,42rem)] w-[min(94vw,36rem)] overflow-auto rounded-panel border border-line
-                       bg-surface p-4 text-ink backdrop:bg-black/40"
+        <dialog class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-picker"
                 id="hyva-stock-source-picker" aria-labelledby="hyva-stock-source-picker-title" data-stock-source-picker
                 data-url="<?= $escaper->escapeUrl($picker['url']) ?>"
                 data-namespace="<?= $escaper->escapeHtmlAttr($picker['namespace']) ?>"
@@ -77,17 +77,16 @@ $row = static function (array $source, int $index) use ($sources, $labels, $icon
                 data-disabled="<?= $escaper->escapeHtmlAttr(__('Disabled')) ?>"
                 data-selected="<?= $escaper->escapeHtmlAttr(__('%1 selected')) ?>"
                 data-page="<?= $escaper->escapeHtmlAttr(__('Page %1 of %2')) ?>">
-            <div class="grid min-w-0 gap-3">
-                <div class="flex items-center justify-between gap-2">
-                    <h3 id="hyva-stock-source-picker-title" class="text-base font-semibold">
+                <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
+                    <h3 id="hyva-stock-source-picker-title" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>">
                         <?= $escaper->escapeHtml($picker['title']) ?>
                     </h3>
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>"
                             aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-insert-listing-close data-admin-tooltip>
                         <?= $icons->xHtml('size-4') ?>
                     </button>
                 </div>
-                <div class="grid min-w-0 gap-2 sm:grid-cols-3">
+                <div class="grid min-w-0 shrink-0 gap-2 px-6 pb-2 max-sm:px-5 sm:grid-cols-3">
                     <?php foreach (['name' => __('Name'), 'source_code' => __('Code')] as $key => $label): ?>
                         <label class="grid min-w-0 gap-1.5 text-sm font-medium">
                             <?= $escaper->escapeHtml($label) ?>
@@ -105,9 +104,9 @@ $row = static function (array $source, int $index) use ($sources, $labels, $icon
                         </select>
                     </label>
                 </div>
-                <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>" role="status" data-insert-listing-status></p>
-                <div class="grid gap-2" data-insert-listing-results></div>
-                <div class="flex flex-wrap items-center justify-between gap-2">
+                <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?> min-h-5 shrink-0 px-6 max-sm:px-5" role="status" data-insert-listing-status></p>
+                <div class="grid min-h-0 flex-1 content-start gap-2 overflow-y-auto overscroll-contain px-6 py-2 max-sm:px-5" data-insert-listing-results></div>
+                <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?> justify-between">
                     <div class="flex flex-wrap items-center gap-1">
                         <?php foreach ([
                             'previous' => [__('Previous page'), 'records/pagination-previous'],
@@ -123,7 +122,6 @@ $row = static function (array $source, int $index) use ($sources, $labels, $icon
                     <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"
                             data-insert-listing-confirm disabled><?= $escaper->escapeHtml(__('Assign selected sources')) ?></button>
                 </div>
-            </div>
         </dialog>
         <template data-stock-source-option>
             <button type="button" aria-pressed="false"

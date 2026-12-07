@@ -69,7 +69,15 @@ class SharedFieldAdapterTest extends TestCase
             new TextFieldPresentation(new StaticTemplate($files, $reader)),
             $auth,
             [self::COMPONENT => new FieldTemplate(self::TEMPLATE, 'input')],
-            [self::RULE => new PatternValidation('[A-Z]+', 'Use uppercase letters.')]
+            [self::RULE => new PatternValidation('[A-Z]+', 'Use uppercase letters.')],
+            [
+                'Magento_Ui/js/form/element/abstract' => [
+                    'input' => ['Vendor_Example/reference' => self::TEMPLATE],
+                ],
+                'Magento_Ui/js/form/element/select' => [
+                    'select' => ['Vendor_Example/reference-select' => self::TEMPLATE],
+                ],
+            ]
         );
     }
 
@@ -84,12 +92,80 @@ class SharedFieldAdapterTest extends TestCase
         }
     }
 
+    public function testActiveOriginalFieldWrapperContentKeepsTheOriginalForm(): void
+    {
+        $fields = $this->objects->getObject(UiFields::class, ['extensions' => $this->extensions]);
+        $translate = function (array $config) use ($fields): ?array {
+            $group = $this->group(['reference' => $config]);
+            return $fields->translate(new Fieldset($this->context, ['general' => $group]), ['reference' => 'ABC'], 'example');
+        };
+        self::assertNotNull($translate([]));
+        self::assertNotNull($translate(['additionalInfo' => null, 'addbefore' => '', 'addafter' => false]));
+        self::assertNull($translate(['additionalInfo' => '<span>Instructions</span>']));
+        self::assertNull($translate(['addbefore' => 'USD']));
+        self::assertNull($translate(['addafter' => '0']));
+    }
+
+    public function testOnlyStockRequiredTextControlsRejectWhitespaceOnlyInput(): void
+    {
+        $required = ['validation' => ['required-entry' => true]];
+        $group = $this->group([
+            'title' => $required,
+            'body' => $required + ['formElement' => 'textarea', 'component' => 'Magento_Ui/js/form/element/textarea'],
+            'optional' => [],
+            'custom' => $required + ['component' => self::COMPONENT],
+            'pattern' => ['validation' => ['required-entry' => true, self::RULE => true]],
+        ]);
+        $form = new Fieldset($this->context, ['general' => $group]);
+        $fields = $this->objects->getObject(UiFields::class, ['extensions' => $this->extensions])
+            ->translate($form, [], 'example')['groups'][0]['fields'];
+        $marked = array_filter($fields, static fn (array $field): bool => !empty($field['rejectBlankText']));
+        self::assertSame(['title', 'body'], array_column($marked, 'name'));
+    }
+
     public function testUnmappedControlOrActiveRuleRejectsEachForm(): void
     {
         foreach ([[self::COMPONENT, 'unknown-rule'], ['Unknown_Module/js/control', self::RULE]] as [$component, $rule]) {
             foreach ($this->prepareForms(['component' => $component, 'validation' => [$rule => true]]) as $host => $form) {
                 self::assertNull($form, $host);
             }
+        }
+    }
+
+    public function testAStockComponentCanMapItsElementTemplateAcrossHosts(): void
+    {
+        $config = ['elementTmpl' => 'Vendor_Example/reference', 'validation' => [self::RULE => true]];
+        foreach ($this->prepareForms($config) as $host => $form) {
+            self::assertNotNull($form, $host);
+            $field = $this->findField($form, self::NAMES[$host]);
+            self::assertSame(self::TEMPLATE, $field['nativeTemplate'], $host);
+            self::assertSame('ABC', $field['value'], $host);
+            self::assertSame('[A-Z]+', $field['nativePattern'], $host);
+        }
+        foreach ([
+            ['component' => 'Other_Module/js/widget'],
+            ['listens' => ['value' => 'refresh']],
+            ['validation' => ['unknown-active-rule' => true]],
+            ['aclResource' => 'Vendor_Example::hidden'],
+        ] as $unsupported) {
+            foreach ($this->prepareForms($unsupported + $config) as $host => $form) {
+                self::assertNull($form, $host);
+            }
+        }
+    }
+
+    public function testCustomSelectRegistrationOnlyAcceptsItsOwnElementTemplate(): void
+    {
+        $config = ['component' => 'Magento_Ui/js/form/element/select', 'formElement' => 'select',
+            'options' => [['value' => 'ABC', 'label' => 'Reference']]];
+        foreach ($this->prepareForms($config + ['elementTmpl' => 'Vendor_Example/reference-select']) as $host => $form) {
+            self::assertNotNull($form, $host);
+            $field = $this->findField($form, self::NAMES[$host]);
+            self::assertSame(self::TEMPLATE, $field['nativeTemplate'], $host);
+            self::assertSame('ABC', $field['value'], $host);
+        }
+        foreach ($this->prepareForms($config + ['elementTmpl' => 'Other_Module/widget']) as $host => $form) {
+            self::assertNull($form, $host);
         }
     }
 

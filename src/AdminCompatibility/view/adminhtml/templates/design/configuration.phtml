@@ -24,7 +24,7 @@ $fieldRenderer = $block->getChildBlock('field');
 $canBrowse = false;
 ?>
 <form action="<?= $escaper->escapeUrl($data['action']) ?>" method="post" enctype="multipart/form-data"
-      class="mx-auto grid min-w-0 max-w-5xl gap-4" data-design-configuration
+      class="grid w-full min-w-0 gap-5" data-design-configuration
       data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
       data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>"
       data-no-html="<?= $escaper->escapeHtmlAttr(__('HTML tags are not allowed.')) ?>"
@@ -32,39 +32,61 @@ $canBrowse = false;
     <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
     <input type="hidden" name="scope" value="<?= $escaper->escapeHtmlAttr($data['scope']) ?>">
     <input type="hidden" name="scope_id" value="<?= $escaper->escapeHtmlAttr($data['scopeId']) ?>">
-    <div class="sticky top-0 z-4 flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-line
-                bg-surface/95 px-2 py-2 backdrop-blur-sm sm:px-3">
-        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" href="<?= $escaper->escapeUrl($data['backUrl']) ?>">
+    <header class="ha-editor-header grid min-w-0 gap-2" data-editor-header>
+        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BACK_LINK) ?>" href="<?= $escaper->escapeUrl($data['backUrl']) ?>" data-admin-back>
             <?= $icons->arrowLeftHtml('size-4 rtl:rotate-180') ?>
             <?= $escaper->escapeHtml(__('Design Configuration')) ?>
         </a>
-        <div class="flex flex-wrap items-center gap-2">
-            <span class="px-1 text-xs font-medium text-muted"><?= $escaper->escapeHtml($data['scopeTitle']) ?></span>
+        <div class="grid min-w-0 gap-1.5">
+            <?php $pageTitle = $block->getLayout()->getBlock('page.title'); ?>
+            <?php $name = $pageTitle instanceof \Magento\Theme\Block\Html\Title ? (string) $pageTitle->getPageHeading() : ''; ?>
+            <h1 class="<?= $escaper->escapeHtmlAttr(ControlClasses::HEADING) ?> truncate" data-admin-tooltip-overflow><?= $escaper->escapeHtml($name !== '' ? $name : $data['scopeTitle']) ?></h1>
+            <p class="ha-editor-meta flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-small text-muted"><?= $escaper->escapeHtml($data['scopeTitle']) ?> · <?= $escaper->escapeHtml(__('Theme and page defaults')) ?></p>
+        </div>
+    </header>
+    <div class="ha-product-savebar ha-editor-savebar sticky top-2 z-4 flex min-h-11 min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5
+                rounded-panel bg-surface py-1.5 ps-3.5 pe-1.5 shadow-float" role="region"
+         aria-label="<?= $escaper->escapeHtmlAttr(__('Design configuration controls')) ?>" data-editor-toolbar data-dirty-source="track"
+         <?= !empty($data['discard']) ? 'data-dirty-initial' : '' ?>>
+        <p class="ha-product-savebar-state" aria-hidden="true" data-editor-state>
+            <span class="ha-product-savebar-dot"></span>
+            <span data-editor-state-clean><?= $escaper->escapeHtml(__('No unsaved changes')) ?></span>
+            <b class="font-semibold" data-editor-state-dirty hidden><?= $escaper->escapeHtml(__('Unsaved changes')) ?></b>
+        </p>
+        <div class="ms-auto flex shrink-0 flex-wrap items-center justify-end gap-1.5">
             <?php if (!empty($data['discard'])): ?>
                 <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>"
-                   href="<?= $escaper->escapeUrl($data['discard']) ?>"><?= $escaper->escapeHtml(__('Discard draft')) ?></a>
+                   href="<?= $escaper->escapeUrl($data['discard']) ?>" data-discard-changes><?= $escaper->escapeHtml(__('Discard draft')) ?></a>
             <?php endif; ?>
             <button type="submit" name="back" value="1" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>">
                 <?= $escaper->escapeHtml(__('Save and Continue')) ?>
             </button>
-            <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>">
+            <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"
+                    data-admin-save aria-keyshortcuts="Meta+S Control+S">
                 <?= $escaper->escapeHtml(__('Save Configuration')) ?>
             </button>
         </div>
     </div>
+    <div class="ha-editor-layout">
+    <?= $block->getLayout()->createBlock(\Magento\Framework\View\Element\Template::class)
+        ->setTemplate('Hyva_AdminCompatibility::editor/sections.phtml')
+        ->setData(['target' => '[data-design-configuration]', 'id' => 'hyva-admin-design-sections', 'label' => __('Design sections')])
+        ->toHtml() ?>
+    <div class="grid min-w-0 gap-5">
     <?php if (!empty($data['missingImages'])): ?>
         <p class="text-sm text-danger" role="status">
             <?= $escaper->escapeHtml(__('Choose these draft images again before saving: %1.', implode(', ', $data['missingImages']))) ?>
         </p>
     <?php endif; ?>
     <?php foreach ($data['groups'] as $group): ?>
-        <details class="group rounded-panel border border-line bg-surface" open>
-            <summary class="flex cursor-pointer list-none items-center justify-between gap-3 border-line px-4 py-3
-                            text-sm font-semibold text-ink group-open:border-b sm:px-6 [&::-webkit-details-marker]:hidden">
+        <details class="group @container scroll-mt-20 rounded-panel bg-subtle" open data-editor-find-section>
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-4.5 py-4
+                            text-[.9375rem] font-semibold text-ink [&::-webkit-details-marker]:hidden">
                 <?= $escaper->escapeHtml($group['label']) ?>
                 <?= $icons->renderHtml('compatibility/chevron-down', 'size-4 shrink-0 group-open:rotate-180') ?>
             </summary>
-            <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_GROUP) ?> p-4 sm:p-6">
+            <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_GROUP) ?> ha-field-pairs gap-x-4 px-4.5 pt-0 pb-4.5
+                        [&>:not([data-design-pair])]:col-span-full" data-editor-find-fields>
                 <?php foreach ($group['fields'] as $field): ?>
                     <?php if ($field['type'] === 'image'): ?>
                         <?php $canBrowse = $canBrowse || (!$field['disabled'] && $field['listingUrl'] !== ''); ?>
@@ -78,6 +100,7 @@ $canBrowse = false;
                     <?php else: ?>
                         <?php $rules = $field['validation']; ?>
                         <div class="grid min-w-0 content-start gap-2"
+                             <?= in_array($field['type'], ['textarea', 'wysiwyg', 'multiselect'], true) ? '' : 'data-design-pair' ?>
                              <?php if (!empty($rules['validate-no-html-tags']) || !empty($rules['validate-image-size-range'])): ?>
                                  data-design-validation="<?= !empty($rules['validate-no-html-tags']) ? 'no-html' : 'image-size' ?>"
                              <?php endif; ?>>
@@ -101,6 +124,11 @@ $canBrowse = false;
             </div>
         </details>
     <?php endforeach; ?>
+    <p class="rounded-panel bg-subtle px-4.5 py-5 text-sm text-muted" data-editor-find-empty hidden>
+        <?= $escaper->escapeHtml(__('No fields match your search.')) ?>
+    </p>
+    </div>
+    </div>
     <p class="text-sm text-danger" data-design-pending role="alert" tabindex="-1" hidden>
         <?= $escaper->escapeHtml(__('Wait for image uploads to finish before saving.')) ?>
     </p>

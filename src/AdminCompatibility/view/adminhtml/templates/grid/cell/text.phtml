@@ -5,13 +5,17 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Model\Grid\CustomerLinks;
 use Hyva\AdminCompatibility\Ui\StatusPill;
+use Hyva\AdminCompatibility\ViewModel\GridDate;
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Magento\Framework\Escaper;
 use Magento\Framework\Phrase;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
 $column = $block->getData('column');
 $row = $block->getData('row');
 $value = $row[$column['key']] ?? '';
@@ -19,7 +23,7 @@ $statusTones = (array) $block->getData('status_tones');
 $tone = $statusTones !== [] && is_scalar($value) && $value !== ''
     ? ($statusTones[(string) $value] ?? 'neutral')
     : null;
-if ($tone !== null && !in_array($tone, ['neutral', 'success', 'warning', 'danger'], true)) {
+if ($tone !== null && !in_array($tone, ['neutral', 'info', 'success', 'warning', 'danger'], true)) {
     $tone = 'neutral';
 }
 ?>
@@ -32,27 +36,50 @@ if ($tone !== null && !in_array($tone, ['neutral', 'success', 'warning', 'danger
 <?php endif; ?>
 <?php
 if (!empty($column['choices']) && $value !== '') {
-    $labels = [];
-    foreach ($column['choices'] as $option) {
-        if (is_scalar($option['value'] ?? null)) {
-            $labels[(string) $option['value']] = (string) $option['label'];
+    $labels = $column['labels'] ?? null;
+    if ($labels === null) {
+        $labels = [];
+        foreach ($column['choices'] as $option) {
+            if (is_scalar($option['value'] ?? null)) {
+                $labels[(string) $option['value']] = (string) $option['label'];
+            }
         }
     }
     $selected = is_array($value) ? $value : explode(',', (string) $value);
     $value = implode(', ', array_map(static fn ($item) => $labels[(string) $item] ?? (string) $item, $selected));
 }
 $text = is_scalar($value) || $value instanceof Phrase ? (string) $value : '';
+// Dates read short in the admin locale; the exact stored value stays in the title and the datetime attribute.
+$moment = null;
+if (!empty($column['date']) && $tone === null && $text !== '') {
+    $formatted = $viewModels->require(GridDate::class)->format($text, $column['date'] === 'datetime');
+    if ($formatted !== null) {
+        $moment = $text;
+        $text = $formatted;
+    }
+}
 $href = $tone === null && $text !== '' ? $block->getData('row_href') : null;
+// A cell showing the customer links to them (CustomerLinks), unless it already opens the row.
+$customerHref = !$href && $tone === null && trim($text) !== '' ? ($row[CustomerLinks::ROW_KEY][$column['key']] ?? null) : null;
 ?>
 <div class="flex min-w-0 max-w-full items-center gap-1<?php if (!empty($column['textClasses'])): ?> <?= $escaper->escapeHtmlAttr($column['textClasses']) ?><?php endif; ?>">
     <?php if ($href): ?>
         <a class="min-w-0 wrap-anywhere rounded-control underline-offset-3 hover:text-accent hover:underline
                   focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
            href="<?= $escaper->escapeUrl($href) ?>" data-grid-clip data-admin-tooltip-text data-grid-open><?= $escaper->escapeHtml($text) ?></a>
+    <?php elseif ($customerHref): ?>
+        <a class="min-w-0 wrap-anywhere rounded-control underline-offset-3 hover:text-accent hover:underline
+                  focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+           href="<?= $escaper->escapeUrl($customerHref) ?>" data-grid-clip data-admin-tooltip-text data-grid-customer><?= $escaper->escapeHtml($text) ?></a>
     <?php elseif ($tone): ?>
         <?= /* @noEscape */ StatusPill::render($block, $text, $tone, 'min-w-0 wrap-anywhere', [
             'grid-clip' => null, 'admin-tooltip-text' => null,
         ]) ?>
+    <?php elseif (trim($text) === '' && empty($column['cellTemplate'])): ?>
+        <span class="text-hint"><span aria-hidden="true">—</span><span class="sr-only"><?= $escaper->escapeHtml(__('Empty')) ?></span></span>
+    <?php elseif ($moment !== null): ?>
+        <time class="min-w-0 wrap-anywhere" datetime="<?= $escaper->escapeHtmlAttr(str_replace(' ', 'T', $moment)) ?>"
+              title="<?= $escaper->escapeHtmlAttr($moment) ?>" data-grid-clip data-admin-tooltip-text><?= $escaper->escapeHtml($text) ?></time>
     <?php else: ?>
         <span class="min-w-0 wrap-anywhere" data-grid-clip data-admin-tooltip-text><?= $escaper->escapeHtml($text) ?></span>
     <?php endif; ?>

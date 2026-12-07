@@ -36,6 +36,7 @@ class ConfigurableVariantValues
         }
         $children = array_map('intval', array_column($rows, 'id'));
         sort($children, SORT_NUMERIC);
+        $children = $this->childrenDigest($children);
         $prepared = [];
         foreach ($rows as $row) {
             $values = array_intersect_key($row, array_fill_keys($fields, true));
@@ -65,6 +66,9 @@ class ConfigurableVariantValues
         }
         $children = array_map('intval', array_merge(...array_values($type->getChildrenIds((int) $parent->getId(), false))));
         sort($children, SORT_NUMERIC);
+        $known = array_flip($children);
+        $selected = array_flip(array_filter($selected, 'is_int'));
+        $children = $this->childrenDigest($children);
         $fields = $this->fields();
         $changes = [];
         foreach ($matrix as $row) {
@@ -72,7 +76,7 @@ class ConfigurableVariantValues
             if ((!is_int($id) && !(is_string($id) && ctype_digit($id))) || !isset($proofs[(int) $id])) {
                 continue;
             }
-            if (!is_int($id) || isset($changes[$id]) || !in_array($id, $selected, true) || !in_array($id, $children, true)
+            if (!is_int($id) || isset($changes[$id]) || !isset($selected[$id]) || !isset($known[$id])
                 || !$this->isValueChange($row, $fields)
             ) {
                 return false;
@@ -143,7 +147,12 @@ class ConfigurableVariantValues
         return $this->inventoryMode->execute() ? self::FIELDS : ['price'];
     }
 
-    private function purpose(int $id, string $sku, array $values, array $children): string
+    private function childrenDigest(array $children): string
+    {
+        return hash('sha256', json_encode($children, JSON_THROW_ON_ERROR));
+    }
+
+    private function purpose(int $id, string $sku, array $values, string $children): string
     {
         $snapshot = [$id, $sku, $children, (float) $values['price']];
         if (isset($values['qty'])) {

@@ -60,10 +60,12 @@ $classes = (array) $block->getData('classes');
             <div class="ha-main-content min-w-0 <?= $escaper->escapeHtmlAttr($classes['content'] ?? '') ?>">
                 <?= $block->getChildHtml('main') ?>
             </div>
+            <?= $block->getChildHtml('composer') ?>
             <?= $block->getChildHtml('footer') ?>
         </main>
     </div>
     <?= $block->getChildHtml('appearance') ?>
+    <?= $block->getChildHtml('shortcuts') ?>
     <?= $block->getChildHtml('session_warning') ?>
     <template data-hyva-admin-picker-icons>
         <?= $icons->renderHtml('controls/close', 'ha-picker-dismiss', ['data-picker-icon' => 'close', 'stroke-width' => 1]) ?>

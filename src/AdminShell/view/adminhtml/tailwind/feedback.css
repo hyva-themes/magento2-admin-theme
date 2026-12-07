@@ -1,0 +1,227 @@
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+/* Status and feedback (Hum Backstage): Alert, Toast and Empty state.
+   Status is always a word, with colour as a second cue; motion is never the only signal. */
+
+/* ---------- Alert ---------- */
+
+/* A message on the page about this record or workspace. Tinted fill with a 1px hairline in the tone, radius 14
+   (10 inside a card); only the icon takes the tone, the title stays dark and the line is secondary. */
+@utility ha-alert {
+    --ha-alert-tone: var(--color-secondary);
+    --ha-alert-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4M12 8h.01'/%3E%3C/svg%3E");
+    display: flex;
+    align-items: flex-start;
+    gap: 0.625rem;
+    padding: 0.75rem 1rem;
+    border: 0;
+    border-radius: var(--radius-panel);
+    background-color: var(--color-subtle);
+    box-shadow: inset 0 0 0 1px var(--color-line);
+    color: var(--color-ink);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+
+    &::before {
+        flex: none;
+        inline-size: 1rem;
+        block-size: 1rem;
+        margin-block-start: 0.125rem;
+        background-color: var(--ha-alert-tone);
+        -webkit-mask: var(--ha-alert-icon) center / contain no-repeat;
+        mask: var(--ha-alert-icon) center / contain no-repeat;
+        content: "";
+    }
+
+    & a[href] {
+        color: inherit;
+        font-weight: 500;
+        text-decoration-line: underline;
+        text-underline-offset: 3px;
+    }
+}
+
+@utility ha-alert-info {
+    --ha-alert-tone: var(--color-info);
+    background-color: var(--color-info-subtle);
+    box-shadow: inset 0 0 0 1px var(--color-info-line);
+}
+
+@utility ha-alert-success {
+    --ha-alert-tone: var(--color-success);
+    --ha-alert-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m9 12 2 2 4-4'/%3E%3C/svg%3E");
+    background-color: var(--color-success-subtle);
+    box-shadow: inset 0 0 0 1px var(--color-success-line);
+}
+
+@utility ha-alert-warning {
+    --ha-alert-tone: var(--color-warning);
+    --ha-alert-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'/%3E%3Cpath d='M12 9v4M12 17h.01'/%3E%3C/svg%3E");
+    background-color: var(--color-warning-subtle);
+    box-shadow: inset 0 0 0 1px var(--color-warning-line);
+}
+
+@utility ha-alert-error {
+    --ha-alert-tone: var(--color-danger);
+    --ha-alert-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 8v4M12 16h.01'/%3E%3C/svg%3E");
+    background-color: var(--color-danger-subtle);
+    box-shadow: inset 0 0 0 1px var(--color-danger-line);
+}
+
+@layer components {
+    /* ---------- Toast ---------- */
+
+    /* Rises at the bottom of the window, centred; white with the Float shadow; newest in front. toasts.js puts
+       the utilities on each part; these are the stack, the countdown ring and the countdown fill. */
+    .ha-toast {
+        transform: translate(var(--ha-toast-x, 0px), var(--ha-toast-y, 0px)) scale(var(--ha-toast-scale, 1));
+        transform-origin: 50% 100%;
+    }
+
+    /* Tucked behind the newest: only their top edge shows, and their contents stay out of the way. */
+    .ha-toast[data-tucked] > * {
+        @apply opacity-0;
+    }
+
+    /* Held for a swipe: it lifts (data-held:shadow-… in toasts.js) and follows the pointer without lagging behind. */
+    .ha-toast[data-held] {
+        transition: none !important;
+    }
+
+    /* The close button carries the countdown ring; hover, focus or leaving the window pauses it. */
+    .ha-toast-ring circle {
+        fill: none;
+        stroke: var(--color-line-strong);
+        stroke-width: 2;
+        stroke-dasharray: 100.53;
+        stroke-dashoffset: 0;
+        stroke-linecap: round;
+        animation: ha-toast-countdown var(--ha-toast-duration, 5s) linear forwards;
+    }
+
+    .ha-toast[data-paused] .ha-toast-ring circle {
+        animation-play-state: paused;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .ha-toast {
+            /* Fans out and tucks back with a soft spring, each toast a moment after the one in front. */
+            transition: transform 380ms var(--ease-spring-soft), box-shadow var(--duration-base) var(--ease-out);
+            animation: ha-toast-in 380ms var(--ease-spring-soft);
+        }
+
+        .ha-toast:nth-child(2) { transition-delay: 30ms; }
+        .ha-toast:nth-child(3) { transition-delay: 60ms; }
+
+        .ha-toast > * {
+            transition: opacity var(--duration-base) var(--ease-out);
+        }
+    }
+
+    /* Countdown button (Keep change): a brand fill grows left to right over the toast's time on a brand tint. The
+       label is drawn twice, brand on the tint and white on the fill, so it reads at every point. It ends as a solid
+       primary button; pausing the toast pauses the fill. */
+    .ha-countdown-fill {
+        clip-path: inset(0 100% 0 0);
+        animation: ha-countdown var(--ha-toast-duration, 8s) linear forwards;
+    }
+
+    :root[dir='rtl'] .ha-countdown-fill {
+        clip-path: inset(0 0 0 100%);
+        animation-name: ha-countdown-rtl;
+    }
+
+    .ha-toast[data-paused] .ha-countdown-fill {
+        animation-play-state: paused;
+    }
+
+    /* With reduced motion the fill shows full from the start; the toast still leaves after its time. */
+    @media (prefers-reduced-motion: reduce) {
+        .ha-countdown-fill {
+            animation: none;
+            clip-path: none;
+        }
+    }
+
+    :root[data-motion='reduced'] .ha-countdown-fill {
+        animation: none !important;
+        clip-path: none;
+    }
+
+    /* ---------- Empty state ---------- */
+
+    /* Why there's nothing here, and what to do next. The icon tile is white with a hairline and a soft halo. */
+    .ha-empty {
+        @apply mx-auto grid max-w-[26rem] justify-items-center gap-1.5 px-4 py-10 text-center;
+    }
+
+    .ha-empty.is-compact {
+        @apply py-6;
+    }
+
+    .ha-empty-icon {
+        @apply mb-2.5 grid size-11 place-items-center rounded-tile bg-surface text-secondary;
+        box-shadow: var(--shadow-frame-control), 0 0 0 6px color-mix(in srgb, var(--color-tint-ink) 4%, transparent);
+    }
+
+    .ha-empty-title {
+        @apply m-0 text-large font-semibold text-ink;
+    }
+
+    .ha-empty-text {
+        @apply m-0 text-body text-muted;
+    }
+
+    .ha-empty-actions {
+        @apply mt-3 flex flex-wrap justify-center gap-2;
+    }
+
+    /* The entrance plays when an empty state first shows: the tile appears, then the words rise in 4px. */
+    @media (prefers-reduced-motion: no-preference) {
+        .ha-empty.is-entering .ha-empty-icon {
+            animation: hm-appear 320ms var(--ease-spring) both;
+        }
+
+        .ha-empty.is-entering > :not(.ha-empty-icon) {
+            animation: ha-rise var(--duration-slow) var(--ease-out) both;
+            animation-delay: calc(80ms + var(--ha-rise-step, 0) * 50ms);
+        }
+
+        .ha-empty.is-entering > :nth-child(3) { --ha-rise-step: 1; }
+        .ha-empty.is-entering > :nth-child(4) { --ha-rise-step: 2; }
+        .ha-empty.is-entering > :nth-child(5) { --ha-rise-step: 3; }
+    }
+}
+
+@keyframes ha-toast-in {
+    from { opacity: 0; translate: 0 16px; scale: 0.96; }
+}
+
+@keyframes ha-countdown {
+    to { clip-path: inset(0 0 0 0); }
+}
+
+@keyframes ha-countdown-rtl {
+    to { clip-path: inset(0 0 0 0); }
+}
+
+@keyframes ha-toast-countdown {
+    to { stroke-dashoffset: 100.53; }
+}
+
+/* The composer and toggletip entrances run from utilities in composer.phtml and appearance.phtml. */
+@keyframes ha-composer-in {
+    from { opacity: 0; transform: translateY(6px) scale(0.98); }
+}
+
+@keyframes ha-toggletip-in {
+    from { opacity: 0; transform: translateY(-2px); }
+}
+
+@keyframes ha-rise {
+    from { opacity: 0; transform: translateY(4px); }
+}

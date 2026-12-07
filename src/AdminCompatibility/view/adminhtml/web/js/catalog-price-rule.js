@@ -24,6 +24,7 @@
         const action = form.elements.namedItem('simple_action');
         const sizeError = editor.querySelector('[data-condition-error]');
         const saveOptions = form.querySelector('[data-catalog-rule-saves]');
+        const sentences = JSON.parse(editor.dataset.conditionSentences || '{}');
 
         const format = new Intl.DateTimeFormat(editor.dataset.dateLocale, {
             dateStyle: 'short', timeZone: 'UTC', calendar: 'gregory',
@@ -80,38 +81,74 @@
             });
         }
 
+        // Nested conditions hang off their group's line: a vertical rule down the children and a tick to each one.
+        const NESTED = ['border-s', 'border-line'];
+        const TICK = ['relative', 'before:absolute', 'before:-start-4', 'before:w-3', 'before:border-t', 'before:border-line',
+            'sm:before:-start-5', 'sm:before:w-4'];
+        const TICK_GROUP = ['before:top-[calc(var(--size-field)/2)]'];
+        const TICK_FIELD = ['before:top-[calc(var(--size-field)/2+.5rem+1px)]'];
+
+        function inlineControl(kind, label) {
+            const wrapper = clone(kind);
+            wrapper.querySelector('.sr-only').textContent = label;
+            return wrapper;
+        }
+
+        // "If %1 of these conditions are %2": text becomes quiet words, placeholders become the group's controls.
+        function sentence(container, template, controls) {
+            const anchor = container.firstElementChild;
+            for (const part of String(template).split(/(%\d)/)) {
+                const control = /^%\d$/.test(part) ? controls[part.slice(1)] : null;
+                if (control) {
+                    container.insertBefore(control, anchor);
+                } else if (part.trim()) {
+                    const word = clone('word');
+                    word.textContent = part.trim();
+                    container.insertBefore(word, anchor);
+                }
+            }
+        }
+
         function buildGroup(node, id, depth, nextFocus) {
             const group = clone('group');
             const add = group.querySelector('[data-condition-add]');
             const type = add.querySelector('[data-condition-type]');
             const insert = add.querySelector('[data-condition-insert]');
             const children = group.querySelector('[data-condition-children]');
+            const line = group.querySelector('[data-condition-sentence]');
             const groupType = node.type ?? tree.combine.type;
             const specification = groups[groupType];
-            const label = group.querySelector('[data-condition-group-label]');
-            if (specification.label && nextFocus) {
-                label.textContent = specification.label;
-                label.hidden = false;
+            if (specification.label) {
+                group.setAttribute('role', 'group');
+                group.setAttribute('aria-label', specification.label);
             }
             hidden(group, id, 'type', groupType);
-            selectField(group.querySelector('[data-condition-aggregator]'), id, 'aggregator', specification.aggregators, node.aggregator);
-            const result = group.querySelector('[data-condition-result]');
+            const aggregator = inlineControl('inline-select', sentences.aggregator);
+            selectField(aggregator.querySelector('select'), id, 'aggregator', specification.aggregators, node.aggregator);
+            aggregator.querySelector('select').dataset.conditionAggregator = '';
+            const controls = { 1: aggregator };
             if (specification.comparison) {
-                result.closest('label').remove();
-                const comparison = clone('comparison');
-                selectField(comparison.querySelector('[data-condition-comparison-attribute]'), id, 'attribute',
-                    specification.comparison.attributes, node.attribute);
-                selectField(comparison.querySelector('[data-condition-comparison-operator]'), id, 'operator',
-                    specification.comparison.operators, node.operator);
-                const value = comparison.querySelector('input');
+                const attribute = inlineControl('inline-select', sentences.attribute);
+                const operator = inlineControl('inline-select', sentences.operator);
+                const amount = inlineControl('inline-input', sentences.amount);
+                selectField(attribute.querySelector('select'), id, 'attribute', specification.comparison.attributes, node.attribute);
+                selectField(operator.querySelector('select'), id, 'operator', specification.comparison.operators, node.operator);
+                const value = amount.querySelector('input');
+                value.id = controlId(id + '-value');
                 value.name = path(id, 'value');
                 value.value = node.value;
-                group.insertBefore(comparison, children);
+                Object.assign(controls, { 3: attribute, 4: operator, 5: amount });
             } else {
-                selectField(result, id, 'value', specification.values, node.value);
+                const result = inlineControl('inline-select', sentences.value);
+                selectField(result.querySelector('select'), id, 'value', specification.values, node.value);
+                controls[2] = result;
             }
+            sentence(line, specification.sentence || sentences.default, controls);
             connectRemove(group, nextFocus);
-            if (depth < 5) group.classList.add('border-s', 'border-line', 'ps-2', 'sm:ps-3');
+            if (depth < 5) {
+                children.classList.add(...NESTED);
+                add.classList.add(...NESTED);
+            }
             if (depth === maxDepth) add.remove();
 
             type.id = controlId(id + '-new');
@@ -127,6 +164,7 @@
                 const child = condition.children
                     ? buildGroup(condition, childId, depth + 1, type)
                     : buildField(condition, childId, type);
+                if (depth < 5) child.classList.add(...TICK, ...(condition.children ? TICK_GROUP : TICK_FIELD));
                 children.append(child);
                 return child;
             };
@@ -150,6 +188,7 @@
                 type.value = '';
                 type.dispatchEvent(new Event('change'));
                 pickerChange(child);
+                child.dispatchEvent(new CustomEvent('hyva:admin-category-selector:mount', {bubbles: true}));
                 focus(child.querySelector('[data-condition-aggregator], [data-condition-operator]'));
             });
             return group;
@@ -158,7 +197,10 @@
         function buildField(node, id, nextFocus) {
             const row = clone('field');
             const spec = tree.fields[node.attribute];
-            row.querySelector('[data-condition-label]').textContent = spec.label;
+            const label = row.querySelector('[data-condition-label]');
+            label.textContent = spec.label;
+            label.id = controlId(id + '-label');
+            row.setAttribute('aria-labelledby', label.id);
             const attribute = spec.attribute ?? node.attribute;
             hidden(row, id, 'type', spec.type ?? tree.product);
             hidden(row, id, 'attribute', attribute);
@@ -166,43 +208,33 @@
             selectField(row.querySelector('[data-condition-operator]'), id, 'operator', spec.operators, node.operator);
             connectRemove(row, nextFocus);
 
-            const input = ['select', 'multiselect'].includes(spec.element) ? clone('select') : clone('input');
+            const categories = attribute === 'category_ids' && spec.categories;
+            const input = !categories && ['select', 'multiselect'].includes(spec.element) ? clone('select') : clone('input');
             if (input instanceof HTMLSelectElement) {
                 input.multiple = spec.element === 'multiselect';
                 selectField(input, id, 'value', spec.options, node.value);
             } else {
                 input.id = controlId(id + '-value');
                 input.name = path(id, 'value');
-                if (spec.element === 'date') {
+                if (spec.element === 'date' && !categories) {
                     input.type = 'date';
                     input.value = node.dateValue ?? String(node.value).slice(0, 10);
                     input.dataset.originalConditionDate = node.value;
                     input.dataset.displayedConditionDate = input.value;
                 } else {
-                    input.value = node.value;
+                    input.value = Array.isArray(node.value) ? node.value.join(',') : node.value;
                 }
             }
-            const valueLabel = row.querySelector('[data-condition-value]');
+            const value = row.querySelector('[data-condition-value]');
+            const valueLabel = value.querySelector('[data-condition-value-label]');
             valueLabel.htmlFor = input.id;
-            valueLabel.append(input);
+            valueLabel.textContent = spec.label;
+            valueLabel.after(input);
 
-            const category = row.querySelector('[data-condition-category]');
-            if (attribute === 'category_ids' && spec.options.length) {
-                const chooser = category.querySelector('select');
-                chooser.id = input.id + '-categories';
-                fillSelection(chooser, spec.options, split(input.value));
-                chooser.addEventListener('change', () => {
-                    input.value = [...chooser.selectedOptions].map(option => option.value).join(',');
-                });
-                input.addEventListener('change', () => {
-                    const selected = split(input.value);
-                    chooser.replaceChildren();
-                    fillSelection(chooser, spec.options, selected);
-                    chooser.dispatchEvent(new Event('change'));
-                });
-                category.hidden = false;
-            } else {
-                category.remove();
+            if (categories) {
+                // The shared category selector edits the same comma-separated IDs; three chips at most keep the line short.
+                input.dataset.categorySelectorField = JSON.stringify({multiple: true, store: 0, chipLimit: 3});
+                window.hyvaAdminCategorySelector?.attach(input);
             }
             const find = row.querySelector('[data-catalog-rule-find-skus]');
             if (attribute === 'sku' && find) {

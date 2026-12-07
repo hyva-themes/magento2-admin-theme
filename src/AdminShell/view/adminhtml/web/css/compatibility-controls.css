@@ -1,0 +1,1105 @@
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+/* Fallback styles for Magento's own admin markup in the compatibility shell: fields, controls, buttons, grids,
+   tabs, messages, modals, dialogs, the date picker, menus, trees and loaders take the theme's tokens, so a page
+   that is not native still reads like the rest of the admin, in light and dark.
+
+   - Magento's styles sit in the magento-legacy layer below this one, so these rules win without weight. Every
+     selector is wrapped in :where() and has no specificity of its own: compatibility-shell.css,
+     compatibility-dark.css and page rules all still override it.
+   - Because the layer wins over every legacy rule, a property set here also beats Magento's own state rules, so
+     each family restates its hover, focus, error and disabled states.
+   - Only the original content and the widgets Magento appends to the body are touched; the Hyvä shell around them
+     is not. "Disable compatibility styles" in Appearance turns all of it off.
+   - Lengths are in px: the root keeps Magento's 62.5% size on these pages. */
+
+@layer components {
+    :where(:root:not([data-compatibility-styles-disabled])) :where(.ha-compatibility-shell) :where(
+        .hyva-admin-original-content, .ha-main .page-header, .modals-wrapper, .ui-dialog, .ui-datepicker, .ui-menu,
+        .ui-tooltip, .mage-suggest-dropdown
+    ) {
+        font-family: var(--font-sans);
+
+        /* ---------- Links (first, so the families below win over them) ---------- */
+
+        :where(a:any-link):where(:not([class*="action"], .ui-state-default, .admin__page-nav-link, .jstree-anchor, [role="tab"])) {
+            color: var(--color-accent);
+
+            &:hover {
+                color: var(--color-accent-strong);
+            }
+        }
+
+        /* ---------- Fieldsets and section titles ---------- */
+
+        :where(.fieldset-wrapper-title, .admin__fieldset-wrapper-title, .admin__page-section-title,
+            .admin__page-section-item-title, .entry-edit-head) {
+            border-color: var(--color-line);
+            color: var(--color-ink);
+        }
+
+        :where(.fieldset-wrapper-title, .admin__fieldset-wrapper-title, .admin__page-section-title,
+            .admin__page-section-item-title, .entry-edit-head) :where(.title, strong, h4) {
+            color: var(--color-ink);
+            font-weight: 600;
+        }
+
+        :where(.admin__legend, legend.legend, .fieldset-legend, .admin__fieldset > .legend) {
+            border-color: var(--color-line);
+            color: var(--color-ink);
+            font-weight: 600;
+        }
+
+        :where(.admin__fieldset-wrapper, .admin__page-section, .fieldset-wrapper) {
+            border-color: var(--color-line);
+        }
+
+        :where(.admin__field-complex-title, .admin__control-table-caption) {
+            color: var(--color-ink);
+            font-weight: 600;
+        }
+
+        /* ---------- Collapsible blocks ---------- */
+
+        :where(.admin__collapsible-block-wrapper, .admin__collapsible-block, .section-config) {
+            border-color: var(--color-line);
+        }
+
+        :where(.admin__collapsible-title, .admin__collapsible-block > a, .section-config > .admin__collapsible-block > a) {
+            border-color: var(--color-line);
+            color: var(--color-ink);
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        :where(.admin__collapsible-title, .admin__collapsible-block > a)::before {
+            color: var(--color-muted);
+        }
+
+        :where(.admin__collapsible-title, .admin__collapsible-block > a):hover {
+            color: var(--color-accent-strong);
+        }
+
+        /* ---------- Fields: labels, notes, scope, Use Default, tooltips, errors ---------- */
+
+        :where(.admin__field-label, .field > .label, .label.admin__field-label) {
+            color: var(--color-secondary);
+            font-weight: 500;
+        }
+
+        :where(._required, .required) > :where(.admin__field-label, .label) > span::after,
+        :where(.admin__field-label._required, .admin__field-label.required) > span::after {
+            color: var(--color-danger);
+        }
+
+        :where(.admin__field-note, .note, .admin__control-support-text, .admin__field-service, .use-default,
+            .admin__scope-label) {
+            color: var(--color-muted);
+        }
+
+        :where(.admin__field-label) span[data-config-scope]::before,
+        :where(.scope-label, .admin__field-scope) {
+            color: var(--color-hint);
+        }
+
+        :where(.admin__field-value, .control-value, .admin__field-control > .control-value) {
+            color: var(--color-ink);
+        }
+
+        :where(.admin__field-option) {
+            color: var(--color-ink);
+        }
+
+        :where(.admin__field-tooltip .admin__field-tooltip-action, .field-tooltip .field-tooltip-action)::before {
+            color: var(--color-muted);
+        }
+
+        :where(.admin__field-tooltip .admin__field-tooltip-action, .field-tooltip .field-tooltip-action):hover::before {
+            color: var(--color-ink);
+        }
+
+        :where(.admin__field-tooltip-content, .field-tooltip-content, .ui-tooltip) {
+            background-color: var(--color-surface);
+            border: 0;
+            border-radius: var(--radius-control);
+            box-shadow: var(--shadow-tooltip);
+            color: var(--color-ink);
+        }
+
+        &:where(.ui-tooltip) {
+            background-color: var(--color-surface);
+            border: 0;
+            border-radius: var(--radius-control);
+            box-shadow: var(--shadow-tooltip);
+            color: var(--color-ink);
+        }
+
+        /* The arrows are drawn in Magento's colours; the shadow separates the tooltip without them. */
+        :where(.admin__field-tooltip-content, .field-tooltip-content)::before,
+        :where(.admin__field-tooltip-content, .field-tooltip-content)::after {
+            display: none;
+        }
+
+        :where(.admin__field-error, label.mage-error, div.mage-error, .validation-advice) {
+            background-color: var(--color-danger-subtle);
+            border: 1px solid var(--color-danger-line);
+            border-radius: var(--radius-control-sm);
+            color: var(--color-danger);
+        }
+
+        /* ---------- Text, select, multiselect and textarea ---------- */
+
+        :where(.admin__control-text, .admin__control-select, .admin__control-multiselect, .admin__control-textarea,
+            input.input-text, select.select, textarea.textarea):where(:not(.admin__control-addon > *)) {
+            background-color: var(--color-surface);
+            border: 1px solid var(--color-line-strong);
+            border-radius: var(--radius-control);
+            box-shadow: var(--shadow-control);
+            color: var(--color-ink);
+            transition: border-color var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out);
+
+            &::placeholder {
+                color: var(--color-hint);
+            }
+
+            &:hover {
+                border-color: var(--color-line-hover);
+            }
+
+            &:focus {
+                border-color: var(--color-focus);
+                box-shadow: 0 0 0 1px var(--color-focus), 0 0 0 4px color-mix(in oklab, var(--color-focus) 20%, transparent);
+                outline: none;
+            }
+
+            &:is(:disabled, .disabled) {
+                background-color: var(--color-muted-surface);
+                border-color: var(--color-line);
+                box-shadow: none;
+                color: var(--color-disabled);
+                cursor: not-allowed;
+            }
+
+            &[readonly] {
+                background-color: var(--color-subtle);
+                border-color: var(--color-line);
+                box-shadow: none;
+                color: var(--color-secondary);
+            }
+
+            &:is(.mage-error, ._error, [aria-invalid="true"]) {
+                border-color: var(--color-danger);
+            }
+        }
+
+        :where(.admin__field._error, ._error > .admin__field-control) :where(.admin__control-text, .admin__control-select,
+            .admin__control-multiselect, .admin__control-textarea) {
+            border-color: var(--color-danger);
+        }
+
+        :where(.admin__control-multiselect, select[multiple]) option:checked {
+            background-color: var(--color-accent-subtle);
+            color: var(--color-accent-strong);
+        }
+
+        /* Addons ($, %, kg): the input stays transparent and the last addon draws the box behind both. */
+        :where(.admin__control-addon) > :where([class*="admin__addon-"]) {
+            color: var(--color-muted);
+        }
+
+        :where(.admin__control-addon) :where([class*="admin__control-"]) ~ :where([class*="admin__addon-"]:last-child)::before {
+            background-color: var(--color-surface);
+            border: 1px solid var(--color-line-strong);
+            border-radius: var(--radius-control);
+            box-shadow: var(--shadow-control);
+        }
+
+        :where(.admin__control-addon) :where([class*="admin__control-"]):hover ~ :where([class*="admin__addon-"]:last-child)::before {
+            border-color: var(--color-line-hover);
+        }
+
+        :where(.admin__control-addon) :where([class*="admin__control-"]):focus ~ :where([class*="admin__addon-"]:last-child)::before {
+            border-color: var(--color-focus);
+            box-shadow: 0 0 0 1px var(--color-focus), 0 0 0 4px color-mix(in oklab, var(--color-focus) 20%, transparent);
+        }
+
+        :where(.admin__control-addon) :where([class*="admin__control-"])[disabled] ~ :where([class*="admin__addon-"]:last-child)::before {
+            background-color: var(--color-muted-surface);
+            border-color: var(--color-line);
+            box-shadow: none;
+        }
+
+        /* ---------- Checkboxes and radios ---------- */
+
+        :where(.admin__control-checkbox, .admin__control-radio) + label::before {
+            background-color: var(--color-surface);
+            border-color: var(--color-line-strong);
+        }
+
+        :where(.admin__control-checkbox) + label::before {
+            border-radius: var(--radius-check);
+        }
+
+        :where(.admin__control-checkbox, .admin__control-radio):where(:not([disabled], .disabled)):hover + label::before {
+            border-color: var(--color-line-hover);
+        }
+
+        :where(.admin__control-checkbox, .admin__control-radio):focus-visible + label::before {
+            border-color: var(--color-focus);
+            box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-focus) 20%, transparent);
+        }
+
+        :where(.admin__control-checkbox):is(:checked, :indeterminate, ._indeterminate) + label::before {
+            background-color: var(--color-action);
+            border-color: var(--color-action);
+            color: var(--color-accent-ink);
+        }
+
+        :where(.admin__control-radio):checked + label::before {
+            border-color: var(--color-action);
+        }
+
+        :where(.admin__control-radio):checked + label::after {
+            background-color: var(--color-action);
+        }
+
+        :where(.admin__control-checkbox, .admin__control-radio):is([disabled], .disabled) + label::before {
+            background-color: var(--color-muted-surface);
+            border-color: var(--color-line);
+        }
+
+        /* Plain checkboxes and radios in older forms and grids. */
+        :where(input[type="checkbox"], input[type="radio"]):where(:not(.admin__control-checkbox, .admin__control-radio)) {
+            accent-color: var(--color-action);
+        }
+
+        /* ---------- File inputs and uploaders ---------- */
+
+        :where(input[type="file"])::file-selector-button {
+            background-color: var(--color-surface);
+            border: 1px solid var(--color-line-strong);
+            border-radius: var(--radius-control-sm);
+            color: var(--color-ink);
+            cursor: pointer;
+            font: inherit;
+            margin-inline-end: 8px;
+            padding: 4px 10px;
+        }
+
+        :where(.file-uploader-area, .fileinput-button, .file-uploader-summary, .image-placeholder,
+            .file-uploader .file-uploader-area) {
+            border-color: var(--color-line-strong);
+            border-radius: var(--radius-control);
+            color: var(--color-secondary);
+        }
+
+        :where(.image-placeholder, .file-uploader-placeholder) {
+            background-color: var(--color-subtle);
+            border-style: dashed;
+        }
+
+        :where(.file-uploader-spinner, .file-uploader .file-uploader-spinner) {
+            filter: grayscale(1);
+        }
+
+        /* ---------- Buttons ---------- */
+
+        :where(.action-default, .action-secondary, .action-tertiary, .action-quaternary, button.scalable, a.scalable,
+            .action-additional, .action-add, button:not([class])) {
+            border-radius: var(--radius-control);
+            font-family: var(--font-sans);
+            font-weight: 560;
+            transition: background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out),
+                color var(--duration-fast) var(--ease-out);
+
+            &:focus-visible {
+                outline: 2px solid var(--color-focus);
+                outline-offset: 2px;
+            }
+
+            &:is(:disabled, .disabled, [aria-disabled="true"]) {
+                cursor: not-allowed;
+                opacity: .65;
+            }
+        }
+
+        /* Secondary: white with a neutral edge. */
+        :where(.action-default, button.scalable, a.scalable, .action-additional, .action-add, button:not([class])):where(:not(.primary, .action-primary)) {
+            background-color: var(--color-surface);
+            border: 1px solid var(--color-line-strong);
+            box-shadow: var(--shadow-control);
+            color: var(--color-ink);
+
+            &:hover:not(:disabled, .disabled, [aria-disabled="true"]) {
+                background-color: var(--color-control-hover);
+                border-color: var(--color-line-hover);
+                color: var(--color-ink);
+            }
+
+            &:active:not(:disabled, .disabled) {
+                background-color: var(--color-control-active);
+            }
+        }
+
+        /* Magento's dark "secondary" becomes the soft accent tint used next to a primary action. */
+        :where(.action-secondary):where(:not(.primary, .action-primary)) {
+            background-color: var(--color-accent-subtle);
+            border: 1px solid transparent;
+            box-shadow: none;
+            color: var(--color-accent-strong);
+
+            &:hover:not(:disabled, .disabled, [aria-disabled="true"]) {
+                background-color: var(--color-accent-muted);
+                border-color: transparent;
+                color: var(--color-accent-strong);
+            }
+        }
+
+        :where(.action-tertiary, .action-quaternary) {
+            background-color: transparent;
+            border-color: transparent;
+            box-shadow: none;
+            color: var(--color-accent);
+
+            &:hover:not(:disabled, .disabled) {
+                background-color: var(--color-control-hover);
+                color: var(--color-accent-strong);
+            }
+        }
+
+        :where(.action-primary, button.primary, a.primary, .scalable.primary, .action-default.primary, .actions-split.primary > button) {
+            background-color: var(--color-action);
+            border: 1px solid var(--color-action);
+            border-radius: var(--radius-control);
+            box-shadow: var(--shadow-control);
+            color: var(--color-accent-ink);
+            font-weight: 560;
+
+            &:hover:not(:disabled, .disabled, [aria-disabled="true"]) {
+                background-color: var(--color-action-highlight);
+                border-color: var(--color-action-highlight);
+                color: var(--color-accent-ink);
+            }
+
+            &:focus-visible {
+                outline: 2px solid var(--color-focus);
+                outline-offset: 2px;
+            }
+        }
+
+        :where(button.delete, .action-delete.action-default, .scalable.delete) {
+            color: var(--color-danger);
+        }
+
+        /* Split buttons: the action and its toggle read as one button. */
+        :where(.actions-split) > :where(.action-default, button:first-child) {
+            border-start-end-radius: 0;
+            border-end-end-radius: 0;
+        }
+
+        :where(.actions-split) > :where(.action-toggle) {
+            border-start-start-radius: 0;
+            border-end-start-radius: 0;
+            border-inline-start-color: color-mix(in oklab, currentColor 25%, transparent);
+        }
+
+        :where(.actions-split, .action-dropdown) :where(.dropdown-menu) {
+            background-color: var(--color-surface);
+            border: 0;
+            border-radius: var(--radius-control);
+            box-shadow: var(--shadow-overlay);
+            color: var(--color-ink);
+            overflow: hidden;
+            padding: 4px;
+
+            > li {
+                border: 0;
+                border-radius: var(--radius-control-sm);
+                color: var(--color-ink);
+            }
+
+            > li:hover {
+                background-color: var(--color-control-hover);
+            }
+
+            :where(.item, a, span) {
+                color: inherit;
+            }
+        }
+
+        /* ---------- Page actions ---------- */
+
+        :where(.page-main-actions) {
+            background-color: var(--ha-legacy-toolbar-surface, var(--color-subtle));
+            border: 0;
+            border-radius: var(--radius-panel);
+            color: var(--color-ink);
+        }
+
+        :where(.page-actions._fixed, .page-main-actions .page-actions._fixed) {
+            background-color: var(--color-surface);
+            border-color: var(--color-line);
+            box-shadow: var(--shadow-float);
+        }
+
+        :where(.page-actions) :where(.action-back, .back) {
+            color: var(--color-ink);
+        }
+
+        /* ---------- Dropdown menus: action menus, Columns, Default View, mass actions ---------- */
+
+        :where(.admin__action-dropdown, .action-select, .action-dropdown > .action-toggle) {
+            background-color: var(--color-surface);
+            border: 1px solid var(--color-line-strong);
+            border-radius: var(--radius-control);
+            box-shadow: var(--shadow-control);
+            color: var(--color-ink);
+
+            &:hover {
+                border-color: var(--color-line-hover);
+            }
+
+            &::before {
+                background-color: transparent;
+                border-color: transparent;
+            }
+        }
+
+        :where(.admin__action-dropdown-wrap._active, .action-select-wrap._active) > :where(.admin__action-dropdown, .action-select) {
+            border-color: var(--color-focus);
+        }
+
+        :where(.admin__action-dropdown-menu, .action-menu, .action-submenu, .action-dropdown-menu, .selectmenu-items,
+            .admin__action-multiselect-menu-inner) {
+            background-color: var(--color-surface);
+            border: 0;
+            border-radius: var(--radius-control);
+            box-shadow: var(--shadow-overlay);
+            color: var(--color-ink);
+        }
+
+        :where(.action-menu, .action-submenu, .admin__action-dropdown-menu) :where(.action-menu-item, li > a, li > span) {
+            border-radius: var(--radius-control-sm);
+            color: var(--color-ink);
+
+            &:hover {
+                background-color: var(--color-control-hover);
+                color: var(--color-ink);
+            }
+        }
+
+        :where(.action-menu-item, .selectmenu-item)._selected {
+            background-color: var(--color-accent-subtle);
+            color: var(--color-accent-strong);
+        }
+
+        /* ---------- Data grids (UI component listings) ---------- */
+
+        :where(.admin__data-grid-header, .admin__data-grid-header-row) {
+            color: var(--color-ink);
+        }
+
+        :where(.admin__data-grid-filters-wrap, .admin__data-grid-filters-current) {
+            background-color: var(--color-subtle);
+            border: 0;
+            border-radius: var(--radius-panel);
+        }
+
+        :where(.admin__current-filters-list > li, .admin__data-grid-filters-current .action-remove) {
+            color: var(--color-ink);
+        }
+
+        :where(.admin__control-support-text, .admin__data-grid-header .records-found) {
+            color: var(--color-muted);
+        }
+
+        :where(.data-grid, .admin__table-primary, .admin__table-secondary, .data-table, .grid table.data, .admin__control-table) {
+            border-color: var(--color-line);
+
+            & :is(th, td) {
+                border-color: var(--color-line);
+            }
+
+            & td {
+                background-color: var(--color-surface);
+                color: var(--color-ink);
+            }
+
+            & thead :is(th, td),
+            & :is(.data-grid-th, .headings th) {
+                background-color: var(--color-subtle);
+                border-color: var(--color-line);
+                color: var(--color-secondary);
+                font-weight: 600;
+            }
+        }
+
+        :where(.data-grid-th._sortable):hover,
+        :where(.data-grid-th):is(._ascend, ._descend) {
+            color: var(--color-ink);
+        }
+
+        :where(.data-grid-th)::before {
+            border-color: var(--color-line);
+        }
+
+        :where(.data-grid tbody tr, .data-table tbody tr, .grid table.data tbody tr):is(:nth-child(even), ._odd-row) > td {
+            background-color: color-mix(in oklab, var(--color-subtle) 60%, var(--color-surface));
+        }
+
+        :where(.data-grid tbody tr, .data-table tbody tr, .grid table.data tbody tr):is(.data-row:hover, ._selected) > td {
+            background-color: var(--color-accent-subtle);
+        }
+
+        :where(.data-grid) :where(.data-grid-checkbox-cell, .data-grid-actions-cell) {
+            color: var(--color-ink);
+        }
+
+        :where(.data-grid .data-grid-editable-row, .data-grid ._edit-row) > td {
+            background-color: var(--color-surface);
+            border-color: var(--color-accent-line);
+        }
+
+        :where(.data-grid-tr-no-data, .empty-text) > td,
+        :where(.empty-text) {
+            color: var(--color-muted);
+        }
+
+        /* Pager */
+        :where(.admin__data-grid-pager, .pager) {
+            color: var(--color-ink);
+        }
+
+        :where(.admin__data-grid-pager) :where(.action-previous, .action-next) {
+            background-color: var(--color-surface);
+            border: 1px solid var(--color-line-strong);
+            border-radius: var(--radius-control);
+            color: var(--color-ink);
+
+            &:hover:not(:disabled) {
+                background-color: var(--color-control-hover);
+            }
+
+            &::before {
+                color: var(--color-muted);
+            }
+        }
+
+        :where(.admin__data-grid-pager) :where(.admin__control-text) {
+            text-align: center;
+        }
+
+        :where(.admin__data-grid-loading-mask, .admin__form-loading-mask) {
+            background-color: color-mix(in oklab, var(--color-surface) 75%, transparent);
+        }
+
+        /* Older widget grids */
+        :where(.grid .filter th, .grid tr.filter th, .data-grid-filters th) {
+            background-color: var(--color-subtle);
+            border-color: var(--color-line);
+        }
+
+        :where(.massaction, .admin__grid-massaction) {
+            background-color: var(--color-subtle);
+            border: 0;
+            border-radius: var(--radius-panel);
+            color: var(--color-ink);
+        }
+
+        /* ---------- Dynamic rows (control tables) ---------- */
+
+        :where(.admin__control-table-wrapper) {
+            border-color: var(--color-line);
+        }
+
+        :where(.admin__control-table) :where(.action-delete)::before {
+            color: var(--color-muted);
+        }
+
+        :where(.admin__control-table) :where(.action-delete):hover::before {
+            color: var(--color-danger);
+        }
+
+        :where(.admin__control-table) :where(.draggable-handle)::before {
+            color: var(--color-hint);
+        }
+
+        /* ---------- Page navigation (vertical tabs) ---------- */
+
+        :where(.admin__page-nav) {
+            background-color: var(--color-subtle);
+            border: 0;
+            border-radius: var(--radius-panel);
+            color: var(--color-ink);
+            padding: 6px;
+        }
+
+        :where(.admin__page-nav-title, .admin__page-nav-title-messages) {
+            background-color: transparent;
+            border: 0;
+            color: var(--color-muted);
+            font-size: var(--text-caption);
+            font-weight: 600;
+            letter-spacing: .02em;
+            text-transform: none;
+        }
+
+        :where(.admin__page-nav-title) strong {
+            color: var(--color-ink);
+            font-size: var(--text-small);
+        }
+
+        :where(.admin__page-nav-items) {
+            padding: 0;
+        }
+
+        :where(.admin__page-nav-item) {
+            border: 0;
+            margin: 0;
+        }
+
+        :where(.admin__page-nav-link) {
+            background-color: transparent;
+            border: 0;
+            border-radius: var(--radius-control);
+            color: var(--color-secondary);
+            font-weight: 500;
+            margin: 1px 0;
+            transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
+
+            &:hover {
+                background-color: var(--color-control-hover);
+                color: var(--color-ink);
+            }
+        }
+
+        :where(.admin__page-nav-item):is(._active, .ui-state-active) > :where(.admin__page-nav-link),
+        :where(.admin__page-nav-link._active) {
+            background-color: var(--color-accent-subtle);
+            border: 0;
+            color: var(--color-accent-strong);
+            font-weight: 600;
+            margin-inline-end: 0;
+        }
+
+        :where(.admin__page-nav-item._error, .admin__page-nav-item-message._error) :where(.admin__page-nav-link,
+            .admin__page-nav-item-message-icon) {
+            color: var(--color-danger);
+        }
+
+        :where(.admin__page-nav-item-message-tooltip) {
+            background-color: var(--color-surface);
+            border: 0;
+            border-radius: var(--radius-control);
+            box-shadow: var(--shadow-tooltip);
+            color: var(--color-ink);
+
+            &::before,
+            &::after {
+                display: none;
+            }
+        }
+
+        /* ---------- Horizontal tabs (jQuery UI and older forms) ----------
+           jQuery UI also marks the vertical page navigation as ui-tabs-nav; that keeps the rules above. */
+
+        :where(.ui-tabs-nav, .tabs-horiz):where(:not(.admin__page-nav-items, .admin__page-nav *, .side-col *)) {
+            border-color: var(--color-line);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+
+        :where(.ui-tabs-nav, .tabs-horiz):where(:not(.admin__page-nav-items, .admin__page-nav *, .side-col *)) > li {
+            background: none;
+            border: 0;
+            margin: 0;
+        }
+
+        :where(.ui-tabs-nav, .tabs-horiz):where(:not(.admin__page-nav-items, .admin__page-nav *, .side-col *)) > li > a {
+            background: none;
+            border: 0;
+            border-radius: var(--radius-control);
+            color: var(--color-muted);
+            font-weight: 500;
+            text-decoration: none;
+
+            &:hover {
+                background-color: var(--color-control-hover);
+                color: var(--color-ink);
+            }
+        }
+
+        :where(.ui-tabs-nav, .tabs-horiz):where(:not(.admin__page-nav-items, .admin__page-nav *, .side-col *))
+            > li:is(.ui-tabs-active, .ui-state-active, .active) > a,
+        :where(.ui-tabs-nav, .tabs-horiz):where(:not(.admin__page-nav-items, .admin__page-nav *, .side-col *)) > li > a:is(.active, ._active) {
+            background-color: var(--color-accent-subtle);
+            color: var(--color-accent-strong);
+        }
+
+        :where(.ui-tabs-panel) {
+            border-color: var(--color-line);
+        }
+
+        /* ---------- Messages ---------- */
+
+        :where(.messages) :where(.message):where(:not(.ha-notices *)),
+        :where(.message):where(:not(.ha-notices *, .messages *, .admin__field-error)) {
+            background-color: var(--color-subtle);
+            border: 0;
+            border-radius: var(--radius-panel);
+            box-shadow: inset 0 0 0 1px var(--color-line);
+            color: var(--color-ink);
+
+            &::before {
+                color: var(--color-secondary);
+            }
+
+            & a {
+                color: inherit;
+                font-weight: 500;
+                text-decoration: underline;
+                text-underline-offset: 3px;
+            }
+        }
+
+        :where(.message-error, .message.error, .message-validation):where(:not(.ha-notices *)) {
+            background-color: var(--color-danger-subtle);
+            box-shadow: inset 0 0 0 1px var(--color-danger-line);
+
+            &::before {
+                color: var(--color-danger);
+            }
+        }
+
+        :where(.message-warning, .message.warning):where(:not(.ha-notices *)) {
+            background-color: var(--color-warning-subtle);
+            box-shadow: inset 0 0 0 1px var(--color-warning-line);
+
+            &::before {
+                color: var(--color-warning);
+            }
+        }
+
+        :where(.message-notice, .message.notice, .message-info, .message.info):where(:not(.ha-notices *)) {
+            background-color: var(--color-info-subtle);
+            box-shadow: inset 0 0 0 1px var(--color-info-line);
+
+            &::before {
+                color: var(--color-info);
+            }
+        }
+
+        :where(.message-success, .message.success):where(:not(.ha-notices *)) {
+            background-color: var(--color-success-subtle);
+            box-shadow: inset 0 0 0 1px var(--color-success-line);
+
+            &::before {
+                color: var(--color-success);
+            }
+        }
+
+        :where(.message-system, .message-system-inner) {
+            background-color: var(--color-warning-subtle);
+            border: 0;
+            color: var(--color-ink);
+        }
+
+        /* ---------- Modals (Magento's popup and slide panels) ---------- */
+
+        :where(.modal-popup, .modal-slide) > :where(.modal-inner-wrap) {
+            background-color: var(--color-surface);
+            box-shadow: var(--shadow-modal);
+            color: var(--color-ink);
+        }
+
+        :where(.modal-popup) > :where(.modal-inner-wrap) {
+            border-radius: var(--radius-dialog);
+        }
+
+        :where(.modal-header, .modal-footer) {
+            border-color: var(--color-line);
+        }
+
+        :where(.modal-title) {
+            border: 0;
+            color: var(--color-ink);
+            font-weight: 600;
+        }
+
+        :where(.modal-subtitle) {
+            color: var(--color-muted);
+        }
+
+        :where(.modal-header .action-close, .modal-inner-wrap > .action-close, .ui-dialog-titlebar-close) {
+            border-radius: var(--radius-control);
+            color: var(--color-muted);
+
+            &::before {
+                color: inherit;
+            }
+
+            &:hover {
+                background-color: var(--color-control-hover);
+                color: var(--color-ink);
+            }
+        }
+
+        :where(.modals-overlay) {
+            background-color: var(--color-overlay);
+        }
+
+        /* ---------- jQuery UI dialogs ---------- */
+
+        &:where(.ui-dialog) {
+            background-color: var(--color-surface);
+            border: 0;
+            border-radius: var(--radius-dialog);
+            box-shadow: var(--shadow-modal);
+            color: var(--color-ink);
+            overflow: hidden;
+        }
+
+        :where(.ui-dialog-titlebar) {
+            background-color: transparent;
+            border: 0;
+            border-block-end: 1px solid var(--color-line);
+            color: var(--color-ink);
+            font-weight: 600;
+        }
+
+        :where(.ui-dialog-buttonpane) {
+            background-color: transparent;
+            border-color: var(--color-line);
+        }
+
+        /* ---------- Date picker ---------- */
+
+        &:where(.ui-datepicker) {
+            background-color: var(--color-surface);
+            border: 0;
+            border-radius: var(--radius-panel);
+            box-shadow: var(--shadow-overlay);
+            color: var(--color-ink);
+            padding: 8px;
+        }
+
+        &:where(.ui-datepicker)::before {
+            display: none;
+        }
+
+        :where(.ui-datepicker-header) {
+            background: none;
+            border: 0;
+            color: var(--color-ink);
+        }
+
+        :where(.ui-datepicker-title) :where(select) {
+            background-color: var(--color-surface);
+            border: 1px solid var(--color-line-strong);
+            border-radius: var(--radius-control-sm);
+            color: var(--color-ink);
+        }
+
+        :where(.ui-datepicker-prev, .ui-datepicker-next) {
+            border-radius: var(--radius-control-sm);
+            color: var(--color-muted);
+
+            &:hover {
+                background-color: var(--color-control-hover);
+                color: var(--color-ink);
+            }
+        }
+
+        :where(.ui-datepicker-calendar) {
+            border: 0;
+
+            & th {
+                background: none;
+                border: 0;
+                color: var(--color-muted);
+                font-weight: 500;
+            }
+
+            & td {
+                background: none;
+                border: 0;
+                padding: 1px;
+            }
+
+            & :where(.ui-state-default) {
+                background: none;
+                border: 0;
+                border-radius: var(--radius-control-sm);
+                color: var(--color-ink);
+                text-align: center;
+            }
+
+            & :where(a.ui-state-default):hover {
+                background-color: var(--color-control-hover);
+            }
+
+            & :where(.ui-datepicker-today) :where(.ui-state-default) {
+                background-color: var(--color-accent-subtle);
+                color: var(--color-accent-strong);
+                font-weight: 600;
+            }
+
+            & :where(.ui-datepicker-current-day) :where(.ui-state-default),
+            & :where(.ui-state-active) {
+                background-color: var(--color-action);
+                color: var(--color-accent-ink);
+            }
+
+            & :where(.ui-datepicker-unselectable, .ui-state-disabled) :where(.ui-state-default) {
+                color: var(--color-disabled);
+            }
+        }
+
+        :where(.ui-datepicker-buttonpane) {
+            border-color: var(--color-line);
+        }
+
+        :where(.ui-datepicker-buttonpane) :where(button) {
+            background-color: var(--color-surface);
+            border: 1px solid var(--color-line-strong);
+            border-radius: var(--radius-control-sm);
+            color: var(--color-ink);
+
+            &:hover {
+                background-color: var(--color-control-hover);
+            }
+        }
+
+        :where(.ui-datepicker-buttonpane) :where(button.ui-priority-primary) {
+            background-color: var(--color-action);
+            border-color: var(--color-action);
+            color: var(--color-accent-ink);
+        }
+
+        :where(.ui-datepicker-trigger)::before,
+        :where(.admin__control-text + .ui-datepicker-trigger)::before {
+            color: var(--color-muted);
+        }
+
+        /* ---------- Suggest and autocomplete ---------- */
+
+        &:where(.ui-menu),
+        &:where(.mage-suggest-dropdown),
+        :where(.mage-suggest-dropdown, .ui-autocomplete) {
+            background-color: var(--color-surface);
+            border: 0;
+            border-radius: var(--radius-control);
+            box-shadow: var(--shadow-overlay);
+            color: var(--color-ink);
+        }
+
+        :where(.mage-suggest) {
+            background-color: var(--color-surface);
+            border-color: var(--color-line-strong);
+            border-radius: var(--radius-control);
+        }
+
+        :where(.mage-suggest-dropdown, .ui-menu) :where(li, .ui-menu-item) > :where(a, div) {
+            border-radius: var(--radius-control-sm);
+            color: var(--color-ink);
+        }
+
+        :where(.mage-suggest-dropdown, .ui-menu) :where(._active, .ui-state-focus, .ui-state-active, .ui-menu-item-wrapper:hover) {
+            background-color: var(--color-control-hover);
+            border-color: transparent;
+            color: var(--color-ink);
+        }
+
+        :where(.mage-suggest-dropdown) :where(.jstree-clicked) {
+            background-color: var(--color-accent-subtle);
+            color: var(--color-accent-strong);
+        }
+
+        /* ---------- Rule conditions ---------- */
+
+        :where(.rule-tree) {
+            color: var(--color-ink);
+        }
+
+        :where(.rule-tree) :where(.label, a.label) {
+            color: var(--color-accent);
+            text-decoration: underline dotted;
+            text-underline-offset: 3px;
+        }
+
+        :where(.rule-tree) :where(.rule-param-edit .element select, .rule-param-edit .element input) {
+            background-color: var(--color-surface);
+            border: 1px solid var(--color-line-strong);
+            border-radius: var(--radius-control-sm);
+            color: var(--color-ink);
+        }
+
+        :where(.rule-tree) :where(.rule-param-add, .rule-param-remove, .rule-param-apply, .rule-chooser-trigger) {
+            color: var(--color-muted);
+        }
+
+        :where(.rule-tree) :where(.rule-param-remove):hover {
+            color: var(--color-danger);
+        }
+
+        :where(.rule-chooser) {
+            border-color: var(--color-line);
+            border-radius: var(--radius-control);
+        }
+
+        /* ---------- Trees (jstree, categories, ACL resources) ---------- */
+
+        :where(.tree, .jstree, .x-tree, .tree-holder) {
+            color: var(--color-ink);
+        }
+
+        :where(.jstree, .tree) :where(a, .jstree-anchor) {
+            border-radius: var(--radius-control-sm);
+            color: var(--color-ink);
+        }
+
+        :where(.jstree, .tree) :where(.jstree-hovered, a:hover) {
+            background-color: var(--color-control-hover);
+            border-color: transparent;
+            box-shadow: none;
+        }
+
+        :where(.jstree, .tree) :where(.jstree-clicked) {
+            background-color: var(--color-accent-subtle);
+            border-color: transparent;
+            color: var(--color-accent-strong);
+        }
+
+        :where(.tree-actions) :where(a) {
+            color: var(--color-accent);
+        }
+
+        /* ---------- Loading masks and spinners ---------- */
+
+        :where(.loading-mask, .admin__data-grid-loading-mask, .admin__form-loading-mask, .spinner-wrapper) {
+            background-color: color-mix(in oklab, var(--color-surface) 75%, transparent);
+        }
+
+        :where(.loading-mask .popup-inner, .loading-mask > .loader) {
+            background-color: var(--color-surface);
+            border: 0;
+            border-radius: var(--radius-panel);
+            box-shadow: var(--shadow-overlay);
+            color: var(--color-secondary);
+        }
+
+        :where(.spinner) > span {
+            background-color: var(--color-muted);
+        }
+    }
+
+    /* Overlays Magento appends to the body. */
+    :where(:root:not([data-compatibility-styles-disabled])) :where(.ha-compatibility-shell > .loading-mask, .ha-compatibility-shell .ui-widget-overlay) {
+        background-color: var(--color-overlay);
+    }
+}

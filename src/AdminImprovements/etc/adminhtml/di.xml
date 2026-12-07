@@ -14,7 +14,7 @@
             <argument name="routes" xsi:type="array">
                 <item name="media_gallery_media_index" xsi:type="array">
                     <item name="capability" xsi:type="string">Hyva\AdminImprovements\Model\MediaGallery\Gallery</item>
-                    <item name="layout" xsi:type="string">hyva_admin_media_gallery</item>
+                    <item name="replacementLayout" xsi:type="string">hyva_admin_media_gallery</item>
                 </item>
             </argument>
         </arguments>
@@ -51,6 +51,13 @@
             </argument>
         </arguments>
     </type>
+    <virtualType name="Magento\MediaGalleryUi\Model\Api\SearchCriteria\CollectionProcessor\FilterProcessor">
+        <arguments>
+            <argument name="customFilters" xsi:type="array">
+                <item name="hyva_folder_tree" xsi:type="object">Hyva\AdminImprovements\Model\MediaGallery\FolderTreeFilter</item>
+            </argument>
+        </arguments>
+    </virtualType>
     <type name="Magento\Sales\Model\ResourceModel\Order\Grid\Collection">
         <plugin name="hyva_admin_improvements_order_grid_shipping_filter"
                 type="Hyva\AdminImprovements\Plugin\OrderGridShippingFilter"/>

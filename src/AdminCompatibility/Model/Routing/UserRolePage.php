@@ -45,6 +45,8 @@ class UserRolePage implements ThemeRouteCapabilityInterface, ArgumentInterface
     private const RESOURCES = 'adminhtml.user.tab.rolesedit';
     private const BUTTONS = 'adminhtml.user.role.buttons';
     private const USERS_SCRIPT = 'adminhtml.user.roles.users.grid.js';
+    // Magento's role users grid registers the role id under this key and fails if it is registered twice.
+    private const USERS_GRID_REGISTRY_KEY = 'RID';
     private ?array $prepared = null;
 
     public function __construct(
@@ -105,10 +107,15 @@ class UserRolePage implements ThemeRouteCapabilityInterface, ArgumentInterface
             return false;
         }
 
+        $registered = $this->registry->registry(self::USERS_GRID_REGISTRY_KEY) !== null;
         try {
             $this->prepared = $this->prepare($theme, $role);
         } catch (\Throwable $error) {
             $this->logger->debug('Cannot translate the Magento user role editor.', ['exception' => $error]);
+        }
+        if ($this->prepared === null && !$registered) {
+            // The original page renders the users grid again.
+            $this->registry->unregister(self::USERS_GRID_REGISTRY_KEY);
         }
 
         return $this->prepared !== null;

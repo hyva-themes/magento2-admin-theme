@@ -253,5 +253,7 @@
     targetControl.addEventListener('change', syncDialog);
     position.addEventListener('change', syncDialog);
     confirm.addEventListener('click', moveCategory);
-    dialog.querySelector('[data-category-move-cancel]').addEventListener('click', () => dialog.close());
+    for (const cancel of dialog.querySelectorAll('[data-category-move-cancel]')) {
+        cancel.addEventListener('click', () => dialog.close());
+    }
 })();

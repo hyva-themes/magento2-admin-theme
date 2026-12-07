@@ -1,0 +1,218 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\ViewModel\CategorySelector;
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/**
+ * The shared category selector: window.hyvaAdminCategorySelector.open() clones these templates into a dialog, and
+ * controls marked data-category-selector-field become chip fields that open it. Rendered once per page, by the layout
+ * handle hyva_admin_category_selector.
+ */
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$selector = $viewModels->require(CategorySelector::class);
+if (!$selector->claim()) {
+    return;
+}
+$icons = $viewModels->require(Icons::class);
+$encode = static fn (array $value): string => json_encode($value, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
+$labels = [
+    'title' => __('Choose categories'),
+    'titleSingle' => __('Choose a category'),
+    'confirm' => __('Use selected categories'),
+    'confirmSingle' => __('Use selected category'),
+    'choose' => __('Choose categories'),
+    'chooseSingle' => __('Choose category'),
+    'change' => __('Change'),
+    'none' => __('No categories selected'),
+    'noneSingle' => __('No category selected'),
+    'selected' => __('%1 selected'),
+    'selectedNone' => __('Nothing selected'),
+    'inside' => __('%1 selected inside'),
+    'more' => __('+%1 more'),
+    'less' => __('Show less'),
+    'remove' => __('Remove %1'),
+    'inactive' => __('Inactive'),
+    'loading' => __('Loading categories…'),
+    'loadingBranch' => __('Loading…'),
+    'searching' => __('Searching…'),
+    'results' => __('%1 matching categories'),
+    'resultsSome' => __('Showing %1 of %2 matching categories. Type more to narrow the search.'),
+    'empty' => __('No matching categories'),
+    'emptyHint' => __('Try another name or a category ID.'),
+    'tree' => __('No categories'),
+    'reviewEmpty' => __('No categories selected yet'),
+    'reviewEmptyHint' => __('Select categories in the tree or the search results, then review them here.'),
+    'failed' => __('Categories could not be loaded'),
+    'failedHint' => __('Check your connection and try again.'),
+    'retry' => __('Try again'),
+    'tooMany' => __('This branch has more than %1 categories. Select them in smaller branches.'),
+    'branchFailed' => __('The categories inside %1 could not be loaded.'),
+    'separator' => ' / ',
+];
+$iconButton = $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true));
+$smallQuiet = $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet'));
+$pill = 'ha-grid-pill flex-none';
+// Each level of the tree indents by 1.25rem; the connecting line of a branch sits under its parent's disclosure arrow.
+$indent = 'ps-[calc(var(--node-level,0)*1.25rem+.5rem)]';
+?>
+<template data-category-selector
+          data-url="<?= $escaper->escapeUrl($selector->url()) ?>"
+          data-labels="<?= $escaper->escapeHtmlAttr($encode($labels)) ?>">
+    <dialog class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-picker" data-category-selector-dialog>
+        <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
+            <div class="grid min-w-0 flex-1 gap-1">
+                <h2 class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>" data-cs-title></h2>
+                <p class="m-0 text-body text-secondary" data-cs-description hidden></p>
+            </div>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>"
+                    aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-cs-cancel data-admin-tooltip>
+                <?= $icons->xHtml('size-4', ['stroke-width' => '2']) ?>
+            </button>
+        </header>
+        <div class="flex flex-none flex-wrap items-center gap-2 px-6 pb-4 max-sm:px-5">
+            <label class="relative min-w-0 flex-[1_1_14rem]" role="search">
+                <span class="sr-only"><?= $escaper->escapeHtml(__('Search categories by name or ID')) ?></span>
+                <span class="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted">
+                    <?= $icons->renderHtml('search/search', 'size-4', ['width' => 16, 'height' => 16]) ?>
+                </span>
+                <input type="search" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> ps-9" maxlength="255"
+                       autocomplete="off" placeholder="<?= $escaper->escapeHtmlAttr(__('Search categories')) ?>"
+                       data-cs-search>
+            </label>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small')) ?>
+                           aria-pressed:border-accent-line aria-pressed:bg-accent-subtle aria-pressed:text-accent-strong"
+                    aria-pressed="false" data-cs-review>
+                <?= $escaper->escapeHtml(__('Selected')) ?>
+                <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::TAB_COUNT) ?> tabular-nums" data-cs-review-count>0</span>
+            </button>
+        </div>
+        <div class="relative min-h-0 flex-1 overflow-auto overscroll-contain border-t border-line" data-cs-scroll>
+            <p class="sr-only" data-cs-keys>
+                <?= $escaper->escapeHtml(__('Arrow keys move through the tree and open or close branches. Space or Enter selects a category; Shift with Space selects or clears everything inside it. Type to search.')) ?>
+            </p>
+            <p class="m-0 px-6 pt-3 text-small text-muted max-sm:px-5" role="status" data-cs-summary hidden></p>
+            <ul class="m-0 list-none px-3 py-2 max-sm:px-2" role="tree" data-cs-tree></ul>
+            <ul class="m-0 list-none p-0" data-cs-list hidden></ul>
+            <div class="absolute inset-0 grid place-content-center justify-items-center gap-1 p-6 text-center" data-cs-state hidden>
+                <span class="mb-3 grid size-10 place-items-center rounded-pill bg-subtle text-secondary" aria-hidden="true">
+                    <?= $icons->renderHtml('compatibility/folder', 'size-5', ['width' => 20, 'height' => 20]) ?>
+                </span>
+                <p class="m-0 text-body font-semibold text-ink" data-cs-state-title></p>
+                <p class="m-0 max-w-sm text-small text-muted" data-cs-state-hint></p>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small')) ?> mt-3"
+                        data-cs-state-action hidden></button>
+            </div>
+        </div>
+        <footer class="flex flex-none flex-wrap items-center gap-x-4 gap-y-3 border-t border-line bg-subtle px-6 py-4
+                       max-sm:px-5 max-sm:pb-[max(1rem,calc(env(safe-area-inset-bottom)+.75rem))]">
+            <p class="m-0 text-small font-medium text-secondary tabular-nums" role="status" data-cs-count></p>
+            <button type="button" class="<?= /* @noEscape */ $smallQuiet ?>" data-cs-clear hidden>
+                <?= $escaper->escapeHtml(__('Clear selection')) ?>
+            </button>
+            <p class="m-0 text-small text-danger" role="alert" data-cs-error hidden></p>
+            <div class="ms-auto flex gap-2 max-sm:w-full max-sm:flex-col-reverse">
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-cs-cancel>
+                    <?= $escaper->escapeHtml(__('Cancel')) ?>
+                </button>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-cs-confirm></button>
+            </div>
+        </footer>
+    </dialog>
+</template>
+<?php /* One category in the tree or the search results. The treeitem takes focus; its row shows it. */ ?>
+<template data-category-selector-node>
+    <li class="min-w-0 outline-none focus-visible:[&>[data-cs-row]]:outline-2 focus-visible:[&>[data-cs-row]]:-outline-offset-2
+               focus-visible:[&>[data-cs-row]]:outline-focus focus-visible:[&>[data-cs-row]_[data-cs-actions]]:visible"
+        role="treeitem" tabindex="-1" aria-selected="false">
+        <div class="group/row flex min-h-9 min-w-0 cursor-pointer items-center gap-2 rounded-control py-1 pe-1.5
+                    <?= /* @noEscape */ $indent ?> hover:bg-control-hover data-[selected=true]:bg-accent-subtle
+                    pointer-coarse:min-h-11" data-cs-row>
+            <span class="-ms-1 grid size-6 flex-none place-items-center rounded-control text-muted hover:bg-control-hover hover:text-ink
+                         data-[leaf=true]:invisible pointer-coarse:size-9" data-cs-toggle aria-hidden="true">
+                <?= $icons->renderHtml('compatibility/chevron-right', 'size-3 transition-transform duration-(--duration-fast)'
+                    . ' in-data-[expanded=true]:rotate-90 motion-reduce:transition-none rtl:rotate-180 rtl:in-data-[expanded=true]:rotate-90') ?>
+            </span>
+            <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> pointer-events-none mt-0"
+                   tabindex="-1" aria-hidden="true" data-cs-check>
+            <span class="grid min-w-0 flex-1">
+                <span class="truncate text-body text-ink group-data-[inactive=true]/row:text-muted" data-cs-name></span>
+                <span class="truncate text-small text-muted" data-cs-path hidden></span>
+            </span>
+            <span class="<?= /* @noEscape */ $pill ?>" data-grid-tone="neutral" data-cs-inactive hidden></span>
+            <span class="flex-none text-small font-medium whitespace-nowrap text-accent-strong tabular-nums" data-cs-inside hidden></span>
+            <span class="invisible flex flex-none gap-1 group-hover/row:visible pointer-coarse:visible" data-cs-actions hidden>
+                <button type="button" class="<?= /* @noEscape */ $smallQuiet ?>" tabindex="-1" data-cs-all>
+                    <?= $escaper->escapeHtml(__('Select all inside')) ?>
+                </button>
+                <button type="button" class="<?= /* @noEscape */ $smallQuiet ?>" tabindex="-1" data-cs-none hidden>
+                    <?= $escaper->escapeHtml(__('Clear inside')) ?>
+                </button>
+            </span>
+        </div>
+        <ul class="relative m-0 min-w-0 list-none p-0 before:absolute before:inset-y-0
+                   before:start-[calc(var(--node-level,0)*1.25rem+.75rem)] before:border-s before:border-line"
+            role="group" data-cs-children hidden></ul>
+    </li>
+</template>
+<template data-category-selector-loading>
+    <li class="flex min-h-9 items-center gap-2 py-1 text-small text-muted <?= /* @noEscape */ $indent ?>" role="none">
+        <span class="block h-3 w-32 rounded-pill bg-skeleton motion-safe:animate-pulse" aria-hidden="true"></span>
+        <span class="sr-only" data-cs-loading-text></span>
+    </li>
+</template>
+<?php /* One selected category in the "Selected" review. */ ?>
+<template data-category-selector-review-item>
+    <li class="group/row flex min-h-14 min-w-0 items-center gap-3 border-b border-line px-6 py-2 max-sm:px-5">
+        <span class="grid min-w-0 flex-1">
+            <span class="truncate text-body font-medium text-ink group-data-[inactive=true]/row:text-muted" data-cs-name></span>
+            <span class="truncate text-small text-muted" data-cs-path></span>
+        </span>
+        <span class="<?= /* @noEscape */ $pill ?>" data-grid-tone="neutral" data-cs-inactive hidden></span>
+        <button type="button" class="<?= /* @noEscape */ $iconButton ?>" data-cs-remove data-admin-tooltip>
+            <?= $icons->xHtml('size-4', ['stroke-width' => '2']) ?>
+        </button>
+    </li>
+</template>
+<?php /* The field side: the selection as chips, a summary for long selections, and the button that opens the dialog. */ ?>
+<template data-category-field>
+    <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5" role="group" data-category-field-group>
+        <ul class="m-0 flex max-w-full min-w-0 list-none flex-wrap items-center gap-1.5 p-0" data-category-field-chips hidden></ul>
+        <p class="m-0 text-small text-muted" data-category-field-empty></p>
+        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small')) ?> gap-1.5"
+                aria-haspopup="dialog" data-category-field-choose>
+            <?= $icons->renderHtml('compatibility/folder', 'size-4 text-muted', ['width' => 16, 'height' => 16]) ?>
+            <span data-category-field-choose-label></span>
+        </button>
+    </div>
+</template>
+<template data-category-field-chip>
+    <li class="inline-flex max-w-full min-w-0 items-center gap-0.5 rounded-pill border border-line-strong bg-surface py-0.5 ps-2.5 pe-0.5
+               text-caption font-medium text-ink data-[inactive=true]:border-dashed data-[inactive=true]:text-muted">
+        <span class="min-w-0 truncate" data-category-chip-name></span>
+        <span class="sr-only" data-category-chip-state></span>
+        <button type="button" class="grid size-5 flex-none cursor-pointer place-items-center rounded-pill text-muted
+                       hover:bg-control-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-focus"
+                data-category-chip-remove>
+            <?= $icons->xHtml('size-3', ['stroke-width' => '2']) ?>
+        </button>
+    </li>
+</template>
+<template data-category-field-more>
+    <li class="inline-flex">
+        <button type="button" class="min-h-6 cursor-pointer rounded-pill px-2 text-caption font-medium text-accent-strong
+                       hover:bg-accent-subtle focus-visible:outline-2 focus-visible:outline-focus"
+                aria-expanded="false" data-category-field-more></button>
+    </li>
+</template>

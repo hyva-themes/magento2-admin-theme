@@ -9,8 +9,11 @@ declare(strict_types=1);
 
 namespace Hyva\AdminImprovements\Model\MediaGallery;
 
+use Hyva\AdminImprovements\Model\QuickSearch\StoreScope;
 use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Cms\Api\BlockRepositoryInterface;
+use Magento\Cms\Api\Data\BlockInterface;
+use Magento\Cms\Api\Data\PageInterface;
 use Magento\Cms\Api\PageRepositoryInterface;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Exception\NoSuchEntityException;
@@ -34,19 +37,27 @@ class GalleryQuery
         private readonly AuthorizationInterface $authorization,
         private readonly ProductRepositoryInterface $products,
         private readonly PageRepositoryInterface $pages,
-        private readonly BlockRepositoryInterface $blocks
+        private readonly BlockRepositoryInterface $blocks,
+        private readonly StoreScope $scope
     ) {
     }
 
-    public function normalise(array $params): ?array
+    public function normalise(array $params, array $libraries = []): ?array
     {
         $search = $params['search'] ?? '';
         $filters = $params['filters'] ?? [];
         $sorting = $params['sorting'] ?? [];
         $paging = $params['paging'] ?? [];
         $library = $params['library'] ?? '';
+        $recursive = $params['recursive'] ?? null;
+        $view = $params['view'] ?? null;
+        if (($recursive !== null && !in_array($recursive, ['0', '1'], true))
+            || ($view !== null && !in_array($view, ['grid', 'list'], true))
+        ) {
+            return null;
+        }
         if (!is_string($search) || mb_strlen($search) > 200 || !is_array($filters) || count($filters) > 100
-            || !is_array($sorting) || !is_array($paging) || !in_array($library, ['', 'favourites', 'recents'], true)
+            || !is_array($sorting) || !is_array($paging) || ($library !== '' && !in_array($library, $libraries, true))
         ) {
             return null;
         }
@@ -109,7 +120,8 @@ class GalleryQuery
             'filters' => $clean,
             'sorting' => $sorting ? ['field' => $field, 'direction' => strtolower($direction)] : [],
             'paging' => ['current' => $page, 'pageSize' => $size],
-        ] + ($library !== '' ? ['library' => $library] : []);
+        ] + ($library !== '' ? ['library' => $library] : []) + ($recursive !== null ? ['recursive' => $recursive] : [])
+            + ($view !== null ? ['view' => $view] : []);
     }
 
     public function sortOptions(Columns $columns): array
@@ -234,24 +246,42 @@ class GalleryQuery
 
     public function withSelectedOptions(array $filters, array $values): array
     {
+        $allowed = null;
         foreach ($values as $key => $selected) {
             if (($filters[$key]['type'] ?? '') !== 'remoteSelect') {
                 continue;
             }
+            [$stores, $websites] = $allowed ??= $this->scope->allowedIds(null);
             foreach ($selected as $value) {
                 try {
                     $label = match ($key) {
-                        'product_id' => $this->products->getById((int) $value)->getName(),
-                        'page_id' => $this->pages->getById((int) $value)->getTitle(),
-                        'block_id' => $this->blocks->getById((int) $value)->getTitle(),
+                        'product_id' => $this->productLabel((int) $value, $websites),
+                        'page_id' => $this->contentLabel($this->pages->getById((int) $value), $stores),
+                        'block_id' => $this->contentLabel($this->blocks->getById((int) $value), $stores),
                     };
-                    $filters[$key]['options'][] = ['value' => $value, 'label' => (string) $label];
+                    $filters[$key]['options'][] = ['value' => $value, 'label' => $label ?? $value];
                 } catch (NoSuchEntityException) {
                     continue;
                 }
             }
         }
         return $filters;
+    }
+
+    private function productLabel(int $id, ?array $websites): ?string
+    {
+        $product = $this->products->getById($id);
+        return $websites === null || array_intersect(array_map('intval', (array) $product->getWebsiteIds()), $websites)
+            ? (string) $product->getName()
+            : null;
+    }
+
+    private function contentLabel(PageInterface|BlockInterface $content, ?array $stores): ?string
+    {
+        $assigned = array_map('intval', (array) $content->getStores());
+        return $stores === null || ($stores && (in_array(0, $assigned, true) || array_intersect($assigned, $stores)))
+            ? (string) $content->getTitle()
+            : null;
     }
 
     private function normaliseSelections(mixed $value): ?array

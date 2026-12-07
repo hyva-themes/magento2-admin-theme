@@ -1,0 +1,14 @@
+<?php
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$field = $block->getData('field');
+$link = $field['parameters'];
+?>
+<?php if ($link['url'] !== ''): ?>
+    <a id="<?= $escaper->escapeHtmlAttr($field['id']) ?>" href="<?= $escaper->escapeUrl($link['url']) ?>"
+       title="<?= $escaper->escapeHtmlAttr($link['title']) ?>" class="text-link underline" target="_blank" rel="noopener">
+        <?= $escaper->escapeHtml($field['value']) ?>
+    </a>
+<?php else: ?>
+    <span id="<?= $escaper->escapeHtmlAttr($field['id']) ?>"><?= $escaper->escapeHtml($field['value']) ?></span>
+<?php endif; ?>

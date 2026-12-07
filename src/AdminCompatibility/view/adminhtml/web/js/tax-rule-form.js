@@ -79,20 +79,29 @@
     const className = manager.querySelector('[data-tax-class-name]');
     const status = manager.querySelector('[data-tax-class-status]');
     const remove = manager.querySelector('[data-tax-class-delete]');
-    const close = manager.querySelector('[data-tax-class-close]');
+    const closers = [...manager.querySelectorAll('[data-tax-class-close]')];
     const confirm = manager.querySelector('[data-tax-class-confirm]');
     const confirmDelete = manager.querySelector('[data-tax-class-confirm-delete]');
+    const cancelDelete = manager.querySelector('[data-tax-class-cancel-delete]');
+    const actionsFoot = manager.querySelector('[data-tax-class-actions-foot]');
     const save = editor.querySelector('button[type=submit]');
     const formKey = form.elements.namedItem('form_key');
     let field;
     let select;
     let actions;
 
+    // The delete question takes the foot's place, so the dialog keeps its size.
+    const confirming = shown => {
+        confirm.hidden = !shown;
+        actionsFoot.hidden = shown;
+    };
+
     function updateClass() {
         const choice = classId.options[classId.selectedIndex];
         className.value = choice.value ? choice.label : '';
         remove.hidden = !choice.value;
-        confirm.hidden = status.hidden = true;
+        status.hidden = true;
+        confirming(false);
     }
 
     async function changeClass(deleting) {
@@ -104,7 +113,10 @@
             params.set('class_type', actions.type);
         }
         status.hidden = true;
-        classId.disabled = className.disabled = remove.disabled = confirmDelete.disabled = close.disabled = save.disabled = true;
+        classId.disabled = className.disabled = remove.disabled = confirmDelete.disabled = cancelDelete.disabled
+            = save.disabled = true;
+        closers.forEach(button => { button.disabled = true; });
+        let failed = false;
         try {
             const response = await fetch(deleting ? actions.delete : actions.save, {
                 method: 'POST', body: params, headers: { 'X-Requested-With': 'XMLHttpRequest' },
@@ -121,9 +133,14 @@
         } catch (error) {
             status.textContent = error.message || manager.dataset.error;
             status.hidden = false;
+            failed = true;
+            if (deleting) confirming(false);
         } finally {
-            classId.disabled = className.disabled = remove.disabled = confirmDelete.disabled = close.disabled = save.disabled = false;
+            classId.disabled = className.disabled = remove.disabled = confirmDelete.disabled = cancelDelete.disabled
+                = save.disabled = false;
+            closers.forEach(button => { button.disabled = false; });
         }
+        if (failed && deleting) remove.focus();
     }
 
     for (const button of form.querySelectorAll('[data-tax-class-actions]')) {
@@ -140,13 +157,17 @@
         });
     }
     classId.addEventListener('change', updateClass);
-    close.addEventListener('click', () => manager.close());
+    closers.forEach(button => button.addEventListener('click', () => manager.close()));
     manager.addEventListener('cancel', event => {
         if (save.disabled) event.preventDefault();
     });
     remove.addEventListener('click', () => {
-        confirm.hidden = false;
+        confirming(true);
         confirmDelete.focus();
+    });
+    cancelDelete.addEventListener('click', () => {
+        confirming(false);
+        remove.focus();
     });
     confirmDelete.addEventListener('click', () => changeClass(true));
     editor.addEventListener('submit', event => {

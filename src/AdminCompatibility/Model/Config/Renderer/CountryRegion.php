@@ -43,8 +43,10 @@ class CountryRegion implements FieldRendererInterface
         }
 
         $emptyLabel = (string) __('Please select a region, state or province.');
+        $requiredWhenListed = empty($element->getFieldConfig()['hyva_admin_optional_region']);
         $field['widget'] = [
             'kind' => 'region',
+            'requiredWhenListed' => $requiredWhenListed,
             'countryId' => $countryId,
             'postcodeId' => $prefix . 'postcode',
             'regions' => $regions,
@@ -57,8 +59,10 @@ class CountryRegion implements FieldRendererInterface
             $options = [['value' => '', 'label' => $emptyLabel], ...$options];
             $field['type'] = 'select';
             $field['options'] = $options;
-            $field['required'] = true;
-            $field['validation'] = array_values(array_unique([...$field['validation'], 'required-entry']));
+            if ($requiredWhenListed) {
+                $field['required'] = true;
+                $field['validation'] = array_values(array_unique([...$field['validation'], 'required-entry']));
+            }
             $field['value'] = $this->getSelectedValue((string) $field['value'], $options);
         }
 

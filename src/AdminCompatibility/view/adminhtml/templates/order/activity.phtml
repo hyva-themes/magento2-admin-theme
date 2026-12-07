@@ -53,29 +53,38 @@ $filter = 'hyva-order-activity-' . (int) $order['id'];
                             <span><?= $escaper->escapeHtml(__('Also email the customer')) ?></span>
                         </label>
                     <?php endif; ?>
-                    <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?>">
-                        <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" name="history[is_visible_on_front]" value="1">
-                        <span><?= $escaper->escapeHtml(__('Show on storefront')) ?></span>
-                    </label>
-                    <div class="ms-auto flex flex-none items-center gap-2 whitespace-nowrap">
-                        <?php if (count($comment['statuses']) > 1): ?>
-                            <label class="sr-only" for="hyva-order-comment-status"><?= $escaper->escapeHtml(__('Status')) ?></label>
-                            <select id="hyva-order-comment-status" name="history[status]"
-                                    class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> h-8 min-h-8 w-auto py-0 text-[.8125rem]">
-                                <?php foreach ($comment['statuses'] as $code => $label): ?>
-                                    <option value="<?= $escaper->escapeHtmlAttr($code) ?>" <?= $code === $comment['status'] ? 'selected' : '' ?>>
-                                        <?= $escaper->escapeHtml($label) ?>
-                                    </option>
-                                <?php endforeach; ?>
-                            </select>
-                        <?php else: ?>
-                            <input type="hidden" name="history[status]" value="<?= $escaper->escapeHtmlAttr($comment['status']) ?>">
-                        <?php endif; ?>
-                        <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'tinted')) ?>">
-                            <?= $escaper->escapeHtml(__('Add note')) ?>
-                        </button>
-                    </div>
+                    <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'secondary')) ?> ms-auto">
+                        <?= $escaper->escapeHtml(__('Add note')) ?>
+                    </button>
                 </div>
+                <?php // Less common choices stay in the form, a click away: storefront visibility and a status change. ?>
+                <details class="text-[.8125rem]">
+                    <summary class="w-fit cursor-pointer rounded-control text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-focus">
+                        <?= $escaper->escapeHtml(__('More options')) ?>
+                    </summary>
+                    <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+                        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?>">
+                            <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" name="history[is_visible_on_front]" value="1">
+                            <span><?= $escaper->escapeHtml(__('Show on storefront')) ?></span>
+                        </label>
+                        <?php if (count($comment['statuses']) > 1): ?>
+                            <label class="flex items-center gap-2" for="hyva-order-comment-status">
+                                <span class="text-muted"><?= $escaper->escapeHtml(__('Set status')) ?></span>
+                                <select id="hyva-order-comment-status" name="history[status]"
+                                        class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> h-8 min-h-8 w-auto py-0 text-[.8125rem]">
+                                    <?php foreach ($comment['statuses'] as $code => $label): ?>
+                                        <option value="<?= $escaper->escapeHtmlAttr($code) ?>" <?= $code === $comment['status'] ? 'selected' : '' ?>>
+                                            <?= $escaper->escapeHtml($label) ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </label>
+                        <?php endif; ?>
+                    </div>
+                </details>
+                <?php if (count($comment['statuses']) <= 1): ?>
+                    <input type="hidden" name="history[status]" value="<?= $escaper->escapeHtmlAttr($comment['status']) ?>">
+                <?php endif; ?>
                 <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP_ERROR) ?>" role="alert" tabindex="-1" data-order-comment-error hidden></p>
                 <a class="w-fit text-sm text-accent underline underline-offset-4" href="<?= $escaper->escapeUrl($comment['returnUrl']) ?>"
                    data-order-comment-reload hidden><?= $escaper->escapeHtml(__('Reload order')) ?></a>
@@ -112,7 +121,7 @@ $filter = 'hyva-order-activity-' . (int) $order['id'];
                      data-timeline-loading="<?= $escaper->escapeHtmlAttr(__('Loading order history…')) ?>"
                      data-timeline-error="<?= $escaper->escapeHtmlAttr(__('Could not load order history.')) ?>">
                 <summary class="cursor-pointer px-3 py-2.5 text-[.8125rem] font-semibold text-ink">
-                    <?= $escaper->escapeHtml(__('Comments History')) ?>
+                    <?= $escaper->escapeHtml(__('Full history')) ?>
                 </summary>
                 <div class="border-t border-line px-3 py-2">
                     <p class="text-sm text-muted empty:sr-only" role="status" data-order-timeline-status></p>

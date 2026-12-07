@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\FormCard;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
@@ -14,8 +15,8 @@ use Magento\Framework\View\Element\Template;
 /** @var Escaper $escaper */
 $input = $escaper->escapeHtmlAttr(ControlClasses::INPUT);
 ?>
-<fieldset class="m-0 min-w-0 rounded-panel border border-line bg-surface px-4 pt-2 pb-5 sm:px-6" data-export-attribute-list>
-    <legend class="px-2 text-base font-semibold"><?= $escaper->escapeHtml(__('Entity Attributes')) ?></legend>
+<fieldset class="<?= $escaper->escapeHtmlAttr(FormCard::CARD) ?>" data-export-attribute-list>
+    <legend class="<?= $escaper->escapeHtmlAttr(FormCard::LEGEND) ?>"><?= $escaper->escapeHtml(__('Entity Attributes')) ?></legend>
     <label class="mb-3 block text-sm">
         <span class="sr-only"><?= $escaper->escapeHtml(__('Find an attribute')) ?></span>
         <input type="search" class="<?= /* @noEscape */ $input ?> max-w-sm" data-export-attribute-search

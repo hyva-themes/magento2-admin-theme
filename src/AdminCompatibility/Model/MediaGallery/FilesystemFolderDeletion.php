@@ -53,6 +53,16 @@ class FilesystemFolderDeletion
 
     public function revision(string $path): ?string
     {
+        return $this->inspect($path)['revision'] ?? null;
+    }
+
+    /**
+     * The folder's revision plus what deleting it removes: files and sub-folders (thumbnails not counted).
+     *
+     * @return array{revision: string, files: int, folders: int}|null
+     */
+    public function inspect(string $path): ?array
+    {
         if (!$this->canDelete($path)) {
             return null;
         }
@@ -78,7 +88,16 @@ class FilesystemFolderDeletion
                 return null;
             }
 
-            return $this->encryptor->hash($this->serializer->serialize($entries));
+            $folders = 0;
+            foreach ($entries as $entry => $stat) {
+                $folders += $entry !== $path && ((int) ($stat['mode'] ?? 0) & 0170000) === 0040000 ? 1 : 0;
+            }
+
+            return [
+                'revision' => $this->encryptor->hash($this->serializer->serialize($entries)),
+                'files' => count($entries) - $folders - 1,
+                'folders' => $folders,
+            ];
         } catch (LocalizedException | \InvalidArgumentException) {
             return null;
         }

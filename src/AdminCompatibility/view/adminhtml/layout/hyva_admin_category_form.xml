@@ -10,10 +10,16 @@
 <page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-1column"
       xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
     <update handle="hyva_admin_original_page"/>
+    <update handle="hyva_admin_media_picker"/>
     <update handle="hyva_admin_inline_widget"/>
     <update handle="hyva_admin_category_tree"/>
     <update handle="tailwind_jit"/>
+    <update handle="hyva_admin_full_width"/>
     <head>
+        <script src="Hyva_AdminCompatibility::js/grid-actions.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/editor-savebar.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/editor-sections.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/editor-find.js" defer="defer"/>
         <remove src="jquery/uppy/dist/uppy.fileupload-ui.css"/>
         <remove src="Magento_Catalog::js/edit-tree.js"/>
         <remove src="Magento_Backend::js/bootstrap/editor.js"/>
@@ -48,6 +54,7 @@
                        template="Hyva_AdminCompatibility::toolbar/frame.phtml">
                     <arguments>
                         <argument name="hook" xsi:type="string">category</argument>
+                        <argument name="dirty_source" xsi:type="string">[data-category-dirty]</argument>
                     </arguments>
                     <block name="hyva.admin.category.toolbar.identity" as="identity" template="Hyva_AdminCompatibility::toolbar/identity.phtml">
                         <block name="hyva.admin.category.toolbar.metadata" as="metadata" template="Hyva_AdminCompatibility::category/toolbar/metadata.phtml"/>

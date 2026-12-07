@@ -1,0 +1,54 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Ui\FormCard;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$form = $block->getParentBlock()->getFormData();
+$key = $block->getData('recovery')->key($form['kind'] ?? 'product', (int) $form['id'], (int) ($form['store'] ?? 0));
+if (!$key) {
+    return;
+}
+$fields = [];
+foreach ($form['groups'] as $group) {
+    foreach ($group['fields'] ?? [] as $field) {
+        if (in_array($field['type'] ?? '', ['input', 'textarea', 'wysiwyg', 'date'], true)) {
+            $fields[$field['name']] = (string) $field['label'];
+        }
+    }
+}
+?>
+<section hidden class="<?= $escaper->escapeHtmlAttr(FormCard::CARD) ?> grid gap-3" data-editor-recovery
+         data-record="<?= $escaper->escapeHtmlAttr(hash('sha256', $key)) ?>"
+         data-key="<?= $escaper->escapeHtmlAttr($key) ?>"
+         data-session="<?= $escaper->escapeHtmlAttr(hash('sha256', $block->getFormKey())) ?>"
+         data-fields="<?= $escaper->escapeHtmlAttr(json_encode($fields, JSON_THROW_ON_ERROR)) ?>"
+         data-changed="<?= $escaper->escapeHtmlAttr(__('The saved value has changed since you opened your earlier draft.')) ?>">
+    <h2 class="font-semibold"><?= $escaper->escapeHtml(__('Recover unsaved edits')) ?></h2>
+    <p><?= $escaper->escapeHtml(__('Your previous session ended while editing. Choose the values to apply, then save the form.')) ?></p>
+    <div class="grid gap-3" data-recovery-values></div>
+    <template>
+        <div class="grid gap-1">
+            <strong data-recovery-label></strong>
+            <p class="text-sm text-muted" data-recovery-warning hidden></p>
+            <pre class="max-h-44 overflow-auto whitespace-pre-wrap break-words select-all" data-recovery-value></pre>
+            <p class="text-sm text-muted" data-recovery-locked hidden>
+                <?= $escaper->escapeHtml(__('You can copy this value while the field is read-only.')) ?>
+            </p>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> justify-self-start" data-recovery-apply>
+                <?= $escaper->escapeHtml(__('Use this value')) ?>
+            </button>
+        </div>
+    </template>
+    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> justify-self-start" data-recovery-discard>
+        <?= $escaper->escapeHtml(__('Dismiss recovered edits')) ?>
+    </button>
+</section>

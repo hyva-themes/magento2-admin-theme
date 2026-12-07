@@ -17,5 +17,10 @@
                 <argument name="page_route" xsi:type="string">*/*/*</argument>
             </arguments>
         </referenceBlock>
+        <referenceBlock name="hyva.admin.grid.table">
+            <block name="hyva.admin.discovered.grid.link" as="link" template="Hyva_AdminCompatibility::grid/cell/link.phtml"/>
+            <block name="hyva.admin.discovered.grid.status" as="status" template="Hyva_AdminCompatibility::grid/cell/status.phtml"/>
+            <block name="hyva.admin.discovered.grid.notification" as="notification" template="Hyva_AdminCompatibility::grid/cell/notification.phtml"/>
+        </referenceBlock>
     </body>
 </page>

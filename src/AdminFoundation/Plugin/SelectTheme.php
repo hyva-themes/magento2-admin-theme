@@ -11,6 +11,7 @@ namespace Hyva\AdminFoundation\Plugin;
 
 use Hyva\AdminFoundation\Model\Layout\ResetTheme;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
+use Hyva\AdminFoundation\Model\Routing\NativeHandles;
 use Hyva\AdminFoundation\Model\Routing\PostPageCapabilityInterface;
 use Hyva\AdminFoundation\Model\Routing\RouteCapabilityInterface;
 use Hyva\AdminFoundation\Model\Routing\RouteRegistry;
@@ -34,6 +35,7 @@ class SelectTheme implements ResetAfterRequestInterface
 {
     public const XML_PATH_ENABLED = 'admin/hyva_admin/enabled';
     public const XML_PATH_THEME = 'admin/hyva_admin/theme';
+    public const XML_PATH_NATIVE_HANDLES = NativeHandles::XML_PATH;
     public const SHELL_THEME = 'adminhtml/Hyva/admin';
     public const LEGACY_PARAM = 'hyva_admin_legacy';
 
@@ -52,6 +54,7 @@ class SelectTheme implements ResetAfterRequestInterface
         private readonly Initial $initialConfig,
         private readonly FallbackDiagnostics $diagnostics,
         private readonly RouteRegistry $registry,
+        private readonly NativeHandles $nativeHandles,
         private readonly array $routes = [],
         private readonly array $themeRequestFilters = []
     ) {
@@ -78,8 +81,20 @@ class SelectTheme implements ResetAfterRequestInterface
         }
 
         $fallback = $usesReset ? $this->getLegacyTheme($subject) : $theme;
+        if (!$this->isShellRequest()) {
+            return $proceed($fallback, $area);
+        }
         $initialDesign = null;
         $route = $this->routes[$action] ?? $this->registry->capability($action);
+        if ($route === null && $this->registry->layout($action) === null && $this->isNativeHandlePage($action)) {
+            $candidate = $this->getCandidateTheme();
+            if ($candidate && $this->duringRoutePreparation(
+                fn () => $this->nativeHandles->canRenderLayout($action, $candidate)
+            )) {
+                return $proceed($candidate, $area);
+            }
+            return $proceed($fallback, $area);
+        }
         if ($route && $this->canUseShell($route)) {
             $candidate = $usesReset && $this->resetTheme->matches($selected, self::SHELL_THEME)
                 ? $selected
@@ -168,6 +183,18 @@ class SelectTheme implements ResetAfterRequestInterface
             ? $theme : null;
     }
 
+    private function isNativeHandlePage(string $action): bool
+    {
+        if (!$this->nativeHandles->contains($action)) {
+            return false;
+        }
+
+        $destination = $this->request->getHeader('Sec-Fetch-Dest');
+        return (!$destination || $destination === 'document')
+            && !$this->request->isAjax()
+            && !$this->request->getHeader('X-Hyva-Admin-Grid');
+    }
+
     private function allowsTheme(ThemeInterface $theme): bool
     {
         $action = strtolower($this->request->getFullActionName());
@@ -188,10 +215,10 @@ class SelectTheme implements ResetAfterRequestInterface
 
     private function canUseShell(string|RouteCapabilityInterface|ThemeRouteCapabilityInterface $route): bool
     {
-        return ($this->request->isGet()
+        return $this->isShellRequest()
+            && ($this->request->isGet()
                 || ($this->request->isPost() && $route instanceof PostPageCapabilityInterface
-                    && $route->acceptsPostPage($this->request)))
-            && $this->isShellRequest();
+                    && $route->acceptsPostPage($this->request)));
     }
 
     private function isShellRequest(): bool

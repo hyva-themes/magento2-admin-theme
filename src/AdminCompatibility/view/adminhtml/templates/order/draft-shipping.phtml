@@ -21,7 +21,7 @@ if (($page['stage'] ?? null) !== 'shipping') {
     return;
 }
 ?>
-<section class="mx-auto grid w-full max-w-5xl min-w-0 gap-5 pb-8" data-order-shipping
+<section class="grid w-full min-w-0 gap-5 pb-8" data-order-shipping
          data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
          data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>"
          data-form-key="<?= $escaper->escapeHtmlAttr($page['formKey']) ?>"
@@ -34,7 +34,7 @@ if (($page['stage'] ?? null) !== 'shipping') {
     <header class="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-4">
         <div>
             <a class="inline-flex min-h-8 items-center gap-2 text-sm font-medium text-muted hover:text-ink"
-               href="<?= $escaper->escapeUrl($page['back']) ?>">
+               href="<?= $escaper->escapeUrl($page['back']) ?>" data-admin-back>
                 <?= $icons->arrowLeftHtml(
                     'size-4 rtl:rotate-180',
                     ['stroke-linecap' => null, 'stroke-linejoin' => null]

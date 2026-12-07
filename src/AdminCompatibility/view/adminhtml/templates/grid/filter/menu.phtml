@@ -1,0 +1,129 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/**
+ * Add filter, the "One at a time" filter style (Appearance → Layout → Filters) and the default, as in the design:
+ * a menu of the fields to filter by; choosing one adds its chip and opens the editor below it, where Apply sends the
+ * grid's form. The editor holds no fields of its own: grid-filters.js moves the field from the Filters dialog
+ * (filters.phtml) into it while it is open, so both styles send the same request. Rendered inside the grid's form.
+ *
+ * @var Template $block
+ * @var Escaper $escaper
+ * @var ViewModelRegistry $viewModels
+ */
+$icons = $viewModels->require(Icons::class);
+$gridId = (string) $block->getData('grid_id');
+$id = $gridId . '-add-filter';
+$filters = (array) $block->getData('filters');
+$applied = (array) $block->getData('applied');
+// A long list of fields gets a search, as in the design.
+$searchable = count($filters) > 6;
+$menuItem = 'group/item flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-control px-2.5 py-1.5 text-start text-sm'
+    . ' text-ink hover:bg-control-hover focus-visible:bg-control-hover focus-visible:outline-none';
+?>
+<button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'menu')) ?> gap-1.5 text-secondary"
+        id="<?= $escaper->escapeHtmlAttr($id) ?>" popovertarget="<?= $escaper->escapeHtmlAttr($id . '-menu') ?>"
+        aria-haspopup="menu" data-grid-add-filter>
+    <?= $icons->renderHtml('compatibility/list-filter-plus', 'size-4') ?>
+    <span><?= $escaper->escapeHtml(__('Add filter')) ?></span>
+</button>
+<div id="<?= $escaper->escapeHtmlAttr($id . '-menu') ?>" popover="auto" data-grid-add-filter-menu
+     class="fixed inset-auto m-0 w-[min(16rem,calc(100vw-1rem))] rounded-panel border border-line bg-surface p-1 text-ink shadow-(--shadow-overlay)">
+    <?php if ($searchable): ?>
+        <label class="relative mb-1 flex min-w-0 items-center">
+            <span class="sr-only"><?= $escaper->escapeHtml(__('Find a filter')) ?></span>
+            <?= $icons->renderHtml('compatibility/search', 'pointer-events-none absolute start-2.5 size-4 text-hint') ?>
+            <?php /* No name: it only narrows the menu and is never sent with the grid request. */ ?>
+            <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> h-8 min-h-8 ps-8.5! text-[.84375rem]" type="search"
+                   autocomplete="off" placeholder="<?= $escaper->escapeHtmlAttr(__('Find a filter (%1)', count($filters))) ?>"
+                   data-grid-add-filter-search>
+        </label>
+    <?php endif; ?>
+    <div class="grid max-h-[min(20rem,60dvh)] gap-0.5 overflow-y-auto overscroll-contain" role="menu"
+         aria-label="<?= $escaper->escapeHtmlAttr(__('Add filter')) ?>">
+        <?php foreach ($filters as $key => $filter): ?>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr($menuItem) ?>" role="menuitemcheckbox"
+                    aria-checked="<?= isset($applied[$key]) ? 'true' : 'false' ?>" data-grid-add-filter-item="<?= $escaper->escapeHtmlAttr($key) ?>">
+                <span class="min-w-0 flex-1 truncate"><?= $escaper->escapeHtml($filter['label']) ?></span>
+                <?= $icons->renderHtml('compatibility/check', 'size-4 shrink-0 text-accent invisible group-aria-checked/item:visible') ?>
+            </button>
+        <?php endforeach; ?>
+    </div>
+    <p class="m-0 p-2 text-small text-muted" role="status" data-grid-add-filter-empty
+       data-message="<?= $escaper->escapeHtmlAttr(__('No filters match “%1”')) ?>" hidden></p>
+</div>
+<dialog class="fixed inset-auto m-0 max-h-[min(30rem,calc(100dvh-1rem))] w-[min(20rem,calc(100vw-1rem))] flex-col overflow-hidden
+               rounded-panel border border-line bg-surface p-0 text-ink shadow-(--shadow-overlay) backdrop:bg-transparent open:flex"
+        id="<?= $escaper->escapeHtmlAttr($gridId . '-filter-editor') ?>" data-grid-filter-editor
+        aria-labelledby="<?= $escaper->escapeHtmlAttr($gridId . '-filter-editor-title') ?>"
+        data-meta-select="<?= $escaper->escapeHtmlAttr(__('is')) ?>"
+        data-meta-multiple="<?= $escaper->escapeHtmlAttr(__('is any of')) ?>"
+        data-meta-range="<?= $escaper->escapeHtmlAttr(__('between')) ?>"
+        data-meta-text="<?= $escaper->escapeHtmlAttr(__('contains')) ?>"
+        data-no-match="<?= $escaper->escapeHtmlAttr(__('No options match “%1”')) ?>">
+    <div class="flex shrink-0 items-baseline gap-2 px-3.5 pt-3 pb-2">
+        <h3 class="m-0 min-w-0 truncate text-small font-semibold text-ink" id="<?= $escaper->escapeHtmlAttr($gridId . '-filter-editor-title') ?>"
+            data-grid-filter-editor-title></h3>
+        <span class="min-w-0 flex-1 truncate text-small text-muted" data-grid-filter-editor-meta></span>
+        <button type="button" class="shrink-0 cursor-pointer rounded-control text-small text-muted underline-offset-3 hover:text-ink hover:underline
+                                     focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                data-grid-filter-editor-clear hidden>
+            <?= $escaper->escapeHtml(__('Clear')) ?>
+        </button>
+    </div>
+    <div class="grid min-h-0 flex-1 content-start gap-2 overflow-y-auto overscroll-contain px-3.5 pb-3.5" data-grid-filter-editor-body></div>
+    <div class="flex shrink-0 items-center justify-end gap-2 border-t border-line bg-subtle px-3.5 py-2.5">
+        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small')) ?>" data-grid-filter-editor-cancel>
+            <?= $escaper->escapeHtml(__('Cancel')) ?>
+        </button>
+        <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'primary')) ?>"
+                data-grid-apply data-grid-filter-editor-apply>
+            <?= $escaper->escapeHtml(__('Apply')) ?>
+        </button>
+    </div>
+</dialog>
+<template data-grid-chip-template>
+    <span class="ha-grid-chip" data-grid-filter-chip>
+        <button type="button" class="ha-grid-chip-edit" data-grid-edit-filter aria-haspopup="dialog" aria-expanded="false"
+                data-label="<?= $escaper->escapeHtmlAttr(__('%1: %2. Change filter')) ?>">
+            <span class="ha-grid-chip-key"></span>
+            <span class="ha-grid-chip-value" data-any><?= $escaper->escapeHtml(__('any')) ?></span>
+            <?= $icons->renderHtml('compatibility/chevron-down', 'size-3.5 shrink-0') ?>
+        </button>
+        <button type="button" class="ha-grid-chip-remove" data-grid-discard-filter data-label="<?= $escaper->escapeHtmlAttr(__('Remove %1 filter')) ?>">
+            <?= $icons->xHtml('size-3.5', ['stroke-width' => '2.25']) ?>
+        </button>
+    </span>
+</template>
+<?php /* Parts of the editor's option list for select filters; grid-filters.js fills them from the select's options. */ ?>
+<template data-grid-filter-option>
+    <label class="flex min-h-8 cursor-pointer items-center gap-2.5 rounded-tile px-2 text-body text-ink hover:bg-control-hover
+                  has-disabled:cursor-not-allowed has-disabled:opacity-65">
+        <input class="size-4 shrink-0 accent-action" type="checkbox">
+        <span class="min-w-0 flex-1 truncate"></span>
+    </label>
+</template>
+<template data-grid-filter-option-group>
+    <p class="m-0 px-2 pt-2 pb-1 text-caption font-medium text-muted"></p>
+</template>
+<template data-grid-filter-option-search>
+    <label class="relative flex min-w-0 shrink-0 items-center">
+        <span class="sr-only"><?= $escaper->escapeHtml(__('Find an option')) ?></span>
+        <?= $icons->renderHtml('compatibility/search', 'pointer-events-none absolute start-2.5 size-4 text-hint') ?>
+        <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> h-8 min-h-8 ps-8.5! text-[.84375rem]" type="search"
+               autocomplete="off" placeholder="<?= $escaper->escapeHtmlAttr(__('Find an option')) ?>">
+    </label>
+</template>
+<template data-grid-filter-option-empty>
+    <p class="m-0 p-2 text-small text-muted" role="status"></p>
+</template>

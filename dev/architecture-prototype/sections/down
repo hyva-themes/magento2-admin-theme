@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -euo pipefail
+project=${WARDEN_ENV_NAME:-next}
+sandbox=$1
+db_name=$2
+[[ "$sandbox" == /tmp/hyva-admin-prototype.* && "$db_name" == hyva-admin-demo-* ]]
+docker rm -f "$db_name" >/dev/null 2>&1 || true
+docker exec "${project}-php-fpm-1" rm -rf -- "$sandbox"

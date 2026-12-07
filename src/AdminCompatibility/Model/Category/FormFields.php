@@ -267,8 +267,8 @@ class FormFields
         }
         $component = $config['component'] ?? '';
         $standard = $component === (self::COMPONENTS[$type] ?? null);
-        $nativeTemplate = !$standard && is_string($component) && isset(self::COMPONENTS[$type]) && $type !== 'hidden'
-            ? $this->extensions->template($component, $config) : null;
+        $nativeTemplate = $config['nativePresentation']['nativeTemplate'] ?? (!$standard && is_string($component)
+            && isset(self::COMPONENTS[$type]) && $type !== 'hidden' ? $this->extensions->template($component, $config) : null);
         $extensionValidation = $this->extensions->validation($type, $validation, $allowedRules);
         if (!preg_match('/\A[a-zA-Z0-9_]+(?:\.[a-zA-Z0-9_]+)*\z/', $scope)
             || (!$standard && $nativeTemplate === null)

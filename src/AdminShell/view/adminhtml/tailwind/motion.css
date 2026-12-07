@@ -14,3 +14,49 @@
     from { opacity: 0.94; }
     to { opacity: 1; }
 }
+
+/* Motion presets: one class per meaning, so the same moment always moves the same way. --hm-delay staggers them.
+   Motion is never the only signal: the text or the state says it too. */
+@layer components {
+    .hm-appear { animation: hm-appear 320ms var(--ease-spring) var(--hm-delay, 0ms) both; }
+    .hm-bounce { animation: hm-bounce var(--duration-mark) var(--ease-out) var(--hm-delay, 0ms) both; }
+}
+
+@keyframes hm-appear { from { transform: scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes hm-bounce { 0% { transform: scale(1); } 30% { transform: scale(0.82); } 65% { transform: scale(1.1); } 100% { transform: scale(1); } }
+
+/* Reduced motion follows the system unless the person chose Full motion in Appearance, and always applies when
+   they chose Reduced. Presets don't play and transitions jump. */
+@media (prefers-reduced-motion: reduce) {
+    :root:not([data-motion="full"]) :is([class*="hm-"], [class*="hm-"] *) {
+        animation: none !important;
+    }
+}
+
+:root[data-motion="reduced"] {
+    scroll-behavior: auto;
+
+    & *,
+    & *::before,
+    & *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+
+    & :is([class*="hm-"], [class*="hm-"] *) {
+        animation: none !important;
+    }
+}
+
+/* Reduced motion also stops page transitions and the loader line (pseudo-elements the rule above can't reach). */
+:root[data-motion="reduced"]::view-transition-group(*),
+:root[data-motion="reduced"]::view-transition-old(*),
+:root[data-motion="reduced"]::view-transition-new(*) {
+    animation: none !important;
+}
+
+:root[data-motion="reduced"][data-navigating]::after {
+    animation: none !important;
+    transform: scaleX(1);
+}

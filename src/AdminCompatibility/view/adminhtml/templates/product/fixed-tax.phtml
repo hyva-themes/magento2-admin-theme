@@ -32,7 +32,7 @@ $options = static function (array $choices, string $selected) use ($escaper): vo
         <?php
     }
 };
-$row = static function (array $value, ?int $index) use ($field, $disabled, $options, $escaper): void {
+$row = static function (array $value, ?int $index) use ($field, $disabled, $options, $escaper, $icons): void {
     $id = static fn (string $key): string => $field['id'] . '-' . $index . '-' . $key;
     $labelFor = static fn (string $key): string => $index === null ? '' : ' for="' . $escaper->escapeHtmlAttr($id($key)) . '"';
     $attributes = static fn (string $key): string => $index === null ? '' : ' id="' . $escaper->escapeHtmlAttr($id($key))

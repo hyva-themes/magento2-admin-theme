@@ -5,7 +5,52 @@
  */
 
 (() => {
+    function bindDateTime(form, input) {
+        const storage = input.nextElementSibling;
+        if (!storage || storage.disabled) return;
+        const options = {
+            timeZone: input.dataset.uiDatetime, calendar: 'gregory', numberingSystem: 'latn', hourCycle: 'h23',
+            year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit'
+        };
+        let format;
+        try {
+            format = new Intl.DateTimeFormat('en-GB', options);
+        } catch (error) {
+            if (!(error instanceof RangeError)) throw error;
+            format = new Intl.DateTimeFormat('en-GB', {...options, timeZone: 'UTC'});
+            input.defaultValue = input.value = storage.value.slice(0, 19);
+            storage.nextElementSibling.textContent = 'UTC';
+        }
+        const wallTime = instant => {
+            const parts = Object.fromEntries(format.formatToParts(instant).map(({type, value}) => [type, value]));
+            return Date.parse(`${parts.year.padStart(4, '0')}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}Z`);
+        };
+        const initial = input.value;
+        const original = storage.value;
+        const utc = () => {
+            if (input.value === initial) return original;
+            if (!input.value) return '';
+            const local = Date.parse(input.value + 'Z');
+            if (!Number.isFinite(local)) return '';
+            const day = 86400000;
+            // Moment picks the earlier occurrence at an overlap and moves forward across a gap.
+            const offsets = [local - day, local + day].map(instant => wallTime(instant) - instant);
+            const choices = offsets.map(offset => local - offset).sort((a, b) => a - b);
+            const instant = choices.find(candidate => wallTime(candidate) === local)
+                ?? choices.find(candidate => wallTime(candidate) > local);
+            return Number.isFinite(instant) ? new Date(instant).toISOString() : '';
+        };
+        input.disabled = false;
+        input.addEventListener('input', () => { storage.value = utc(); });
+        input.addEventListener('change', () => { storage.value = utc(); });
+        form.addEventListener('formdata', ({formData}) => { formData.set(storage.name, utc()); });
+        form.addEventListener('reset', event => queueMicrotask(() => {
+            if (!event.defaultPrevented) storage.value = original;
+        }));
+    }
+
     for (const form of document.querySelectorAll('form[data-legacy-form]')) {
+        for (const input of form.querySelectorAll('input[data-ui-datetime]')) bindDateTime(form, input);
         for (const select of form.querySelectorAll('select[data-ui-multiselect-order]')) {
             const initial = JSON.parse(select.dataset.uiMultiselectOrder);
             let changed = false;
@@ -26,7 +71,7 @@
         const save = form.querySelector('[data-legacy-save]');
         if (!save) continue;
         const toolbar = form.querySelector('[data-legacy-form-toolbar]');
-        const state = toolbar?.querySelector('[data-legacy-edit-state]');
+        const state = form.querySelector('[data-legacy-edit-state]');
         const pane = toolbar?.closest('.ha-main');
         const deleteTrigger = form.querySelector('[data-legacy-open-delete]');
         const deleteDialog = deleteTrigger && document.getElementById(deleteTrigger.getAttribute('aria-controls'));
@@ -39,7 +84,9 @@
         const syncState = () => {
             if (state) state.textContent = submitting ? state.dataset.saving : (dirty ? state.dataset.unsaved : '');
         };
-        const trackChange = () => {
+        const trackChange = event => {
+            // The field search sits in the form; looking for a field is not an edit.
+            if (event?.target instanceof Element && event.target.closest('[data-editor-sections]')) return;
             dirty = true;
             syncState();
         };
@@ -53,17 +100,30 @@
         pane?.addEventListener('scroll', () => toolbar.toggleAttribute('data-scrolled', pane.scrollTop > 0), { passive: true });
 
         const blankMessage = form.dataset.legacyRejectBlankText;
-        if (blankMessage) {
-            for (const control of form.querySelectorAll('input[type=text][required], textarea[required]')) {
-                const validate = () => control.setCustomValidity(control.value && !control.value.trim() ? blankMessage : '');
-                control.addEventListener('input', validate);
-                validate();
-            }
+        const requiredText = form.querySelectorAll(blankMessage
+            ? 'input[type=text][required], textarea[required]' : '[data-ui-required-text]');
+        for (const control of requiredText) {
+            const message = blankMessage || control.dataset.uiRequiredText;
+            const validate = () => control.setCustomValidity(control.value && !control.value.trim() ? message : '');
+            control.addEventListener('input', validate);
+            control.addEventListener('change', validate);
+            form.addEventListener('reset', event => queueMicrotask(() => { if (!event.defaultPrevented) validate(); }));
+            validate();
+        }
+        for (const control of form.querySelectorAll('[data-product-no-marginal-whitespace]')) {
+            const validate = () => control.setCustomValidity(
+                control.value.trim() === control.value ? '' : form.dataset.invalidWhitespace
+            );
+            control.addEventListener('input', validate);
+            form.addEventListener('reset', event => queueMicrotask(() => { if (!event.defaultPrevented) validate(); }));
+            validate();
         }
 
         if (deleteDialog) {
             deleteTrigger.addEventListener('click', () => deleteDialog.showModal());
-            deleteDialog.querySelector('[data-legacy-cancel-delete]').addEventListener('click', () => deleteDialog.close());
+            for (const cancel of deleteDialog.querySelectorAll('[data-legacy-cancel-delete]')) {
+                cancel.addEventListener('click', () => deleteDialog.close());
+            }
             const deleteButton = deleteDialog.querySelector('button[type=submit]');
             deleteDialog.querySelector('form').addEventListener('submit', event => {
                 if (deleteButton.disabled) event.preventDefault();
@@ -72,7 +132,9 @@
             window.addEventListener('pageshow', () => { deleteButton.disabled = false; });
         }
         if (dialog) {
-            dialog.querySelector('[data-legacy-confirm-cancel]').addEventListener('click', () => dialog.close());
+            for (const cancel of dialog.querySelectorAll('[data-legacy-confirm-cancel]')) {
+                cancel.addEventListener('click', () => dialog.close());
+            }
             dialog.querySelector('[data-legacy-confirm-accept]').addEventListener('click', () => {
                 dialog.close();
                 approved = true;

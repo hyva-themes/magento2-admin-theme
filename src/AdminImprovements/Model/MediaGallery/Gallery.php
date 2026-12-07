@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminImprovements\Model\MediaGallery;
 
 use Hyva\AdminFoundation\Model\Routing\RouteCapabilityInterface;
+use Magento\Backend\Model\Session;
 use Magento\Backend\Model\UrlInterface;
 use Magento\Framework\Api\FilterBuilder;
 use Magento\Framework\App\Request\Http;
@@ -37,7 +38,10 @@ use Psr\Log\LoggerInterface;
 class Gallery implements RouteCapabilityInterface, ArgumentInterface
 {
     private const LISTING = 'standalone_media_gallery_listing';
+    private const RECURSIVE_PREFERENCE = 'hyva_admin_media_gallery_recursive';
+    private const VIEW_PREFERENCE = 'hyva_admin_media_gallery_view';
     private const ROUTE = 'media_gallery/media/index';
+    private const SUB_FOLDER_LIMIT = 500;
     private const BUTTONS = [
         'upload_image' => Control\UploadAssets::class,
         'delete_folder' => Control\DeleteFolder::class,
@@ -56,12 +60,14 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
         private readonly Config $config,
         private readonly GetDirectoryTree $directories,
         private readonly GalleryQuery $query,
-        private readonly UserActivity $activity,
         private readonly FilterBuilder $filterBuilder,
         private readonly StoreManagerInterface $stores,
         private readonly UrlInterface $urls,
         private readonly LoggerInterface $logger,
-        private readonly string $resource = Index::ADMIN_RESOURCE
+        private readonly FolderCounts $folderCounts,
+        private readonly Session $session,
+        private readonly string $resource = Index::ADMIN_RESOURCE,
+        private readonly array $libraries = []
     ) {
     }
 
@@ -80,12 +86,12 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
 
         $original = [];
         $input = [];
-        foreach (['search', 'filters', 'sorting', 'paging', 'library'] as $name) {
+        foreach (['search', 'filters', 'sorting', 'paging', 'library', 'recursive', 'view'] as $name) {
             $original[$name] = $request->getUserParam($request->getAlias($name) ?? $name);
             $input[$name] = $request->getParam($name);
         }
         try {
-            $params = $this->query->normalise($input);
+            $params = $this->query->normalise($input, array_keys($this->libraries));
             return $params !== null && !$request->getParam('filters_modifier') && $this->load($request, $params);
         } catch (\Exception $exception) {
             $this->logger->debug('Cannot translate the standalone media gallery', ['exception' => $exception]);
@@ -109,6 +115,21 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
         if ($folders === null) {
             return false;
         }
+        // A folder shows its sub-folders' images too unless this admin chose "This folder only"; an explicit choice in
+        // the URL is remembered for the admin session.
+        if (isset($params['recursive'])) {
+            $this->session->setData(self::RECURSIVE_PREFERENCE, $params['recursive'] === '1');
+        }
+        $recursive = $this->session->getData(self::RECURSIVE_PREFERENCE) ?? true;
+        $params['recursive'] = $recursive ? '1' : '0';
+        // Grid or list, remembered the same way. The layout switches in the browser at once, so the choice is not
+        // carried in the gallery's links.
+        if (isset($params['view'])) {
+            $this->session->setData(self::VIEW_PREFERENCE, $params['view']);
+        }
+        $view = $this->session->getData(self::VIEW_PREFERENCE) === 'list' ? 'list' : 'grid';
+        unset($params['view']);
+        $treeView = $recursive && $folder !== '' && $library === '';
 
         $filters = $params['filters'];
         unset($filters['path']);
@@ -116,12 +137,12 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
 
         $context = $this->contexts->create(['namespace' => self::LISTING, 'pageLayout' => $this->layouts->create()]);
         $listing = $this->factory->create(self::LISTING, null, ['context' => $context]);
-        $provider = $listing->getContext()->getDataProvider();
-        $resource = $provider?->getConfigData()['aclResource'] ?? Index::ADMIN_RESOURCE;
+        $dataProvider = $listing->getContext()->getDataProvider();
+        $resource = $dataProvider?->getConfigData()['aclResource'] ?? Index::ADMIN_RESOURCE;
         if ($resource === Index::ADMIN_RESOURCE) {
             $resource = $this->resource;
         }
-        if (!$listing instanceof Listing || !$provider instanceof DataProvider
+        if (!$listing instanceof Listing || !$dataProvider instanceof DataProvider
             || !$this->authorization->isAllowed($resource)
         ) {
             return false;
@@ -148,27 +169,34 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
         }
         $defaultSort = array_intersect_key($sortOptions[0], ['field' => true, 'direction' => true]);
         $sort = $params['sorting'] ?: $defaultSort;
-        $sortByRecency = $library === 'recents' && !$params['sorting'];
-        $params['sorting'] = $sortByRecency ? [] : $sort;
+        $collection = $this->libraries[$library] ?? null;
+        $defaultOrder = $collection?->getOrderLabel($library);
+        $useDefaultOrder = $defaultOrder && !$params['sorting'];
+        $params['sorting'] = $useDefaultOrder ? [] : $sort;
         $params['paging']['pageSize'] ??= (int) $paging->getData('config/pageSize');
         if (!$this->query->supportsSort($sort, $sortOptions)
             || !in_array($params['paging']['pageSize'], $pageSizes, true)
         ) {
             return false;
         }
-        $listingPage = $sortByRecency ? ['current' => 1, 'pageSize' => max($pageSizes)] : $params['paging'];
+        $listingPage = $useDefaultOrder ? ['current' => 1, 'pageSize' => max($pageSizes)] : $params['paging'];
         $request->setParams(['sorting' => $sort, 'paging' => $listingPage]);
-        if ($folder !== '') {
-            $provider->addFilter($this->filterBuilder->setField('path')
+        if ($treeView) {
+            $dataProvider->addFilter($this->filterBuilder->setField(FolderTreeFilter::FIELD)
+                ->setConditionType('eq')
+                ->setValue($folder)
+                ->create());
+        } elseif ($folder !== '') {
+            $dataProvider->addFilter($this->filterBuilder->setField('path')
                 ->setConditionType('like')
                 ->setValue(str_replace('%', '\\x{25}', preg_quote($folder)))
                 ->create());
         }
 
-        $activity = $this->activity->get();
-        if ($library !== '') {
-            $provider->addFilter($this->filterBuilder->setField('main_table.id')
-                ->setConditionType('in')->setValue($activity[$library] ?: [0])->create());
+        $ids = $collection?->getAssetIds($library) ?? [];
+        if ($collection) {
+            $dataProvider->addFilter($this->filterBuilder->setField('main_table.id')
+                ->setConditionType('in')->setValue($ids ?: [0])->create());
         }
 
         $this->prepareComponent($listing);
@@ -183,8 +211,8 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
         }
 
         $items = $this->prepareItems($data['items']);
-        if ($sortByRecency) {
-            $positions = array_flip($activity['recents']);
+        if ($useDefaultOrder) {
+            $positions = array_flip($ids);
             usort($items, static fn (array $a, array $b): int => $positions[$a['id']] <=> $positions[$b['id']]);
             $pageSize = $params['paging']['pageSize'];
             $items = array_slice($items, ($params['paging']['current'] - 1) * $pageSize, $pageSize);
@@ -192,7 +220,7 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
 
         $this->gallery = [
             'items' => $items,
-            'activity' => $activity,
+            'defaultOrder' => $defaultOrder,
             'total' => (int) $data['totalRecords'],
             'query' => $params,
             'filters' => $this->query->withSelectedOptions($filters, $params['filters']),
@@ -200,6 +228,10 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
             'pageSizes' => $pageSizes,
             'folder' => $folder,
             'folders' => $folders,
+            'recursive' => $treeView,
+            'view' => $view,
+            'subFolderCount' => $treeView ? $this->countSubFolders($folder) : null,
+            'childFolders' => $this->childFolders($folders, $folder, $params, $library),
             'folderRoots' => array_column($roots, 'path'),
             'pageUrl' => $this->urls->getUrl(self::ROUTE),
         ];
@@ -263,6 +295,77 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
             $items[] = $item;
         }
         return $found ? $items : null;
+    }
+
+    /**
+     * The open folder's immediate sub-folders, shown as tiles above the first page of an unfiltered folder.
+     */
+    private function childFolders(array $folders, string $folder, array $params, string $library): array
+    {
+        $filters = $params['filters'];
+        unset($filters['path']);
+        if ($library !== '' || $filters || $params['search'] !== '' || $params['paging']['current'] > 1) {
+            return [];
+        }
+        $nodes = $folder === '' ? $folders : $this->findChildren($folders, $folder);
+        $children = array_map(static fn (array $node): array => [
+            'path' => $node['path'], 'text' => $node['text'], 'hasChildren' => $node['hasChildren'],
+        ], $nodes);
+        if (!$children) {
+            return [];
+        }
+        try {
+            $counts = $this->folderCounts->count($folder, array_column($children, 'path'));
+        } catch (\Exception $exception) {
+            $this->logger->debug('Cannot count media folder contents', ['exception' => $exception]);
+            $counts = [];
+        }
+        foreach ($children as &$child) {
+            $child['count'] = $counts[$child['path']] ?? null;
+        }
+
+        return $children;
+    }
+
+    /**
+     * How many folders sit anywhere beneath the open folder, for the summary of the recursive view. Null when the
+     * tree is too large to walk for a summary or cannot be read.
+     */
+    private function countSubFolders(string $folder): ?int
+    {
+        $count = 0;
+        $queue = [$folder];
+        try {
+            while ($queue) {
+                foreach ($this->directories->execute(array_shift($queue), false) as $node) {
+                    if (++$count > self::SUB_FOLDER_LIMIT) {
+                        return null;
+                    }
+                    if ($node['children']) {
+                        $queue[] = $node['path'];
+                    }
+                }
+            }
+        } catch (\Exception $exception) {
+            $this->logger->debug('Cannot count media sub-folders', ['exception' => $exception]);
+            return null;
+        }
+
+        return $count;
+    }
+
+    private function findChildren(array $nodes, string $folder): array
+    {
+        foreach ($nodes as $node) {
+            if ($node['path'] === $folder) {
+                return $node['children'] ?? [];
+            }
+            if (str_starts_with($folder, $node['path'] . '/') && isset($node['children'])) {
+                return $this->findChildren($node['children'], $folder);
+            }
+        }
+
+        return [];
     }
 
     private function prepareItems(array $items): array

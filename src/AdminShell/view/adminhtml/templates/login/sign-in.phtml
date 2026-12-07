@@ -19,50 +19,43 @@ $icons = $viewModels->require(Icons::class);
 $login = $block->getData('hyva_login');
 $store = $login->getStoreName();
 $forgot = $block->getUrl('adminhtml/auth/forgotpassword', ['_nosecret' => true]);
-$inputClass = 'sign-in-input h-10 w-full rounded-[10px] bg-sign-in-surface px-3 text-sm'
-    . ' transition-[border-color,box-shadow] duration-140 ease-sign-in';
 ?>
-<h1 id="sign-in-title" class="text-[26px]/8 font-bold tracking-[-.02em]">
-    <?= $escaper->escapeHtml(__('Welcome back')) ?>
-</h1>
-<p class="mt-1.5 text-sign-in-secondary [&_b]:font-medium [&_b]:text-sign-in-ink">
+<h1 id="sign-in-title" class="title"><?= $escaper->escapeHtml(__('Welcome back')) ?></h1>
+<p class="intro">
     <?php if ($store !== ''): ?>
-        <?= /* @noEscape */ __('Sign in to %1', '<b>' . $escaper->escapeHtml($store) . '</b>') ?>
+        <?php // The translated phrase is escaped whole; only the store name, escaped on its own, is made bold. ?>
+        <?= /* @noEscape */ str_replace(
+            '{store}',
+            '<b>' . $escaper->escapeHtml($store) . '</b>',
+            $escaper->escapeHtml(__('Sign in to %1', '{store}'))
+        ) ?>
     <?php else: ?>
         <?= $escaper->escapeHtml(__('Sign in to continue to the admin.')) ?>
     <?php endif; ?>
 </p>
-<form method="post" action="" id="login-form" class="mt-6 grid gap-4">
+<form method="post" action="" id="login-form" class="form">
     <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
-    <div class="grid min-w-0 gap-1.5">
-        <label class="text-[13px]/4.5 font-medium" for="username"><?= $escaper->escapeHtml(__('Username')) ?></label>
-        <input id="username" class="<?= $escaper->escapeHtmlAttr($inputClass) ?>" type="text" name="login[username]"
+    <div class="field">
+        <label class="label" for="username"><?= $escaper->escapeHtml(__('Username')) ?></label>
+        <input id="username" class="input" type="text" name="login[username]"
                autocomplete="username" autocapitalize="off" spellcheck="false" autofocus required>
     </div>
-    <div class="grid min-w-0 gap-1.5">
-        <div class="flex items-baseline justify-between gap-2 text-[13px] font-medium">
-            <label class="leading-4.5" for="login"><?= $escaper->escapeHtml(__('Password')) ?></label>
-            <a class="text-sign-in-accent-strong hover:underline hover:underline-offset-3"
-               href="<?= $escaper->escapeUrl($forgot) ?>"><?= $escaper->escapeHtml(__('Forgot password?')) ?></a>
+    <div class="field">
+        <div class="label-row">
+            <label for="login"><?= $escaper->escapeHtml(__('Password')) ?></label>
+            <a class="link" href="<?= $escaper->escapeUrl($forgot) ?>"><?= $escaper->escapeHtml(__('Forgot password?')) ?></a>
         </div>
-        <div class="relative">
-            <input id="login" class="<?= $escaper->escapeHtmlAttr($inputClass) ?> pe-11"
-                   type="password" name="login[password]" autocomplete="current-password" required>
-            <button type="button" class="group/reveal absolute end-1 top-1 grid size-8 cursor-pointer place-items-center
-                rounded-lg bg-transparent text-sign-in-hint hover:bg-sign-in-accent-subtle hover:text-sign-in-accent-strong"
-                    aria-controls="login" aria-pressed="false"
+        <div class="password">
+            <input id="login" class="input" type="password" name="login[password]" autocomplete="current-password" required>
+            <button type="button" class="reveal" aria-controls="login" aria-pressed="false"
                     aria-label="<?= $escaper->escapeHtmlAttr(__('Show password')) ?>"
                     data-hide-label="<?= $escaper->escapeHtmlAttr(__('Hide password')) ?>" data-password-reveal hidden>
-                <?= $icons->renderHtml('login/eye', 'size-[18px] group-aria-pressed/reveal:hidden') ?>
-                <?= $icons->renderHtml('login/eye-off', 'hidden size-[18px] group-aria-pressed/reveal:block') ?>
+                <?= $icons->renderHtml('login/eye', 'icon reveal-show') ?>
+                <?= $icons->renderHtml('login/eye-off', 'icon reveal-hide') ?>
             </button>
         </div>
     </div>
     <?= $block->getChildHtml('captcha') ?>
     <?= $block->getChildHtml('recaptcha') ?>
-    <button type="submit" class="action-login inline-flex h-10.5 w-full cursor-pointer items-center justify-center
-        rounded-[10px] bg-sign-in-action px-3 text-sm/4.5 font-semibold text-white transition-colors
-        duration-140 ease-sign-in hover:bg-sign-in-action-hover">
-        <?= $escaper->escapeHtml(__('Sign in')) ?>
-    </button>
+    <button type="submit" class="action-login button"><?= $escaper->escapeHtml(__('Sign in')) ?></button>
 </form>

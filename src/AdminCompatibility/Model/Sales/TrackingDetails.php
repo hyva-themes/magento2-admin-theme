@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Sales;
 
+use Hyva\AdminCompatibility\Model\AdminStoreScope;
 use Hyva\AdminFoundation\Model\Routing\RouteCapabilityInterface;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\App\RequestInterface;
@@ -39,7 +40,8 @@ class TrackingDetails implements RouteCapabilityInterface
         private readonly ShipmentRepositoryInterface $shipments,
         private readonly ShipmentTrackRepositoryInterface $tracks,
         private readonly InfoFactory $info,
-        private readonly DeliveryDateTitle $deliveryTitle
+        private readonly DeliveryDateTitle $deliveryTitle,
+        private readonly AdminStoreScope $scope
     ) {
     }
 
@@ -69,13 +71,36 @@ class TrackingDetails implements RouteCapabilityInterface
                 'shipment' => $this->shipments->get($id),
                 'track' => $this->tracks->get($id),
             };
+            if ((!$entity instanceof Order && !$entity instanceof Shipment && !$entity instanceof Track)
+                || (int) $entity->getEntityId() !== $id
+            ) {
+                return null;
+            }
+            $shipment = $entity instanceof Shipment ? $entity : null;
+            if ($entity instanceof Track) {
+                $parentId = $this->id($request->getParam('shipment_id'));
+                if ($parentId === null || (int) $entity->getParentId() !== $parentId) {
+                    return null;
+                }
+                $shipment = $entity->getShipment();
+                if (!$shipment instanceof Shipment || (int) $shipment->getEntityId() !== $parentId
+                    || (int) $shipment->getOrderId() !== (int) $entity->getOrderId()
+                ) {
+                    return null;
+                }
+            }
+            $stores = $this->scope->storeIds();
+            if ($shipment && $stores !== null && !in_array((int) $shipment->getStoreId(), $stores, true)) {
+                return null;
+            }
+            $order = $shipment ? $shipment->getOrder() : $entity;
+            if (!$order instanceof Order || !$order->getEntityId()
+                || ($shipment && (int) $order->getEntityId() !== (int) $shipment->getOrderId())
+                || ($stores !== null && !in_array((int) $order->getStoreId(), $stores, true))
+            ) {
+                return null;
+            }
         } catch (NoSuchEntityException) {
-            return null;
-        }
-        if (!$entity instanceof Order && !$entity instanceof Shipment && !$entity instanceof Track) {
-            return null;
-        }
-        if ($entity instanceof Track && $this->id($request->getParam('shipment_id')) !== (int) $entity->getParentId()) {
             return null;
         }
 

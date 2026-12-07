@@ -18,37 +18,37 @@ $icons = $viewModels->require(Icons::class);
 $picker = $block->getData('picker');
 $titleId = $block->getData('title_id');
 ?>
-<dialog class="m-auto max-h-[min(88dvh,42rem)] w-[min(94vw,36rem)] overflow-auto rounded-panel border border-line bg-surface p-4 text-ink backdrop:bg-black/40"
+<dialog class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-picker"
         aria-labelledby="<?= $escaper->escapeHtmlAttr($titleId) ?>" data-source-picker>
-    <div class="grid gap-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 id="<?= $escaper->escapeHtmlAttr($titleId) ?>" class="text-base font-semibold">
-                <?= $escaper->escapeHtml($picker['label']) ?>
-            </h3>
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
-                    aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-source-picker-close data-admin-tooltip>
-                <?= $icons->xHtml('', ['width' => '16', 'height' => '16']) ?>
-            </button>
-        </div>
+    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
+        <h3 id="<?= $escaper->escapeHtmlAttr($titleId) ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>">
+            <?= $escaper->escapeHtml($picker['label']) ?>
+        </h3>
+        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>"
+                aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-source-picker-close data-admin-tooltip>
+            <?= $icons->xHtml('size-4') ?>
+        </button>
+    </div>
+    <div class="grid shrink-0 gap-2 px-6 pb-3 max-sm:px-5">
         <input type="search" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
                aria-label="<?= $escaper->escapeHtmlAttr(__('Search sources')) ?>"
                placeholder="<?= $escaper->escapeHtmlAttr(__('Search sources')) ?>" data-source-picker-search>
-        <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>" role="status" data-source-picker-status></p>
-        <div class="grid gap-2" data-source-picker-results></div>
-        <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex gap-1">
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
-                        aria-label="<?= $escaper->escapeHtmlAttr(__('Previous page')) ?>" data-source-picker-previous>
-                    <?= $icons->renderHtml('records/pagination-previous', '', ['width' => '16', 'height' => '16']) ?>
-                </button>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
-                        aria-label="<?= $escaper->escapeHtmlAttr(__('Next page')) ?>" data-source-picker-next>
-                    <?= $icons->renderHtml('records/pagination-next', '', ['width' => '16', 'height' => '16']) ?>
-                </button>
-            </div>
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'primary')) ?>"
-                    data-source-picker-confirm disabled><?= $escaper->escapeHtml(__('Assign selected sources')) ?></button>
+        <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?> min-h-5" role="status" data-source-picker-status></p>
+    </div>
+    <div class="grid min-h-0 flex-1 content-start gap-2 overflow-y-auto overscroll-contain px-6 pb-4 max-sm:px-5" data-source-picker-results></div>
+    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?> justify-between">
+        <div class="flex gap-1">
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
+                    aria-label="<?= $escaper->escapeHtmlAttr(__('Previous page')) ?>" data-source-picker-previous>
+                <?= $icons->renderHtml('records/pagination-previous', '', ['width' => '16', 'height' => '16']) ?>
+            </button>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
+                    aria-label="<?= $escaper->escapeHtmlAttr(__('Next page')) ?>" data-source-picker-next>
+                <?= $icons->renderHtml('records/pagination-next', '', ['width' => '16', 'height' => '16']) ?>
+            </button>
         </div>
+        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"
+                data-source-picker-confirm disabled><?= $escaper->escapeHtml(__('Assign selected sources')) ?></button>
     </div>
 </dialog>
 <template data-product-source-picker-result>

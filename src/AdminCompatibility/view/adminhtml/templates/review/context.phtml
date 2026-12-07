@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\FormCard;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
@@ -62,11 +63,11 @@ $radio = 'size-4 shrink-0 accent-accent focus-visible:outline-accent';
 <?php if (!empty($data['returnToPending'])): ?>
     <input type="hidden" name="ret" value="pending">
 <?php endif; ?>
-<fieldset class="m-0 min-w-0 rounded-panel border border-line bg-surface px-4 pt-2 pb-5 sm:px-6"
+<fieldset class="<?= $escaper->escapeHtmlAttr(FormCard::CARD) ?>"
           data-review-ratings="<?= $escaper->escapeHtmlAttr($data['ratingsUrl'] ?? '') ?>"
           data-loading="<?= $escaper->escapeHtmlAttr(__('Updating ratings…')) ?>"
           data-error="<?= $escaper->escapeHtmlAttr(__('Could not update ratings for the selected stores.')) ?>">
-    <legend class="px-2 text-base font-semibold text-ink"><?= $escaper->escapeHtml(__('Product Rating')) ?></legend>
+    <legend class="<?= $escaper->escapeHtmlAttr(FormCard::LEGEND) ?>"><?= $escaper->escapeHtml(__('Product Rating')) ?></legend>
     <div class="grid min-w-0 gap-3 pt-2" data-rating-groups>
         <?php foreach ($data['ratings'] as $rating): ?>
             <fieldset class="min-w-0">

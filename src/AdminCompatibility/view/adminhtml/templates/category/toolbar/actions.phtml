@@ -24,14 +24,15 @@ $form = $toolbar->getPresentation()['form'];
 <?php if ($form['recoveryToken']): ?>
     <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
        href="<?= $escaper->escapeUrl($editor->getResetUrl($form)) ?>"
-       aria-label="<?= $escaper->escapeHtmlAttr(__('Discard draft')) ?>" data-admin-tooltip>
+       aria-label="<?= $escaper->escapeHtmlAttr(__('Discard draft')) ?>" data-admin-tooltip data-discard-changes>
         <?= $icons->renderHtml('compatibility/history', 'size-4') ?>
     </a>
 <?php endif; ?>
 <?= $editor->getChildHtml('delete') ?>
 <?php if ($form['groups']): ?>
     <button type="submit" form="hyva-admin-category-edit"
-            class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-category-save>
+            class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-category-save
+            data-admin-save aria-keyshortcuts="Meta+S Control+S">
         <?= $escaper->escapeHtml(__('Save')) ?>
     </button>
 <?php endif; ?>

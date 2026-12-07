@@ -79,9 +79,8 @@ class UrlRewritePage implements SourceInterface, ThemeRouteCapabilityInterface
         } catch (\Throwable $error) {
             $this->logger->debug('Cannot translate the URL rewrite editor.', ['exception' => $error]);
         } finally {
-            if ($this->prepared === null) {
-                $this->restoreDraft();
-            }
+            // The request is not validated yet, so the draft stays in the session until the native page renders.
+            $this->restoreDraft();
         }
 
         return $this->prepared !== null;
@@ -118,6 +117,9 @@ class UrlRewritePage implements SourceInterface, ThemeRouteCapabilityInterface
             $cms = $this->prepared['mode'] === 'cms_page';
             $grid->setData('listing_label', $cms ? 'Select a CMS Page' : 'Select a Product');
             $grid->setData('primary_column', $cms ? 'title' : 'name');
+        }
+        if ($this->draft !== null) {
+            $this->session->unsUrlRewriteData();
         }
 
         return $proceed($response);

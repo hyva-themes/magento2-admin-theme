@@ -1,0 +1,46 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Block\Appearance\Section;
+use Hyva\AdminShell\Ui\AppearanceClasses;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+
+/** @var Section $block */
+/** @var Escaper $escaper */
+$id = $block->getSectionId();
+$levels = [
+    'low' => [__('Low stock'), __('At or below this quantity'), __('Low'), 'stockLow',
+        'bg-[color-mix(in_oklab,var(--color-stock-low)_14%,var(--color-surface))] text-(--color-stock-low)'],
+    'high' => [__('Plenty'), __('At or above this quantity'), __('High'), 'stockHigh',
+        'bg-[color-mix(in_oklab,var(--color-stock-high)_14%,var(--color-surface))] text-(--color-stock-high)'],
+];
+$badgeClasses = 'inline-flex min-w-10 justify-center rounded-pill px-1.5 py-px text-micro font-medium';
+?>
+<section class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::SECTION) ?>" aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-title') ?>">
+    <h3 class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::TITLE) ?> px-3" id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>">
+        <?= $escaper->escapeHtml($block->getTitle()) ?>
+    </h3>
+    <p class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::HINT) ?>"><?= $escaper->escapeHtml($block->getHint()) ?></p>
+    <div class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::ROWS) ?>">
+        <?php foreach ($levels as $key => [$label, $help, $badge, $colour, $badgeColour]): ?>
+            <?php $inputId = $id . '-' . $key; ?>
+            <div class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::ROW) ?> cursor-default!">
+                <label class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::ROW_TEXT) ?> cursor-pointer" for="<?= $escaper->escapeHtmlAttr($inputId) ?>">
+                    <span class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::ROW_LABEL) ?>"><?= $escaper->escapeHtml($label) ?></span>
+                    <span class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::ROW_HELP) ?>"><?= $escaper->escapeHtml($help) ?></span>
+                </label>
+                <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INLINE_INPUT) ?> w-18! min-h-(--size-control-sm)! tabular-nums"
+                       id="<?= $escaper->escapeHtmlAttr($inputId) ?>" name="<?= $escaper->escapeHtmlAttr($key) ?>"
+                       data-stock-threshold type="number" min="0" step="any" inputmode="decimal" required>
+                <span class="<?= $escaper->escapeHtmlAttr($badgeClasses . ' ' . $badgeColour) ?>" aria-hidden="true"><?= $escaper->escapeHtml($badge) ?></span>
+            </div>
+        <?php endforeach; ?>
+    </div>
+    <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP_ERROR) ?> px-3" data-stock-error hidden role="status"
+       data-message="<?= $escaper->escapeHtmlAttr(__('Plenty must be more than low stock.')) ?>"></p>
+</section>

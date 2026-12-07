@@ -46,7 +46,7 @@ class SaveConfigurableConversion
         $proof = $post[ConfigurableConversion::PROOF];
         $lock = ConfigurableConversion::PROOF . '_' . $id;
         if (!$id || !$set || (int) $this->request->getParam('id') !== $id || (int) $this->request->getParam('store')
-            || $this->request->getParam('type') !== Type::TYPE_SIMPLE || !is_string($proof)
+            || !in_array($this->request->getParam('type'), [Type::TYPE_SIMPLE, Type::TYPE_VIRTUAL], true) || !is_string($proof)
             || !$this->inventoryMode->execute() || !$this->locks->lock($lock, 0)
         ) {
             return $this->reject($id);
@@ -58,6 +58,7 @@ class SaveConfigurableConversion
                 return $this->reject(0);
             }
             if (!$product instanceof Product || (int) $product->getAttributeSetId() !== $set
+                || $product->getTypeId() !== $this->request->getParam('type')
                 || !$this->conversion->matches($product, $proof, $post)
             ) {
                 return $this->reject($id);

@@ -26,23 +26,31 @@ if (!$form['deleteUrl']) {
         aria-haspopup="dialog" aria-controls="hyva-admin-category-delete" data-category-delete data-admin-tooltip>
     <?= $icons->renderHtml('compatibility/trash', 'size-4') ?>
 </button>
-<dialog id="hyva-admin-category-delete" class="m-auto w-[min(26rem,calc(100%-2rem))] backdrop:bg-black/45"
+<dialog id="hyva-admin-category-delete" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-confirm" role="alertdialog"
         aria-labelledby="hyva-admin-category-delete-title" aria-describedby="hyva-admin-category-delete-note">
-    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::PANEL) ?>">
-        <h2 id="hyva-admin-category-delete-title" class="font-semibold">
-            <?= $escaper->escapeHtml(__('Delete %1?', $form['name'])) ?>
-        </h2>
-        <p id="hyva-admin-category-delete-note" class="mt-2 text-sm text-muted">
-            <?= $escaper->escapeHtml(__('This also deletes any subcategories.')) ?>
-        </p>
-        <form action="<?= $escaper->escapeUrl($form['deleteUrl']) ?>" method="post" class="mt-5 flex justify-end gap-2">
-            <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+    <form action="<?= $escaper->escapeUrl($form['deleteUrl']) ?>" method="post" class="flex min-h-0 flex-1 flex-col">
+        <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+        <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
+            <div class="min-w-0 flex-1">
+                <h2 id="hyva-admin-category-delete-title" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>">
+                    <?= $escaper->escapeHtml(__('Delete %1?', $form['name'])) ?>
+                </h2>
+                <p id="hyva-admin-category-delete-note" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_DESC) ?>">
+                    <?= $escaper->escapeHtml(__('This also deletes any subcategories.')) ?>
+                </p>
+            </div>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>"
+                    aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-category-delete-cancel>
+                <?= $icons->xHtml('size-4') ?>
+            </button>
+        </header>
+        <footer class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
             <button type="button" autofocus class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-category-delete-cancel>
                 <?= $escaper->escapeHtml(__('Cancel')) ?>
             </button>
-            <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> text-danger!">
+            <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'destructive')) ?>">
                 <?= $escaper->escapeHtml(__('Delete category')) ?>
             </button>
-        </form>
-    </div>
+        </footer>
+    </form>
 </dialog>

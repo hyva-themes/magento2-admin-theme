@@ -1,0 +1,42 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\Block\NotFound;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+
+/** @var NotFound $block */
+/** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
+// An empty state, not an error page: why there's nothing here and where to go next. The page's own heading hides
+// the shell's page-heading row on wide screens (host.css). not-found.js reveals Search and Go back when they can work.
+?>
+<section class="ha-empty is-entering py-16 max-sm:py-10" aria-labelledby="ha-not-found-title" data-admin-not-found>
+    <span class="ha-empty-icon" aria-hidden="true">
+        <?= $icons->renderHtml('compatibility/search', 'size-5') ?>
+    </span>
+    <h1 class="ha-empty-title" id="ha-not-found-title"><?= $escaper->escapeHtml(__('Page not found')) ?></h1>
+    <p class="ha-empty-text">
+        <?= $escaper->escapeHtml(__('There is no admin page at this address. The link may be mistyped or out of date, or the page may belong to an extension that is no longer enabled.')) ?>
+    </p>
+    <div class="ha-empty-actions">
+        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" href="<?= $escaper->escapeUrl($block->getStartUrl()) ?>">
+            <?= $escaper->escapeHtml(__('Go to the start page')) ?>
+        </a>
+        <?php if ($block->hasQuickSearch()): ?>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-not-found-search hidden>
+                <?= $escaper->escapeHtml(__('Search the admin')) ?>
+            </button>
+        <?php endif; ?>
+        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-not-found-back hidden>
+            <?= $escaper->escapeHtml(__('Go back')) ?>
+        </button>
+    </div>
+</section>

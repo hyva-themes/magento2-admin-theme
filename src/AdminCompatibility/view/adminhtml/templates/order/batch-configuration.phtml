@@ -14,23 +14,25 @@ use Magento\Framework\Escaper;
 /** @var ViewModelRegistry $viewModels */
 $icons = $viewModels->require(Icons::class);
 ?>
-<dialog class="m-auto max-h-[calc(100dvh-2rem)] w-[min(34rem,calc(100%-2rem))] max-w-none overflow-y-auto
-               rounded-panel border border-line bg-surface p-5 text-ink shadow-overlay backdrop:bg-overlay"
+<dialog class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-picker"
         aria-labelledby="hyva-order-batch-configuration-title" data-order-batch-configuration-dialog
         data-loading="<?= $escaper->escapeHtmlAttr(__('Loading configuration…')) ?>"
         data-stage-label="<?= $escaper->escapeHtmlAttr(__('Save to Selection')) ?>"
         data-error="<?= $escaper->escapeHtmlAttr(__('The configuration could not be opened here.')) ?>">
-    <header class="mb-4 flex min-w-0 items-start justify-between gap-3 border-b border-line pb-3">
-        <h2 class="m-0 wrap-anywhere text-xl font-semibold" id="hyva-order-batch-configuration-title" tabindex="-1"
+    <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
+        <h2 class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>" id="hyva-order-batch-configuration-title" tabindex="-1"
             data-order-batch-configuration-title></h2>
-        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>" data-order-batch-configuration-close
+        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>" data-order-batch-configuration-close
                 data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Close configuration')) ?>">
             <?= $icons->xHtml('size-4') ?>
         </button>
     </header>
-    <p class="my-2 text-sm text-muted empty:sr-only" role="status" data-order-batch-configuration-status></p>
-    <div data-order-batch-configuration-content></div>
-    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" data-order-batch-configuration-original hidden>
-        <?= $escaper->escapeHtml(__('Open Product Configuration')) ?>
-    </a>
+    <?php /* The configuration form loads after opening; the picker tier fixes the height so it can't resize the box. */ ?>
+    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_BODY) ?> text-ink">
+        <p class="text-sm text-muted empty:hidden" role="status" data-order-batch-configuration-status></p>
+        <div class="min-w-0 empty:hidden" data-order-batch-configuration-content></div>
+        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> justify-self-start" data-order-batch-configuration-original hidden>
+            <?= $escaper->escapeHtml(__('Open Product Configuration')) ?>
+        </a>
+    </div>
 </dialog>

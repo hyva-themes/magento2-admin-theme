@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <!-- The store view switcher (Hyva\AdminCompatibility\Block\Adminhtml\Scope\Switcher) works on any page. -->
+        <script src="Hyva_AdminCompatibility::js/store-switcher.js" defer="defer"/>
+        <!-- Back links return to the grid as it was left in this tab. -->
+        <script src="Hyva_AdminCompatibility::js/back-links.js" defer="defer"/>
+        <!-- Any editor with unsaved changes asks before the page is left. -->
+        <script src="Hyva_AdminCompatibility::js/leave-guard.js" defer="defer"/>
+        <!-- Ctrl S / ⌘ S clicks the page's primary Save ([data-admin-save]). -->
+        <script src="Hyva_AdminCompatibility::js/save-shortcut.js" defer="defer"/>
+    </head>
+</page>

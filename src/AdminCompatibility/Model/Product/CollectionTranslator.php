@@ -11,6 +11,7 @@ namespace Hyva\AdminCompatibility\Model\Product;
 
 use Magento\Catalog\Model\Product;
 use Magento\Framework\View\Element\UiComponentInterface;
+use Magento\Ui\Component\Form\Fieldset;
 
 class CollectionTranslator implements SectionTranslatorInterface
 {
@@ -67,7 +68,11 @@ class CollectionTranslator implements SectionTranslatorInterface
 
     private function links(UiComponentInterface $section, array $source, Product $product): ?array
     {
-        $collections = $replaces = $markers = [];
+        $collections = $replaces = $markers = $fieldsets = [];
+        if (!empty($this->linkModes[$section->getName()]['existingOnly']) && !$product->getId()) {
+            // Leave the section out of a new product's form; it appears once the product is saved.
+            return [];
+        }
         $grouped = $section->getName() === 'grouped';
         $groups = $grouped ? [$section] : $section->getChildComponents();
         foreach ($groups as $group) {
@@ -75,6 +80,10 @@ class CollectionTranslator implements SectionTranslatorInterface
                 ? ($group->getChildComponents()['associated'] ?? null)
                 : $this->findComponent($group, 'dynamicRows');
             if ($component === null) {
+                // A plain fieldset beside the rows is left to Magento's configuration and the stock field translator.
+                if (isset($this->linkModes[$section->getName()]) && $group instanceof Fieldset) {
+                    $fieldsets[] = (string) $group->getName();
+                }
                 continue;
             }
             $config = $this->config($component);
@@ -128,12 +137,34 @@ class CollectionTranslator implements SectionTranslatorInterface
                 $collection['picker'] += $mode['picker'] ?? [];
                 $markers += $mode['markers'] ?? [];
             }
+            if ($mode) {
+                // A registered link section takes its texts and reachability source from Magento's own configuration.
+                $collection = array_filter((array) ($mode['options'] ?? []), 'is_string') + $collection;
+                $content = $this->config($group->getChildComponents()['button_set'] ?? $group)['content'] ?? '';
+                if (is_scalar($content) || $content instanceof \Stringable) {
+                    $collection['description'] = (string) $content;
+                }
+                if (!empty($config['reachabilityUrl'])) {
+                    $collection['reachability'] = [
+                        'inputs' => array_intersect_key(
+                            (array) ($config['reachabilityInputs'] ?? []),
+                            array_fill_keys(array_column($collection['rows'], 'id'), true) + ["\0edited-product\0" => true]
+                        ),
+                        'url' => (string) $config['reachabilityUrl'],
+                        'product' => (int) $product->getId(),
+                        'store' => (int) $product->getStoreId(),
+                        'websites' => array_map('intval', (array) $product->getWebsiteIds()),
+                        'status' => (int) $product->getStatus(),
+                        'visibility' => (int) $product->getVisibility(),
+                    ];
+                }
+            }
             $collections[] = $collection;
             if ($collection['post']) {
                 $replaces[] = $prefix;
             }
         }
-        return $collections ? $this->section($collections, [], $markers, $replaces) : null;
+        return $collections ? $this->section($collections, [], $markers, $replaces) + ['fieldsets' => $fieldsets] : null;
     }
 
     private function downloadable(UiComponentInterface $section, array $source, Product $product): ?array

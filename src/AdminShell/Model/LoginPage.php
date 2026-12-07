@@ -40,6 +40,7 @@ class LoginPage
         private readonly LayoutFactory $layouts,
         private readonly LoginCaptcha $captcha,
         private readonly LoginRecaptcha $recaptcha,
+        private readonly LoginAssets $assets,
         private readonly array $verificationForms = []
     ) {
     }
@@ -89,10 +90,8 @@ class LoginPage
                 'language' => $page->getConfig()->getElementAttribute(Config::ELEMENT_TYPE_HTML, 'lang'),
                 'direction' => $page->getConfig()->getElementAttribute(Config::ELEMENT_TYPE_HTML, 'dir'),
                 'view' => $view,
-                'verification' => $verification,
                 'verification_scripts' => $verificationForm['scripts'] ?? [],
-                'captcha' => (bool) $captcha,
-                'recaptcha' => (bool) $recaptcha,
+                'login_assets' => $this->assets,
             ]);
         $card = $standalone->addBlock(Template::class, 'hyva.admin.auth.card', $document->getNameInLayout(), 'card')
             ->setTemplate('Hyva_AdminShell::login/card.phtml');

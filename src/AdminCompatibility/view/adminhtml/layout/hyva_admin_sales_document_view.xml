@@ -9,6 +9,7 @@
 
 <page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-1column"
       xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_full_width"/>
     <update handle="hyva_admin_original_page"/>
     <head>
         <script src="Hyva_AdminCompatibility::js/grid-actions.js" defer="defer"/>
@@ -25,6 +26,7 @@
                 <arguments>
                     <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\DocumentPage</argument>
                 </arguments>
+                <container name="hyva.admin.document.payment.extensions" as="payment_extensions"/>
                 <block class="Magento\Backend\Block\Template" name="hyva.admin.document.confirm" as="confirm"
                        template="Hyva_AdminCompatibility::grid/action-confirm.phtml">
                     <arguments>

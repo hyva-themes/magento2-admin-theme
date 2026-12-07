@@ -61,10 +61,24 @@
             }
         }
 
+        // Shift-click gives every row between the last clicked checkbox and this one this one's new state.
+        // The click comes before the change, which then counts the selection; Space has no Shift so stays single.
+        let anchor = null;
         for (const row of rows) {
             const label = row.closest('[data-grid-row-selection]');
             label.hidden = false;
             label.removeAttribute('data-grid-pending');
+            label.addEventListener('mousedown', event => {
+                if (event.shiftKey) event.preventDefault();
+            });
+            row.addEventListener('click', event => {
+                const from = event.shiftKey && anchor ? rows.indexOf(anchor) : -1;
+                const to = rows.indexOf(row);
+                anchor = row;
+                for (const other of from < 0 ? [] : rows.slice(Math.min(from, to), Math.max(from, to) + 1)) {
+                    setRow(other.value, row.checked);
+                }
+            });
             row.addEventListener('change', () => {
                 setRow(row.value, row.checked);
                 update();
@@ -160,7 +174,9 @@
         const rect = anchor.getBoundingClientRect();
         const width = menu.offsetWidth;
         const height = menu.offsetHeight;
-        const left = Math.max(8, Math.min(rect.right - width, innerWidth - width - 8));
+        // Menus open towards the page by default (end-aligned); a menu under a heading opens from its trigger's start.
+        const start = menu.dataset.menuAlign === 'start' && document.dir !== 'rtl' ? rect.left : rect.right - width;
+        const left = Math.max(8, Math.min(start, innerWidth - width - 8));
         const below = rect.bottom + 4;
         const top = below + height <= innerHeight - 8 ? below : Math.max(8, rect.top - height - 4);
         menu.style.left = left + 'px';
@@ -294,7 +310,10 @@
         submit.disabled = false;
         const download = button.hasAttribute('data-grid-action-download');
         submit.toggleAttribute('data-download', download);
-        submit.toggleAttribute('data-neutral', download || button.hasAttribute('data-grid-action-neutral'));
+        const neutral = download || button.hasAttribute('data-grid-action-neutral');
+        submit.toggleAttribute('data-neutral', neutral);
+        // Only irreversible actions get the destructive button; exports and status changes are a plain primary.
+        submit.className = neutral ? submit.dataset.neutralClass : submit.dataset.destructiveClass;
         form.toggleAttribute('data-grid-confirm-navigate', navigate);
         form.dataset.ready = '';
         if (menu?.matches(':popover-open')) menu.hidePopover();
@@ -310,12 +329,13 @@
                 event.preventDefault();
                 return;
             }
-            const selection = selectionFields(grid);
+            // Export selected (in the bulk bar) sends the selection; the page's Export sends everything filtered.
+            const selection = event.submitter?.closest('[data-grid-massaction]') ? selectionFields(grid) : [];
             writeActionFields(form, selection.length ? selection : [['selected', 'false']]);
-            const menu = event.submitter?.closest('details');
-            if (menu) {
-                menu.open = false;
-                menu.querySelector('summary')?.focus({ preventScroll: true });
+            const menu = event.submitter?.closest(menuSelector);
+            if (menu?.matches(':popover-open')) {
+                menu.hidePopover();
+                menu.previousElementSibling?.focus({ preventScroll: true });
             }
             return;
         }

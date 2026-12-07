@@ -28,19 +28,19 @@ if (!$providers) {
     return;
 }
 ?>
-<div class="ha-login-alts">
-    <p class="ha-login-alts-title"><?= $escaper->escapeHtml(__('Can’t use your app?')) ?></p>
+<div class="choices">
+    <p class="choices-title"><?= $escaper->escapeHtml(__('Can’t use your app?')) ?></p>
     <ul>
         <?php foreach ($providers as $provider): ?>
             <?php $detail = !empty($provider['is_configured']) ? __('Verify another way') : __('Set it up now'); ?>
             <li>
-                <a class="ha-login-alt" href="<?= $escaper->escapeUrl((string) $provider['auth']) ?>">
-                    <span class="ha-login-alt-icon"><?= $icons->renderHtml('login/fingerprint', 'ha-login-icon') ?></span>
+                <a class="choice" href="<?= $escaper->escapeUrl((string) $provider['auth']) ?>">
+                    <span class="choice-icon"><?= $icons->renderHtml('login/fingerprint', 'icon') ?></span>
                     <span>
                         <b><?= $escaper->escapeHtml(__('Use %1', $provider['name'])) ?></b>
                         <small><?= $escaper->escapeHtml($detail) ?></small>
                     </span>
-                    <?= $icons->renderHtml('login/chevron-right', 'ha-login-alt-end') ?>
+                    <?= $icons->renderHtml('login/chevron-right', 'choice-end') ?>
                 </a>
             </li>
         <?php endforeach; ?>

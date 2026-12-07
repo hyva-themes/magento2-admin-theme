@@ -260,7 +260,9 @@
         });
 
         for (const dialog of editor.querySelectorAll('dialog')) {
-            dialog.querySelector('[data-set-cancel]').addEventListener('click', () => dialog.close());
+            for (const button of dialog.querySelectorAll('[data-set-cancel], [data-set-close]')) {
+                button.addEventListener('click', () => dialog.close());
+            }
         }
 
         editor.querySelector('[data-set-delete]')?.addEventListener('click', () => deleteDialog.showModal());

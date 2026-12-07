@@ -18,6 +18,9 @@
                 <item name="security_session_activity" xsi:type="array">
                     <item name="capability" xsi:type="string">Hyva\AdminShell\Model\AccountActivity</item>
                 </item>
+                <item name="adminhtml_noroute_index" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminShell\Model\NotFoundPage</item>
+                </item>
             </argument>
         </arguments>
     </type>
@@ -33,6 +36,49 @@
     <type name="Hyva\AdminShell\Model\SessionDeadline">
         <arguments>
             <argument name="authSession" xsi:type="object">Magento\Backend\Model\Auth\Session\Proxy</argument>
+        </arguments>
+    </type>
+
+    <!-- Needs attention: each provider adds items to the sidebar panel. Add yours the same way (see README);
+         sortOrder is a field because Magento ignores the attribute on array items. Remove one with xsi:type="null". -->
+    <type name="Hyva\AdminShell\Model\Attention\ItemPool">
+        <arguments>
+            <argument name="providers" xsi:type="array">
+                <item name="cron" xsi:type="array">
+                    <item name="provider" xsi:type="object">Hyva\AdminShell\Model\Attention\Provider\Cron</item>
+                    <item name="sortOrder" xsi:type="number">10</item>
+                </item>
+                <item name="cache" xsi:type="array">
+                    <item name="provider" xsi:type="object">Hyva\AdminShell\Model\Attention\Provider\InvalidatedCache</item>
+                    <item name="sortOrder" xsi:type="number">20</item>
+                </item>
+                <item name="indexers" xsi:type="array">
+                    <item name="provider" xsi:type="object">Hyva\AdminShell\Model\Attention\Provider\InvalidIndexers</item>
+                    <item name="sortOrder" xsi:type="number">30</item>
+                </item>
+                <item name="style_build" xsi:type="array">
+                    <item name="provider" xsi:type="object">Hyva\AdminShell\Model\Attention\Provider\StyleBuild</item>
+                    <item name="sortOrder" xsi:type="number">40</item>
+                </item>
+                <item name="system_messages" xsi:type="array">
+                    <item name="provider" xsi:type="object">Hyva\AdminShell\Model\Attention\Provider\SystemMessages</item>
+                    <item name="sortOrder" xsi:type="number">1000</item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
+    <!-- Magento's own message stays as the fallback whenever the covering item isn't shown to the admin. -->
+    <type name="Hyva\AdminShell\Model\Attention\Provider\SystemMessages">
+        <arguments>
+            <argument name="replaces" xsi:type="array">
+                <item name="Magento\AdminNotification\Model\System\Message\CacheOutdated" xsi:type="string">magento_backend.cache_invalidated</item>
+                <item name="Magento\Indexer\Model\Message\Invalid" xsi:type="string">magento_indexer.invalid</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminShell\Model\Attention\Dismissals">
+        <arguments>
+            <argument name="session" xsi:type="object">Magento\Backend\Model\Auth\Session\Proxy</argument>
         </arguments>
     </type>
 </config>

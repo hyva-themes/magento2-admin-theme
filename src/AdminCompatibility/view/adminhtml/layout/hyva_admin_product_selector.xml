@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+<!-- Add <update handle="hyva_admin_product_selector"/> to a page to open the shared product selector from its scripts. -->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <script src="Hyva_AdminCompatibility::js/product-selector.js" defer="defer"/>
+    </head>
+    <body>
+        <referenceContainer name="content">
+            <block class="Magento\Framework\View\Element\Template" name="hyva.admin.product.selector"
+                   template="Hyva_AdminCompatibility::product/selector.phtml"/>
+        </referenceContainer>
+    </body>
+</page>

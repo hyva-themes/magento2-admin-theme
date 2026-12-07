@@ -9,10 +9,13 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Report;
 
+use Hyva\AdminCompatibility\Model\AdminStoreScope;
 use Magento\Backend\Model\Auth\Session;
 use Magento\Backend\Model\UrlInterface;
+use Magento\Framework\App\Cache\Type\Block;
 use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\AuthorizationInterface;
+use Magento\Framework\Serialize\Serializer\Json;
 use Magento\Framework\Stdlib\DateTime\TimezoneInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\Sales\Model\Order\Config as OrderConfig;
@@ -27,6 +30,8 @@ class DashboardOperations implements ArgumentInterface
     private const ORDERS = 'Magento_Sales::sales_order';
     private const PRODUCTS = 'Magento_Catalog::products';
     private const STALE_DAYS = 2;
+    private const CACHE_ID = 'HYVA_ADMIN_DASHBOARD_OPERATIONS';
+    private const CACHE_LIFETIME = 60;
 
     public function __construct(
         private readonly AuthorizationInterface $authorization,
@@ -36,7 +41,10 @@ class DashboardOperations implements ArgumentInterface
         private readonly Session $session,
         private readonly TimezoneInterface $timezone,
         private readonly UrlInterface $urls,
-        private readonly LoggerInterface $logger
+        private readonly LoggerInterface $logger,
+        private readonly AdminStoreScope $storeScope,
+        private readonly Block $cache,
+        private readonly Json $json
     ) {
     }
 
@@ -61,6 +69,9 @@ class DashboardOperations implements ArgumentInterface
         ];
 
         try {
+            if ($this->storeScope->storeIds() !== null) {
+                return $result;
+            }
             if ($this->authorization->isAllowed(self::ORDERS)) {
                 $this->addOrders($result, $this->storeIds($scope));
             }
@@ -77,20 +88,28 @@ class DashboardOperations implements ArgumentInterface
 
     private function addOrders(array &$result, ?array $storeIds): void
     {
-        $connection = $this->resource->getConnection('sales');
-        $select = $connection->select()
-            ->from($this->resource->getTableName('sales_order', 'sales'), [
-                'status', 'count' => 'COUNT(*)', 'oldest' => 'MIN(created_at)',
-            ])
-            ->where('status IN (?)', ['processing', 'pending', 'pending_payment', 'payment_review', 'holded'])
-            ->group('status');
-        if ($storeIds !== null) {
-            $select->where('store_id IN (?)', $storeIds ?: [-1]);
+        $scope = $storeIds;
+        if ($scope !== null) {
+            sort($scope);
         }
-        $rows = [];
-        foreach ($connection->fetchAll($select) as $row) {
-            $rows[$row['status']] = ['count' => (int) $row['count'], 'oldest' => (string) $row['oldest']];
-        }
+        $key = 'orders_' . ($scope === null ? 'all' : ($scope ? implode('_', $scope) : 'none'));
+        $rows = $this->cached($key, function () use ($storeIds): array {
+            $connection = $this->resource->getConnection('sales');
+            $select = $connection->select()
+                ->from($this->resource->getTableName('sales_order', 'sales'), [
+                    'status', 'count' => 'COUNT(*)', 'oldest' => 'MIN(created_at)',
+                ])
+                ->where('status IN (?)', ['processing', 'pending', 'pending_payment', 'payment_review', 'holded'])
+                ->group('status');
+            if ($storeIds !== null) {
+                $select->where('store_id IN (?)', $storeIds ?: [-1]);
+            }
+            $rows = [];
+            foreach ($connection->fetchAll($select) as $row) {
+                $rows[$row['status']] = ['count' => (int) $row['count'], 'oldest' => (string) $row['oldest']];
+            }
+            return $rows;
+        });
         $count = static fn (string ...$statuses): int => array_sum(array_map(
             static fn (string $status): int => $rows[$status]['count'] ?? 0,
             $statuses
@@ -131,11 +150,13 @@ class DashboardOperations implements ArgumentInterface
 
     private function addStock(array &$result): void
     {
-        $connection = $this->resource->getConnection();
-        $outOfStock = (int) $connection->fetchOne($connection->select()
-            ->from($this->resource->getTableName('cataloginventory_stock_status'), ['COUNT(*)'])
-            ->where('website_id = ?', 0)
-            ->where('stock_status = ?', 0));
+        $outOfStock = (int) ($this->cached('stock', function (): array {
+            $connection = $this->resource->getConnection();
+            return ['count' => (int) $connection->fetchOne($connection->select()
+                ->from($this->resource->getTableName('cataloginventory_stock_status'), ['COUNT(*)'])
+                ->where('website_id = ?', 0)
+                ->where('stock_status = ?', 0))];
+        })['count'] ?? 0);
         $url = $this->urls->getUrl('catalog/product/index');
         $result['cards'][] = [
             'label' => __('Out of stock'), 'value' => $outOfStock, 'url' => $url, 'tone' => $outOfStock ? 'danger' : null,
@@ -146,6 +167,32 @@ class DashboardOperations implements ArgumentInterface
                 'title' => __('%1 out of stock', $outOfStock === 1 ? __('1 product') : __('%1 products', $outOfStock)),
                 'note' => __('Restock or hide them from the storefront')];
         }
+    }
+
+    /**
+     * Counts change constantly but the home page is opened often, so they are reused for a minute.
+     */
+    private function cached(string $key, callable $load): array
+    {
+        $cacheId = self::CACHE_ID . '_' . $key;
+        try {
+            $cached = $this->cache->load($cacheId);
+            $value = $cached === false ? null : $this->json->unserialize($cached);
+            if (is_array($value)) {
+                return $value;
+            }
+        } catch (\Throwable $error) {
+            $this->logger->debug('Cannot read cached admin home operations.', ['exception' => $error]);
+        }
+
+        $value = $load();
+        try {
+            $this->cache->save($this->json->serialize($value), $cacheId, [], self::CACHE_LIFETIME);
+        } catch (\Throwable $error) {
+            $this->logger->debug('Cannot cache admin home operations.', ['exception' => $error]);
+        }
+
+        return $value;
     }
 
     /**

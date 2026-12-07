@@ -11,4 +11,4 @@ use Magento\Framework\Component\ComponentRegistrar;
 
 ComponentRegistrar::register(ComponentRegistrar::MODULE, 'Hyva_AdminShell', __DIR__);
 ComponentRegistrar::register(ComponentRegistrar::THEME, 'adminhtml/Hyva/admin-reset', __DIR__ . '/theme/reset');
-ComponentRegistrar::register(ComponentRegistrar::THEME, 'adminhtml/Hyva/admin', __DIR__ . '/theme/admin');
+ComponentRegistrar::register(ComponentRegistrar::THEME, 'adminhtml/Hyva/admin', __DIR__ . '/view/adminhtml/theme');

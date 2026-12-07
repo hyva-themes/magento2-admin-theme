@@ -1,0 +1,58 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="Magento\Deploy\Service\DeployStaticContent">
+        <plugin name="hyva_admin_login_assets" type="Hyva\AdminShell\Plugin\PublishLoginAssets"/>
+    </type>
+
+    <!-- Admin user settings (hyva_admin_user): register a code here before the service or the endpoint accepts it.
+         See the README for the optional fields. -->
+    <preference for="Hyva\AdminShell\Api\UserSettingsInterface" type="Hyva\AdminShell\Model\UserSettings"/>
+    <type name="Hyva\AdminShell\Model\UserSettings\CodeRegistry">
+        <arguments>
+            <argument name="codes" xsi:type="array">
+                <item name="appearance" xsi:type="array">
+                    <item name="maxSize" xsi:type="number">32768</item>
+                    <item name="inline" xsi:type="boolean">true</item>
+                    <item name="sanitiser" xsi:type="object">Hyva\AdminShell\Model\UserSettings\Sanitiser\Appearance</item>
+                </item>
+                <!-- Written only by AvatarStorage (hyva_admin_settings/user/avatar), never by the browser endpoint. -->
+                <item name="avatar" xsi:type="array">
+                    <item name="maxSize" xsi:type="number">1024</item>
+                    <item name="client" xsi:type="boolean">false</item>
+                    <item name="sanitiser" xsi:type="object">Hyva\AdminShell\Model\UserSettings\Sanitiser\Avatar</item>
+                </item>
+                <!-- Only the admin's changes to the keyboard shortcuts' defaults; see shortcuts.js. -->
+                <item name="shortcuts" xsi:type="array">
+                    <item name="maxSize" xsi:type="number">8192</item>
+                    <item name="inline" xsi:type="boolean">true</item>
+                    <item name="sanitiser" xsi:type="object">Hyva\AdminShell\Model\UserSettings\Sanitiser\Shortcuts</item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminShell\Model\UserSettings">
+        <arguments>
+            <argument name="session" xsi:type="object">Magento\Backend\Model\Auth\Session\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminShell\ViewModel\AdminAvatar">
+        <arguments>
+            <argument name="session" xsi:type="object">Magento\Backend\Model\Auth\Session\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Magento\User\Model\ResourceModel\User">
+        <plugin name="hyva_admin_purge_avatar" type="Hyva\AdminShell\Plugin\PurgeAdminAvatar"/>
+    </type>
+    <type name="Hyva\AdminShell\Block\UserSettings">
+        <arguments>
+            <argument name="session" xsi:type="object">Magento\Backend\Model\Auth\Session\Proxy</argument>
+        </arguments>
+    </type>
+</config>

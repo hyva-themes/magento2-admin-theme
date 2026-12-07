@@ -20,7 +20,7 @@ $footer = $block->getData('view_model');
 $attribution = trim($block->getChildHtml('attribution'));
 ?>
 <div class="flex min-w-0 items-start gap-3">
-    <?= $icons->renderHtml('shell/hyva-footer-mark', 'ha-footer-mark size-7 shrink-0 in-data-[appearance=dark]:hidden') ?>
+    <?= $icons->renderHtml('shell/hyva-footer-mark', 'size-7 shrink-0 text-brand-mark in-data-[appearance=dark]:hidden') ?>
     <?= $icons->renderHtml('shell/hyva-footer-mark-dark', 'hidden size-7 shrink-0 in-data-[appearance=dark]:block') ?>
     <div class="min-w-0">
         <p class="m-0 text-[.8125rem] font-medium text-ink"><?= $escaper->escapeHtml(__('Copyright © 2020–present Hyvä Themes B.V.')) ?></p>
@@ -34,8 +34,11 @@ $attribution = trim($block->getChildHtml('attribution'));
                     <?= $escaper->escapeHtml(__('Platform credits')) ?>
                     <?= $icons->renderHtml('shell/chevron-up-small', 'size-3 group-open/credits:rotate-180') ?>
                 </summary>
-                <div class="ha-footer-attribution absolute start-0 bottom-[calc(100%+.5rem)] z-5 max-h-[min(45dvh,18rem)] w-[min(22rem,calc(100vw-2*var(--page-gutter)))] overflow-auto
-                            overscroll-contain rounded-panel border border-line bg-surface p-3 text-ink shadow-overlay">
+                <?php /* The credits come from the original admin's copyright block: links in the accent, no logo. */ ?>
+                <div class="absolute start-0 bottom-[calc(100%+.5rem)] z-5 max-h-[min(45dvh,18rem)] w-[min(22rem,calc(100vw-2*var(--page-gutter)))] overflow-auto
+                            overscroll-contain rounded-panel border border-line bg-surface p-3 text-ink shadow-overlay
+                            [&_a]:text-accent [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-ink
+                            [&_.hyva-copy-brand_img[alt='']]:hidden">
                     <?= /* @noEscape */ $attribution ?>
                 </div>
             </details>

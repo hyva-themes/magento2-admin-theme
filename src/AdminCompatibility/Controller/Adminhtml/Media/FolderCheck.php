@@ -36,10 +36,10 @@ class FolderCheck extends Action implements HttpGetActionInterface
     public function execute(): Json
     {
         $result = $this->json->create()->setHeader('Cache-Control', 'private, no-store', true);
-        $revision = $this->folders->revision($this->getRequest()->getParam('path'));
+        $folder = $this->folders->inspect($this->getRequest()->getParam('path'));
 
-        return $revision === null
+        return $folder === null
             ? $result->setHttpResponseCode(409)->setData(['success' => false, 'message' => __('This media folder cannot be deleted.')])
-            : $result->setData(['success' => true, 'revision' => $revision]);
+            : $result->setData(['success' => true] + $folder);
     }
 }

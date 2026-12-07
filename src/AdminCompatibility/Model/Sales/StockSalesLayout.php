@@ -91,7 +91,8 @@ class StockSalesLayout
             $template = (string) $element['template'];
             if (($class !== '' && !$this->supportsClass($class) && !$this->isDataBlock($element, $class))
                 || ($template !== '' && !in_array(strtok($template, ':'), self::TEMPLATE_MODULES, true)
-                    && !in_array($template, $templates, true))
+                    && !in_array($template, $templates, true)
+                    && $template !== (string) ($element->xpath('./arguments/argument[@name="hyva_admin_native_template"]')[0] ?? ''))
                 || ($element->getName() === 'block' && $class === '' && $template === '')
             ) {
                 return false;

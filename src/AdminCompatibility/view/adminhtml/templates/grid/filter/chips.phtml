@@ -11,52 +11,87 @@ use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
-/** @var Template $block */
-/** @var Escaper $escaper */
-/** @var ViewModelRegistry $viewModels */
+/**
+ * Active filters as chips, as in the design: "Field value" opens the filter to change it (grid-filters.js), and ×
+ * is a link to the grid without it, so removing works without script. Filters without a field of their own (the
+ * search, a quick filter) only have the ×.
+ *
+ * @var Template $block
+ * @var Escaper $escaper
+ * @var ViewModelRegistry $viewModels
+ */
 $icons = $viewModels->require(Icons::class);
 $query = $block->getData('query');
 $definitions = $block->getData('filters');
 $changeFilters = $block->getData('change_filters');
-$applied = [];
-if ($query['search'] !== '' && !$block->getData('without_search')) {
-    $applied[] = [__('Search'), $query['search'], $changeFilters('', $query['filters'])];
-}
-foreach ($query['filters'] as $key => $value) {
-    $filter = $definitions[$key];
-    $caption = $value;
-    if ($filter['type'] === 'remoteSelect') {
-        $caption = implode(', ', array_column($filter['options'], 'label'));
-    } elseif (is_array($value)) {
-        $bounds = [];
-        if (isset($value['from'])) {
-            $bounds[] = __('From %1', $value['from']);
-        }
-        if (isset($value['to'])) {
-            $bounds[] = __('To %1', $value['to']);
-        }
-        $caption = implode(' · ', $bounds);
-    } elseif ($filter['type'] === 'select') {
-        foreach (PickerConfig::optionGroups($filter['options']) as $options) {
-            foreach ($options as $option) {
-                if ((string) ($option['value'] ?? '') === (string) $value) {
-                    $caption = $option['label'] ?? $value;
-                    break 2;
-                }
+$editable = array_fill_keys((array) $block->getData('editable'), true);
+$gridId = (string) $block->getData('grid_id');
+$optionLabel = static function (array $filter, string $value): string {
+    foreach (PickerConfig::optionGroups($filter['options']) as $options) {
+        foreach ($options as $option) {
+            if ((string) ($option['value'] ?? '') === $value) {
+                return (string) ($option['label'] ?? $value);
             }
         }
     }
+
+    return $value;
+};
+$applied = [];
+if ($query['search'] !== '' && !$block->getData('without_search')) {
+    $applied[] = [null, __('Search'), __('“%1”', $query['search']), $changeFilters('', $query['filters'])];
+}
+foreach ($query['filters'] as $key => $value) {
+    $filter = $definitions[$key];
+    $caption = is_scalar($value) ? (string) $value : '';
+    if ($filter['type'] === 'remoteSelect') {
+        $caption = implode(', ', array_column($filter['options'], 'label'));
+    } elseif ($filter['type'] === 'select') {
+        // One value; two joined by "or"; three or more as the first and how many more.
+        $labels = array_map(static fn ($item): string => $optionLabel($filter, (string) $item), array_values((array) $value));
+        $caption = match (count($labels)) {
+            0 => '',
+            1 => $labels[0],
+            2 => __('%1 or %2', $labels[0], $labels[1]),
+            default => __('%1 +%2', $labels[0], count($labels) - 1),
+        };
+    } elseif (is_array($value)) {
+        $date = $filter['type'] === 'dateRange';
+        $from = $value['from'] ?? null;
+        $to = $value['to'] ?? null;
+        $caption = match (true) {
+            $from !== null && $to !== null => __('%1–%2', $from, $to),
+            $from !== null => $date ? __('since %1', $from) : __('%1 or more', $from),
+            $to !== null => $date ? __('until %1', $to) : __('up to %1', $to),
+            default => '',
+        };
+    } elseif ($filter['type'] === 'text') {
+        $caption = __('“%1”', $caption);
+    }
     $without = $query['filters'];
     unset($without[$key]);
-    $applied[] = [$filter['label'], $caption, $changeFilters($query['search'], $without)];
+    $applied[] = [isset($editable[$key]) ? (string) $key : null, $filter['label'], (string) $caption, $changeFilters($query['search'], $without)];
 }
 ?>
-<?php foreach ($applied as [$label, $value, $url]): ?>
-    <a class="ha-grid-chip" href="<?= $escaper->escapeUrl($url) ?>" data-grid-request
-       aria-label="<?= $escaper->escapeHtmlAttr(__('Remove filter %1: %2', $label, $value)) ?>">
-        <span class="min-w-0 truncate"><?= $escaper->escapeHtml(__('%1: %2', $label, $value)) ?></span>
-        <span class="ha-grid-chip-remove" aria-hidden="true">
-            <?= $icons->xHtml('size-3.5', ['stroke-width' => '2', 'aria-hidden' => null]) ?>
-        </span>
-    </a>
+<?php foreach ($applied as [$key, $label, $value, $url]): ?>
+    <span class="ha-grid-chip" <?= $key !== null ? 'data-grid-filter-chip="' . $escaper->escapeHtmlAttr($key) . '"' : '' ?>>
+        <?php if ($key !== null): ?>
+            <button type="button" class="ha-grid-chip-edit" id="<?= $escaper->escapeHtmlAttr($gridId . '-chip-' . $key) ?>"
+                    data-grid-edit-filter="<?= $escaper->escapeHtmlAttr($key) ?>" aria-haspopup="dialog" aria-expanded="false"
+                    aria-label="<?= $escaper->escapeHtmlAttr(__('%1: %2. Change filter', $label, $value)) ?>">
+                <span class="ha-grid-chip-key"><?= $escaper->escapeHtml($label) ?></span>
+                <span class="ha-grid-chip-value"><?= $escaper->escapeHtml($value) ?></span>
+                <?= $icons->renderHtml('compatibility/chevron-down', 'size-3.5 shrink-0') ?>
+            </button>
+        <?php else: ?>
+            <span class="ha-grid-chip-edit">
+                <span class="ha-grid-chip-key"><?= $escaper->escapeHtml($label) ?></span>
+                <span class="ha-grid-chip-value"><?= $escaper->escapeHtml($value) ?></span>
+            </span>
+        <?php endif; ?>
+        <a class="ha-grid-chip-remove" href="<?= $escaper->escapeUrl($url) ?>" data-grid-request
+           aria-label="<?= $escaper->escapeHtmlAttr(__('Remove %1 filter', $label)) ?>">
+            <?= $icons->xHtml('size-3.5', ['stroke-width' => '2.25']) ?>
+        </a>
+    </span>
 <?php endforeach; ?>

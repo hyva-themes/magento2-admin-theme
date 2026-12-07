@@ -10,13 +10,38 @@ const gallerySelector = '[data-media-gallery]';
 const workspaceSelector = '#hyva-admin-main';
 const interactiveSelector = 'a, button, input, select, textarea, label, summary, dialog, [contenteditable], '
     + '[role="button"], [role="dialog"], [draggable="true"], ' + cardSelector;
+const textEntrySelector = 'input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"]), textarea, select, '
+    + '[contenteditable]:not([contenteditable="false"])';
 const startSelection = new WeakMap();
+const clearSelection = new WeakMap();
+
+function galleryFor(target) {
+    return target.closest(gallerySelector) ?? target.closest(workspaceSelector)?.querySelector(gallerySelector)
+        ?? document.querySelector(gallerySelector);
+}
+
+function hasOpenLayer() {
+    try {
+        return Boolean(document.querySelector('dialog[open], [popover]:popover-open'));
+    } catch {
+        return Boolean(document.querySelector('dialog[open]'));
+    }
+}
 
 document.addEventListener('pointerdown', event => {
     if (!(event.target instanceof Element)) return;
     const gallery = event.target.closest(gallerySelector)
         ?? event.target.closest(workspaceSelector)?.querySelector(gallerySelector);
     startSelection.get(gallery)?.(event);
+});
+
+// Esc clears the selection from anywhere on the page, unless a dialog or menu has it or the person is typing.
+document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || hasOpenLayer()) return;
+    const target = event.target instanceof Element ? event.target : document.body;
+    if (target.closest(textEntrySelector)) return;
+    const gallery = galleryFor(target);
+    if (gallery && clearSelection.get(gallery)?.()) event.preventDefault();
 });
 
 export function bindGallerySelection(gallery, selection, update, deleteSelection) {
@@ -37,6 +62,16 @@ export function bindGallerySelection(gallery, selection, update, deleteSelection
     let anchor = -1;
     let extendCheckbox = false;
     let drag;
+    let marqueeEnded = 0;
+
+    function clearAll() {
+        if (!selection.size) return false;
+        selection.clear();
+        anchor = -1;
+        update();
+        return true;
+    }
+    clearSelection.set(gallery, clearAll);
 
     function selectRange(from, to, active = true) {
         boxes.slice(Math.min(from, to), Math.max(from, to) + 1).forEach(box => select(box, active));
@@ -89,11 +124,6 @@ export function bindGallerySelection(gallery, selection, update, deleteSelection
         if ((ctrlKey || metaKey) && key.toLowerCase() === 'a') {
             event.preventDefault();
             selectVisible();
-        } else if (key === 'Escape' && selection.size) {
-            event.preventDefault();
-            selection.clear();
-            anchor = -1;
-            update();
         } else if (key === 'Delete' && selection.size && deleteSelection) {
             event.preventDefault();
             deleteSelection(event.target);
@@ -144,7 +174,7 @@ export function bindGallerySelection(gallery, selection, update, deleteSelection
         const original = new Map(selection);
         const additive = event.shiftKey || event.ctrlKey || event.metaKey;
         const base = additive ? original : new Map([...original].filter(([id]) => !visibleIds.has(id)));
-        drag = { x, y, pointer, base, original, matched: null };
+        drag = { x, y, pointer, base, original, additive, matched: null };
         gallery.setPointerCapture(pointer);
     });
 
@@ -184,10 +214,22 @@ export function bindGallerySelection(gallery, selection, update, deleteSelection
                 for (const [id, path] of drag.original) selection.set(id, path);
             }
             update();
+            marqueeEnded = event.timeStamp;
+        } else if (!canceled && !drag.additive) {
+            // A plain click on empty space (no marquee was drawn) clears the selection.
+            clearAll();
         }
         marquee.hidden = true;
         drag = undefined;
     }
+
+    // Touch and pen taps never start a marquee; a tap on empty space clears the selection the same way.
+    gallery.addEventListener('click', event => {
+        if (!(event.target instanceof Element) || !event.pointerType || event.pointerType === 'mouse'
+            || event.timeStamp - marqueeEnded < 400 || event.target.closest(interactiveSelector)
+            || !library.contains(event.target)) return;
+        clearAll();
+    });
 
     gallery.addEventListener('pointerup', end);
     gallery.addEventListener('pointercancel', event => end(event, true));

@@ -137,7 +137,6 @@
     let submitting = false;
     let preparing = false;
     let prepared = false;
-    let switching = false;
 
     function syncNotice() {
         const saving = preparing || submitting;
@@ -164,7 +163,9 @@
 
     if (deleteDialog) {
         deleteTrigger.addEventListener('click', () => deleteDialog.showModal());
-        deleteDialog.querySelector('[data-category-delete-cancel]').addEventListener('click', () => deleteDialog.close());
+        for (const cancel of deleteDialog.querySelectorAll('[data-category-delete-cancel]')) {
+            cancel.addEventListener('click', () => deleteDialog.close());
+        }
         deleteDialog.querySelector('form').addEventListener('submit', event => {
             if (submitting || preparing) {
                 event.preventDefault();
@@ -177,8 +178,9 @@
 
     scope?.addEventListener('change', () => {
         if (!scope.value || scope.value === initialScope) return;
+        // Asked here, so a refusal can put the select back; the page then leaves without asking again.
         if (!preparing && (!dirty || window.confirm(editor.dataset.confirmLeave))) {
-            switching = true;
+            document.dispatchEvent(new Event('hyva:admin-editor:leave'));
             window.location.assign(scope.value);
         } else {
             scope.value = initialScope;
@@ -266,14 +268,8 @@
         if (save) save.disabled = true;
         syncNotice();
     });
-    window.addEventListener('beforeunload', event => {
-        if (!dirty || submitting || switching) return;
-        event.preventDefault();
-        event.returnValue = '';
-    });
     window.addEventListener('pageshow', () => {
         submitting = false;
-        switching = false;
         setPreparing(false);
         if (deleteButton) deleteButton.disabled = false;
     });

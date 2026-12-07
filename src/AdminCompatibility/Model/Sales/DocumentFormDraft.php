@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Sales;
 
+use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\Request\DataPersistorInterface;
 use Magento\Framework\App\Request\Http;
 
@@ -22,6 +23,7 @@ class DocumentFormDraft
 
     public function __construct(
         private readonly DataPersistorInterface $drafts,
+        private readonly ScopeConfigInterface $config,
         private readonly array $additionalAdjustments = []
     ) {
     }
@@ -79,12 +81,18 @@ class DocumentFormDraft
             }
         }
         $adjustments = [];
+        $flags = [];
         foreach (self::ADJUSTMENTS as $name) {
             if (is_string($post[$name] ?? null)) {
                 $adjustments[$name] = $post[$name];
             }
         }
         if ($type === 'creditmemo') {
+            foreach ((array) $this->config->getValue('admin/hyva_admin/creditmemo_flags') as $name => $enabled) {
+                if ($enabled && in_array($post[$name] ?? null, ['0', '1'], true)) {
+                    $flags[$name] = $post[$name];
+                }
+            }
             foreach ($this->additionalAdjustments as $name) {
                 $value = $post[$name] ?? null;
                 if (is_string($value) && is_numeric($value) && is_finite((float) $value) && (float) $value >= 0) {
@@ -98,6 +106,7 @@ class DocumentFormDraft
             'token' => $token,
             'items' => $items,
             'adjustments' => $adjustments,
+            'flags' => $flags,
             'comment' => is_string($post['comment_text'] ?? null) ? $post['comment_text'] : '',
             'notify' => ($post['comment_customer_notify'] ?? null) === '1',
             'sendEmail' => ($post['send_email'] ?? null) === '1',

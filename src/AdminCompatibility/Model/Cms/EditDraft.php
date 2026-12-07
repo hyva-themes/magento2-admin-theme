@@ -51,6 +51,7 @@ class EditDraft
             'discarding' => $discarding,
             'discardProof' => $proof,
             'values' => $discarding ? [] : ($entry['values'] ?? []),
+            'pageRevision' => $discarding ? null : ($entry['pageRevision'] ?? null),
         ];
     }
 
@@ -59,6 +60,9 @@ class EditDraft
         $flow = $context['flow'];
         if ($context['discarding']) {
             $this->clear($kind, $id, $flow);
+        }
+        if ($context['pageRevision'] !== null) {
+            $editor['hidden'][PageRevision::FIELD] = $context['pageRevision'];
         }
         $editor['saveUrl'] = $this->urls->getUrl('cms/' . $kind . '/save', $this->parameters($kind, $id, $flow, 'save'));
         $editor['resetUrl'] = !$context['discarding'] && $context['discardProof'] !== null
@@ -76,8 +80,14 @@ class EditDraft
             && hash_equals($this->sign($kind, $id, $flow, $intent), $proof) ? $flow : null;
     }
 
-    public function remember(string $kind, int $id, string $flow, array $failed, array $posted): void
-    {
+    public function remember(
+        string $kind,
+        int $id,
+        string $flow,
+        array $failed,
+        array $posted,
+        ?string $pageRevision = null
+    ): void {
         $values = array_diff_key(array_intersect_key($failed, $posted), array_fill_keys(self::TRANSPORT_FIELDS, true));
         $values = array_filter($values, static function (mixed $value): bool {
             return $value === null || is_scalar($value) || (is_array($value) && array_filter($value, 'is_scalar') === $value);
@@ -85,7 +95,18 @@ class EditDraft
         $this->data->set($this->key($kind, $id, $flow), [
             'revision' => bin2hex(random_bytes(16)),
             'values' => $values,
+            'pageRevision' => $pageRevision,
         ]);
+    }
+
+    public function bindFailedPageRevision(int $id, string $flow, \Closure $revision): void
+    {
+        $key = $this->key('page', $id, $flow);
+        $entry = $this->data->get($key);
+        if (isset($entry['revision']) && !isset($entry['pageRevision'])) {
+            $entry['pageRevision'] = $revision();
+            $this->data->set($key, $entry);
+        }
     }
 
     public function clear(string $kind, int $id, string $flow): void

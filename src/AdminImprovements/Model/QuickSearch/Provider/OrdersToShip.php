@@ -55,6 +55,6 @@ class OrdersToShip implements SearchProviderInterface
         }
         $url = $this->urls->getUrl('sales/order/index', ['_query' => ['filters' => $filters]]);
 
-        return [SearchResult::link($title, $url, [(string) __('Processing orders with items left to ship')], (string) __('Go to'))];
+        return [SearchResult::link($title, $url, [(string) __('Processing orders with items left to ship')], (string) __('Go to'), 'orders_to_ship')];
     }
 }

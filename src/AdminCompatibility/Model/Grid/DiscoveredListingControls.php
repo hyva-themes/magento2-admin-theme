@@ -91,6 +91,9 @@ class DiscoveredListingControls
         $buttons = [];
         foreach ($listing->getData('buttons') ?? [] as $name => $button) {
             $override = $this->listings[$listing->getContext()->getNamespace()]['buttons'][$name] ?? [];
+            if (($override['replaced'] ?? false) === true) {
+                continue; // The listing's native layout handle supplies this control.
+            }
             if ($override && is_array($button)) {
                 $button = $override + $button;
             }
@@ -114,13 +117,16 @@ class DiscoveredListingControls
             }
             $url = $this->buttonUrl($listing, $button);
             $link = $url !== null ? $this->actions->toolbarLink($url, $acl) : null;
+            if ($link === null && !isset($button['url'])) {
+                $link = $this->actions->confirmedPost($button['on_click'] ?? null, $acl);
+            }
             if ($link === null) {
                 $this->diagnostics->record('grid.controls.button_action', $context);
                 return null;
             }
             if ($link['resource'] === null || $this->authorization->isAllowed($link['resource'])) {
                 $buttons[] = [
-                    'url' => $url,
+                    'url' => $link['url'],
                     'label' => $button['label'],
                     'primary' => (bool) array_intersect(
                         ['primary', 'action-primary'],
@@ -130,7 +136,7 @@ class DiscoveredListingControls
                     'class' => $button['class'] ?? '',
                     'title' => $button['title'] ?? null,
                     'sort' => (int) ($button['sort_order'] ?? 0),
-                ];
+                ] + array_intersect_key($link, ['postMessage' => true]);
             }
         }
         usort($buttons, static fn (array $left, array $right): int => $left['sort'] <=> $right['sort']);

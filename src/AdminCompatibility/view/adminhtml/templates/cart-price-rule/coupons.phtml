@@ -6,6 +6,7 @@
  */
 
 use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
@@ -30,7 +31,7 @@ $filters = [
 ?>
 <?php if ($data): ?>
     <?php $pageUrl = $data['pageUrl']; ?>
-    <section class="mx-auto grid min-w-0 max-w-3xl gap-4 rounded-panel border border-line bg-surface p-4 sm:p-6"
+    <section class="w-full grid min-w-0 gap-4 rounded-panel p-4 sm:p-6 bg-subtle"
              aria-labelledby="ha-cart-coupons-title" data-cart-coupons
              data-error="<?= $escaper->escapeHtmlAttr(__('The request could not be completed. Refresh the list to verify the coupon codes.')) ?>">
         <h2 id="ha-cart-coupons-title" class="text-base font-semibold text-ink"><?= $escaper->escapeHtml($editor['couponPanel']) ?></h2>
@@ -191,12 +192,24 @@ $filters = [
                 </nav>
             <?php endif; ?>
         </div>
-        <dialog class="m-auto w-[min(26rem,calc(100%-2rem))] rounded-panel border border-line bg-surface p-5 text-ink shadow-overlay backdrop:bg-overlay"
+        <dialog class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-confirm" role="alertdialog"
                 aria-labelledby="ha-cart-coupon-confirm-title" data-cart-coupon-confirm>
-            <h3 id="ha-cart-coupon-confirm-title" class="font-semibold"><?= $escaper->escapeHtml(__('Delete the selected coupons?')) ?></h3>
-            <form method="dialog" class="mt-5 flex justify-end gap-2">
-                <button type="submit" value="cancel" class="<?= /* @noEscape */ $button ?>" autofocus><?= $escaper->escapeHtml(__('Cancel')) ?></button>
-                <button type="submit" value="delete" class="<?= /* @noEscape */ $button ?> text-danger"><?= $escaper->escapeHtml(__('Delete')) ?></button>
+            <form method="dialog" class="flex min-h-0 flex-1 flex-col">
+                <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
+                    <h3 id="ha-cart-coupon-confirm-title" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>">
+                        <?= $escaper->escapeHtml(__('Delete the selected coupons?')) ?>
+                    </h3>
+                    <button type="submit" value="cancel" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>"
+                            data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
+                        <?= $viewModels->require(Icons::class)->xHtml('size-4') ?>
+                    </button>
+                </header>
+                <footer class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
+                    <button type="submit" value="cancel" class="<?= /* @noEscape */ $button ?>" autofocus><?= $escaper->escapeHtml(__('Cancel')) ?></button>
+                    <button type="submit" value="delete" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'destructive')) ?>">
+                        <?= $escaper->escapeHtml(__('Delete')) ?>
+                    </button>
+                </footer>
             </form>
         </dialog>
     </section>

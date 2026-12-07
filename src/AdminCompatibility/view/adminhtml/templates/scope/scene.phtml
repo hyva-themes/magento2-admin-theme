@@ -37,6 +37,7 @@ $iconFor = static fn (string $level): string => match ($level) {
 };
 $context = [
     'level' => $level,
+    'inheritConfirm' => $scope->inheritConfirm(),
     'parent' => $scene['parent'],
     'websiteLevel' => $scene['websiteLevel'],
     'chain' => $scene['chain'],
@@ -67,6 +68,19 @@ $context = [
         'inheritedTitle' => (string) __('Inherited from %1'),
         'ownTitle' => (string) __('Overridden for this %1'),
         'whereFrom' => (string) __('Where the value comes from'),
+        'inheritShort' => (string) __('Inherit'),
+        'inheritTip' => (string) __('Inherit from %1: removes the value set here'),
+        'goTo' => (string) __('Go to %1'),
+        'valueInherited' => (string) __('Value inherited'),
+        'before' => (string) __('Before'),
+        'now' => (string) __('Now'),
+        'undo' => (string) __('Undo'),
+        'keepChange' => (string) __('Keep change'),
+        'followsLevel' => (string) __('Follows %1'),
+        'confirm' => (string) __('Confirm'),
+        'confirmTip' => (string) __('Removes %1 set for this %2'),
+        'after' => (string) __('After'),
+        'cancel' => (string) __('Cancel'),
         'technical' => (string) __('Technical details'),
         'copy' => (string) __('Copy'),
         'copied' => (string) __('Copied'),
@@ -89,56 +103,76 @@ $context = [
     ],
 ];
 ?>
-<div class="ha-scene" role="status" data-scope-scene data-level="<?= $escaper->escapeHtmlAttr($level) ?>"
+<div class="@container/ha-scene grid min-w-0 gap-3 rounded-panel bg-accent-subtle px-5 py-4 text-ink max-sm:px-4"
+     role="status" data-scope-scene data-level="<?= $escaper->escapeHtmlAttr($level) ?>"
      data-scope-context="<?= $escaper->escapeHtmlAttr(json_encode($context, JSON_THROW_ON_ERROR)) ?>">
-    <div class="ha-scene-top">
-        <div class="ha-scene-chain">
+    <div class="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-3">
+        <div class="flex shrink-0 items-center">
             <?php foreach ($scene['chain'] as $index => $node): ?>
-                <?php if ($index > 0): ?><span class="ha-scene-link" aria-hidden="true"></span><?php endif; ?>
+                <?php if ($index > 0): ?><span class="block h-px w-3 bg-accent-line" aria-hidden="true"></span><?php endif; ?>
                 <?php if ($node['url'] !== null): ?>
-                    <a class="ha-scene-node" href="<?= $escaper->escapeUrl($node['url']) ?>" data-scene-leave
+                    <a class="grid size-8 shrink-0 place-items-center rounded-full no-underline transition-[background-color] duration-120 ease-admin pointer-coarse:size-11 bg-surface text-accent-strong
+                              shadow-[inset_0_0_0_1px_var(--color-accent-line)] hover:bg-accent-muted" data-scene-node href="<?= $escaper->escapeUrl($node['url']) ?>" data-scene-leave
                        title="<?= $escaper->escapeHtmlAttr($node['kind'] . ' · ' . __('Go to %1', $node['name'])) ?>"
                        aria-label="<?= $escaper->escapeHtmlAttr(__('Go to %1', $node['name'])) ?>">
                         <?= $icons->renderHtml($iconFor($node['level']), 'size-4') ?>
                     </a>
                 <?php else: ?>
-                    <span class="ha-scene-node is-here" title="<?= $escaper->escapeHtmlAttr($node['kind'] . ' · ' . __('You’re editing here')) ?>">
+                    <span class="grid size-8 shrink-0 place-items-center rounded-full no-underline transition-[background-color] duration-120 ease-admin pointer-coarse:size-11 bg-action text-accent-ink
+                                 shadow-[0_0_0_4px_var(--color-accent-muted)]" data-scene-node title="<?= $escaper->escapeHtmlAttr($node['kind'] . ' · ' . __('You’re editing here')) ?>">
                         <?= $icons->renderHtml($iconFor($node['level']), 'size-4') ?>
                         <span class="sr-only"><?= $escaper->escapeHtml(__('You’re editing here')) ?></span>
                     </span>
                 <?php endif; ?>
             <?php endforeach; ?>
         </div>
-        <div class="ha-scene-id">
-            <span class="ha-scene-kind"><?= $escaper->escapeHtml($scene['kind']) ?><?php if ($scene['where'] !== ''): ?><span><?= $escaper->escapeHtml($scene['where']) ?></span><?php endif; ?></span>
-            <b class="ha-scene-name"><?= $escaper->escapeHtml($scene['name']) ?></b>
+        <div class="grid min-w-0 flex-1 basis-48">
+            <span class="truncate text-caption font-semibold text-accent-strong"><?= $escaper->escapeHtml($scene['kind']) ?><?php if ($scene['where'] !== ''): ?><span class="ms-1.5 font-normal text-muted"><?= $escaper->escapeHtml($scene['where']) ?></span><?php endif; ?></span>
+            <b class="truncate text-large font-semibold tracking-[-.005em]"><?= $escaper->escapeHtml($scene['name']) ?></b>
         </div>
-        <div class="ha-scene-end">
+        <div class="flex shrink-0 flex-wrap items-center gap-2 @max-[32.5rem]/ha-scene:w-full
+                    @max-[32.5rem]/ha-scene:justify-between">
             <div class="ha-segmented ha-scene-filter" role="radiogroup" aria-label="<?= $escaper->escapeHtmlAttr(__('Show fields')) ?>">
                 <button type="button" role="radio" aria-checked="true" data-scene-filter="all"><?= $escaper->escapeHtml(__('All fields')) ?></button>
                 <?php if ($level !== ScopeContext::DEFAULT): ?>
-                    <button type="button" role="radio" aria-checked="false" data-scene-filter="own">
-                        <?= $escaper->escapeHtml(__('Overridden')) ?> <span class="ha-count" data-scene-count>0</span>
+                    <button type="button" class="group" role="radio" aria-checked="false" data-scene-filter="own">
+                        <?= $escaper->escapeHtml(__('Overridden')) ?> <span class="inline-grid h-4.5 min-w-4.5 place-items-center rounded-pill bg-control-hover px-1.5 text-micro font-semibold text-secondary
+                                     tabular-nums group-aria-checked:bg-accent-subtle group-aria-checked:text-accent-strong
+                                     motion-safe:[&.is-roll]:animate-[ha-scope-roll_var(--duration-roll,280ms)_var(--ease-admin)]"
+                              data-scene-count>0</span>
                     </button>
                 <?php endif; ?>
-                <button type="button" role="radio" aria-checked="false" data-scene-filter="changed">
-                    <?= $escaper->escapeHtml(__('Active changes')) ?> <span class="ha-count" data-scene-changed>0</span>
+                <button type="button" class="group" role="radio" aria-checked="false" data-scene-filter="changed">
+                    <?= $escaper->escapeHtml(__('Active changes')) ?> <span class="inline-grid h-4.5 min-w-4.5 place-items-center rounded-pill bg-control-hover px-1.5 text-micro font-semibold text-secondary
+                                     tabular-nums group-aria-checked:bg-accent-subtle group-aria-checked:text-accent-strong
+                                     motion-safe:[&.is-roll]:animate-[ha-scope-roll_var(--duration-roll,280ms)_var(--ease-admin)]"
+                          data-scene-changed>0</span>
                 </button>
             </div>
             <?php if ($level !== ScopeContext::DEFAULT): ?>
-                <button type="button" class="ha-scene-unlock" aria-pressed="false" data-scene-unlock
+                <button type="button" class="inline-flex min-h-(--size-control-sm) cursor-pointer items-center gap-1.5 rounded-control-sm border-0 bg-transparent px-2.5
+                               text-small font-[560] text-accent-strong hover:bg-accent-muted focus-visible:outline-2 focus-visible:outline-offset-2
+                               focus-visible:outline-focus pointer-coarse:min-h-11
+                               aria-pressed:bg-surface aria-pressed:text-ink aria-pressed:shadow-segment aria-pressed:hover:bg-surface"
+                        aria-pressed="false" data-scene-unlock
                         title="<?= $escaper->escapeHtmlAttr(__('Open every inherited field for editing. Only the fields you change become overrides.')) ?>">
                     <?= $icons->renderHtml('scope/lock-open', 'size-3.5') ?><?= $escaper->escapeHtml(__('Allow overrides')) ?>
                 </button>
-                <button type="button" class="ha-scene-reset" data-scene-reset hidden>
+                <button type="button" class="inline-flex min-h-(--size-control-sm) cursor-pointer items-center gap-1.5 rounded-control-sm border-0 bg-transparent px-2.5
+                               text-small font-[560] text-accent-strong hover:bg-accent-muted focus-visible:outline-2 focus-visible:outline-offset-2
+                               focus-visible:outline-focus pointer-coarse:min-h-11"
+                        data-scene-reset hidden>
                     <?= $icons->renderHtml('scope/rotate-ccw', 'size-3.5') ?><?= $escaper->escapeHtml(__('Reset all')) ?>
                 </button>
-                <button type="button" class="ha-scene-reset" data-scene-undo hidden>
+                <button type="button" class="inline-flex min-h-(--size-control-sm) cursor-pointer items-center gap-1.5 rounded-control-sm border-0 bg-transparent px-2.5
+                               text-small font-[560] text-accent-strong hover:bg-accent-muted focus-visible:outline-2 focus-visible:outline-offset-2
+                               focus-visible:outline-focus pointer-coarse:min-h-11"
+                        data-scene-undo hidden>
                     <?= $icons->renderHtml('scope/rotate-ccw', 'size-3.5 -scale-x-100') ?><?= $escaper->escapeHtml(__('Undo')) ?>
                 </button>
             <?php endif; ?>
         </div>
     </div>
-    <p class="ha-scene-say"><?= $escaper->escapeHtml($scene['say']) ?> <span data-scene-note></span></p>
-    <p class="ha-scene-empty" hidden data-scene-empty></p>
+    <p class="m-0 border-t border-accent-muted pt-3 text-small text-secondary"><?= $escaper->escapeHtml($scene['say']) ?> <span data-scene-note></span></p>
+    <p class="m-0 rounded-control bg-surface px-3 py-2.5 text-small text-muted" hidden data-scene-empty></p>
 </div>

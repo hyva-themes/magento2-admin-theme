@@ -11,6 +11,8 @@ namespace Hyva\AdminCompatibility\Controller\Adminhtml\Media;
 
 use Hyva\AdminCompatibility\Model\MediaGallery\FilesystemFolderDeletion;
 use Hyva\AdminCompatibility\Model\MediaGallery\FilesystemFolders;
+use Hyva\AdminCompatibility\Model\MediaGallery\FilesystemImageOrder;
+use Hyva\AdminCompatibility\Model\MediaGallery\FilesystemImagePage;
 use Hyva\AdminCompatibility\Model\MediaGallery\FilesystemImages;
 use Magento\Backend\App\Action;
 use Magento\Backend\Model\UrlInterface;
@@ -31,8 +33,6 @@ use Magento\Theme\Helper\Storage as StorageTree;
 class Files extends Action implements HttpGetActionInterface
 {
     public const ADMIN_RESOURCE = MediaStorage::ADMIN_RESOURCE;
-    private const PAGE_SIZE = 20;
-
     public function __construct(
         Action\Context $context,
         private readonly File $fileDriver,
@@ -42,7 +42,9 @@ class Files extends Action implements HttpGetActionInterface
         private readonly FilesystemFolderDeletion $folderDeletion,
         private readonly FilesystemImages $files,
         private readonly UrlInterface $urls,
-        private readonly JsonFactory $json
+        private readonly JsonFactory $json,
+        private readonly FilesystemImageOrder $order,
+        private readonly FilesystemImagePage $pages
     ) {
         parent::__construct($context);
     }
@@ -60,9 +62,12 @@ class Files extends Action implements HttpGetActionInterface
         $node = $request->getParam($nodeParam, StorageTree::NODE_ROOT);
         $search = $request->getParam('search', '');
         $page = $request->getParam('page', '1');
-        if (!$this->directories->isNode($node) || !is_string($search) || strlen($search) > 255
+        $sort = $request->getParam('sort');
+        $foldersOnly = $request->getParam('folders_only') === '1';
+        $pageSize = $this->pages->size($request->getParam('page_size'));
+        if ($pageSize === null || !$this->directories->isNode($node) || !is_string($search) || strlen($search) > 255
             || !is_string($page) || !preg_match('/\A[1-9][0-9]{0,5}\z/', $page)
-            || $request->getParam('current_tree_path') !== null
+            || $request->getParam('current_tree_path') !== null || ($sort !== null && !$this->order->isOrder($sort))
         ) {
             return $result->setHttpResponseCode(400)->setData([]);
         }
@@ -94,6 +99,26 @@ class Files extends Action implements HttpGetActionInterface
                     $folders[] = ['id' => $this->images->convertPathToId($filename), 'title' => $directory->getBasename()];
                 }
             }
+            $ancestors = [];
+            for ($ancestor = $parent; $node !== StorageTree::NODE_ROOT && $ancestor !== $this->directories->root()
+                && $this->directories->contains($ancestor); $ancestor = $this->fileDriver->getParentDirectory($ancestor)) {
+                array_unshift($ancestors, ['id' => $this->images->convertPathToId($ancestor), 'title' => basename($ancestor)]);
+            }
+            $folderData = [
+                'directoryPath' => trim(
+                    $this->images->getStorageRootSubpath() . '/' . substr($path, strlen($this->directories->root())),
+                    '/'
+                ),
+                'folders' => $folders,
+                'ancestors' => $ancestors,
+                'canDeleteFolder' => $canDeleteFolder,
+                'parent' => $node === StorageTree::NODE_ROOT ? null
+                    : ($parent === $this->directories->root() ? StorageTree::NODE_ROOT : $this->images->convertPathToId($parent)),
+            ];
+            if ($foldersOnly) {
+                return $result->setData($folderData);
+            }
+
             $items = [];
             $search = trim($search);
             foreach ($this->storage->getFilesCollection($path, 'image') as $file) {
@@ -106,27 +131,26 @@ class Files extends Action implements HttpGetActionInterface
                 }
                 $items[] = $file;
             }
-            $pageItems = array_slice($items, ((int) $page - 1) * self::PAGE_SIZE, self::PAGE_SIZE);
+            if ($sort !== null) {
+                $items = $this->order->sort($items, $sort);
+            }
+            $pageItems = $this->pages->slice($items, (int) $page, $pageSize);
             $canDelete = $writable && $this->_authorization->isAllowed(DeleteFiles::ADMIN_RESOURCE);
 
-            return $result->setData([
-                'directoryPath' => trim(
-                    $this->images->getStorageRootSubpath() . '/' . substr($path, strlen($this->directories->root())),
-                    '/'
-                ),
-                'folders' => $folders,
-                'canDeleteFolder' => $canDeleteFolder,
-                'parent' => $node === StorageTree::NODE_ROOT ? null
-                    : ($parent === $this->directories->root() ? StorageTree::NODE_ROOT : $this->images->convertPathToId($parent)),
+            return $result->setData($folderData + [
                 'items' => array_map(fn (DataObject $file): array => [
                     'path' => (string) $file->getName(),
                     'encoded_id' => (string) $file->getId(),
                     'size' => (int) $file->getSize(),
                     'type' => (string) $file->getMimeType(),
+                    'width' => (int) $file->getWidth(),
+                    'height' => (int) $file->getHeight(),
+                    'updated_at' => $file->getMtime() ? gmdate('Y-m-d H:i:s', (int) $file->getMtime()) : null,
                     'thumbnail_url' => $this->storage->getThumbnailUrl($file->getFilename(), true)
                         ?: $this->urls->getUrl('cms/wysiwyg_images/thumbnail', ['file' => $file->getId(), $nodeParam => $node]),
-                ] + ($canDelete ? ['revision' => $this->files->revision($path, $file->getId())] : []), $pageItems),
+                ] + ($canDelete ? ['revision' => $this->files->revision($path, $file->getId())] : []), $pageItems['items']),
                 'totalRecords' => count($items),
+                'hasMore' => $pageItems['hasMore'],
             ]);
         } catch (LocalizedException | \InvalidArgumentException) {
             return $result->setHttpResponseCode(400)->setData([]);

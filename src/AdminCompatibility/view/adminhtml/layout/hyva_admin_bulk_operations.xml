@@ -29,7 +29,8 @@
                 </argument>
                 <argument name="status_tones" xsi:type="array">
                     <item name="status" xsi:type="array">
-                        <item name="1" xsi:type="string">warning</item>
+                        <!-- Job family: Queued neutral, Running info, Succeeded success, Failed error. -->
+                        <item name="1" xsi:type="string">info</item>
                         <item name="2" xsi:type="string">success</item>
                         <item name="3" xsi:type="string">danger</item>
                     </item>

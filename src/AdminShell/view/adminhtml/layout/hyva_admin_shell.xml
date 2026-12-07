@@ -8,6 +8,8 @@
 -->
 
 <page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_appearance"/>
+    <update handle="hyva_admin_shortcuts"/>
     <head>
         <meta name="viewport" content="width=device-width, initial-scale=1"/>
         <script src="Hyva_AdminShell::js/notifications.js" defer="defer"/>
@@ -23,7 +25,15 @@
             <arguments>
                 <argument name="view_model" xsi:type="object">Hyva\AdminFoundation\ViewModel\Styles</argument>
             </arguments>
+            <block class="Hyva\AdminShell\Block\UserSettings" name="hyva.admin.user.settings" as="user_settings"/>
         </block>
+        <referenceContainer name="after.body.start">
+            <block name="hyva.admin.building" template="Hyva_AdminShell::admin/building.phtml" before="-">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Hyva\AdminFoundation\ViewModel\Styles</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
         <referenceContainer name="page.wrapper">
             <block name="hyva.admin.shell" template="Hyva_AdminShell::admin/shell.phtml">
                 <arguments>
@@ -34,7 +44,7 @@
                         <item name="topbar" xsi:type="string">relative z-2 max-md:col-start-1 row-start-1 flex min-h-(--size-topbar) min-w-0 items-center bg-frame py-2 text-frame-ink max-[29rem]:gap-1 max-[29rem]:px-2.5 min-[29rem]:gap-2.5 min-[29rem]:px-(--page-gutter) md:col-start-2 md:ps-3 md:pe-4</item>
                         <item name="workspace" xsi:type="string">ha-workspace-panel isolate grid min-h-0 min-w-0 grid-rows-[minmax(0,1fr)] overflow-clip rounded-workspace bg-canvas text-canvas-ink shadow-workspace max-md:mx-2 max-md:mb-2 md:me-2.5 md:mb-2.5 row-start-2 max-md:col-start-1 max-md:group-not-data-[navigation-viewport]/shell:row-start-3 md:col-start-2</item>
                         <item name="main" xsi:type="string">flex min-h-0 min-w-0 flex-col overflow-auto overscroll-contain bg-canvas [scrollbar-gutter:stable]</item>
-                        <item name="content" xsi:type="string">mx-auto w-full flex-[1_0_auto] max-w-[calc(77rem+2*var(--page-gutter))] px-(--page-gutter) pt-[clamp(1.25rem,3vw,1.75rem)] pb-[clamp(1.5rem,3.5vw,2.25rem)] has-[.ha-config]:max-w-[calc(92rem+2*var(--page-gutter))]</item>
+                        <item name="content" xsi:type="string">w-full min-w-0 flex-[1_0_auto] px-(--page-gutter) pt-[clamp(1.25rem,3vw,1.75rem)] pb-[clamp(1.5rem,3.5vw,2.25rem)]</item>
                     </argument>
                 </arguments>
                 <container name="hyva.admin.topbar" as="topbar" label="Admin Top Bar">
@@ -59,7 +69,7 @@
                     </container>
                     <!-- Menu-only chrome: what used to sit in the top bar lives in the menu. -->
                     <container name="hyva.admin.sidebar.tools" label="Admin Sidebar Tools"
-                               htmlTag="div" htmlClass="ha-sidebar-tools" after="hyva.admin.sidebar.header">
+                               htmlTag="div" htmlClass="col-start-1 row-start-2 mx-2.5 grid min-w-0 gap-0.5 border-b border-navigation-line pt-1 pb-2 sidebar-compact:mx-2" after="hyva.admin.sidebar.header">
                         <block class="Magento\Backend\Block\Template" name="hyva.admin.inline.translation"
                                template="Hyva_AdminShell::admin/inline-translation.phtml" after="-">
                             <arguments>
@@ -68,12 +78,18 @@
                         </block>
                     </container>
                     <container name="hyva.admin.sidebar.footer" label="Admin Sidebar Footer"
-                               htmlTag="div" htmlClass="ha-sidebar-foot" after="-">
+                               htmlTag="div" htmlClass="col-start-1 row-start-4 mx-2.5 grid min-w-0 gap-0.5 pt-2 pb-3 sidebar-compact:mx-2" after="-">
                         <block class="Magento\Backend\Block\Template" name="hyva.admin.notices"
                                template="Hyva_AdminShell::admin/notices.phtml" before="-">
                             <arguments>
-                                <argument name="system_messages" xsi:type="object">Hyva\AdminShell\ViewModel\SystemMessages</argument>
+                                <argument name="attention" xsi:type="object">Hyva\AdminShell\ViewModel\Attention</argument>
                             </arguments>
+                            <block class="Magento\Backend\Block\Template" name="hyva.admin.attention.items" as="items"
+                                   template="Hyva_AdminShell::admin/attention/items.phtml">
+                                <arguments>
+                                    <argument name="attention" xsi:type="object">Hyva\AdminShell\ViewModel\Attention</argument>
+                                </arguments>
+                            </block>
                         </block>
                         <block name="hyva.admin.sidebar.collapse" template="Hyva_AdminShell::admin/sidebar-collapse.phtml" after="-"/>
                     </container>
@@ -100,7 +116,8 @@
                                    after="hyva.admin.footer.platform"/>
                     </container>
                 </container>
-                <block name="hyva.admin.appearance" as="appearance" template="Hyva_AdminShell::admin/appearance.phtml"/>
+                <block class="Hyva\AdminShell\Block\Appearance" name="hyva.admin.appearance" as="appearance" template="Hyva_AdminShell::admin/appearance.phtml"/>
+                <block name="hyva.admin.composer" as="composer" template="Hyva_AdminShell::admin/composer.phtml"/>
                 <block name="hyva.admin.navigation.state" as="navigation_state" template="Hyva_AdminShell::admin/navigation-state.phtml"/>
             </block>
         </referenceContainer>
@@ -127,8 +144,8 @@
             </arguments>
         </referenceBlock>
         <referenceContainer name="messages.wrapper" htmlTag="div" htmlClass="ha-notices ha-page-messages"/>
-        <referenceContainer name="page.main.actions" htmlTag="div" htmlClass="ha-actions"/>
-        <referenceBlock name="version" template="Hyva_AdminShell::admin/footer/release.phtml"/>
+        <referenceContainer name="page.main.actions" htmlTag="div" htmlClass="not-empty:mb-4"/>
+        <referenceBlock name="version" class="Magento\Framework\View\Element\Template" template="Hyva_AdminShell::admin/footer/release.phtml"/>
         <referenceBlock name="privacyPolicy" template="Hyva_AdminShell::admin/footer/link.phtml">
             <arguments>
                 <argument name="url_argument" xsi:type="string">privacypolicy_url</argument>

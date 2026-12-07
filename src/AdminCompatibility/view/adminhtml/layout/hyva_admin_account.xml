@@ -12,12 +12,16 @@
     <update handle="hyva_admin_original_page"/>
     <head>
         <script src="Hyva_AdminCompatibility::js/account-form.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/account-avatar.js" defer="defer"/>
     </head>
     <body>
         <referenceBlock name="adminhtml.system.account.edit" remove="true"/>
         <referenceContainer name="content">
             <block class="Hyva\AdminCompatibility\Block\Adminhtml\Account\Editor" name="hyva.admin.account.editor"
-                   template="Hyva_AdminCompatibility::account/editor.phtml"/>
+                   template="Hyva_AdminCompatibility::account/editor.phtml">
+                <block class="Magento\Backend\Block\Template" name="hyva.admin.account.avatar" as="avatar"
+                       template="Hyva_AdminCompatibility::account/avatar.phtml"/>
+            </block>
         </referenceContainer>
     </body>
 </page>

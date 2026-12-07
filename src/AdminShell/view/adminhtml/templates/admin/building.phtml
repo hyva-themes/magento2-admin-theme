@@ -1,0 +1,60 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\OriginalPage;
+use Hyva\AdminFoundation\ViewModel\Styles;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/**
+ * Covers the page while it has no admin stylesheet: while the first one is built, or with the error when the build
+ * failed. Styled by css/building.css, which is written by hand
+ * and never compiled, so it works before any build exists. js/styles-build.js removes it.
+ *
+ * @var Template $block
+ * @var Escaper $escaper
+ * @var ViewModelRegistry $viewModels
+ */
+/** @var Styles $styles */
+$styles = $block->getData('view_model');
+$compatibility = (bool) $block->getLayout()->getBlock('hyva.admin.assets')?->getData('compatibility');
+if (!$styles->isBuilding($compatibility)) {
+    return;
+}
+?>
+<div class="hab" data-hyva-admin-building role="status" aria-live="polite" aria-busy="true">
+    <div class="hab-card">
+        <svg class="hab-mark" viewBox="0 0 28 28" fill="none" aria-hidden="true" focusable="false">
+            <path class="hab-outline" fill="currentColor" fill-rule="evenodd"
+                  d="M22 6L17.9189 18H2L6.05957 6H22ZM4.78809 16H16.4863L19.207 8H7.49414L4.78809 16Z"/>
+            <path class="hab-solid" fill="currentColor" d="M26 10L10.0597 10L6 22H21.9189L26 10Z"/>
+        </svg>
+        <div class="hab-intro">
+            <p class="hab-title"><?= $escaper->escapeHtml(__('Building the admin theme')) ?></p>
+            <p class="hab-text">
+                <?= $escaper->escapeHtml(__('Hyvä Admin is compiling the styles for the modules on this store. This only happens the first time the admin opens.')) ?>
+            </p>
+            <span class="hab-track" aria-hidden="true"><span class="hab-bar"></span></span>
+        </div>
+        <div class="hab-failure" data-hyva-admin-building-failure hidden>
+            <p class="hab-title"><?= $escaper->escapeHtml(__('The admin theme could not be built')) ?></p>
+            <p class="hab-text" data-hyva-admin-building-error></p>
+            <p class="hab-text">
+                <?= $escaper->escapeHtml(__('Fix the error, then try again. The original Magento page works in the meantime.')) ?>
+            </p>
+            <div class="hab-actions">
+                <button type="button" class="hab-button" data-hyva-admin-building-retry>
+                    <?= $escaper->escapeHtml(__('Try again')) ?>
+                </button>
+                <a class="hab-link" href="<?= $escaper->escapeUrl($viewModels->require(OriginalPage::class)->getUrl()) ?>">
+                    <?= $escaper->escapeHtml(__('Original Magento page')) ?>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>

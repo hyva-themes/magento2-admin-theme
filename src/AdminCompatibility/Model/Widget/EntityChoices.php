@@ -73,6 +73,8 @@ class EntityChoices
                 'product' => __('SKU'), 'category' => null, default => __('Identifier'),
             },
             'statusFilter' => !$catalog,
+            // Categories open the shared category selector (widget-entity.js); the field's own dialog is its fallback.
+            'categorySelector' => $kind === 'category',
         ];
         if ($kind === 'product') {
             $data['categoryFilter'] = [
@@ -90,6 +92,8 @@ class EntityChoices
                 'notice' => '',
                 'required' => false,
                 'disabled' => false,
+                // The shared product selector shows these as its category filter; null keeps the chooser dialog.
+                'options' => $this->catalog->categoryOptions(),
             ];
         }
 

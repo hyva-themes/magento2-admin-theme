@@ -6,7 +6,6 @@
  */
 
 use Hyva\AdminCompatibility\Block\Adminhtml\Cms\Editor;
-use Hyva\AdminCompatibility\Ui\EditorToolbar;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
@@ -41,7 +40,7 @@ foreach ($form['groups'] as $group) {
     }
 }
 ?>
-<div class="group/editor mx-auto grid w-full max-w-[86rem] min-w-0 gap-5 [&_[data-cms-search-excluded]]:hidden"
+<div class="group/editor grid w-full min-w-0 gap-5 [&_[data-cms-search-excluded]]:hidden"
      data-cms-editor
      <?= $form['draft'] ? 'data-cms-edited' : '' ?>
      data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
@@ -50,9 +49,8 @@ foreach ($form['groups'] as $group) {
         <?php $toolbar->setData('presentation', [
             'title' => $form['title'],
             'label' => $toolbarLabel,
-            'frameClass' => EditorToolbar::FRAME . ' max-[29rem]:[grid-template-columns:minmax(0,1fr)]'
-                . " max-[29rem]:[grid-template-areas:'identity'_'save']",
-            'back' => ['url' => $form['backUrl'], 'label' => $backLabel],
+            'back' => ['url' => $form['backUrl'], 'label' => $backLabel,
+                'text' => $form['kind'] === 'page' ? __('Pages') : __('Blocks')],
             'form' => $form,
             'mobileNavigation' => (bool) $navigation,
             'firstSection' => $firstSection,
@@ -61,7 +59,7 @@ foreach ($form['groups'] as $group) {
         ]); ?>
         <?= $block->getChildHtml('toolbar') ?>
     <?php endif; ?>
-    <div class="grid min-w-0 items-start gap-x-8 gap-y-4 lg:grid-cols-[minmax(11rem,14rem)_minmax(0,1fr)]">
+    <div class="grid min-w-0 items-start gap-x-8 gap-y-4 page-lg:grid-cols-[minmax(11rem,14rem)_minmax(0,1fr)]">
         <?php if ($navigation): ?>
             <?= $navigation->addData(['groups' => $form['groups'], 'label' => $sectionsLabel])->toHtml() ?>
         <?php endif; ?>
@@ -78,8 +76,8 @@ foreach ($form['groups'] as $group) {
               data-date-locale="<?= $escaper->escapeHtmlAttr($form['locale']) ?>"
               data-dates="<?= $escaper->escapeHtmlAttr(json_encode($form['dates'], JSON_THROW_ON_ERROR)) ?>"
               data-invalid-whitespace="<?= $escaper->escapeHtmlAttr(__('Remove spaces from the beginning and end of the value.')) ?>"
-              data-invalid-preview="<?= $escaper->escapeHtmlAttr(__('Enter a URL key such as contact.')) ?>"
               data-invalid-content="<?= $escaper->escapeHtmlAttr(__('Use the original Magento page linked below to edit Page Builder content.')) ?>">
+            <?= $block->getChildHtml('editRecovery') ?>
             <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
             <?php foreach ($form['hidden'] as $name => $value): ?>
                 <?php $inputName = is_array($value) ? $name . '[]' : $name; ?>
@@ -89,7 +87,7 @@ foreach ($form['groups'] as $group) {
                 <?php endforeach; ?>
             <?php endforeach; ?>
             <?php if ($form['protectedContent'] && !$selectEditor): ?>
-                <section class="flex min-w-0 flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+                <section class="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-panel bg-subtle px-4.5 py-4">
                     <div class="grid min-w-0 gap-1">
                         <h2 class="text-base font-semibold"><?= $escaper->escapeHtml(__('Content editor')) ?></h2>
                         <p class="text-sm text-muted">
@@ -107,17 +105,18 @@ foreach ($form['groups'] as $group) {
                     <?php endif; ?>
                 </section>
             <?php endif; ?>
-            <p class="rounded-panel border border-line px-4 py-5 text-sm text-muted" data-cms-no-results hidden>
+            <p class="rounded-panel bg-subtle px-4.5 py-5 text-sm text-muted" data-cms-no-results hidden>
                 <?= $escaper->escapeHtml(__('No fields match your search.')) ?>
             </p>
             <?php foreach ($form['groups'] as $group): ?>
                 <section id="<?= $escaper->escapeHtmlAttr($group['id']) ?>" aria-labelledby="<?= $escaper->escapeHtmlAttr($group['id'] . '-title') ?>"
-                         class="min-w-0 scroll-mt-[calc(var(--ha-cms-toolbar-height,4rem)+.75rem)] border-b border-line pb-5" data-cms-section>
-                    <h2 id="<?= $escaper->escapeHtmlAttr($group['id'] . '-title') ?>" class="pb-4 text-base font-semibold"
+                         class="@container min-w-0 scroll-mt-[calc(var(--ha-cms-toolbar-height,4rem)+1.25rem)] rounded-panel bg-subtle" data-cms-section>
+                    <h2 id="<?= $escaper->escapeHtmlAttr($group['id'] . '-title') ?>" class="px-4.5 pt-4 pb-1 text-[.9375rem] font-semibold"
                         data-cms-section-title tabindex="-1">
                         <?= $escaper->escapeHtml($group['label']) ?>
                     </h2>
-                    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_GROUP) ?>">
+                    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_GROUP) ?> gap-x-4 px-4.5 pt-3 pb-4.5 ha-field-pairs
+                                [&>[data-cms-external-editor]]:col-span-full [&>[data-cms-stock-editor]]:col-span-full">
                         <?php foreach ($group['fields'] as $field): ?>
                             <?php if ($selectEditor && $field['name'] === $form['previewField']): ?>
                                 <div class="min-w-0" data-cms-external-editor <?= $liveview ? '' : 'hidden' ?>>

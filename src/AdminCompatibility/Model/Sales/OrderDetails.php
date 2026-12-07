@@ -76,8 +76,13 @@ class OrderDetails
 
     private function supportsPayment(Order $order): bool
     {
-        return in_array($order->getPayment()?->getMethod(), self::METHODS, true)
-            || $this->payments->supportsPaypal($order);
+        if (in_array($order->getPayment()?->getMethod(), self::METHODS, true) || $this->payments->supportsPaypal($order)) {
+            return true;
+        }
+        $method = $order->getPayment()?->getMethodInstance();
+
+        return $method && $method->getInfoBlockType() === \Magento\Payment\Block\Info::class
+            && (bool) $method->getConfigData('hyva_admin_simple_payment', $order->getStoreId());
     }
 
     public function supportsContents(Order $order, array $additionalItemTypes = [], bool $includePickup = false): bool
@@ -112,6 +117,9 @@ class OrderDetails
             'status' => (string) $order->getStatusLabel(),
             'state' => (string) $order->getState(),
             'date' => $info->formatDate($order->getCreatedAt(), \IntlDateFormatter::MEDIUM, true),
+            // The page header reads "Placed 22 Nov 2026, 14:08": the date and the time, without seconds.
+            'placed' => $info->formatDate($order->getCreatedAt(), \IntlDateFormatter::MEDIUM) . ', '
+                . $info->formatTime($order->getCreatedAt(), \IntlDateFormatter::SHORT),
             'actions' => $actions,
         ];
         if (!$includeOverview) {
@@ -387,6 +395,8 @@ class OrderDetails
                     return null;
                 }
                 $rows[] = [
+                    'code' => 'tax',
+                    'amount' => (float) $source->getTaxAmount(),
                     'label' => $tax->displayFullSummary() ? __('Total Tax') : __('Tax'),
                     'value' => $this->price($order, $source->getTaxAmount(), $source->getBaseTaxAmount()),
                     'strong' => false,
@@ -395,8 +405,10 @@ class OrderDetails
                 continue;
             }
             $rows[] = [
+                'code' => (string) $total->getCode(),
                 'label' => (string) $total->getLabel(),
                 'value' => $this->price($order, $total->getValue(), $total->getBaseValue()),
+                'amount' => (float) $total->getValue(),
                 'strong' => (bool) $total->getStrong(),
             ];
         }

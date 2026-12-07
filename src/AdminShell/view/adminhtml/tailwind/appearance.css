@@ -1,0 +1,571 @@
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+/* The Appearance dialog (appearance.phtml and its tabs carry their own utilities) and what its settings change
+   across the admin. Here: the option-card sketches, the palette swatches, the surroundings slider, the motion
+   previews, and the rules behind settings that utilities can't express. */
+@layer components {
+    /* ---------- Sketches: the menu beside a page, in the palette in use, at any card width ---------- */
+    .ha-mini {
+        --m-frame: var(--color-frame);
+        --m-stage: var(--color-canvas);
+        --m-panel: var(--color-panel);
+        --m-accent: var(--color-accent);
+        --m-line: color-mix(in oklab, var(--color-accent) 18%, var(--color-line));
+        --m-ink: var(--color-line-strong);
+        --m-card: color-mix(in oklab, var(--color-accent) 6%, var(--color-subtle));
+        --m-neutral: var(--color-line);
+        --m-neutral-soft: var(--color-muted-surface);
+        --m-shadow: color-mix(in oklab, var(--color-tint-ink) 16%, transparent);
+        --u: calc(100cqi / 166);
+        position: relative;
+        display: block;
+        aspect-ratio: 166 / 76;
+        overflow: hidden;
+        container-type: inline-size;
+        border-radius: var(--radius-control);
+        background: var(--m-frame);
+        box-shadow: inset 0 0 0 1px var(--color-hairline-soft);
+    }
+
+    /* Light and Dark always show their own mode, whichever one is on now. */
+    .ha-mini.is-light {
+        --m-frame: color-mix(in oklab, var(--color-accent) 4%, #fafafb);
+        --m-stage: #fff;
+        --m-panel: color-mix(in oklab, var(--color-accent) 2%, #fff);
+        --m-line: color-mix(in oklab, var(--color-accent) 18%, #e6e6e8);
+        --m-ink: #d4d5d7;
+        --m-card: color-mix(in oklab, var(--color-accent) 6%, #fafafb);
+        --m-neutral: #e6e6e8;
+        --m-neutral-soft: #f4f4f5;
+        --m-shadow: rgb(22 45 99 / 0.16);
+    }
+
+    :root:not([data-appearance='dark']) .ha-mini.is-light {
+        --m-frame: var(--color-frame);
+        --m-panel: var(--color-panel);
+    }
+
+    .ha-mini.is-dark {
+        --m-frame: #0b0b0d;
+        --m-stage: #26272a;
+        --m-panel: #18191b;
+        --m-accent: color-mix(in oklab, var(--color-accent) 70%, #fff);
+        --m-line: #414245;
+        --m-ink: #57585c;
+        --m-card: #414245;
+        --m-neutral: #414245;
+        --m-neutral-soft: #2c2d31;
+        --m-shadow: rgb(0 0 0 / 0.4);
+    }
+
+    /* System: light, with dark cut in on a slant. */
+    .ha-mini.is-half {
+        position: absolute;
+        inset: 0;
+        border-radius: 0;
+        box-shadow: none;
+        clip-path: polygon(62% 0, 100% 0, 100% 100%, 38% 100%);
+    }
+
+    .ha-mini :is(i, b, em) {
+        display: block;
+        font-style: normal;
+    }
+
+    .ha-mini-side {
+        position: absolute;
+        inset-inline-start: calc(var(--u) * 7);
+        top: calc(var(--u) * 9);
+        display: grid;
+        width: calc(var(--u) * 30);
+        gap: calc(var(--u) * 5);
+    }
+
+    .ha-mini-side.is-narrow {
+        width: calc(var(--u) * 12);
+    }
+
+    :is(.ha-mini-side, .ha-mini-panel) i {
+        height: calc(var(--u) * 4);
+        border-radius: calc(var(--u) * 2);
+        background: var(--m-line);
+    }
+
+    :is(.ha-mini-side, .ha-mini-panel) i.is-on {
+        height: calc(var(--u) * 7);
+        margin-block: calc(var(--u) * -1);
+        background: var(--m-accent);
+    }
+
+    .ha-mini-side i.is-in {
+        margin-inline-start: calc(var(--u) * 6);
+    }
+
+    .ha-mini-side i.is-logo {
+        width: calc(var(--u) * 10);
+        height: calc(var(--u) * 10);
+        margin-bottom: calc(var(--u) * 2);
+        border-radius: calc(var(--u) * 3);
+        background: var(--m-accent);
+    }
+
+    .ha-mini-panel {
+        position: absolute;
+        inset-inline-start: calc(var(--u) * 24);
+        top: calc(var(--u) * 6);
+        bottom: calc(var(--u) * 6);
+        display: grid;
+        width: calc(var(--u) * 30);
+        align-content: start;
+        gap: calc(var(--u) * 5);
+        padding: calc(var(--u) * 8) calc(var(--u) * 5);
+        border-start-start-radius: calc(var(--u) * 5);
+        border-end-start-radius: calc(var(--u) * 5);
+        background: var(--m-panel);
+        box-shadow: inset 0 0 0 calc(var(--u) * 1) var(--color-hairline-soft);
+    }
+
+    .ha-mini-stage {
+        position: absolute;
+        inset-inline: calc(var(--u) * 44) calc(var(--u) * 7);
+        top: calc(var(--u) * 6);
+        bottom: calc(var(--u) * -4);
+        display: grid;
+        align-content: start;
+        gap: calc(var(--u) * 6);
+        padding: calc(var(--u) * 8) calc(var(--u) * 9);
+        border-radius: calc(var(--u) * 6);
+        background: var(--m-stage);
+        box-shadow: 0 calc(var(--u) * 1) calc(var(--u) * 4) var(--m-shadow);
+    }
+
+    .ha-mini-stage.is-beside {
+        inset-inline-start: calc(var(--u) * 50);
+    }
+
+    .ha-mini-stage.is-full {
+        inset-inline-start: calc(var(--u) * 7);
+    }
+
+    .ha-mini-title {
+        width: 42%;
+        height: calc(var(--u) * 6);
+        border-radius: calc(var(--u) * 2);
+        background: var(--m-ink);
+    }
+
+    .ha-mini-button {
+        position: absolute;
+        inset-inline-end: calc(var(--u) * 9);
+        top: calc(var(--u) * 7);
+        width: calc(var(--u) * 20);
+        height: calc(var(--u) * 8);
+        border-radius: calc(var(--u) * 3);
+        background: var(--m-accent);
+        transform-origin: center;
+    }
+
+    .ha-mini-cards {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: calc(var(--u) * 4);
+    }
+
+    .ha-mini-cards.is-2 {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .ha-mini-cards i {
+        height: calc(var(--u) * 16);
+        border-radius: calc(var(--u) * 3);
+        background: var(--m-card);
+    }
+
+    /* Density: a grid on the Stage, comfortable or compact rows; only the selected row takes the accent. */
+    .ha-mini-grid {
+        display: grid;
+        gap: calc(var(--u) * 2);
+        padding: calc(var(--u) * 2.5);
+        border-radius: calc(var(--u) * 4);
+        background: var(--m-neutral-soft);
+    }
+
+    .ha-mini-tabs {
+        display: flex;
+        gap: calc(var(--u) * 2);
+    }
+
+    .ha-mini-tabs i {
+        width: calc(var(--u) * 12);
+        height: max(3px, calc(var(--u) * 4));
+        border-radius: var(--radius-pill);
+        background: var(--m-neutral);
+    }
+
+    .ha-mini-tabs i.is-on {
+        background: var(--m-stage);
+        box-shadow: 0 0 0 1px var(--m-neutral);
+    }
+
+    .ha-mini-sheet {
+        --m-row: calc(var(--u) * 6.4);
+        display: grid;
+        padding-inline: calc(var(--u) * 3);
+        border-radius: calc(var(--u) * 2.5);
+        background: var(--m-stage);
+        box-shadow: 0 0 0 1px var(--m-neutral-soft);
+    }
+
+    .ha-mini-sheet.is-compact {
+        --m-row: calc(var(--u) * 5.2);
+    }
+
+    .ha-mini-row {
+        display: flex;
+        height: var(--m-row);
+        align-items: center;
+        gap: calc(var(--u) * 3);
+        margin-inline: calc(var(--u) * -3);
+        padding-inline: calc(var(--u) * 3);
+        box-shadow: inset 0 -1px 0 var(--m-neutral-soft);
+    }
+
+    .ha-mini-row b {
+        width: max(4px, calc(var(--u) * 3));
+        height: max(4px, calc(var(--u) * 3));
+        flex: none;
+        border-radius: 1px;
+        box-shadow: inset 0 0 0 1px var(--m-neutral);
+    }
+
+    .ha-mini-row :is(i, em) {
+        height: max(2px, calc(var(--u) * 2));
+        flex: none;
+        border-radius: var(--radius-pill);
+        background: var(--m-neutral-soft);
+    }
+
+    .ha-mini-row i:first-of-type {
+        width: calc(var(--u) * 12);
+        background: var(--m-neutral);
+    }
+
+    .ha-mini-row i + i {
+        width: calc(var(--u) * 30);
+    }
+
+    .ha-mini-row em {
+        width: calc(var(--u) * 10);
+        margin-inline-start: auto;
+    }
+
+    .ha-mini-row.is-head :is(i, em) {
+        background: var(--m-neutral-soft);
+    }
+
+    .ha-mini-row.is-selected {
+        background: color-mix(in oklab, var(--m-accent) 10%, var(--m-stage));
+    }
+
+    .ha-mini-row.is-selected b {
+        background: var(--m-accent);
+        box-shadow: none;
+    }
+
+    .ha-mini-row.is-selected :is(i, em) {
+        background: color-mix(in oklab, var(--m-accent) 22%, var(--m-stage));
+    }
+
+    .ha-mini-row.is-selected i:first-of-type {
+        background: color-mix(in oklab, var(--m-accent) 40%, var(--m-stage));
+    }
+
+    /* Composer: the bar and the notifications that stack above it, in the middle or the corner. */
+    .ha-mini-composer,
+    .ha-mini-toast {
+        position: absolute;
+        inset-inline-start: 50%;
+        translate: -50% 0;
+        border-radius: calc(var(--u) * 3);
+        background-color: var(--m-stage);
+        box-shadow: 0 calc(var(--u) * 1) calc(var(--u) * 4) var(--m-shadow), 0 0 0 calc(var(--u) * 1) var(--m-line);
+    }
+
+    :root[dir='rtl'] :is(.ha-mini-composer, .ha-mini-toast) {
+        translate: 50% 0;
+    }
+
+    .ha-mini-composer {
+        bottom: calc(var(--u) * 6);
+        width: 46%;
+        height: calc(var(--u) * 9);
+    }
+
+    .ha-mini-composer::before {
+        position: absolute;
+        inset-inline-start: calc(var(--u) * 2);
+        top: calc(var(--u) * 2);
+        width: calc(var(--u) * 5);
+        height: calc(var(--u) * 5);
+        border-radius: calc(var(--u) * 1.5);
+        background: var(--m-accent);
+        content: "";
+    }
+
+    .ha-mini-toast {
+        bottom: calc(var(--u) * 19);
+        width: 36%;
+        height: calc(var(--u) * 7);
+        background-image: linear-gradient(90deg, transparent calc(var(--u) * 4), var(--m-ink) calc(var(--u) * 4) calc(var(--u) * 7),
+            transparent calc(var(--u) * 7) calc(var(--u) * 10), var(--m-line) calc(var(--u) * 10) 70%, transparent 70%);
+        background-position: center;
+        background-repeat: no-repeat;
+        background-size: 100% calc(var(--u) * 3);
+    }
+
+    .ha-mini-toast.is-second {
+        bottom: calc(var(--u) * 29);
+    }
+
+    .ha-mini-composer.is-corner {
+        width: 34%;
+    }
+
+    :is(.ha-mini-composer, .ha-mini-toast).is-corner {
+        inset-inline: auto calc(var(--u) * 6);
+        translate: none;
+    }
+
+    /* Motion: a menu opening on the page. Full springs it from its button; Reduced fades it in place. Rests open. */
+    .ha-mini-pop {
+        position: absolute;
+        inset-inline-end: calc(var(--u) * 9);
+        top: calc(var(--u) * 19);
+        display: grid;
+        width: calc(var(--u) * 54);
+        gap: calc(var(--u) * 4);
+        padding: calc(var(--u) * 5);
+        border-radius: calc(var(--u) * 4);
+        background: var(--m-stage);
+        box-shadow: 0 calc(var(--u) * 2) calc(var(--u) * 8) var(--m-shadow), 0 0 0 calc(var(--u) * 1) var(--color-hairline-soft);
+        transform-origin: 85% 0;
+    }
+
+    .ha-mini-pop i {
+        height: calc(var(--u) * 4);
+        border-radius: calc(var(--u) * 2);
+        background: var(--m-line);
+    }
+
+    .ha-mini-pop i:first-child {
+        height: calc(var(--u) * 7);
+        margin: calc(var(--u) * -1) calc(var(--u) * -2);
+        background: color-mix(in oklab, var(--m-accent) 18%, var(--m-stage));
+    }
+
+    .ha-motion-preview.is-full.is-playing .ha-mini-button {
+        animation: ha-preview-press 1100ms var(--ease-out) both;
+    }
+
+    .ha-motion-preview.is-full.is-playing .ha-mini-pop {
+        animation: ha-preview-spring 1100ms linear both;
+    }
+
+    .ha-motion-preview.is-full.is-playing .ha-mini-pop i {
+        animation: ha-preview-item 1100ms var(--ease-out) both;
+    }
+
+    .ha-motion-preview.is-full.is-playing .ha-mini-pop i:nth-child(2) {
+        animation-delay: 40ms;
+    }
+
+    .ha-motion-preview.is-full.is-playing .ha-mini-pop i:nth-child(3) {
+        animation-delay: 80ms;
+    }
+
+    .ha-motion-preview.is-full.is-playing .ha-mini-cards i {
+        animation: ha-preview-nudge 1100ms var(--ease-out) both;
+    }
+
+    .ha-motion-preview.is-reduced.is-playing .ha-mini-pop {
+        animation: ha-preview-fade 900ms var(--ease-out) both;
+    }
+
+    /* ---------- Palette: round swatches; the picked one is ringed in its own colour ---------- */
+    .ha-appearance-palette {
+        --swatch: #063efe;
+    }
+
+    .ha-appearance-palette[data-swatch='plum'] { --swatch: #5940ff; }
+    .ha-appearance-palette[data-swatch='pine'] { --swatch: #30674e; }
+    .ha-appearance-palette[data-swatch='blossom'] { --swatch: #d9009c; }
+    .ha-appearance-palette[data-swatch='graphite'] { --swatch: #26272a; }
+
+    .ha-appearance-palette > span {
+        @apply size-8 rounded-full;
+        background: var(--swatch);
+        /* A hairline inside each swatch keeps dark ones (Graphite) visible on a dark dialog. */
+        box-shadow: inset 0 0 0 1px var(--color-hairline), 0 0 0 2px var(--color-surface), 0 0 0 4px transparent;
+        transition: box-shadow var(--duration-base) var(--ease-out), scale var(--duration-base) var(--ease-spring);
+    }
+
+    .ha-appearance-palette:hover > span {
+        scale: 1.06;
+    }
+
+    .ha-appearance-palette:has(:checked) > span,
+    .ha-appearance-palette[data-checked] > span {
+        box-shadow: inset 0 0 0 1px var(--color-hairline), 0 0 0 2px var(--color-surface), 0 0 0 4px var(--swatch);
+    }
+
+    .ha-appearance-palette:has(:focus-visible) > span {
+        box-shadow: inset 0 0 0 1px var(--color-hairline), 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-focus);
+    }
+
+    /* Custom: a colour wheel; once chosen, the colour sits inside the wheel. */
+    .ha-appearance-palette.is-custom {
+        --swatch: var(--color-accent);
+    }
+
+    .ha-appearance-palette.is-custom > span {
+        background:
+            radial-gradient(circle closest-side, var(--color-accent) 0 50%, #fff calc(50% + 0.5px) 68%, transparent calc(68% + 0.5px)),
+            conic-gradient(from 90deg, #e5484d, #f5a524, #30a46c, #0d74ce, #8e4ec6, #e5484d);
+    }
+
+    .ha-appearance-palette.is-custom:not([data-checked]) > span {
+        background: conic-gradient(from 90deg, #e5484d, #f5a524, #30a46c, #0d74ce, #8e4ec6, #e5484d);
+    }
+
+    /* ---------- Surroundings: one slider from neutral to deep, with a mark at the default ---------- */
+    .ha-appearance-range {
+        --grab: 0 0 0 1px color-mix(in oklab, var(--color-tint-ink) 8%, transparent),
+            0 1.25px 2.5px -0.17px color-mix(in oklab, var(--color-tint-ink) 10.6%, transparent),
+            0 5px 16.5px -5.3px color-mix(in oklab, var(--color-tint-ink) 13.9%, transparent);
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        height: 2rem;
+        margin: 0;
+        appearance: none;
+        background: none;
+        cursor: pointer;
+    }
+
+    .ha-appearance-range::-webkit-slider-runnable-track {
+        height: 0.5rem;
+        border-radius: var(--radius-pill);
+        background: linear-gradient(90deg, var(--color-muted-surface), color-mix(in oklab, var(--color-accent) 8%, var(--color-surface)) 50%,
+            color-mix(in oklab, var(--color-accent) 28%, var(--color-surface)));
+        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-tint-ink) 10%, transparent);
+    }
+
+    .ha-appearance-range::-moz-range-track {
+        height: 0.5rem;
+        border-radius: var(--radius-pill);
+        background: linear-gradient(90deg, var(--color-muted-surface), color-mix(in oklab, var(--color-accent) 8%, var(--color-surface)) 50%,
+            color-mix(in oklab, var(--color-accent) 28%, var(--color-surface)));
+    }
+
+    .ha-appearance-range::-webkit-slider-thumb {
+        width: 1.25rem;
+        height: 1.25rem;
+        margin-top: -0.375rem;
+        border-radius: var(--radius-pill);
+        appearance: none;
+        background: #fff;
+        box-shadow: var(--grab);
+        cursor: grab;
+        transition: box-shadow var(--duration-slow) var(--ease-out), scale var(--duration-slow) var(--ease-spring);
+    }
+
+    .ha-appearance-range::-moz-range-thumb {
+        width: 1.25rem;
+        height: 1.25rem;
+        border: 0;
+        border-radius: var(--radius-pill);
+        background: #fff;
+        box-shadow: var(--grab);
+        cursor: grab;
+    }
+
+    .ha-appearance-range:active::-webkit-slider-thumb {
+        scale: 1.12;
+        box-shadow: var(--shadow-lifted);
+        cursor: grabbing;
+    }
+
+    .ha-appearance-range:active::-moz-range-thumb {
+        box-shadow: var(--shadow-lifted);
+    }
+
+    .ha-appearance-range:focus-visible {
+        outline: none;
+    }
+
+    .ha-appearance-range:focus-visible::-webkit-slider-thumb {
+        box-shadow: var(--grab), 0 0 0 3px var(--color-focus);
+    }
+
+    .ha-appearance-range:focus-visible::-moz-range-thumb {
+        box-shadow: var(--grab), 0 0 0 3px var(--color-focus);
+    }
+
+    /* A section that depends on a switch fades, title and all, while that switch is off. */
+    [data-appearance-depends][data-off] > :is(h3, p) {
+        opacity: 0.45;
+    }
+
+    /* Underline every link (Accessibility): standalone links and record names too; the dialog's sample shows it. */
+    :root[data-underline-links] .ha-main-content a[href]:not([class*='ha-button'], [role='tab'], [role='menuitem'], [role='button']),
+    :root[data-underline-links] [data-underline-sample] {
+        text-decoration-line: underline;
+        text-decoration-color: color-mix(in oklab, currentColor 35%, transparent);
+        text-underline-offset: 3px;
+    }
+}
+
+/* The previews show both kinds of motion even when Reduced is on: they only play when asked (Play previews), or on
+   hover and focus when motion is allowed. */
+:root[data-motion='reduced'] .ha-motion-preview.is-playing :is(.ha-mini-button, .ha-mini-pop, .ha-mini-pop i, .ha-mini-cards i) {
+    animation-duration: 1100ms !important;
+}
+
+:root[data-motion='reduced'] .ha-motion-preview.is-reduced.is-playing .ha-mini-pop {
+    animation-duration: 900ms !important;
+}
+
+@keyframes ha-preview-press {
+    0%, 8% { transform: none; }
+    16% { transform: scale(0.8); }
+    28%, 100% { transform: none; }
+}
+
+@keyframes ha-preview-spring {
+    0%, 18% { opacity: 0; transform: translateY(calc(var(--u) * -3)) scale(0.4); }
+    26% { opacity: 1; }
+    40% { transform: translateY(0) scale(1.08); }
+    54% { transform: scale(0.97); }
+    68% { transform: scale(1.01); }
+    80%, 100% { opacity: 1; transform: none; }
+}
+
+@keyframes ha-preview-item {
+    0%, 26% { opacity: 0; transform: translateX(calc(var(--u) * 5)); }
+    52%, 100% { opacity: 1; transform: none; }
+}
+
+@keyframes ha-preview-nudge {
+    0%, 22% { transform: none; }
+    36% { transform: translateY(calc(var(--u) * 1.5)); }
+    56%, 100% { transform: none; }
+}
+
+@keyframes ha-preview-fade {
+    0%, 20% { opacity: 0; }
+    50%, 100% { opacity: 1; }
+}

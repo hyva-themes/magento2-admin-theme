@@ -6,36 +6,101 @@
  */
 
 use Hyva\AdminCompatibility\Block\Adminhtml\Form\Toolbar;
-use Hyva\AdminCompatibility\Ui\EditorToolbar;
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 
-/** @var Toolbar $block */
-/** @var Escaper $escaper */
+/**
+ * An editor's top, as on the product page: a header that scrolls away (back, the record's name with its state, and
+ * the store view as a quiet menu) and a save bar that stays (whether there are unsaved changes, a way to show only the
+ * store view's own values, Discard and the editor's actions).
+ *
+ * The save bar keeps the data-{hook}-toolbar hook the editor scripts use to measure it. Each editor still reports
+ * its own unsaved state; the bar mirrors it through data-dirty-source (see editor-savebar.js).
+ *
+ * @var Toolbar $block
+ * @var Escaper $escaper
+ * @var ViewModelRegistry $viewModels
+ */
+$icons = $viewModels->require(Icons::class);
 $presentation = $block->getPresentation();
-$hasContext = !empty($presentation['hasContext']);
-$identity = $block->getChildHtml('identity');
+$hook = (string) $block->getData('hook');
+$identity = $block->getChildBlock('identity');
+$back = $presentation['back'] ?? null;
+$backMarker = $back['marker'] ?? '';
+$heading = match ($presentation['heading'] ?? null) {
+    'p' => 'p',
+    'span' => 'span',
+    default => 'h1',
+};
 $context = '';
-if ($hasContext && ($contextBlock = $block->getChildBlock('context'))) {
+if (!empty($presentation['hasContext']) && ($contextBlock = $block->getChildBlock('context'))) {
     $contextBlock->setData('toolbar', $block);
     $context = $block->getChildHtml('context');
 }
+$metadata = $identity?->getChildHtml('metadata') ?? '';
+$status = $identity?->getChildHtml('status') ?? '';
+$navigation = $identity?->getChildHtml('navigation') ?? '';
 $actions = $block->getChildHtml('actions');
-$actionClass = ($hasContext ? EditorToolbar::ACTIONS_WITH_CONTEXT : EditorToolbar::ACTIONS)
-    . ($presentation['actionClass'] ?? '');
+$dirtySource = (string) ($block->getData('dirty_source') ?? $presentation['dirtySource'] ?? '');
+$discard = $presentation['discard'] ?? null;
 ?>
-<div class="<?= $escaper->escapeHtmlAttr($presentation['frameClass'] ?? EditorToolbar::FRAME) ?>" role="region"
+<header class="ha-editor-header grid min-w-0 gap-2" data-editor-header>
+    <?php if ($back): ?>
+        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BACK_LINK) ?>" href="<?= $escaper->escapeUrl($back['url']) ?>" data-admin-back
+           data-admin-back-label="<?= $escaper->escapeHtmlAttr(__('Back to %1')) ?>"
+           <?php if (preg_match('/\Adata-[a-z0-9-]+\z/', $backMarker)): ?><?= $escaper->escapeHtmlAttr($backMarker) ?><?php endif; ?>>
+            <?= $icons->arrowLeftHtml('size-4 rtl:rotate-180') ?>
+            <span data-admin-back-text><?= $escaper->escapeHtml($back['text'] ?? $back['label']) ?></span>
+        </a>
+    <?php endif; ?>
+    <div class="flex min-w-0 flex-wrap items-center justify-between gap-3">
+        <div class="flex min-w-0 items-center gap-3">
+            <?= $identity?->getChildHtml('thumbnail') ?>
+            <div class="grid min-w-0 gap-1.5">
+                <?php if ((string) $presentation['title'] !== ''): ?>
+                    <<?= /* @noEscape */ $heading ?> class="<?= $escaper->escapeHtmlAttr(ControlClasses::HEADING) ?> truncate" data-admin-tooltip-overflow>
+                        <?= $escaper->escapeHtml($presentation['title']) ?>
+                    </<?= /* @noEscape */ $heading ?>>
+                <?php endif; ?>
+                <?php if (trim($status . $metadata) !== ''): ?>
+                    <div class="ha-editor-meta flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-small text-muted"><?= /* @noEscape */ $status ?><?= /* @noEscape */ $metadata ?></div>
+                <?php endif; ?>
+                <?php if (trim($context) !== ''): ?>
+                    <?= /* @noEscape */ $context ?>
+                <?php endif; ?>
+            </div>
+        </div>
+        <?= $block->getChildHtml('header') ?>
+    </div>
+</header>
+<div class="ha-product-savebar ha-editor-savebar sticky top-2 z-4 flex min-h-11 min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5
+            rounded-panel bg-surface py-1.5 ps-3.5 pe-1.5 shadow-float" role="region"
      aria-label="<?= $escaper->escapeHtmlAttr($presentation['label']) ?>" data-editor-toolbar
-     data-<?= $escaper->escapeHtmlAttr($block->getData('hook')) ?>-toolbar<?= $hasContext ? ' data-has-context' : '' ?>>
-    <?= /* @noEscape */ $identity ?>
-    <?php if ($hasContext): ?>
-        <div class="<?= $escaper->escapeHtmlAttr(EditorToolbar::CONTEXT) ?>">
-            <?= /* @noEscape */ $context ?>
-        </div>
+     data-<?= $escaper->escapeHtmlAttr($hook) ?>-toolbar<?= !empty($presentation['hasContext']) ? ' data-has-context' : '' ?>
+     <?php if ($dirtySource !== ''): ?>data-dirty-source="<?= $escaper->escapeHtmlAttr($dirtySource) ?>"<?php endif; ?>>
+    <?php if (trim($navigation) !== ''): ?>
+        <div class="min-w-0 page-lg:hidden"><?= /* @noEscape */ $navigation ?></div>
     <?php endif; ?>
-    <?php if ($actions !== ''): ?>
-        <div class="<?= $escaper->escapeHtmlAttr($actionClass) ?>">
-            <?= /* @noEscape */ $actions ?>
-        </div>
+    <?php if ($dirtySource !== ''): ?>
+        <p class="ha-product-savebar-state" aria-hidden="true" data-editor-state>
+            <span class="ha-product-savebar-dot"></span>
+            <span data-editor-state-clean><?= $escaper->escapeHtml(__('No unsaved changes')) ?></span>
+            <b class="font-semibold" data-editor-state-dirty hidden><?= $escaper->escapeHtml(__('Unsaved changes')) ?></b>
+        </p>
+        <button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-control px-2.5 text-[.8125rem] font-medium
+                                     text-secondary hover:bg-control-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-focus
+                                     aria-pressed:bg-accent-subtle aria-pressed:text-accent-strong" aria-pressed="false" data-editor-changes-filter hidden>
+            <?= $escaper->escapeHtml(__('Show changes only')) ?> <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::TAB_COUNT) ?>" data-editor-changes-count>0</span>
+        </button>
     <?php endif; ?>
+    <div class="ms-auto flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+        <?php if ($discard !== null && $dirtySource !== ''): ?>
+            <a class="hidden h-(--size-control) items-center rounded-control px-3 text-sm font-medium text-secondary hover:bg-control-hover hover:text-ink"
+               href="<?= $escaper->escapeUrl($discard) ?>" data-editor-discard data-discard-changes><?= $escaper->escapeHtml(__('Discard')) ?></a>
+        <?php endif; ?>
+        <?= /* @noEscape */ $actions ?>
+    </div>
     <?= $block->getChildHtml('after') ?>
 </div>

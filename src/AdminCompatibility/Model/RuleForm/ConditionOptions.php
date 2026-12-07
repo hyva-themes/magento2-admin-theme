@@ -36,25 +36,6 @@ class ConditionOptions
         return true;
     }
 
-    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Cart and catalog rule translators share this option conversion.
-    public static function categoryOptions(array $categories, string $parent = ''): array
-    {
-        $options = [];
-        foreach ($categories as $category) {
-            $name = (string) ($category['label'] ?? '');
-            $id = (string) ($category['value'] ?? '');
-            if ($name === '' || $id === '') {
-                continue;
-            }
-            $label = $parent === '' ? $name : $parent . ' › ' . $name;
-            $options[] = ['value' => $id, 'label' => $label];
-            foreach (self::categoryOptions($category['optgroup'] ?? [], $label) as $child) {
-                $options[] = $child;
-            }
-        }
-        return $options;
-    }
-
     // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- The rule translators use this conversion independently of rule models.
     public static function normaliseOptions(array $options): array
     {

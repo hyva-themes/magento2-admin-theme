@@ -1,0 +1,93 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+<!-- Keys of native lists and editors in the Keyboard shortcuts dialog (AdminShell). Save is dispatched by
+     save-shortcut.js; the rest are handled by their widgets and only listed. -->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="hyva.admin.shortcuts.lists">
+            <block class="Hyva\AdminShell\Block\Shortcuts\Shortcut" name="hyva.admin.shortcuts.lists.search">
+                <arguments>
+                    <argument name="id" xsi:type="string">lists.search</argument>
+                    <argument name="label" xsi:type="string" translate="true">Go to the list’s search</argument>
+                    <argument name="keys" xsi:type="string">/</argument>
+                    <argument name="rebindable" xsi:type="boolean">false</argument>
+                    <argument name="scope" xsi:type="string">page</argument>
+                    <argument name="sort_order" xsi:type="number">10</argument>
+                </arguments>
+            </block>
+            <block class="Hyva\AdminShell\Block\Shortcuts\Shortcut" name="hyva.admin.shortcuts.lists.header">
+                <arguments>
+                    <argument name="id" xsi:type="string">lists.header</argument>
+                    <argument name="label" xsi:type="string" translate="true">Move or resize a column from its header</argument>
+                    <argument name="description" xsi:type="string" translate="true">On the move or resize handle; hold Shift to resize in bigger steps.</argument>
+                    <argument name="keys" xsi:type="string">ArrowLeft ArrowRight</argument>
+                    <argument name="rebindable" xsi:type="boolean">false</argument>
+                    <argument name="scope" xsi:type="string">page</argument>
+                    <argument name="sort_order" xsi:type="number">20</argument>
+                </arguments>
+            </block>
+            <block class="Hyva\AdminShell\Block\Shortcuts\Shortcut" name="hyva.admin.shortcuts.lists.columns.move">
+                <arguments>
+                    <argument name="id" xsi:type="string">lists.columns.move</argument>
+                    <argument name="label" xsi:type="string" translate="true">Move a column up or down in Columns</argument>
+                    <argument name="keys" xsi:type="string">Alt+ArrowUp Alt+ArrowDown</argument>
+                    <argument name="rebindable" xsi:type="boolean">false</argument>
+                    <argument name="scope" xsi:type="string">page</argument>
+                    <argument name="sort_order" xsi:type="number">30</argument>
+                </arguments>
+            </block>
+            <block class="Hyva\AdminShell\Block\Shortcuts\Shortcut" name="hyva.admin.shortcuts.lists.columns.remove">
+                <arguments>
+                    <argument name="id" xsi:type="string">lists.columns.remove</argument>
+                    <argument name="label" xsi:type="string" translate="true">Remove a column in Columns</argument>
+                    <argument name="keys" xsi:type="string">Delete Backspace</argument>
+                    <argument name="rebindable" xsi:type="boolean">false</argument>
+                    <argument name="scope" xsi:type="string">page</argument>
+                    <argument name="sort_order" xsi:type="number">40</argument>
+                </arguments>
+            </block>
+        </referenceBlock>
+
+        <referenceBlock name="hyva.admin.shortcuts.editing">
+            <block class="Hyva\AdminShell\Block\Shortcuts\Shortcut" name="hyva.admin.shortcuts.editing.save">
+                <arguments>
+                    <argument name="id" xsi:type="string">editing.save</argument>
+                    <argument name="label" xsi:type="string" translate="true">Save</argument>
+                    <argument name="description" xsi:type="string" translate="true">On pages with a Save button. Elsewhere the browser keeps the keys.</argument>
+                    <argument name="keys" xsi:type="string">Mod+S</argument>
+                    <argument name="scope" xsi:type="string">page</argument>
+                    <argument name="dialogs" xsi:type="boolean">true</argument>
+                    <argument name="hint" xsi:type="string">[data-admin-save]</argument>
+                    <argument name="sort_order" xsi:type="number">10</argument>
+                </arguments>
+            </block>
+            <block class="Hyva\AdminShell\Block\Shortcuts\Shortcut" name="hyva.admin.shortcuts.editing.find">
+                <arguments>
+                    <argument name="id" xsi:type="string">editing.find.clear</argument>
+                    <argument name="label" xsi:type="string" translate="true">Clear the search for a field</argument>
+                    <argument name="keys" xsi:type="string">Escape</argument>
+                    <argument name="rebindable" xsi:type="boolean">false</argument>
+                    <argument name="scope" xsi:type="string">page</argument>
+                    <argument name="sort_order" xsi:type="number">20</argument>
+                </arguments>
+            </block>
+            <block class="Hyva\AdminShell\Block\Shortcuts\Shortcut" name="hyva.admin.shortcuts.editing.reorder">
+                <arguments>
+                    <argument name="id" xsi:type="string">editing.reorder</argument>
+                    <argument name="label" xsi:type="string" translate="true">Move the focused image, or a picked-up product</argument>
+                    <argument name="description" xsi:type="string" translate="true">Space or Enter picks a product up and puts it down; Escape puts it back.</argument>
+                    <argument name="keys" xsi:type="string">ArrowUp ArrowDown ArrowLeft ArrowRight</argument>
+                    <argument name="rebindable" xsi:type="boolean">false</argument>
+                    <argument name="scope" xsi:type="string">page</argument>
+                    <argument name="sort_order" xsi:type="number">30</argument>
+                </arguments>
+            </block>
+        </referenceBlock>
+    </body>
+</page>

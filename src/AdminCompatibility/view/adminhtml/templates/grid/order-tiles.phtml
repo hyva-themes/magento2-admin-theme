@@ -1,0 +1,52 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Model\Grid\OrderStatusTiles;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/**
+ * Summary tiles above the Orders list. Each tile is one of the list's pre-made views: it opens that view, and is
+ * current while the view is.
+ */
+/** @var Template $block */
+/** @var Escaper $escaper */
+$source = $block->getData('view_model');
+$views = $block->getData('grid_views');
+$viewUrl = $block->getData('view_url');
+if (!$source instanceof OrderStatusTiles || !is_array($views) || !is_callable($viewUrl)) {
+    return;
+}
+$byRef = array_column([...$views['views'], ...$views['hidden']], null, 'ref');
+$tiles = $source->getTiles($byRef, $block->getData('store_id'));
+if (!$tiles) {
+    return;
+}
+// The current tile takes the brand tint, like the current tab; hover still shows the neutral fill.
+$tileClasses = ControlClasses::KPI . ' group aria-[current=true]:bg-accent-subtle aria-[current=true]:hover:bg-muted-surface';
+?>
+<ul class="ha-order-tiles" aria-label="<?= $escaper->escapeHtmlAttr(__('Orders that need work')) ?>" data-grid-order-tiles>
+    <?php foreach ($tiles as $tile): ?>
+        <?php
+        $current = $views['active']['ref'] === $tile['ref'];
+        // Selecting the current tile again goes back to All.
+        $url = $viewUrl($current ? $byRef['all'] : $byRef[$tile['ref']]);
+        ?>
+        <li>
+            <a class="<?= $escaper->escapeHtmlAttr($tileClasses) ?> ha-order-tile is-<?= $escaper->escapeHtmlAttr($tile['tone']) ?>" href="<?= $escaper->escapeUrl($url) ?>"
+               data-grid-request <?= $current ? 'aria-current="true"' : '' ?>>
+                <span class="text-small font-medium text-secondary group-aria-[current=true]:text-accent-strong">
+                    <?php if ($tile['tone'] === 'warning'): ?><span class="ha-order-tile-dot" aria-hidden="true"></span><?php endif; ?>
+                    <?= $escaper->escapeHtml($tile['label']) ?>
+                </span>
+                <span class="text-display font-bold tracking-[-.01em] tabular-nums<?= $tile['tone'] === 'danger' ? ' text-danger' : '' ?>"><?= (int) $tile['count'] ?></span>
+                <span class="text-caption text-muted"><?= $escaper->escapeHtml($tile['note']) ?></span>
+            </a>
+        </li>
+    <?php endforeach; ?>
+</ul>

@@ -31,6 +31,11 @@ class QuickSearch implements ArgumentInterface
 
     public function getSearchUrl(): string
     {
+        return $this->url->getUrl('hyva_admin_config/quicksearch/index', ['_query' => $this->contextQuery()]);
+    }
+
+    private function contextQuery(): array
+    {
         $query = ['isAjax' => 1];
         if ($this->request->getFullActionName() === ConfigurationPage::EDIT_ACTION
             && $this->request->getParam('section') === 'payment'
@@ -38,7 +43,7 @@ class QuickSearch implements ArgumentInterface
             $query += PaymentSection::getCountryParameters($this->request);
         }
 
-        return $this->url->getUrl('hyva_admin_config/quicksearch/index', ['_query' => $query]);
+        return $query;
     }
 
     public function getActionUrl(): string
@@ -48,7 +53,7 @@ class QuickSearch implements ArgumentInterface
 
     public function getPinsUrl(): string
     {
-        return $this->url->getUrl('hyva_admin_config/quicksearch/pins', ['_query' => ['isAjax' => 1]]);
+        return $this->url->getUrl('hyva_admin_config/quicksearch/pins', ['_query' => $this->contextQuery()]);
     }
 
     public function getCategories(): array

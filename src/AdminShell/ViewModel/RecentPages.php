@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminShell\ViewModel;
 
 use Hyva\AdminShell\Block\Menu;
+use Hyva\AdminShell\Model\RecentPagePermissions;
 use Magento\Backend\Model\Auth\Session;
 use Magento\Backend\Model\UrlInterface;
 use Magento\Framework\App\Request\Http;
@@ -31,7 +32,8 @@ class RecentPages implements ArgumentInterface
         private readonly Http $request,
         private readonly Session $session,
         private readonly UrlInterface $url,
-        private readonly Config $pageConfig
+        private readonly Config $pageConfig,
+        private readonly RecentPagePermissions $permissions
     ) {
     }
 
@@ -47,14 +49,20 @@ class RecentPages implements ArgumentInterface
             return ['current' => null, 'entries' => []];
         }
 
-        $history = $this->session->getData(self::SESSION_KEY) ?? [];
+        $scope = $this->permissions->fingerprint($this->session->getUser());
+        if ($scope === null) {
+            $this->session->unsetData(self::SESSION_KEY);
+            return ['current' => null, 'entries' => []];
+        }
+        $saved = $this->session->getData(self::SESSION_KEY);
+        $history = ($saved['permissions'] ?? null) === $scope ? $saved['entries'] : [];
         $page = $this->getCurrentPage($menu);
         $current = null;
         if ($page !== null) {
             [$current, $destination] = $page;
             $history = array_slice([$current => $destination] + $history, 0, self::LIMIT, true);
-            $this->session->setData(self::SESSION_KEY, $history);
         }
+        $this->session->setData(self::SESSION_KEY, ['permissions' => $scope, 'entries' => $history]);
 
         $entries = [];
         foreach ($history as $id => $destination) {

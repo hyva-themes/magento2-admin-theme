@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Block\Adminhtml\Scope\Switcher as ScopeSwitcher;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
@@ -18,20 +19,20 @@ $input = ControlClasses::INPUT;
 <form method="get" action="<?= $escaper->escapeUrl($block->getData('action')) ?>" aria-label="<?= $escaper->escapeHtmlAttr(__('Report filters')) ?>"
       class="grid min-w-0 items-end gap-4 sm:grid-cols-2 xl:grid-cols-4" data-report-filter>
     <?php if (count($scope['options']) > 1 || ($scope['required'] && $scope['options'])): ?>
-        <label for="report-scope" class="grid min-w-0 gap-1.5">
-            <span class="text-sm font-medium text-ink" id="report-scope-label"><?= $escaper->escapeHtml(__('Scope')) ?></span>
-            <select name="report_scope" id="report-scope" class="<?= $escaper->escapeHtmlAttr($input) ?>"
-                    aria-labelledby="report-scope-label" <?= $scope['required'] ? 'required' : '' ?> data-config-picker>
-                <?php if ($scope['required'] && $scope['value'] === ''): ?>
-                    <option value="" selected disabled><?= $escaper->escapeHtml(__('Choose a scope')) ?></option>
-                <?php endif; ?>
-                <?php foreach ($scope['options'] as $value => $label): ?>
-                    <option value="<?= $escaper->escapeHtmlAttr($value) ?>" <?= $value === $scope['value'] ? 'selected' : '' ?>>
-                        <?= $escaper->escapeHtml($label) ?>
-                    </option>
-                <?php endforeach; ?>
-            </select>
-        </label>
+        <div class="grid min-w-0 content-end gap-1.5">
+            <span class="text-sm font-medium text-ink"><?= $escaper->escapeHtml(__('Scope')) ?></span>
+            <span class="flex min-h-(--size-control) min-w-0 items-center text-body">
+                <?= $block->getLayout()->createBlock(ScopeSwitcher::class)->setData([
+                    'id' => 'report-scope',
+                    'options' => ScopeSwitcher::keyedOptions($scope['options'], (string) $scope['value']),
+                    'name' => 'report_scope',
+                    'required' => (bool) $scope['required'],
+                    'placeholder' => __('Choose a scope'),
+                    'label' => __('Scope'),
+                    'always' => true,
+                ])->toHtml() ?>
+            </span>
+        </div>
     <?php endif; ?>
     <?php foreach ($fields as $name => $field): ?>
         <?php

@@ -1,0 +1,64 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/**
+ * One context menu for images, a selection of images and folders (tiles and tree). Each entry names what it
+ * applies to (data-gallery-menu-for) and the gallery action it runs; entries for actions this person cannot run
+ * stay hidden. Entries a top-level folder does not allow stay listed, disabled, with the reason as their title.
+ * Extensions add entries through the "items" container: an entry whose action the gallery does not
+ * know is announced as a hyva:media-gallery:menu-action event on the gallery.
+ */
+/** @var Template $block */
+/** @var Escaper $escaper */
+$deleteLabel = $block->getData('delete_label') ?: __('Delete');
+$recoverable = (bool) $block->getData('recoverable');
+$item = ControlClasses::MENU_ITEM . ' w-full justify-start px-2.5 text-start font-normal';
+$danger = $item . ' text-danger hover:text-danger';
+$entries = [
+    ['details', 'asset', __('Open details'), $item],
+    ['open-folder', 'folder', __('Open'), $item],
+    ['upload', 'folder', __('Upload images here…'), $item],
+    ['items', '', '', ''],
+    ['copy-url', 'asset', __('Copy URL'), $item],
+    ['copy-path', 'asset', __('Copy path'), $item],
+    ['create', 'folder', __('New sub-folder…'), $item],
+    ['rename-folder', 'folder', __('Rename…'), $item, __('Top-level folders can\'t be renamed.')],
+    ['move-assets', 'asset selection', __('Move to…'), $item],
+    ['move-folder', 'folder', __('Move to…'), $item, __('Top-level folders can\'t be moved.')],
+    ['copy-folder-path', 'folder', __('Copy path'), $item],
+    ['separator', 'asset selection folder', '', ''],
+    ['delete-assets', 'asset selection', $deleteLabel, $recoverable ? $item : $danger],
+    ['delete-folder', 'folder', __('Delete folder…'), $danger, __('Top-level folders can\'t be deleted.')],
+];?>
+<div id="ha-gallery-context-menu" popover="manual" hidden role="menu" aria-label="<?= $escaper->escapeHtmlAttr(__('Media actions')) ?>"
+     class="ha-gallery-menu fixed inset-auto m-0 grid min-w-48 max-w-[calc(100vw-1rem)] gap-px rounded-panel border border-line
+            bg-surface p-1 text-ink shadow-(--shadow-overlay)"
+     data-gallery-context-menu
+     data-selection-delete="<?= $escaper->escapeHtmlAttr($recoverable ? __('Move %1 images to Trash') : __('Delete %1 images…')) ?>"
+     data-selection-move="<?= $escaper->escapeHtmlAttr(__('Move %1 images to…')) ?>"
+     data-copied="<?= $escaper->escapeHtmlAttr(__('Copied to the clipboard.')) ?>"
+     data-copy-failed="<?= $escaper->escapeHtmlAttr(__('The browser did not allow copying. Copy it from the details instead.')) ?>">
+    <?php foreach ($entries as $entry): ?>
+        <?php [$action, $for, $label, $classes] = $entry; $rootReason = $entry[4] ?? ''; ?>
+        <?php if ($action === 'items'): ?>
+            <?= $block->getChildHtml('items') ?>
+        <?php elseif ($action === 'separator'): ?>
+            <hr class="my-1 border-line" role="separator" data-gallery-menu-for="<?= $escaper->escapeHtmlAttr($for) ?>">
+        <?php else: ?>
+            <button type="button" role="menuitem" class="<?= $escaper->escapeHtmlAttr($classes) ?>"
+                    data-gallery-menu-action="<?= $escaper->escapeHtmlAttr($action) ?>"
+                    data-gallery-menu-for="<?= $escaper->escapeHtmlAttr($for) ?>"
+                    <?php if ($rootReason): ?>data-gallery-menu-root-reason="<?= $escaper->escapeHtmlAttr($rootReason) ?>"<?php endif; ?> hidden>
+                <?= $escaper->escapeHtml($label) ?>
+            </button>
+        <?php endif; ?>
+    <?php endforeach; ?>
+</div>

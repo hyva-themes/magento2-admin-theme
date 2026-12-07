@@ -4,6 +4,9 @@
  * See COPYING.txt for license details.
  */
 
+/* The icon-rail sidebar, for layout XML classes: their htmlClass values may not contain '='. */
+@custom-variant sidebar-compact (&:is(.ha-shell[data-sidebar-compact='true'] *));
+
 @layer components {
     .ha-navigation-scrim {
         display: none;
@@ -164,65 +167,7 @@
         padding: 0.375rem 0.25rem 0.75rem 0.5rem;
     }
 
-    .ha-nav-panel-head .ha-nav-panel-title {
-        padding: 0;
-        min-inline-size: 0;
-    }
-
-    .ha-nav-close {
-        display: grid;
-        place-items: center;
-        inline-size: 1.75rem;
-        block-size: 1.75rem;
-        flex: none;
-        border: 0;
-        border-radius: var(--radius-control);
-        background: none;
-        color: var(--color-navigation-muted);
-        cursor: pointer;
-    }
-
-    .ha-nav-close:hover {
-        background: var(--color-navigation-hover);
-        color: var(--color-navigation-accent);
-    }
-
-    /* Outlined like the item pins; pinned reads from the accent tint, as an active menu item does. */
-    .ha-nav-keep[aria-pressed='true'],
-    .ha-nav-keep[aria-pressed='true']:hover {
-        background: var(--color-accent-muted);
-        color: var(--color-accent-strong);
-    }
-
-    .ha-nav-panel-title {
-        display: flex;
-        align-items: center;
-        gap: 0.625rem;
-        margin: 0;
-        padding: 0.375rem 0.5rem 0.75rem;
-        color: var(--color-navigation-accent);
-        font: 600 0.9375rem/1.25rem var(--font-sans);
-    }
-
-    .ha-nav-panel-icon {
-        display: grid;
-        place-items: center;
-        inline-size: 1.75rem;
-        block-size: 1.75rem;
-        flex: none;
-        border-radius: var(--radius-control);
-        background: var(--color-accent-subtle);
-        color: var(--color-accent);
-    }
-
-    .ha-nav-panel-link,
-    .ha-nav-heading-link {
-        min-inline-size: 0;
-        border-radius: var(--radius-control);
-        color: inherit;
-        text-decoration: none;
-    }
-
+    /* Only the hover underline stays here, so the compatibility shell's plain sidebar links still win. */
     :is(.ha-nav-panel-link, .ha-nav-heading-link):hover {
         text-decoration: underline;
         text-underline-offset: 3px;
@@ -233,11 +178,35 @@
         border-block-start: 1px solid var(--color-navigation-line);
     }
 
-    .ha-nav-group-title {
-        margin: 0;
-        padding: 0 0.625rem 0.25rem;
-        color: var(--color-navigation-muted);
-        font: 600 0.75rem/1rem var(--font-sans);
+    /* Flex: a titled group folds under its heading. shell.js sets the state, and adds data-nav-group-moving only
+       for a person's own toggle (and not with reduced motion), so the first paint and refits never animate. */
+    .ha-nav-fold {
+        display: grid;
+        grid-template-rows: 1fr;
+    }
+
+    .ha-nav-fold > ul {
+        min-block-size: 0;
+    }
+
+    .ha-navigation[data-navigation-layout='flex'] .ha-nav-group[data-nav-group-shut] > .ha-nav-fold {
+        grid-template-rows: 0fr;
+        opacity: 0;
+        visibility: hidden;
+    }
+
+    .ha-navigation[data-navigation-layout='flex'] .ha-nav-group[data-nav-group-shut] > .ha-nav-fold > ul,
+    .ha-nav-group[data-nav-group-moving] > .ha-nav-fold > ul {
+        overflow: hidden;
+    }
+
+    .ha-nav-group[data-nav-group-moving] > .ha-nav-fold {
+        transition: grid-template-rows var(--duration-slow) var(--ease-out), opacity var(--duration-base) var(--ease-out),
+            visibility var(--duration-slow);
+    }
+
+    .ha-nav-group[data-nav-group-moving] [data-nav-group-toggle] > svg {
+        transition: rotate var(--duration-base) var(--ease-out);
     }
 
     .ha-nav-item {
@@ -256,11 +225,6 @@
     .ha-nav-item:hover {
         background: var(--color-accent-subtle);
         color: var(--color-accent-strong);
-    }
-
-    /* The current page: stronger text with a small accent dot after the label. */
-    :is(.ha-nav-panel-link, .ha-nav-heading-link)[aria-current='page'] {
-        color: var(--color-navigation-accent);
     }
 
     /* The current page carries the same accent fill as its section in the list, in its menu and when
@@ -339,40 +303,10 @@
         content: none;
     }
 
-    /* Menu-only chrome: search and notifications above the menus; attention, account and collapse below. */
-    .ha-sidebar-tools,
-    .ha-sidebar-foot {
-        grid-column: 1;
-        display: grid;
-        gap: 0.125rem;
-        min-inline-size: 0;
-        margin-inline: 0.625rem;
-    }
-
-    .ha-sidebar-tools {
-        grid-row: 2;
-        padding-block: 0.25rem 0.5rem;
-        border-block-end: 1px solid var(--color-navigation-line);
-    }
-
-    .ha-sidebar-foot {
-        grid-row: 4;
-        padding-block: 0.5rem 0.75rem;
-    }
-
-    /* The mark takes the theme's accent, so it follows light and dark mode and a custom accent colour.
-       At rest its two cards sit a pixel apart; hovering or focusing the logo draws them together. */
-    .ha-brand-mark {
-        color: var(--color-accent);
-    }
-
-    .ha-footer-mark {
-        color: var(--color-brand-mark);
-    }
-
+    /* At rest the logo's two cards sit a pixel apart; hovering or focusing the logo draws them together. */
     .ha-brand-outline,
     .ha-brand-solid {
-        transition: transform 460ms cubic-bezier(0.34, 1.45, 0.64, 1);
+        transition: transform var(--duration-mark) var(--ease-spring);
     }
 
     .ha-brand-outline {
@@ -436,10 +370,6 @@
         box-shadow: 0 0 0 2px var(--color-navigation);
     }
 
-    .ha-head-badge[hidden] {
-        display: none;
-    }
-
     .ha-shell[data-sidebar-compact='true'] .ha-sidebar-header {
         flex-direction: column;
         gap: 0.25rem;
@@ -499,270 +429,20 @@
         display: none;
     }
 
-    .ha-side-row[hidden] {
-        display: none;
-    }
-
     .ha-side-row:hover,
     details[open] > .ha-side-row {
         background: var(--color-navigation-hover);
         color: var(--color-navigation-accent);
     }
 
-    .ha-side-icon {
-        inline-size: 1.125rem;
-        block-size: 1.125rem;
-        flex: none;
-        color: var(--color-navigation-muted);
-    }
-
-    .ha-side-label {
-        flex: 1;
-        min-inline-size: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-
-    .ha-side-kbd {
-        flex: none;
-        padding: 0.0625rem 0.375rem;
-        border: 1px solid var(--color-navigation-line);
-        border-radius: 0.375rem;
-        color: var(--color-navigation-muted);
-        font: 500 0.6875rem/1rem var(--font-sans);
-    }
-
-    .ha-side-count {
-        flex: none;
-        min-inline-size: 1.125rem;
-        block-size: 1.125rem;
-        padding: 0 0.3125rem;
-        border-radius: 999px;
-        background: var(--color-danger);
-        color: #fff;
-        font: 600 0.6875rem/1.125rem var(--font-sans);
-        text-align: center;
-    }
-
-    /* In dark mode the danger colour is a light red, so the number takes the dark surface colour. */
-    :root[data-appearance='dark'] .ha-side-count {
-        color: var(--color-frame);
-    }
-
-    .ha-side-count[hidden] {
-        display: none;
-    }
-
-    .ha-side-chevron {
-        inline-size: 1rem;
-        block-size: 1rem;
-        flex: none;
-        color: var(--color-navigation-muted);
-    }
-
-    .ha-avatar {
-        display: grid;
-        place-items: center;
-        inline-size: 1.625rem;
-        block-size: 1.625rem;
-        flex: none;
-        border-radius: 50%;
-        background: var(--color-accent-muted);
-        color: var(--color-accent-strong);
-        font: 600 0.6875rem/1 var(--font-sans);
-    }
-
-    .ha-avatar-large {
-        inline-size: 2.25rem;
-        block-size: 2.25rem;
-        font-size: 0.875rem;
-    }
-
-    .ha-side-menu {
-        position: relative;
-        min-inline-size: 0;
-    }
-
-    .ha-side-menu[hidden] {
-        display: none;
-    }
-
-    /* Needs attention: a tinted card that previews the first message. */
-    .ha-attention-card {
-        display: flex;
-        align-items: center;
-        gap: 0.625rem;
-        min-inline-size: 0;
-        min-block-size: 2.25rem;
-        margin-block-end: 0.25rem;
-        padding: 0 0.625rem;
-        border-radius: 0.625rem;
-        background: var(--color-warning-subtle);
-        box-shadow: inset 0 0 0 1px var(--color-warning-line);
-        color: var(--color-warning);
-        list-style: none;
-        cursor: pointer;
-    }
-
-    .ha-attention[data-tone='urgent'] .ha-attention-card {
-        background: var(--color-danger-subtle);
-        box-shadow: inset 0 0 0 1px var(--color-danger-line);
-        color: var(--color-danger);
-    }
-
-    .ha-attention-card::-webkit-details-marker {
-        display: none;
-    }
-
+    /* Needs attention: a tinted card in the tone of its most urgent message. The rest of its styles sit in
+       notices.phtml; display stays here so the compact rail can hide the words. */
     .ha-attention-card:hover {
         filter: brightness(0.98);
     }
 
-    .ha-attention-icon {
-        display: grid;
-        flex: none;
-    }
-
     .ha-attention-copy {
         display: grid;
-        flex: 1;
-        gap: 0.0625rem;
-        min-inline-size: 0;
-    }
-
-    .ha-attention-copy b {
-        overflow: hidden;
-        font: 600 0.84375rem/1.125rem var(--font-sans);
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    .ha-attention-copy small {
-        display: none;
-        overflow: hidden;
-        color: color-mix(in oklab, currentColor 72%, var(--color-navigation-text));
-        font: 400 0.75rem/1rem var(--font-sans);
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    .ha-attention-copy small:empty {
-        display: none;
-    }
-
-    /* Panels that open beside the menu (level 2: menus, flyouts and toasts). */
-    .ha-side-pop {
-        position: fixed;
-        inset: auto;
-        margin: 0;
-        padding: 0;
-        inset-inline-start: var(--side-pop-x, 0.75rem);
-        inset-block-start: var(--side-pop-y, auto);
-        inset-block-end: auto;
-        z-index: 40;
-        display: grid;
-        inline-size: min(22rem, calc(100vw - 1.5rem));
-        max-block-size: min(70dvh, 34rem);
-        overflow: auto;
-        overscroll-behavior: contain;
-        border: 1px solid var(--color-line);
-        border-radius: var(--radius-panel);
-        background: var(--color-surface);
-        box-shadow: var(--shadow-overlay);
-        color: var(--color-ink);
-        font: 400 0.8125rem/1.25rem var(--font-sans);
-        text-align: start;
-        white-space: normal;
-    }
-
-    .ha-side-pop[popover]:not(:popover-open) {
-        display: none;
-    }
-
-    .ha-side-pop-head {
-        position: sticky;
-        inset-block-start: 0;
-        z-index: 1;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.5rem;
-        padding: 0.75rem 0.875rem 0.5rem;
-        background: var(--color-surface);
-    }
-
-    .ha-side-pop-title {
-        margin: 0;
-        color: var(--color-ink);
-        font: 600 0.8125rem/1.125rem var(--font-sans);
-    }
-
-    .ha-side-pop-meta {
-        color: var(--color-muted);
-        font: 500 0.75rem/1rem var(--font-sans);
-    }
-
-    .ha-side-pop-list {
-        display: grid;
-        gap: 0.125rem;
-        margin: 0;
-        padding: 0 0.375rem 0.375rem;
-        list-style: none;
-    }
-
-    .ha-side-pop-item {
-        display: flex;
-        align-items: flex-start;
-        gap: 0.625rem;
-        min-inline-size: 0;
-        padding: 0.5rem;
-        border-radius: var(--radius-control);
-    }
-
-    .ha-side-pop-item:hover {
-        background: var(--color-subtle);
-    }
-
-    .ha-side-pop-icon {
-        display: grid;
-        place-items: center;
-        inline-size: 1.75rem;
-        block-size: 1.75rem;
-        flex: none;
-        border-radius: var(--radius-control);
-        background: var(--color-accent-subtle);
-        color: var(--color-accent);
-    }
-
-    .ha-side-pop-dot {
-        inline-size: 0.5rem;
-        block-size: 0.5rem;
-        flex: none;
-        margin: 0.375rem 0.125rem 0;
-        border-radius: 50%;
-        background: var(--color-muted);
-    }
-
-    .ha-side-pop-item[data-tone='danger'] .ha-side-pop-dot {
-        background: var(--color-danger);
-    }
-
-    .ha-side-pop-item[data-tone='warning'] .ha-side-pop-dot {
-        background: var(--color-warning);
-    }
-
-    .ha-side-pop-copy {
-        display: grid;
-        flex: 1;
-        gap: 0.125rem;
-        min-inline-size: 0;
-        overflow-wrap: anywhere;
-    }
-
-    .ha-side-pop-item-title {
-        margin: 0;
-        color: var(--color-ink);
-        font: 600 0.8125rem/1.125rem var(--font-sans);
     }
 
     .ha-side-unread::after {
@@ -776,169 +456,20 @@
         content: '';
     }
 
-    .ha-side-pop-severity {
-        margin: 0;
-        color: var(--color-ink);
-        font: 600 0.75rem/1rem var(--font-sans);
-    }
-
-    .ha-side-pop-item[data-tone='danger'] .ha-side-pop-severity {
-        color: var(--color-danger);
-    }
-
-    .ha-side-pop-item[data-tone='warning'] .ha-side-pop-severity {
-        color: var(--color-warning);
-    }
-
-    .ha-side-pop-text {
-        margin: 0;
-        color: var(--color-muted);
-        font: 400 0.75rem/1.125rem var(--font-sans);
-    }
-
-    .ha-side-pop-tag {
-        padding: 0 0.375rem;
-        border-radius: 999px;
-        background: var(--color-danger-subtle);
-        color: var(--color-danger);
-        font: 600 0.6875rem/1.125rem var(--font-sans);
-    }
-
-    .ha-side-pop-section {
-        margin: 0;
-        padding: 0.5rem 0.875rem 0.25rem;
-        color: var(--color-muted);
-        font: 600 0.75rem/1rem var(--font-sans);
-    }
-
-    .ha-side-pop-empty {
-        margin: 0;
-        padding: 0.25rem 0.875rem 0.75rem;
-        color: var(--color-muted);
-    }
-
-    .ha-side-pop-empty[hidden] {
-        display: none;
-    }
-
-    .ha-side-pop-foot {
-        padding: 0.625rem 0.875rem;
-        border-block-start: 1px solid var(--color-line);
-    }
-
-    .ha-side-pop-link {
-        color: var(--color-accent);
-        font-weight: 600;
-        text-decoration: none;
-    }
-
+    /* Only the hover underline stays here, so the compatibility shell's plain sidebar links still win. */
     .ha-side-pop-link:hover {
         text-decoration: underline;
         text-underline-offset: 3px;
     }
 
-    /* Account menu */
-    .ha-account-menu {
-        inline-size: min(16rem, calc(100vw - 1.5rem));
-        padding: 0.375rem;
-    }
-
-    .ha-account-head {
-        display: flex;
-        align-items: center;
-        gap: 0.625rem;
-        min-inline-size: 0;
-        padding: 0.5rem 0.5rem 0.625rem;
-        border-block-end: 1px solid var(--color-line);
-        margin-block-end: 0.375rem;
-    }
-
-    .ha-account-head b {
-        color: var(--color-ink);
-        font: 600 0.8125rem/1.125rem var(--font-sans);
-    }
-
-    .ha-account-head small {
-        color: var(--color-muted);
-        font: 400 0.75rem/1rem var(--font-sans);
-    }
-
-    .ha-side-menu-list {
-        display: grid;
-        gap: 0.0625rem;
-        margin: 0;
-        padding: 0;
-        list-style: none;
-    }
-
-    .ha-side-menu-end {
-        margin-block-start: 0.375rem;
-        padding-block-start: 0.375rem;
-        border-block-start: 1px solid var(--color-line);
-    }
-
-    .ha-side-menu-item {
-        display: flex;
-        align-items: center;
-        gap: 0.625rem;
-        inline-size: 100%;
-        min-block-size: 2rem;
-        padding: 0.375rem 0.5rem;
-        border: 0;
-        border-radius: var(--radius-control);
-        background: none;
-        color: var(--color-ink);
-        font: 400 0.8125rem/1.125rem var(--font-sans);
-        text-align: start;
-        text-decoration: none;
-        cursor: pointer;
-    }
-
-    .ha-side-menu-item:hover {
-        background: var(--color-accent-subtle);
-        color: var(--color-accent-strong);
-    }
-
-    .ha-side-menu-icon {
-        inline-size: 1rem;
-        block-size: 1rem;
-        flex: none;
-        color: var(--color-muted);
-    }
-
-    .ha-side-menu-item:hover .ha-side-menu-icon {
-        color: currentColor;
-    }
-
-    .ha-side-menu-danger,
-    .ha-side-menu-danger .ha-side-menu-icon {
-        color: var(--color-danger);
-    }
-
     /* Compact (icon rail): rows keep their icon, with counts riding on it. */
-    .ha-shell[data-sidebar-compact='true'] :is(.ha-sidebar-tools, .ha-sidebar-foot) {
-        margin-inline: 0.5rem;
-    }
-
     .ha-shell[data-sidebar-compact='true'] .ha-side-row {
         justify-content: center;
         padding: 0;
     }
 
-    .ha-shell[data-sidebar-compact='true'] :is(.ha-side-label, .ha-side-kbd, .ha-side-chevron, .ha-attention-copy) {
+    .ha-shell[data-sidebar-compact='true'] :is(.ha-side-chevron, .ha-attention-copy) {
         display: none;
-    }
-
-    .ha-shell[data-sidebar-compact='true'] .ha-side-row .ha-side-count {
-        position: absolute;
-        inset-block-start: 0.125rem;
-        inset-inline-start: calc(50% + 0.25rem);
-        min-inline-size: 1rem;
-        block-size: 1rem;
-        padding: 0 0.25rem;
-        font-size: 0.625rem;
-        line-height: 1rem;
-        box-shadow: 0 0 0 2px var(--color-navigation);
     }
 
     .ha-shell[data-sidebar-compact='true'] .ha-attention-card {
@@ -946,7 +477,6 @@
         justify-content: center;
         inline-size: 2.25rem;
         margin-inline: auto;
-        padding: 0;
     }
 
     .ha-shell[data-sidebar-compact='true'] .ha-attention-card .ha-side-count {
@@ -998,8 +528,7 @@
         display: block;
     }
 
-    .ha-navigation[data-navigation-layout='tree'] .ha-nav-panel-head:not(:has(.ha-nav-panel-link)),
-    .ha-navigation[data-navigation-layout='tree'] .ha-nav-panel-head .ha-nav-panel-icon {
+    .ha-navigation[data-navigation-layout='tree'] .ha-nav-panel-head:not(:has(.ha-nav-panel-link)) {
         display: none;
     }
 
@@ -1010,10 +539,6 @@
     .ha-navigation[data-navigation-layout='tree'] .ha-nav-group + .ha-nav-group {
         padding-block-start: 0.25rem;
         border-block-start: 0;
-    }
-
-    .ha-navigation[data-navigation-layout='tree'] .ha-nav-group-title {
-        padding-block-start: 0.25rem;
     }
 
     .ha-navigation[data-navigation-layout='tree'] .ha-nav-item {
@@ -1069,11 +594,6 @@
             grid-template-columns: 4.75rem minmax(0, 1fr);
         }
 
-        /* The drawer has its own close button, so the panel's would only repeat it. */
-        .ha-nav-close {
-            display: none;
-        }
-
         .ha-sidebar[data-navigation-open] .ha-nav-panel-head {
             padding-inline-end: 2.5rem;
         }
@@ -1126,27 +646,69 @@
         grid-template-columns: 16.25rem minmax(0, 1fr);
     }
 
+    /* Unlayered, like the phone rule below, so both beat the placement utilities in ControlClasses::SIDE_POP. */
     .ha-side-pop {
         inset-block-start: var(--side-pop-y, 0.75rem);
     }
 }
 
 @media (width < 48rem) {
-    /* The drawer is always the icon rail with its panel, so there is nothing to collapse. */
-    .ha-side-collapse {
-        display: none;
-    }
-
     .ha-side-pop {
         inset: auto 0.75rem 0.75rem;
         inline-size: auto;
     }
 }
 
-/* Adaptive, wide screens: the open menu's pages sit in a tinted container as tall as the page, which tucks
+/* Notifications, Needs attention and the account menu fade in rising 4px and fade out a little quicker, like the
+   dialogs. The panel stays in the top layer (overlay, display) and its details keeps showing it (content-visibility)
+   until the fade has finished. Reduced motion: they appear and go at once. */
+.ha-side-pop[popover] {
+    opacity: 0;
+    transform: translateY(0.25rem);
+    transition: opacity var(--duration-fast) var(--ease-exit), transform var(--duration-fast) var(--ease-exit),
+        overlay var(--duration-fast) allow-discrete, display var(--duration-fast) allow-discrete;
+}
+
+.ha-side-pop[popover]:popover-open {
+    opacity: 1;
+    transform: none;
+    transition-duration: var(--duration-base);
+    transition-timing-function: var(--ease-out);
+}
+
+@starting-style {
+    .ha-side-pop[popover]:popover-open {
+        opacity: 0;
+        transform: translateY(0.25rem);
+    }
+}
+
+details[data-side-pop]::details-content {
+    transition: content-visibility var(--duration-fast) allow-discrete;
+}
+
+@supports not (overlay: auto) {
+    .ha-side-pop[popover]:not(:popover-open) {
+        transition: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root:not([data-motion="full"]) .ha-side-pop[popover],
+    :root:not([data-motion="full"]) details[data-side-pop]::details-content {
+        transition: none;
+    }
+}
+
+:root[data-motion="reduced"] .ha-side-pop[popover],
+:root[data-motion="reduced"] details[data-side-pop]::details-content {
+    transition: none;
+}
+
+/* Flex, wide screens: the open menu's pages sit in a tinted container as tall as the page, which tucks
    under the page's left edge so only its own left corners show rounded; the page's corners sit on top of it. */
 @media (min-width: 48rem) {
-    .ha-shell[data-navigation-layout='adaptive'] > .ha-sidebar {
+    .ha-shell[data-navigation-layout='flex'] > .ha-sidebar {
         overflow: visible;
     }
 
@@ -1155,11 +717,11 @@
         z-index: 1;
     }
 
-    .ha-navigation[data-navigation-layout='adaptive'] .ha-nav-panels {
+    .ha-navigation[data-navigation-layout='flex'] .ha-nav-panels {
         border-inline-start: 0;
     }
 
-    .ha-navigation[data-navigation-layout='adaptive'] .ha-nav-panel {
+    .ha-navigation[data-navigation-layout='flex'] .ha-nav-panel {
         inset: 0.625rem -1rem 0.625rem 0;
         padding: 0.5rem 1.75rem 0.75rem 0.75rem;
         border-radius: 1rem 0 0 1rem;
@@ -1169,12 +731,12 @@
     }
 
     /* In dark mode that mix lands on the page's own colour, so sit halfway between the frame and the page. */
-    :root[data-appearance='dark'] .ha-navigation[data-navigation-layout='adaptive'] .ha-nav-panel {
+    :root[data-appearance='dark'] .ha-navigation[data-navigation-layout='flex'] .ha-nav-panel {
         background: color-mix(in oklab, var(--color-canvas) 45%, var(--color-navigation));
         outline-color: color-mix(in oklab, var(--color-navigation-text) 9%, transparent);
     }
 
-    .ha-navigation[data-navigation-layout='adaptive'] .ha-nav-panel-head {
+    .ha-navigation[data-navigation-layout='flex'] .ha-nav-panel-head {
         position: sticky;
         inset-block-start: -0.5rem;
         z-index: 1;
@@ -1184,7 +746,7 @@
         border-radius: 1rem 0 0 0;
     }
 
-    .ha-navigation[data-navigation-layout='adaptive'] .ha-nav-item:hover {
+    .ha-navigation[data-navigation-layout='flex'] .ha-nav-item:hover {
         background: color-mix(in oklab, var(--color-accent-subtle) 70%, transparent);
     }
 }

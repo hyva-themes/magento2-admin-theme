@@ -1,0 +1,16 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Magento\Framework\Escaper;
+
+/** @var Escaper $escaper */
+// Looks like a standalone link and a record name: samples of what the setting underlines, not real links.
+?>
+<span class="flex flex-wrap gap-4 text-small" aria-hidden="true">
+    <span class="font-medium text-accent-strong" data-underline-sample><?= $escaper->escapeHtml(__('View all orders')) ?></span>
+    <span class="font-medium text-ink" data-underline-sample>#000000101</span>
+</span>

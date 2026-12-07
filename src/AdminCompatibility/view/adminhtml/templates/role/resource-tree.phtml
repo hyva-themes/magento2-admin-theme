@@ -19,7 +19,7 @@ $resources = $block->getData('resources');
 $readOnly = (bool) $block->getData('read_only');
 $prefix = str_replace('.', '-', $block->getNameInLayout()) . '-';
 $sequence = 0;
-$render = static function (array $nodes, bool $nested = false) use (&$render, &$sequence, $prefix, $readOnly, $escaper): void {
+$render = static function (array $nodes, bool $nested = false) use (&$render, &$sequence, $prefix, $readOnly, $escaper, $icons): void {
     ?>
     <ul class="<?= $nested ? 'ms-4 border-s border-line ps-2 sm:ms-6 sm:ps-3' : '' ?> grid gap-0.5">
         <?php foreach ($nodes as $node): ?>

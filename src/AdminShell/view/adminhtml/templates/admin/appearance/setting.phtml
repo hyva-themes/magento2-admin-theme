@@ -1,0 +1,77 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Block\Appearance\Section;
+use Hyva\AdminShell\Block\Appearance\Setting;
+use Hyva\AdminShell\Ui\AppearanceClasses;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+
+/** @var Setting $block */
+/** @var Escaper $escaper */
+$name = $block->getSettingName();
+$id = $block->getControlId();
+$depends = $block->getDepends();
+$dependsAttribute = $depends !== '' ? ' data-appearance-depends="' . $escaper->escapeHtmlAttr($depends) . '"' : '';
+// Anything declared inside the setting (a sample, a note) renders under its description.
+$extra = $block->getChildHtml();
+?>
+<?php if ($block->getType() === 'switch'): ?>
+    <?php // The whole row flips the switch; what a module declares inside the setting sits below it, outside the label. ?>
+    <div class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::ROW) ?> flex-wrap cursor-default!"<?= /* @noEscape */ $dependsAttribute ?>>
+        <label class="flex min-w-0 flex-1 cursor-pointer items-center gap-3 has-disabled:cursor-not-allowed"
+               for="<?= $escaper->escapeHtmlAttr($id) ?>">
+            <span class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::ROW_TEXT) ?>">
+                <span class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::ROW_LABEL) ?>"><?= $escaper->escapeHtml($block->getLabel()) ?></span>
+                <?php if ($block->getDescription() !== ''): ?>
+                    <span class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::ROW_HELP) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-help') ?>">
+                        <?= $escaper->escapeHtml($block->getDescription()) ?>
+                    </span>
+                <?php endif; ?>
+            </span>
+            <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::SWITCH) ?>" id="<?= $escaper->escapeHtmlAttr($id) ?>"
+                   type="checkbox" role="switch" name="<?= $escaper->escapeHtmlAttr($name) ?>" data-appearance-setting
+                <?= $block->getDescription() !== '' ? 'aria-describedby="' . $escaper->escapeHtmlAttr($id . '-help') . '"' : '' ?>>
+        </label>
+        <?php if (trim($extra) !== ''): ?>
+            <div class="-mt-1 min-w-0 basis-full"><?= /* @noEscape */ $extra ?></div>
+        <?php endif; ?>
+    </div>
+<?php else: ?>
+    <?php
+    $parent = $block->getParentBlock();
+    $labelledBy = $block->getLabel() !== '' ? $id . '-label'
+        : ($parent instanceof Section && $parent->getTitle() !== '' ? $parent->getSectionId() . '-title' : '');
+    $options = $block->getOptions();
+    ?>
+    <div class="grid min-w-0 gap-2"<?= /* @noEscape */ $dependsAttribute ?>>
+        <?php if ($block->getLabel() !== ''): ?>
+            <p class="m-0 px-3 text-small font-medium text-ink" id="<?= $escaper->escapeHtmlAttr($id . '-label') ?>">
+                <?= $escaper->escapeHtml($block->getLabel()) ?>
+            </p>
+        <?php endif; ?>
+        <?php if ($block->getDescription() !== ''): ?>
+            <p class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::HINT) ?> mt-0!"><?= $escaper->escapeHtml($block->getDescription()) ?></p>
+        <?php endif; ?>
+        <div class="<?= $escaper->escapeHtmlAttr(count($options) === 3 ? AppearanceClasses::OPTIONS_3 : AppearanceClasses::OPTIONS) ?>"
+             role="radiogroup"<?= $labelledBy !== '' ? ' aria-labelledby="' . $escaper->escapeHtmlAttr($labelledBy) . '"' : '' ?>>
+            <?php foreach ($options as $value => $option): ?>
+                <label class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::OPTION) ?> min-h-16">
+                    <input class="sr-only" type="radio" name="<?= $escaper->escapeHtmlAttr($name) ?>"
+                           value="<?= $escaper->escapeHtmlAttr($value) ?>" data-appearance-setting>
+                    <span class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::OPTION_TEXT) ?>">
+                        <span><?= $escaper->escapeHtml($option['label']) ?></span>
+                        <?php if ($option['description'] !== ''): ?>
+                            <small class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::OPTION_HELP) ?>"><?= $escaper->escapeHtml($option['description']) ?></small>
+                        <?php endif; ?>
+                    </span>
+                </label>
+            <?php endforeach; ?>
+        </div>
+        <?= /* @noEscape */ $extra ?>
+    </div>
+<?php endif; ?>

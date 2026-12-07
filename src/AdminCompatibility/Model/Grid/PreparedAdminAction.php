@@ -26,7 +26,8 @@ class PreparedAdminAction
         private readonly ConfigInterface $routes,
         private readonly ActionList $actions,
         private readonly HttpMethodMap $methods,
-        private readonly array $getResources = []
+        private readonly array $getResources = [],
+        private readonly array $dynamicResources = []
     ) {
     }
 
@@ -47,6 +48,24 @@ class PreparedAdminAction
         }
 
         return null;
+    }
+
+    public function confirmedPost(mixed $handler, ?string $buttonResource = null): ?array
+    {
+        if (!is_string($handler) || !preg_match(
+            '~\AdeleteConfirm\(\s*(.+),\s*\{\s*data\s*:\s*\{\s*\}\s*\}\s*\)\s*;?\z~sD',
+            trim($handler),
+            $match
+        )) {
+            return null;
+        }
+        $args = json_decode('[' . $match[1] . ']', true);
+        if (!is_array($args) || count($args) !== 2 || !is_string($args[0]) || trim($args[0]) === ''
+            || !is_string($args[1]) || !($resource = $this->getResource($args[1], 'POST', $buttonResource))
+        ) {
+            return null;
+        }
+        return ['url' => $args[1], 'resource' => $resource, 'postMessage' => $args[0]];
     }
 
     /** An ordinary toolbar link may point to documentation or to a signed admin GET. */
@@ -153,10 +172,31 @@ class PreparedAdminAction
             if (array_intersect($map, class_implements($class)) && !is_subclass_of($class, $map[$method])) {
                 return null;
             }
-            return $resource;
+            return $this->resourceForController($class, $method) ?? $resource;
         }
 
         return null;
+    }
+
+    /** @param class-string<AbstractAction> $class */
+    public function resourceForController(string $class, string $method): ?string
+    {
+        $resource = $class::ADMIN_RESOURCE;
+        if ($resource !== AbstractAction::ADMIN_RESOURCE) {
+            return $resource;
+        }
+        $resources = $this->dynamicResources[$method] ?? [];
+        if (!$resources) {
+            return null;
+        }
+        $class = (new \ReflectionClass($class))->getName();
+        $parent = get_parent_class($class);
+        if ($parent && $class === $parent . '\\Interceptor') {
+            $class = $parent;
+        }
+        $resource = $resources[$class] ?? null;
+        return is_string($resource) && $resource !== AbstractAction::ADMIN_RESOURCE
+            && preg_match('/\A[A-Za-z0-9]+_[A-Za-z0-9_]+::[A-Za-z0-9_]+\z/', $resource) ? $resource : null;
     }
 
     private function matchesSecretKey(

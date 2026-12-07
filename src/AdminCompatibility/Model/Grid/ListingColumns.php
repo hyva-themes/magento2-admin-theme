@@ -139,6 +139,7 @@ class ListingColumns
                 ]);
                 return null;
             }
+            $choices = $cell === 'html' ? [] : (array) ($config['options'] ?? []);
             $columns[$name] = [
                 'key' => $name,
                 'visible' => $visible,
@@ -146,7 +147,8 @@ class ListingColumns
                 'label' => (string) ($config['label'] ?? __('Actions')),
                 'cell' => $cell,
                 'imagePreview' => $cell === 'image' && !empty($config['has_preview']),
-                'choices' => $cell === 'html' ? [] : (array) ($config['options'] ?? []),
+                'choices' => $choices,
+                'labels' => $this->getOptionLabels($choices),
                 'filter' => $filter,
                 'sortOrder' => (int) ($config['sortOrder'] ?? 0),
                 'sortable' => (bool) ($config['sortable'] ?? in_array($cell, ['text', 'html'], true)),
@@ -154,6 +156,9 @@ class ListingColumns
                 'cellTemplate' => $renderer['template'] ?? null,
                 'textClasses' => is_string($body) ? ($textClasses[$body] ?? '') : '',
                 'textAdapter' => $adapter,
+                // Date cells show a short localised date (with the time unless the column's format has none).
+                'date' => $adapter === null && $cell === 'text' && $js === 'Magento_Ui/js/grid/columns/date'
+                    ? (preg_match('/[HhKkm]/', (string) ($config['dateFormat'] ?? 'H')) ? 'datetime' : 'date') : null,
                 'actionTemplates' => $cell === 'actions' ? ($config['templates']['actions'] ?? []) : [],
             ];
         }
@@ -258,6 +263,18 @@ class ListingColumns
         }
 
         return $rows;
+    }
+
+    private function getOptionLabels(array $choices): array
+    {
+        $labels = [];
+        foreach ($choices as $option) {
+            if (is_scalar($option['value'] ?? null)) {
+                $labels[(string) $option['value']] = (string) $option['label'];
+            }
+        }
+
+        return $labels;
     }
 
     private function getRangeType(Date|Range $component, array $config): string|false

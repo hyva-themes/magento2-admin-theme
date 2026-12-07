@@ -17,7 +17,7 @@ if (!$data) {
     return;
 }
 ?>
-<div class="mx-auto grid w-full min-w-0 max-w-6xl gap-5">
+<div class="grid w-full min-w-0 gap-5">
     <?php if ($data['services']): ?>
         <form method="post" class="flex flex-wrap items-end gap-2.5" data-legacy-form
               action="<?= $escaper->escapeUrl($data['importAction']) ?>"
@@ -61,7 +61,7 @@ if (!$data) {
                 <?php endif; ?>
                 <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>"
                    href="<?= $escaper->escapeUrl($data['reset']) ?>"><?= $escaper->escapeHtml(__('Reset')) ?></a>
-                <button type="submit" data-legacy-save class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>">
+                <button type="submit" data-legacy-save data-admin-save aria-keyshortcuts="Meta+S Control+S" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>">
                     <?= $escaper->escapeHtml(__('Save Currency Rates')) ?>
                 </button>
             </div>

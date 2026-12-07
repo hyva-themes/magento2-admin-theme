@@ -46,7 +46,8 @@ class Form
         private readonly MediaGallery $gallery,
         private readonly FixedProductTax $fixedTax,
         private readonly ScopedCustomOptions $customOptions,
-        private readonly FallbackDiagnostics $diagnostics
+        private readonly FallbackDiagnostics $diagnostics,
+        private readonly StructuralEditRevision $structuralRevision
     ) {
     }
 
@@ -102,6 +103,13 @@ class Form
         if ($hidden === null) {
             return null;
         }
+        $fixedTaxAttributes = $this->fixedTax->attributes($product);
+        $structuralRevision = $creating ? null : $this->structuralRevision->fingerprint(
+            $product,
+            $source,
+            $hidden,
+            array_keys($fixedTaxAttributes)
+        );
         if ($optionTitles !== null) {
             $hidden[ScopedCustomOptions::TOKEN] = $optionTitles['marker'];
             $groups[] = $optionTitles;
@@ -164,7 +172,6 @@ class Form
                 }
             }
         }
-        $fixedTaxAttributes = $this->fixedTax->attributes($product);
         $hasFixedTax = $fixedTaxAttributes !== [];
         $controlCount = 0;
         $names = [];
@@ -216,6 +223,7 @@ class Form
         }
 
         return [
+            'structuralRevision' => $structuralRevision,
             'groups' => $groups,
             'hidden' => $hidden,
             'inputLimit' => $inputLimit,

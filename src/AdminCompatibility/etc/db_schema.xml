@@ -29,4 +29,28 @@
                     table="hyva_admin_order_activity_return" column="quote_id"
                     referenceTable="quote" referenceColumn="entity_id" onDelete="CASCADE"/>
     </table>
+    <table name="hyva_admin_grid_view" resource="default" engine="innodb" comment="Grid Views Shared With the Team">
+        <column xsi:type="int" name="view_id" unsigned="true" nullable="false" identity="true" comment="View ID"/>
+        <column xsi:type="varchar" name="namespace" length="64" nullable="false" comment="Listing Namespace"/>
+        <column xsi:type="varchar" name="code" length="64" nullable="true" comment="Pre-made View Code It Redefines"/>
+        <column xsi:type="varchar" name="label" length="255" nullable="false" comment="Label"/>
+        <column xsi:type="text" name="snapshot" nullable="false" comment="Filters, Search, Sorting, Page Size and Columns (JSON)"/>
+        <column xsi:type="int" name="sort_order" unsigned="true" nullable="false" default="0" comment="Sort Order"/>
+        <column xsi:type="int" name="created_by" unsigned="true" nullable="true" comment="Admin User ID"/>
+        <column xsi:type="timestamp" name="created_at" on_update="false" nullable="false" default="CURRENT_TIMESTAMP" comment="Created At"/>
+        <column xsi:type="timestamp" name="updated_at" on_update="true" nullable="false" default="CURRENT_TIMESTAMP" comment="Updated At"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="view_id"/>
+        </constraint>
+        <constraint xsi:type="unique" referenceId="HYVA_ADMIN_GRID_VIEW_NAMESPACE_CODE">
+            <column name="namespace"/>
+            <column name="code"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="HYVA_ADMIN_GRID_VIEW_CREATED_BY_ADMIN_USER_USER_ID"
+                    table="hyva_admin_grid_view" column="created_by"
+                    referenceTable="admin_user" referenceColumn="user_id" onDelete="SET NULL"/>
+        <index referenceId="HYVA_ADMIN_GRID_VIEW_NAMESPACE" indexType="btree">
+            <column name="namespace"/>
+        </index>
+    </table>
 </schema>

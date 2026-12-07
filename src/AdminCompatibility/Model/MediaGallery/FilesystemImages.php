@@ -36,7 +36,7 @@ class FilesystemImages
         $name = $this->images->idDecode($id);
         if (!is_string($name) || $name === '' || $name[0] === '.' || $this->images->idEncode($name) !== $id
             || str_contains($name, '/') || str_contains($name, '\\')
-            || preg_match('~[\x00-\x1F]|.htaccess~', $name) || !$this->storage->isImage($name)
+            || preg_match('~[\x00-\x1F]|\.htaccess~', $name) || !$this->storage->isImage($name)
         ) {
             return null;
         }

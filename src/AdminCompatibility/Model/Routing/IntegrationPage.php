@@ -196,6 +196,8 @@ class IntegrationPage implements ThemeRouteCapabilityInterface, ArgumentInterfac
         $edit = 'adminhtml/integration/edit';
         $needsPermissionSave = $id && $this->drafts->needsPermissionSave($id, (int) ($record[Integration::CONSUMER_ID] ?? 0));
         $hasExchange = $id && !empty($record[Integration::ENDPOINT]) && !empty($record[Integration::IDENTITY_LINK_URL]);
+        $insecure = $hasExchange && (!IntegrationExchange::isHttpsUrl($record[Integration::ENDPOINT])
+            || !IntegrationExchange::isHttpsUrl($record[Integration::IDENTITY_LINK_URL]));
         $external = $hasExchange && IntegrationExchange::supports($record) && $this->supportsExchangeReview($update);
         $legacyExchange = $hasExchange && !$external;
         $review = $id && !$legacyExchange && !$needsPermissionSave && $this->request->getQuery('hyva_admin_integration_review') === '1';
@@ -224,7 +226,8 @@ class IntegrationPage implements ThemeRouteCapabilityInterface, ArgumentInterfac
             'saveLabel' => __('Save Integration'),
             'credentials' => $credentials,
             'credentialsUrl' => $credentialsUrl,
-            'activation' => !$id || $needsPermissionSave ? null : [
+            'insecureExchange' => $insecure,
+            'activation' => !$id || $needsPermissionSave || $insecure ? null : [
                 'label' => $legacyExchange ? __('Manage authorization in Magento') : $label,
                 'review' => $review,
                 'cancel' => $editor->getUrl($edit, $params),

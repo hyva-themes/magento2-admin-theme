@@ -165,6 +165,10 @@
             ? dialog.dataset.batchRecords.replace('%1', rows.length) : buttons[0].dataset.gridInlineLabel;
         const mountedRows = shared ? [...rows, shared] : rows;
         togglePickers(grid, mountedRows);
+        // Several rows (and the shared fields that open above them) get the fixed-height wide tier, so the box
+        // doesn't grow as sections open; a single row is a short form.
+        dialog.classList.toggle('ha-dialog-wide', batch);
+        dialog.classList.toggle('ha-dialog-form', !batch);
         dialog.showModal();
         if (window.matchMedia('(pointer: fine)').matches) rows[0].controls[0]?.focus();
 
@@ -190,12 +194,13 @@
             const grid = opener.closest('[data-admin-grid]');
             const dialog = grid.querySelector(dialogSelector);
             if (!dialog || dialog.open || grid.getAttribute('aria-busy') === 'true') return;
+            const batch = opener.hasAttribute('data-grid-inline-batch');
             const menu = opener.closest('[data-grid-mass-options]');
-            const buttons = menu ? [...grid.querySelectorAll('[data-grid-select-row]:checked')]
+            const buttons = batch ? [...grid.querySelectorAll('[data-grid-select-row]:checked')]
                 .map(row => row.closest('[data-grid-row]').querySelector('[data-grid-inline-open]')).filter(Boolean) : [opener];
             if (!buttons.length) return;
             if (menu) menu.open = false;
-            openEditor(grid, dialog, menu?.querySelector('summary') ?? opener, buttons, Boolean(menu));
+            openEditor(grid, dialog, menu?.querySelector('summary') ?? opener, buttons, batch);
             return;
         }
 

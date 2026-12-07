@@ -12,24 +12,25 @@ use Magento\Framework\View\Element\Template;
 /** @var Escaper $escaper */
 $section = $block->getData('section');
 $rows = $section['pricingRows'];
-$headings = [__('Website'), __('Customer Group'), __('Quantity'), __('Price'), __('Price Type')];
+// The same columns, in the same order, as the row editor.
+$headings = [__('Website'), __('Customer group'), __('Quantity'), __('Price type'), __('Price')];
 ?>
 <?php if ($rows): ?>
-<div class="min-w-0 overflow-x-auto col-span-full">
-    <table class="w-full min-w-max border-collapse text-start text-sm">
+<div class="min-w-0 overflow-x-auto rounded-panel border border-line bg-surface col-span-full">
+    <table class="w-full min-w-max border-collapse text-start text-small">
         <caption class="sr-only"><?= $escaper->escapeHtml(__('Customer Group Prices')) ?></caption>
-        <thead class="border-b border-line text-muted">
+        <thead class="bg-subtle text-caption text-muted">
             <tr>
-                <?php foreach ($headings as $heading): ?>
-                    <th scope="col" class="px-3 py-2 text-start font-medium"><?= $escaper->escapeHtml($heading) ?></th>
+                <?php foreach ($headings as $index => $heading): ?>
+                    <th scope="col" class="<?= $index === 4 ? 'px-3 py-2 text-end font-medium' : 'px-3 py-2 text-start font-medium' ?>"><?= $escaper->escapeHtml($heading) ?></th>
                 <?php endforeach; ?>
             </tr>
         </thead>
         <tbody class="divide-y divide-line">
             <?php foreach ($rows as $row): ?>
-                <tr class="even:bg-control-hover/40">
-                    <?php foreach ($row as $value): ?>
-                        <td class="px-3 py-2.5 text-ink"><?= $escaper->escapeHtml($value) ?></td>
+                <tr>
+                    <?php foreach (array_values($row) as $index => $value): ?>
+                        <td class="<?= $index === 4 ? 'px-3 py-2 text-end tabular-nums text-ink' : ($index === 2 ? 'px-3 py-2 tabular-nums text-ink' : 'px-3 py-2 text-ink') ?>"><?= $escaper->escapeHtml($value) ?></td>
                     <?php endforeach; ?>
                 </tr>
             <?php endforeach; ?>

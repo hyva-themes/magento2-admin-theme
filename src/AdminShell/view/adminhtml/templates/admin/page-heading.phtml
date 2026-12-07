@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
@@ -18,6 +19,6 @@ if ($heading === '') {
     return;
 }
 ?>
-<div class="ha-page-heading-row">
-    <h1 class="ha-heading ha-page-heading"><?= $escaper->escapeHtml($heading) ?></h1>
+<div class="ha-page-heading-row mb-5 max-md:hidden">
+    <h1 class="<?= $escaper->escapeHtmlAttr(ControlClasses::HEADING) ?> ha-page-heading"><?= $escaper->escapeHtml($heading) ?></h1>
 </div>

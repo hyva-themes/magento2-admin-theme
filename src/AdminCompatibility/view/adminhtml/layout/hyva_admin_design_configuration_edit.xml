@@ -10,9 +10,14 @@
 <page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-1column"
       xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
     <update handle="hyva_admin_original_page"/>
+    <update handle="hyva_admin_media_picker"/>
+    <update handle="hyva_admin_full_width"/>
     <head>
         <script src="Hyva_AdminCompatibility::js/picker.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/design-configuration.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/editor-savebar.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/editor-sections.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/editor-find.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/design-configuration-images.js" defer="defer"/>
     </head>
     <body>
@@ -28,7 +33,16 @@
                 <block name="hyva.admin.design.configuration.image" as="image" template="Hyva_AdminCompatibility::design/image.phtml"/>
                 <block name="hyva.admin.design.configuration.rules" as="rules" template="Hyva_AdminCompatibility::design/rules.phtml"/>
                 <block name="hyva.admin.design.configuration.reset" as="reset" template="Hyva_AdminCompatibility::design/reset.phtml"/>
-                <block name="hyva.admin.design.configuration.gallery" as="gallery" template="Hyva_AdminCompatibility::design/gallery.phtml"/>
+                <block name="hyva.admin.design.configuration.gallery" as="gallery" template="Hyva_AdminCompatibility::gallery/image-picker.phtml">
+                    <arguments>
+                        <argument name="dialog_id" xsi:type="string">design-config-media-gallery</argument>
+                        <argument name="media_picker" xsi:type="object">Hyva\AdminCompatibility\ViewModel\MediaPicker</argument>
+                        <argument name="upload" xsi:type="object">Hyva\AdminCompatibility\ViewModel\MediaPickerUpload</argument>
+                    </arguments>
+                    <block name="hyva.admin.design.configuration.gallery.upload" as="upload" template="Hyva_AdminCompatibility::gallery/picker-upload.phtml"/>
+                    <block class="Magento\Backend\Block\Template" name="hyva.admin.design.configuration.gallery.details" as="details"
+                           template="Hyva_AdminCompatibility::gallery/details.phtml"/>
+                </block>
             </block>
         </referenceContainer>
     </body>

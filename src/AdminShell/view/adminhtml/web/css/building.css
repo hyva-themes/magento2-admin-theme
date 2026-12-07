@@ -1,0 +1,264 @@
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+/*
+ * The "Building the admin theme" screen (templates/admin/building.phtml).
+ *
+ * Written by hand and never compiled: it must work before any admin stylesheet exists. Keep it self-contained
+ * and do not use Tailwind classes or theme tokens here.
+ */
+
+:root:has(.hab) {
+    --hab-frame: #f5f9fc;
+    --hab-card: #fff;
+    --hab-ink: #18191b;
+    --hab-muted: #5f6166;
+    --hab-line: #e6e6e8;
+    --hab-accent: #063efe;
+    --hab-accent-ink: #fff;
+    --hab-danger: #c4152b;
+    overflow: hidden;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-appearance]):has(.hab) {
+        --hab-frame: #0b0b0d;
+        --hab-card: #161719;
+        --hab-ink: #f4f4f5;
+        --hab-muted: #a1a3a8;
+        --hab-line: #2c2d31;
+        --hab-accent: #7cb7fe;
+        --hab-accent-ink: #0b0b0d;
+        --hab-danger: #ff8a95;
+    }
+}
+
+:root[data-appearance="dark"]:has(.hab) {
+    --hab-frame: #0b0b0d;
+    --hab-card: #161719;
+    --hab-ink: #f4f4f5;
+    --hab-muted: #a1a3a8;
+    --hab-line: #2c2d31;
+    --hab-accent: #7cb7fe;
+    --hab-accent-ink: #0b0b0d;
+    --hab-danger: #ff8a95;
+}
+
+:root:has(.hab) body {
+    overflow: hidden;
+}
+
+.hab {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483647;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    padding: 24px;
+    background: var(--hab-frame);
+    color: var(--hab-ink);
+    font: 400 14px/1.5 "Inter Hum", Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    text-align: center;
+    opacity: 1;
+    transition: opacity .32s cubic-bezier(.2, 0, 0, 1), visibility 0s linear .32s;
+}
+
+.hab[data-state="done"] {
+    visibility: hidden;
+    opacity: 0;
+}
+
+.hab *,
+.hab *::before,
+.hab *::after {
+    box-sizing: border-box;
+}
+
+.hab [hidden] {
+    display: none !important;
+}
+
+.hab-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    width: min(100%, 380px);
+}
+
+.hab-mark {
+    display: block;
+    width: 56px;
+    height: 56px;
+    margin: 0 0 8px;
+    overflow: visible;
+    color: var(--hab-accent);
+}
+
+.hab-outline,
+.hab-solid {
+    animation: hab-settle 2.4s cubic-bezier(.65, 0, .35, 1) infinite;
+}
+
+.hab-outline {
+    --hab-from: -5px;
+}
+
+.hab-solid {
+    --hab-from: 5px;
+    animation-delay: .12s;
+    opacity: .85;
+}
+
+@keyframes hab-settle {
+    0%, 100% {
+        transform: translateX(var(--hab-from));
+        opacity: .35;
+    }
+
+    40%, 70% {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+.hab-title {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: -.01em;
+}
+
+.hab-text {
+    margin: 0;
+    color: var(--hab-muted);
+    text-wrap: pretty;
+}
+
+.hab-track {
+    position: relative;
+    display: block;
+    width: 160px;
+    height: 3px;
+    margin-top: 12px;
+    overflow: hidden;
+    border-radius: 3px;
+    background: var(--hab-line);
+}
+
+.hab-bar {
+    position: absolute;
+    inset-block: 0;
+    width: 40%;
+    border-radius: inherit;
+    background: var(--hab-accent);
+    animation: hab-progress 1.4s cubic-bezier(.65, 0, .35, 1) infinite;
+}
+
+@keyframes hab-progress {
+    from {
+        inset-inline-start: -40%;
+    }
+
+    to {
+        inset-inline-start: 100%;
+    }
+}
+
+.hab[data-state="failed"] .hab-intro {
+    display: none;
+}
+
+.hab[data-state="failed"] .hab-mark {
+    color: var(--hab-danger);
+}
+
+.hab[data-state="failed"] .hab-mark path {
+    animation: none;
+}
+
+.hab-intro,
+.hab-failure {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+}
+
+.hab-failure [data-hyva-admin-building-error] {
+    max-width: 100%;
+    color: var(--hab-ink);
+    overflow-wrap: anywhere;
+}
+
+.hab-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px 16px;
+    margin-top: 8px;
+}
+
+.hab-link {
+    color: var(--hab-accent);
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.hab-link:focus-visible {
+    border-radius: 4px;
+    outline: 2px solid var(--hab-accent);
+    outline-offset: 2px;
+}
+
+.hab-button {
+    min-height: 40px;
+    padding: 8px 20px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--hab-accent);
+    color: var(--hab-accent-ink);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.hab-button:focus-visible {
+    outline: 2px solid var(--hab-accent);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hab {
+        transition: none;
+    }
+
+    .hab-outline,
+    .hab-solid {
+        animation: hab-pulse 2s ease-in-out infinite;
+        --hab-from: 0px;
+    }
+
+    .hab-bar {
+        inset-inline-start: 0;
+        width: 100%;
+        animation: hab-pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes hab-pulse {
+        0%, 100% {
+            opacity: .45;
+        }
+
+        50% {
+            opacity: 1;
+        }
+    }
+}

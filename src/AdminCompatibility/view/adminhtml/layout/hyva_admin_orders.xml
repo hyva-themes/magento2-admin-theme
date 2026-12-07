@@ -13,18 +13,30 @@
         <referenceBlock name="hyva.admin.grid">
             <arguments>
                 <argument name="search_placeholder" xsi:type="string" translate="true">Search by order, email or name</argument>
+                <!-- What an order list is read by, first; the other columns follow in their usual order. -->
+                <argument name="column_order" xsi:type="array">
+                    <item name="increment_id" xsi:type="string">increment_id</item>
+                    <item name="created_at" xsi:type="string">created_at</item>
+                    <item name="billing_name" xsi:type="string">billing_name</item>
+                    <item name="grand_total" xsi:type="string">grand_total</item>
+                    <item name="status" xsi:type="string">status</item>
+                </argument>
                 <argument name="compact_columns" xsi:type="array">
                     <item name="created_at" xsi:type="string">created_at</item>
                     <item name="status" xsi:type="string">status</item>
                 </argument>
                 <argument name="status_tones" xsi:type="array">
                     <item name="status" xsi:type="array">
+                        <!-- Order family: Pending neutral, Processing info, On hold warning, Complete success,
+                             Canceled neutral (an outcome, not an error). Awaiting payment and review need a look. -->
                         <item name="complete" xsi:type="string">success</item>
-                        <item name="processing" xsi:type="string">success</item>
-                        <item name="pending" xsi:type="string">warning</item>
+                        <item name="processing" xsi:type="string">info</item>
+                        <item name="pending" xsi:type="string">neutral</item>
                         <item name="pending_payment" xsi:type="string">warning</item>
+                        <item name="payment_review" xsi:type="string">warning</item>
                         <item name="holded" xsi:type="string">warning</item>
-                        <item name="canceled" xsi:type="string">danger</item>
+                        <item name="canceled" xsi:type="string">neutral</item>
+                        <item name="closed" xsi:type="string">neutral</item>
                         <item name="fraud" xsi:type="string">danger</item>
                     </item>
                 </argument>
@@ -34,10 +46,11 @@
                     <item name="created_at" xsi:type="string">created_at</item>
                 </argument>
             </arguments>
-            <block name="hyva.admin.orders.grid.tabs" as="tabs" template="Hyva_AdminCompatibility::grid/status-tabs.phtml"
+            <!-- The four pre-made Orders views as summary tiles; each opens its view (the views row is generic). -->
+            <block name="hyva.admin.orders.grid.tiles" as="summary" template="Hyva_AdminCompatibility::grid/order-tiles.phtml"
                    aclResource="Magento_Sales::sales_order">
                 <arguments>
-                    <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\OrderStatusTabs</argument>
+                    <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\OrderStatusTiles</argument>
                 </arguments>
             </block>
         </referenceBlock>

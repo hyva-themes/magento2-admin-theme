@@ -16,6 +16,7 @@ use Magento\Config\Block\System\Config\Form\Fieldset;
 use Magento\Config\Model\Config\Structure\Element\AbstractComposite;
 use Magento\Config\Model\Config\Structure\Element\Field;
 use Magento\Config\Model\Config\Structure\Element\Group;
+use Magento\Framework\ObjectManagerInterface;
 
 class RendererRegistry
 {
@@ -36,6 +37,12 @@ class RendererRegistry
         'validate-google-map-style', 'validate-default-grid-size',
     ];
 
+    /** Output hooks a subclass must inherit unchanged before its parent's adapter can stand in for it. */
+    private const PARENT_OUTPUT_METHODS = [
+        'render', '_toHtml', '_getElementHtml', '_renderValue', '_decorateRowHtml', 'renderCellTemplate',
+        'getArrayRows', 'getColumns', 'getTemplate', 'fetchView',
+    ];
+
     private const VALIDATOR_ALIASES = [
         'validate-no-empty' => 'required-entry',
         'validate-not-negative-number' => 'validate-zero-or-greater',
@@ -43,12 +50,14 @@ class RendererRegistry
 
     public function __construct(
         private readonly FallbackDiagnostics $diagnostics,
+        private readonly ObjectManagerInterface $objects,
         private readonly array $types = [],
         private readonly array $frontendModels = [],
         private readonly array $frontendClasses = [],
         private readonly array $paths = [],
         private readonly array $cloneModels = [],
-        private readonly array $frontendGroups = []
+        private readonly array $frontendGroups = [],
+        private readonly array $frontendModelParents = []
     ) {
     }
 
@@ -96,12 +105,24 @@ class RendererRegistry
             $this->diagnostics->record('config-unsupported-validator', ['path' => $path, 'validator' => $validator]);
             return null;
         }
+        if (isset($configuration['hyva_admin_renderer'])) {
+            $class = $configuration['hyva_admin_renderer'];
+            if (is_string($class) && is_subclass_of($class, FieldRendererInterface::class)) {
+                return $this->objects->get($class);
+            }
+            $this->diagnostics->record('config-unsupported-field-renderer', ['path' => $path]);
+            return null;
+        }
         if (PaypalActivation::supports($configuration)) {
             return $this->types[$type] ?? $this->unsupportedFieldType($path, $type);
         }
         if ($model !== '' && ($model !== FieldRenderer::class || isset($this->frontendModels[$model]))) {
             if (isset($this->frontendModels[$model])) {
                 return $this->frontendModels[$model];
+            }
+            $parent = $this->getParentRenderer($model);
+            if ($parent !== null) {
+                return $parent;
             }
             $this->diagnostics->record('config-unsupported-frontend-model', ['path' => $path, 'frontendModel' => $model]);
             return null;
@@ -131,6 +152,12 @@ class RendererRegistry
     public function getValidationRules(array $configuration): array
     {
         $class = trim($configuration['frontend_class'] ?? '');
+        if ($class === 'countries' && ($configuration['type'] ?? '') === 'select'
+            && ($configuration['hyva_admin_renderer'] ?? '') === Renderer\Control::class
+            && ($configuration['source_model'] ?? '') === \Magento\Directory\Model\Config\Source\Country::class
+        ) {
+            $class = '';
+        }
         if ($class === 'not-required'
             && (PaymentSection::supportsSharedCredentialField($configuration) || PayflowCredentials::supports($configuration))
         ) {
@@ -166,6 +193,40 @@ class RendererRegistry
         }
 
         return null;
+    }
+
+    /**
+     * Adapt a frontend model that only configures a known Magento base block, such as a field array.
+     *
+     * A subclass with its own template or output method keeps the original form. The adapter still inspects the
+     * prepared element and returns null when the subclass adds unsupported parts, such as a custom column renderer.
+     */
+    private function getParentRenderer(string $model): ?FieldRendererInterface
+    {
+        foreach ($this->frontendModelParents as $parent => $renderer) {
+            if (is_subclass_of($model, $parent)) {
+                return $this->inheritsOutput($model, $parent) ? $renderer : null;
+            }
+        }
+
+        return null;
+    }
+
+    private function inheritsOutput(string $model, string $parent): bool
+    {
+        $class = new \ReflectionClass($model);
+        $base = new \ReflectionClass($parent);
+        foreach (self::PARENT_OUTPUT_METHODS as $method) {
+            if ($base->hasMethod($method) && $class->getMethod($method)->getDeclaringClass()->getName()
+                !== $base->getMethod($method)->getDeclaringClass()->getName()
+            ) {
+                return false;
+            }
+        }
+        $defaults = $class->getDefaultProperties();
+        $baseDefaults = $base->getDefaultProperties();
+
+        return ($defaults['_template'] ?? null) === ($baseDefaults['_template'] ?? null);
     }
 
     private function unsupportedFieldType(string $path, string $type): ?FieldRendererInterface

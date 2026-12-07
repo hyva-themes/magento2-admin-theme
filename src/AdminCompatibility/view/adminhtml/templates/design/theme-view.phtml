@@ -24,17 +24,14 @@ if (!$details) {
     <?= $block->getChildBlock('editor')->setData('details', $details)->toHtml() ?>
     <?php return; ?>
 <?php endif; ?>
-<section class="mx-auto grid min-w-0 max-w-3xl gap-5" aria-label="<?= $escaper->escapeHtmlAttr($details['title']) ?>"
+<section class="w-full grid min-w-0 gap-5" aria-label="<?= $escaper->escapeHtmlAttr($details['title']) ?>"
          data-theme-details>
-    <div>
-        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>"
-           href="<?= $escaper->escapeUrl($details['back']) ?>">
-            <?= $icons->arrowLeftHtml('size-4 rtl:rotate-180') ?>
-            <?= $escaper->escapeHtml(__('Back to Themes')) ?>
-        </a>
-    </div>
+    <?= $block->getLayout()->createBlock(\Magento\Framework\View\Element\Template::class)
+        ->setTemplate('Hyva_AdminCompatibility::editor/header.phtml')
+        ->setData(['back_url' => $details['back'], 'back_label' => __('Themes'), 'title' => $details['title']])
+        ->toHtml() ?>
     <?php foreach ($details['groups'] as $group): ?>
-        <div class="min-w-0 rounded-panel border border-line bg-surface p-4 sm:p-6">
+        <div class="min-w-0 rounded-panel p-4 sm:p-6 bg-subtle">
             <h2 class="text-base font-semibold text-ink"><?= $escaper->escapeHtml($group['label']) ?></h2>
             <dl class="mt-3 divide-y divide-line text-sm">
                 <?php foreach ($group['fields'] as $field): ?>

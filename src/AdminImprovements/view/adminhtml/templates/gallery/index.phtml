@@ -6,6 +6,8 @@
  */
 
 use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminImprovements\ViewModel\MediaGalleryActions;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
@@ -13,11 +15,13 @@ use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
 $gallery = $block->getData('view_model')->getGallery();
 if (!$gallery) {
     return;
 }
 
+$icons = $viewModels->require(Icons::class);
 $query = $gallery['query'];
 $folder = $gallery['folder'];
 $folderPath = rtrim($folder, '/');
@@ -27,9 +31,7 @@ $total = $gallery['total'];
 $current = $query['paging']['current'];
 $size = $query['paging']['pageSize'];
 $label = __('Media Gallery');
-$summary = __('%1 assets', $total);
 $route = $block->getData('gallery_route') ?: 'media_gallery/media/index';
-$nativeActivity = $block->getData('show_native_activity') !== false;
 $getUrl = static fn (array $state = []): string => $block->getUrl($route, ['_query' => $state]);
 $folderUrl = static function (string $path) use ($query, $getUrl): string {
     $state = $query;
@@ -43,6 +45,27 @@ $folderUrl = static function (string $path) use ($query, $getUrl): string {
 };
 $parentUrl = $folderUrl($parent);
 $library = $query['library'] ?? '';
+$folderName = $separator === false ? $folderPath : substr($folderPath, $separator + 1);
+$images = $total === 1 ? __('1 image') : __('%1 images', $total);
+$subFolders = $gallery['subFolderCount'] ?? null;
+$summary = match (true) {
+    $folder === '' || $library !== '' => __('%1 assets', $total),
+    !$gallery['recursive'] => __('%1 in %2', $images, $folderName),
+    $subFolders === null => __('%1 in %2 and its sub-folders', $images, $folderName),
+    $subFolders === 0 => __('%1 in %2', $images, $folderName),
+    $subFolders === 1 => __('%1 in %2 and 1 sub-folder', $images, $folderName),
+    default => __('%1 in %2 and %3 sub-folders', $images, $folderName, $subFolders),
+};
+$recursiveUrl = static fn (string $value): string => $getUrl(array_replace(
+    $query,
+    ['recursive' => $value, 'paging' => ['current' => 1] + $query['paging']]
+));
+$view = $gallery['view'] ?? 'grid';
+$viewUrl = static fn (string $value): string => $getUrl(array_replace($query, ['view' => $value]));
+$sortUrl = static fn (array $sort): string => $getUrl(array_replace(
+    $query,
+    ['sorting' => $sort, 'paging' => ['current' => 1] + $query['paging']]
+));
 $getPageUrl = static fn (int $page, int $pageSize): string => $getUrl(array_replace(
     $query,
     ['paging' => ['current' => $page, 'pageSize' => $pageSize]]
@@ -62,34 +85,35 @@ $actions = $block->getChildBlock('actions');
 $actionProvider = $actions->getData('action_provider');
 $actionModel = $actions->getData('view_model');
 $actionUrls = $actionModel->getUrls($folder, $gallery['folderRoots'], $actionProvider);
-$canSelect = (bool) array_intersect(MediaGalleryActions::SELECTION_ACTIONS, array_keys($actionUrls));
-$trash = $actionModel->getTrashUrls($actionProvider);
+$selectionActions = array_merge(MediaGalleryActions::SELECTION_ACTIONS, (array) $actions->getData('selection_actions'));
+$canSelect = (bool) array_intersect($selectionActions, array_keys($actionUrls));
+$deleteLabels = $actions->getData('deletion')?->getLabels() ?? [];
 $actions->addData([
+    'delete_labels' => $deleteLabels,
+    'selection_actions' => $selectionActions,
     'folder' => $folder,
     'folder_roots' => $gallery['folderRoots'],
     'action_urls' => $actionUrls,
-    'native_trash' => (bool) $trash,
 ]);
-$imageMenu = false;
 if ($details = $block->getChildBlock('details')) {
-    $editor = $details->getChildBlock('imageEditor');
-    $imageMenu = $editor && $editor->getData('view_model')?->isAvailable();
     $details->addData([
-        'can_trash' => isset($actionUrls['trash-assets']),
-        'recoverable_trash' => $actionProvider?->usesRecoverableDeletion() ?? false,
-        'native_trash' => (bool) $trash,
+        'delete_label' => $deleteLabels['label'] ?? null,
+        'can_delete' => isset($actionUrls['delete-assets']),
     ]);
 }
+$recoverable = isset($actionUrls['trash-assets']) || (bool) $actionProvider?->usesRecoverableDeletion();
+$contextMenu = $block->getChildBlock('contextMenu');
+$contextMenu?->addData([
+    'delete_label' => $deleteLabels['label'] ?? ($recoverable ? __('Move to Trash') : __('Delete…')),
+    'recoverable' => $recoverable,
+]);
 if ($preferences = $block->getChildBlock('preferences')) {
     $preferences->addData(['has_folders' => (bool) $gallery['folderRoots'], 'all_folders_url' => $folderUrl('')]);
-}
-if ($trash) {
-    $block->getChildBlock('nativeTrash')->addData(['trash_urls' => $trash, 'activity_key' => $actions->getFormKey()]);
 }
 ?>
 <section class="group/gallery grid min-w-0 gap-5" aria-label="<?= $escaper->escapeHtmlAttr($label) ?>" tabindex="-1"
          data-admin-grid data-media-gallery data-grid-id="hyva-admin-media-gallery"
-         data-gallery-view="grid"
+         data-gallery-view="<?= $view === 'list' ? 'list' : 'grid' ?>"
          data-grid-endpoint="<?= $escaper->escapeUrl($getUrl()) ?>"
          data-grid-state-url="<?= $escaper->escapeUrl($getUrl($query)) ?>"
          data-grid-summary="<?= $escaper->escapeHtmlAttr($summary) ?>"
@@ -97,10 +121,8 @@ if ($trash) {
          data-gallery-library-module="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminCompatibility::js/media-library-client.js')) ?>"
          data-gallery-details-module="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminCompatibility::js/media-asset-details.js')) ?>"
          data-gallery-folder="<?= $escaper->escapeHtmlAttr($folder) ?>"
+         data-gallery-recursive="<?= $gallery['recursive'] ? '1' : '0' ?>"
          data-gallery-library="<?= $escaper->escapeHtmlAttr($library) ?>"
-         data-gallery-activity-url="<?= $escaper->escapeUrl($nativeActivity ? $actionModel->getActivityUrl() : '') ?>"
-         data-gallery-activity-key="<?= $escaper->escapeHtmlAttr($actions->getFormKey()) ?>"
-         data-gallery-activity-error="<?= $escaper->escapeHtmlAttr(__('This change could not be saved. Try again.')) ?>"
          data-gallery-parent-url="<?= $escaper->escapeUrl($parentUrl) ?>"
          data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
          data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
@@ -115,16 +137,10 @@ if ($trash) {
                 <?= $block->getChildHtml('library') ?>
                 <?= $block->getChildHtml('actions') ?>
             </div>
-            <?php if ($trash): ?>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"
-                        data-gallery-native-trash-open aria-haspopup="dialog" aria-controls="hyva-admin-media-trash">
-                    <?= $escaper->escapeHtml(__('Trash')) ?>
-                </button>
-            <?php endif; ?>
             <?= $block->getChildHtml('headerViews') ?>
         </div>
     </header>
-    <div class="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(13rem,18rem)_minmax(0,1fr)] xl:gap-7" data-gallery-library-view>
+    <div class="relative grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(13rem,18rem)_minmax(0,1fr)] xl:gap-7" data-gallery-library-view>
         <?= $block->getChildBlock('folders')->addData([
             'folders' => $gallery['folders'],
             'folder' => $folder,
@@ -134,8 +150,6 @@ if ($trash) {
             'can_move_folder' => isset($actionUrls['move-folder']),
             'roots' => $gallery['folderRoots'],
             'library' => $library,
-            'recent_folders' => $gallery['activity']['folders'],
-            'show_native_activity' => $nativeActivity,
             'page_url' => $getUrl,
         ])->toHtml() ?>
         <div class="relative grid min-w-0 gap-4" data-gallery-upload-target>
@@ -143,10 +157,9 @@ if ($trash) {
                 'gallery' => $gallery,
                 'url' => $getUrl,
             ])->toHtml() ?>
-            <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
                 <div class="flex min-w-0 flex-wrap items-center gap-3">
-                    <p class="text-sm font-medium text-muted tabular-nums"><?= $escaper->escapeHtml($summary) ?></p>
-                    <?= $block->getChildHtml('viewMode') ?>
+                    <p class="text-sm font-medium text-muted tabular-nums" data-gallery-results-summary><?= $escaper->escapeHtml($summary) ?></p>
                     <?php if ($canSelect && $gallery['items']): ?>
                         <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?>"
                                 type="button" data-gallery-select-visible hidden>
@@ -154,30 +167,99 @@ if ($trash) {
                         </button>
                     <?php endif; ?>
                 </div>
-                <?= $pagination->setData('grid_pagination', $paging + ['top' => true])->toHtml() ?>
+                <div class="flex min-w-0 flex-wrap items-center gap-2">
+                    <?php if ($folder !== '' && $library === ''): ?>
+                        <div class="ha-segmented" role="group" aria-label="<?= $escaper->escapeHtmlAttr(__('Images to show')) ?>">
+                            <?php foreach ([__('This folder only'), __('Include sub-folders')] as $value => $scopeLabel): ?>
+                                <?php $value = (string) $value; ?>
+                                <button type="button" class="cursor-pointer" data-gallery-scope
+                                        data-url="<?= $escaper->escapeUrl($recursiveUrl($value)) ?>"
+                                        data-grid-focus-key="<?= $escaper->escapeHtmlAttr('media-scope:' . $value) ?>"
+                                        aria-pressed="<?= ($value === '1') === $gallery['recursive'] ? 'true' : 'false' ?>">
+                                    <?= $escaper->escapeHtml($scopeLabel) ?>
+                                </button>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
+                    <div class="ha-segmented" role="group" aria-label="<?= $escaper->escapeHtmlAttr(__('Layout')) ?>">
+                        <?php foreach (['grid' => [__('Grid'), 'grid'], 'list' => [__('List'), 'compatibility/list']] as $mode => [$modeLabel, $modeIcon]): ?>
+                            <button type="button" class="cursor-pointer px-2" data-gallery-view-option="<?= $escaper->escapeHtmlAttr($mode) ?>"
+                                    data-url="<?= $escaper->escapeUrl($viewUrl($mode)) ?>"
+                                    data-grid-focus-key="<?= $escaper->escapeHtmlAttr('media-view:' . $mode) ?>"
+                                    aria-pressed="<?= $mode === $view ? 'true' : 'false' ?>"
+                                    aria-label="<?= $escaper->escapeHtmlAttr($modeLabel) ?>" data-admin-tooltip>
+                                <?= $icons->renderHtml($modeIcon, 'size-4') ?>
+                            </button>
+                        <?php endforeach; ?>
+                    </div>
+                    <?= $pagination->setData('grid_pagination', $paging + ['top' => true])->toHtml() ?>
+                </div>
             </div>
-            <p class="text-sm text-danger empty:hidden" role="status" data-gallery-activity-status></p>
+            <?php // Extensions add folder shortcuts (such as recently opened folders) above the results. ?>
+            <?= ($shortcuts = $block->getChildBlock('folderShortcuts')) ? $shortcuts->addData([
+                'folder' => $folder,
+                'folder_url' => $folderUrl,
+                'library' => $library,
+                'has_folders' => (bool) $gallery['folderRoots'],
+            ])->toHtml() : '' ?>
+            <?= $block->getChildHtml('status') ?>
+            <?php // While the next view loads, the cards give way to placeholders after a short delay, so quick loads do not flash. ?>
+            <div class="relative grid min-w-0">
+            <div class="@container grid min-w-0 gap-4 transition-opacity duration-(--duration-base)
+                        group-aria-busy/gallery:opacity-0 group-aria-busy/gallery:delay-(--delay-skeleton)" data-gallery-results>
             <?= $block->getChildBlock('cards')->addData([
                 'items' => $gallery['items'],
+                'folder' => $folder,
+                'recursive' => $gallery['recursive'],
+                'child_folders' => $gallery['childFolders'],
+                'folder_url' => $folderUrl,
+                'can_drop' => isset($actionUrls['move-assets']) || isset($actionUrls['move-folder']),
+                'can_move_folder' => isset($actionUrls['move-folder']),
+                'roots' => $gallery['folderRoots'],
                 'can_select' => $canSelect,
                 'can_move' => isset($actionUrls['move-assets']),
-                'has_image_menu' => $imageMenu,
-                'show_native_activity' => $nativeActivity,
-                'favourites' => array_fill_keys($gallery['activity']['favourites'], true),
+                'spans_folders' => $folder === '' || $library !== '' || $gallery['recursive'],
+                'sorting' => $query['sorting'],
+                'sort_options' => $gallery['sortOptions'],
+                'sort_url' => $sortUrl,
             ])->toHtml() ?>
+            </div>
+            <div class="pointer-events-none invisible absolute inset-0 grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,9rem),1fr))]
+                        content-start gap-3 overflow-hidden opacity-0 transition-[opacity,visibility] duration-(--duration-base)
+                        sm:grid-cols-[repeat(auto-fill,minmax(min(100%,11rem),1fr))] sm:gap-4
+                        group-data-[gallery-view=list]/gallery:grid-cols-1 group-data-[gallery-view=list]/gallery:gap-1
+                        group-aria-busy/gallery:visible group-aria-busy/gallery:opacity-100 group-aria-busy/gallery:delay-(--delay-skeleton)"
+                 aria-hidden="true" data-gallery-skeleton>
+                <?php for ($placeholder = 0; $placeholder < 8; $placeholder++): ?>
+                    <span class="grid gap-2 rounded-control border border-line p-2
+                                 group-data-[gallery-view=list]/gallery:grid-cols-[2.5rem_minmax(0,1fr)] group-data-[gallery-view=list]/gallery:items-center">
+                        <span class="block aspect-square rounded-control bg-skeleton motion-safe:animate-pulse"></span>
+                        <span class="block h-3 w-3/4 rounded-pill bg-skeleton motion-safe:animate-pulse"></span>
+                    </span>
+                <?php endfor; ?>
+            </div>
+            </div>
             <?php if ($paging['page_count'] > 1): ?>
                 <?= $pagination->setData('grid_pagination', $paging + ['top' => false])->toHtml() ?>
             <?php endif; ?>
-            <div class="pointer-events-none absolute inset-0 z-1 grid place-items-center rounded-panel border-2 border-dashed
-                        border-accent bg-accent-subtle text-center text-sm font-semibold text-ink"
-                 aria-hidden="true" data-gallery-drop-indicator hidden>
-                <?= $escaper->escapeHtml(__('Drop images to add them to the upload.')) ?>
-            </div>
         </div>
+        <?= $block->getChildHtml('alternateView') ?>
+        <?php if (isset($actionUrls['upload'])): ?>
+            <div class="ha-gallery-drop pointer-events-none absolute -inset-2 z-10 grid place-items-center rounded-panel border-2
+                        border-dashed border-accent bg-accent-subtle/85 p-6 text-center backdrop-blur-[2px]"
+                 aria-hidden="true" data-gallery-drop-indicator hidden>
+                <div class="sticky top-1/3 grid justify-items-center gap-3">
+                    <span class="grid size-14 place-items-center rounded-full bg-surface text-accent-strong shadow-(--shadow-float)">
+                        <?= $icons->renderHtml('compatibility/upload', 'size-6') ?>
+                    </span>
+                    <p class="text-lg font-semibold text-ink" data-gallery-drop-message>
+                        <?= $escaper->escapeHtml($folder !== '' ? __('Drop to upload to %1', $folder) : __('Drop to upload. You choose the folder next.')) ?>
+                    </p>
+                    <p class="text-sm text-secondary"><?= $escaper->escapeHtml(__('Drop on a folder to upload there instead.')) ?></p>
+                </div>
+            </div>
+        <?php endif; ?>
     </div>
-    <?= $block->getChildHtml('alternateView') ?>
-    <?php if ($trash): ?>
-        <?= $block->getChildHtml('nativeTrash') ?>
-    <?php endif; ?>
+    <?= $contextMenu?->toHtml() ?? '' ?>
     <?= $block->getChildHtml('details') ?>
 </section>

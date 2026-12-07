@@ -21,8 +21,12 @@
         const open = widget.querySelector('[data-generation-open]');
         const createLabel = open.textContent.trim();
         const dimensions = [...dialog.querySelectorAll('[data-generation-dimension]')];
+        const tabs = [...dialog.querySelectorAll('[data-generation-tab]')];
         const choices = field('choices');
+        const bulkPanel = field('bulk');
         const review = field('review');
+        const next = field('next');
+        const total = field('total');
         const preview = field('preview');
         const apply = field('apply');
         const back = field('back');
@@ -82,13 +86,214 @@
             open.disabled = !sameSet() || !expansion && !applied && widget.dataset.hasVariants === '1';
         }
 
-        function showReview(visible) {
-            choices.hidden = preview.hidden = visible;
-            review.hidden = back.hidden = apply.hidden = !visible;
-            clear.hidden = visible || !applied;
+        let step = 'values';
+
+        function showStep(name) {
+            step = name;
+            choices.hidden = name !== 'values';
+            bulkPanel.hidden = name !== 'bulk';
+            review.hidden = name !== 'review';
+            next.hidden = name !== 'values';
+            preview.hidden = name !== 'bulk';
+            apply.hidden = name !== 'review';
+            back.hidden = name === 'values';
+            clear.hidden = name !== 'values' || !applied;
+            total.hidden = name === 'review';
+            for (const label of dialog.querySelectorAll('[data-generation-step-label]')) {
+                if (label.dataset.generationStepLabel === name) label.setAttribute('aria-current', 'step');
+                else label.removeAttribute('aria-current');
+            }
             message();
-            dialog.scrollTop = 0;
-            (visible ? field('count') : dialog.querySelector('h3')).focus();
+            for (const panel of [choices, bulkPanel, review]) panel.scrollTop = 0;
+            if (name === 'review') field('count').focus();
+            else if (name === 'bulk') {
+                [...bulkPanel.querySelectorAll('input, select')].find(input => !input.disabled && input.checkVisibility())?.focus();
+            }
+            else dialog.querySelector('h3').focus();
+        }
+
+        // The attribute rail: one tab per attribute, arrow keys move between them, the panel lists its values.
+        function selectTab(tab, focus = false) {
+            for (const item of tabs) {
+                const selected = item === tab;
+                item.setAttribute('aria-selected', String(selected));
+                item.tabIndex = selected ? 0 : -1;
+                dialog.querySelector('#' + CSS.escape(item.getAttribute('aria-controls'))).hidden = !selected;
+            }
+            if (focus) tab.focus();
+        }
+
+        function combinations(attributes = selection()) {
+            return attributes.length ? attributes.reduce((count, attribute) => count * attribute.options.length, 1) : 0;
+        }
+
+        function updateCounts() {
+            for (const group of dimensions) {
+                const options = [...group.querySelectorAll('[data-generation-option]')];
+                const checked = options.filter(input => input.checked).length;
+                const tab = tabs.find(item => item.dataset.generationTab === group.dataset.id);
+                const badge = tab?.querySelector('[data-generation-tab-count]');
+                if (badge) {
+                    badge.textContent = checked;
+                    badge.hidden = !checked;
+                }
+                group.querySelector('[data-generation-selected]').textContent = dialog.dataset.selectedLabel
+                    .replace('%1', checked).replace('%2', options.length);
+            }
+            const count = combinations();
+            const added = count - (expansion ? retained.length : 0);
+            total.textContent = !count ? dialog.dataset.totalNone
+                : expansion ? dialog.dataset.totalNew.replace('%1', count).replace('%2', Math.max(added, 0))
+                    : count === 1 ? dialog.dataset.totalOne : dialog.dataset.totalLabel.replace('%1', count);
+            total.dataset.tone = added > config.variantLimit ? 'danger' : added > config.variantWarning ? 'warning' : '';
+            if (added > config.variantWarning && added <= config.variantLimit) {
+                total.textContent = dialog.dataset.warningLabel.replace('%1', count);
+            }
+        }
+
+        function filterOptions(group) {
+            const query = group.querySelector('[data-generation-search]').value.trim().toLocaleLowerCase();
+            let visible = 0;
+            for (const input of group.querySelectorAll('[data-generation-option]')) {
+                const match = !query || input.dataset.generationOption.toLocaleLowerCase().includes(query);
+                input.closest('label').hidden = !match;
+                visible += Number(match);
+            }
+            group.querySelector('[data-generation-no-match]').hidden = visible > 0;
+        }
+
+        function changedSelection() {
+            updateCounts();
+            renderGroupedDefaults();
+            renderInventory();
+        }
+
+        for (const tab of tabs) {
+            tab.addEventListener('click', () => selectTab(tab));
+            tab.addEventListener('keydown', event => {
+                const index = tabs.indexOf(tab);
+                const target = {
+                    ArrowDown: tabs[index + 1] ?? tabs[0], ArrowRight: tabs[index + 1] ?? tabs[0],
+                    ArrowUp: tabs[index - 1] ?? tabs.at(-1), ArrowLeft: tabs[index - 1] ?? tabs.at(-1),
+                    Home: tabs[0], End: tabs.at(-1),
+                }[event.key];
+                if (!target) return;
+                event.preventDefault();
+                selectTab(target, true);
+            });
+        }
+
+        for (const group of dimensions) {
+            const search = group.querySelector('[data-generation-search]');
+            search.addEventListener('input', () => filterOptions(group));
+            search.addEventListener('keydown', event => {
+                if (event.key === 'Escape' && search.value) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    search.value = '';
+                    filterOptions(group);
+                }
+            });
+            const setVisible = checked => {
+                for (const input of group.querySelectorAll('[data-generation-option]:not(:disabled)')) {
+                    if (!input.closest('label').hidden) input.checked = checked;
+                }
+                changedSelection();
+            };
+            group.querySelector('[data-generation-select-all]').addEventListener('click', () => setVisible(true));
+            group.querySelector('[data-generation-clear-values]').addEventListener('click', () => setVisible(false));
+            const create = group.querySelector('[data-generation-create]');
+            if (create) bindCreateValue(group, create);
+        }
+
+        // "Create New Value" as in Magento's wizard: the value is saved on the attribute right away and selected here.
+        function bindCreateValue(group, create) {
+            const input = create.querySelector('[data-generation-new-value]');
+            const add = create.querySelector('[data-generation-create-value]');
+            const status = create.querySelector('[data-generation-create-status]');
+            const options = group.querySelector('[data-generation-options]');
+            const template = field('new-option').content.firstElementChild;
+            const submit = async () => {
+                const label = input.value.trim();
+                if (!label || add.disabled) return;
+                const exists = [...group.querySelectorAll('[data-generation-option]')]
+                    .some(option => option.dataset.generationOption.trim().toLocaleLowerCase() === label.toLocaleLowerCase());
+                if (exists) {
+                    status.textContent = dialog.dataset.valueExists.replace('%1', () => group.dataset.label);
+                    input.setAttribute('aria-invalid', 'true');
+                    input.focus();
+                    return;
+                }
+                input.removeAttribute('aria-invalid');
+                add.disabled = input.disabled = true;
+                status.textContent = dialog.dataset.valueSaving;
+                try {
+                    const endpoint = new URL(config.optionUrl, location.href);
+                    if (endpoint.origin !== location.origin) throw new Error();
+                    const body = new URLSearchParams({
+                        form_key: form.elements.namedItem('form_key').value,
+                        'options[0][label]': label,
+                        'options[0][is_new]': '1',
+                        'options[0][attribute_id]': group.dataset.id,
+                        'options[0][id]': 'hyva_new',
+                    });
+                    const response = await fetch(endpoint, {
+                        method: 'POST', body, mode: 'same-origin', redirect: 'error',
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' }, signal: AbortSignal.timeout(20000),
+                    });
+                    const result = response.ok ? await response.json() : null;
+                    const value = String(result?.hyva_new ?? '');
+                    if (!/^[1-9][0-9]*$/.test(value)) {
+                        throw new Error(typeof result?.message === 'string' ? result.message : '');
+                    }
+                    const item = template.cloneNode(true);
+                    const checkbox = item.querySelector('input');
+                    checkbox.value = value;
+                    checkbox.dataset.generationOption = label;
+                    item.querySelector('span').textContent = label;
+                    options.append(item);
+                    input.value = '';
+                    group.querySelector('[data-generation-search]').value = '';
+                    filterOptions(group);
+                    changedSelection();
+                    status.textContent = dialog.dataset.valueAdded.replace('%1', () => label).replace('%2', () => group.dataset.label);
+                } catch (error) {
+                    status.textContent = error?.message || dialog.dataset.valueError;
+                } finally {
+                    add.disabled = input.disabled = false;
+                    input.focus();
+                }
+            };
+            add.addEventListener('click', submit);
+            input.addEventListener('keydown', event => {
+                if (event.key !== 'Enter') return;
+                event.preventDefault();
+                submit();
+            });
+        }
+
+        function checkSelection() {
+            selected = selection();
+            if (!selected.length) {
+                message(dialog.dataset.emptyError);
+                return false;
+            }
+            const count = combinations(selected);
+            if (expansion && count <= retained.length) {
+                message(dialog.dataset.expansionEmpty);
+                return false;
+            }
+            if (count - (expansion ? retained.length : 0) > config.variantLimit) {
+                message(dialog.dataset.limitError.replace('%1', config.variantLimit));
+                return false;
+            }
+            const name = productValue('name');
+            const sku = productValue('sku');
+            if (!name.trim() || !sku.trim()) {
+                message(dialog.dataset.parentError);
+                return false;
+            }
+            return true;
         }
 
         function readRows() {
@@ -423,26 +628,14 @@
         }
 
         function prepareReview() {
-            selected = selection();
-            if (!selected.length) {
-                message(dialog.dataset.emptyError);
-                return;
-            }
-            const count = selected.reduce((count, attribute) => count * attribute.options.length, 1);
-            if (expansion && count <= retained.length) {
-                message(dialog.dataset.expansionEmpty);
-                return;
-            }
-            if (count > config.variantLimit) {
-                message(dialog.dataset.limitError.replace('%1', config.variantLimit));
+            if (!checkSelection()) {
+                const text = error.textContent;
+                showStep('values');
+                message(text);
                 return;
             }
             const name = productValue('name');
             const sku = productValue('sku');
-            if (!name.trim() || !sku.trim()) {
-                message(dialog.dataset.parentError);
-                return;
-            }
             const groupedSources = selected.find(attribute => attribute.code === sourceMode?.value);
             const missing = groupedSources?.options.findIndex(option => !sourcesByOption.get(option.value)?.size) ?? -1;
             if (missing >= 0) {
@@ -452,7 +645,7 @@
             }
             const sourcePanel = groupedSources ? sourceGroups : sourceAll;
             const inputs = [
-                ...Object.values(controls), ...choices.querySelectorAll('[data-generation-group-values] input'),
+                ...Object.values(controls), ...bulkPanel.querySelectorAll('[data-generation-group-values] input'),
                 ...(sourcePanel?.querySelectorAll('[data-generation-source-defaults] input') ?? []),
             ];
             if (inputs.some(input => !input.reportValidity())) return;
@@ -510,9 +703,16 @@
             refreshSharedSet?.();
             rows.replaceChildren(...generated.map(variant => {
                 const row = rowTemplate.cloneNode(true);
-                row.querySelector('[data-generation-label]').textContent = variant.attributes;
+                const values = JSON.parse(variant.configurable_attribute);
+                const label = selected.map(attribute => attribute.options.find(option => option.value === values[attribute.code])?.label)
+                    .filter(Boolean).join(' · ');
+                const heading = row.querySelector('[data-generation-label]');
+                heading.textContent = label || variant.attributes;
+                heading.title = variant.attributes;
                 for (const name of rowFields) {
-                    row.querySelector('[data-generation-value="' + name + '"]').value = variant[name];
+                    const input = row.querySelector('[data-generation-value="' + name + '"]');
+                    input.value = variant[name];
+                    input.setAttribute('aria-label', input.dataset.label.replace('%1', () => heading.textContent));
                 }
                 if (variant.quantity_per_source) {
                     row.querySelector('[data-generation-source-quantities]').replaceChildren(...variant.quantity_per_source.map(sourceRow));
@@ -525,8 +725,14 @@
                 }
                 return row;
             }));
-            field('count').textContent = dialog.dataset.countLabel.replace('%1', generated.length);
-            showReview(true);
+            field('count').textContent = generated.length === 1 ? dialog.dataset.countOne
+                : dialog.dataset.countLabel.replace('%1', generated.length);
+            const kept = field('retained');
+            kept.textContent = dialog.dataset.retainedLabel.replace('%1', retained.length);
+            kept.hidden = !retained.length;
+            field('sku-pattern').textContent = generated.length
+                ? dialog.dataset.skuPattern.replace('%1', () => sku + selected.map(attribute => '-' + attribute.label).join('')) : '';
+            showStep('review');
         }
 
         function applyVariations() {
@@ -639,22 +845,31 @@
             const previous = new Map(applied?.selected.map(({ id, options }) => [id, options.map(option => option.value)]));
             for (const group of dimensions) {
                 const values = previous.get(group.dataset.id) ?? [];
-                group.open = values.length > 0 || Boolean(expansion);
+                group.querySelector('[data-generation-search]').value = '';
                 for (const input of group.querySelectorAll('[data-generation-option]')) {
                     input.checked = input.disabled || values.includes(input.value);
                 }
+                filterOptions(group);
             }
+            selectTab(tabs.find(tab => previous.has(tab.dataset.generationTab)) ?? tabs[0]);
+            updateCounts();
             for (const name of bulkFields) controls[name].value = defaults[name];
             for (const name of groupedFields) groups[name].mode.value = '';
             renderGroupedDefaults(defaults.groups);
             renderInventory(defaults.sourceAttribute);
             rows.replaceChildren();
             dialog.showModal();
-            showReview(false);
+            showStep('values');
         });
         choices.addEventListener('change', event => {
-            if (event.target.matches('[data-generation-option], [data-generation-group-mode]')) renderGroupedDefaults();
-            if (event.target.matches('[data-generation-option]')) renderInventory();
+            if (event.target.matches('[data-generation-option]')) changedSelection();
+        });
+        bulkPanel.addEventListener('change', event => {
+            if (event.target.matches('[data-generation-group-mode]')) renderGroupedDefaults();
+        });
+        next.addEventListener('click', () => {
+            if (!checkSelection()) return;
+            showStep('bulk');
         });
         imageMode?.addEventListener('change', () => {
             imageAttribute = imageMode.value;
@@ -664,8 +879,8 @@
         preview.addEventListener('click', prepareReview);
         apply.addEventListener('click', applyVariations);
         back.addEventListener('click', () => {
-            generated = readRows();
-            showReview(false);
+            if (step === 'review') generated = readRows();
+            showStep(step === 'review' ? 'bulk' : 'values');
         });
         clear.addEventListener('click', () => {
             if (stage({}, 0)) dialog.close();
@@ -675,7 +890,7 @@
         dialog.addEventListener('cancel', event => { if (uploading) event.preventDefault(); });
         dialog.addEventListener('close', () => open.focus({ preventScroll: true }));
         dialog.addEventListener('keydown', event => {
-            if (event.key === 'Enter' && event.target.matches('input')) event.preventDefault();
+            if (event.key === 'Enter' && event.target.matches('input:not([data-generation-new-value])')) event.preventDefault();
         });
         dialog.addEventListener('input', event => event.stopPropagation());
         dialog.addEventListener('change', event => event.stopPropagation());

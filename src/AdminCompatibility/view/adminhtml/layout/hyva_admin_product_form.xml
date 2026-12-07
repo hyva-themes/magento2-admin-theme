@@ -9,11 +9,15 @@
 
 <page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
       xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_full_width"/>
+    <update handle="hyva_admin_media_picker"/>
     <update handle="hyva_admin_original_page"/>
     <update handle="hyva_admin_inline_widget"/>
     <update handle="hyva_admin_product_widgets"/>
     <update handle="hyva_admin_product_configurations"/>
+    <update handle="hyva_admin_category_selector"/>
     <head>
+        <script src="Hyva_AdminCompatibility::js/edit-recovery.js" defer="defer"/>
         <remove src="jquery/uppy/dist/uppy.fileupload-ui.css"/>
         <remove src="prototype/windows/themes/default.css"/>
         <remove src="Magento_Backend::js/bootstrap/editor.js"/>
@@ -37,6 +41,8 @@
         <script src="Hyva_AdminCompatibility::js/product-collections.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/rich-text.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/scope.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/grid-actions.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/product-savebar.js" defer="defer"/>
     </head>
     <body>
         <referenceBlock name="product_form" remove="true"/>
@@ -58,7 +64,7 @@
                 <block class="Hyva\AdminCompatibility\Block\Adminhtml\Product\Editor" name="hyva.admin.product.editor"
                        template="Hyva_AdminCompatibility::product/editor.phtml">
                     <block class="Hyva\AdminCompatibility\Block\Adminhtml\Form\Toolbar" name="hyva.admin.product.toolbar" as="toolbar"
-                           template="Hyva_AdminCompatibility::toolbar/frame.phtml">
+                           template="Hyva_AdminCompatibility::product/toolbar/frame.phtml">
                         <arguments>
                             <argument name="hook" xsi:type="string">product</argument>
                         </arguments>
@@ -88,14 +94,14 @@
                     <arguments>
                         <argument name="classes" xsi:type="array">
                             <item name="wrapper" xsi:type="string">group/editor grid min-w-0 gap-4 sm:gap-5</item>
-                            <item name="toolbar" xsi:type="string">ha-product-toolbar sticky top-0 z-4 -mx-(--page-gutter) grid min-h-15 min-w-0 items-center gap-x-2 gap-y-1 px-(--page-gutter) py-1 @min-[43rem]:gap-x-4 @min-[43rem]:py-2</item>
-                            <item name="workspace" xsi:type="string">grid min-w-0 items-start gap-x-5 gap-y-5 lg:grid-cols-[minmax(10.5rem,13rem)_minmax(0,1fr)]</item>
-                            <item name="sidebar" xsi:type="string">ha-product-sidebar grid min-w-0 gap-2.5 lg:sticky lg:top-[calc(var(--ha-product-toolbar-height,3.5rem)+.75rem)] lg:grid-rows-[auto_minmax(0,1fr)]</item>
+                            <item name="toolbar" xsi:type="string">ha-product-savebar sticky top-2 z-4 flex min-h-11 min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 rounded-panel bg-surface py-1.5 ps-3.5 pe-1.5 shadow-float</item>
+                            <item name="workspace" xsi:type="string">grid min-w-0 items-start gap-x-5 gap-y-5 page-lg:grid-cols-[minmax(10.5rem,13rem)_minmax(0,1fr)]</item>
+                            <item name="sidebar" xsi:type="string">ha-product-sidebar grid min-w-0 gap-2.5 page-lg:sticky page-lg:top-[calc(var(--ha-product-toolbar-height,3.5rem)+.75rem)] page-lg:grid-rows-[auto_minmax(0,1fr)]</item>
                             <item name="navigation" xsi:type="string">grid min-w-0 gap-0.5</item>
                             <item name="form" xsi:type="string">grid min-w-0 gap-5</item>
-                            <item name="section" xsi:type="string">min-w-0 rounded-panel border border-line bg-surface shadow-panel</item>
-                            <item name="heading" xsi:type="string">px-4.5 pt-3.5 pb-1 text-sm font-semibold</item>
-                            <item name="fields" xsi:type="string">px-4.5 pt-3 pb-4.5</item>
+                            <item name="section" xsi:type="string">@container min-w-0 rounded-panel bg-subtle</item>
+                            <item name="heading" xsi:type="string">px-4.5 pt-4 pb-1 text-[.9375rem] font-semibold</item>
+                            <item name="fields" xsi:type="string">gap-x-4 px-4.5 pt-3 pb-4.5 @min-[34rem]:grid-cols-2</item>
                         </argument>
                     </arguments>
                     <container name="hyva.admin.product.aside" as="asideCards"/>
@@ -115,11 +121,20 @@
                             <arguments>
                                 <argument name="media_picker" xsi:type="object">Hyva\AdminCompatibility\ViewModel\MediaPicker</argument>
                                 <argument name="upload_limits" xsi:type="object">Hyva\AdminCompatibility\ViewModel\MediaPickerUpload</argument>
+                                <argument name="upload" xsi:type="object">Hyva\AdminCompatibility\ViewModel\MediaPickerUpload</argument>
                             </arguments>
+                            <block name="hyva.admin.product.gallery-picker.upload" as="upload"
+                                   template="Hyva_AdminCompatibility::gallery/picker-upload.phtml"/>
                             <block name="hyva.admin.product.gallery-picker.details" as="details"
                                    template="Hyva_AdminCompatibility::gallery/details.phtml">
                             </block>
                         </block>
+                    </block>
+                    <block class="Magento\Backend\Block\Template" name="hyva.admin.product.edit.recovery" as="editRecovery"
+                           template="Hyva_AdminCompatibility::form/edit-recovery.phtml">
+                        <arguments>
+                            <argument name="recovery" xsi:type="object">Hyva\AdminCompatibility\ViewModel\EditorRecovery</argument>
+                        </arguments>
                     </block>
                     <block name="hyva.admin.product.field" as="field" template="Hyva_AdminCompatibility::product/field.phtml">
                         <block name="hyva.admin.product.scope-hint" as="scopeHint" template="Hyva_AdminCompatibility::scope/hint.phtml"/>

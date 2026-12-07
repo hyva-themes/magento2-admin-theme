@@ -5,6 +5,8 @@
  */
 
 (() => {
+    const selectorUrl = document.currentScript?.src ? new URL('product-selector.js', document.currentScript.src) : null;
+
     function initialize(picker) {
         const trigger = picker.querySelector('[data-widget-entity-open]');
         const input = picker.querySelector('[data-widget-entity-value]');
@@ -14,6 +16,7 @@
         const multiple = picker.dataset.widgetEntityMultiple;
         const clear = filter ? picker.querySelector('[data-widget-entity-clear]') : null;
         const dialog = picker.querySelector('dialog');
+        const viewport = window.visualViewport;
         const owned = selector => [...dialog.querySelectorAll(selector)].filter(element => element.closest('dialog') === dialog);
         const [list] = owned('[data-widget-entity-list]');
         const [template] = owned('[data-widget-entity-choice]');
@@ -117,10 +120,83 @@
             load(1);
         }
 
-        trigger.addEventListener('click', () => {
+        // Products open the shared product selector with a category filter; false means use this field's own dialog.
+        const selectorSettings = picker.querySelector('template[data-widget-entity-selector]');
+        async function openSelector() {
+            if (!window.hyvaAdminProductSelector && selectorUrl) await import(selectorUrl).catch(() => null);
+            const selector = window.hyvaAdminProductSelector;
+            if (!selector) return false;
+            const settings = JSON.parse(selectorSettings.dataset.widgetEntitySelector);
+            const names = settings.params;
+            let reason = null;
+            const chosen = await selector.open({
+                title: settings.title.replace(/\s*(?:\.\.\.|…)$/, ''),
+                multiple: false,
+                key: item => String(item?.id ?? ''),
+                filters: ['type', 'status'],
+                extraFilters: [{ name: 'category', label: settings.category, all: settings.allCategories, options: settings.categories }],
+                sortable: false,
+                opener: trigger,
+                onClose: closed => { reason = closed; },
+                source: async ({ search, filters: chosenFilters, page, signal }) => {
+                    const request = new URL(picker.dataset.widgetEntityUrl, location.href);
+                    request.searchParams.set(names.selector, '1');
+                    request.searchParams.set('choice_page', page);
+                    if (search) request.searchParams.set(names.search, search);
+                    if (chosenFilters.type) request.searchParams.set(names.type, chosenFilters.type);
+                    if (chosenFilters.status) request.searchParams.set(names.status, chosenFilters.status);
+                    if (chosenFilters.category) request.searchParams.set('category', chosenFilters.category);
+                    const response = await fetch(request, {
+                        method: post ? 'POST' : 'GET',
+                        body: post ? new URLSearchParams({ form_key: input.form.elements.namedItem('form_key').value }) : undefined,
+                        mode: 'same-origin', redirect: 'error', cache: 'no-store', signal,
+                        headers: { Accept: 'application/json' },
+                    });
+                    // An endpoint that does not answer the selector's query falls back to the field's own dialog.
+                    if (!response.ok) throw Object.assign(new Error('Product selector unavailable'), { closeReason: 'legacy' });
+                    const result = await response.json();
+                    return {
+                        items: result.items.map(item => ({ ...item, name: item.title, sku: item.identifier })),
+                        total: Number(result.total) || 0,
+                    };
+                },
+            });
+            if (reason === 'legacy') return false;
+            if (chosen?.[0]) select(chosen[0]);
+            return true;
+        }
+
+        // Categories open the shared category selector when the page has it (hyva_admin_category_selector).
+        async function openCategorySelector() {
+            const selector = window.hyvaAdminCategorySelector;
+            if (picker.dataset.widgetEntityCategories === undefined || !selector
+                || !document.querySelector('template[data-category-selector]')) return false;
+            const current = input.value.match(/(?:^|\/)([1-9][0-9]*)$/)?.[1];
+            const chosen = await selector.open({ multiple: false, selected: current ? [current] : [], opener: trigger });
+            const category = chosen?.[0];
+            if (category) {
+                select({
+                    id: category.id, value: 'category/' + category.id, title: category.name,
+                    identifier: category.path.join(' › '),
+                });
+            }
+            return true;
+        }
+
+        function sizeSheet() {
+            dialog.style.setProperty('--ha-dialog-viewport-height', `${viewport.height}px`);
+        }
+
+        trigger.addEventListener('click', async () => {
+            if (selectorSettings && !multiple && await openSelector()) return;
+            if (!multiple && await openCategorySelector()) return;
             if (multiple) {
                 draft = selected();
                 updateDraft();
+            }
+            if (viewport) {
+                sizeSheet();
+                viewport.addEventListener('resize', sizeSheet);
             }
             dialog.showModal();
             search();
@@ -128,6 +204,8 @@
         owned('[data-widget-entity-close]')[0].addEventListener('click', () => dialog.close());
         dialog.addEventListener('close', () => {
             pending?.abort();
+            viewport?.removeEventListener('resize', sizeSheet);
+            dialog.style.removeProperty('--ha-dialog-viewport-height');
             trigger.focus();
         });
         owned('[data-widget-entity-search]')[0].addEventListener('click', search);

@@ -18,21 +18,23 @@ $icons = $viewModels->require(Icons::class);
 $titleId = $block->getData('grid_id') . '-image-preview-title';
 ?>
 <dialog data-grid-image-preview aria-labelledby="<?= $escaper->escapeHtmlAttr($titleId) ?>"
-        class="m-auto max-h-[calc(100dvh-2rem)] w-[min(29rem,calc(100%-2rem))] overflow-auto
-               overscroll-contain rounded-panel border border-line bg-surface text-ink shadow-overlay backdrop:bg-overlay">
-    <header class="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5 sm:px-5">
-        <h2 id="<?= $escaper->escapeHtmlAttr($titleId) ?>" class="text-lg font-semibold wrap-anywhere"
+        class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-form">
+    <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
+        <h2 id="<?= $escaper->escapeHtmlAttr($titleId) ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>"
             data-grid-image-heading></h2>
-        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
+        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>"
                 aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-grid-image-close autofocus>
             <?= $icons->xHtml('size-4') ?>
         </button>
     </header>
-    <div class="grid min-h-28 place-items-center bg-canvas p-4 sm:p-5">
-        <img class="max-h-[min(44dvh,23rem)] max-w-full object-contain" alt="" referrerpolicy="no-referrer"
-             data-grid-image-full>
+    <?php /* A fixed stage: the image loads after the dialog opens and must not resize it. */ ?>
+    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_BODY) ?>">
+        <div class="grid h-[min(50dvh,24rem)] place-items-center overflow-hidden rounded-control bg-canvas p-4">
+            <img class="max-h-full max-w-full object-contain" alt="" referrerpolicy="no-referrer"
+                 data-grid-image-full>
+        </div>
     </div>
-    <footer class="flex justify-end border-t border-line px-4 py-3 sm:px-5" hidden data-grid-image-footer>
+    <footer class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>" hidden data-grid-image-footer>
         <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-grid-image-details>
             <?= $escaper->escapeHtml(__('Go to Details Page')) ?>
         </a>

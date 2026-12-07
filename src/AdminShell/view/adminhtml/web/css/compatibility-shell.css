@@ -7,13 +7,13 @@
 @layer magento-legacy {
     /* Roll back legacy rules on Hyvä's chrome while keeping them on the original controls. */
     .ha-compatibility-shell :is(.ha-sidebar, .ha-topbar, .ha-footer, .ha-skip-link, .ha-navigation-scrim,
-        .ha-appearance-dialog, .ha-menu-dialog, .ha-tooltip,
+        .ha-appearance-dialog, .ha-menu-dialog, .ha-tooltip, [data-admin-composer],
         [data-admin-critical-notification], [data-admin-session-warning]) {
         all: revert-layer;
     }
 
     .ha-compatibility-shell :is(.ha-sidebar, .ha-topbar, .ha-footer, .ha-appearance-dialog, .ha-menu-dialog,
-        [data-admin-critical-notification], [data-admin-session-warning]) :where(*) {
+        [data-admin-composer], [data-admin-critical-notification], [data-admin-session-warning]) :where(*) {
         all: revert-layer;
     }
 }
@@ -56,6 +56,12 @@
     }
 
     .ha-compatibility-shell .ha-main-content > .page-header:has(> script):not(:has(> :not(script, style, template, link))) {
+        display: none;
+    }
+
+    /* A page without actions still renders the actions bar when it holds only hidden markup, such as Aligent PCI's
+       session modal, which would otherwise show as an empty bar. */
+    .ha-compatibility-shell .page-main-actions:not(:has(> :not(script, style, template, link, [hidden], #session-expire-warning-modal))) {
         display: none;
     }
 

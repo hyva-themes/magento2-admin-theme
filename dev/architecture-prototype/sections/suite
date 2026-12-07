@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Runs inside the disposable installation. Every check is a fresh PHP process against the real controllers.
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+group=${1:-1}
+check() { php "$here/verify.php" "$1" "$2" "$group"; }
+bash "$here/variant" base
+for scenario in view save view restore view reject retry new; do check base "$scenario"; done
+bash "$here/variant" field
+for scenario in view save restore; do check field "$scenario"; done
+bash "$here/variant" rules
+check rules view
+bash "$here/variant" mixin
+check mixin fallback
+bash "$here/variant" mixin-compat
+check mixin-compat view
+bash "$here/variant" original
+check original fallback
+bash "$here/variant" base
+check base view

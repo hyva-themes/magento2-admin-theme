@@ -23,8 +23,8 @@ $link = 'block rounded-control px-2.5 py-1.5 text-[.8125rem] font-medium wrap-an
     . ' aria-[current=location]:text-ink aria-[current=location]:shadow-navigation-selected';
 $search = __('Find a field or value');
 ?>
-<aside class="min-w-0 lg:sticky lg:top-[calc(var(--ha-cms-toolbar-height,4rem)+1rem)]
-              lg:max-h-[calc(100dvh-var(--size-topbar)-var(--ha-cms-toolbar-height,4rem)-2rem)] lg:overflow-y-auto lg:overscroll-contain"
+<aside class="min-w-0 page-lg:sticky page-lg:top-[calc(var(--ha-cms-toolbar-height,4rem)+1rem)]
+              page-lg:max-h-[calc(100dvh-var(--size-topbar)-var(--ha-cms-toolbar-height,4rem)-2rem)] page-lg:overflow-y-auto page-lg:overscroll-contain"
        data-cms-sidebar>
     <div class="grid min-w-0 gap-2" data-cms-navigation>
         <label class="relative min-w-0" data-cms-search-wrap hidden>
@@ -33,7 +33,7 @@ $search = __('Find a field or value');
                 'compatibility/search',
                 'pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted'
             ) ?>
-            <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> ps-8.5" type="search"
+            <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> ps-9!" type="search"
                    placeholder="<?= $escaper->escapeHtmlAttr($search) ?>" data-cms-search autocomplete="off">
         </label>
         <p class="sr-only" role="status" data-cms-search-status

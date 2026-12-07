@@ -9,61 +9,125 @@ declare(strict_types=1);
 
 namespace Hyva\AdminFoundation\Model\Style;
 
-use Magento\Framework\App\Filesystem\DirectoryList;
 use Magento\Framework\Exception\LocalizedException;
-use Magento\Framework\Filesystem;
-use Magento\Framework\Filesystem\Driver\File as FileDriver;
-use Magento\Framework\Shell;
+use Magento\Framework\Lock\LockManagerInterface;
+use Throwable;
 
+/**
+ * Compiles the admin stylesheet for a theme with tw-php: one compile for native pages, rescaled for the
+ * compatibility shell. Builds of the same theme are serialised by a lock.
+ */
 class Builder
 {
+    private const LOCK_SECONDS = 120;
+    /** Admin pages ask again when another request is building, so they never hold a worker for long. */
+    private const PAGE_LOCK_SECONDS = 3;
+
     public function __construct(
         private readonly Registry $registry,
         private readonly Aggregate $aggregate,
-        private readonly Filesystem $filesystem,
-        private readonly Shell $shell,
-        private readonly FileDriver $fileDriver
+        private readonly Engine $engine,
+        private readonly RemScale $remScale,
+        private readonly BuildState $state,
+        private readonly LockManagerInterface $locks
     ) {
     }
 
-    public function build(bool $install): string
+    /**
+     * Build unconditionally (static-content deploy and the CLI).
+     *
+     * @return string absolute path of the native stylesheet
+     * @throws LocalizedException
+     */
+    public function build(string $theme = ThemeSources::BASE): string
     {
-        $fingerprint = $this->registry->fingerprint();
-        if ($fingerprint === null) {
-            throw new LocalizedException(__('The host or a registered Admin style source is unavailable.'));
-        }
+        return $this->locked($theme, self::LOCK_SECONDS, fn (): string => $this->compile($theme));
+    }
 
-        $entries = $this->registry->getEntries();
-        $host = $entries[Registry::HOST];
-        $compilerDirectory = $this->fileDriver->getParentDirectory($host->root . '/' . $host->source);
-        if ($install) {
-            $this->shell->execute('npm --prefix %s ci --ignore-scripts 2>&1', [$compilerDirectory]);
+    /**
+     * Build when the theme has no current stylesheet, unless the same inputs failed less than a minute ago.
+     * Used by admin pages, which then load the published stylesheet.
+     *
+     * @throws LocalizedException
+     */
+    public function ensure(string $theme = ThemeSources::BASE): void
+    {
+        if ($this->aggregate->getValidPath($theme) !== null) {
+            return;
         }
-        if (!$this->fileDriver->isFile($compilerDirectory . '/node_modules/tailwindcss/package.json')) {
-            throw new LocalizedException(__('Install the locked Tailwind dependencies with --install.'));
-        }
+        $this->assertCanRetry($theme);
+        $this->locked($theme, self::PAGE_LOCK_SECONDS, function () use ($theme): void {
+            // Another request may have finished, or failed, the same build while this one waited for the lock.
+            $this->registry->_resetState();
+            if ($this->aggregate->getValidPath($theme) !== null) {
+                return;
+            }
+            $this->assertCanRetry($theme);
+            $this->compile($theme);
+        });
+    }
 
-        $var = $this->filesystem->getDirectoryWrite(DirectoryList::VAR_DIR);
-        $build = 'hyva-admin/styles/' . bin2hex(random_bytes(12));
+    /** @throws LocalizedException with the recorded message while the same inputs failed less than a minute ago */
+    private function assertCanRetry(string $theme): void
+    {
+        $failure = $this->state->getFailure($theme);
+        if ($failure !== null && !$this->state->canRetry($theme, $this->registry->fingerprint($theme))) {
+            throw new LocalizedException(__('%1', $failure['message']));
+        }
+    }
+
+    private function compile(string $theme): string
+    {
+        $fingerprint = null;
         try {
-            $input = $build . '/input.css';
-            $output = $build . '/styles.css';
-            $var->writeFile($input, $this->createSource($entries));
-            $this->shell->execute('node %s --aggregate %s %s 2>&1', [
-                $compilerDirectory . '/build.mjs',
-                $var->getAbsolutePath($input),
-                $var->getAbsolutePath($output),
-            ]);
-            $css = $var->readFile($output);
-            if ($css === '' || $this->registry->fingerprint() !== $fingerprint) {
-                throw new LocalizedException(__('Admin styles could not be compiled from stable inputs.'));
+            $fingerprint = $this->registry->fingerprint($theme, true);
+            if ($fingerprint === null) {
+                throw new LocalizedException(__('The Hyvä Admin host stylesheet or a module style source is unavailable.'));
             }
+            $this->aggregate->assertPublishable($theme);
+            $entries = $this->registry->sources($theme);
+            $host = $entries[Registry::HOST];
+            $native = $this->engine->compile(
+                $this->createSource($entries),
+                dirname($host->root . '/' . $host->source),
+                $this->state->getCacheDirectory()
+            );
+            if ($this->registry->fingerprint($theme, true) !== $fingerprint) {
+                throw new LocalizedException(__('Admin style sources changed during the build. Reload the page to build again.'));
+            }
+            $path = $this->aggregate->publish($fingerprint, $native, $this->remScale->apply($native), $theme);
+            $this->state->clear($theme);
 
-            return $this->aggregate->publish($fingerprint, $css);
+            return $path;
+        } catch (Throwable $exception) {
+            $this->state->recordFailure($theme, $fingerprint, $exception->getMessage());
+            throw $exception instanceof LocalizedException
+                ? $exception
+                : new LocalizedException(__('Admin styles could not be built: %1', $exception->getMessage()), $exception);
+        }
+    }
+
+    /**
+     * @template T
+     * @param callable(): T $build
+     * @return T
+     */
+    private function locked(string $theme, int $seconds, callable $build): mixed
+    {
+        $name = 'hyva_admin_styles_' . substr(hash('sha256', $theme), 0, 32);
+        try {
+            $locked = $this->locks->lock($name, $seconds);
+        } catch (Throwable) {
+            // A database-free static deployment has no lock backend and nothing to race with.
+            return $build();
+        }
+        if (!$locked) {
+            throw new BuildInProgressException(__('Another request is building the admin styles. Try again shortly.'));
+        }
+        try {
+            return $build();
         } finally {
-            if ($var->isDirectory($build)) {
-                $var->delete($build);
-            }
+            $this->locks->unlock($name);
         }
     }
 
@@ -72,13 +136,25 @@ class Builder
     {
         $imports = $scan = [];
         foreach ($entries as $entry) {
-            $imports[] = '@import ' . $this->quotePath($entry->root . '/' . $entry->source) . ';';
-            foreach ($entry->scan as $path) {
-                $scan[] = '@source ' . $this->quotePath($entry->root . '/' . $path) . ';';
+            if ($entry->source !== null) {
+                $imports[] = '@import ' . $this->quotePath($entry->root . '/' . $entry->source) . ';';
+            }
+            foreach ($entry->scan as $path => $extensions) {
+                $scan[] = '@source ' . $this->quotePath($this->pattern($path, $extensions)) . ';';
             }
         }
 
         return implode("\n", [...$imports, ...$scan]) . "\n";
+    }
+
+    /** @param string[] $extensions */
+    private function pattern(string $path, array $extensions): string
+    {
+        if ($extensions === [] || is_file($path)) {
+            return $path;
+        }
+
+        return $path . '/**/*.' . (count($extensions) === 1 ? $extensions[0] : '{' . implode(',', $extensions) . '}');
     }
 
     private function quotePath(string $path): string

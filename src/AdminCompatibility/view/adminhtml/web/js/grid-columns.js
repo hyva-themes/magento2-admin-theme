@@ -14,13 +14,14 @@
 
     function applyStockLevels(root, thresholds = {}) {
         const { stockLow, stockHigh } = document.documentElement.dataset;
-        const low = Number(thresholds.low ?? stockLow ?? 10);
+        const low = Number(thresholds.low ?? stockLow ?? 5);
         const high = Number(thresholds.high ?? stockHigh ?? 100);
         if (!Number.isFinite(low) || !Number.isFinite(high) || low > high) return;
 
+        // Low is at or below the low level; Plenty is at or above the high level (Appearance → Stock levels).
         root.querySelectorAll('[data-grid-stock-qty]').forEach(pill => {
             const quantity = Number(pill.dataset.gridStockQty);
-            pill.dataset.gridStockLevel = quantity < low ? 'low' : quantity > high ? 'high' : 'between';
+            pill.dataset.gridStockLevel = quantity <= low ? 'low' : quantity >= high ? 'high' : 'between';
         });
     }
 
@@ -228,5 +229,15 @@
         if (event.target.matches(gridSelector)) init(event.target);
     });
     document.addEventListener('hyva:admin-grid:reset-columns', event => layouts.delete(event.target.dataset.gridId));
+    // The Columns dialog's order, kept for the refreshed grid like a drag would be.
+    document.addEventListener('hyva:admin-grid:column-order', event => {
+        const grid = event.target;
+        const id = grid.dataset.gridId || grid.querySelector('[data-grid-table]')?.id;
+        if (!id || !Array.isArray(event.detail?.order)) return;
+        const layout = layouts.get(id) ?? { view: grid.dataset.gridViewIndex, order: [], widths: new Map(), moved: false };
+        layout.order = [...new Set([...event.detail.order, ...layout.order])];
+        layout.moved = true;
+        layouts.set(id, layout);
+    });
     document.addEventListener('hyva:stock-thresholds', event => applyStockLevels(document, event.detail));
 })();

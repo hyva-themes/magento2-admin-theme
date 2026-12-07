@@ -5,6 +5,9 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\FormCard;
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Backend\Block\Template;
@@ -12,14 +15,16 @@ use Magento\Framework\Escaper;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
 $data = $block->getData('deletion');
 if (!$data) {
     return;
 }
 $group = $data['group'];
 $fieldBlock = $block->getChildBlock('field');
+$icons = $viewModels->require(Icons::class);
 ?>
-<form class="mx-auto grid min-w-0 max-w-2xl gap-5" method="post" action="<?= $escaper->escapeUrl($data['action']) ?>"
+<form class="w-full grid min-w-0 gap-5" method="post" action="<?= $escaper->escapeUrl($data['action']) ?>"
       aria-labelledby="hyva-store-delete-title" data-legacy-form data-store-delete
       <?php if ($data['confirmation']): ?>data-legacy-confirmation='{"always":true,"values":{}}'<?php endif; ?>
       data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
@@ -28,8 +33,8 @@ $fieldBlock = $block->getChildBlock('field');
         <?= $escaper->escapeHtml($data['title']) ?>
     </h2>
     <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
-    <fieldset class="m-0 grid min-w-0 gap-3 rounded-panel border border-line bg-surface px-4 py-3 sm:px-6">
-        <legend class="px-2 font-semibold"><?= $escaper->escapeHtml($group['label']) ?></legend>
+    <fieldset class="<?= $escaper->escapeHtmlAttr(FormCard::CARD) ?> grid gap-3">
+        <legend class="<?= $escaper->escapeHtmlAttr(FormCard::LEGEND) ?>"><?= $escaper->escapeHtml($group['label']) ?></legend>
         <?php foreach ($group['fields'] as $field): ?>
             <?= $fieldBlock->setData('field', $field)->toHtml() ?>
         <?php endforeach; ?>
@@ -43,18 +48,27 @@ $fieldBlock = $block->getChildBlock('field');
         </button>
     </div>
     <?php if ($data['confirmation']): ?>
-        <dialog class="m-auto w-[min(26rem,calc(100%-2rem))] rounded-panel border border-line bg-surface p-5 text-ink shadow-overlay backdrop:bg-black/45"
-                aria-labelledby="hyva-store-delete-confirm-title" data-legacy-confirm-dialog>
-            <h2 class="font-semibold" id="hyva-store-delete-confirm-title"><?= $escaper->escapeHtml(__('Warning message')) ?></h2>
-            <p class="mt-2 text-sm text-muted"><?= $escaper->escapeHtml(__('This operation can take a long time')) ?></p>
-            <div class="mt-5 flex flex-wrap justify-end gap-2">
+        <dialog class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-confirm" role="alertdialog"
+                aria-labelledby="hyva-store-delete-confirm-title" aria-describedby="hyva-store-delete-confirm-message"
+                data-legacy-confirm-dialog>
+            <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
+                <div class="min-w-0 flex-1">
+                    <h2 class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>" id="hyva-store-delete-confirm-title"><?= $escaper->escapeHtml(__('Warning message')) ?></h2>
+                    <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_DESC) ?>" id="hyva-store-delete-confirm-message"><?= $escaper->escapeHtml(__('This operation can take a long time')) ?></p>
+                </div>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>"
+                        aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-legacy-confirm-cancel>
+                    <?= $icons->xHtml('size-4') ?>
+                </button>
+            </header>
+            <footer class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
                 <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-legacy-confirm-cancel autofocus>
                     <?= $escaper->escapeHtml(__('Cancel')) ?>
                 </button>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> text-danger" data-legacy-confirm-accept>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'destructive')) ?>" data-legacy-confirm-accept>
                     <?= $escaper->escapeHtml($data['submit']) ?>
                 </button>
-            </div>
+            </footer>
         </dialog>
     <?php endif; ?>
 </form>

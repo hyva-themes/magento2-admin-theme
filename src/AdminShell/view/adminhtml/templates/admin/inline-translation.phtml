@@ -25,44 +25,47 @@ if (!$block->getViewModel()->isAllowed()) {
             aria-label="<?= $escaper->escapeHtmlAttr(__('Translate page labels')) ?>">
         <?= $icons->renderHtml('shell/languages', 'size-4.5') ?>
     </button>
-    <dialog class="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[min(34rem,calc(100%-2rem))]
-                   overflow-auto rounded-panel border border-line bg-surface text-ink shadow-overlay backdrop:bg-overlay"
+    <dialog class="<?= $escaper->escapeHtmlAttr(Classes::DIALOG) ?> ha-dialog-form"
             aria-labelledby="hyva-admin-inline-translation-title">
-        <form class="grid gap-3 p-4" data-inline-translation-form method="post"
+        <form class="flex min-h-0 flex-1 flex-col" data-inline-translation-form method="post"
               action="<?= $escaper->escapeUrl($block->getUrl('adminhtml/ajax/translate')) ?>"
               data-error="<?= $escaper->escapeHtmlAttr(__('Magento could not save the translation.')) ?>"
               data-saved="<?= $escaper->escapeHtmlAttr(__('Translation saved. Reload the page to see your changes.')) ?>">
-            <header class="flex items-center justify-between gap-2">
-                <h2 id="hyva-admin-inline-translation-title" class="text-lg font-semibold">
+            <header class="<?= $escaper->escapeHtmlAttr(Classes::DIALOG_HEAD) ?>">
+                <h2 id="hyva-admin-inline-translation-title" class="<?= $escaper->escapeHtmlAttr(Classes::DIALOG_TITLE) ?>">
                     <?= $escaper->escapeHtml(__('Translate page labels')) ?>
                 </h2>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(Classes::ICON_BUTTON) ?>"
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(Classes::DIALOG_CLOSE) ?>" data-admin-tooltip
                         data-inline-translation-close aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
-                    <?= $icons->renderHtml('shell/x', 'size-4.5', ['stroke-width' => '1.6', 'stroke-linejoin' => null, 'focusable' => null]) ?>
+                    <?= $icons->xHtml('size-4') ?>
                 </button>
             </header>
-            <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
-            <label class="<?= $escaper->escapeHtmlAttr(Classes::FIELD) ?>">
-                <span class="<?= $escaper->escapeHtmlAttr(Classes::LABEL) ?>"><?= $escaper->escapeHtml(__('Find text')) ?></span>
-                <input type="search" class="<?= $escaper->escapeHtmlAttr(Classes::INPUT) ?>"
-                       data-inline-translation-search autocomplete="off" autofocus>
-            </label>
-            <label class="<?= $escaper->escapeHtmlAttr(Classes::FIELD) ?>">
-                <span class="<?= $escaper->escapeHtmlAttr(Classes::LABEL) ?>"><?= $escaper->escapeHtml(__('Original text')) ?></span>
-                <select class="<?= $escaper->escapeHtmlAttr(Classes::MULTISELECT) ?>"
-                        size="5" data-inline-translation-phrases></select>
-            </label>
-            <p class="<?= $escaper->escapeHtmlAttr(Classes::HELP) ?>" role="status" data-inline-translation-empty hidden>
-                <?= $escaper->escapeHtml(__('No matching text on this page.')) ?>
-            </p>
-            <label class="<?= $escaper->escapeHtmlAttr(Classes::FIELD) ?>">
-                <span class="<?= $escaper->escapeHtmlAttr(Classes::LABEL) ?>"><?= $escaper->escapeHtml(__('Translation')) ?></span>
-                <textarea rows="3" class="<?= $escaper->escapeHtmlAttr(Classes::TEXTAREA) ?>"
-                          data-inline-translation-value></textarea>
-            </label>
-            <p class="<?= $escaper->escapeHtmlAttr(Classes::HELP_ERROR) ?>" data-inline-translation-error role="alert" hidden></p>
-            <p class="<?= $escaper->escapeHtmlAttr(Classes::HELP) ?>" data-inline-translation-success role="status" hidden></p>
-            <footer class="flex flex-wrap justify-end gap-2">
+            <div class="<?= $escaper->escapeHtmlAttr(Classes::DIALOG_BODY) ?> text-ink">
+                <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+                <label class="<?= $escaper->escapeHtmlAttr(Classes::FIELD) ?>">
+                    <span class="<?= $escaper->escapeHtmlAttr(Classes::LABEL) ?>"><?= $escaper->escapeHtml(__('Find text')) ?></span>
+                    <input type="search" class="<?= $escaper->escapeHtmlAttr(Classes::INPUT) ?>"
+                           data-inline-translation-search autocomplete="off" autofocus>
+                </label>
+                <label class="<?= $escaper->escapeHtmlAttr(Classes::FIELD) ?>">
+                    <span class="flex flex-wrap items-baseline justify-between gap-x-3">
+                        <span class="<?= $escaper->escapeHtmlAttr(Classes::LABEL) ?>"><?= $escaper->escapeHtml(__('Original text')) ?></span>
+                        <span class="<?= $escaper->escapeHtmlAttr(Classes::HELP) ?>" role="status" data-inline-translation-empty hidden>
+                            <?= $escaper->escapeHtml(__('No matching text on this page.')) ?>
+                        </span>
+                    </span>
+                    <select class="<?= $escaper->escapeHtmlAttr(Classes::MULTISELECT) ?>"
+                            size="5" data-inline-translation-phrases></select>
+                </label>
+                <label class="<?= $escaper->escapeHtmlAttr(Classes::FIELD) ?>">
+                    <span class="<?= $escaper->escapeHtmlAttr(Classes::LABEL) ?>"><?= $escaper->escapeHtml(__('Translation')) ?></span>
+                    <textarea rows="3" class="<?= $escaper->escapeHtmlAttr(Classes::TEXTAREA) ?>"
+                              data-inline-translation-value></textarea>
+                </label>
+            </div>
+            <footer class="<?= $escaper->escapeHtmlAttr(Classes::DIALOG_FOOT) ?>">
+                <p class="<?= $escaper->escapeHtmlAttr(Classes::HELP_ERROR) ?> me-auto min-w-0 flex-1" data-inline-translation-error role="alert" hidden></p>
+                <p class="<?= $escaper->escapeHtmlAttr(Classes::HELP) ?> me-auto min-w-0 flex-1" data-inline-translation-success role="status" hidden></p>
                 <button type="submit" class="<?= $escaper->escapeHtmlAttr(Classes::PRIMARY_BUTTON) ?>" disabled>
                     <?= $escaper->escapeHtml(__('Save Translation')) ?>
                 </button>

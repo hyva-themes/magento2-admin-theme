@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Builds a disposable Magento installation, runs both package unit suites and the Linked Products scenarios, then removes it.
+set -euo pipefail
+project=${WARDEN_ENV_NAME:-next}
+here=$(cd "$(dirname "$0")" && pwd)
+root=$here
+while [[ "$root" != / && ! -f "$root/bin/magento" ]]; do root=$(dirname "$root"); done
+sections=/var/www/html${here#"$root"}
+read -r sandbox db_name < <("$here/up")
+trap '"$here/down" "$sandbox" "$db_name"' EXIT
+docker exec -w "$sandbox" "${project}-php-fpm-1" sh -c 'php vendor/bin/phpunit --no-configuration \
+    --bootstrap dev/tests/unit/framework/bootstrap.php --do-not-cache-result \
+    vendor/hyva-themes/magento2-admin-theme/src/*/Test/Unit vendor/hyva-themes/commerce-admin-theme-compat/src/*/Test/Unit'
+docker exec -w "$sandbox" "${project}-php-fpm-1" bash "$sections/suite" "${1:-1}"

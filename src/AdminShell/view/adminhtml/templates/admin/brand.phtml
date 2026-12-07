@@ -27,7 +27,7 @@ $label = $block->getData('brand_label');
    aria-label="<?= $escaper->escapeHtmlAttr($label ?: __('Hyvä Admin home')) ?>">
     <?= $icons->renderHtml(
         'shell/hyva-mark',
-        'ha-brand-mark ' . ($classes['mark'] ?? ''),
+        'text-accent ' . ($classes['mark'] ?? ''),
         ['width' => 28, 'height' => 28]
     ) ?>
 </a>

@@ -11,6 +11,7 @@
         xsi:noNamespaceSchemaLocation="urn:magento:framework:Module/etc/module.xsd">
     <module name="Hyva_AdminShell">
         <sequence>
+            <module name="Magento_User"/>
             <module name="Hyva_AdminFoundation"/>
         </sequence>
     </module>

@@ -25,8 +25,8 @@ $assignedOnly = $form['id'] || $draft;
 $scope = $form['id'] ? ['id' => $form['id'], 'store' => $form['store']] : ['parent' => $form['parent']['id']];
 $message = $form['assignmentsReadonly'] ? __('Product assignments are read-only for this category.') : null;
 ?>
-<details id="category-section-assignments" class="min-w-0 rounded-panel border border-line bg-surface"
-         aria-labelledby="category-section-assignments-title" data-category-section data-category-assignments <?= $draft ? 'open' : '' ?>
+<details id="category-section-assignments" class="min-w-0 rounded-panel bg-subtle"
+         aria-labelledby="category-section-assignments-title" data-category-section data-editor-find-section data-category-assignments <?= $draft ? 'open' : '' ?>
     <?php if ($message === null): ?>
          data-assignments-url="<?= $escaper->escapeUrl($block->getUrl('hyva_admin_config/category/products', $scope)) ?>"
          data-assignments-error="<?= $escaper->escapeHtmlAttr(__('Products could not be loaded. Try again or use the original Magento page.')) ?>"
@@ -36,11 +36,11 @@ $message = $form['assignmentsReadonly'] ? __('Product assignments are read-only 
          data-assignments-check="<?= $escaper->escapeHtmlAttr(__('Include %1 in category')) ?>"
          data-assignments-position="<?= $escaper->escapeHtmlAttr(__('Position for %1')) ?>"
     <?php endif; ?> >
-    <summary id="category-section-assignments-title" class="cursor-pointer px-4 py-3 text-base font-semibold sm:px-6"
+    <summary id="category-section-assignments-title" class="cursor-pointer px-4.5 py-4 text-[.9375rem] font-semibold"
              data-category-section-title>
         <?= $escaper->escapeHtml($form['assignments']) ?>
     </summary>
-    <div class="grid min-w-0 gap-4 border-t border-line px-4 py-4 sm:px-6" data-assignment-content>
+    <div class="grid min-w-0 gap-4 px-4.5 pt-1 pb-4.5" data-assignment-content>
         <?php if ($message !== null): ?>
             <p class="text-sm text-muted"><?= $escaper->escapeHtml($message) ?></p>
         <?php else: ?>

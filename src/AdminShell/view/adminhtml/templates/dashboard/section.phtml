@@ -1,0 +1,38 @@
+<?php
+/**
+ * Copyright 2017 Adobe
+ * All Rights Reserved.
+ */
+
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
+$actionLabel = __('Go to Advanced Reporting');
+?>
+<section class="dashboard-advanced-reports ha-card mb-5 flex flex-wrap items-center gap-x-5 gap-y-3 p-5 max-sm:p-4"
+         data-index="dashboard-advanced-reports" aria-labelledby="dashboard-advanced-reports-title">
+    <div class="dashboard-advanced-reports-description min-w-0 grow basis-96 wrap-anywhere">
+        <h2 class="dashboard-advanced-reports-title ha-card-title" id="dashboard-advanced-reports-title">
+            <?= $escaper->escapeHtml(__('Advanced Reporting')) ?>
+        </h2>
+        <p class="dashboard-advanced-reports-content mt-1 text-body text-muted">
+            <?= $escaper->escapeHtml(__('Gain new insights and take command of your business\' performance,' .
+                ' using our dynamic product, order, and customer reports tailored to your customer data.')) ?>
+        </p>
+    </div>
+    <div class="dashboard-advanced-reports-actions">
+        <a class="action action-advanced-reports ha-card-link inline-flex min-h-(--size-control) items-center gap-1.5"
+           href="<?= $escaper->escapeUrl($block->getUrl('analytics/reports/show')) ?>"
+           target="_blank" rel="noopener" data-index="analytics-service-link"
+           title="<?= $escaper->escapeHtmlAttr($actionLabel) ?>">
+            <span class="wrap-anywhere"><?= $escaper->escapeHtml($actionLabel) ?></span>
+            <?= $icons->renderHtml('shell/external-link', 'size-3.5 shrink-0') ?>
+        </a>
+    </div>
+</section>

@@ -30,7 +30,9 @@
 
     form.addEventListener('change', update);
     if (dialog) {
-        dialog.querySelector('[data-bulk-inventory-cancel]').addEventListener('click', () => dialog.close());
+        for (const button of dialog.querySelectorAll('[data-bulk-inventory-cancel]')) {
+            button.addEventListener('click', () => dialog.close());
+        }
         dialog.querySelector('[data-bulk-inventory-accept]').addEventListener('click', () => {
             dialog.close();
             approved = true;

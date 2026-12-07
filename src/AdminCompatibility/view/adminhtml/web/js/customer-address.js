@@ -59,6 +59,8 @@
                 result = await post(form.action, values);
                 if (result.error === false && Number.isInteger(Number(result.data?.entity_id)) && Number(result.data?.entity_id) > 0) {
                     submitted = true;
+                    // Saved: leave-guard.js lets the page go without asking.
+                    document.dispatchEvent(new Event('hyva:admin-editor:leave'));
                     location.assign(form.dataset.returnUrl);
                     return;
                 }

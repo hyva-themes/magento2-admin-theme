@@ -22,18 +22,17 @@ $popup = $block->getData('popup');
         data-defaults="<?= $escaper->escapeHtmlAttr(json_encode($popup['defaults'], JSON_THROW_ON_ERROR)) ?>"
         data-error="<?= $escaper->escapeHtmlAttr(__('Magento could not create this category.')) ?>"
         data-saving="<?= $escaper->escapeHtmlAttr(__('Creating category…')) ?>"
-        class="m-auto max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100%-2rem))] rounded-panel
-               border border-line bg-surface p-0 text-ink shadow-overlay backdrop:bg-black/45">
+        class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-confirm">
     <form action="<?= $escaper->escapeUrl($popup['action']) ?>" method="post"
-          class="grid max-h-[calc(100dvh-2rem)] min-h-0 grid-rows-[auto_minmax(0,1fr)_auto]" data-product-category-form>
-        <header class="flex items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-5">
-            <h2 id="hyva-admin-product-category-title" class="text-base font-semibold"><?= $escaper->escapeHtml(__('New Category')) ?></h2>
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
+          class="flex min-h-0 flex-1 flex-col" data-product-category-form>
+        <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
+            <h2 id="hyva-admin-product-category-title" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>"><?= $escaper->escapeHtml(__('New Category')) ?></h2>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>"
                     aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-product-category-close>
                 <?= $icons->xHtml('size-4') ?>
             </button>
         </header>
-        <div class="grid min-h-0 gap-4 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
+        <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_BODY) ?> text-ink">
             <label class="grid min-w-0 gap-1.5 text-sm font-medium">
                 <?= $escaper->escapeHtml($popup['nameLabel']) ?>
                 <input name="name" type="text" required autofocus class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>">
@@ -74,9 +73,9 @@ $popup = $block->getData('popup');
                     </div>
                 </details>
             <?php endif; ?>
-            <p class="text-sm text-muted data-[error]:text-danger" role="status" data-product-category-status hidden></p>
         </div>
-        <footer class="flex justify-end gap-2 border-t border-line px-4 py-3 sm:px-5">
+        <footer class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
+            <p class="me-auto text-sm text-muted data-[error]:text-danger" role="status" data-product-category-status hidden></p>
             <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>">
                 <?= $escaper->escapeHtml(__('Create category')) ?>
             </button>

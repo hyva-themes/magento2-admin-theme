@@ -17,9 +17,9 @@
     const deleteTrigger = toolbar.querySelector('[data-cms-delete]');
     const deleteDialog = deleteTrigger && document.getElementById(deleteTrigger.getAttribute('aria-controls'));
     const deleteButton = deleteDialog?.querySelector('button[type=submit]');
-    const dirty = toolbar.querySelector('[data-cms-dirty]');
+    const dirty = editor.querySelector('[data-cms-dirty]');
     const error = toolbar.querySelector('[data-cms-error]');
-    const state = toolbar.querySelector('[data-cms-state]');
+    const state = editor.querySelector('[data-cms-state]');
     const enabled = form.querySelector('input[type=checkbox][name=is_active]');
     const content = form.querySelector('[data-rich-source][name=content]');
     const original = content?.value;
@@ -64,7 +64,9 @@
 
     if (deleteDialog) {
         deleteTrigger.addEventListener('click', () => deleteDialog.showModal());
-        deleteDialog.querySelector('[data-cms-delete-cancel]').addEventListener('click', () => deleteDialog.close());
+        for (const cancel of deleteDialog.querySelectorAll('[data-cms-delete-cancel]')) {
+            cancel.addEventListener('click', () => deleteDialog.close());
+        }
         deleteDialog.addEventListener('close', () => {
             if (!submitting) deleteTrigger.focus({ preventScroll: true });
         });
@@ -104,14 +106,9 @@
                 if (field instanceof HTMLFieldSetElement) field.disabled = liveview.checked;
             });
             form.querySelectorAll('[data-cms-external-editor]').forEach(field => { field.hidden = !liveview.checked; });
-            if (preview) {
-                preview.disabled = !liveview.checked;
-                preview.setCustomValidity(!preview.value || /^[a-z0-9_/-]+(.html)?$/.test(preview.value)
-                    ? '' : form.dataset.invalidPreview);
-            }
+            if (preview) preview.disabled = !liveview.checked;
         };
         liveview.addEventListener('change', updateEditor);
-        preview?.addEventListener('input', updateEditor);
         updateEditor();
     }
 
@@ -134,15 +131,10 @@
         }
     }
 
-    const warnBeforeLeaving = event => {
-        if (!submitting) event.preventDefault();
-    };
     function setEdited(value) {
         edited = value;
         editor.toggleAttribute('data-cms-edited', value);
         updateStatus();
-        if (edited) window.addEventListener('beforeunload', warnBeforeLeaving);
-        else window.removeEventListener('beforeunload', warnBeforeLeaving);
     }
     setEdited(edited);
     const markEdited = () => {
@@ -209,7 +201,8 @@
 
         event.preventDefault();
         try {
-            await Promise.all(pending);
+            // requestSubmit is ignored while the browser is still dispatching the first submit.
+            await Promise.all([...pending, new Promise(resolve => setTimeout(resolve, 0))]);
             setSubmitting(false);
             prepared = true;
             form.requestSubmit(submitter);

@@ -8,6 +8,7 @@
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Block\Adminhtml\Product\Editor;
+use Hyva\AdminCompatibility\Model\Product\EditRevision;
 use Hyva\AdminCompatibility\Model\Product\Translator\FixedProductTax;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminShell\Ui\ControlClasses;
@@ -23,6 +24,11 @@ $form = $block->getFormData();
 if ($form === null) {
     return;
 }
+if (isset($form['conflictReview'])) {
+    echo $block->getLayout()->createBlock(\Magento\Framework\View\Element\Template::class)
+        ->setTemplate('Hyva_AdminCompatibility::product/conflict.phtml')->addData($form['conflictReview'])->toHtml();
+    return;
+}
 $switcher = $block->getChildBlock('store_switcher');
 $stores = $form['id'] && $switcher instanceof Switcher ? $block->getStoreOptions($switcher, $form) : [];
 $attributeSets = $form['attributeSets'] ?? [];
@@ -35,6 +41,12 @@ $attributeAssignment = $native && $block->getAuthorization()->isAllowed(Attribut
 $productName = ($form['name'] ?? '') ?: __('Product #%1', $form['id']);
 $productsUrl = $block->getUrl('catalog/product/index');
 $formGroups = $form['groups'] ?? [];
+// On a store view Magento leaves the first fieldset without a label; it is still the product's details.
+foreach ($formGroups as $index => $group) {
+    if (trim((string) ($group['label'] ?? '')) === '') {
+        $formGroups[$index]['label'] = $index === 0 ? __('Product details') : __('More details');
+    }
+}
 $firstSection = $formGroups[0]['label'] ?? __('Product details');
 $sectionLink = 'block rounded-control px-2.5 py-1.5 text-[.8125rem] font-medium wrap-anywhere text-muted'
     . ' hover:bg-control-hover hover:text-ink'
@@ -65,6 +77,20 @@ if (isset($fieldsByName['product[status]'])) {
 if ($visibility = $optionLabel($fieldsByName['product[visibility]'] ?? null)) {
     $badges[] = [$visibility, 'neutral'];
 }
+$typeLabels = ['simple' => __('Simple product'), 'configurable' => __('Configurable'), 'virtual' => __('Virtual product'),
+    'bundle' => __('Bundle'), 'grouped' => __('Grouped'), 'downloadable' => __('Downloadable')];
+if (isset($typeLabels[$form['type'] ?? ''])) {
+    $badges[] = [$typeLabels[$form['type']], 'neutral'];
+}
+// The scope being edited, for the side cards' "where it applies" lines.
+$scopeName = (string) __('All store views');
+foreach ($stores as $storeOptions) {
+    foreach ($storeOptions as $storeOption) {
+        if ((int) $storeOption['id'] === (int) ($form['store'] ?? 0) && (int) $storeOption['id'] !== 0) {
+            $scopeName = (string) $storeOption['label'];
+        }
+    }
+}
 // Direction B keeps availability, stock and categories beside the form instead of inside their sections.
 $asideCards = $native ? [
     'availability' => ['label' => __('Availability'), 'names' => ['product[status]'], 'groups' => ['websites'], 'fields' => []],
@@ -86,27 +112,45 @@ foreach ($formGroups as $group) {
             }
         }
         if ($target !== null && ($field['type'] ?? '') !== FixedProductTax::TYPE) {
+            // The side cards read as in the design: a short label with a muted line saying where it applies, and
+            // categories as chips.
+            if ($target === 'availability' && $name === 'product[status]') {
+                $field['label'] = __('Enabled');
+                $field['sublabel'] = $scopeName;
+            } elseif ($target === 'availability' && ($field['type'] ?? '') === 'checkbox') {
+                $field['sublabel'] = __('Product in website');
+            } elseif ($target === 'categories' && ($field['type'] ?? '') === 'multiselect') {
+                $field['chips'] = true;
+                $field['labelHidden'] = true;
+            }
             $asideCards[$target]['fields'][] = $field;
         } else {
             $kept[] = $field;
         }
     }
     $group['fields'] = $kept;
+    // The salable quantity readout joins the Inventory card, as the design's stock summary.
+    if (isset($asideCards['inventory'], $group['salableQuantities']) && !$kept && !isset($group['template'])) {
+        $asideCards['inventory']['salable'] = $group['salableQuantities'];
+        continue;
+    }
     if ($kept || isset($group['template']) || isset($group['salableQuantities'])) {
         $groups[] = $group;
     }
 }
-$asideCards = array_filter($asideCards, static fn (array $card): bool => $card['fields'] !== []);
-$storeLabel = '';
-foreach ($stores as $options) {
-    foreach ($options as $store) {
-        if ($store['id'] === $form['store']) {
-            $storeLabel = (string) $store['label'];
-        }
+// The Inventory card links to the section where sources or stock settings are edited.
+foreach ($groups as $group) {
+    if (($group['template'] ?? '') === 'Hyva_AdminCompatibility::product/source-assignments.phtml') {
+        $asideCards['inventory']['link'] = ['#product-section-' . $group['id'], __('Sources')];
+        break;
+    }
+    if ($group['id'] === 'advanced_inventory_modal') {
+        $asideCards['inventory']['link'] ??= ['#product-section-' . $group['id'], __('Advanced Inventory')];
     }
 }
+$asideCards = array_filter($asideCards, static fn (array $card): bool => $card['fields'] !== [] || !empty($card['salable']));
 ?>
-<div class="<?= $escaper->escapeHtmlAttr($classes['wrapper'] ?? '') ?>" data-product-editor
+<div class="<?= $escaper->escapeHtmlAttr($classes['wrapper'] ?? '') ?>" data-product-editor data-leave-guard
      <?= !empty($form['restoredDraft']) ? 'data-product-dirty' : '' ?>
      data-confirm-leave="<?= $escaper->escapeHtmlAttr(__('Leave this editor and discard unsaved changes?')) ?>"
      data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
@@ -124,7 +168,6 @@ foreach ($stores as $options) {
                 'url' => $productsUrl,
                 'label' => __('Back to Products'),
                 'class' => $native ? ' max-[29rem]:hidden' : '',
-                'marker' => 'data-product-leave',
             ],
             'hasContext' => $hasContext,
             'stores' => $stores,
@@ -139,28 +182,21 @@ foreach ($stores as $options) {
         ]); ?>
         <?= $block->getChildHtml('toolbar') ?>
     <?php endif; ?>
-    <?php if ($native): ?>
-        <div class="hidden min-w-0 items-center gap-2 rounded-panel bg-ink py-1.5 ps-3.5 pe-1.5 text-[.84375rem] text-surface
-                    group-data-[product-dirty]/editor:flex group-data-[product-saving]/editor:hidden" data-product-savebar>
-            <?= $icons->renderHtml('records/circle-alert', 'size-4 shrink-0') ?>
-            <p class="m-0 min-w-0 truncate">
-                <b class="font-semibold"><?= $escaper->escapeHtml(__('Unsaved changes')) ?></b>
-                <?php if ($storeLabel !== ''): ?>
-                    <span class="opacity-75"> · <?= $escaper->escapeHtml($storeLabel) ?></span>
-                <?php endif; ?>
-            </p>
-            <a class="ms-auto inline-flex h-8 shrink-0 items-center rounded-control px-3 font-medium hover:bg-surface/15"
-               href="" data-product-leave><?= $escaper->escapeHtml(__('Discard')) ?></a>
+    <?php // The scope banner explains overrides, so it shows while a store view is being edited. On the default
+          // scope it stays in the page, hidden: it carries the scope context the field tags read. ?>
+    <?php // The original Magento page in the frame brings its own scope switcher and Save. ?>
+    <?php if ($native && $stores && !empty($form['id'])): ?>
+        <div class="min-w-0"<?= (int) $form['store'] > 0 ? '' : ' hidden' ?>>
+            <?= $block->getLayout()->createBlock(\Magento\Framework\View\Element\Template::class)
+                ->setTemplate('Hyva_AdminCompatibility::scope/scene.phtml')
+                ->setData(['route' => 'catalog/product/edit', 'params' => ['id' => $form['id']], 'website_level' => false])
+                ->toHtml() ?>
         </div>
     <?php endif; ?>
-    <?php if ($stores && !empty($form['id'])): ?>
-        <?= $block->getLayout()->createBlock(\Magento\Framework\View\Element\Template::class)
-            ->setTemplate('Hyva_AdminCompatibility::scope/scene.phtml')
-            ->setData(['route' => 'catalog/product/edit', 'params' => ['id' => $form['id']], 'website_level' => false])
-            ->toHtml() ?>
-    <?php endif; ?>
-    <div class="<?= $escaper->escapeHtmlAttr($classes['workspace'] ?? '') ?>" data-product-workspace>
-        <aside class="<?= $escaper->escapeHtmlAttr($classes['sidebar'] ?? '') ?> <?= $native ? 'max-lg:hidden' : '' ?>">
+    <?php // In the original Magento page the frame takes the whole width; its section list stays in the page, hidden,
+          // because the frame script still reads and fills it. ?>
+    <div class="<?= $escaper->escapeHtmlAttr($native ? ($classes['workspace'] ?? '') : 'grid min-w-0') ?>" data-product-workspace>
+        <aside class="<?= $escaper->escapeHtmlAttr($classes['sidebar'] ?? '') ?> <?= $native ? 'max-page-lg:hidden' : '' ?>"<?= $native ? '' : ' hidden' ?>>
             <div data-product-sidebar-search>
                 <div data-product-search-wrap hidden>
                     <label class="relative block text-sm">
@@ -178,8 +214,8 @@ foreach ($stores as $options) {
                        data-matches="<?= $escaper->escapeHtmlAttr(__('%1 matches')) ?>"></p>
                 </div>
             </div>
-            <details class="lg:overflow-y-auto lg:overscroll-contain <?= $native ? 'max-lg:hidden' : '' ?>" data-product-section-nav open>
-                <summary class="cursor-pointer rounded-control bg-accent-subtle px-3 py-2 text-sm font-semibold hover:text-accent lg:hidden">
+            <details class="page-lg:overflow-y-auto page-lg:overscroll-contain <?= $native ? 'max-page-lg:hidden' : '' ?>" data-product-section-nav open>
+                <summary class="cursor-pointer rounded-control bg-accent-subtle px-3 py-2 text-sm font-semibold hover:text-accent page-lg:hidden">
                     <?= $escaper->escapeHtml(__('Product sections')) ?>
                 </summary>
                 <nav class="<?= $escaper->escapeHtmlAttr($classes['navigation'] ?? '') ?>" aria-label="<?= $escaper->escapeHtmlAttr(__('Product sections')) ?>"
@@ -217,6 +253,11 @@ foreach ($stores as $options) {
                   <?php endif; ?>
                   data-limit-message="<?= $escaper->escapeHtmlAttr(__('There are too many values to save at once. Remove some selections or rows and retry.')) ?>"
                   data-invalid-whitespace="<?= $escaper->escapeHtmlAttr(__('Remove spaces from the beginning and end of the value.')) ?>">
+                <?php if (isset($form['editRevision'])): ?>
+                    <input type="hidden" name="<?= $escaper->escapeHtmlAttr(EditRevision::FIELD) ?>"
+                           value="<?= $escaper->escapeHtmlAttr($form['editRevision']) ?>">
+                <?php endif; ?>
+                <?= $block->getChildHtml('editRecovery') ?>
                 <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
                 <input type="hidden" name="<?= $escaper->escapeHtmlAttr(FixedProductTax::START) ?>" value="1">
                 <?php foreach ($form['hidden'] as $name => $value): ?>
@@ -230,14 +271,48 @@ foreach ($stores as $options) {
                             <?php $cardId = 'product-section-aside-' . $key; ?>
                             <section class="<?= $escaper->escapeHtmlAttr($classes['section'] ?? '') ?>" id="<?= $escaper->escapeHtmlAttr($cardId) ?>"
                                      aria-labelledby="<?= $escaper->escapeHtmlAttr($cardId . '-title') ?>" data-product-section>
-                                <h2 id="<?= $escaper->escapeHtmlAttr($cardId . '-title') ?>" tabindex="-1" data-product-section-title
-                                    class="<?= $escaper->escapeHtmlAttr($classes['heading'] ?? '') ?>"><?= $escaper->escapeHtml($card['label']) ?></h2>
-                                <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_GROUP . ' ' . ($classes['fields'] ?? '')) ?>" data-product-section-fields>
-                                    <?php foreach ($card['fields'] as $field): ?>
-                                        <?php $fieldBlock->setData('field', $field); ?>
-                                        <?= $block->getChildHtml('field', false) ?>
-                                    <?php endforeach; ?>
+                                <div class="flex min-w-0 items-baseline justify-between gap-3 pe-4.5">
+                                    <h2 id="<?= $escaper->escapeHtmlAttr($cardId . '-title') ?>" tabindex="-1" data-product-section-title
+                                        class="<?= $escaper->escapeHtmlAttr($classes['heading'] ?? '') ?> min-w-0"><?= $escaper->escapeHtml($card['label']) ?></h2>
+                                    <?php if (!empty($card['link']) && $card['fields'] !== []): ?>
+                                        <a class="shrink-0 rounded-control text-small font-medium text-accent no-underline hover:underline"
+                                           href="<?= $escaper->escapeHtmlAttr($card['link'][0]) ?>"><?= $escaper->escapeHtml($card['link'][1]) ?></a>
+                                    <?php endif; ?>
                                 </div>
+                                <?php if ($card['fields'] !== []): ?>
+                                    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_GROUP . ' ' . ($classes['fields'] ?? '')) ?>" data-product-section-fields>
+                                        <?php foreach ($card['fields'] as $field): ?>
+                                            <?php $fieldBlock->setData('field', $field); ?>
+                                            <?= $block->getChildHtml('field', false) ?>
+                                        <?php endforeach; ?>
+                                    </div>
+                                <?php endif; ?>
+                                <?php if (!empty($card['salable'])): ?>
+                                    <?php $reserved = 0.0; $sourceRows = []; ?>
+                                    <?php foreach ($card['salable'] as $stock): ?>
+                                        <?php foreach ($stock['sources'] ?? [] as $source): ?>
+                                            <?php $sourceRows[(string) $source['source_name']] = $source; $reserved += (float) ($source['reserved'] ?? 0); ?>
+                                        <?php endforeach; ?>
+                                    <?php endforeach; ?>
+                                    <dl class="m-0 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 px-4.5 pb-4.5 text-body text-ink tabular-nums
+                                               <?= $card['fields'] !== [] ? 'border-t border-line pt-3.5' : 'pt-1' ?>"
+                                        data-product-readout tabindex="-1">
+                                        <?php foreach ($sourceRows as $sourceName => $source): ?>
+                                            <dt class="min-w-0 truncate text-secondary"><?= $escaper->escapeHtml($sourceName) ?></dt>
+                                            <dd class="m-0 text-end"><?= $escaper->escapeHtml(__('%1 on hand', $source['physical'])) ?></dd>
+                                        <?php endforeach; ?>
+                                        <?php if ($reserved > 0): ?>
+                                            <dt class="min-w-0 truncate text-secondary"><?= $escaper->escapeHtml(__('Reserved')) ?></dt>
+                                            <dd class="m-0 text-end"><?= $escaper->escapeHtml((string) (0 + $reserved)) ?></dd>
+                                        <?php endif; ?>
+                                        <?php foreach ($card['salable'] as $stock): ?>
+                                            <dt class="min-w-0 truncate text-secondary">
+                                                <?= $escaper->escapeHtml(count($card['salable']) > 1 ? __('Salable · %1', $stock['label']) : __('Salable')) ?>
+                                            </dt>
+                                            <dd class="m-0 text-end font-semibold"><?= $escaper->escapeHtml($stock['quantity'] ?? __('Stock management disabled')) ?></dd>
+                                        <?php endforeach; ?>
+                                    </dl>
+                                <?php endif; ?>
                             </section>
                         <?php endforeach; ?>
                         <?php if ($asideAdditions !== ''): ?>
@@ -260,10 +335,14 @@ foreach ($stores as $options) {
                             <?php if (isset($group['salableQuantities']) && ($readout = $block->getChildBlock('salableQuantity'))): ?>
                                 <?= $readout->setData('rows', $group['salableQuantities'])->toHtml() ?>
                             <?php endif; ?>
+                            <?php foreach (!empty($group['fieldsFirst']) ? $group['fields'] : [] as $field): ?>
+                                <?php $fieldBlock->setData('field', $field); ?>
+                                <?= $block->getChildHtml('field', false) ?>
+                            <?php endforeach; ?>
                             <?php if (isset($group['template']) && ($content = $block->getChildBlock('section'))): ?>
                                 <?= $content->setTemplate($group['template'])->addData(['section' => $group, 'form' => $form])->toHtml() ?>
                             <?php endif; ?>
-                            <?php foreach ($group['fields'] as $field): ?>
+                            <?php foreach (empty($group['fieldsFirst']) ? $group['fields'] : [] as $field): ?>
                                 <?php $fieldBlock->setData('field', $field); ?>
                                 <?= $block->getChildHtml('field', false) ?>
                             <?php endforeach; ?>

@@ -4,257 +4,60 @@
  * See COPYING.txt for license details.
  */
 
-const pageSize = 20;
+const pageSize = 40;
 const request = {
     mode: 'same-origin', redirect: 'error',
     headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
 };
+const gallerySort = {
+    newest: ['created_at', 'desc'], oldest: ['created_at', 'asc'], name: ['title', 'asc'], name_desc: ['title', 'desc'],
+    largest: ['size', 'desc'],
+};
+const sizeFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 });
+const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
-function bindUpload(dialog, panel, config, { formKey, isBusy, setBusy, activeFolder, selectFolder, getFolderNodes, refresh }) {
-    const folder = panel.querySelector('[data-media-upload-folder]');
-    const current = panel.querySelector('[data-media-upload-current]');
-    const file = panel.querySelector('[data-media-upload-file]');
-    const dropZone = panel.querySelector('[data-media-upload-drop]');
-    const dropHint = dropZone?.querySelector('[data-media-upload-drop-hint]');
-    const submit = panel.querySelector('[data-media-upload-submit]');
-    const status = panel.querySelector('[data-media-upload-status]');
-    const creator = panel.querySelector('[data-media-create-folder]');
-    const name = creator?.querySelector('[data-media-folder-name]');
-    const create = creator?.querySelector('[data-media-folder-create]');
-    const paths = new Map();
-    const loaded = new Set();
-    let pending;
-    const destination = () => config.filesystem ? activeFolder()?.id ?? '' : paths.has(folder.value) ? folder.value : '';
+function importOwnOrigin(value) {
+    const url = new URL(value, import.meta.url);
+    return url.origin === new URL(import.meta.url).origin
+        ? import(url.href)
+        : Promise.reject(new Error('Refusing a module from another origin.'));
+}
 
-    function message(text = '', error = false) {
-        status.textContent = text;
-        status.hidden = !text;
-        status.toggleAttribute('data-error', error);
+function formatBytes(value) {
+    const bytes = Number(value);
+    if (!Number.isFinite(bytes) || bytes <= 0) return '';
+    const units = ['B', 'KB', 'MB', 'GB'];
+    const power = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
+    return sizeFormat.format(bytes / 1024 ** power) + ' ' + units[power];
+}
+
+function formatDate(value) {
+    if (typeof value !== 'string' || !value) return '';
+    const date = new Date(value.replace(' ', 'T') + (/[zZ]|[+-]\d\d:?\d\d$/.test(value) ? '' : 'Z'));
+    return Number.isNaN(date.getTime()) ? '' : dateFormat.format(date);
+}
+
+function dimensions(item) {
+    const width = Number(item.width);
+    const height = Number(item.height);
+    return width > 0 && height > 0 ? `${width} × ${height}` : '';
+}
+
+function readState(key) {
+    try {
+        const value = JSON.parse(localStorage.getItem(key) ?? '{}');
+        return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+    } catch {
+        return {};
     }
+}
 
-    function sync() {
-        const selected = Boolean(destination());
-        if (submit) submit.disabled = !selected || !file.files.length;
-        if (create) create.disabled = !selected;
-        if (current) current.textContent = activeFolder()?.label ?? current.dataset.empty;
-        if (config.filesystem && file) file.disabled = !selected;
-        if (dropHint?.hasAttribute('data-ready')) dropHint.hidden = file.disabled;
+function writeState(key, patch) {
+    try {
+        localStorage.setItem(key, JSON.stringify({ ...readState(key), ...patch }));
+    } catch {
+        // Private browsing or a full quota only loses the remembered folder.
     }
-
-    function forgetFolder(path, parent) {
-        if (!folder) return;
-        const removed = value => value === path || value.startsWith(path + '/');
-        const selected = folder.value;
-        pending?.abort();
-        loaded.delete(parent);
-        for (const option of [...folder.options]) {
-            if (!removed(option.value)) continue;
-            paths.delete(option.value);
-            loaded.delete(option.value);
-            option.remove();
-        }
-        if (removed(selected)) {
-            folder.value = paths.has(parent) ? parent : '';
-            folder.dispatchEvent(new Event('change', { bubbles: true }));
-        }
-    }
-
-    async function directories(parent = '') {
-        pending?.abort();
-        if (loaded.has(parent) || (parent && paths.get(parent) !== true)) return;
-        const active = new AbortController();
-        pending = active;
-        message(panel.dataset.foldersLoading);
-        try {
-            const signal = AbortSignal.any([active.signal, AbortSignal.timeout(15000)]);
-            const nodes = await getFolderNodes(parent, signal);
-            if (pending !== active || active.signal.aborted || !dialog.open || !panel.open) return;
-            loaded.add(parent);
-            for (const { path, children } of nodes) {
-                if (paths.has(path)) continue;
-                paths.set(path, children);
-                folder.add(new Option(path, path));
-            }
-            message(paths.size ? '' : panel.dataset.foldersEmpty);
-            if (!parent) {
-                folder.disabled = !paths.size;
-                if (paths.has('wysiwyg')) folder.value = 'wysiwyg';
-                folder.dispatchEvent(new Event('change', { bubbles: true }));
-            }
-            return nodes;
-        } catch {
-            if (pending === active && !active.signal.aborted && dialog.open && panel.open) {
-                message(panel.dataset.foldersError, true);
-            }
-        }
-    }
-
-    panel.querySelector(':scope > summary').addEventListener('click', event => {
-        if (isBusy()) event.preventDefault();
-    });
-    panel.addEventListener('toggle', () => {
-        if (!panel.open) {
-            pending?.abort();
-            return;
-        }
-        if (folder && dialog.open && !isBusy()) directories(loaded.has('') ? folder.value : '');
-    });
-    folder?.addEventListener('change', () => {
-        sync();
-        if (folder.value && !isBusy()) directories(folder.value);
-    });
-    file?.addEventListener('change', () => {
-        message();
-        sync();
-    });
-    if (file && dropZone && dropHint) {
-        import('./media-upload.js').then(({ bindMediaDropTarget, stageMediaFiles }) => {
-            bindMediaDropTarget(dropZone, {
-                indicator: dropZone.querySelector('[data-media-drop-indicator]'),
-                canDrop: () => dialog.open && panel.open && !isBusy() && !file.matches(':disabled'),
-                receive(files) {
-                    if (file.multiple || files.length === 1) stageMediaFiles(file, files);
-                    else message(panel.dataset.uploadCountError, true);
-                },
-            });
-            dropHint.setAttribute('data-ready', '');
-            sync();
-        }).catch(() => {});
-    }
-    dialog.addEventListener('close', () => {
-        if (dialog.open) return;
-        pending?.abort();
-        panel.open = false;
-        if (file) file.value = '';
-        if (creator) {
-            creator.open = false;
-            name.value = '';
-            name.removeAttribute('aria-invalid');
-        }
-        message();
-        sync();
-    });
-    async function uploadToStorage(chosen, target) {
-        const extension = chosen.name.includes('.') ? chosen.name.split('.').at(-1).toLowerCase() : '';
-        if (!config.extensions.includes(extension)) return { error: panel.dataset.uploadTypeError };
-        if (config.maxSize > 0 && chosen.size > config.maxSize) return { error: panel.dataset.uploadSizeError };
-
-        const body = new FormData();
-        body.set('form_key', formKey);
-        body.set('node', target);
-        body.set('image', chosen);
-        const response = await fetch(config.url, { ...request, method: 'POST', body, signal: AbortSignal.timeout(60000) });
-        const result = await response.json().catch(() => null);
-        const filename = typeof result?.file === 'string' ? result.file.split('/').at(-1) : '';
-        if (!response.ok || result?.error !== 0 || !filename) {
-            const detail = result?.error;
-            return { error: typeof detail === 'string' && detail ? detail : panel.dataset.uploadError };
-        }
-        return { filename };
-    }
-
-    submit?.addEventListener('click', async () => {
-        const files = Array.from(file.files);
-        const target = destination();
-        if (isBusy() || !files.length || !target) return;
-        setBusy(true);
-        pending?.abort();
-        message(panel.dataset.uploading);
-        try {
-            if (config.filesystem) {
-                const { filename, error } = await uploadToStorage(files[0], target);
-                if (error) {
-                    message(error, true);
-                    return;
-                }
-                file.value = '';
-                message(panel.dataset.uploaded);
-                await refresh(target, filename);
-                return;
-            }
-
-            const { uploadMediaImages } = await import('./media-upload.js');
-            const { uploaded, errors } = await uploadMediaImages(files, {
-                url: config.url, folder: target, formKey, limit: config.maxSize, extensions: config.extensions,
-                messages: panel.dataset,
-                progress: (index, count) => message(panel.dataset.uploadProgress.replace('%1', index).replace('%2', count)),
-            });
-            if (uploaded) {
-                file.value = '';
-                await refresh(target);
-            }
-            const complete = uploaded === 1 ? panel.dataset.uploaded : panel.dataset.uploadComplete.replace('%1', uploaded);
-            message([...(uploaded ? [complete] : []), ...errors].join('\n'), errors.length > 0);
-        } catch {
-            message(panel.dataset.uploadError, true);
-        } finally {
-            setBusy(false);
-            sync();
-        }
-    });
-
-    if (!create || !config.createUrl) return { sync, forgetFolder };
-    name.addEventListener('input', () => name.removeAttribute('aria-invalid'));
-    name.addEventListener('keydown', event => {
-        if (event.key !== 'Enter' || event.isComposing) return;
-        event.preventDefault();
-        create.click();
-    });
-    create.addEventListener('click', async () => {
-        const parent = destination();
-        if (isBusy() || !parent) return;
-        if (!/^[A-Za-z0-9_-]{1,128}$/.test(name.value)) {
-            name.setAttribute('aria-invalid', 'true');
-            name.focus();
-            message(creator.dataset.nameError, true);
-            return;
-        }
-
-        const path = parent + '/' + name.value;
-        setBusy(true);
-        pending?.abort();
-        message(creator.dataset.creating);
-        let created = false;
-        try {
-            const body = new URLSearchParams(config.filesystem
-                ? { node: parent, name: name.value, form_key: formKey }
-                : { 'paths[]': path, form_key: formKey });
-            const response = await fetch(config.createUrl, { ...request, method: 'POST', body, signal: AbortSignal.timeout(15000) });
-            const result = await response.json();
-            const success = config.filesystem ? !result.error && result.name === name.value && typeof result.id === 'string'
-                : result.success === true;
-            if (!response.ok || !success) {
-                message(typeof result.message === 'string' ? result.message : creator.dataset.createError, true);
-                return;
-            }
-
-            if (config.filesystem) {
-                if (!await selectFolder(result.id, result.name)) throw new Error();
-            } else {
-                loaded.delete(parent);
-                paths.set(parent, true);
-                const children = await directories(parent);
-                if (!children?.some(node => node.path === path)) throw new Error();
-                folder.value = path;
-                folder.dispatchEvent(new Event('change', { bubbles: true }));
-            }
-            creator.open = false;
-            name.value = '';
-            created = true;
-            message(creator.dataset.created);
-        } catch {
-            message(creator.dataset.createError, true);
-        } finally {
-            setBusy(false);
-            sync();
-            if (created) {
-                const control = config.filesystem ? file ?? panel.querySelector(':scope > summary')
-                    : document.getElementById(folder.id + '-trigger') ?? folder;
-                control.focus({ preventScroll: true });
-            }
-        }
-    });
-    return { sync, forgetFolder };
 }
 
 export function isImageMarkup(markup) {
@@ -271,103 +74,305 @@ export function isImageMarkup(markup) {
     return directive || Boolean(url && ['http:', 'https:'].includes(url.protocol) && !url.username && !url.password);
 }
 
-export function createMediaPicker(dialog, { formKey, selectImage, afterSelect, onDelete, pathStore, acceptAsset, onInitialFolderMissing }) {
+/**
+ * Creates the shared image picker for a dialog rendered by gallery/image-picker.phtml and returns its open function.
+ *
+ * Callers pass selectImage(content, path, metadata), which returns (a promise of) true when it used the image. With
+ * multiple: true the picker lets the user choose several images and calls selectImage once per image, in order.
+ * Extensions are documented in the AdminCompatibility README ("Media picker extensions").
+ */
+export function createMediaPicker(dialog, {
+    formKey, selectImage, afterSelect, onDelete, pathStore, acceptAsset, onInitialFolderMissing, multiple = false,
+}) {
     const config = JSON.parse(dialog.dataset.mediaConfig);
-    const search = dialog.querySelector('[data-media-picker-search]');
-    const browsePlaceholder = search.placeholder;
-    const close = dialog.querySelector('[data-media-picker-close]');
-    const results = dialog.querySelector('[data-media-picker-results]');
-    const status = dialog.querySelector('[data-media-picker-status]');
-    const template = dialog.querySelector('[data-media-picker-template]');
-    const more = dialog.querySelector('[data-media-picker-more]');
-    const upload = dialog.querySelector('[data-media-picker-upload]');
-    const uploadFields = upload?.querySelector('[data-media-upload-fields]');
-    const folderBrowser = dialog.querySelector('[data-media-picker-folder-browser]');
-    const folderNavigation = dialog.querySelector('[data-media-picker-folder-navigation]');
-    const viewControls = dialog.querySelector('[data-media-picker-views]');
-    const folderStatus = dialog.querySelector('[data-media-picker-folder-status]');
-    const folders = dialog.querySelector('[data-media-picker-folders]');
-    const folderTemplate = dialog.querySelector('[data-media-picker-folder]');
-    const directory = dialog.querySelector('[data-media-picker-directory]');
-    const folderDelete = dialog.querySelector('[data-media-picker-delete-folder]');
-    const actionTemplate = dialog.querySelector('[data-media-picker-actions-template], [data-media-picker-delete-template]');
-    const detailsTemplate = dialog.querySelector('[data-media-picker-details-template]');
-    const confirmation = dialog.querySelector('[data-media-picker-confirm]');
+    const labels = dialog.dataset;
+    const $ = selector => dialog.querySelector(selector);
+    const search = $('[data-media-picker-search]');
+    const sortControl = $('[data-media-picker-sort]');
+    const layoutControls = [...dialog.querySelectorAll('[data-media-picker-layout]')];
+    const close = $('[data-media-picker-close]');
+    const cancel = $('[data-media-picker-cancel-dialog]');
+    const chooseButton = $('[data-media-picker-choose]');
+    const summary = $('[data-media-picker-summary]');
+    const notice = $('[data-media-picker-notice]');
+    const crumbs = $('[data-media-picker-crumbs]');
+    const crumbTemplate = $('[data-media-picker-crumb]');
+    const count = $('[data-media-picker-count]');
+    const sidebar = $('[data-media-picker-sidebar]');
+    const sidebarToggle = $('[data-media-picker-sidebar-toggle]');
+    const viewList = $('[data-media-picker-views]');
+    const tree = $('[data-media-picker-tree]');
+    const treeTemplate = $('[data-media-picker-tree-item]');
+    const folderStatus = $('[data-media-picker-folder-status]');
+    const main = $('[data-media-picker-main]');
+    const scroller = $('[data-media-picker-scroller]');
+    const status = $('[data-media-picker-status]');
+    const statusText = $('[data-media-picker-status-text]');
+    const retry = $('[data-media-picker-retry]');
+    const results = $('[data-media-picker-results]');
+    const skeleton = $('[data-media-picker-skeleton]');
+    const template = $('[data-media-picker-template]');
+    const more = $('[data-media-picker-more]');
+    const drop = $('[data-media-picker-drop]');
+    const preview = $('[data-media-picker-preview]');
+    const folderDelete = $('[data-media-picker-delete-folder]');
+    const actionTemplate = $('[data-media-picker-actions-template]');
+    const detailsTemplate = $('[data-media-picker-details-template]');
+    const confirmation = $('[data-media-picker-confirm]');
     const cancelDelete = confirmation?.querySelector('[data-media-picker-cancel]');
     const confirmDelete = confirmation?.querySelector('[data-media-picker-confirm-delete]');
     const deleteError = confirmation?.querySelector('[data-media-picker-delete-error]');
     const deleteUsage = confirmation?.querySelector('[data-media-picker-delete-usage]');
+    const upload = $('[data-media-picker-upload]');
+    const uploadInput = upload?.querySelector('[data-media-upload-file]');
+    const uploadTrigger = upload?.querySelector('[data-media-upload-trigger]');
+    const creator = upload?.querySelector('[data-media-create-folder]');
+    const creatorToggle = creator?.querySelector('[data-media-create-folder-toggle]');
+    const folderName = creator?.querySelector('[data-media-folder-name]');
+    const folderHeading = creator?.querySelector('[data-media-folder-heading]');
     const rootFolder = config.filesystem ? 'root' : '';
-    const recentFolders = dialog.querySelector('[data-media-picker-recent-folders]');
-    const folderNames = new Map([[rootFolder, dialog.dataset.rootFolder]]);
-    const directoryParents = new Map();
-    const directoryRoots = new Set();
+    const storageKey = 'hyva-admin-media-picker:' + labels.storageKey;
+    const folderNames = new Map([[rootFolder, labels.rootFolder]]);
+    const treeNodes = new Map();
+    const rootIds = new Set();
+    const views = new Map();
+    const selection = new Map();
+    const replacedActions = new Set();
+    const rendered = new Map();
     let node = rootFolder;
+    let ancestors = [];
     let initialNode;
     let insertion;
     let loadedNode;
     let directoryPath;
     let parentFolder;
-    let uploadControls;
+    let canDeleteFolder = false;
     let loading;
-    let loadingFolders;
+    let loadingPage = 1;
     let timer;
     let page = 1;
     let busy = false;
     let openingDetails = false;
-    let newestFirst = false;
     let deletion;
     let view = 'browse';
+    let browseFilter = null;
+    let sort = 'newest';
+    let layout = 'grid';
+    let active;
+    let previewed;
+    let treeLoaded = false;
+    let pick = multiple;
 
-    function message(text, error = false) {
-        status.textContent = text;
+    function message(text = '', { error = false, busy: isBusy = false, canRetry = false } = {}) {
+        statusText.textContent = text;
         status.hidden = !text;
         status.toggleAttribute('data-error', error);
+        status.toggleAttribute('data-busy', isBusy);
+        if (retry) retry.hidden = !canRetry;
+    }
+
+    function notify(text = '', error = false) {
+        notice.textContent = text;
+        notice.hidden = !text;
+        notice.toggleAttribute('data-error', error);
+    }
+
+    function emit(name, detail = {}) {
+        dialog.dispatchEvent(new CustomEvent('hyva:media-picker:' + name, { detail: { picker: api, ...detail } }));
+    }
+
+    function syncControls() {
+        const source = currentView();
+        search.disabled = busy || Boolean(source && source.searchable === false);
+        if (sortControl) sortControl.disabled = busy || Boolean(source && !source.sortable);
     }
 
     function setBusy(value) {
-        busy = search.disabled = more.disabled = close.disabled = results.inert = value;
-        if (uploadFields) uploadFields.disabled = value;
-        if (folders) folders.inert = value;
-        if (folderBrowser) folderBrowser.inert = value;
+        busy = value;
+        for (const control of [more, close, cancel]) control.disabled = value;
+        syncControls();
+        results.inert = value;
+        if (sidebar) sidebar.inert = value;
         if (folderDelete) folderDelete.disabled = value;
-        if (viewControls) viewControls.inert = value;
-        loading?.abort();
+        layoutControls.forEach(button => { button.disabled = value; });
+        updateFooter();
+        syncUploadControls();
+        // A cancelled next page leaves the loaded pages in place; give the pager back so scrolling can resume.
+        if (loading && loadingPage > 1 && !loading.signal.aborted) {
+            loading.abort();
+            loading = undefined;
+            more.hidden = false;
+            message();
+        } else {
+            loading?.abort();
+        }
         clearTimeout(timer);
     }
 
-    async function choose({ encoded_id: id, path, title, size, type }) {
-        if (busy) return;
+    // Media Storage IDs are file names within a folder, so a selection that spans folders is keyed by folder too.
+    function itemKey(item) {
+        if (typeof item.encoded_id !== 'string' || !item.encoded_id) return 'view:' + String(item.id ?? item.path);
+        return typeof item.folder === 'string' ? item.folder + '\n' + item.encoded_id : item.encoded_id;
+    }
+
+    function itemLabel(item) {
+        return item.title || String(item.path ?? '').split('/').at(-1);
+    }
+
+    function currentView() {
+        return view === 'browse' ? null : views.get(view);
+    }
+
+    /* Footer and details pane. */
+
+    function updateFooter() {
+        const chosen = [...selection.values()];
+        if (!chosen.length) {
+            summary.textContent = labels.noneSelected;
+        } else if (chosen.length === 1) {
+            const [item] = chosen;
+            summary.textContent = [itemLabel(item), dimensions(item)].filter(Boolean).join(' · ');
+        } else {
+            summary.textContent = labels.manySelected.replace('%1', chosen.length);
+        }
+        chooseButton.textContent = chosen.length > 1 ? labels.chooseMany.replace('%1', chosen.length) : labels.chooseOne;
+        chooseButton.disabled = busy || !chosen.length;
+    }
+
+    function setPreview(item) {
+        previewed = item;
+        if (!preview) return;
+        const empty = preview.querySelector('[data-media-picker-preview-empty]');
+        const body = preview.querySelector('[data-media-picker-preview-body]');
+        empty.hidden = Boolean(item);
+        body.hidden = !item;
+        if (!item) {
+            emit('preview', { item: null, body });
+            return;
+        }
+        const image = body.querySelector('[data-media-picker-preview-image]');
+        const source = mediaSource(item) ?? item.preview_src;
+        image.onerror = () => missing(image);
+        image.removeAttribute('data-missing');
+        image.hidden = false;
+        if (source) image.src = source;
+        else missing(image);
+        body.querySelector('[data-media-picker-preview-name]').textContent = itemLabel(item);
+        body.querySelector('[data-media-picker-preview-path]').textContent = item.path ?? '';
+        const values = {
+            dimensions: dimensions(item),
+            size: formatBytes(item.size),
+            type: String(item.content_type ?? item.type ?? '').replace(/^image\//, '').toUpperCase(),
+            date: formatDate(item.created_at ?? item.updated_at),
+            title: item.title && item.title !== itemLabel({ path: item.path }) ? item.title : '',
+            description: typeof item.description === 'string' ? item.description : '',
+        };
+        for (const row of body.querySelectorAll('[data-media-picker-preview-row]')) {
+            const value = values[row.dataset.mediaPickerPreviewRow] ?? '';
+            row.hidden = !value;
+            row.querySelector('[data-media-picker-preview-value]').textContent = value;
+        }
+        const more = body.querySelector('[data-media-picker-preview-details]');
+        if (more) more.hidden = !assetId(item) || !detailsTemplate || item.selectable === false;
+        const original = mediaSource(item);
+        const copy = body.querySelector('[data-media-picker-preview-copy]');
+        if (copy) copy.hidden = !original || !navigator.clipboard;
+        const download = body.querySelector('[data-media-picker-preview-download]');
+        if (download) {
+            download.hidden = !original;
+            if (original) download.href = original;
+            else download.removeAttribute('href');
+        }
+        emit('preview', { item, body });
+    }
+
+    function missing(image) {
+        image.removeAttribute('src');
+        image.hidden = true;
+        image.toggleAttribute('data-missing', true);
+    }
+
+    function mediaSource(item) {
+        if (item.selectable === false || typeof config.mediaUrl !== 'string' || !config.mediaUrl) return null;
+        const path = config.filesystem ? [item.directory ?? directoryPath, item.path].filter(Boolean).join('/') : item.path;
+        if (typeof path !== 'string' || !path) return null;
+        const url = new URL(path.split('/').map(encodeURIComponent).join('/'), new URL(config.mediaUrl, location.href));
+        return ['http:', 'https:'].includes(url.protocol) ? url.href : null;
+    }
+
+    function syncPressed() {
+        for (const [key, { button, card }] of rendered) {
+            if (!button.hasAttribute('aria-pressed')) continue;
+            button.setAttribute('aria-pressed', String(selection.has(key)));
+            card.toggleAttribute('data-selected', selection.has(key));
+        }
+        updateFooter();
+    }
+
+    function select(item, { toggle = false } = {}) {
+        if (item.selectable === false) {
+            setPreview(item);
+            return;
+        }
+        const key = itemKey(item);
+        if (!pick) {
+            selection.clear();
+            selection.set(key, item);
+        } else if (toggle && selection.has(key)) {
+            selection.delete(key);
+        } else {
+            selection.set(key, item);
+        }
+        setPreview(selection.has(key) ? item : [...selection.values()].at(-1));
+        syncPressed();
+        emit('selection', { items: [...selection.values()] });
+    }
+
+    /* Choosing images. */
+
+    async function insert({ encoded_id: id, path, title, size, type, folder }) {
+        const body = new URLSearchParams({ filename: id, as_is: '1', force_static_path: '0', form_key: formKey });
+        // The file's own folder: the selection can outlive a change of folder.
+        if (config.filesystem) body.set('node', folder ?? node);
+        if (insertion) {
+            body.set(config.filesystem ? 'store' : 'store_id', config.filesystem ? '' : insertion.store ?? config.galleryStoreId ?? 0);
+            body.set('as_is', '0');
+            if (insertion.forceStaticPath) body.set('force_static_path', '1');
+        } else if (!config.filesystem && (typeof pathStore === 'function' ? pathStore() : pathStore) !== undefined) {
+            body.set('store', typeof pathStore === 'function' ? pathStore() : pathStore);
+            body.set('as_is', '0');
+            body.set('force_static_path', '1');
+        }
+        const response = await fetch(config.insertUrl, { ...request, method: 'POST', signal: AbortSignal.timeout(30000), body });
+        if (!response.ok) throw new Error();
+        const image = config.filesystem ? { content: await response.text(), size, type } : await response.json();
+        return selectImage(image.content, path, {
+            size: image.size, type: image.type, sourceSize: size, title: config.filesystem ? path : title ?? '',
+        });
+    }
+
+    async function choose(items = [...selection.values()]) {
+        if (busy || !items.length) return;
         setBusy(true);
+        let done = 0;
         try {
-            const body = new URLSearchParams({ filename: id, as_is: '1', force_static_path: '0', form_key: formKey });
-            if (config.filesystem) body.set('node', node);
-            if (insertion) {
-                body.set(config.filesystem ? 'store' : 'store_id', config.filesystem ? '' : insertion.store ?? config.galleryStoreId ?? 0);
-                body.set('as_is', '0');
-                if (insertion.forceStaticPath) body.set('force_static_path', '1');
-            } else if (!config.filesystem && pathStore !== undefined) {
-                body.set('store', pathStore);
-                body.set('as_is', '0');
-                body.set('force_static_path', '1');
+            for (const item of items) {
+                if (!(await insert(item))) throw new Error();
+                done++;
             }
-            const response = await fetch(config.insertUrl, {
-                ...request, method: 'POST', signal: AbortSignal.timeout(15000),
-                body,
-            });
-            if (!response.ok) throw new Error();
-            const image = config.filesystem ? { content: await response.text(), size, type } : await response.json();
-            if (!(await selectImage(image.content, path, {
-                size: image.size, type: image.type, sourceSize: size, title: config.filesystem ? path : title ?? '',
-            }))) throw new Error();
+            emit('choose', { items });
             dialog.close();
             afterSelect?.();
         } catch {
-            message(dialog.dataset.selectError, true);
+            if (done) items.slice(0, done).forEach(item => selection.delete(itemKey(item)));
+            notify(labels.selectError, true);
         } finally {
             setBusy(false);
+            syncPressed();
         }
     }
+
+    /* Deleting images and folders. */
 
     function openDeletion(target, label) {
         deletion?.usage?.abort();
@@ -380,21 +385,22 @@ export function createMediaPicker(dialog, { formKey, selectImage, afterSelect, o
         if (confirmLabel) confirmDelete.textContent = confirmLabel;
         deleteError.hidden = true;
         deleteError.textContent = '';
+        if (deleteUsage) deleteUsage.hidden = true;
         confirmDelete.disabled = Boolean(target.asset);
         confirmation.showModal();
         if (target.asset) checkUsage(target);
     }
 
     async function checkUsage(target) {
-        const active = new AbortController();
-        target.usage = active;
+        const controller = new AbortController();
+        target.usage = controller;
         const { usagePrefix, usageLoading, usageError } = confirmation.dataset;
         const url = new URL(config.deleteUsageUrl, location.href);
         url.searchParams.set('ids[]', target.id);
         deleteUsage.textContent = usageLoading;
         deleteUsage.hidden = false;
         try {
-            const signal = AbortSignal.any([active.signal, AbortSignal.timeout(15000)]);
+            const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]);
             const response = await fetch(url, { ...request, cache: 'no-store', signal });
             const data = response.ok ? await response.json() : null;
             if (deletion !== target || !confirmation.open) return;
@@ -419,94 +425,26 @@ export function createMediaPicker(dialog, { formKey, selectImage, afterSelect, o
         const url = new URL(config.folderCheckUrl || config.listingUrl, location.href);
         url.searchParams.set(config.filesystem ? 'node' : 'path', node);
         if (config.filesystem) url.searchParams.set('folder_delete', '1');
-        message(confirmation.dataset.folderLoading);
+        notify(confirmation.dataset.folderLoading);
         setBusy(true);
         try {
-            const response = await fetch(url, { ...request, cache: 'no-store', signal: AbortSignal.timeout(15000) });
+            const response = await fetch(url, { ...request, cache: 'no-store', signal: AbortSignal.timeout(30000) });
             const data = await response.json();
             if (!response.ok || !/^[a-f0-9]{64}$/.test(data.revision ?? '')) {
-                message(typeof data.message === 'string' ? data.message : confirmation.dataset.folderError, true);
+                notify(typeof data.message === 'string' ? data.message : confirmation.dataset.folderError, true);
                 return;
             }
 
-            message('');
-            const label = config.filesystem ? directory.textContent : node;
+            notify();
             openDeletion({ trigger: folderDelete, node, parent: parentFolder, revision: data.revision,
-                path: config.filesystem ? directoryPath : node }, label);
+                path: config.filesystem ? directoryPath : node }, folderNames.get(node) ?? node);
         } catch {
-            message(confirmation.dataset.folderError, true);
+            notify(confirmation.dataset.folderError, true);
         } finally {
             setBusy(false);
             if (!confirmation.open) folderDelete.focus({ preventScroll: true });
         }
     });
-
-    async function showAssetDetails(trigger, id) {
-        if (busy || openingDetails) return;
-        openingDetails = true;
-        let details;
-        const listeners = new AbortController();
-        try {
-            const { openMediaAssetDetails } = await import('./media-asset-details.js');
-            if (!dialog.open || !trigger.isConnected || busy) return;
-            details = detailsTemplate.content.firstElementChild.cloneNode(true);
-            document.body.append(details);
-            let unfavourited = false;
-            const onFavourite = event => {
-                if (event.detail.dialog === details) unfavourited = !event.detail.active;
-            };
-            if (view === 'favourites') {
-                dialog.addEventListener('hyva:media-library:favourite', onFavourite, { signal: listeners.signal });
-            }
-            openMediaAssetDetails(details, dialog, trigger, id, dirty => {
-                listeners.abort();
-                details.remove();
-                if (!dialog.open) return;
-                if (dirty || unfavourited) load();
-                (trigger.isConnected ? trigger : search).focus({ preventScroll: true });
-            });
-        } catch {
-            listeners.abort();
-            details?.remove();
-            if (dialog.open) message(dialog.dataset.detailsError, true);
-        } finally {
-            openingDetails = false;
-        }
-    }
-
-    function addActions(card, label, { path, encoded_id: id, id: assetId, revision }) {
-        if (!actionTemplate) return card;
-        const value = typeof assetId === 'string' || Number.isSafeInteger(assetId) ? String(assetId) : '';
-        const asset = !config.filesystem && /^[1-9]\d*$/.test(value) ? value : '';
-        const canRead = asset && detailsTemplate;
-        const target = config.filesystem && /^[a-f0-9]{64}$/.test(revision ?? '')
-            ? { id, revision, node, path: directoryPath ? directoryPath + '/' + path : undefined }
-            : config.deleteUsageUrl && deleteUsage && asset ? { id: asset, asset: true, path } : null;
-        const canDelete = target && config.deleteUrl && confirmation;
-        if (!canRead && !canDelete) return card;
-
-        const wrapper = actionTemplate.content.firstElementChild.cloneNode(true);
-        const details = wrapper.querySelector('[data-media-picker-details]');
-        if (details && canRead) {
-            details.setAttribute('aria-label', dialog.dataset.detailsLabel.replace('%1', () => label));
-            details.addEventListener('click', () => showAssetDetails(details, asset));
-        } else {
-            details?.remove();
-        }
-        const remove = wrapper.querySelector('[data-media-picker-delete]');
-        if (remove && canDelete) {
-            remove.setAttribute('aria-label', confirmation.dataset.label.replace('%1', () => label));
-            remove.addEventListener('click', () => {
-                if (busy || (config.filesystem && loadedNode !== node)) return;
-                openDeletion({ ...target, trigger: remove }, label);
-            });
-        } else {
-            remove?.remove();
-        }
-        wrapper.prepend(card);
-
-        return wrapper;
-    }
 
     confirmation?.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
     confirmation?.addEventListener('close', () => {
@@ -537,7 +475,7 @@ export function createMediaPicker(dialog, { formKey, selectImage, afterSelect, o
                 if (!removingFolder) body.set('files[]', target.id);
             }
             const url = removingFolder ? config.deleteFolderUrl : config.deleteUrl;
-            const response = await fetch(url, { ...request, method: 'POST', body, signal: AbortSignal.timeout(15000) });
+            const response = await fetch(url, { ...request, method: 'POST', body, signal: AbortSignal.timeout(30000) });
             const text = await response.text();
             const result = response.headers.get('content-type')?.includes('application/json') && text.trim() ? JSON.parse(text) : null;
             removed = response.ok && (target.asset || !config.filesystem ? result?.success === true
@@ -558,302 +496,863 @@ export function createMediaPicker(dialog, { formKey, selectImage, afterSelect, o
         deletion = undefined;
         confirmation.close();
         if (target.path) onDelete?.(target.path, removingFolder);
+        if (target.key) selection.delete(target.key);
         if (removingFolder) {
             folderNames.delete(target.node);
-            directoryParents.delete(target.node);
-            uploadControls?.forgetFolder(target.node, target.parent);
+            forgetTreeChildren(target.parent);
         }
         const refreshed = removingFolder ? selectFolder(target.parent, folderNames.get(target.parent)) : load();
         search.focus({ preventScroll: true });
-        if (await refreshed) message(removingFolder ? confirmation.dataset.folderSuccess : confirmation.dataset.success);
+        if (await refreshed) notify(removingFolder ? confirmation.dataset.folderSuccess : confirmation.dataset.success);
     });
 
-    function renderFolders(data) {
-        if (!folders || !folderTemplate || !directory) return;
-        const choices = data.folders.filter(item => typeof item.id === 'string' && typeof item.title === 'string');
-        choices.forEach(({ id, title }) => folderNames.set(id, title));
-        parentFolder = typeof data.parent === 'string' ? data.parent : undefined;
-        if (parentFolder !== undefined) choices.unshift({ id: parentFolder, title: dialog.dataset.parentFolder });
-        if (folderDelete) folderDelete.hidden = !parentFolder || data.canDeleteFolder !== true;
-        directory.textContent = folderNames.get(node);
-        uploadControls?.sync();
-        folders.replaceChildren(...choices.map(({ id, title }) => {
-            const button = folderTemplate.content.firstElementChild.cloneNode(true);
-            button.textContent = title;
-            button.addEventListener('click', () => {
-                search.focus();
-                selectFolder(id, folderNames.get(id) ?? (config.filesystem ? title : id.split('/').at(-1)));
-            });
-            return button;
-        }));
+    function assetId(item) {
+        const value = typeof item.id === 'string' || Number.isSafeInteger(item.id) ? String(item.id) : '';
+        return !config.filesystem && /^[1-9]\d*$/.test(value) ? value : '';
     }
 
-    async function getFolderNodes(parent, signal, directoryUrl = config.directoryUrl) {
-        const { getMediaFolderChildren } = await import('./media-library-client.js');
-        const items = await getMediaFolderChildren(directoryUrl, parent, signal);
-        for (const { path } of items) {
-            directoryParents.set(path, parent);
-            if (!parent) directoryRoots.add(path);
-        }
-        return items;
-    }
-
-    async function renderRecentFolders(roots, signal) {
+    async function showAssetDetails(trigger, id) {
+        if (busy || openingDetails || !detailsTemplate) return;
+        openingDetails = true;
+        let details;
         try {
-            const { readMediaSettings, resolveRecentMediaFolders } = await import('./media-library-client.js');
-            const settings = await readMediaSettings(config.folderSettings.read, signal);
-            const candidates = await resolveRecentMediaFolders(settings, roots, parent => getFolderNodes(parent, signal));
-            if (signal.aborted || node !== rootFolder || !dialog.open || !folderBrowser.open) return;
-            const buttons = candidates.map(({ path, text }) => {
-                const button = folderTemplate.content.firstElementChild.cloneNode(true);
-                button.classList.add('h-auto', 'wrap-anywhere', 'text-start');
-                button.textContent = path;
-                button.addEventListener('click', () => {
-                    search.focus();
-                    selectFolder(path, text);
-                });
-                return button;
+            const { openMediaAssetDetails } = await import('./media-asset-details.js');
+            if (!dialog.open || !trigger.isConnected || busy) return;
+            details = detailsTemplate.content.firstElementChild.cloneNode(true);
+            document.body.append(details);
+            openMediaAssetDetails(details, dialog, trigger, id, dirty => {
+                details.remove();
+                if (!dialog.open) return;
+                if (dirty) load();
+                (trigger.isConnected ? trigger : search).focus({ preventScroll: true });
             });
-            recentFolders.lastElementChild.replaceChildren(...buttons);
-            recentFolders.hidden = !buttons.length;
         } catch {
-            // Folder browsing remains available when personal settings are unavailable.
+            details?.remove();
+            if (dialog.open) notify(labels.detailsError, true);
+        } finally {
+            openingDetails = false;
         }
     }
 
-    async function loadFolderChoices() {
-        loadingFolders?.abort();
-        const active = new AbortController();
-        loadingFolders = active;
-        const selected = node;
-        const parent = selected
-            ? directoryParents.get(selected) ?? selected.slice(0, Math.max(0, selected.lastIndexOf('/')))
-            : null;
-        if (recentFolders) recentFolders.hidden = true;
-        renderFolders({ folders: [], parent });
+    function addActions(actions, item, label) {
+        if (item.selectable === false || !actionTemplate) return;
+        const asset = assetId(item);
+        const { revision, path, encoded_id: id } = item;
+        const target = config.filesystem && /^[a-f0-9]{64}$/.test(revision ?? '')
+            ? { id, revision, node, path: directoryPath ? directoryPath + '/' + path : undefined }
+            : config.deleteUsageUrl && deleteUsage && asset ? { id: asset, asset: true, path } : null;
+        const canDelete = target && config.deleteUrl && confirmation && !replacedActions.has('delete');
+        const content = actionTemplate.content.cloneNode(true);
+        const details = content.querySelector('[data-media-picker-details]');
+        if (details && asset && detailsTemplate) {
+            details.setAttribute('aria-label', labels.detailsLabel.replace('%1', () => label));
+            details.addEventListener('click', () => showAssetDetails(details, asset));
+        } else {
+            details?.remove();
+        }
+        const remove = content.querySelector('[data-media-picker-delete]');
+        if (remove && canDelete) {
+            remove.setAttribute('aria-label', confirmation.dataset.label.replace('%1', () => label));
+            remove.addEventListener('click', () => {
+                if (busy || (config.filesystem && loadedNode !== node)) return;
+                openDeletion({ ...target, key: itemKey(item), trigger: remove }, label);
+            });
+        } else {
+            remove?.remove();
+        }
+        actions.append(content);
+    }
+
+    preview?.querySelector('[data-media-picker-preview-copy]')?.addEventListener('click', async ({ currentTarget: copy }) => {
+        const url = previewed && mediaSource(previewed);
+        if (!url) return;
+        try {
+            await navigator.clipboard.writeText(url);
+            notify(copy.dataset.copied);
+        } catch {
+            notify(copy.dataset.copyError, true);
+        }
+    });
+    preview?.querySelector('[data-media-picker-preview-details]')?.addEventListener('click', event => {
+        const id = previewed && assetId(previewed);
+        if (id) showAssetDetails(event.currentTarget, id);
+    });
+
+    /* Folder tree and breadcrumbs. */
+
+    async function folderChildren(parent, signal) {
+        if (!config.filesystem) {
+            const { getMediaFolderChildren } = await import('./media-library-client.js');
+            const items = await getMediaFolderChildren(config.directoryUrl, parent, signal);
+            return items.map(({ path, text, children }) => ({ id: path, label: text, hasChildren: children }));
+        }
+        const url = new URL(config.listingUrl, location.href);
+        url.searchParams.set('node', parent || rootFolder);
+        url.searchParams.set('folders_only', '1');
+        const response = await fetch(url, { ...request, cache: 'no-store', signal });
+        const data = response.ok ? await response.json() : null;
+        if (!Array.isArray(data?.folders)) throw new Error();
+        return data.folders.filter(item => typeof item.id === 'string' && typeof item.title === 'string')
+            .map(({ id, title }) => ({ id, label: title, hasChildren: null }));
+    }
+
+    function renderTreeLevel(container, parent, items, level) {
+        container.replaceChildren(...items.map(({ id, label, hasChildren }) => {
+            const entry = treeTemplate.content.firstElementChild.cloneNode(true);
+            const toggle = entry.querySelector('[data-media-picker-tree-toggle]');
+            const button = entry.querySelector('[data-media-picker-tree-folder]');
+            const children = entry.querySelector('[data-media-picker-tree-children]');
+            entry.querySelector('[data-media-picker-tree-label]').textContent = label;
+            button.title = label;
+            folderNames.set(id, label);
+            const treeNode = { id, label, parent, toggle, button, children, level, loaded: false, hasChildren };
+            treeNodes.set(id, treeNode);
+            if (parent === rootFolder) rootIds.add(id);
+            toggle.setAttribute('aria-label', labels.toggleFolder.replace('%1', () => label));
+            toggle.hidden = hasChildren === false;
+            toggle.addEventListener('click', () => expand(treeNode, toggle.getAttribute('aria-expanded') !== 'true'));
+            button.addEventListener('click', () => {
+                closeSidebar();
+                selectFolder(id, label);
+            });
+            button.addEventListener('keydown', event => {
+                const open = toggle.getAttribute('aria-expanded') === 'true';
+                const forward = getComputedStyle(button).direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
+                const back = forward === 'ArrowRight' ? 'ArrowLeft' : 'ArrowRight';
+                if (event.key === forward && !toggle.hidden && !open) expand(treeNode, true);
+                else if (event.key === back && open) expand(treeNode, false);
+                else if (event.key === back && treeNodes.get(parent)) treeNodes.get(parent).button.focus();
+                else return;
+                event.preventDefault();
+            });
+            return entry;
+        }));
+        markCurrentFolder();
+    }
+
+    async function expand(treeNode, open) {
+        const { toggle, children } = treeNode;
+        toggle.setAttribute('aria-expanded', String(open));
+        children.hidden = !open;
+        if (!open || treeNode.loaded) return;
+        treeNode.loaded = true;
+        try {
+            const items = await folderChildren(treeNode.id, AbortSignal.timeout(30000));
+            renderTreeLevel(children, treeNode.id, items, treeNode.level + 1);
+            if (!items.length) {
+                toggle.hidden = true;
+                children.hidden = true;
+            }
+        } catch {
+            treeNode.loaded = false;
+            toggle.setAttribute('aria-expanded', 'false');
+            children.hidden = true;
+        }
+    }
+
+    function forgetTreeChildren(id) {
+        const treeNode = treeNodes.get(id);
+        if (treeNode) {
+            treeNode.loaded = false;
+            treeNode.toggle.hidden = false;
+            if (treeNode.toggle.getAttribute('aria-expanded') === 'true') expand(treeNode, true);
+        } else if (id === rootFolder) {
+            treeLoaded = false;
+            loadTree();
+        }
+    }
+
+    async function loadTree() {
+        if (!tree || treeLoaded) return;
+        treeLoaded = true;
         folderStatus.hidden = false;
         folderStatus.removeAttribute('data-error');
         folderStatus.textContent = folderStatus.dataset.loading;
         try {
-            const signal = AbortSignal.any([active.signal, AbortSignal.timeout(15000)]);
-            const items = await getFolderNodes(selected, signal);
-            if (active.signal.aborted || !folderBrowser.open || !dialog.open) return;
-            loadedNode = selected;
-            const protectedRoot = [...directoryRoots].some(root => root === selected || root.startsWith(selected + '/'));
-            renderFolders({
-                folders: items.map(({ path, text }) => ({ id: path, title: text })),
-                parent,
-                canDeleteFolder: Boolean(config.folderCheckUrl && parent && !protectedRoot),
-            });
-            folderStatus.hidden = Boolean(items.length || selected);
-            folderStatus.textContent = folderStatus.hidden ? '' : folderStatus.dataset.empty;
-            if (recentFolders && selected === rootFolder) renderRecentFolders(items, signal);
+            const items = await folderChildren(rootFolder, AbortSignal.timeout(30000));
+            renderTreeLevel(tree, rootFolder, items, 1);
+            updateFolderDeletion();
+            renderCrumbs();
+            folderStatus.hidden = items.length > 0;
+            folderStatus.textContent = items.length ? '' : folderStatus.dataset.empty;
+            revealFolder();
         } catch {
-            if (active.signal.aborted || !folderBrowser.open || !dialog.open) return;
+            treeLoaded = false;
             folderStatus.setAttribute('data-error', '');
             folderStatus.textContent = folderStatus.dataset.loadError;
         }
     }
 
-    async function selectFolder(id, label, recent = false) {
-        initialNode = undefined;
-        folderNames.set(id, label);
-        parentFolder = undefined;
-        if (folderDelete) folderDelete.hidden = true;
-        node = id;
-        loadedNode = undefined;
-        newestFirst = recent;
-        clearTimeout(timer);
-        if (config.filesystem || recent) search.value = '';
-        if (folderBrowser) {
-            directory.textContent = label;
-            if (folderBrowser.open) loadFolderChoices();
-        }
-        uploadControls?.sync();
-        const loaded = await load();
-        if (loaded && id && recentFolders) {
-            import('./media-library-client.js')
-                .then(({ rememberMediaFolder }) => rememberMediaFolder(config.folderSettings, id))
-                .catch(() => {});
-        }
-        return loaded;
+    function folderChain() {
+        if (node === rootFolder) return [];
+        if (config.filesystem) return [...ancestors.map(({ id }) => id), node];
+        const parts = node.split('/');
+        return parts.map((_, index) => parts.slice(0, index + 1).join('/'));
     }
+
+    async function revealFolder() {
+        if (view !== 'browse' || !treeLoaded) return;
+        const target = node;
+        for (const id of folderChain().slice(0, -1)) {
+            const treeNode = treeNodes.get(id);
+            if (!treeNode || target !== node) break;
+            if (treeNode.toggle.getAttribute('aria-expanded') !== 'true') await expand(treeNode, true);
+        }
+        markCurrentFolder();
+        treeNodes.get(node)?.button.scrollIntoView({ block: 'nearest' });
+    }
+
+    function markCurrentFolder() {
+        for (const [id, { button }] of treeNodes) {
+            button.setAttribute('aria-current', String(view === 'browse' && id === node));
+        }
+        for (const button of viewList?.querySelectorAll('[data-media-picker-view]') ?? []) {
+            const id = button.dataset.mediaPickerView;
+            button.setAttribute('aria-current', String(id === view && (id !== 'browse' || node === rootFolder)));
+        }
+    }
+
+    function renderCrumbs() {
+        const trail = view !== 'browse'
+            ? [{ id: null, label: currentView()?.label ?? '' }]
+            : [{ id: rootFolder, label: labels.rootFolder }, ...folderChain().map(id => ({
+                id, label: folderNames.get(id) ?? ancestors.find(item => item.id === id)?.title ?? id.split('/').at(-1),
+            }))];
+        crumbs.replaceChildren(...trail.map(({ id, label }, index) => {
+            const entry = crumbTemplate.content.firstElementChild.cloneNode(true);
+            const button = entry.querySelector('button');
+            button.textContent = label;
+            button.title = label;
+            if (index === trail.length - 1) {
+                button.setAttribute('aria-current', 'page');
+                button.addEventListener('click', () => search.focus());
+            } else {
+                button.addEventListener('click', () => selectFolder(id, label));
+            }
+            return entry;
+        }));
+        if (folderDelete) folderDelete.hidden = view !== 'browse' || !canDeleteFolder;
+    }
+
+    /* Listing. */
 
     async function browse(number, query, signal) {
         const url = new URL(config.listingUrl, location.href);
-        const isInitialFolder = config.filesystem && node === initialNode;
         if (config.filesystem) {
             url.searchParams.set('node', node);
             url.searchParams.set('page', number);
+            url.searchParams.set('page_size', pageSize);
+            url.searchParams.set('sort', sort);
         } else {
             url.searchParams.set('namespace', 'media_gallery_listing');
             url.searchParams.set('paging[current]', number);
             url.searchParams.set('paging[pageSize]', pageSize);
             if (node !== rootFolder) url.searchParams.set('filters[path]', node);
-        }
-        if (newestFirst) {
-            url.searchParams.set('sorting[field]', 'created_at');
-            url.searchParams.set('sorting[direction]', 'desc');
+            const [field, direction] = gallerySort[sort] ?? gallerySort.newest;
+            url.searchParams.set('sorting[field]', field);
+            url.searchParams.set('sorting[direction]', direction);
         }
         if (query) url.searchParams.set('search', query);
         const response = await fetch(url, { ...request, signal });
-        if (isInitialFolder && response.status === 404 && onInitialFolderMissing) return { missingInitialFolder: true };
+        if (config.filesystem && response.status === 404) return { missingFolder: true };
         return response.ok ? response.json() : null;
     }
 
-    async function libraryResults(number, query, signal) {
-        const { searchMediaLibrary } = await import('./media-library-client.js');
-        const data = await searchMediaLibrary(config.library, view, {
-            search: query, pageSize, currentPage: number, contentType: 'image/',
-        }, signal);
-        const items = data.items.flatMap(item => {
-            const path = item?.path;
-            if (!Number.isSafeInteger(item?.id) || item.id < 1 || typeof path !== 'string' || /[\x00-\x1f\\]/.test(path)
-                || path.split('/').some(segment => !segment || segment === '.' || segment === '..')) return [];
+    function renderItem(item) {
+        const selectable = item.selectable !== false;
+        const { path, encoded_id: id, thumbnail_url: thumbnail } = item;
+        if (typeof path !== 'string' || (selectable && (typeof id !== 'string' || !id || (acceptAsset && !acceptAsset(path))))) {
+            return null;
+        }
+        const hasThumbnail = typeof thumbnail === 'string' && Boolean(thumbnail);
+        if (hasThumbnail ? !URL.canParse(thumbnail, location.href) : selectable && view === 'browse') return null;
+        const image = hasThumbnail ? new URL(thumbnail, location.href) : null;
+        if (image && (!['http:', 'https:'].includes(image.protocol) || image.username || image.password)) return null;
 
-            // Use the encoding expected by Magento's image insertion action.
-            const bytes = new TextEncoder().encode(path);
-            const encodedId = btoa(String.fromCharCode(...bytes)).replaceAll('+', ':').replaceAll('/', '_').replaceAll('=', '-');
-            return [{ ...item, encoded_id: encodedId }];
+        const card = template.content.firstElementChild.cloneNode(true);
+        const button = card.querySelector('[data-media-picker-item]');
+        const actions = card.querySelector('[data-media-picker-actions]');
+        const label = itemLabel(item);
+        const preview = card.querySelector('img');
+        if (image) {
+            // Magento creates thumbnails lazily; fall back to the original when one is missing.
+            preview.addEventListener('error', () => {
+                const original = mediaSource(item);
+                if (original && preview.src !== original) preview.src = original;
+                else missing(preview);
+            });
+            preview.src = image.href;
+            item.preview_src = image.href;
+        } else {
+            missing(preview);
+        }
+        card.querySelector('[data-media-picker-label]').textContent = label;
+        const meta = [dimensions(item), formatBytes(item.size)].filter(Boolean).join(' · ');
+        card.querySelector('[data-media-picker-meta]').textContent = typeof item.meta === 'string' && item.meta ? item.meta : meta;
+        const pathLabel = card.querySelector('[data-media-picker-path]');
+        pathLabel.textContent = path;
+        if (view !== 'browse') pathLabel.classList.remove('hidden');
+        button.title = path;
+        const key = itemKey(item);
+        if (selectable) {
+            button.setAttribute('aria-pressed', String(selection.has(key)));
+            card.toggleAttribute('data-selected', selection.has(key));
+        } else {
+            button.removeAttribute('aria-pressed');
+            button.setAttribute('aria-disabled', 'true');
+        }
+        button.addEventListener('click', () => {
+            setActive(card);
+            select(item, { toggle: true });
         });
-        return { items, totalRecords: data.total_count };
+        button.addEventListener('dblclick', () => {
+            if (!selectable || busy) return;
+            select(item);
+            choose(pick ? [...selection.values()] : [item]);
+        });
+        button.addEventListener('focus', () => setActive(card));
+        addActions(actions, item, label);
+        emit('render-item', { item, card, actions, view, label });
+        for (const control of actions.querySelectorAll('button, a, input')) control.tabIndex = -1;
+        rendered.set(key, { item, card, button, actions });
+        return card;
     }
 
-    function setView(next) {
-        view = next;
-        search.placeholder = view === 'browse' ? browsePlaceholder : search.dataset.libraryPlaceholder || browsePlaceholder;
-        for (const button of viewControls?.querySelectorAll('[data-media-picker-view]') ?? []) {
-            button.setAttribute('aria-pressed', String(button.dataset.mediaPickerView === view));
+    function setActive(card) {
+        if (active === card) return;
+        if (active?.isConnected) {
+            active.querySelector('[data-media-picker-item]').tabIndex = -1;
+            active.querySelectorAll('[data-media-picker-actions] :is(button, a, input)').forEach(control => { control.tabIndex = -1; });
         }
-        if (folderNavigation) folderNavigation.hidden = view !== 'browse';
-        if (upload) upload.hidden = view !== 'browse';
-        if (view !== 'browse') loadingFolders?.abort();
+        active = card;
+        if (!card) return;
+        card.querySelector('[data-media-picker-item]').tabIndex = 0;
+        card.querySelectorAll('[data-media-picker-actions] :is(button, a, input)').forEach(control => { control.tabIndex = 0; });
+    }
+
+    function showSkeleton(show) {
+        skeleton.hidden = !show;
+        skeleton.dataset.layout = layout;
     }
 
     async function load(number = 1) {
         loading?.abort();
-        const active = new AbortController();
-        loading = active;
-        const inLibrary = view !== 'browse';
-        if (number === 1) results.replaceChildren();
+        const controller = new AbortController();
+        loading = controller;
+        loadingPage = number;
+        const source = currentView();
+        if (number === 1) {
+            results.replaceChildren();
+            rendered.clear();
+            active = undefined;
+            scroller.scrollTop = 0;
+            showSkeleton(true);
+            if (count) count.textContent = '';
+        }
         more.hidden = true;
-        message(dialog.dataset.loading);
+        message(labels.loading, { busy: true });
         try {
-            const signal = AbortSignal.any([active.signal, AbortSignal.timeout(15000)]);
+            const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]);
             const query = search.value.trim();
-            const data = await (inLibrary ? libraryResults(number, query, signal) : browse(number, query, signal));
-            if (active !== loading || active.signal.aborted || !dialog.open) return;
-            if (data?.missingInitialFolder) {
-                onInitialFolderMissing();
-                return;
+            // An extension can narrow the folder listing (setBrowseFilter); views replace it outright.
+            const filter = source ? null : browseFilter;
+            const data = source || filter
+                ? await (source ?? filter).load({ page: number, pageSize, query, sort, signal, folder: node, root: node === rootFolder })
+                : await browse(number, query, signal);
+            if (controller !== loading || controller.signal.aborted || !dialog.open) return;
+            if (data?.missingFolder) {
+                if (node === initialNode && onInitialFolderMissing) {
+                    onInitialFolderMissing();
+                    return;
+                }
+                if (node !== rootFolder) {
+                    writeState(storageKey, { folder: null });
+                    return selectFolder(rootFolder, labels.rootFolder);
+                }
             }
             if (!Array.isArray(data?.items) || data.errorMessage) throw new Error();
-            if (config.filesystem && number === 1) {
+            if (!source && !filter && config.filesystem && number === 1) {
                 if (!Array.isArray(data.folders)) throw new Error();
                 directoryPath = data.directoryPath;
-                loadedNode = node;
-                renderFolders(data);
+                parentFolder = typeof data.parent === 'string' ? data.parent : undefined;
+                ancestors = Array.isArray(data.ancestors) ? data.ancestors.filter(item => typeof item?.id === 'string') : [];
+                ancestors.forEach(({ id, title }) => { if (!folderNames.has(id)) folderNames.set(id, title); });
+                canDeleteFolder = Boolean(config.deleteFolderUrl && parentFolder !== undefined && data.canDeleteFolder === true);
+                renderCrumbs();
+                revealFolder();
             }
-            for (const item of data.items) {
-                const { path, title, encoded_id: id, thumbnail_url: thumbnail } = item;
-                if (typeof id !== 'string' || !id || typeof path !== 'string' || (acceptAsset && !acceptAsset(path))) continue;
-                const hasThumbnail = typeof thumbnail === 'string' && Boolean(thumbnail);
-                if (hasThumbnail ? !URL.canParse(thumbnail, location.href) : !inLibrary) continue;
-                const image = hasThumbnail ? new URL(thumbnail, location.href) : null;
-                if (image && (!['http:', 'https:'].includes(image.protocol) || image.username || image.password)) continue;
-                const card = template.content.firstElementChild.cloneNode(true);
-                const label = title || path.split('/').at(-1);
-                const preview = card.querySelector('img');
-                if (image) preview.src = image.href;
-                else preview.hidden = true;
-                const caption = card.querySelector('[data-media-picker-label]') ?? card.querySelector('span');
-                caption.textContent = label;
-                const pathLabel = card.querySelector('[data-media-picker-path]');
-                if (view === 'images' && pathLabel) {
-                    pathLabel.textContent = path;
-                    pathLabel.hidden = false;
-                }
-                card.addEventListener('click', () => choose(item));
-                results.append(addActions(card, label, item));
+            if (!source && number === 1) loadedNode = node;
+            if (!source && config.filesystem) {
+                for (const item of data.items) Object.assign(item, { folder: node, directory: directoryPath });
             }
+            const cards = data.items.map(item => source?.selectable === false ? { ...item, selectable: false } : item)
+                .map(renderItem).filter(Boolean);
+            results.append(...cards);
+            if (number === 1) setActive(results.querySelector('[data-media-picker-item][aria-pressed="true"]')?.closest('[data-media-picker-card]')
+                ?? results.firstElementChild);
             page = number;
-            more.hidden = Number(data.totalRecords) <= page * pageSize;
-            const empty = viewControls?.querySelector('[aria-pressed="true"]')?.dataset.empty;
-            message(results.children.length ? '' : empty ?? dialog.dataset.empty);
+            const total = Number(data.totalRecords ?? data.total_count);
+            more.hidden = data.hasMore !== undefined ? !data.hasMore : !(total > page * pageSize);
+            if (count && Number.isFinite(total)) count.textContent = total === 1 ? labels.folderCountOne : labels.folderCount.replace('%1', total);
+            const empty = query ? labels.emptySearch : (source ?? filter)?.empty ?? labels.empty;
+            message(results.children.length ? '' : empty);
             return true;
         } catch {
-            if (active === loading && !active.signal.aborted && dialog.open) message(dialog.dataset.loadError, true);
+            if (controller === loading && !controller.signal.aborted && dialog.open) {
+                message(labels.loadError, { error: true, canRetry: true });
+            }
+        } finally {
+            if (controller === loading) showSkeleton(false);
         }
     }
 
-    viewControls?.addEventListener('click', event => {
-        const button = event.target.closest('[data-media-picker-view]');
-        if (!button || busy || button.dataset.mediaPickerView === view) return;
+    // Enhanced Media Gallery folders can be deleted below the configured roots; Media Storage reports it per folder.
+    function updateFolderDeletion() {
+        if (config.filesystem) return;
+        const protectedRoot = !rootIds.size || [...rootIds].some(root => root === node || root.startsWith(node + '/'));
+        parentFolder = node.includes('/') ? node.slice(0, node.lastIndexOf('/')) : undefined;
+        canDeleteFolder = Boolean(config.folderCheckUrl && config.deleteFolderUrl && parentFolder && !protectedRoot);
+    }
+
+    async function selectFolder(id, label) {
+        initialNode = id === initialNode ? initialNode : undefined;
+        if (label) folderNames.set(id, label);
+        if (view !== 'browse') setView('browse');
+        if (node !== id && config.filesystem) ancestors = ancestorsFor(id);
+        node = id;
+        if (config.filesystem) {
+            parentFolder = undefined;
+            canDeleteFolder = false;
+        }
+        updateFolderDeletion();
+        loadedNode = undefined;
         clearTimeout(timer);
-        setView(button.dataset.mediaPickerView);
-        if (view === 'browse' && folderBrowser?.open && loadedNode !== node) loadFolderChoices();
+        if (config.filesystem) search.value = '';
+        markCurrentFolder();
+        renderCrumbs();
+        syncUploadControls();
+        writeState(storageKey, { folder: id === rootFolder ? null : { id, label: folderNames.get(id) ?? label } });
+        emit('folder', { id, label: folderNames.get(id) ?? label });
+        revealFolder();
+        return load();
+    }
+
+    function ancestorsFor(id) {
+        const chain = [];
+        for (let parent = treeNodes.get(id)?.parent; parent && parent !== rootFolder; parent = treeNodes.get(parent)?.parent) {
+            chain.unshift({ id: parent, title: folderNames.get(parent) ?? parent });
+        }
+        return chain;
+    }
+
+    function setView(next) {
+        view = next;
+        syncControls();
+        markCurrentFolder();
+        renderCrumbs();
+        syncUploadControls();
+    }
+
+    function showView(id) {
+        if (busy || (id !== 'browse' && !views.has(id))) return;
+        closeSidebar();
+        if (id === 'browse') return selectFolder(rootFolder, labels.rootFolder);
+        clearTimeout(timer);
+        setView(id);
+        emit('view', { id });
+        return load();
+    }
+
+    function setLayout(next) {
+        layout = next === 'list' ? 'list' : 'grid';
+        results.dataset.layout = layout;
+        skeleton.dataset.layout = layout;
+        layoutControls.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.mediaPickerLayout === layout)));
+    }
+
+    /* Upload and new folders. */
+
+    function destination() {
+        return view === 'browse' && node !== rootFolder ? node : '';
+    }
+
+    function syncUploadControls() {
+        if (!upload) return;
+        const target = destination();
+        const blocked = busy || !target;
+        const hint = target ? '' : upload.dataset.chooseFolder;
+        if (uploadTrigger) {
+            uploadTrigger.disabled = blocked;
+            uploadTrigger.title = hint;
+        }
+        if (creatorToggle) {
+            creatorToggle.setAttribute('aria-disabled', String(blocked));
+            if (blocked && creator.open) creator.open = false;
+        }
+        if (folderHeading && target) {
+            folderHeading.textContent = folderHeading.dataset.template.replace('%1', () => folderNames.get(target) ?? target);
+        }
+    }
+
+    async function uploadToStorage(file, target) {
+        const extension = file.name.includes('.') ? file.name.split('.').at(-1).toLowerCase() : '';
+        if (!config.upload.extensions.includes(extension)) return upload.dataset.uploadTypeError;
+        if (config.upload.maxSize > 0 && file.size > config.upload.maxSize) return upload.dataset.uploadSizeError;
+        const body = new FormData();
+        body.set('form_key', formKey);
+        body.set('node', target);
+        body.set('image', file);
+        const response = await fetch(config.upload.url, { ...request, method: 'POST', body, signal: AbortSignal.timeout(60000) });
+        const result = await response.json().catch(() => null);
+        const filename = typeof result?.file === 'string' ? result.file.split('/').at(-1) : '';
+        if (!response.ok || result?.error !== 0 || !filename) {
+            return typeof result?.error === 'string' && result.error ? result.error : upload.dataset.uploadError;
+        }
+        return '';
+    }
+
+    async function uploadFiles(files) {
+        const target = destination();
+        if (busy || !files.length || !target || !config.upload?.url) return;
+        setBusy(true);
+        const { dataset } = upload;
+        let uploaded = 0;
+        let errors = [];
+        try {
+            if (config.filesystem) {
+                for (const [index, file] of files.entries()) {
+                    notify(dataset.uploadProgress.replace('%1', index + 1).replace('%2', files.length));
+                    const error = await uploadToStorage(file, target).catch(() => dataset.uploadError);
+                    if (error) errors.push(`${file.name} — ${error}`);
+                    else uploaded++;
+                }
+            } else {
+                const { uploadMediaImages } = await import('./media-upload.js');
+                ({ uploaded, errors } = await uploadMediaImages(files, {
+                    url: config.upload.url, folder: target, formKey, limit: config.upload.maxSize,
+                    extensions: config.upload.extensions, messages: dataset,
+                    progress: (index, total) => notify(dataset.uploadProgress.replace('%1', index).replace('%2', total)),
+                }));
+            }
+        } catch {
+            errors = [dataset.uploadError];
+        } finally {
+            setBusy(false);
+        }
+        if (uploaded) {
+            sort = 'newest';
+            syncSort();
+            search.value = '';
+            await load();
+            const names = new Set(files.map(file => file.name));
+            const matches = [...rendered.values()].filter(({ item }) => names.has(String(item.path).split('/').at(-1)));
+            for (const { item, card } of pick ? matches : matches.slice(0, 1)) {
+                select(item);
+                setActive(card);
+            }
+        }
+        const complete = uploaded === 1 ? dataset.uploaded : dataset.uploadComplete.replace('%1', uploaded);
+        notify([...(uploaded ? [complete] : []), ...errors].join('\n'), errors.length > 0);
+    }
+
+    uploadTrigger?.addEventListener('click', () => {
+        if (!uploadTrigger.disabled) uploadInput.click();
+    });
+    uploadInput?.addEventListener('change', () => {
+        const files = [...uploadInput.files];
+        uploadInput.value = '';
+        uploadFiles(files);
+    });
+    if (upload && config.upload?.url && main && drop) {
+        import('./media-upload.js').then(({ bindMediaDropTarget }) => {
+            bindMediaDropTarget(main, {
+                indicator: drop,
+                canDrop: () => {
+                    const target = destination();
+                    drop.querySelector('[data-media-picker-drop-label]').textContent = upload.dataset.dropLabel
+                        .replace('%1', () => folderNames.get(target) ?? target);
+                    return dialog.open && !busy && Boolean(target);
+                },
+                receive: files => uploadFiles(files),
+            });
+        }).catch(() => {});
+    }
+
+    async function createFolder() {
+        const parent = destination();
+        if (busy || !parent || !config.upload?.createUrl) return;
+        const name = folderName.value.trim();
+        if (!/^[A-Za-z0-9_-]{1,128}$/.test(name)) {
+            folderName.setAttribute('aria-invalid', 'true');
+            folderName.focus();
+            notify(creator.dataset.nameError, true);
+            return;
+        }
+        const path = parent + '/' + name;
+        setBusy(true);
+        notify(creator.dataset.creating);
+        let created;
+        try {
+            const body = new URLSearchParams(config.filesystem
+                ? { node: parent, name, form_key: formKey }
+                : { 'paths[]': path, form_key: formKey });
+            const response = await fetch(config.upload.createUrl, { ...request, method: 'POST', body, signal: AbortSignal.timeout(30000) });
+            const result = await response.json();
+            const success = config.filesystem ? !result.error && result.name === name && typeof result.id === 'string'
+                : result.success === true;
+            if (!response.ok || !success) {
+                notify(typeof result.message === 'string' ? result.message : creator.dataset.createError, true);
+                return;
+            }
+            created = config.filesystem ? { id: result.id, label: result.name } : { id: path, label: name };
+        } catch {
+            notify(creator.dataset.createError, true);
+        } finally {
+            setBusy(false);
+        }
+        if (!created) return;
+        creator.open = false;
+        folderName.value = '';
+        const treeNode = treeNodes.get(parent);
+        if (treeNode) {
+            treeNode.loaded = false;
+            treeNode.toggle.hidden = false;
+            await expand(treeNode, true);
+        }
+        await selectFolder(created.id, created.label);
+        notify(creator.dataset.created);
+        search.focus({ preventScroll: true });
+    }
+
+    creatorToggle?.addEventListener('click', event => {
+        if (creatorToggle.getAttribute('aria-disabled') === 'true') event.preventDefault();
+    });
+    creator?.addEventListener('toggle', () => {
+        if (creator.open) {
+            folderName.removeAttribute('aria-invalid');
+            folderName.focus();
+        }
+    });
+    folderName?.addEventListener('input', () => folderName.removeAttribute('aria-invalid'));
+    folderName?.addEventListener('keydown', event => {
+        if (event.key !== 'Enter' || event.isComposing) return;
+        event.preventDefault();
+        createFolder();
+    });
+    creator?.querySelector('[data-media-folder-create]')?.addEventListener('click', createFolder);
+    creator?.querySelector('[data-media-folder-cancel]')?.addEventListener('click', () => {
+        creator.open = false;
+        creatorToggle.focus();
+    });
+
+    /* Sidebar on narrow screens. */
+
+    function closeSidebar() {
+        if (!sidebar?.hasAttribute('data-open')) return false;
+        sidebar.removeAttribute('data-open');
+        sidebarToggle?.setAttribute('aria-expanded', 'false');
+        return true;
+    }
+
+    sidebarToggle?.addEventListener('click', () => {
+        const open = !sidebar.hasAttribute('data-open');
+        sidebar.toggleAttribute('data-open', open);
+        sidebarToggle.setAttribute('aria-expanded', String(open));
+        if (open) (sidebar.querySelector('[aria-current="true"]') ?? sidebar.querySelector('button'))?.focus();
+    });
+
+    /* Keyboard: arrows move through the images, Space selects, Enter uses the focused image. */
+
+    results.addEventListener('keydown', event => {
+        const button = event.target.closest('[data-media-picker-item]');
+        if (!button || event.altKey || event.ctrlKey || event.metaKey) return;
+        const cards = [...results.children];
+        const index = cards.indexOf(button.closest('[data-media-picker-card]'));
+        const columns = layout === 'list' ? 1
+            : Math.max(1, cards.filter(card => card.offsetTop === cards[0].offsetTop).length);
+        const rtl = getComputedStyle(results).direction === 'rtl';
+        const moves = {
+            ArrowRight: rtl ? -1 : 1, ArrowLeft: rtl ? 1 : -1, ArrowDown: columns, ArrowUp: -columns,
+            Home: -index, End: cards.length - 1 - index,
+        };
+        if (event.key in moves) {
+            event.preventDefault();
+            const next = Math.min(cards.length - 1, Math.max(0, index + moves[event.key]));
+            if (event.key === 'ArrowDown' && index + columns >= cards.length && !more.hidden) load(page + 1);
+            const card = cards[next];
+            setActive(card);
+            card.querySelector('[data-media-picker-item]').focus();
+            card.scrollIntoView({ block: 'nearest' });
+            return;
+        }
+        if (event.key === 'Enter' && !event.isComposing) {
+            event.preventDefault();
+            const entry = [...rendered.values()].find(value => value.button === button);
+            if (!entry || entry.item.selectable === false) return;
+            if (!selection.has(itemKey(entry.item))) select(entry.item);
+            choose(pick ? [...selection.values()] : [entry.item]);
+        }
+    });
+
+    /* Toolbar. */
+
+    viewList?.addEventListener('click', event => {
+        const button = event.target.closest('[data-media-picker-view]');
+        if (button) showView(button.dataset.mediaPickerView);
+    });
+    layoutControls.forEach(button => button.addEventListener('click', () => {
+        setLayout(button.dataset.mediaPickerLayout);
+        writeState(storageKey, { layout });
+    }));
+    // The styled select (picker.js) redraws its trigger on change; the picker's own handler ignores that sync.
+    function syncSort() {
+        if (!sortControl || sortControl.value === sort) return;
+        sortControl.value = sort;
+        sortControl.dispatchEvent(new CustomEvent('change', { detail: { mediaPickerSync: true } }));
+    }
+
+    sortControl?.addEventListener('change', event => {
+        if (event.detail?.mediaPickerSync) return;
+        sort = sortControl.value in gallerySort ? sortControl.value : 'newest';
+        writeState(storageKey, { sort });
         load();
     });
     search.addEventListener('input', () => {
-        newestFirst = false;
         loading?.abort();
         clearTimeout(timer);
-        timer = setTimeout(() => load(), 180);
+        timer = setTimeout(() => load(), 250);
     });
     search.addEventListener('keydown', event => {
+        if (event.key === 'ArrowDown' && results.firstElementChild) {
+            event.preventDefault();
+            (active ?? results.firstElementChild).querySelector('[data-media-picker-item]').focus();
+            return;
+        }
         if (event.key !== 'Enter' || event.isComposing) return;
         event.preventDefault();
         clearTimeout(timer);
         load();
     });
-    close.addEventListener('click', () => dialog.close());
-    more.addEventListener('click', () => load(page + 1));
-    folderBrowser?.addEventListener('toggle', () => {
-        if (!folderBrowser.open) loadingFolders?.abort();
-        else if (dialog.open && loadedNode !== node) loadFolderChoices();
+    retry?.addEventListener('click', () => {
+        if (view === 'browse' && tree && !treeLoaded) loadTree();
+        load(rendered.size ? page + 1 : 1);
     });
-    dialog.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
+    more.addEventListener('click', () => load(page + 1));
+    if ('IntersectionObserver' in window) {
+        new IntersectionObserver(entries => {
+            if (entries.some(entry => entry.isIntersecting) && !more.hidden && !busy && dialog.open) load(page + 1);
+        }, { root: scroller, rootMargin: '0px 0px 240px' }).observe(more);
+    }
+    chooseButton.addEventListener('click', () => choose());
+    close.addEventListener('click', () => dialog.close());
+    cancel.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('cancel', event => {
+        if (busy) {
+            event.preventDefault();
+        } else if (creator?.open) {
+            event.preventDefault();
+            creator.open = false;
+            creatorToggle.focus();
+        } else if (closeSidebar()) {
+            event.preventDefault();
+            sidebarToggle?.focus();
+        }
+    });
     dialog.addEventListener('close', () => {
         if (dialog.open) return;
         loading?.abort();
-        loadingFolders?.abort();
         clearTimeout(timer);
+        closeSidebar();
+        if (creator) creator.open = false;
+        emit('close');
     });
 
-    if (upload && config.upload) {
-        uploadControls = bindUpload(dialog, upload, config.upload, {
-            formKey,
-            isBusy: () => busy,
-            setBusy,
-            activeFolder: () => loadedNode && loadedNode !== rootFolder ? { id: loadedNode, label: folderNames.get(loadedNode) } : null,
-            selectFolder,
-            getFolderNodes: (parent, signal) => getFolderNodes(parent, signal, config.upload.directoryUrl || config.directoryUrl),
-            refresh(folder, filename) {
-                if (!config.filesystem) return selectFolder(folder, folder.split('/').at(-1), true);
-                search.value = filename;
-                return load();
-            },
-        });
-    }
+    /* Extensions. */
 
-    return (initial, insertOptions) => {
-        setView('browse');
+    const api = {
+        dialog,
+        config,
+        formKey,
+        get view() {
+            return view;
+        },
+        get folder() {
+            return { id: node, label: folderNames.get(node) ?? '', root: node === rootFolder };
+        },
+        get selection() {
+            return [...selection.values()];
+        },
+        addView(id, definition) {
+            if (typeof id !== 'string' || id === 'browse' || typeof definition?.load !== 'function') return;
+            views.set(id, { searchable: true, sortable: false, selectable: true, ...definition });
+        },
+        replaceAction(name) {
+            replacedActions.add(name);
+        },
+        showView,
+        selectFolder(id, label) {
+            if (busy) return Promise.resolve(false);
+            closeSidebar();
+            return selectFolder(id, label);
+        },
+        refresh: () => load(),
+        notify,
+        itemLabel,
+        forgetItem(item) {
+            selection.delete(itemKey(item));
+            syncPressed();
+        },
+        // Narrows the folder listing: { load, empty } as for addView, or null to show the folder again.
+        setBrowseFilter(definition) {
+            browseFilter = typeof definition?.load === 'function' ? definition : null;
+            return view === 'browse' && dialog.open ? load() : Promise.resolve(false);
+        },
+        // Applies saved changes (for example a new title) to an item and redraws its card and the details pane.
+        updateItem(item, changes) {
+            const key = itemKey(item);
+            const entry = rendered.get(key);
+            for (const target of new Set([item, entry?.item, selection.get(key)].filter(Boolean))) Object.assign(target, changes);
+            if (entry) entry.card.querySelector('[data-media-picker-label]').textContent = itemLabel(entry.item);
+            updateFooter();
+            if (previewed && itemKey(previewed) === key) setPreview(previewed);
+        },
+    };
+    const extensions = Promise.all([...dialog.querySelectorAll('[data-media-picker-extension]')].map(element =>
+        importOwnOrigin(element.dataset.mediaPickerExtension)
+            .then(module => module.register?.(Object.create(api, { element: { value: element } })))
+            .catch(() => {})
+    ));
+
+    const remembered = readState(storageKey);
+    setLayout(remembered.layout);
+    if (remembered.sort in gallerySort) sort = remembered.sort;
+
+    return async (initial, insertOptions) => {
         insertion = insertOptions;
+        const saved = readState(storageKey).folder;
+        const start = initial ?? (typeof saved?.id === 'string' && typeof saved.label === 'string' ? saved : undefined);
         initialNode = initial?.id;
-        node = initialNode ?? rootFolder;
-        if (initial) folderNames.set(node, initial.label);
+        node = start?.id ?? rootFolder;
+        if (start) folderNames.set(node, start.label);
+        ancestors = [];
         loadedNode = undefined;
         parentFolder = undefined;
-        if (folderDelete) folderDelete.hidden = true;
-        if (folderBrowser) {
-            folderBrowser.open = false;
-            directory.textContent = folderNames.get(node);
-        }
-        if (recentFolders) recentFolders.hidden = true;
-        newestFirst = false;
+        canDeleteFolder = false;
+        selection.clear();
+        pick = multiple;
+        view = 'browse';
         search.value = '';
-        uploadControls?.sync();
+        syncSort();
+        notify();
+        setPreview(null);
+        setView('browse');
+        updateFolderDeletion();
+        renderCrumbs();
+        updateFooter();
         dialog.showModal();
-        load();
+        emit('open', { initial: start });
+        loadTree();
+        await extensions;
+        if (dialog.open) load();
     };
 }

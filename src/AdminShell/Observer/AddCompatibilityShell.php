@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminShell\Observer;
 
 use Hyva\AdminFoundation\Model\Layout\HyvaHandles;
+use Hyva\AdminFoundation\Model\Layout\LayoutDeclarations;
 use Hyva\AdminFoundation\Model\Layout\ResetTheme;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
 use Hyva\AdminFoundation\Plugin\SelectTheme;
@@ -27,7 +28,8 @@ class AddCompatibilityShell implements ObserverInterface
         private readonly Http $request,
         private readonly SelectTheme $themeSelector,
         private readonly ResetTheme $resetTheme,
-        private readonly FallbackDiagnostics $diagnostics
+        private readonly FallbackDiagnostics $diagnostics,
+        private readonly LayoutDeclarations $declarations
     ) {
     }
 
@@ -54,16 +56,16 @@ class AddCompatibilityShell implements ObserverInterface
             return;
         }
 
-        $files = $update->getFileLayoutUpdatesXml();
+        $layouts = $this->declarations->pageLayouts($update);
         foreach ($update->getHandles() as $handle) {
             if (!preg_match('/\A[\w-]+\z/', $handle)) {
                 $this->diagnostics->record('shell-layout-handle-unsupported');
                 return;
             }
-            foreach ($files->xpath('/layouts/handle[@id="' . $handle . '"][@layout]') ?: [] as $declaration) {
-                if (!in_array((string) $declaration['layout'], self::DOCUMENT_LAYOUTS, true)) {
+            foreach ($layouts[$handle] ?? [] as $layout) {
+                if (!in_array($layout, self::DOCUMENT_LAYOUTS, true)) {
                     $this->diagnostics->record('shell-page-layout-unsupported', [
-                        'handle' => $handle, 'layout' => (string) $declaration['layout'],
+                        'handle' => $handle, 'layout' => $layout,
                     ]);
                     return;
                 }

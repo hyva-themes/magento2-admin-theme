@@ -9,8 +9,9 @@
     const selector = '[data-admin-tooltip], ' + overflowSelector;
     const tooltip = document.createElement('div');
     tooltip.id = 'hyva-admin-tooltip';
-    tooltip.className = 'ha-tooltip pointer-events-none fixed inset-auto z-100 m-0 w-max rounded-control border border-line bg-ink px-2.25 py-1.25'
-        + ' text-xs/[inherit] font-medium wrap-anywhere text-surface shadow-overlay';
+    // Tooltips are light: the white Float surface shared by menus and popovers, a few words, never links.
+    tooltip.className = 'ha-tooltip pointer-events-none fixed inset-auto z-100 m-0 w-max rounded-control border-0 bg-surface px-2.5 py-1.5'
+        + ' text-xs/[inherit] font-medium wrap-anywhere text-ink shadow-float';
     tooltip.setAttribute('role', 'tooltip');
     const popoverSupported = typeof tooltip.showPopover === 'function';
     if (popoverSupported) tooltip.setAttribute('popover', 'manual');
@@ -212,4 +213,20 @@
     });
     window.visualViewport?.addEventListener('resize', () => active && schedulePosition());
     window.visualViewport?.addEventListener('scroll', () => active && schedulePosition());
+
+    // Toggletips: place an open .ha-toggletip popover under its button, or above it when there's no room.
+    document.addEventListener('toggle', event => {
+        const tip = event.target;
+        if (!(tip instanceof HTMLElement) || !tip.classList.contains('ha-toggletip') || event.newState !== 'open') return;
+        const button = document.querySelector('[popovertarget="' + CSS.escape(tip.id) + '"]');
+        if (!button) return;
+        const anchor = button.getBoundingClientRect();
+        const box = tip.getBoundingClientRect();
+        const margin = 8;
+        const below = anchor.bottom + 6;
+        const top = below + box.height + margin > window.innerHeight ? anchor.top - box.height - 6 : below;
+        const left = Math.min(Math.max(margin, anchor.left + anchor.width / 2 - box.width / 2), window.innerWidth - box.width - margin);
+        tip.style.setProperty('top', Math.max(margin, top) + 'px');
+        tip.style.setProperty('left', left + 'px');
+    }, true);
 })();

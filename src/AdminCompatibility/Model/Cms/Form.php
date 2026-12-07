@@ -39,12 +39,13 @@ class Form
         private readonly OriginalToolbarActions $originalToolbar,
         private readonly DeleteAction $deleteAction,
         private readonly FallbackDiagnostics $diagnostics,
+        private readonly PageRevision $revisions,
         private readonly array $externalEditor = [],
         private readonly ?ExternalEditorAccessInterface $editorAccess = null
     ) {
     }
 
-    public function prepare(string $kind, int $id, array $draft = []): ?array
+    public function prepare(string $kind, int $id, array $draft = [], ?string $flow = null): ?array
     {
         $namespace = 'cms_' . $kind . '_form';
         $idField = $kind . '_id';
@@ -80,16 +81,24 @@ class Form
         }
 
         $editorType = 'cms_' . $kind;
-        $translated = $this->fields->prepare(
+        $translate = fn (array $values): ?array => $this->fields->prepare(
             $form,
             $record,
             $idField,
             $id,
-            $draft,
+            $values,
             $this->editorAccess?->canCreate($editorType) ?? true
         );
+        $translated = $translate($draft);
         if ($translated === null) {
             return null;
+        }
+        if ($kind === 'page' && $id && $flow !== null) {
+            $saved = $draft ? $translate([]) : $translated;
+            if ($saved === null) {
+                return null;
+            }
+            $translated['hidden'][PageRevision::FIELD] = $this->revisions->issue($flow, $saved['groups']);
         }
 
         return [

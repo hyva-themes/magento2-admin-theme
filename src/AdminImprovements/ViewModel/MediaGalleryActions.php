@@ -11,26 +11,25 @@ namespace Hyva\AdminImprovements\ViewModel;
 
 use Hyva\AdminImprovements\Api\MediaGalleryActionsProviderInterface;
 use Hyva\AdminCompatibility\Model\MediaGallery\EnhancedFolderDeletion;
-use Hyva\AdminImprovements\Model\MediaGallery\TrashStorage;
 use Magento\Backend\Model\UrlInterface;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\File\Size;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\MediaGalleryUi\Controller\Adminhtml\Directories\Create as CreateDirectory;
+use Magento\MediaGalleryUi\Controller\Adminhtml\Directories\Delete as DeleteDirectory;
 use Magento\MediaGalleryUi\Controller\Adminhtml\Directories\GetTree;
 use Magento\MediaGalleryUi\Controller\Adminhtml\Image\Delete as DeleteAsset;
 use Magento\MediaGalleryUi\Controller\Adminhtml\Image\Upload;
 
 class MediaGalleryActions implements ArgumentInterface
 {
-    public const SELECTION_ACTIONS = ['delete-assets', 'add-keywords', 'move-assets', 'rename-asset', 'trash-assets'];
+    public const SELECTION_ACTIONS = ['delete-assets', 'add-keywords', 'move-assets', 'rename-asset'];
 
     public function __construct(
         private readonly AuthorizationInterface $authorization,
         private readonly UrlInterface $url,
         private readonly Size $size,
-        private readonly EnhancedFolderDeletion $folderDeletion,
-        private readonly TrashStorage $trash
+        private readonly EnhancedFolderDeletion $folderDeletion
     ) {
     }
 
@@ -45,42 +44,35 @@ class MediaGalleryActions implements ArgumentInterface
                 $urls['create'] = $this->url->getUrl('media_gallery/directories/create');
             }
         }
-        if ($folder !== '' && $this->folderDeletion->isAllowed(false) && $this->folderDeletion->canDelete($folder)) {
+        // Whether a given folder may go is checked when its dialog opens; the header button follows canDeleteFolder().
+        if ($roots && $this->folderDeletion->isAllowed(false)) {
             $urls['delete-folder'] = $this->url->getUrl(
                 'media_gallery/directories/delete',
                 [EnhancedFolderDeletion::GALLERY => '1']
             );
         }
         if (!$provider?->usesRecoverableDeletion() && $this->authorization->isAllowed(DeleteAsset::ADMIN_RESOURCE)) {
-            $urls['delete-assets'] = $this->trash->isAvailable()
-                ? $this->getTrashUrl() : $this->url->getUrl('media_gallery/image/delete');
+            $urls['delete-assets'] = $this->url->getUrl('media_gallery/image/delete');
+        }
+        if ($roots) {
+            if ($this->authorization->isAllowed(DeleteAsset::ADMIN_RESOURCE) && $this->authorization->isAllowed(Upload::ADMIN_RESOURCE)) {
+                $urls['move-assets'] = $this->url->getUrl('hyva_admin_config/media/moveAssets');
+            }
+            if ($this->authorization->isAllowed(DeleteDirectory::ADMIN_RESOURCE)
+                && $this->authorization->isAllowed(CreateDirectory::ADMIN_RESOURCE)
+            ) {
+                $urls['move-folder'] = $this->url->getUrl('hyva_admin_config/media/moveFolder');
+                $urls['rename-folder'] = $urls['move-folder'];
+            }
         }
 
-        return $urls + ($provider?->getUrls($folder, $roots) ?? []);
+        // An extension's own endpoints (for example Hyvä Commerce storage) take the place of the built-in ones.
+        return array_replace($urls, $provider?->getUrls($folder, $roots) ?? []);
     }
 
-    public function getTrashUrls(?MediaGalleryActionsProviderInterface $provider): array
+    public function canDeleteFolder(string $folder): bool
     {
-        if ($provider?->usesRecoverableDeletion() || !$this->trash->isAvailable()
-            || !$this->authorization->isAllowed(DeleteAsset::ADMIN_RESOURCE)
-        ) {
-            return [];
-        }
-
-        return [
-            'list' => $this->url->getUrl('hyva_admin_config/media/trashItems'),
-            'restore' => $this->getTrashUrl(),
-        ];
-    }
-
-    public function getActivityUrl(): string
-    {
-        return $this->url->getUrl('hyva_admin_config/media/activity');
-    }
-
-    private function getTrashUrl(): string
-    {
-        return $this->url->getUrl('hyva_admin_config/media/trash');
+        return $folder !== '' && $this->folderDeletion->isAllowed(false) && $this->folderDeletion->canDelete($folder);
     }
 
     public function getDirectoriesUrl(): string

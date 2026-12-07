@@ -18,15 +18,21 @@ class SearchResult
         public readonly ?string $type,
         public readonly ?string $url,
         public readonly ?string $action,
-        public readonly bool $global = false
+        public readonly bool $global = false,
+        public readonly ?string $pinId = null
     ) {
     }
 
     /** @param list<string> $context */
     // phpcs:ignore Magento2.Functions.StaticFunction -- Public factory for Quick Search providers.
-    public static function link(string $title, string $url, array $context = [], ?string $type = null): self
-    {
-        return new self($title, $context, $type, $url, null);
+    public static function link(
+        string $title,
+        string $url,
+        array $context = [],
+        ?string $type = null,
+        ?string $pinId = null
+    ): self {
+        return new self($title, $context, $type, $url, null, pinId: $pinId);
     }
 
     /** @param list<string> $context */
@@ -38,6 +44,6 @@ class SearchResult
         ?string $type = null,
         bool $global = false
     ): self {
-        return new self($title, $context, $type, null, $action, $global);
+        return new self($title, $context, $type, null, $action, $global, $action);
     }
 }

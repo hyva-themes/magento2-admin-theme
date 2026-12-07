@@ -7,150 +7,96 @@
 
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\Block\Appearance;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 
+/** @var Appearance $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
 $icons = $viewModels->require(Icons::class);
-$schemes = [
-    'system' => [__('System'), 'shell/monitor'],
-    'light' => [__('Light'), 'shell/sun'],
-    'dark' => [__('Dark'), 'shell/moon'],
-];
-$navigation = [
-    'tree' => [__('Tree'), __('Pages unfold in the menu')],
-    'adaptive' => [__('Adaptive'), __('Pages in a panel beside the menu')],
-];
-$colours = [
-    'accent' => [__('Accent'), __('Buttons, links and highlights')],
-    'navigation' => [__('Navigation'), __('Frame and menu')],
-    'canvas' => [__('Page background'), __('Behind the page content')],
-    'surface' => [__('Panels'), __('Cards and lists')],
-];
-$stockColours = [
-    'stockLow' => [__('Low'), __('below the low level')],
-    'stockBetween' => [__('Between'), __('between the two')],
-    'stockHigh' => [__('High'), __('above the high level')],
-];
-$sectionClasses = 'm-0 grid min-w-0 gap-2.5 border-0 p-0';
-$legendClasses = 'mb-0.5 p-0 text-[.84375rem] font-semibold text-ink';
-$helpClasses = '-mt-1.5 text-[.78125rem]/[1.125rem] text-muted';
+$tabs = $block->getTabs();
+$userName = $block->getUserName();
+// The tabs are a column beside the settings; on a phone they scroll across the top of the drawer.
+$tabClasses = 'group/tab flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-control px-3 text-start text-body'
+    . ' font-medium text-secondary transition-colors duration-(--duration-fast) hover:bg-muted-surface hover:text-ink'
+    . ' aria-selected:bg-accent-subtle aria-selected:text-accent-strong';
 ?>
-<dialog class="ha-appearance-dialog" id="hyva-admin-appearance" aria-labelledby="hyva-admin-appearance-title" x-ref="appearanceDialog">
-    <form method="dialog" @input="changeAppearanceColour" @change="changeAppearanceSetting">
-        <header class="sticky top-0 z-1 flex items-start justify-between gap-3 bg-surface px-5 pt-4.5 pb-3">
-            <div class="grid gap-0.5">
-                <h2 class="m-0 text-lg/6 font-bold text-ink" id="hyva-admin-appearance-title" tabindex="-1" autofocus>
+<dialog class="ha-dialog ha-appearance-dialog fixed inset-0 m-auto h-160 max-h-[calc(100dvh-2rem)] w-[min(51.25rem,calc(100%-2rem))]
+               overflow-hidden bg-surface p-0 text-ink backdrop:bg-overlay open:flex open:flex-col"
+        id="hyva-admin-appearance" aria-labelledby="hyva-admin-appearance-title" data-appearance-dialog>
+    <form class="flex min-h-0 flex-1 flex-col" method="dialog" novalidate>
+        <header class="flex flex-none items-start gap-4 pt-6 pe-5 pb-4 ps-6 max-sm:px-5 max-sm:pt-3">
+            <div class="grid min-w-0 flex-1 gap-1">
+                <h2 class="m-0 text-title-md font-semibold tracking-[-.005em] text-ink" id="hyva-admin-appearance-title">
                     <?= $escaper->escapeHtml(__('Appearance')) ?>
                 </h2>
-                <p class="m-0 text-[.78125rem]/[1.125rem] text-muted">
-                    <?= $escaper->escapeHtml(__('Saved for your account in this browser.')) ?>
+                <p class="m-0 text-body text-secondary">
+                    <?= $escaper->escapeHtml($userName !== ''
+                        ? __('Saved for %1 on every device. Changes apply right away.', $userName)
+                        : __('Saved to your account on every device. Changes apply right away.')) ?>
                 </p>
             </div>
-            <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
+            <button type="submit" class="-mt-1 rounded-full! <?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
                     aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip>
-                <?= $icons->renderHtml('shell/x', 'size-3.5') ?>
+                <?= $icons->renderHtml('shell/x', 'size-4') ?>
             </button>
         </header>
-        <div class="grid gap-5 px-5 pt-1 pb-5">
-            <fieldset class="<?= $escaper->escapeHtmlAttr($sectionClasses) ?>">
-                <legend class="<?= $escaper->escapeHtmlAttr($legendClasses) ?>"><?= $escaper->escapeHtml(__('Colour mode')) ?></legend>
-                <div class="grid grid-cols-3 gap-2.5">
-                    <?php foreach ($schemes as $value => [$label, $icon]): ?>
-                        <label class="ha-appearance-choice">
-                            <input class="sr-only" type="radio" name="scheme" value="<?= $escaper->escapeHtmlAttr($value) ?>">
-                            <span class="ha-appearance-preview" data-preview="<?= $escaper->escapeHtmlAttr($value) ?>" aria-hidden="true">
-                                <i></i><i></i>
-                            </span>
-                            <span class="ha-appearance-choice-label"><?= $icons->renderHtml($icon, 'size-3.5') ?><?= $escaper->escapeHtml($label) ?></span>
-                        </label>
-                    <?php endforeach; ?>
-                </div>
-            </fieldset>
-            <fieldset class="<?= $escaper->escapeHtmlAttr($sectionClasses) ?>">
-                <legend class="<?= $escaper->escapeHtmlAttr($legendClasses) ?>"><?= $escaper->escapeHtml(__('Navigation')) ?></legend>
-                <p class="<?= $escaper->escapeHtmlAttr($helpClasses) ?>">
-                    <?= $escaper->escapeHtml(__('How the menu shows sections and their pages.')) ?>
-                </p>
-                <div class="grid grid-cols-2 gap-2.5">
-                    <?php foreach ($navigation as $value => [$label, $help]): ?>
-                        <label class="ha-appearance-choice">
-                            <input class="sr-only" type="radio" name="navigation" value="<?= $escaper->escapeHtmlAttr($value) ?>">
-                            <span class="ha-appearance-preview" data-preview="<?= $escaper->escapeHtmlAttr($value) ?>" aria-hidden="true">
-                                <i></i><i></i><b></b>
-                            </span>
-                            <span class="ha-appearance-choice-label grid! gap-0!">
-                                <span><?= $escaper->escapeHtml($label) ?></span>
-                                <small><?= $escaper->escapeHtml($help) ?></small>
-                            </span>
-                        </label>
-                    <?php endforeach; ?>
-                </div>
-            </fieldset>
-            <fieldset class="<?= $escaper->escapeHtmlAttr($sectionClasses) ?>">
-                <legend class="<?= $escaper->escapeHtmlAttr($legendClasses) ?>"><?= $escaper->escapeHtml(__('Colours')) ?></legend>
-                <p class="<?= $escaper->escapeHtmlAttr($helpClasses) ?>">
-                    <?= $escaper->escapeHtml(__('Light and Dark each keep their own colours.')) ?>
-                </p>
-                <div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-2">
-                    <?php foreach ($colours as $value => [$label, $help]): ?>
-                        <label class="ha-appearance-swatch">
-                            <span class="grid min-w-0">
-                                <span class="font-medium text-ink"><?= $escaper->escapeHtml($label) ?></span>
-                                <small><?= $escaper->escapeHtml($help) ?></small>
-                            </span>
-                            <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::COLOR_INPUT) ?>" type="color" name="<?= $escaper->escapeHtmlAttr($value) ?>">
-                        </label>
-                    <?php endforeach; ?>
-                </div>
-            </fieldset>
-            <fieldset class="<?= $escaper->escapeHtmlAttr($sectionClasses) ?>">
-                <legend class="<?= $escaper->escapeHtmlAttr($legendClasses) ?>"><?= $escaper->escapeHtml(__('Stock levels')) ?></legend>
-                <p class="<?= $escaper->escapeHtmlAttr($helpClasses) ?>">
-                    <?= $escaper->escapeHtml(__('How quantities are coloured in product lists.')) ?>
-                </p>
-                <div class="grid grid-cols-2 gap-2.5">
-                    <?php foreach (['low' => __('Low below'), 'high' => __('High above')] as $key => $label): ?>
-                        <label class="grid min-w-0 gap-1.5 text-[.8125rem] font-medium text-ink">
-                            <span><?= $escaper->escapeHtml($label) ?></span>
-                            <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" name="<?= $escaper->escapeHtmlAttr($key) ?>"
-                                   data-stock-threshold type="number" min="0" step="any" required>
-                        </label>
-                    <?php endforeach; ?>
-                </div>
-                <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP_ERROR) ?>" data-stock-error hidden role="status"
-                   data-message="<?= $escaper->escapeHtmlAttr(__('High stock must be greater than low stock.')) ?>"></p>
-                <div class="grid grid-cols-3 gap-2">
-                    <?php foreach ($stockColours as $value => [$label, $help]): ?>
-                        <label class="ha-appearance-swatch ha-appearance-swatch-compact">
-                            <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::COLOR_INPUT) ?>" type="color" name="<?= $escaper->escapeHtmlAttr($value) ?>">
-                            <span class="grid min-w-0">
-                                <span class="font-medium text-ink"><?= $escaper->escapeHtml($label) ?></span>
-                                <small><?= $escaper->escapeHtml($help) ?></small>
-                            </span>
-                        </label>
-                    <?php endforeach; ?>
-                </div>
-            </fieldset>
-            <div class="ha-appearance-toggle">
-                <span class="grid min-w-0 gap-0.5">
-                    <label class="font-semibold text-ink" for="hyva-admin-appearance-compatibility"><?= $escaper->escapeHtml(__('Compatibility styles')) ?></label>
-                    <small id="hyva-admin-appearance-compatibility-help">
-                        <?= $escaper->escapeHtml(__('Pages that haven’t been redesigned yet get the admin’s styling. Turn off to see them in Magento’s original style.')) ?>
-                    </small>
-                </span>
-                <input class="ha-switch" id="hyva-admin-appearance-compatibility" type="checkbox" role="switch"
-                       name="compatibilityStyles" aria-describedby="hyva-admin-appearance-compatibility-help" checked>
+        <div class="grid min-h-0 flex-1 grid-cols-[12.5rem_minmax(0,1fr)] border-t border-line
+                    max-sm:grid-cols-1 max-sm:grid-rows-[auto_minmax(0,1fr)]">
+            <div class="grid content-start gap-0.5 overflow-y-auto border-e border-line bg-subtle p-3
+                        max-sm:flex max-sm:gap-1 max-sm:overflow-x-auto max-sm:border-e-0 max-sm:border-b max-sm:px-4 max-sm:py-2.5
+                        max-sm:[scrollbar-width:none]"
+                 role="tablist" aria-orientation="vertical" aria-label="<?= $escaper->escapeHtmlAttr(__('Appearance groups')) ?>"
+                 data-appearance-tabs>
+                <?php foreach ($tabs as $index => $tab): ?>
+                    <?php $id = 'hyva-admin-appearance-tab-' . $tab->getTabId(); ?>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr($tabClasses) ?>" role="tab"
+                            id="<?= $escaper->escapeHtmlAttr($id) ?>" aria-controls="<?= $escaper->escapeHtmlAttr($id . '-panel') ?>"
+                            aria-selected="<?= $index === 0 ? 'true' : 'false' ?>" tabindex="<?= $index === 0 ? '0' : '-1' ?>"
+                            data-appearance-tab="<?= $escaper->escapeHtmlAttr($tab->getTabId()) ?>">
+                        <?= /* @noEscape */ $block->getTabIconHtml($tab, $icons, 'size-4 flex-none text-hint group-aria-selected/tab:text-accent-strong') ?>
+                        <span class="truncate"><?= $escaper->escapeHtml($tab->getLabel()) ?></span>
+                    </button>
+                <?php endforeach; ?>
+            </div>
+            <div class="min-h-0 overflow-y-auto overscroll-contain px-6 pt-5 pb-6 max-sm:px-4 max-sm:pt-4" data-appearance-pane>
+                <?php foreach ($tabs as $index => $tab): ?>
+                    <?php $id = 'hyva-admin-appearance-tab-' . $tab->getTabId(); ?>
+                    <div class="grid min-w-0 content-start gap-6 focus-visible:outline-offset-4
+                                motion-safe:animate-[ha-rise_var(--duration-slow)_var(--ease-out)]"
+                         role="tabpanel" id="<?= $escaper->escapeHtmlAttr($id . '-panel') ?>"
+                         aria-labelledby="<?= $escaper->escapeHtmlAttr($id) ?>" tabindex="0"<?= $index === 0 ? '' : ' hidden' ?>>
+                        <?= $tab->toHtml() ?>
+                    </div>
+                <?php endforeach; ?>
             </div>
         </div>
-        <footer class="sticky bottom-0 z-1 flex items-center justify-between gap-3 border-t border-line bg-surface px-5 py-3.5">
-            <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" type="button" @click="resetAppearance">
-                <?= $escaper->escapeHtml(__('Reset to defaults')) ?>
-            </button>
-            <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" type="submit">
-                <?= $escaper->escapeHtml(__('Done')) ?>
-            </button>
+        <footer class="flex flex-none flex-wrap items-center justify-between gap-2 border-t border-line bg-subtle px-6 py-4
+                       max-sm:px-5 max-sm:py-3">
+            <div class="contents max-sm:flex max-sm:w-full max-sm:flex-col-reverse max-sm:gap-1" data-appearance-actions>
+                <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'menu')) ?> -ms-2 max-sm:ms-0"
+                        type="button" data-appearance-reset>
+                    <?= $escaper->escapeHtml(__('Reset to defaults')) ?>
+                </button>
+                <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" type="submit">
+                    <?= $escaper->escapeHtml(__('Done')) ?>
+                </button>
+            </div>
+            <?php // Reset asks first, in place: a dialog never opens another dialog. ?>
+            <div class="flex w-full flex-wrap items-center justify-end gap-2" data-appearance-reset-confirm hidden role="group"
+                 aria-labelledby="hyva-admin-appearance-reset-question">
+                <p class="m-0 me-auto text-small font-medium text-ink" id="hyva-admin-appearance-reset-question">
+                    <?= $escaper->escapeHtml(__('Reset every appearance setting?')) ?>
+                </p>
+                <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" type="button" data-appearance-reset-cancel>
+                    <?= $escaper->escapeHtml(__('Keep settings')) ?>
+                </button>
+                <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" type="button"
+                        data-appearance-reset-apply data-done="<?= $escaper->escapeHtmlAttr(__('Appearance is back to its defaults.')) ?>">
+                    <?= $escaper->escapeHtml(__('Reset')) ?>
+                </button>
+            </div>
         </footer>
     </form>
 </dialog>

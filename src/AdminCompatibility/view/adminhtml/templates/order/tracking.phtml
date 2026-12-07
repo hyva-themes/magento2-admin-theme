@@ -99,20 +99,30 @@ $trackDetails = fn (string $kind, array $params): string => $block->getUrl(Track
     <?php endif; ?>
     <p class="mt-3 text-sm text-muted" role="status" data-shipment-track-status hidden></p>
     <p class="mt-3 text-sm text-danger" role="alert" data-shipment-track-error hidden></p>
-    <dialog class="m-auto w-[min(26rem,calc(100%-2rem))] rounded-panel border border-line bg-surface p-5 text-ink shadow-overlay backdrop:bg-overlay"
+    <dialog class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-confirm" role="alertdialog"
             aria-labelledby="hyva-track-remove-title" aria-describedby="hyva-track-remove-description" data-shipment-track-dialog>
-        <h2 class="text-lg font-semibold" id="hyva-track-remove-title"><?= $escaper->escapeHtml(__('Remove tracking number')) ?></h2>
-        <p class="mt-2 text-sm text-muted" id="hyva-track-remove-description">
-            <?= $escaper->escapeHtml(__('Remove this tracking number from the shipment?')) ?>
-        </p>
-        <form class="mt-5 flex flex-wrap justify-end gap-2" method="post" data-shipment-track-remove-form>
+        <form class="flex min-h-0 flex-1 flex-col" method="post" data-shipment-track-remove-form>
             <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" autofocus data-shipment-track-cancel>
-                <?= $escaper->escapeHtml(__('Cancel')) ?>
-            </button>
-            <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> border-danger text-danger hover:bg-danger-subtle">
-                <?= $escaper->escapeHtml(__('Remove tracking number')) ?>
-            </button>
+            <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
+                <div class="min-w-0 flex-1">
+                    <h2 class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>" id="hyva-track-remove-title"><?= $escaper->escapeHtml(__('Remove tracking number')) ?></h2>
+                    <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_DESC) ?>" id="hyva-track-remove-description">
+                        <?= $escaper->escapeHtml(__('Remove this tracking number from the shipment?')) ?>
+                    </p>
+                </div>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>"
+                        aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-shipment-track-cancel>
+                    <?= $icons->xHtml('size-4') ?>
+                </button>
+            </header>
+            <footer class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" autofocus data-shipment-track-cancel>
+                    <?= $escaper->escapeHtml(__('Cancel')) ?>
+                </button>
+                <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'destructive')) ?>">
+                    <?= $escaper->escapeHtml(__('Remove tracking number')) ?>
+                </button>
+            </footer>
         </form>
     </dialog>
 </section>

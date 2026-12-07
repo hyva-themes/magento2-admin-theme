@@ -28,6 +28,24 @@ use PHPUnit\Framework\TestCase;
 #[AllowMockObjectsWithoutExpectations]
 class ListingButtonTest extends TestCase
 {
+    public function testConfirmedPostKeepsTheOriginalMessageAndUsesThePostControllerAcl(): void
+    {
+        $url = 'https://shop.test/admin/example/item/refresh/key/signed/';
+        $message = 'Refresh the "current" records?';
+        $actions = $this->getMockBuilder(PreparedAdminAction::class)->disableOriginalConstructor()
+            ->onlyMethods(['getResource'])->getMock();
+        $actions->expects(self::once())->method('getResource')->with($url, 'POST', null)
+            ->willReturn('Vendor_Demo::refresh');
+
+        $arguments = json_encode($message, JSON_THROW_ON_ERROR) . ', ' . json_encode($url, JSON_THROW_ON_ERROR);
+        self::assertSame(
+            ['url' => $url, 'resource' => 'Vendor_Demo::refresh', 'postMessage' => $message],
+            $actions->confirmedPost("deleteConfirm($arguments, {data: {}})")
+        );
+        self::assertNull($actions->confirmedPost("deleteConfirm($arguments, {data: {id: 1}})"));
+        self::assertNull($actions->confirmedPost("deleteConfirm(buildMessage(), '$url', {data: {}})"));
+    }
+
     public function testOnlyLiteralSameWindowNavigationIsRecognized(): void
     {
         $actions = (new ObjectManager($this))->getObject(PreparedAdminAction::class);

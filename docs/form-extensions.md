@@ -4,6 +4,20 @@ Contribute ordinary fields in the owning module’s Magento UI component XML. Hy
 
 A read-only template that simply displays the field value can use the shared text renderer. It escapes the displayed value and preserves the original input name on submission. A widget with formatting logic or interaction can register its own renderer.
 
+## How a page is chosen
+
+Hyvä decides in this order for every admin page.
+
+1. A compatibility module owns the route or the UI component. That page is used.
+2. Otherwise the translation layer builds the page from Magento's merged layout and UI component configuration.
+3. Otherwise the complete original Magento page renders in the compatibility shell.
+
+A module only writes something for step 2 when the translation layer stops at one of its controls. In developer mode the fallback report names that control and its JavaScript component, and `dev/architecture-prototype/probe.php` prints the report for any admin route. Describe that one control in `etc/adminhtml/di.xml` as shown below. Nothing else on the page has to be rebuilt.
+
+To change how a translated page looks, add `view/adminhtml/layout/hyva_<ui_component_name>.xml`, for example `hyva_sales_order_grid.xml` or `hyva_vendor_item_form.xml`. The handle is only added when the component renders natively.
+
+A grid needs no registration: columns, filters, row actions and mass actions come from the listing's UI component XML.
+
 ## Register a custom control
 
 For an input declared with `Vendor_Items/js/form/reference`, put the following in your compatibility module’s `etc/adminhtml/di.xml`.
@@ -44,4 +58,293 @@ The PHTML receives the host’s field data and escaped input attributes. Use the
 
 Use `FieldRendererInterface::templateFor()` when a component has more than one configuration. Return a template only for configurations the adapter supports. A renderer owns its input behaviour, including dependent controls. The host owns field names, scope, inheritance and submit actions. Magento’s original save must still validate the input. A discovered form with an unsupported active field or validation rule uses the original form.
 
-`PatternValidation` maps a single additional enabled input rule to an HTML pattern and its message. Register the renderer and validator independently if a module uses just one. Supply any JavaScript and styles for the control from the module’s layout. A discovered form loads `hyva_admin_native_form_<ui_component_name>` after successful preparation.
+A plain text input needs no registration for the stock rules the native control enforces itself: `required-entry`, `min_text_length`, `max_text_length`, `no-marginal-whitespace`, `validate-number`, `validate-digits`, `validate-integer`, `validate-zero-or-greater`, `validate-url` and `validate-trailing-hyphen`. Other rules, and these rules on any other element, still need a validator. A nested fieldset without its own data scope or behaviour adds its fields in place, and a nested data scope such as `store_labels.1` posts as `store_labels[1]`, as Magento's form serializer does. Provider values no field shows are posted back the same way.
+
+`PatternValidation` maps a single additional enabled input rule to an HTML pattern and its message. Register the renderer and validator independently if a module uses just one. Supply any JavaScript and styles for the control from the module’s layout. A discovered form loads `hyva_<ui_component_name>` after successful preparation.
+
+## Adapt a provider value for a discovered form
+
+Magento sometimes supplies a structured value to a display control. Magefan Blog's Comment provider returns a URL, a title and link text for the post, author and parent comment. One companion adapter handles all three uses of its JavaScript component.
+
+```xml
+<type name="Hyva\AdminCompatibility\Model\Form\FieldExtensions">
+    <arguments>
+        <argument name="valueAdapters" xsi:type="array">
+            <item name="Magefan_Blog/js/form/element/link" xsi:type="object">HyvaPrototype\MagefanBlog\Model\CommentLink</item>
+        </argument>
+    </arguments>
+</type>
+```
+
+Implement `FieldValueAdapterInterface::prepare(array $configuration, mixed $value, bool $hasRecord): ?NativeFieldValue`. Check the merged configuration and actual value. Return the native field template, display or transport value, and any parameters the template needs. Returning `null` hands the complete form back to Magento. Key the registration by JavaScript component to cover all its uses, or by `<namespace>.<field>` for a narrower override. The field-specific registration takes precedence.
+
+The Magefan adapter uses the shared link template. The original provider identifies the target and supplies the text. For an admin author, the adapter translates Magefan’s signed link into Magento’s canonical user-edit route. A permitted admin link and an email address render as links. A link outside the merchant's permissions renders as text. These display fields contribute no editable inputs. Magento’s normal text, status and supported date/time fields use the built-in controls.
+
+### JavaScript that changes a stock field
+
+A RequireJS mixin or a `map` replacement can change a known field without changing its merged XML. Hyvä reads every enabled module's `requirejs-config.js` and keeps a discovered form on Magento when a mixin or replacement targets a module that form uses. The author of the mixin does not have to know about Hyvä. In developer mode the fallback report names the mixin, for example `form-javascript-mixin` with `Prototype_FieldMixin/js/trim-on-change-mixin`.
+
+Two cases need no declaration. A mixin on `Magento_Ui/js/lib/validation/validator` that only calls `addRule()` with new rule names is accepted, because a field has to name a rule before it runs and an unknown rule name already keeps the form on Magento. A mixin on a module the form does not use is ignored.
+
+When a companion has checked that the native form behaves the same, it declares the mixin compatible in `etc/adminhtml/di.xml`. Use the replacement module's id for a `map` entry.
+
+```xml
+<type name="Hyva\AdminCompatibility\Model\Form\Compatibility">
+    <arguments>
+        <argument name="compatibleMixins" xsi:type="array">
+            <item name="Vendor_Items/js/form/trim-mixin" xsi:type="boolean">true</item>
+        </argument>
+    </arguments>
+</type>
+```
+
+### Keep a form on Magento
+
+The same type takes an explicit list of what must stay on the original renderer. A key is a UI component name, `<ui component>.<field>`, or an AMD component id, which applies wherever that component occurs in discovered forms.
+
+```xml
+<type name="Hyva\AdminCompatibility\Model\Form\Compatibility">
+    <arguments>
+        <argument name="useOriginal" xsi:type="array">
+            <item name="blog_comment_form.text" xsi:type="boolean">true</item>
+        </argument>
+    </arguments>
+</type>
+```
+
+Remove the entry once a native adapter supports the behaviour.
+
+### Controllers with dynamic ACLs
+
+Hyvä normally reads the controller's Magento `ADMIN_RESOURCE`. If a vendor calculates permissions in `_isAllowed()`, its companion can declare the equivalent concrete ACL by HTTP method and concrete controller class under `PreparedAdminAction::dynamicResources` in admin DI. Verify the mapping against the vendor's controller. For example, Magefan uses distinct resources for viewing, saving and deleting a comment. The original controller still receives and authorizes the request. A replacement controller needs its own matching declaration if it also calculates its ACL dynamically.
+
+## Match an existing element template
+
+A module can keep Magento’s JavaScript component and provide its own `elementTmpl`. Register that exact combination in the companion’s `etc/adminhtml/di.xml`. This example maps one input to the companion’s existing PHTML across discovered, Product, Category, CMS and Customer forms.
+
+```xml
+<type name="Hyva\AdminCompatibility\Model\Form\FieldExtensions">
+    <arguments>
+        <argument name="elementTemplates" xsi:type="array">
+            <item name="Magento_Ui/js/form/element/abstract" xsi:type="array">
+                <item name="input" xsi:type="array">
+                    <item name="Vendor_Items/form/element/reference" xsi:type="string">Vendor_ItemsHyva::form/reference.phtml</item>
+                </item>
+            </item>
+        </argument>
+    </arguments>
+</type>
+```
+
+When Magento omits `elementTmpl`, use `ui/form/element/<formElement>` as the key. A missing target PHTML or an active dependency such as a field-value listener causes translation to fall back. Use a renderer object when the companion implements richer behaviour.
+
+## Scope a validation adapter to a field
+
+Discovered and CMS forms accept `fieldValidators` in the same DI type. Key each entry by the UI component namespace and field data scope, e.g. `cms_block_form.preview_url_key`. Under `rules`, declare the complete set of active rule names and typed settings from the original field. Under `validator`, reference a `FieldValidatorInterface` object. A change in those active rules returns the whole form to Magento. Rule order does not affect matching.
+
+The Commerce CMS companion uses this registration for the existing preview URL key. Its `PatternValidation` translates Magento’s `no-whitespace` and `pattern` combination to one browser constraint. Other fields can continue using the independently registered single-rule validators.
+
+## Keep a vendor block in its Magento position
+
+A compatibility module can register an existing PHP block/template pair once under its original parent. The discovery prototype supports the main `content` area and the left side of the editor header. For example, this entry belongs under the `formBlocks` array argument of `Hyva\AdminCompatibility\Model\Ui\LayoutPresentation`.
+
+```xml
+<item name="header.inner.left" xsi:type="array">
+    <item name="Magento\Backend\Block\Template" xsi:type="array">
+        <item name="magefan_blog_feedback" xsi:type="string">Magefan_Blog::feedback_button.phtml</item>
+    </item>
+</item>
+```
+
+Register a template when it can run with the native theme's assets. Magento still creates the actual block and controls its name, alias, placement, ACL and conditional output. The entry works across discovered forms. A changed class or template identifier or an unrecognised child causes original rendering. An override under the same template identifier remains the responsibility of the overriding extension or theme.
+
+## Describe a control that is not stock Magento
+
+Magento's "choose records in a modal listing and show them as rows" fieldset is translated automatically: a button, a modal with one `insertListing`, and one `dynamicRows` grid fed by that listing. The native picker takes its labels, description, request parameters and posted input names from that configuration. It supports product listings, which map `id` from `entity_id`.
+
+When a module swaps in its own JavaScript component for one of those controls, the translation layer stops there. Say what the component is under `controls`, keyed by its AMD id.
+
+```xml
+<type name="Hyva\AdminCompatibility\Model\Form\Compatibility">
+    <arguments>
+        <argument name="controls" xsi:type="array">
+            <!-- Behaves like the stock rows grid. -->
+            <item name="Vendor_Items/js/form/member-rows" xsi:type="array">
+                <item name="as" xsi:type="string">Magento_Ui/js/dynamic-rows/dynamic-rows-grid</item>
+            </item>
+            <!-- Display only. The native form does not need it. -->
+            <item name="Vendor_Items/js/form/member-banner" xsi:type="array">
+                <item name="ignore" xsi:type="boolean">true</item>
+            </item>
+        </argument>
+    </arguments>
+</type>
+```
+
+`as` names the stock component the control behaves like. `ignore` drops a display-only control. `options` passes named settings to the translator; the picker accepts `linkAttributes`, `empty` and `description`. The Linked Products companion is the worked example: four entries, no PHP, template or layout file.
+
+Write a section class, described next, only when a fieldset has behaviour no stock pattern covers.
+
+## Open the product selector
+
+Every product picker in the admin opens the same selector: a large dialog with search across name and SKU, type and status filters, sorting, paging, multi- or single-select and a "Selected only" review. Products that are already added are shown as such and cannot be chosen twice.
+
+**For a form field**, declare nothing beyond stock Magento. A fieldset with a button, a modal holding one `insertListing` of a product listing, and a `dynamicRows` grid (described above) opens the selector over that listing and posts the chosen rows with the form. The listing's `imports`/`exports` pairs are still sent, read live from the form.
+
+**From your own script**, add the layout handle to the page and call the JavaScript API:
+
+```xml
+<!-- view/adminhtml/layout/hyva_vendor_items_edit.xml -->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_product_selector"/>
+</page>
+```
+
+```js
+const products = await window.hyvaAdminProductSelector.open({
+    title: 'Add featured products',
+    confirmLabel: 'Add products',
+    // Any Magento product listing served by mui/index/render. `params` may be a function, read on every request.
+    source: { url: listingRenderUrl, namespace: 'related_product_listing', params: { current_product_id: 42 } },
+    added: ['12', '15'],          // entity ids already on the record, shown as "Added"
+});
+if (products) products.forEach(product => addRow(product.entity_id, product.name, product.sku));
+```
+
+`open()` resolves with the chosen rows exactly as the listing returned them, or `null` when cancelled. Options:
+
+| Option | Default | Purpose |
+| --- | --- | --- |
+| `source` | — | `{ url, namespace, params }` for a product listing, or `async ({ search, filters, sort, page, pageSize, signal }) => ({ items, total })` for any other endpoint. A function source may return `{ prompt }` to show a message instead of rows, or throw an error with `closeReason` to close the selector with that reason. |
+| `multiple` | `true` | `false` shows radios and allows one product. |
+| `title`, `description`, `confirmLabel` | generic | Dialog texts. |
+| `added` | `[]` | Keys shown as already added. |
+| `selected` | `[]` | Rows selected when the selector opens. |
+| `key` | `entity_id`, `id` or `value` | `item => string` identity of a row. |
+| `include` | — | `item => boolean` to leave rows out. |
+| `unavailable` | — | `(item, selectedItems) => string`; a non-empty reason disables the row and shows the reason as its badge. It is checked again whenever the selection changes. |
+| `filters`, `sortable` | type and status, sortable for listings; none for functions | Which filters (`type`, `status`) and whether Product, SKU and Price sort. |
+| `extraFilters` | `[]` | More filter selects after type and status: `[{ name, label, all, options, value }]`. `options` is `[{ value, label }]` or `{ value: label }`; `all` is the empty option's text. The value reaches a function source in `filters[name]`; a listing receives it as the request parameter `name`. |
+| `onConfirm` | — | `async (items, signal) => boolean`; `false` keeps the selector open with `applyError`. |
+| `onClose` | — | `(reason, items)` with `confirm`, `cancel` or a source's `closeReason`. |
+| `opener` | focused element | Receives focus when the selector closes. |
+
+For listings the selector adds `hyva_product_selector=1` and its search and filter parameters (`hyva_product_search`, `hyva_product_type`, `hyva_product_status`). Any listing whose data provider extends Magento's `ProductDataProvider` answers them and adds type, status and visibility labels and the default-source quantity, whatever columns it declares.
+
+## Choose categories
+
+The product selector's sibling for categories: a dialog with search across the whole tree (each hit shows its path, "Default Category / Women / Tops"), a tree whose branches load as they open, multi- or single-select, "Select all inside" and "Clear inside" per branch, "n selected inside" on closed branches, a "Selected" review with remove, and inactive categories dimmed and labelled. Arrow keys move through the tree, Space or Enter selects, Shift+Space selects or clears a whole branch, and typing searches. The product Categories field and category rule conditions use it.
+
+**For a field**, add the layout handle to the page and mark the field's own control. The control keeps its name and value shape — a `<select>` keeps its selected options (`name[]`), a text input keeps comma-separated IDs — and is hidden behind removable chips (path as tooltip, "+12 more" past eight) and a "Choose categories" button:
+
+```xml
+<update handle="hyva_admin_category_selector"/>
+```
+
+```php
+<?php $categories = $viewModels->require(\Hyva\AdminCompatibility\ViewModel\CategorySelector::class); ?>
+<select name="item[category_ids][]" multiple <?= $categories->fieldAttribute(['store' => $storeId, 'selected' => $ids]) ?>>
+    <?php foreach ($ids as $id): ?><option value="<?= (int) $id ?>" selected><?= (int) $id ?></option><?php endforeach; ?>
+</select>
+<input type="text" name="item[category]" value="<?= (int) $id ?>" <?= $categories->fieldAttribute(['multiple' => false]) ?>>
+```
+
+`fieldAttribute()` takes `multiple` (default `true`), `store` (whose names are shown), `selected` (IDs whose chips render without a request), `title`, `description`, `chooseLabel` and `chipLimit` (chips before "+n more", default 8). Controls added later are attached by dispatching `hyva:admin-category-selector:mount` on their container, or with `window.hyvaAdminCategorySelector.attach(control, { multiple, store })`. An attached control dispatches `input` and `change` when the selection changes, then `hyva:admin-category-selector:change` with `detail: { ids, categories }`; a script that changes the control itself only needs to dispatch `change`.
+
+**From your own script**:
+
+```js
+const categories = await window.hyvaAdminCategorySelector.open({ selected: ['3', '12'], store: 1, multiple: true });
+if (categories) categories.forEach(({ id, name, path, active }) => addRow(id, [...path, name].join(' / ')));
+```
+
+`open()` resolves with `{ id, name, path, parents, active, children }` per category, or `null` when cancelled. Options: `multiple`, `store`, `selected` (IDs or categories), `title`, `description`, `confirmLabel`, `allowEmpty` (confirm with nothing selected), `labels`, `opener` and `onClose(reason, categories)`. `lookup(ids, store)` resolves saved IDs to categories.
+
+The data comes from `hyva_admin_config/category/selector` (GET only; `mode=children|search|lookup|branch`). It answers admins allowed `Magento_Catalog::categories` or any resource in the controller's `resources` argument; a page with its own ACL resource adds it in `di.xml`:
+
+```xml
+<type name="Hyva\AdminCompatibility\Controller\Adminhtml\Category\Selector">
+    <arguments>
+        <argument name="resources" xsi:type="array">
+            <item name="vendor_items" xsi:type="string">Vendor_Items::items</item>
+        </argument>
+    </arguments>
+</type>
+```
+
+## Own one fieldset of a discovered form
+
+A fieldset built from a picker, a modal listing or dynamic rows cannot be translated field by field. Register a section for that fieldset alone. Magento's merged configuration still renders every other fieldset, including fields other modules add to them.
+
+```xml
+<type name="Hyva\AdminCompatibility\Model\Form\Compatibility">
+    <arguments>
+        <argument name="sections" xsi:type="array">
+            <item name="hyva_linked_group_form.linked" xsi:type="object">Hyva\AdminLinkedProductsCompatibility\Model\Form\LinkedProductGroupSection</item>
+        </argument>
+    </arguments>
+</type>
+```
+
+Implement `FormSectionInterface::translate(UiComponentInterface $section, ?array $record, string $namespace): ?NativeSection`. The record is `null` while Hyvä checks the form's structure. Check the fieldset's children and return `null` for a structure the section does not recognise, which keeps the complete form on Magento. Return a `NativeSection` with the PHTML template, its data and the provider record keys whose inputs the template posts. Hyvä leaves those keys out of the values it carries for the provider, and rejects the form if a field elsewhere uses the same name.
+
+The template receives the data as `$block->getData('section')` and renders inside the form, so its inputs post to the original save action with every other field. Load its script from `hyva_<ui_component_name>.xml`. A section registered here takes precedence over the automatic picker for that fieldset.
+
+## Add a panel to a discovered form
+
+For a UI component named `vendor_item_form`, add `view/adminhtml/layout/hyva_vendor_item_form.xml` to the companion module. The actions, sidebar and after-form slots accept independent blocks. Put fields that participate in Save into the prepared form so validation, names and scope remain available.
+
+```xml
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceContainer name="hyva.admin.discovered.form.after">
+            <block class="Magento\Backend\Block\Template" name="vendor.items.reference.help"
+                   template="Vendor_ItemsHyva::form/reference-help.phtml"/>
+        </referenceContainer>
+    </body>
+</page>
+```
+
+Create the referenced template under the companion's `view/adminhtml/templates/form`. Keep extra actions behind their own backend ACL and scope checks. For a purpose-built route with a dedicated layout and capability, use the [route registry](../src/AdminShell/docs/compatibility-modules.md#own-a-route).
+
+## Add a store view switcher
+
+Every store view, website and scope menu in Hyvä Admin is the same switcher: `Hyva\AdminCompatibility\Block\Adminhtml\Scope\Switcher` with `scope/switcher.phtml` and `store-switcher.js`, which loads on every Hyvä Admin page. A page that only needs the store views of its own route declares the block in layout XML. Each store view links to the route with `store` set, and “All store views” clears it:
+
+```xml
+<referenceContainer name="hyva.admin.discovered.form.after">
+    <block class="Hyva\AdminCompatibility\Block\Adminhtml\Scope\Switcher" name="vendor.items.store">
+        <arguments>
+            <argument name="route" xsi:type="string">vendor/items/index</argument>
+            <argument name="levels" xsi:type="array">
+                <item name="all" xsi:type="string">all</item>
+                <item name="website" xsi:type="string">website</item>
+                <item name="view" xsi:type="string">view</item>
+            </argument>
+        </arguments>
+    </block>
+</referenceContainer>
+```
+
+The block reads the store views through Magento’s store switcher, so permission modules that narrow it narrow the menu, and it shows nothing in single-store mode, as Magento’s own switcher does. Use `param` and `website_param` for other request parameter names, and `default` instead of `all` when the first row is the default scope of a record. To pass your own options, call it from a template:
+
+```php
+<?= $block->getLayout()->createBlock(Switcher::class)->setData([
+    'options' => [
+        ['level' => 'all', 'value' => $allUrl, 'current' => $storeId === 0],
+        ['level' => 'view', 'id' => 1, 'value' => $storeUrl, 'current' => $storeId === 1],
+    ],
+    'select_id' => 'vendor-item-store',
+])->toHtml() ?>
+```
+
+Levels are `all`, `default`, `website`, `group` and `view`; the switcher takes names, codes and URLs from the store and groups store views under their website and store. A `label` replaces the name. A pick then:
+
+- with `select_id`, selects the matching option of that select and fires its `change` event, so the page’s own handler can confirm unsaved changes (options are matched once by value, so a script may rewrite option values later);
+- with `name`, sets a hidden field in the surrounding form and fires `change`, and submits the form when `submit` is true (`required` blocks submitting without a pick and shows `required_message`, “<label> is required.” by default);
+- otherwise, follows the option’s URL. `link_attributes` adds attributes to the links, for example `data-grid-request` for an in-place grid refresh.
+
+Before that, the switcher fires a cancelable `hyva-admin:scope-select` event with `detail.value`, `detail.type` and `detail.label`. Call `preventDefault()` to handle the pick in your own script. Other data: `label` (the menu’s accessible name, “Store view” by default), `variant` (`inline` beside a page’s meta line, or `quiet` among toolbar buttons), `placeholder`, `search` (shown from five store views unless set) and `id`.

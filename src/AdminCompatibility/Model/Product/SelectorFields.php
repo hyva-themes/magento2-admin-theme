@@ -1,0 +1,139 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+declare(strict_types=1);
+
+namespace Hyva\AdminCompatibility\Model\Product;
+
+use Magento\Catalog\Model\Product\Attribute\Source\Status;
+use Magento\Catalog\Model\Product\Type;
+use Magento\Catalog\Model\Product\Visibility;
+use Magento\Catalog\Model\ResourceModel\Product\Collection;
+use Magento\Framework\App\RequestInterface;
+use Magento\Framework\Exception\LocalizedException;
+
+/**
+ * What the product selector asks of a product collection, whichever endpoint serves it: one search across name and
+ * SKU, the type and status filters, and the columns it shows (type, status, visibility, price, quantity).
+ */
+class SelectorFields
+{
+    public const REQUEST_PARAM = 'hyva_product_selector';
+    public const SEARCH_PARAM = 'hyva_product_search';
+    public const TYPE_PARAM = 'hyva_product_type';
+    public const STATUS_PARAM = 'hyva_product_status';
+    private const ATTRIBUTES = ['name', 'sku', 'status', 'visibility', 'price', 'thumbnail'];
+    private const STOCK_TABLE = 'cataloginventory_stock_item';
+
+    public function __construct(
+        private readonly Type $types
+    ) {
+    }
+
+    /**
+     * The selector's query from the request, or null when a value is not one the selector sends.
+     *
+     * @return array{search: string, type: ?string, status: ?int}|null
+     */
+    public function query(RequestInterface $request): ?array
+    {
+        $search = $request->getParam(self::SEARCH_PARAM, '');
+        $type = $request->getParam(self::TYPE_PARAM, '');
+        $status = $request->getParam(self::STATUS_PARAM, '');
+        if (!is_string($search) || mb_strlen($search) > 255 || !is_string($type) || !is_string($status)
+            || ($type !== '' && !isset($this->typeOptions()[$type]))
+            || ($status !== '' && !isset($this->statusOptions()[$status]))
+        ) {
+            return null;
+        }
+
+        return ['search' => trim($search), 'type' => $type === '' ? null : $type, 'status' => $status === '' ? null : (int) $status];
+    }
+
+    /**
+     * @param array{search: string, type: ?string, status: ?int} $query
+     */
+    public function prepare(Collection $collection, array $query): void
+    {
+        $collection->addAttributeToSelect(self::ATTRIBUTES);
+        $this->joinQuantity($collection);
+        if ($query['search'] !== '') {
+            $like = '%' . addcslashes($query['search'], '\\%_') . '%';
+            $collection->addAttributeToFilter([
+                ['attribute' => 'name', 'like' => $like],
+                ['attribute' => 'sku', 'like' => $like],
+            ], null, 'left');
+        }
+        if ($query['type'] !== null) {
+            $collection->addAttributeToFilter('type_id', $query['type']);
+        }
+        if ($query['status'] !== null) {
+            $collection->addAttributeToFilter('status', $query['status']);
+        }
+    }
+
+    /**
+     * Readable labels for the codes in a product row. Composite products have no quantity of their own.
+     */
+    public function describe(array $row): array
+    {
+        $type = (string) ($row['type_id'] ?? '');
+        $status = (string) ($row['status'] ?? '');
+        $visibility = (string) ($row['visibility'] ?? '');
+        $row['type_text'] ??= $this->typeOptions()[$type] ?? $type;
+        $row['status_text'] ??= $this->statusOptions()[$status] ?? null;
+        $row['visibility_text'] ??= $this->visibilityOptions()[$visibility] ?? null;
+        if (in_array($type, $this->types->getCompositeTypes(), true)) {
+            $row['qty'] = null;
+        }
+
+        return $row;
+    }
+
+    /** @return array<string, string> */
+    public function typeOptions(): array
+    {
+        return $this->strings($this->types->getOptionArray());
+    }
+
+    /** @return array<string, string> */
+    public function statusOptions(): array
+    {
+        return $this->strings(Status::getOptionArray());
+    }
+
+    /** @return array<string, string> */
+    public function visibilityOptions(): array
+    {
+        return $this->strings(Visibility::getOptionArray());
+    }
+
+    /** @return array<string, string> */
+    private function strings(array $options): array
+    {
+        $strings = [];
+        foreach ($options as $value => $label) {
+            $strings[(string) $value] = (string) $label;
+        }
+
+        return $strings;
+    }
+
+    /** Joins the default stock quantity unless the listing already shows it or Magento Inventory is removed. */
+    private function joinQuantity(Collection $collection): void
+    {
+        $connection = $collection->getConnection();
+        if (!$connection->isTableExists($collection->getTable(self::STOCK_TABLE))) {
+            return;
+        }
+        try {
+            $collection->joinField('qty', self::STOCK_TABLE, 'qty', 'product_id=entity_id', '{{table}}.stock_id=1', 'left');
+        } catch (LocalizedException) {
+            // Grouped and bundle listings join the quantity themselves.
+        }
+    }
+}

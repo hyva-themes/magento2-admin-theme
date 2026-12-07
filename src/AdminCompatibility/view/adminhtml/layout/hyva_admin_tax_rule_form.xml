@@ -11,9 +11,13 @@
       xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
     <update handle="hyva_admin_original_page"/>
     <update handle="hyva_admin_tax_rule_assets"/>
+    <update handle="hyva_admin_full_width"/>
     <head>
         <script src="Hyva_AdminCompatibility::js/picker.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/legacy-form.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/editor-savebar.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/editor-sections.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/editor-find.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/tax-rule-form.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/tax-rate-form.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/tax-rule-rates.js" defer="defer"/>

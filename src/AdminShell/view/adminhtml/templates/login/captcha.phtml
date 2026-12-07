@@ -12,29 +12,27 @@ use Magento\Framework\Escaper;
 /** @var Escaper $escaper */
 $challenge = $block->getData('challenge');
 ?>
-<div class="grid min-w-0 gap-1.5" data-captcha
+<div class="field" data-captcha
      data-form-id="<?= $escaper->escapeHtmlAttr($challenge['formId']) ?>"
      data-refresh-url="<?= $escaper->escapeUrl($challenge['refreshUrl']) ?>"
      data-refresh-error="<?= $escaper->escapeHtmlAttr(__('Could not refresh the image. Try again.')) ?>">
-    <label class="text-[13px]/4.5 font-medium" for="captcha">
+    <label class="label" for="captcha">
         <?= $escaper->escapeHtml(__('Please enter the letters and numbers from the image')) ?>
     </label>
-    <input id="captcha" class="sign-in-input h-10 w-full rounded-[10px] bg-sign-in-surface px-3 text-sm"
-           name="<?= $escaper->escapeHtmlAttr($challenge['inputName']) ?>" type="text" data-captcha-value
-           autocomplete="off" autocapitalize="off" spellcheck="false"
+    <input id="captcha" class="input" name="<?= $escaper->escapeHtmlAttr($challenge['inputName']) ?>" type="text"
+           data-captcha-value autocomplete="off" autocapitalize="off" spellcheck="false"
            <?= $challenge['caseSensitive'] ? 'aria-describedby="captcha-note"' : '' ?> required>
     <?php if ($challenge['caseSensitive']): ?>
-        <p class="text-sign-in-secondary" id="captcha-note"><?= $escaper->escapeHtml(__('The code is case-sensitive.')) ?></p>
+        <p class="note" id="captcha-note"><?= $escaper->escapeHtml(__('The code is case-sensitive.')) ?></p>
     <?php endif; ?>
-    <div class="flex flex-wrap items-center gap-2">
+    <div class="captcha">
         <img id="<?= $escaper->escapeHtmlAttr($challenge['formId']) ?>" data-captcha-image
-             class="h-auto max-w-full rounded-lg bg-white" width="<?= (int) $challenge['width'] ?>"
-             height="<?= (int) $challenge['height'] ?>" src="<?= $escaper->escapeUrl($challenge['imageUrl']) ?>"
+             width="<?= (int) $challenge['width'] ?>" height="<?= (int) $challenge['height'] ?>"
+             src="<?= $escaper->escapeUrl($challenge['imageUrl']) ?>"
              alt="<?= $escaper->escapeHtmlAttr(__('CAPTCHA challenge')) ?>">
-        <button type="button" class="cursor-pointer bg-transparent text-[13px] font-medium text-sign-in-accent-strong
-            hover:underline disabled:cursor-wait disabled:opacity-60" data-captcha-refresh hidden>
+        <button type="button" class="text-button" data-captcha-refresh hidden>
             <?= $escaper->escapeHtml(__('Refresh image')) ?>
         </button>
     </div>
-    <p class="text-sign-in-danger empty:sr-only" role="status" data-captcha-status></p>
+    <p class="status" role="status" data-captcha-status></p>
 </div>

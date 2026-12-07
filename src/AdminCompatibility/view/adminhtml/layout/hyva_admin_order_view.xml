@@ -9,6 +9,7 @@
 
 <page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-1column"
       xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_full_width"/>
     <update handle="hyva_admin_original_page"/>
     <update handle="hyva_admin_order_tracking_dialog"/>
     <head>
@@ -43,7 +44,9 @@
                 </block>
                 <block name="hyva.admin.order.context" as="context" template="Hyva_AdminCompatibility::order/context.phtml"/>
                 <block class="Magento\Backend\Block\Template" name="hyva.admin.order.activity" as="activity" template="Hyva_AdminCompatibility::order/activity.phtml"/>
-                <block name="hyva.admin.order.overview.side" as="overview_side" template="Hyva_AdminCompatibility::order/overview-side.phtml"/>
+                <block name="hyva.admin.order.overview.side" as="overview_side" template="Hyva_AdminCompatibility::order/overview-side.phtml">
+                    <container name="hyva.admin.order.payment.extensions" as="payment_extensions"/>
+                </block>
                 <block name="hyva.admin.order.assistance" as="assistance" template="Hyva_AdminCompatibility::customer/assistance.phtml">
                     <arguments>
                         <argument name="standalone" xsi:type="boolean">true</argument>

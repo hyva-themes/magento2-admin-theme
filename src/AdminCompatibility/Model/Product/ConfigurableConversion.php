@@ -66,7 +66,8 @@ class ConfigurableConversion
 
     private function isEligible(Product $product): bool
     {
-        return $product->getId() && $product->getTypeId() === Type::TYPE_SIMPLE && !(int) $product->getStoreId()
+        return $product->getId() && in_array($product->getTypeId(), [Type::TYPE_SIMPLE, Type::TYPE_VIRTUAL], true)
+            && !(int) $product->getStoreId()
             && !$product->isReadonly() && !$product->getOptions() && !$product->getHasOptions()
             && !$this->relations->getRelationsByChildren([(int) $product->getId()]);
     }

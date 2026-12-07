@@ -9,14 +9,17 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Widget;
 
+use Hyva\AdminCompatibility\Model\Product\SelectorFields;
 use Magento\Catalog\Block\Adminhtml\Category\Widget\Chooser as CategoryChooser;
 use Magento\Catalog\Block\Adminhtml\Product\Widget\Chooser as ProductChooser;
 use Magento\Catalog\Controller\Adminhtml\Category\Widget\Chooser as CategoryAction;
 use Magento\Catalog\Model\Category;
 use Magento\Catalog\Model\Product\Type;
 use Magento\Catalog\Model\ResourceModel\Category\Collection;
+use Magento\Catalog\Model\ResourceModel\Product\Collection as ProductCollection;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\AuthorizationInterface;
+use Magento\Framework\Pricing\PriceCurrencyInterface;
 use Magento\Framework\View\LayoutFactory;
 use Magento\Widget\Block\Adminhtml\Widget\Catalog\Category\Chooser as PlacementCategoryChooser;
 use Magento\Widget\Controller\Adminhtml\Widget\Instance;
@@ -24,13 +27,17 @@ use Magento\Widget\Controller\Adminhtml\Widget\Instance;
 class CatalogWidgetChoices
 {
     private const PAGE_SIZE = 20;
+    // The product selector lists every category in its filter, as the product form's category field does.
+    private const CATEGORY_OPTIONS_LIMIT = 1000;
     private const ID = '[1-9][0-9]{0,9}';
 
     public function __construct(
         private readonly Http $request,
         private readonly LayoutFactory $layouts,
         private readonly AuthorizationInterface $authorization,
-        private readonly Type $productTypes
+        private readonly Type $productTypes,
+        private readonly SelectorFields $selectorFields,
+        private readonly PriceCurrencyInterface $prices
     ) {
     }
 
@@ -66,9 +73,18 @@ class CatalogWidgetChoices
 
         $selectedCategory = $category !== '' ? $this->category($category) : null;
         if ($category !== '' && !$selectedCategory) {
-            return ['items' => [], 'pages' => 1];
+            return ['items' => [], 'pages' => 1, 'total' => 0];
         }
-        return $this->products(['chooser_name' => trim($title), 'chooser_sku' => trim($sku)], (int) $page, $selectedCategory);
+        // The shared product selector searches name and SKU at once, filters by type and status and shows more columns.
+        $selector = null;
+        if ($this->request->getParam(SelectorFields::REQUEST_PARAM) === '1') {
+            $selector = $this->selectorFields->query($this->request);
+            if ($selector === null) {
+                return null;
+            }
+        }
+        return $this->products(['chooser_name' => trim($title), 'chooser_sku' => trim($sku)], (int) $page, $selectedCategory,
+            selector: $selector);
     }
 
     public function selected(string $kind, string $value): ?array
@@ -104,8 +120,18 @@ class CatalogWidgetChoices
         return $this->missing($id, $value);
     }
 
-    private function products(array $filter, int $page, ?array $category = null, ?string $type = null): ?array
-    {
+    /**
+     * Products from Magento's widget chooser grid, so its category filter and permissions still apply.
+     *
+     * @param array{search: string, type: ?string, status: ?int}|null $selector
+     */
+    private function products(
+        array $filter,
+        int $page,
+        ?array $category = null,
+        ?string $type = null,
+        ?array $selector = null
+    ): ?array {
         $grid = $this->layouts->create()->createBlock(ProductChooser::class, 'hyva.admin.widget.product.chooser', [
             'data' => [
                 'id' => 'hyva-widget-product', 'category_id' => (int) ($category['id'] ?? 0),
@@ -118,9 +144,9 @@ class CatalogWidgetChoices
             return null;
         }
         $params = [
-            $grid->getVarNameFilter() => $filter,
-            $grid->getVarNameLimit() => self::PAGE_SIZE,
-            $grid->getVarNamePage() => $page,
+            $grid->getVarNameFilter() => $selector === null ? $filter : [],
+            $grid->getVarNameLimit() => $selector === null ? self::PAGE_SIZE : 1,
+            $grid->getVarNamePage() => $selector === null ? $page : 1,
             $grid->getVarNameSort() => 'entity_id',
             $grid->getVarNameDir() => 'asc',
         ];
@@ -129,6 +155,10 @@ class CatalogWidgetChoices
             $this->request->setParams($params);
             $grid->setTemplate('')->toHtml();
             $collection = $grid->getCollection();
+            if ($selector !== null) {
+                return $collection instanceof ProductCollection
+                    ? $this->selectorProducts($collection, $selector, $page, $category) : null;
+            }
             $items = [];
             foreach ($collection->getItems() as $item) {
                 $id = (string) $item->getId();
@@ -146,8 +176,79 @@ class CatalogWidgetChoices
         }
     }
 
-    private function categories(string $title, int $page, ?string $id = null, ?bool $anchorOnly = null): ?array
+    /**
+     * @param array{search: string, type: ?string, status: ?int} $selector
+     */
+    private function selectorProducts(ProductCollection $collection, array $selector, int $page, ?array $category): array
     {
+        $collection->clear();
+        $this->selectorFields->prepare($collection, $selector);
+        $collection->setPageSize(self::PAGE_SIZE)->setCurPage($page);
+        $total = (int) $collection->getSize();
+        $items = [];
+        foreach ($page <= $this->pages($total) ? $collection->getItems() : [] as $item) {
+            $id = (string) $item->getId();
+            $price = $item->getData('price');
+            $items[] = $this->selectorFields->describe([
+                'id' => $id,
+                'value' => 'product/' . $id . ($category ? '/' . $category['id'] : ''),
+                'title' => (string) $item->getName(),
+                'identifier' => (string) $item->getSku(),
+                'context' => $category['title'] ?? '',
+                'type_id' => (string) $item->getTypeId(),
+                'status' => (string) $item->getData('status'),
+                'visibility' => (string) $item->getData('visibility'),
+                'price' => is_numeric($price) ? $this->prices->format((float) $price, false) : null,
+                'qty' => is_numeric($item->getData('qty')) ? (float) $item->getData('qty') : null,
+            ]);
+        }
+
+        return ['items' => $items, 'pages' => $this->pages($total), 'total' => $total];
+    }
+
+    /**
+     * Every category as a filter option labelled with its path, or null when there are too many to list.
+     *
+     * @return list<array{value: string, label: string}>|null
+     */
+    public function categoryOptions(): ?array
+    {
+        $result = $this->allowed('product') ? $this->categories('', 1, pageSize: self::CATEGORY_OPTIONS_LIMIT) : null;
+        if ($result === null || $result['total'] > self::CATEGORY_OPTIONS_LIMIT) {
+            return null;
+        }
+
+        return self::pathOptions($result['items']);
+    }
+
+    // phpcs:ignore Magento2.Functions.StaticFunction -- A pure transformation, tested on its own.
+    /**
+     * Options labelled "Parent › Child" from category choices (id, title, identifier = parent path). With a single root
+     * category (the usual "Default Category") its name adds nothing to every path, so it is left out.
+     *
+     * @param list<array{id: string, title: string, identifier: string}> $items
+     * @return list<array{value: string, label: string}>
+     */
+    public static function pathOptions(array $items): array
+    {
+        $roots = array_filter($items, static fn (array $item): bool => $item['identifier'] === '');
+        $prefix = count($roots) === 1 ? reset($roots)['title'] . ' › ' : null;
+        return array_map(static function (array $item) use ($prefix): array {
+            $path = $item['identifier'];
+            if ($prefix !== null && str_starts_with($path . ' › ', $prefix)) {
+                $path = substr($path . ' › ', strlen($prefix), -strlen(' › '));
+            }
+            return ['value' => $item['id'], 'label' => implode(' › ', array_filter([$path, $item['title']], 'strlen'))];
+        }, $items);
+    }
+
+    private function categories(
+        string $title,
+        int $page,
+        ?string $id = null,
+        ?bool $anchorOnly = null,
+        int $pageSize = self::PAGE_SIZE
+    ): ?array {
         $collection = $this->categoryCollection($anchorOnly !== null);
         if ($collection === null) {
             return null;
@@ -167,7 +268,7 @@ class CatalogWidgetChoices
         }
         $collection->addAttributeToFilter('path', ['like' => Category::TREE_ROOT_ID . '/%'])
             ->addAttributeToSort('path')
-            ->setPageSize(self::PAGE_SIZE)->setCurPage($page);
+            ->setPageSize($pageSize)->setCurPage($page);
         $items = [];
         $parentIds = [];
         foreach ($collection->getItems() as $category) {
@@ -195,7 +296,8 @@ class CatalogWidgetChoices
             unset($item['parents']);
         }
         unset($item);
-        return ['items' => $items, 'pages' => $this->pages((int) $collection->getSize())];
+        $total = (int) $collection->getSize();
+        return ['items' => $items, 'pages' => max(1, (int) ceil($total / $pageSize)), 'total' => $total];
     }
 
     private function categoryCollection(bool $placement = false): ?Collection
