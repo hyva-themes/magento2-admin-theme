@@ -141,6 +141,15 @@
             }
         }
 
+        /* Adobe Commerce's Scheduled Changes block holds its upcoming-updates list in a form of its own; the block is
+           already the panel, and with no updates the inner form is empty. */
+        .hyva-admin-original-content .block-schedule .entry-edit.form-inline {
+            background: none;
+            border: 0;
+            border-radius: 0;
+            padding: 0;
+        }
+
         /* Magento sizes the label column of a legacy form as a percentage of the form with 30px of padding on each
            side, and sizes the side column of a two-column page for its own full-width workspace. Beside the shell's
            navigation a tabbed form is half as wide, so the label shrinks to a few characters and wraps inside words.

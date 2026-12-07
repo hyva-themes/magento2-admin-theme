@@ -273,6 +273,19 @@
             border-color: var(--color-line);
         }
 
+        /* Magento's switch draws itself on the label; its checkbox stays visually hidden even where an older
+           page's checkbox rule (.admin__scope-old) would show it. */
+        :where(.admin__actions-switch-checkbox) {
+            border: 0;
+            clip: rect(0 0 0 0);
+            height: 1px;
+            margin: -1px;
+            overflow: hidden;
+            padding: 0;
+            position: absolute;
+            width: 1px;
+        }
+
         /* Plain checkboxes and radios in older forms and grids. */
         :where(input[type="checkbox"], input[type="radio"]):where(:not(.admin__control-checkbox, .admin__control-radio)) {
             accent-color: var(--color-action);
