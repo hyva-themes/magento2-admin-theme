@@ -1,0 +1,63 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Ui\FormCard;
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminShell\Model\Avatar\AvatarStorage;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\ViewModel\AdminAvatar;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$avatars = $viewModels->require(AdminAvatar::class);
+$avatar = $avatars->get();
+if ($avatar === null) {
+    return;
+}
+// Saved on its own request as soon as it is chosen: the picture needs neither Save Account nor the current password.
+?>
+<fieldset class="<?= $escaper->escapeHtmlAttr(FormCard::CARD) ?>" aria-describedby="admin-avatar-help"
+          data-admin-avatar-upload data-user-id="<?= (int) $avatar['userId'] ?>"
+          data-url="<?= $escaper->escapeUrl($block->getUrl('hyva_admin_settings/user/avatar')) ?>"
+          data-max-bytes="<?= (int) AvatarStorage::MAX_BYTES ?>"
+          data-image-class="<?= $escaper->escapeHtmlAttr(ControlClasses::AVATAR_IMAGE) ?>"
+          data-uploading="<?= $escaper->escapeHtmlAttr(__('Uploading your picture…')) ?>"
+          data-uploaded="<?= $escaper->escapeHtmlAttr(__('Your picture was updated.')) ?>"
+          data-removed="<?= $escaper->escapeHtmlAttr(__('Your picture was removed.')) ?>"
+          data-save-error="<?= $escaper->escapeHtmlAttr(__('The picture couldn’t be saved. Try again.')) ?>"
+          data-type-error="<?= $escaper->escapeHtmlAttr(__('Choose a JPEG, PNG or WebP image.')) ?>"
+          data-size-error="<?= $escaper->escapeHtmlAttr(__('The picture is larger than 2 MB.')) ?>"
+          data-count-error="<?= $escaper->escapeHtmlAttr(__('Drop one image at a time.')) ?>">
+    <legend class="<?= $escaper->escapeHtmlAttr(FormCard::LEGEND) ?>"><?= $escaper->escapeHtml(__('Profile picture')) ?></legend>
+    <div class="relative -m-2 flex min-w-0 flex-wrap items-center gap-4 rounded-panel p-2">
+        <?= /* @noEscape */ $avatars->renderHtml(null, 'size-16 text-title-md') ?>
+        <div class="grid min-w-0 gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+                <input type="file" accept="image/jpeg,image/png,image/webp" tabindex="-1" hidden data-admin-avatar-file>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-admin-avatar-choose>
+                    <?= $escaper->escapeHtml(__('Upload picture')) ?>
+                </button>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'quiet')) ?>"
+                        data-admin-avatar-remove <?= $avatar['url'] === null ? 'hidden' : '' ?>>
+                    <?= $escaper->escapeHtml(__('Remove')) ?>
+                </button>
+            </div>
+            <p id="admin-avatar-help" class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?> m-0">
+                <?= $escaper->escapeHtml(__('JPEG, PNG or WebP up to 2 MB, cropped to a square. You can also drop an image here.')) ?>
+            </p>
+        </div>
+        <div class="pointer-events-none absolute inset-0 z-1 grid place-items-center rounded-panel border-2 border-dashed
+                    border-accent bg-accent-subtle text-center text-sm font-semibold text-ink"
+             aria-hidden="true" data-media-drop-indicator hidden>
+            <?= $escaper->escapeHtml(__('Drop to upload your picture.')) ?>
+        </div>
+    </div>
+    <p class="mt-2 mb-0 text-sm text-muted data-[error]:text-danger" role="status" data-admin-avatar-message hidden></p>
+</fieldset>

@@ -48,6 +48,7 @@ $minimum = $block->getMinimumPasswordLength();
                     data-admin-save aria-keyshortcuts="Meta+S Control+S"><?= $escaper->escapeHtml(__('Save Account')) ?></button>
         </div>
     </div>
+    <?= $block->getChildHtml('avatar') ?>
     <?php foreach ($form->getElements() as $fieldset): ?>
         <fieldset class="<?= $escaper->escapeHtmlAttr(FormCard::CARD) ?>">
             <legend class="<?= $escaper->escapeHtmlAttr(FormCard::LEGEND) ?>"><?= $escaper->escapeHtml($fieldset->getLegend()) ?></legend>
