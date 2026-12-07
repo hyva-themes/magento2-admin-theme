@@ -80,7 +80,7 @@ $discard = $presentation['discard'] ?? null;
      data-<?= $escaper->escapeHtmlAttr($hook) ?>-toolbar<?= !empty($presentation['hasContext']) ? ' data-has-context' : '' ?>
      <?php if ($dirtySource !== ''): ?>data-dirty-source="<?= $escaper->escapeHtmlAttr($dirtySource) ?>"<?php endif; ?>>
     <?php if (trim($navigation) !== ''): ?>
-        <div class="min-w-0 lg:hidden"><?= /* @noEscape */ $navigation ?></div>
+        <div class="min-w-0 page-lg:hidden"><?= /* @noEscape */ $navigation ?></div>
     <?php endif; ?>
     <?php if ($dirtySource !== ''): ?>
         <p class="ha-product-savebar-state" aria-hidden="true" data-editor-state>

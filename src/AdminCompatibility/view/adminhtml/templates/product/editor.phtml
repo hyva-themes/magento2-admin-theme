@@ -196,7 +196,7 @@ $asideCards = array_filter($asideCards, static fn (array $card): bool => $card['
     <?php // In the original Magento page the frame takes the whole width; its section list stays in the page, hidden,
           // because the frame script still reads and fills it. ?>
     <div class="<?= $escaper->escapeHtmlAttr($native ? ($classes['workspace'] ?? '') : 'grid min-w-0') ?>" data-product-workspace>
-        <aside class="<?= $escaper->escapeHtmlAttr($classes['sidebar'] ?? '') ?> <?= $native ? 'max-lg:hidden' : '' ?>"<?= $native ? '' : ' hidden' ?>>
+        <aside class="<?= $escaper->escapeHtmlAttr($classes['sidebar'] ?? '') ?> <?= $native ? 'max-page-lg:hidden' : '' ?>"<?= $native ? '' : ' hidden' ?>>
             <div data-product-sidebar-search>
                 <div data-product-search-wrap hidden>
                     <label class="relative block text-sm">
@@ -214,8 +214,8 @@ $asideCards = array_filter($asideCards, static fn (array $card): bool => $card['
                        data-matches="<?= $escaper->escapeHtmlAttr(__('%1 matches')) ?>"></p>
                 </div>
             </div>
-            <details class="lg:overflow-y-auto lg:overscroll-contain <?= $native ? 'max-lg:hidden' : '' ?>" data-product-section-nav open>
-                <summary class="cursor-pointer rounded-control bg-accent-subtle px-3 py-2 text-sm font-semibold hover:text-accent lg:hidden">
+            <details class="page-lg:overflow-y-auto page-lg:overscroll-contain <?= $native ? 'max-page-lg:hidden' : '' ?>" data-product-section-nav open>
+                <summary class="cursor-pointer rounded-control bg-accent-subtle px-3 py-2 text-sm font-semibold hover:text-accent page-lg:hidden">
                     <?= $escaper->escapeHtml(__('Product sections')) ?>
                 </summary>
                 <nav class="<?= $escaper->escapeHtmlAttr($classes['navigation'] ?? '') ?>" aria-label="<?= $escaper->escapeHtmlAttr(__('Product sections')) ?>"

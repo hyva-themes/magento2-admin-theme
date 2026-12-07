@@ -13,6 +13,12 @@
 @import "./switch.css";
 @import "./appearance.css";
 
+/* Page layouts follow the page's width, not the window's: a docked second menu level narrows the page. Use these
+   where a page would use lg / max-lg for its own columns. 47rem is the page's width in a 64rem window with the menu
+   closed; scripts ask the same question with window.hyvaAdminPageQuery('47rem') (shell.js). */
+@custom-variant page-lg (@container ha-page (width >= 47rem));
+@custom-variant max-page-lg (@container ha-page (width < 47rem));
+
 @layer base {
     :root:has(.ha-shell) {
         @apply overflow-hidden;
@@ -38,6 +44,11 @@
        whichever layout set the content's own classes. */
     .ha-main-content {
         flex: 1 0 auto;
+    }
+
+    /* The page is the container that page-lg and max-page-lg (above) ask about. */
+    .ha-main {
+        container: ha-page / inline-size;
     }
 
     /* The page title (page-heading.phtml) heads the content on wide screens when the page has no heading of its own:

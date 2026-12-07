@@ -36,14 +36,14 @@ $creating = $form['id'] === 0;
 
     <?php
     $sectionLink = 'block rounded-control px-2.5 py-1.5 text-[.8125rem] text-start font-medium wrap-anywhere text-muted'
-        . ' whitespace-nowrap hover:bg-control-hover hover:text-ink lg:whitespace-normal'
+        . ' whitespace-nowrap hover:bg-control-hover hover:text-ink page-lg:whitespace-normal'
         . ' aria-selected:bg-accent-subtle aria-selected:font-semibold'
         . ' aria-selected:text-ink aria-selected:shadow-navigation-selected';
     ?>
-    <div class="<?= $form['tabs'] ? 'grid min-w-0 items-start gap-x-6 gap-y-4 lg:grid-cols-[minmax(10.5rem,13rem)_minmax(0,1fr)]' : 'contents' ?>"
+    <div class="<?= $form['tabs'] ? 'grid min-w-0 items-start gap-x-6 gap-y-4 page-lg:grid-cols-[minmax(10.5rem,13rem)_minmax(0,1fr)]' : 'contents' ?>"
          data-customer-layout>
         <?php if ($form['tabs']): ?>
-            <div class="flex min-w-0 gap-0.5 overflow-x-auto pb-1 lg:sticky lg:top-[calc(var(--ha-customer-toolbar-height,3rem)+1.25rem)] lg:grid lg:overflow-visible lg:pb-0"
+            <div class="flex min-w-0 gap-0.5 overflow-x-auto pb-1 page-lg:sticky page-lg:top-[calc(var(--ha-customer-toolbar-height,3rem)+1.25rem)] page-lg:grid page-lg:overflow-visible page-lg:pb-0"
                  role="tablist" aria-label="<?= $escaper->escapeHtmlAttr(__('Customer sections')) ?>" data-customer-sections>
                 <?php foreach ($form['tabs'] as $section => $tab): ?>
                     <?php $active = $section === $form['view']; ?>

@@ -24,8 +24,9 @@
         container-type: inline-size;
     }
 
+    /* Keep the page's own name (host.css) so page-lg and max-page-lg still work on the category editor. */
     .ha-main:has([data-category-toolbar]) {
-        container-name: category;
+        container-name: ha-page category;
     }
 
     .ha-main[data-product-following-section] {
@@ -46,7 +47,7 @@
         }
     }
 
-    @media (width >= 64rem) {
+    @container ha-page (width >= 47rem) {
         .ha-product-sidebar {
             max-block-size: max(8rem, calc(100dvh - var(--size-topbar) - var(--ha-product-toolbar-height, 3.5rem)
                 - var(--ha-product-workspace-end, 0px) - 1rem));
@@ -204,7 +205,8 @@
         }
     }
 
-    @media (min-width: 68rem) {
+    /* The page's width, not the window's (see page-lg in host.css): 52rem is the page in a 68rem window. */
+    @container ha-page (width >= 52rem) {
         .ha-config {
             @apply grid-cols-[16rem_minmax(0,1fr)] gap-[clamp(1.5rem,3vw,3rem)];
         }

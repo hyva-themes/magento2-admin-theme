@@ -15,7 +15,8 @@
     syncDirty();
 
     const sections = editor.querySelector('[data-product-section-nav]');
-    const wide = window.matchMedia('(min-width: 64rem)');
+    // The page's width, not the window's: a docked second menu level narrows the page (shell.js).
+    const wide = (window.hyvaAdminPageQuery?.('47rem') ?? window.matchMedia('(min-width: 64rem)'));
     sections.open = wide.matches;
     wide.addEventListener('change', () => { sections.open = wide.matches; });
 

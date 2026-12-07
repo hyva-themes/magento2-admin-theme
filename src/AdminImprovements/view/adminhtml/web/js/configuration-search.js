@@ -20,7 +20,8 @@
         list: group.querySelector('ul'),
         kind: group.dataset.settingSearchKind,
     }));
-    const wide = window.matchMedia('(min-width: 68rem)');
+    // The page's width, not the window's: a docked second menu level narrows the page (shell.js).
+    const wide = (window.hyvaAdminPageQuery?.('52rem') ?? window.matchMedia('(min-width: 68rem)'));
     let timer;
     let request;
 

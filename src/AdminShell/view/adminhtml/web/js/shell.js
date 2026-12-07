@@ -4,6 +4,63 @@
  * See COPYING.txt for license details.
  */
 
+/* Page width queries: like matchMedia, but they follow the page's own width (.ha-main) instead of the window's, so
+   a docked second menu level that narrows the page also switches layouts. The page-lg and max-page-lg variants
+   (host.css) are the CSS side: pass the same width, 47rem, which is the page's width in a 64rem (Tailwind lg)
+   window with the menu closed. The result has matches and change events, like a MediaQueryList. */
+(() => {
+    const queries = new Map();
+    let observer = null;
+    let observed = null;
+
+    const remToPx = value => parseFloat(value) * (String(value).endsWith('rem')
+        ? parseFloat(getComputedStyle(document.documentElement).fontSize) || 16 : 1);
+
+    function pageWidth(page) {
+        if (!page) return window.innerWidth;
+        const style = getComputedStyle(page);
+        return page.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    }
+
+    function update(width) {
+        queries.forEach(query => {
+            const matches = width >= remToPx(query.media);
+            if (matches === query.matches) return;
+            query.matches = matches;
+            query.listeners.forEach(listener => listener.call(query, { matches, media: query.media }));
+        });
+    }
+
+    function watch() {
+        const page = document.querySelector('.ha-main');
+        if (!page || page === observed || typeof ResizeObserver !== 'function') return page;
+        observer?.disconnect();
+        observed = page;
+        observer = new ResizeObserver(entries => update(entries[entries.length - 1].contentRect.width));
+        observer.observe(page);
+        return page;
+    }
+
+    window.hyvaAdminPageQuery = (minWidth = '47rem') => {
+        const page = watch();
+        if (!queries.has(minWidth)) {
+            const listeners = new Set();
+            queries.set(minWidth, {
+                media: minWidth,
+                matches: pageWidth(page) >= remToPx(minWidth),
+                listeners,
+                addEventListener: (type, listener) => type === 'change' && listeners.add(listener),
+                removeEventListener: (type, listener) => type === 'change' && listeners.delete(listener),
+                addListener: listener => listeners.add(listener),
+                removeListener: listener => listeners.delete(listener),
+            });
+        }
+        const query = queries.get(minWidth);
+        if (page) query.matches = pageWidth(page) >= remToPx(minWidth);
+        return query;
+    };
+})();
+
 (() => {
     const shell = document.currentScript.closest('.ha-shell');
     const menu = shell.querySelector('.ha-navigation');

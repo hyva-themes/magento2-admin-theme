@@ -37,7 +37,8 @@
     const content = form.closest('.ha-main-content');
     const workspace = form.closest('[data-product-workspace]');
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const wide = window.matchMedia('(min-width: 64rem)');
+    // The page's width, not the window's: a docked second menu level narrows the page (shell.js).
+    const wide = (window.hyvaAdminPageQuery?.('47rem') ?? window.matchMedia('(min-width: 64rem)'));
     let scrollUpdate = 0;
     let layoutUpdate = 0;
     let toolbarHeight = 0;

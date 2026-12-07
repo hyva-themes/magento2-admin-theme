@@ -30,7 +30,7 @@ if (empty($presentation['stacked'])) {
     $titleClasses .= ' @min-[68rem]:flex @min-[68rem]:items-baseline @min-[68rem]:gap-3';
 }
 if (!empty($presentation['mobileNavigation'])) {
-    $titleClasses .= ' max-lg:hidden';
+    $titleClasses .= ' max-page-lg:hidden';
 }
 ?>
 <div class="<?= $escaper->escapeHtmlAttr(EditorToolbar::IDENTITY) ?>">

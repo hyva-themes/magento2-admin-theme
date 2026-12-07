@@ -9,7 +9,8 @@ document.addEventListener('alpine:init', () => {
     const mailbox = `[a-z0-9,!#$%&'*+/=?^_\`{|}~\\-${unicode}]+`;
     const domain = `[a-z0-9\\-${unicode}]+`;
     const email = new RegExp(`^${mailbox}(?:\\.${mailbox})*@${domain}(?:\\.${domain})*\\.[a-z${unicode}]{2,}$`, 'i');
-    const wideDirectory = window.matchMedia('(min-width: 68rem)');
+    // The page's width, not the window's: a docked second menu level narrows the page (shell.js).
+    const wideDirectory = (window.hyvaAdminPageQuery?.('52rem') ?? window.matchMedia('(min-width: 68rem)'));
     const requiredRules = new Set(['required-entry', 'required-number', 'validate-greater-than-one', 'validate-per-page-value']);
     const lengthRule = /^(minimum|maximum)-length-(\d+)$/;
     let groupStateRequests = Promise.resolve();
@@ -251,6 +252,7 @@ document.addEventListener('alpine:init', () => {
         directoryWide: null,
 
         init() {
+            wideDirectory.addEventListener('change', () => this.syncDirectoryMode());
             this.$nextTick(() => {
                 this.syncDirectoryMode();
                 this.startingScope = this.$refs.scope?.value || '';

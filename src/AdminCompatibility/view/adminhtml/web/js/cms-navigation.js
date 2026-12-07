@@ -31,7 +31,8 @@
     }));
     if (!sections.length) return;
 
-    const wide = window.matchMedia('(min-width: 64rem)');
+    // The page's width, not the window's: a docked second menu level narrows the page (shell.js).
+    const wide = (window.hyvaAdminPageQuery?.('47rem') ?? window.matchMedia('(min-width: 64rem)'));
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const sectionForHash = hash => sections.find(({ element }) => '#' + element.id === hash);
     let active;
