@@ -40,6 +40,13 @@
         const summary = widget.querySelector('[data-configurations-summary]');
         const inputs = widget.querySelector('[data-configurations-inputs]');
         const rows = widget.querySelector('[data-configurations-rows]');
+        const table = widget.querySelector('[data-configurations-table]');
+        const empty = widget.querySelector('[data-configurations-empty]');
+        const countText = widget.querySelector('[data-configurations-count]');
+        const countLabels = JSON.parse(widget.dataset.countLabels ?? '{}');
+        const variantLabels = JSON.parse(widget.dataset.variantLabels ?? '{}');
+        const bulkOpen = widget.querySelector('[data-variation-bulk-open]');
+        const bulkDialog = widget.querySelector('[data-variation-bulk-dialog]');
         const initialRows = [...rows.children];
         const initialInputs = [...inputs.children];
         const expansionControls = new Map();
@@ -210,7 +217,9 @@
                 if (replace) replace.hidden = pickerOpen?.hidden ?? true;
             }
             hasVariants = [...rows.children].some(row => !row.hidden);
-            rows.hidden = !hasVariants;
+            table.hidden = !hasVariants;
+            if (empty) empty.hidden = hasVariants;
+            showCount();
             announceRemoval();
             syncPrice();
             widget.dispatchEvent(new CustomEvent('product:variants-updated', { bubbles: true }));
@@ -244,8 +253,7 @@
             price.dataset.savedText ??= price.textContent;
             quantity.dataset.savedText ??= quantity.textContent;
             price.textContent = pending?.price === undefined ? price.dataset.savedText : valueEditors[id].currency + pending.price;
-            quantity.textContent = pending?.qty === undefined ? quantity.dataset.savedText
-                : widget.dataset.qtyLabel.replace('%1', pending.qty);
+            quantity.textContent = pending?.qty === undefined ? quantity.dataset.savedText : pending.qty;
         }
 
         if (sourceDialog) {
@@ -354,8 +362,7 @@
                 if (!button || button.disabled || sourceDialog.open) return;
                 trigger = button;
                 currentRow = button.closest('[data-variation-id]');
-                sourceDialog.querySelector('[data-variation-source-name]').textContent =
-                    currentRow.querySelector('[data-variation-name]').textContent.trim();
+                sourceDialog.querySelector('[data-variation-source-name]').textContent = rowName(currentRow);
                 sourceDialog.showModal();
                 showSources(true);
             });
@@ -406,7 +413,7 @@
                 trigger = button;
                 editingId = row.dataset.variationId;
                 const pending = valueEdits.get(editingId);
-                valueDialog.querySelector('[data-variation-values-name]').textContent = row.querySelector('[data-variation-name]').textContent.trim();
+                valueDialog.querySelector('[data-variation-values-name]').textContent = rowName(row);
                 for (const input of controls) {
                     const name = input.dataset.variationValue;
                     input.disabled = false;
@@ -442,6 +449,87 @@
                 if (event.key === 'Enter' && event.target.matches('input')) event.preventDefault();
             });
         }
+
+        // "Edit all": the same staged status and price or quantity edits as each row's own controls, for every linked
+        // variation at once. Rows the configuration editor changed keep their values; Magento's Save applies the rest.
+        function bulkRows() {
+            return [...rows.children].filter(row => !row.hidden && row.querySelector('[data-variation-actions]')?.hidden === false);
+        }
+
+        function valueRows() {
+            return bulkRows().filter(row => valueEditors[row.dataset.variationId]
+                && row.querySelector('[data-variation-values-open]')?.hidden === false);
+        }
+
+        if (bulkDialog) {
+            const fields = [...bulkDialog.querySelectorAll('[data-variation-bulk]')];
+            const description = bulkDialog.querySelector('[data-variation-bulk-description]');
+            const skipped = bulkDialog.querySelector('[data-variation-bulk-skipped]');
+            const close = () => bulkDialog.close();
+
+            bulkOpen.addEventListener('click', () => {
+                const count = bulkRows().length;
+                if (!count || bulkDialog.open) return;
+                const unchanged = fields.some(field => field.dataset.variationBulk !== 'status') ? count - valueRows().length : 0;
+                description.textContent = description.dataset.label.replace('%1', count);
+                skipped.textContent = skipped.dataset.label.replace('%1', unchanged);
+                skipped.hidden = !unchanged;
+                for (const field of fields) {
+                    field.value = '';
+                    field.removeAttribute('aria-invalid');
+                }
+                bulkDialog.showModal();
+                fields[0].focus({ preventScroll: true });
+            });
+            bulkDialog.querySelectorAll('[data-variation-bulk-close]').forEach(button => button.addEventListener('click', close));
+            bulkDialog.querySelector('[data-variation-bulk-apply]').addEventListener('click', () => {
+                if (fields.some(field => !field.reportValidity())) return;
+                const values = Object.fromEntries(fields.filter(field => field.value !== '')
+                    .map(field => [field.dataset.variationBulk, field.value]));
+                if (!Object.keys(values).length) {
+                    close();
+                    return;
+                }
+                const { status, ...amounts } = values;
+                if (Object.keys(amounts).length) {
+                    for (const row of valueRows()) {
+                        const id = row.dataset.variationId;
+                        const original = valueEditors[id];
+                        const pending = { ...valueEdits.get(id) };
+                        for (const [name, value] of Object.entries(amounts)) {
+                            if (!Object.hasOwn(original, name)) continue;
+                            if (Number(original[name]) === Number(value)) delete pending[name];
+                            else pending[name] = value;
+                        }
+                        if (Object.keys(pending).length) valueEdits.set(id, pending);
+                        else valueEdits.delete(id);
+                        paintValues(row);
+                    }
+                }
+                if (status) {
+                    for (const row of bulkRows()) {
+                        const toggle = row.querySelector('[data-variation-toggle]');
+                        if (toggle) toggle.checked = status === '1';
+                        if (row.dataset.variationStatus === status) statuses.delete(row.dataset.variationId);
+                        else statuses.set(row.dataset.variationId, Number(status));
+                    }
+                }
+                refreshRows();
+                summary.textContent = bulkDialog.dataset.applied.replace('%1', bulkRows().length);
+                summary.hidden = false;
+                close();
+            });
+            bulkDialog.addEventListener('close', () => bulkOpen.focus({ preventScroll: true }));
+            bulkDialog.addEventListener('input', event => event.stopPropagation());
+            bulkDialog.addEventListener('change', event => event.stopPropagation());
+            bulkDialog.addEventListener('keydown', event => {
+                if (event.key === 'Enter' && event.target.matches('input')) {
+                    event.preventDefault();
+                    bulkDialog.querySelector('[data-variation-bulk-apply]').click();
+                }
+            });
+        }
+        showCount();
 
         removals?.querySelector('[data-variation-undo]').addEventListener('click', () => {
             const row = [...rows.children].find(row => removed.has(row.dataset.variationId));
@@ -550,7 +638,7 @@
             refreshRows();
             if (expansion && !expansionPending) {
                 expansionPending = true;
-                for (const control of [open, pickerOpen, ...rows.querySelectorAll(
+                for (const control of [open, pickerOpen, bulkOpen, ...rows.querySelectorAll(
                     '[data-variation-toggle], [data-variation-remove], [data-variation-replace], [data-variation-values-open]'
                 )].filter(Boolean)) {
                     expansionControls.set(control, control.disabled);
@@ -571,20 +659,57 @@
             if (!accept(data, count, expansion)) event.preventDefault();
         });
 
+        function optionLabel(code, value) {
+            const generated = widget.querySelector('[data-generation-dimension][data-code="' + CSS.escape(code)
+                + '"] [data-generation-option][value="' + CSS.escape(value) + '"]');
+            return variantLabels[code]?.[value] ?? pickerConfig?.attributes[code]?.options[value]
+                ?? generated?.dataset.generationOption;
+        }
+
+        // "Navy · M" from the variation's attribute values; Magento's "Color: Navy, Size: M" when a label is unknown.
+        function variantLabel(variation) {
+            let values = {};
+            try {
+                values = JSON.parse(variation.configurable_attribute ?? '{}') ?? {};
+            } catch {
+                values = {};
+            }
+            const parts = Object.entries(values).map(([code, value]) => optionLabel(code, String(value)));
+            return parts.length && parts.every(Boolean) ? parts.join(' · ') : (variation.attributes ?? '');
+        }
+
+        function rowName(row) {
+            return row.querySelector('[data-variation-name]').textContent.trim();
+        }
+
+        function showCount() {
+            const visible = [...rows.children].filter(row => !row.hidden);
+            if (countText) {
+                countText.hidden = !visible.length;
+                countText.textContent = visible.length === 1 ? countLabels.one : countLabels.many.replace('%1', visible.length);
+            }
+            if (bulkOpen) {
+                const editable = bulkRows().length;
+                bulkOpen.hidden = !editable;
+                bulkOpen.textContent = bulkOpen.dataset.label.replace('%1', editable);
+            }
+        }
+
         function renderVariation(variation) {
             const row = template.content.firstElementChild.cloneNode(true);
             const entries = {
+                variant: variantLabel(variation),
                 name: variation.name,
                 sku: variation.sku,
-                attributes: variation.attributes,
                 price: variation.price_string ?? variation.price,
-                qty: widget.dataset.qtyLabel.replace('%1', variation.qty ?? '—'),
+                qty: variation.qty ?? '—',
             };
             for (const [key, value] of Object.entries(entries)) {
                 const text = row.querySelector('[data-variation-' + key + ']');
                 text.textContent = value ?? '';
-                if (['name', 'sku', 'attributes'].includes(key)) text.title = text.textContent;
+                if (['name', 'sku'].includes(key)) text.title = text.textContent;
             }
+            row.querySelector('[data-variation-variant]').title = variation.attributes ?? '';
             row.dataset.variationId = variation.id ?? '';
             row.dataset.variationStatus = variation.status ?? '';
             row.dataset.variationAttributes = variation.configurable_attribute ?? '{}';
@@ -598,16 +723,24 @@
                 anchor.hidden = false;
                 row.querySelector('[data-variation-name]').hidden = true;
             }
+            const state = row.querySelector('[data-variation-state]');
+            const states = JSON.parse(state.dataset.labels);
+            const status = Number(variation.status);
+            const key = variation.newProduct ? 'new' : { 1: 'enabled', 2: 'disabled' }[status];
+            state.textContent = states[key] ?? '';
+            state.dataset.gridTone = { new: 'info', enabled: 'success' }[key] ?? 'neutral';
+            state.hidden = !key;
             const actions = row.querySelector('[data-variation-actions]');
-            if (actions && !variation.newProduct && /^[1-9][0-9]*$/.test(row.dataset.variationId)
-                && [1, 2].includes(Number(variation.status))) {
-                const toggle = actions.querySelector('[data-variation-toggle]');
-                toggle.checked = Number(variation.status) === 1;
-                toggle.setAttribute('aria-label', widget.dataset.variantToggleLabel.replace('%1', entries.name ?? ''));
+            if (actions && !variation.newProduct && /^[1-9][0-9]*$/.test(row.dataset.variationId) && [1, 2].includes(status)) {
+                const toggle = row.querySelector('[data-variation-toggle]');
+                toggle.checked = status === 1;
+                toggle.setAttribute('aria-label', widget.dataset.variantToggleLabel.replace('%1', () => entries.name ?? ''));
+                toggle.closest('[data-variation-switch]').hidden = false;
+                state.hidden = true;
                 actions.querySelector('[data-variation-remove]').setAttribute('aria-label',
-                    widget.dataset.variantRemoveLabel.replace('%1', entries.name ?? ''));
+                    widget.dataset.variantRemoveLabel.replace('%1', () => entries.name ?? ''));
                 actions.querySelector('[data-variation-replace]')?.setAttribute('aria-label',
-                    widget.dataset.variantReplaceLabel.replace('%1', entries.name ?? ''));
+                    widget.dataset.variantReplaceLabel.replace('%1', () => entries.name ?? ''));
                 const editValues = actions.querySelector('[data-variation-values-open]');
                 if (editValues && valueEditors[row.dataset.variationId] && !variation.was_changed) {
                     editValues.hidden = false;

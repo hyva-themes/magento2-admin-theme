@@ -24,6 +24,8 @@ class Configurations implements SectionTranslatorInterface
     public const MATRIX = 'configurable-matrix-serialized';
     public const SAVE_LOCK_PREFIX = 'hyva_admin_configurable_values_';
     public const VARIANT_LIMIT = 100;
+    // Above this many combinations the generator asks to check the selection before reviewing it.
+    public const VARIANT_WARNING = 50;
     private const STOCK_MATRIX = 'Magento_ConfigurableProduct/js/components/dynamic-rows-configurable';
     private const SOURCE_MATRIX = 'Magento_InventoryConfigurableProductAdminUi/js/components/dynamic-rows-configurable';
     private const SOURCE_QUANTITY = 'Magento_InventoryConfigurableProductAdminUi/js/form/element/quantity-per-source';
@@ -32,7 +34,8 @@ class Configurations implements SectionTranslatorInterface
         private readonly UrlInterface $url,
         private readonly ConfigurableVariantValues $variantValues,
         private readonly ConfigurableSourceQuantities $sourceQuantities,
-        private readonly ConfigurableLinks $links
+        private readonly ConfigurableLinks $links,
+        private readonly ConfigurableExtensions $extensions
     ) {
     }
 
@@ -49,11 +52,17 @@ class Configurations implements SectionTranslatorInterface
         if ($variants === null) {
             return null;
         }
+        // Another module changed the panel or the wizard: show the variations, and let Magento's editor change them.
+        $extended = (bool) $this->extensions->find($section);
+        if ($extended) {
+            $variants = ['rowActions' => false, 'valueEditors' => [], 'sourceEditors' => []] + $variants;
+        }
         $button = $section->getComponent('configurable_products_button_set')
             ?->getComponent('create_configurable_products_button');
-        $existingSimple = $product->getId() && $product->getTypeId() === Type::TYPE_SIMPLE;
-        $expansion = $isConfigurable && $product->getId() && !empty($variants['sourceMatrix']);
-        $generation = ($existingSimple || ($isConfigurable && (!$product->getId() || $expansion))) && !$product->getStoreId()
+        $existingSimple = $product->getId() && in_array($product->getTypeId(), [Type::TYPE_SIMPLE, Type::TYPE_VIRTUAL], true);
+        $expansion = $isConfigurable && $product->getId() && !empty($variants['rows']);
+        $generation = !$extended && ($existingSimple || ($isConfigurable && (!$product->getId() || $expansion)))
+            && !$product->getStoreId()
             && $button?->getData('config/component') === 'Magento_Ui/js/form/components/button'
             && ($button->getData('config/visible') ?? true)
             && !$button->getData('config/disabled') && !$button->getData('config/componentDisabled')
@@ -84,6 +93,7 @@ class Configurations implements SectionTranslatorInterface
                 'generationUploadUrl' => $generation
                     ? $this->getGenerationUploadUrl($section) : null,
                 'configurable' => $isConfigurable,
+                'extended' => $extended,
                 'url' => $this->url->getUrl($route, $params + [
                     '_query' => [
                         SelectTheme::LEGACY_PARAM => 1,
@@ -235,6 +245,11 @@ class Configurations implements SectionTranslatorInterface
         ) {
             return null;
         }
+        $variantLabels = $this->variantLabels($storedOptions);
+        foreach ($rows as &$row) {
+            $row['variant'] = $this->variantLabel($row, $variantLabels);
+        }
+        unset($row);
 
         $inputs = [
             'affect_configurable_product_attributes' => '1',
@@ -280,6 +295,7 @@ class Configurations implements SectionTranslatorInterface
             ? (string) ($sourceQuantity->getData('config/label') ?: __('Quantity per source')) : '';
         return [
             'rows' => $rows,
+            'variantLabels' => $variantLabels,
             'inputs' => $inputs,
             'sourceMatrix' => $usesSourceMatrix,
             'sourceLabel' => $sourceLabel,
@@ -290,6 +306,44 @@ class Configurations implements SectionTranslatorInterface
                 && $actions->getData('config/dataScope') === 'status'
                 && ($actions->getData('config/visible') ?? true) && !$actions->getData('config/disabled'),
         ];
+    }
+
+    /**
+     * @return array<string, array<string, string>> option labels by attribute code and value, in Magento's attribute order
+     */
+    private function variantLabels(array $storedOptions): array
+    {
+        $labels = [];
+        foreach ($storedOptions as $option) {
+            $code = $option['attribute_code'] ?? null;
+            if (!is_string($code)) {
+                continue;
+            }
+            foreach ((array) ($option['options'] ?? []) as $choice) {
+                if (is_scalar($choice['value'] ?? null) && (string) $choice['value'] !== '' && isset($choice['label'])) {
+                    $labels[$code][(string) $choice['value']] = (string) $choice['label'];
+                }
+            }
+        }
+        return $labels;
+    }
+
+    /**
+     * The values that tell variations apart, such as "Navy · M". Falls back to Magento's "Color: Navy, Size: M".
+     */
+    public function variantLabel(array $row, array $labels): string
+    {
+        $values = is_string($row['configurable_attribute'] ?? null) ? json_decode($row['configurable_attribute'], true) : null;
+        $parts = [];
+        foreach (is_array($values) ? $labels : [] as $code => $options) {
+            $value = $values[$code] ?? null;
+            if (!is_scalar($value) || !isset($options[(string) $value])) {
+                $parts = [];
+                break;
+            }
+            $parts[] = $options[(string) $value];
+        }
+        return $parts ? implode(' · ', $parts) : (string) ($row['attributes'] ?? '');
     }
 
     private function isPreparedValueEditor(?UiComponentInterface $field, string $scope): bool
