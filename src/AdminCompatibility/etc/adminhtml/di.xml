@@ -521,6 +521,17 @@
                 <item name="report_value" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\Column\ReportValue</item>
                 <item name="role_scopes" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\Column\RoleScopes</item>
             </argument>
+            <!-- Grid class => column => getter: display-only columns that read a formatted value through a getter. -->
+            <argument name="getters" xsi:type="array">
+                <item name="Magento\Reward\Block\Adminhtml\Customer\Edit\Tab\Reward\Management\Balance\Grid" xsi:type="array">
+                    <item name="currency_amount" xsi:type="string">getFormatedCurrencyAmount</item>
+                </item>
+                <item name="Magento\Reward\Block\Adminhtml\Customer\Edit\Tab\Reward\History\Grid" xsi:type="array">
+                    <item name="rate" xsi:type="string">getRateText</item>
+                    <item name="message" xsi:type="string">getMessage</item>
+                    <item name="expiration_date" xsi:type="string">getExpiresAt</item>
+                </item>
+            </argument>
         </arguments>
     </type>
     <type name="Hyva\AdminCompatibility\Model\Grid\Column\RoleScopes">

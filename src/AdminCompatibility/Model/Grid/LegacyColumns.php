@@ -64,7 +64,8 @@ class LegacyColumns
         PreparedTextColumn $preparedText,
         PreparedHtmlColumn $preparedHtml,
         private readonly LegacyFilterTypes $filterTypes,
-        array $renderers = []
+        array $renderers = [],
+        private readonly array $getters = []
     ) {
         // Prepared HTML is the last resort for cells no dedicated adapter understands.
         $this->renderers = $renderers + ['prepared_text' => $preparedText, 'prepared_html' => $preparedHtml];
@@ -102,7 +103,11 @@ class LegacyColumns
             }
             $filter = $column->getFilter();
             $rendererAdapter = $this->renderers[$adapter] ?? null;
-            if ($getter ? ($kind !== 'actions' || !is_string($getter) || !preg_match('/\Aget[A-Z][A-Za-z0-9]*\z/', $getter))
+            // A getter di.xml names for the grid column reads a display value, so it cannot sort or filter.
+            $knownGetter = $getter && ($kind === 'text' || $rendererAdapter !== null)
+                && ($this->getters[$this->className($grid)][$key] ?? null) === $getter
+                && !($showFilters && $filter) && !($column->getSortable() ?? true);
+            if ($getter ? !$knownGetter && ($kind !== 'actions' ||!is_string($getter) || !preg_match('/\Aget[A-Z][A-Za-z0-9]*\z/', $getter))
                 : !$column->getIndex() && ($rendererAdapter === null || ($showFilters && $filter) || ($column->getSortable() ?? true))
             ) {
                 return null;
