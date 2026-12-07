@@ -15,6 +15,7 @@ use Magento\Framework\Exception\FileSystemException;
 use Magento\Framework\Filesystem;
 use Magento\Framework\Filesystem\Directory\WriteInterface;
 use Magento\Framework\Filesystem\Driver\File;
+use Magento\Framework\Filesystem\Io\File as FileIo;
 use Magento\Framework\Module\Dir;
 use Magento\Framework\Module\Dir\Reader;
 use Magento\Framework\ObjectManager\ResetAfterRequestInterface;
@@ -53,7 +54,8 @@ class LoginAssets implements ResetAfterRequestInterface
         private readonly File $file,
         private readonly Repository $assets,
         private readonly State $state,
-        private readonly LoggerInterface $logger
+        private readonly LoggerInterface $logger,
+        private readonly FileIo $fileIo
     ) {
     }
 
@@ -90,7 +92,7 @@ class LoginAssets implements ResetAfterRequestInterface
                 continue;
             }
             $contents = $this->file->fileGetContents($source . $path);
-            if (in_array(pathinfo($name, PATHINFO_EXTENSION), ['css', 'js'], true)) {
+            if (in_array($this->fileIo->getPathInfo($name)['extension'] ?? '', ['css', 'js'], true)) {
                 $contents = (string) preg_replace('~\A(?:\s*/\*.*?\*/)+\s*~s', '', $contents);
             }
             if (!$directory->isFile($name) || $directory->readFile($name) !== $contents) {

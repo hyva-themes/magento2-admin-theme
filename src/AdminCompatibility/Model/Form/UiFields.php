@@ -166,22 +166,21 @@ class UiFields
                     }
                     $adapter = is_string($componentName)
                         ? $this->extensions->valueAdapter($namespace . '.' . $name, $componentName, $config) : null;
-                    $adapted = null;
-                    if ($adapter !== null) {
-                        $adapted = $adapter->prepare(
-                            $config,
-                            $this->recordValue($record, $name) ?? $config['value'] ?? null,
-                            $record !== null
-                        );
-                        if ($adapted === null || !$this->isCore($component, Field::class)
-                            || ($javascript['extends'] ?? $parentElement) !== $parentElement || isset($switchers['targets'][$id])
-                            || $this->extensions->resolveTemplate($adapted->template, $theme) === null
-                        ) {
-                            if ($unsupported !== null) {
-                                $unsupported($component, 'form-field-renderer-unsupported');
-                            }
-                            return null;
+                    $adapted = $adapter?->prepare(
+                        $config,
+                        $this->recordValue($record, $name) ?? $config['value'] ?? null,
+                        $record !== null
+                    );
+                    if ($adapter !== null && ($adapted === null || !$this->isCore($component, Field::class)
+                        || ($javascript['extends'] ?? $parentElement) !== $parentElement || isset($switchers['targets'][$id])
+                        || $this->extensions->resolveTemplate($adapted->template, $theme) === null)
+                    ) {
+                        if ($unsupported !== null) {
+                            $unsupported($component, 'form-field-renderer-unsupported');
                         }
+                        return null;
+                    }
+                    if ($adapted !== null) {
                         $config['nativePresentation'] = ['nativeTemplate' => $adapted->template, 'parameters' => $adapted->parameters];
                     }
                     $element = $config['formElement'] ?? '';

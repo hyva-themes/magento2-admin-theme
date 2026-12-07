@@ -92,7 +92,9 @@ class RecentPagesTest extends TestCase
         $resource->method('getTableName')->willReturnArgument(0);
         $cache = $this->createStub(CacheInterface::class);
         $digests = [];
-        $cache->method('load')->willReturnCallback(static function ($key) use (&$digests) { return $digests[$key] ?? false; });
+        $cache->method('load')->willReturnCallback(static function ($key) use (&$digests) {
+            return $digests[$key] ?? false;
+        });
         $cache->method('save')->willReturnCallback(static function ($value, $key) use (&$digests) {
             $digests[$key] = $value;
             return true;
@@ -100,8 +102,14 @@ class RecentPagesTest extends TestCase
         $user = $this->createStub(User::class);
         $user->method('getAclRole')->willReturn(2);
         $user->method('getRoles')->willReturn([2]);
-        $scope = new RecentPagePermissions($modules, $this->createStub(CurrentAdminRole::class), $resource, $cache,
-            $this->createStub(ObjectManagerInterface::class), new NullLogger());
+        $scope = new RecentPagePermissions(
+            $modules,
+            $this->createStub(CurrentAdminRole::class),
+            $resource,
+            $cache,
+            $this->createStub(ObjectManagerInterface::class),
+            new NullLogger()
+        );
         $first = $scope->fingerprint($user);
         self::assertNotNull($first);
         self::assertSame($first, $scope->fingerprint(clone $user));

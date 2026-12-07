@@ -29,7 +29,8 @@ $field = $block->getChildBlock('field');
         </a>
         <div class="grid min-w-0 gap-1.5">
             <h1 class="<?= $escaper->escapeHtmlAttr(ControlClasses::HEADING) ?>"><?= $escaper->escapeHtml(__('New Widget')) ?></h1>
-            <p class="ha-editor-meta flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-small text-muted"><?= $escaper->escapeHtml(__('Choose the widget type and the theme it belongs to.')) ?></p>
+            <p class="ha-editor-meta flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-small text-muted">
+                <?= $escaper->escapeHtml(__('Choose the widget type and the theme it belongs to.')) ?></p>
         </div>
     </header>
     <fieldset class="<?= $escaper->escapeHtmlAttr(FormCard::CARD) ?>">

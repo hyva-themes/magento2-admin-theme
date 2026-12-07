@@ -111,14 +111,16 @@ $context = [
             <?php foreach ($scene['chain'] as $index => $node): ?>
                 <?php if ($index > 0): ?><span class="block h-px w-3 bg-accent-line" aria-hidden="true"></span><?php endif; ?>
                 <?php if ($node['url'] !== null): ?>
-                    <a class="grid size-8 shrink-0 place-items-center rounded-full no-underline transition-[background-color] duration-120 ease-admin pointer-coarse:size-11 bg-surface text-accent-strong
+                    <a class="grid size-8 shrink-0 place-items-center rounded-full no-underline transition-[background-color] duration-120 ease-admin
+                              pointer-coarse:size-11 bg-surface text-accent-strong
                               shadow-[inset_0_0_0_1px_var(--color-accent-line)] hover:bg-accent-muted" data-scene-node href="<?= $escaper->escapeUrl($node['url']) ?>" data-scene-leave
                        title="<?= $escaper->escapeHtmlAttr($node['kind'] . ' · ' . __('Go to %1', $node['name'])) ?>"
                        aria-label="<?= $escaper->escapeHtmlAttr(__('Go to %1', $node['name'])) ?>">
                         <?= $icons->renderHtml($iconFor($node['level']), 'size-4') ?>
                     </a>
                 <?php else: ?>
-                    <span class="grid size-8 shrink-0 place-items-center rounded-full no-underline transition-[background-color] duration-120 ease-admin pointer-coarse:size-11 bg-action text-accent-ink
+                    <span class="grid size-8 shrink-0 place-items-center rounded-full no-underline transition-[background-color] duration-120 ease-admin
+                                 pointer-coarse:size-11 bg-action text-accent-ink
                                  shadow-[0_0_0_4px_var(--color-accent-muted)]" data-scene-node title="<?= $escaper->escapeHtmlAttr($node['kind'] . ' · ' . __('You’re editing here')) ?>">
                         <?= $icons->renderHtml($iconFor($node['level']), 'size-4') ?>
                         <span class="sr-only"><?= $escaper->escapeHtml(__('You’re editing here')) ?></span>
@@ -127,7 +129,12 @@ $context = [
             <?php endforeach; ?>
         </div>
         <div class="grid min-w-0 flex-1 basis-48">
-            <span class="truncate text-caption font-semibold text-accent-strong"><?= $escaper->escapeHtml($scene['kind']) ?><?php if ($scene['where'] !== ''): ?><span class="ms-1.5 font-normal text-muted"><?= $escaper->escapeHtml($scene['where']) ?></span><?php endif; ?></span>
+            <span class="truncate text-caption font-semibold text-accent-strong">
+                <?= $escaper->escapeHtml($scene['kind']) ?>
+                <?php if ($scene['where'] !== ''): ?>
+                    <span class="ms-1.5 font-normal text-muted"><?= $escaper->escapeHtml($scene['where']) ?></span>
+                <?php endif; ?>
+            </span>
             <b class="truncate text-large font-semibold tracking-[-.005em]"><?= $escaper->escapeHtml($scene['name']) ?></b>
         </div>
         <div class="flex shrink-0 flex-wrap items-center gap-2 @max-[32.5rem]/ha-scene:w-full
@@ -136,14 +143,16 @@ $context = [
                 <button type="button" role="radio" aria-checked="true" data-scene-filter="all"><?= $escaper->escapeHtml(__('All fields')) ?></button>
                 <?php if ($level !== ScopeContext::DEFAULT): ?>
                     <button type="button" class="group" role="radio" aria-checked="false" data-scene-filter="own">
-                        <?= $escaper->escapeHtml(__('Overridden')) ?> <span class="inline-grid h-4.5 min-w-4.5 place-items-center rounded-pill bg-control-hover px-1.5 text-micro font-semibold text-secondary
+                        <?= $escaper->escapeHtml(__('Overridden')) ?>
+                        <span class="inline-grid h-4.5 min-w-4.5 place-items-center rounded-pill bg-control-hover px-1.5 text-micro font-semibold text-secondary
                                      tabular-nums group-aria-checked:bg-accent-subtle group-aria-checked:text-accent-strong
                                      motion-safe:[&.is-roll]:animate-[ha-scope-roll_var(--duration-roll,280ms)_var(--ease-admin)]"
                               data-scene-count>0</span>
                     </button>
                 <?php endif; ?>
                 <button type="button" class="group" role="radio" aria-checked="false" data-scene-filter="changed">
-                    <?= $escaper->escapeHtml(__('Active changes')) ?> <span class="inline-grid h-4.5 min-w-4.5 place-items-center rounded-pill bg-control-hover px-1.5 text-micro font-semibold text-secondary
+                    <?= $escaper->escapeHtml(__('Active changes')) ?>
+                    <span class="inline-grid h-4.5 min-w-4.5 place-items-center rounded-pill bg-control-hover px-1.5 text-micro font-semibold text-secondary
                                      tabular-nums group-aria-checked:bg-accent-subtle group-aria-checked:text-accent-strong
                                      motion-safe:[&.is-roll]:animate-[ha-scope-roll_var(--duration-roll,280ms)_var(--ease-admin)]"
                           data-scene-changed>0</span>

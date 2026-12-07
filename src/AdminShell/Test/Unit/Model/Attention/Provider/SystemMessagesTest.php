@@ -77,10 +77,22 @@ class SystemMessagesTest extends TestCase
     {
         $replaced = $this->createStub(MessageInterface::class);
         $kept = new class implements MessageInterface {
-            public function getIdentity() { return 'kept'; }
-            public function isDisplayed() { return true; }
-            public function getText() { return 'Kept.'; }
-            public function getSeverity() { return 2; }
+            public function getIdentity()
+            {
+                return 'kept';
+            }
+            public function isDisplayed()
+            {
+                return true;
+            }
+            public function getText()
+            {
+                return 'Kept.';
+            }
+            public function getSeverity()
+            {
+                return 2;
+            }
         };
         $list = $this->createStub(MessageList::class);
         $list->method('getMessageByIdentity')->willReturnCallback(
@@ -106,18 +118,48 @@ class SystemMessagesTest extends TestCase
     public function testOneBadMessageDoesNotHideTheOthers(): void
     {
         $bad = new class implements ActionableMessageInterface {
-            public function getIdentity() { return 'bad'; }
-            public function isDisplayed() { return true; }
-            public function getText() { return 'Bad.'; }
-            public function getSeverity() { return 1; }
-            public function getAttentionActions(): array { throw new \RuntimeException('Broken module'); }
+            public function getIdentity()
+            {
+                return 'bad';
+            }
+            public function isDisplayed()
+            {
+                return true;
+            }
+            public function getText()
+            {
+                return 'Bad.';
+            }
+            public function getSeverity()
+            {
+                return 1;
+            }
+            public function getAttentionActions(): array
+            {
+                throw new \RuntimeException('Broken module');
+            }
         };
         $sloppy = new class implements ActionableMessageInterface {
-            public function getIdentity() { return 'sloppy'; }
-            public function isDisplayed() { return true; }
-            public function getText() { return 'Sloppy message here.'; }
-            public function getSeverity() { return 2; }
-            public function getAttentionActions(): array { return ['not an action']; }
+            public function getIdentity()
+            {
+                return 'sloppy';
+            }
+            public function isDisplayed()
+            {
+                return true;
+            }
+            public function getText()
+            {
+                return 'Sloppy message here.';
+            }
+            public function getSeverity()
+            {
+                return 2;
+            }
+            public function getAttentionActions(): array
+            {
+                return ['not an action'];
+            }
         };
         $long = str_repeat('x', 200);
         $list = $this->createStub(MessageList::class);

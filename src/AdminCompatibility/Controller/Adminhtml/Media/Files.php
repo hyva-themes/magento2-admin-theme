@@ -100,10 +100,16 @@ class Files extends Action implements HttpGetActionInterface
                 }
             }
             $ancestors = [];
-            for ($ancestor = $parent; $node !== StorageTree::NODE_ROOT && $ancestor !== $this->directories->root()
-                && $this->directories->contains($ancestor); $ancestor = $this->fileDriver->getParentDirectory($ancestor)) {
-                array_unshift($ancestors, ['id' => $this->images->convertPathToId($ancestor), 'title' => basename($ancestor)]);
+            $root = $this->directories->root();
+            $ancestor = $parent;
+            while ($node !== StorageTree::NODE_ROOT && $ancestor !== $root && $this->directories->contains($ancestor)) {
+                $ancestors[] = [
+                    'id' => $this->images->convertPathToId($ancestor),
+                    'title' => (new \SplFileInfo($ancestor))->getFilename(),
+                ];
+                $ancestor = $this->fileDriver->getParentDirectory($ancestor);
             }
+            $ancestors = array_reverse($ancestors);
             $folderData = [
                 'directoryPath' => trim(
                     $this->images->getStorageRootSubpath() . '/' . substr($path, strlen($this->directories->root())),

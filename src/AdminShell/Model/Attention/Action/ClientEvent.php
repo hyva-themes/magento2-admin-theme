@@ -16,7 +16,7 @@ use InvalidArgumentException;
  *
  * `event.detail` holds `item`, `action`, `payload`, `button`, and `resolve()` to take the item out of the panel.
  */
-final class ClientEvent implements TargetInterface
+class ClientEvent implements TargetInterface
 {
     private const NAME = '/^[a-z][a-z0-9]*(?:[-:.][a-z0-9]+)+$/';
 

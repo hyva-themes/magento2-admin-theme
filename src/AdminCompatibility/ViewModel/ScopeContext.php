@@ -193,6 +193,7 @@ class ScopeContext implements ArgumentInterface
                 } else {
                     $views++;
                 }
+            // phpcs:ignore Magento2.CodeAnalysis.EmptyBlock.DetectedCatch
             } catch (NoSuchEntityException) {
                 // A store that no longer exists keeps the page's own label.
             }

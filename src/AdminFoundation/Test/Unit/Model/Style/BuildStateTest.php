@@ -29,7 +29,7 @@ class BuildStateTest extends TestCase
 
     protected function tearDown(): void
     {
-        exec('rm -rf ' . escapeshellarg($this->root));
+        (new \Magento\Framework\Filesystem\Io\File())->rmdir($this->root, true);
     }
 
     public function testRetriesAfterAChangeOrTheDelayOnly(): void

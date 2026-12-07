@@ -126,6 +126,7 @@ class UserSettings implements UserSettingsInterface
     /**
      * A short hash of the stored JSON: the browser compares it with the one it last saw.
      */
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Keep the public settings version helper.
     public static function version(string $json): string
     {
         return substr(sha1($json), 0, 16);
@@ -133,7 +134,7 @@ class UserSettings implements UserSettingsInterface
 
     private function encode(array $value, CodeDefinition $definition): string
     {
-        if (self::depth($value) > self::MAX_DEPTH) {
+        if ($this->depth($value) > self::MAX_DEPTH) {
             throw new LocalizedException(__('These settings are nested too deeply to save.'));
         }
         // An empty document is stored as an object, the shape every client expects.
@@ -145,12 +146,12 @@ class UserSettings implements UserSettingsInterface
         return $json;
     }
 
-    private static function depth(array $value): int
+    private function depth(array $value): int
     {
         $depth = 1;
         foreach ($value as $item) {
             if (is_array($item)) {
-                $depth = max($depth, 1 + self::depth($item));
+                $depth = max($depth, 1 + $this->depth($item));
             }
         }
 

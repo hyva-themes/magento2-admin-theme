@@ -9,7 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Form;
 
-final class UseOriginalForm implements FieldValueAdapterInterface
+class UseOriginalForm implements FieldValueAdapterInterface
 {
     public function prepare(array $configuration, mixed $value, bool $hasRecord): ?NativeFieldValue
     {

@@ -41,7 +41,7 @@ class ThemeSources
                 continue;
             }
             $root = $this->registrar->getPath(ComponentRegistrar::THEME, $name);
-            if (!$root || !($root = realpath($root))) {
+            if (!$root || !($root = $this->file->getRealPath($root))) {
                 throw new InvalidArgumentException('Missing registered admin theme ' . $name);
             }
             $scan = [];

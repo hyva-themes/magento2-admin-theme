@@ -260,6 +260,6 @@ if ($preferences = $block->getChildBlock('preferences')) {
             </div>
         <?php endif; ?>
     </div>
-    <?= $contextMenu?->toHtml() ?? '' ?>
+    <?= /* @noEscape */ $contextMenu?->toHtml() ?? '' ?>
     <?= $block->getChildHtml('details') ?>
 </section>

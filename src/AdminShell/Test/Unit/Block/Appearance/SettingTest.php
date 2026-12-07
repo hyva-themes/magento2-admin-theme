@@ -60,8 +60,10 @@ class SettingTest extends TestCase
             'options' => ['short' => ['label' => 'Short', 'description' => 'More rows'], 'tall' => 'Tall'],
         ]);
 
-        self::assertSame(['name' => 'rowHeight', 'type' => 'choice', 'values' => ['short', 'tall'], 'default' => 'short'],
-            $setting->getDefinition());
+        self::assertSame(
+            ['name' => 'rowHeight', 'type' => 'choice', 'values' => ['short', 'tall'], 'default' => 'short'],
+            $setting->getDefinition()
+        );
         self::assertSame(['label' => 'Tall', 'description' => ''], $setting->getOptions()['tall']);
     }
 

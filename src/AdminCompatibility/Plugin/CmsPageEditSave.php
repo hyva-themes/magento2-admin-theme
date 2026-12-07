@@ -54,7 +54,10 @@ class CmsPageEditSave
         $lock = 'hyva_admin_cms_page_save_' . $id;
         if (!$this->locks->lock($lock, 2)) {
             return $this->reject(
-                $id, $flow, $post, (string) __('Another save is still running. Review your changes and try again.'),
+                $id,
+                $flow,
+                $post,
+                (string) __('Another save is still running. Review your changes and try again.'),
                 $baseline !== null ? $original[PageRevision::FIELD] : null
             );
         }

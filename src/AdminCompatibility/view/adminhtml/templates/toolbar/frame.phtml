@@ -57,7 +57,7 @@ $discard = $presentation['discard'] ?? null;
     <?php endif; ?>
     <div class="flex min-w-0 flex-wrap items-center justify-between gap-3">
         <div class="flex min-w-0 items-center gap-3">
-            <?= $identity?->getChildHtml('thumbnail') ?>
+            <?= /* @noEscape */ $identity?->getChildHtml('thumbnail') ?>
             <div class="grid min-w-0 gap-1.5">
                 <?php if ((string) $presentation['title'] !== ''): ?>
                     <<?= /* @noEscape */ $heading ?> class="<?= $escaper->escapeHtmlAttr(ControlClasses::HEADING) ?> truncate" data-admin-tooltip-overflow>

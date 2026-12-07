@@ -30,7 +30,9 @@ $headings = [__('Website'), __('Customer group'), __('Quantity'), __('Price type
             <?php foreach ($rows as $row): ?>
                 <tr>
                     <?php foreach (array_values($row) as $index => $value): ?>
-                        <td class="<?= $index === 4 ? 'px-3 py-2 text-end tabular-nums text-ink' : ($index === 2 ? 'px-3 py-2 tabular-nums text-ink' : 'px-3 py-2 text-ink') ?>"><?= $escaper->escapeHtml($value) ?></td>
+                        <td class="px-3 py-2 text-ink <?= $index === 4 ? 'text-end tabular-nums' : ($index === 2 ? 'tabular-nums' : '') ?>">
+                            <?= $escaper->escapeHtml($value) ?>
+                        </td>
                     <?php endforeach; ?>
                 </tr>
             <?php endforeach; ?>

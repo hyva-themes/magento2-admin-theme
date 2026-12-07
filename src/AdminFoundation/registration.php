@@ -8,10 +8,12 @@
 declare(strict_types=1);
 
 use Magento\Framework\Component\ComponentRegistrar;
+use Magento\Framework\Filesystem\Driver\File;
 
 ComponentRegistrar::register(ComponentRegistrar::MODULE, 'Hyva_AdminFoundation', __DIR__);
 
 // The admin theme bundles tw-php until it ships as its own Composer package. An installed package takes precedence.
-if (!class_exists(\Hyva\TwPhp\V4\Compiler::class) && is_file(__DIR__ . '/../TwPhp/autoload.php')) {
+if (!class_exists(\Hyva\TwPhp\V4\Compiler::class) && (new File())->isFile(__DIR__ . '/../TwPhp/autoload.php')) {
+    // phpcs:ignore Magento2.Security.IncludeFile.FoundIncludeFile -- Load the bundled compiler for app/code installations.
     require_once __DIR__ . '/../TwPhp/autoload.php';
 }

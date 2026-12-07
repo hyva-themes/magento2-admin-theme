@@ -89,8 +89,10 @@ if ($aside !== '' && empty($field['displayText']) && !isset($field['nativeTempla
         // Two or three plain choices show as buttons (picker.js); the pill then stays beside the label.
         $flat = PickerConfig::optionGroups($field['options']);
         $plain = count($flat) === 1 ? $flat[''] ?? [] : [];
-        $inline = count($plain) >= 2 && count($plain) <= 3 && !array_filter($plain,
-            static fn ($option): bool => !is_array($option) || (string) ($option['value'] ?? '') === '' || !empty($option['disabled']));
+        $inline = count($plain) >= 2 && count($plain) <= 3 && !array_filter(
+            $plain,
+            static fn ($option): bool => !is_array($option) || (string) ($option['value'] ?? '') === '' || !empty($option['disabled'])
+        );
         $asideIn = $inline ? false : 'select';
     } elseif (!in_array($type, ['checkbox', 'wysiwyg', 'multiselect', 'password'], true)) {
         $asideIn = 'input';

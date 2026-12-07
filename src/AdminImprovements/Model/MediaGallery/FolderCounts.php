@@ -38,7 +38,7 @@ class FolderCounts
         ));
         $select = $connection->select()
             ->from($this->resources->getTableName('media_gallery_asset'), ['child' => $child, 'total' => 'COUNT(*)'])
-            ->where('path LIKE ?', addcslashes($prefix, '\\%_') . '%/%')
+            ->where('path LIKE ?', strtr($prefix, ['\\' => '\\\\', '%' => '\%', '_' => '\_']) . '%/%')
             ->group('child');
         if ($prefix !== '') {
             $select->where(sprintf('LEFT(CAST(path AS BINARY), %d) = %s', strlen($prefix), $connection->quote($prefix)));

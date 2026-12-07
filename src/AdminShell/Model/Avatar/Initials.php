@@ -13,8 +13,9 @@ namespace Hyva\AdminShell\Model\Avatar;
  * The name and initials an admin is shown with: "John Doe" is "JD", one name gives one letter, and an admin without
  * names falls back to their username.
  */
-final class Initials
+class Initials
 {
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Pure name formatting shared by the avatar controller and view model.
     public static function name(?string $firstName, ?string $lastName, ?string $username): string
     {
         $name = trim(self::clean($firstName) . ' ' . self::clean($lastName));
@@ -22,6 +23,7 @@ final class Initials
         return $name !== '' ? $name : self::clean($username);
     }
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Pure name formatting shared by the avatar controller and view model.
     public static function of(?string $firstName, ?string $lastName, ?string $username): string
     {
         $letters = self::letter($firstName) . self::letter($lastName);
@@ -32,6 +34,7 @@ final class Initials
     /**
      * The first character of a name (a whole grapheme where intl is available, so "Émile" keeps its accent).
      */
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Pure name formatting shared by the avatar controller and view model.
     private static function letter(?string $value): string
     {
         $value = self::clean($value);
@@ -48,6 +51,7 @@ final class Initials
         return mb_substr($value, 0, 1, 'UTF-8');
     }
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Pure name formatting shared by the avatar controller and view model.
     private static function clean(?string $value): string
     {
         return trim(preg_replace('/\s+/u', ' ', (string) $value) ?? '');

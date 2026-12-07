@@ -115,7 +115,7 @@ class OrderViewCounts implements ViewCountProviderInterface
             if (in_array($field, self::EQUAL, true)) {
                 $select->where($db->quoteIdentifier($field) . ' = ?', $value);
             } else {
-                $select->where($db->quoteIdentifier($field) . ' LIKE ?', '%' . addcslashes($value, '\\%_') . '%');
+                $select->where($db->quoteIdentifier($field) . ' LIKE ?', '%' . strtr($value, ['\\' => '\\\\', '%' => '\%', '_' => '\_']) . '%');
             }
         }
         if ($stores !== null) {

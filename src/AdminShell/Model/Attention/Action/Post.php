@@ -19,7 +19,7 @@ use Magento\Framework\Phrase;
  * {@see \Hyva\AdminShell\Model\Attention\ActionHandlerInterface::handle()}. With a route, your own controller
  * receives `form_key`, `item`, `action` and $params, and must answer with ActionResult::toArray() as JSON.
  */
-final class Post implements TargetInterface
+class Post implements TargetInterface
 {
     /**
      * @param string|Phrase $confirm Question to confirm before sending; empty sends straight away.

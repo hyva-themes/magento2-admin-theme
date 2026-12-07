@@ -198,7 +198,8 @@ $variableUrl = $variables instanceof VariablePicker && ($field['allowDirectives'
                 data-page-builder-blocks="<?= $escaper->escapeUrl($blocksUrl) ?>"
                 aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-blocks-title') ?>">
             <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
-                <h3 class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-blocks-title') ?>"><?= $escaper->escapeHtml(__('Select Block')) ?></h3>
+                <h3 class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-blocks-title') ?>">
+                    <?= $escaper->escapeHtml(__('Select Block')) ?></h3>
             </header>
             <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?> shrink-0 px-6 pb-2 max-sm:px-5">
                 <?= $escaper->escapeHtml(__('Search blocks')) ?>

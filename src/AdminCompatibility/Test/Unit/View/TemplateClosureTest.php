@@ -54,6 +54,7 @@ class TemplateClosureTest extends TestCase
             static fn ($token): bool => !is_array($token) || !in_array($token[0], [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true)
         ));
         $closures = [];
+        $tokenCount = count($tokens);
         foreach ($tokens as $index => $token) {
             if (!is_array($token) || $token[0] !== T_FUNCTION || ($tokens[$index + 1] ?? null) !== '(') {
                 continue;
@@ -62,13 +63,13 @@ class TemplateClosureTest extends TestCase
             $position = $index + 1;
             $depth = 0;
             // Parameters, then an optional use list, up to the opening brace of the body.
-            for (; $position < count($tokens) && $tokens[$position] !== '{'; $position++) {
+            for (; $position < $tokenCount && $tokens[$position] !== '{'; $position++) {
                 if (is_array($tokens[$position]) && $tokens[$position][0] === T_VARIABLE) {
                     $bound[] = $tokens[$position][1];
                 }
             }
             $body = [];
-            for (; $position < count($tokens); $position++) {
+            for (; $position < $tokenCount; $position++) {
                 $current = $tokens[$position];
                 if ($current === '{' || (is_array($current) && in_array($current[0], [T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES], true))) {
                     $depth++;

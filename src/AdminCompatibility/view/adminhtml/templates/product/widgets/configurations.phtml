@@ -273,7 +273,8 @@ $hasRows = count($rows) > count($removedIds);
                     <th scope="col" class="<?= $escaper->escapeHtmlAttr($headCell) ?> ps-4"><?= $escaper->escapeHtml(__('Variant')) ?></th>
                     <th scope="col" class="<?= $escaper->escapeHtmlAttr($headCell) ?>"><?= $escaper->escapeHtml(__('SKU')) ?></th>
                     <th scope="col" class="<?= $escaper->escapeHtmlAttr($headCell) ?> text-end"><?= $escaper->escapeHtml($data['valueLabels']['price'] ?? __('Price')) ?></th>
-                    <th scope="col" class="<?= $escaper->escapeHtmlAttr($headCell) ?> text-end"><?= $escaper->escapeHtml($sourceMatrix ? __('Sources') : ($data['valueLabels']['qty'] ?? __('Quantity'))) ?></th>
+                    <th scope="col" class="<?= $escaper->escapeHtmlAttr($headCell) ?> text-end">
+                        <?= $escaper->escapeHtml($sourceMatrix ? __('Sources') : ($data['valueLabels']['qty'] ?? __('Quantity'))) ?></th>
                     <th scope="col" class="<?= $escaper->escapeHtmlAttr($headCell) ?>"><?= $escaper->escapeHtml(__('Status')) ?></th>
                     <?php if ($rowActions): ?>
                         <th scope="col" class="<?= $escaper->escapeHtmlAttr($headCell) ?> pe-4"><span class="sr-only"><?= $escaper->escapeHtml(__('Actions')) ?></span></th>

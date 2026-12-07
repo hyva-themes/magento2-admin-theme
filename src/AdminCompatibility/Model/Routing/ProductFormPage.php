@@ -120,7 +120,11 @@ class ProductFormPage implements RouteCapabilityInterface
             $conflict = $this->conflicts->take($request->getParam(EditConflictDraft::PARAM), (int) $id, (int) $store);
             if ($conflict) {
                 $this->prepared['conflictReview'] = $this->editRevision->reviewData(
-                    (int) $id, (int) $store, $conflict['post'], $this->editRevision->read($product, $conflict['revision']), true
+                    (int) $id,
+                    (int) $store,
+                    $conflict['post'],
+                    $this->editRevision->read($product, $conflict['revision']),
+                    true
                 );
             }
             $fallback = match (true) {

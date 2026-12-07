@@ -39,7 +39,7 @@ class LoginAssetsTest extends TestCase
 
     protected function tearDown(): void
     {
-        exec('rm -rf ' . escapeshellarg($this->root));
+        (new \Magento\Framework\Filesystem\Io\File())->rmdir($this->root, true);
     }
 
     public function testPublishesPlainFilesToTheStaticRoot(): void
@@ -98,7 +98,7 @@ class LoginAssetsTest extends TestCase
         $state = $this->createStub(State::class);
         $state->method('getMode')->willReturn($mode);
 
-        return new LoginAssets($modules, $filesystem, new File(), $repository, $state, $this->createStub(LoggerInterface::class));
+        return new LoginAssets($modules, $filesystem, new File(), $repository, $state, $this->createStub(LoggerInterface::class), new \Magento\Framework\Filesystem\Io\File());
     }
 
     private function published(string $name): string

@@ -17,7 +17,7 @@ use Magento\Framework\Phrase;
  * Success shows `message` as a toast; failure shows it under the item and leaves the button ready to try again.
  * `resolved` takes the item out of the panel; `refresh` reloads the panel's items from the server instead.
  */
-final class ActionResult
+class ActionResult
 {
     public function __construct(
         public readonly bool $ok,

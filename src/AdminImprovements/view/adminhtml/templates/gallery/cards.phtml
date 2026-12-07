@@ -30,7 +30,7 @@ $spansFolders = (bool) $block->getData('spans_folders');
 $sorting = (array) $block->getData('sorting');
 $sortUrl = $block->getData('sort_url');
 $sortFields = array_column((array) $block->getData('sort_options'), 'field');
-$folderName = basename($folder);
+$folderName = (new \SplFileInfo(rtrim($folder, '/')))->getFilename();
 
 // List view: the same cards laid out as rows, sized by the width of the results (a container): narrow lists show the
 // thumbnail, name and size; wider ones add dimensions and the date added, then the type and the folder (when the view

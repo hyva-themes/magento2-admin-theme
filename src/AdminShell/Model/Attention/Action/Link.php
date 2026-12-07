@@ -14,7 +14,7 @@ use InvalidArgumentException;
 /**
  * Opens an admin route (built with the backend URL builder, so it carries the secret key) or an absolute URL.
  */
-final class Link implements TargetInterface
+class Link implements TargetInterface
 {
     /**
      * @param string $route Admin route such as `indexer/indexer/list`; leave empty when $url is given.

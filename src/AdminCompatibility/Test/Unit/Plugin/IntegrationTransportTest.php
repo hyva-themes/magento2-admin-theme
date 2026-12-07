@@ -27,7 +27,9 @@ class IntegrationTransportTest extends TestCase
     {
         $this->expectException(LocalizedException::class);
         (new IntegrationTransport())->beforePostToConsumer(
-            $this->createStub(OauthServiceInterface::class), 1, 'http://example.test/callback'
+            $this->createStub(OauthServiceInterface::class),
+            1,
+            'http://example.test/callback'
         );
     }
 
@@ -54,9 +56,13 @@ class IntegrationTransportTest extends TestCase
         $responses->method('create')->willReturn($response);
 
         $guard = new IntegrationExchange(
-            $this->createStub(Serialize::class), $this->createStub(Session::class),
-            $this->createStub(AuthorizationInterface::class), $service, $drafts,
-            $this->createStub(Validator::class), $responses
+            $this->createStub(Serialize::class),
+            $this->createStub(Session::class),
+            $this->createStub(AuthorizationInterface::class),
+            $service,
+            $drafts,
+            $this->createStub(Validator::class),
+            $responses
         );
         self::assertSame($response, $guard->aroundExecute($action, static fn () => self::fail('Unexpected reauthorization')));
     }
