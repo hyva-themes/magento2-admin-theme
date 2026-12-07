@@ -2071,6 +2071,19 @@
                     <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Sales\DocumentPage</item>
                     <item name="layout" xsi:type="string">hyva_admin_sales_document_view</item>
                 </item>
+                <!-- Adobe Commerce Returns: the New Return form and the Return page. -->
+                <item name="adminhtml_rma_edit" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Rma\ReturnPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_rma_edit</item>
+                </item>
+                <item name="adminhtml_rma_new" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Rma\ReturnPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_rma_new</item>
+                </item>
+                <item name="adminhtml_rma_chooseorder" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Rma\ReturnPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_rma_chooseorder</item>
+                </item>
                 <item name="cms_page_edit" xsi:type="array">
                     <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\CmsFormPage</item>
                     <item name="layout" xsi:type="string">hyva_admin_cms_page_form</item>
@@ -2203,6 +2216,7 @@
         <plugin name="hyva_admin_product_bulk_attribute_theme" type="Hyva\AdminCompatibility\Model\Routing\ProductBulkAttributePage"/>
         <plugin name="hyva_admin_sales_document_theme" type="Hyva\AdminCompatibility\Model\Sales\DocumentPage"/>
         <plugin name="hyva_admin_sales_document_create_theme" type="Hyva\AdminCompatibility\Model\Sales\DocumentCreatePage"/>
+        <plugin name="hyva_admin_rma_theme" type="Hyva\AdminCompatibility\Model\Rma\ReturnPage"/>
         <plugin name="hyva_admin_transaction_theme" type="Hyva\AdminCompatibility\Model\Sales\TransactionPage"/>
         <plugin name="hyva_admin_order_theme" type="Hyva\AdminCompatibility\Model\Sales\OrderPage"/>
         <plugin name="hyva_admin_order_entry_theme" type="Hyva\AdminCompatibility\Model\Sales\OrderEntryPage"/>
@@ -2229,6 +2243,43 @@
                 <item name="grouped" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\OrderGroupedConfiguration</item>
                 <item name="downloadable" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\OrderDownloadableConfiguration</item>
             </argument>
+        </arguments>
+    </type>
+    <!-- Adobe Commerce Returns read the stock Returns layouts; any block another module adds keeps the original page. -->
+    <virtualType name="Hyva\AdminCompatibility\Model\Rma\StockReturnLayout" type="Hyva\AdminCompatibility\Model\Sales\StockSalesLayout">
+        <arguments>
+            <argument name="additionalBlockClasses" xsi:type="array">
+                <item name="new" xsi:type="string">Magento\Rma\Block\Adminhtml\Rma\NewRma</item>
+                <item name="create" xsi:type="string">Magento\Rma\Block\Adminhtml\Rma\Create</item>
+                <item name="create_form" xsi:type="string">Magento\Rma\Block\Adminhtml\Rma\Create\Form</item>
+                <item name="create_order" xsi:type="string">Magento\Rma\Block\Adminhtml\Rma\Create\Order</item>
+                <item name="create_order_grid" xsi:type="string">Magento\Rma\Block\Adminhtml\Rma\Create\Order\Grid</item>
+                <item name="edit" xsi:type="string">Magento\Rma\Block\Adminhtml\Rma\Edit</item>
+                <item name="tabs" xsi:type="string">Magento\Rma\Block\Adminhtml\Rma\Edit\Tabs</item>
+                <item name="new_general" xsi:type="string">Magento\Rma\Block\Adminhtml\Rma\NewRma\Tab\General</item>
+                <item name="new_items" xsi:type="string">Magento\Rma\Block\Adminhtml\Rma\NewRma\Tab\Items</item>
+                <item name="new_items_grid" xsi:type="string">Magento\Rma\Block\Adminhtml\Rma\NewRma\Tab\Items\Grid</item>
+                <item name="new_order_items_grid" xsi:type="string">Magento\Rma\Block\Adminhtml\Rma\NewRma\Tab\Items\Order\Grid</item>
+                <item name="edit_general" xsi:type="string">Magento\Rma\Block\Adminhtml\Rma\Edit\Tab\General</item>
+                <item name="details" xsi:type="string">Magento\Rma\Block\Adminhtml\Rma\Edit\Tab\General\Details</item>
+                <item name="shipping_method" xsi:type="string">Magento\Rma\Block\Adminhtml\Rma\Edit\Tab\General\Shippingmethod</item>
+                <item name="tracking" xsi:type="string">Magento\Rma\Block\Adminhtml\Rma\Edit\Tab\General\Shipping\Tracking</item>
+                <item name="shipping_address" xsi:type="string">Magento\Rma\Block\Adminhtml\Rma\Edit\Tab\General\ShippingAddress</item>
+                <item name="return_address" xsi:type="string">Magento\Rma\Block\Adminhtml\Rma\Edit\Tab\General\Returnaddress</item>
+                <item name="history" xsi:type="string">Magento\Rma\Block\Adminhtml\Rma\Edit\Tab\General\History</item>
+                <item name="edit_items" xsi:type="string">Magento\Rma\Block\Adminhtml\Rma\Edit\Tab\Items</item>
+                <item name="edit_items_grid" xsi:type="string">Magento\Rma\Block\Adminhtml\Rma\Edit\Tab\Items\Grid</item>
+                <item name="edit_js" xsi:type="string">Magento\Rma\Block\Adminhtml\Rma\Edit\Js</item>
+                <item name="bundle_js" xsi:type="string">Magento\Rma\Block\Adminhtml\Product\Bundle\Js</item>
+            </argument>
+        </arguments>
+    </virtualType>
+    <type name="Hyva\AdminCompatibility\Model\Rma\ReturnPage">
+        <arguments>
+            <argument name="salesLayout" xsi:type="object">Hyva\AdminCompatibility\Model\Rma\StockReturnLayout</argument>
+            <argument name="details" xsi:type="object">Hyva\AdminCompatibility\Model\Rma\ReturnDetails\Proxy</argument>
+            <argument name="draft" xsi:type="object">Hyva\AdminCompatibility\Model\Rma\ReturnDraft\Proxy</argument>
+            <argument name="orders" xsi:type="object">Hyva\AdminCompatibility\Model\Rma\ReturnOrders\Proxy</argument>
         </arguments>
     </type>
     <type name="Hyva\AdminCompatibility\Model\Sales\StockSalesLayout">
@@ -2511,6 +2562,7 @@
         <plugin name="hyva_admin_discover_legacy_page" type="Hyva\AdminCompatibility\Plugin\DiscoverUiPage"/>
         <plugin name="hyva_admin_theme_view" type="Hyva\AdminCompatibility\Model\Routing\ThemeViewPage"/>
         <plugin name="hyva_admin_shipment_create_theme" type="Hyva\AdminCompatibility\Model\Sales\DocumentCreatePage"/>
+        <plugin name="hyva_admin_rma_view_theme" type="Hyva\AdminCompatibility\Model\Rma\ReturnPage"/>
         <plugin name="hyva_admin_newsletter_problem_redirect" type="Hyva\AdminCompatibility\Plugin\NewsletterProblemActions"/>
         <plugin name="hyva_admin_admin_user_editor_theme" type="Hyva\AdminCompatibility\Model\Routing\AdminUserPage"/>
         <plugin name="hyva_admin_user_role_form_theme" type="Hyva\AdminCompatibility\Model\Routing\UserRolePage"/>

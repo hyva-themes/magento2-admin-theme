@@ -1,0 +1,46 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+<!-- Adobe Commerce Return page (adminhtml/rma/edit), read from Magento's blocks by Model\Rma\ReturnPage. -->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_full_width"/>
+    <update handle="hyva_admin_original_page"/>
+    <head>
+        <script src="Hyva_AdminCompatibility::js/grid-actions.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/document-comments.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/rma-return.js" defer="defer"/>
+    </head>
+    <body>
+        <referenceContainer name="rma.wrapper" remove="true"/>
+        <referenceBlock name="magento_rma_edit_tabs" remove="true"/>
+        <referenceBlock name="magento_rma_edit_reason" remove="true"/>
+        <referenceBlock name="magento_rma_edit_mask" remove="true"/>
+        <referenceBlock name="magento_rma_js_create" remove="true"/>
+        <referenceContainer name="content">
+            <block class="Magento\Backend\Block\Template" name="hyva.admin.rma.view"
+                   template="Hyva_AdminCompatibility::rma/view.phtml">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Rma\ReturnPage</argument>
+                </arguments>
+                <block class="Magento\Backend\Block\Template" name="hyva.admin.rma.confirm" as="confirm"
+                       template="Hyva_AdminCompatibility::grid/action-confirm.phtml">
+                    <arguments>
+                        <argument name="grid_id" xsi:type="string">hyva-admin-rma</argument>
+                    </arguments>
+                </block>
+                <block class="Magento\Backend\Block\Template" name="hyva.admin.rma.cell" as="cell"
+                       template="Hyva_AdminCompatibility::rma/item-cell.phtml"/>
+                <block name="hyva.admin.rma.history" as="history" template="Hyva_AdminCompatibility::order/history.phtml">
+                    <block class="Magento\Backend\Block\Template" name="hyva.admin.rma.comment" as="comment"
+                           template="Hyva_AdminCompatibility::order/document-comment.phtml"/>
+                </block>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

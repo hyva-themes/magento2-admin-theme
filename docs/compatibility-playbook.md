@@ -165,6 +165,13 @@ The key is the AMD component id the fallback reason reports as `javascript`. `as
 | `form.legacy.controller` / `validation_url` | No ACL resource found for the form action or the container's validation URL, or the user lacks it | Read-only users get the original form |
 | `form.legacy.empty` | The form has no visible field | Stays on fallback |
 | `form.legacy.preparation_failed` | Preparing the blocks threw; the exception is in the debug log | Fix the error or stay on fallback |
+| `rma.layout` / `rma.container` / `rma.tabs` / `rma.general` / `rma.form` / `rma.shipping` / `rma.chooseorder.layout` | A Returns layout has a block, template, tab or form element the Returns pages do not read | Stays on fallback |
+| `rma.items` / `rma.items.columns` / `rma.new.columns` / `rma.new.order_columns` / `rma.new.fields` | A Returns item grid has a column or line field other than Magento's, or a field with validation the native page does not apply | Stays on fallback |
+| `rma.button` | A Returns toolbar button other than the stock location, confirmed Close and form submits, or one another block adds | Stays on fallback |
+| `rma.items.attributes` | Admin-defined Return item attributes, which Magento edits in its Details popup | Stays on fallback |
+| `rma.new.item` / `rma.items.cell` | An order item or Return item cell printed in a shape the translation does not read, such as a bundle shipped separately | Stays on fallback |
+| `rma.chooseorder.parameters` / `rma.chooseorder.grid` | The order picker has extra request parameters, or its grid cannot be translated | Stays on fallback |
+| `rma.preparation_failed` | Preparing the Returns blocks threw; the exception is in the debug log | Fix the error or stay on fallback |
 
 ## Worked example: Linked Products
 

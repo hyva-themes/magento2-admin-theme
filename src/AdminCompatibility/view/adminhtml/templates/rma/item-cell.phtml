@@ -1,0 +1,59 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/**
+ * One cell of the Return Items grid: Magento's renderer output read as text, controls, hidden fields and actions.
+ *
+ * @var Template $block
+ * @var Escaper $escaper
+ */
+$parts = (array) $block->getData('parts');
+$label = (string) $block->getData('label');
+$item = (string) $block->getData('item');
+$attributes = static function (array $part) use ($escaper, $label): string {
+    $html = ' name="' . $escaper->escapeHtmlAttr($part['name']) . '"';
+    $html .= ' aria-label="' . $escaper->escapeHtmlAttr($label) . '"';
+    $html .= $part['disabled'] ? ' disabled' : '';
+    $html .= in_array('required', $part['rules'], true) ? ' required' : '';
+    $html .= $part['rules'] ? ' data-rma-rules="' . $escaper->escapeHtmlAttr(implode(' ', $part['rules'])) . '"' : '';
+    return $html;
+};
+?>
+<?php foreach ($parts as $part): ?>
+    <?php if ($part['type'] === 'text'): ?>
+        <span><?= $escaper->escapeHtml($part['text']) ?></span>
+    <?php elseif ($part['type'] === 'hidden'): ?>
+        <input type="hidden" name="<?= $escaper->escapeHtmlAttr($part['name']) ?>" value="<?= $escaper->escapeHtmlAttr($part['value']) ?>"
+            <?= $part['id'] !== '' ? 'data-rma-row-id' : '' ?>>
+    <?php elseif ($part['type'] === 'input'): ?>
+        <input type="text" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INLINE_INPUT) ?>"
+               size="<?= $part['concealed'] ? 16 : 4 ?>"
+               value="<?= $escaper->escapeHtmlAttr($part['value']) ?>"
+               <?= $part['maxlength'] ? 'maxlength="' . (int) $part['maxlength'] . '"' : '' ?>
+               <?= $part['concealed'] ? 'data-rma-reason-other hidden' : 'inputmode="decimal"' ?>
+               <?= /* @noEscape */ $attributes($part) ?>>
+    <?php elseif ($part['type'] === 'select'): ?>
+        <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INLINE_INPUT) ?> min-w-28"
+                <?= str_ends_with($part['name'], '[reason]') ? 'data-rma-reason' : '' ?>
+                <?= /* @noEscape */ $attributes($part) ?>>
+            <?php foreach ($part['options'] as $option): ?>
+                <option value="<?= $escaper->escapeHtmlAttr($option['value']) ?>"
+                    <?= $option['value'] === $part['value'] ? 'selected' : '' ?>><?= $escaper->escapeHtml($option['label']) ?></option>
+            <?php endforeach; ?>
+        </select>
+    <?php elseif ($part['type'] === 'link' && $part['action'] === 'split' && !$part['disabled']): ?>
+        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'secondary')) ?>"
+                data-rma-split="<?= $escaper->escapeHtmlAttr($item) ?>"><?= $escaper->escapeHtml($part['label']) ?></button>
+    <?php elseif ($part['type'] === 'link' && $part['action'] === 'reasonOther'): ?>
+        <?php /* Magento shortens a long "other" reason here; its full text is the hidden field that follows. */ ?>
+        <span class="wrap-anywhere" data-rma-reason-other-text><?= $escaper->escapeHtml($part['label']) ?></span>
+    <?php endif; ?>
+<?php endforeach; ?>
