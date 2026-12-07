@@ -301,6 +301,12 @@
                     margin: 0;
                     padding: 0;
                 }
+
+                /* A toolbar header without a title (Staging's Schedule Update) keeps its end clear of the close
+                   button, which Magento pins to the header's top corner. */
+                &:has(> .action-close):not(:has(> .modal-title)) > .page-main-actions {
+                    padding-inline-end: 6.5rem;
+                }
             }
 
             .admin__data-grid-wrap {
