@@ -37,8 +37,20 @@ class FormActions
         private readonly AuthorizationInterface $authorization,
         private readonly UrlInterface $urls,
         private readonly Escaper $escaper,
-        private readonly Assistance $assistance
+        private readonly Assistance $assistance,
+        private readonly array $navigationButtons = []
     ) {
+    }
+
+    /**
+     * Toolbar buttons modules add that only open another page: name => button provider class.
+     */
+    public function navigationButtons(): array
+    {
+        return array_filter(array_map(
+            static fn (mixed $button): ?string => is_array($button) && is_string($button['class'] ?? null) ? $button['class'] : null,
+            $this->navigationButtons
+        ));
     }
 
     public function prepare(array $buttons, int $id): ?array
@@ -88,6 +100,23 @@ class FormActions
                 continue;
             }
             $action = $this->recordAction($name, $data, $this->urls->getUrl($route, [$identifier => $id]));
+            if ($action === null) {
+                return null;
+            }
+            $actions['record'][] = $action;
+        }
+
+        foreach ($this->navigationButtons() as $name => $class) {
+            if (!$id || ($buttons[$name] ?? null) !== $class) {
+                continue;
+            }
+            $data = $this->providers->create($class)->getButtonData();
+            if (!$data) {
+                continue;
+            }
+            $config = $this->navigationButtons[$name];
+            $url = $this->urls->getUrl((string) ($config['route'] ?? ''), [(string) ($config['identifier'] ?? 'id') => $id]);
+            $action = $this->recordAction($name, $data, $url);
             if ($action === null) {
                 return null;
             }

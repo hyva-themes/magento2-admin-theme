@@ -1191,6 +1191,18 @@
             <argument name="legacySections" xsi:type="object">Hyva\AdminCompatibility\Model\Customer\LegacySections</argument>
         </arguments>
     </type>
+    <!-- Customer toolbar buttons that open another page: name => class, route and the parameter carrying the customer id. -->
+    <type name="Hyva\AdminCompatibility\Model\Customer\FormActions">
+        <arguments>
+            <argument name="navigationButtons" xsi:type="array">
+                <item name="manage_quote" xsi:type="array">
+                    <item name="class" xsi:type="string">Magento\AdvancedCheckout\Block\Adminhtml\Customer\Edit\ManageShoppingCartButton</item>
+                    <item name="route" xsi:type="string">checkout/index</item>
+                    <item name="identifier" xsi:type="string">customer</item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
     <type name="Hyva\AdminCompatibility\Model\Customer\FormDraft">
         <arguments>
             <argument name="sections" xsi:type="object">Hyva\AdminCompatibility\Model\Customer\LegacySections</argument>
