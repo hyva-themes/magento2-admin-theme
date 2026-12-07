@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="hyva_admin_native_grid"/>
+    <body>
+        <referenceBlock name="magento.logging.details" remove="true"/>
+        <referenceContainer name="content">
+            <block class="Magento\Backend\Block\Template" name="hyva.admin.logging.details"
+                   template="Hyva_AdminCompatibility::logging/details.phtml">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Logging\DetailsPage</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+        <move element="hyva.admin.grid" destination="hyva.admin.logging.details" as="changes"/>
+        <referenceBlock name="hyva.admin.grid">
+            <arguments>
+                <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Logging\DetailsPage</argument>
+                <argument name="page_route" xsi:type="string">adminhtml/logging/details</argument>
+                <argument name="listing_label" xsi:type="string" translate="true">Related Changes</argument>
+                <argument name="primary_column" xsi:type="string">source_name</argument>
+            </arguments>
+        </referenceBlock>
+    </body>
+</page>

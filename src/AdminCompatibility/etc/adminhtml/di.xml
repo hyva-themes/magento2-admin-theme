@@ -603,6 +603,7 @@
                 <item name="notification_actions" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\Column\NotificationActions</item>
                 <item name="report_value" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\Column\ReportValue</item>
                 <item name="role_scopes" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\Column\RoleScopes</item>
+                <item name="logging_change" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\Column\LoggingChange</item>
             </argument>
             <!-- Grid class => column => getter: display-only columns that read a formatted value through a getter. -->
             <argument name="getters" xsi:type="array">
@@ -2121,6 +2122,10 @@
                 <item name="search_synonyms_edit" xsi:type="array">
                     <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\SearchSynonymPage</item>
                     <item name="layout" xsi:type="string">hyva_admin_search_synonym_form</item>
+                </item>
+                <item name="adminhtml_logging_details" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Logging\DetailsPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_logging_details</item>
                 </item>
                 <item name="bulk_bulk_details" xsi:type="array">
                     <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Bulk\DetailsPage</item>
