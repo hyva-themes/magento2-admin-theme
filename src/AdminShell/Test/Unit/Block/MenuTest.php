@@ -14,6 +14,7 @@ use Magento\Backend\Model\Menu\Filter\IteratorFactory;
 use Magento\Backend\Model\Menu\Item;
 use Magento\Backend\Model\UrlInterface;
 use Magento\Framework\App\ObjectManager;
+use Magento\Framework\App\Request\Http;
 use Magento\Framework\App\Route\ConfigInterface;
 use Magento\Framework\Escaper;
 use Magento\Framework\Locale\ResolverInterface;
@@ -28,6 +29,7 @@ class MenuTest extends TestCase
 {
     private const PRODUCTS = 'Magento_Catalog::catalog_products';
     private const CATALOG = 'Magento_Catalog::catalog';
+    private const STORES = 'Magento_Backend::stores';
 
     private ?ObjectManagerInterface $previousObjects = null;
 
@@ -127,6 +129,56 @@ class MenuTest extends TestCase
         self::assertStringNotContainsString('data-current-ancestor', $html);
     }
 
+    public function testPageWhoseActiveItemHasNoLinkMarksTheItemOfItsController(): void
+    {
+        $stores = $this->createStub(Item::class);
+        $stores->method('getId')->willReturn(self::STORES);
+        $grid = $this->menuItem('Vendor_Attributes::customer', 'adminhtml/customer_attribute');
+        $other = $this->menuItem('Vendor_Attributes::address', 'adminhtml/customer_address_attribute');
+        $request = $this->createStub(Http::class);
+        $request->method('getRouteName')->willReturn('adminhtml');
+        $request->method('getModuleName')->willReturn('admin');
+        $request->method('getControllerName')->willReturn('customer_attribute');
+        $request->method('getActionName')->willReturn('edit');
+        $block = $this->menu(items: [
+            [$other, [$stores]],
+            'Vendor_Attributes::customer' => [$grid, [$stores]],
+        ], request: $request);
+        // The controller marks the Attributes group, which has no link of its own.
+        $block->setActive('Magento_Backend::stores_attributes');
+        $storesPane = $block->getPaneId(self::STORES);
+        $cached = '<nav data-nav-recent=""><button data-nav-forward="' . $storesPane . '"></button>'
+            . '<a data-nav-item="Vendor_Attributes&#x3A;&#x3A;address">Address</a>'
+            . '<a data-nav-item="Vendor_Attributes&#x3A;&#x3A;customer">Customer</a></nav>';
+
+        $html = $this->afterToHtml($block, $cached);
+
+        self::assertStringContainsString('data-nav-item="Vendor_Attributes&#x3A;&#x3A;customer" aria-current="page"', $html);
+        self::assertSame(1, substr_count($html, 'aria-current="page"'));
+        self::assertStringContainsString('data-nav-forward="' . $storesPane . '" data-current-ancestor', $html);
+    }
+
+    public function testPageOfAControllerWithoutMenuItemMarksNothing(): void
+    {
+        $request = $this->createStub(Http::class);
+        $request->method('getRouteName')->willReturn('adminhtml');
+        $request->method('getControllerName')->willReturn('other');
+        $request->method('getActionName')->willReturn('index');
+        $block = $this->menu(items: [[$this->menuItem('Vendor_Attributes::customer', 'adminhtml/customer_attribute'), []]], request: $request);
+        $cached = '<nav data-nav-recent=""><a data-nav-item="Vendor_Attributes&#x3A;&#x3A;customer">Customer</a></nav>';
+
+        self::assertStringNotContainsString('aria-current', $this->afterToHtml($block, $cached));
+    }
+
+    private function menuItem(string $id, string $action): Item
+    {
+        $item = $this->createStub(Item::class);
+        $item->method('getId')->willReturn($id);
+        $item->method('getAction')->willReturn($action);
+
+        return $item;
+    }
+
     private function afterToHtml(Menu $block, string $html): string
     {
         return (fn (string $html) => $this->_afterToHtml($html))->call($block, $html);
@@ -137,7 +189,9 @@ class MenuTest extends TestCase
         ?string $permissions = 'role-a',
         string $locale = 'en_US',
         int $themeId = 4,
-        array $recent = ['current' => null, 'entries' => []]
+        array $recent = ['current' => null, 'entries' => []],
+        array $items = [],
+        ?Http $request = null
     ): Menu {
         $escaper = $this->createStub(Escaper::class);
         $escaper->method('escapeHtmlAttr')->willReturnCallback(
@@ -150,6 +204,9 @@ class MenuTest extends TestCase
         $context = $this->createStub(Context::class);
         $context->method('getEscaper')->willReturn($escaper);
         $context->method('getDesignPackage')->willReturn($design);
+        if ($request) {
+            $context->method('getRequest')->willReturn($request);
+        }
 
         $user = $this->createStub(User::class);
         $user->method('getId')->willReturn($userId);
@@ -170,7 +227,10 @@ class MenuTest extends TestCase
         $products->method('getId')->willReturn(self::PRODUCTS);
         $model = $this->createStub(MenuModel::class);
         $model->method('get')->willReturnCallback(static fn ($id) => $id === self::PRODUCTS ? $products : null);
-        $model->method('getParentItems')->willReturnCallback(static fn ($id) => $id === self::PRODUCTS ? [$catalog] : []);
+        $model->method('getParentItems')->willReturnCallback(
+            static fn ($id) => $id === self::PRODUCTS ? [$catalog] : ($items[$id][1] ?? [])
+        );
+        $model->method('getIterator')->willReturn(new \ArrayIterator(array_column($items, 0)));
         $menuConfig = $this->createStub(Config::class);
         $menuConfig->method('getMenu')->willReturn($model);
 
