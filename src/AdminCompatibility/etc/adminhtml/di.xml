@@ -13,6 +13,9 @@
         <arguments>
             <argument name="getResources" xsi:type="array">
                 <item name="search/term/new" xsi:type="string">Magento_Search::search</item>
+                <!-- Adobe Commerce controllers that authorize in _isAllowed(). -->
+                <item name="customersegment/index/new" xsi:type="string">Magento_CustomerSegment::customersegment</item>
+                <item name="admin/reminder/new" xsi:type="string">Magento_Reminder::magento_reminder</item>
             </argument>
             <argument name="actions" xsi:type="object">Magento\Framework\App\Router\ActionList\Proxy</argument>
         </arguments>
@@ -2600,6 +2603,9 @@
                 <item name="reports_report_review_product" xsi:type="string">Magento_Reports::review_product</item>
                 <item name="search_term_index" xsi:type="string">Magento_Search::search</item>
                 <item name="indexer_indexer_list" xsi:type="string">Magento_Indexer::index</item>
+                <!-- Adobe Commerce controllers that authorize in _isAllowed() rather than with ADMIN_RESOURCE. -->
+                <item name="customersegment_index_index" xsi:type="string">Magento_CustomerSegment::customersegment</item>
+                <item name="adminhtml_reminder_index" xsi:type="string">Magento_Reminder::magento_reminder</item>
             </argument>
         </arguments>
     </type>
