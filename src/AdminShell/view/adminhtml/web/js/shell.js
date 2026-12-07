@@ -109,6 +109,23 @@
         }
     }
 
+    // The Appearance motion setting overrides the system preference.
+    function motionAllowed() {
+        const motion = document.documentElement.dataset.motion;
+        return motion === 'full' || (motion !== 'reduced' && !reducedMotion.matches);
+    }
+
+    // Groups you folded or unfolded yourself in a Flex panel, by menu item ID.
+    function readGroupChoices() {
+        try {
+            const value = JSON.parse(window.localStorage.getItem(storageKey('navigation-groups')) ?? '{}');
+            return value && typeof value === 'object' && !Array.isArray(value)
+                ? Object.fromEntries(Object.entries(value).filter(([, open]) => typeof open === 'boolean')) : {};
+        } catch {
+            return {};
+        }
+    }
+
     function animatePanel(panel) {
         if (reducedMotion.matches || typeof panel.animate !== 'function') return;
         panel.animate([
@@ -137,6 +154,8 @@
         // Tree unfolds menus inside the list; Flex docks the open menu beside it (Appearance setting).
         navigationModel: document.documentElement.dataset.navigationModel === 'tree' ? 'tree' : 'flex',
         treeOpen: new Set(readList('navigation-tree')),
+        groupChoices: readGroupChoices(),
+        groupsToggledHere: new Set(),
         panelHome: null,
         navigationInteracted: false,
         currentPane: '',
@@ -224,10 +243,16 @@
             }
             this.currentPane = menu.querySelector('button[data-current-ancestor]')?.dataset.navForward ?? '';
             this.panelHome = menu.querySelector('.ha-nav-panels');
+            // The open Flex panel refits its groups when the window's height (and so the panel's) changes.
+            if (this.panelHome && typeof ResizeObserver === 'function') {
+                new ResizeObserver(() => this.fitGroups()).observe(this.panelHome);
+            }
             // Tree opens the current page's menu; the others keep the state you left them in.
             if (this.currentPane) this.treeOpen.add(this.currentPane);
             this.layoutMenu();
             menu.setAttribute('data-navigation-ready', '');
+            // Measured again now that the open panel scrolls on its own.
+            this.fitGroups();
             this.initialiseSearch();
             this.recordRecent();
             this.renderShortcuts();
@@ -467,10 +492,53 @@
                 pane.inert = !shown || closed;
                 this.forwardButtons.get(id).setAttribute('aria-expanded', String(shown && !closed));
             }
+            if (!closed) this.fitGroups();
             if (animate && !closed) {
                 animatePanel(this.panes.get(this.currentPane));
             }
             focus?.focus({ preventScroll: true });
+        },
+
+        // Flex: when every titled group of the open panel fits without scrolling, they all open. Otherwise only the
+        // first group and the current page's stay open, as in the design. A group you folded or unfolded keeps your
+        // choice, except that the current page's group opens again on each page.
+        fitGroups() {
+            const pane = this.panes.get(this.currentPane);
+            if (!pane || this.navigationLayout === 'tree' || !pane.classList.contains('is-shown') || !pane.clientHeight) {
+                return;
+            }
+            const groups = [...pane.querySelectorAll('[data-nav-group]')];
+            if (!groups.length) return;
+            const first = pane.querySelector('.ha-nav-group');
+            const fixed = group => {
+                const id = group.dataset.navGroup;
+                if (!this.groupsToggledHere.has(id) && group.querySelector('a[aria-current="page"]')) return true;
+                return this.groupChoices[id];
+            };
+            groups.forEach(group => this.setGroupOpen(group, fixed(group) ?? true));
+            if (pane.scrollHeight <= pane.clientHeight + 1) return;
+            groups.forEach(group => {
+                if (group !== first && fixed(group) === undefined) this.setGroupOpen(group, false);
+            });
+        },
+
+        setGroupOpen(group, open) {
+            group.toggleAttribute('data-nav-group-shut', !open);
+            group.querySelector('[data-nav-group-toggle]')?.setAttribute('aria-expanded', String(open));
+        },
+
+        toggleGroup(group) {
+            const id = group.dataset.navGroup;
+            const open = group.hasAttribute('data-nav-group-shut');
+            this.groupChoices = { ...this.groupChoices, [id]: open };
+            this.groupsToggledHere.add(id);
+            store('navigation-groups', JSON.stringify(this.groupChoices));
+            clearTimeout(Number(group.dataset.navGroupMoving));
+            delete group.dataset.navGroupMoving;
+            if (motionAllowed()) {
+                group.dataset.navGroupMoving = String(setTimeout(() => delete group.dataset.navGroupMoving, 400));
+            }
+            this.setGroupOpen(group, open);
         },
 
         setCollapsed(collapsed) {
@@ -563,6 +631,12 @@
                 } else {
                     this.closeNavigation();
                 }
+                return;
+            }
+
+            const fold = event.target.closest('button[data-nav-group-toggle]');
+            if (fold) {
+                this.toggleGroup(fold.closest('[data-nav-group]'));
                 return;
             }
 

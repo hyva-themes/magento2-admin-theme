@@ -178,6 +178,37 @@
         border-block-start: 1px solid var(--color-navigation-line);
     }
 
+    /* Flex: a titled group folds under its heading. shell.js sets the state, and adds data-nav-group-moving only
+       for a person's own toggle (and not with reduced motion), so the first paint and refits never animate. */
+    .ha-nav-fold {
+        display: grid;
+        grid-template-rows: 1fr;
+    }
+
+    .ha-nav-fold > ul {
+        min-block-size: 0;
+    }
+
+    .ha-navigation[data-navigation-layout='flex'] .ha-nav-group[data-nav-group-shut] > .ha-nav-fold {
+        grid-template-rows: 0fr;
+        opacity: 0;
+        visibility: hidden;
+    }
+
+    .ha-navigation[data-navigation-layout='flex'] .ha-nav-group[data-nav-group-shut] > .ha-nav-fold > ul,
+    .ha-nav-group[data-nav-group-moving] > .ha-nav-fold > ul {
+        overflow: hidden;
+    }
+
+    .ha-nav-group[data-nav-group-moving] > .ha-nav-fold {
+        transition: grid-template-rows var(--duration-slow) var(--ease-out), opacity var(--duration-base) var(--ease-out),
+            visibility var(--duration-slow);
+    }
+
+    .ha-nav-group[data-nav-group-moving] [data-nav-group-toggle] > svg {
+        transition: rotate var(--duration-base) var(--ease-out);
+    }
+
     .ha-nav-item {
         display: flex;
         align-items: center;

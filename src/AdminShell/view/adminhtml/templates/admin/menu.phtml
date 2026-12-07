@@ -175,26 +175,45 @@ $navigation = $block->getNavigation();
                     <?= /* @noEscape */ $closeButton ?>
                 </div>
                 <div class="grid gap-3 group-data-[navigation-layout=tree]/navigation:gap-2">
-                    <?php foreach ($groups as $group): ?>
-                        <div class="ha-nav-group">
+                    <?php foreach (array_values($groups) as $index => $group): ?>
+                        <?php
+                        // Flex folds a titled group under its heading; shell.js decides which start open. A heading
+                        // link keeps its own click, so only its chevron folds; otherwise the whole heading row does.
+                        $foldable = $group['heading'] !== null && $group['items'];
+                        $headingLink = $group['heading'] !== null && $group['heading']['url'] !== '#';
+                        $fold = $target . '-' . $index;
+                        ?>
+                        <div class="ha-nav-group"<?= $foldable ? ' data-nav-group="' . $escaper->escapeHtmlAttr((string) $group['heading']['item']->getId()) . '"' : '' ?>>
                             <?php if ($group['heading'] !== null): ?>
-                                <h3 class="ha-nav-group-title m-0 px-2.5 pb-1 text-caption font-semibold text-navigation-muted group-data-[navigation-layout=tree]/navigation:pt-1" data-nav-heading>
-                                    <?php if ($group['heading']['url'] !== '#'): ?>
+                                <h3 class="ha-nav-group-title relative m-0 flex items-center gap-1 rounded-control px-2.5 pb-1 text-caption font-semibold text-navigation-muted has-[[data-nav-group-toggle]:hover]:text-navigation-accent has-[[data-nav-group-toggle=row]:hover]:bg-navigation-hover group-data-[navigation-layout=flex]/navigation:py-0.5 group-data-[navigation-layout=tree]/navigation:pt-1" data-nav-heading>
+                                    <?php if ($headingLink): ?>
                                         <?= /* @noEscape */ $link($group['heading'], 'ha-nav-heading-link min-w-0 rounded-control text-inherit aria-[current=page]:text-navigation-accent') ?>
                                     <?php else: ?>
-                                        <?= $escaper->escapeHtml($label($group['heading'])) ?>
+                                        <span class="min-w-0"><?= $escaper->escapeHtml($label($group['heading'])) ?></span>
+                                    <?php endif; ?>
+                                    <?php if ($foldable): ?>
+                                        <button type="button" data-nav-group-toggle="<?= $headingLink ? 'chevron' : 'row' ?>" aria-expanded="true"
+                                                aria-controls="<?= $escaper->escapeHtmlAttr($fold) ?>"
+                                                aria-label="<?= $escaper->escapeHtmlAttr($label($group['heading'])) ?>"
+                                                class="<?= $headingLink
+                                                    ? 'ms-auto hidden size-6 flex-none cursor-pointer place-items-center rounded-control border-0 bg-transparent p-0 text-navigation-muted hover:bg-navigation-hover hover:text-navigation-accent aria-[expanded=false]:*:-rotate-90 group-data-[navigation-layout=flex]/navigation:grid'
+                                                    : 'ms-auto hidden size-6 flex-none cursor-pointer place-items-center rounded-control border-0 bg-transparent p-0 text-inherit after:absolute after:inset-0 after:rounded-control aria-[expanded=false]:*:-rotate-90 group-data-[navigation-layout=flex]/navigation:grid' ?>">
+                                            <?= $icons->chevronDownHtml('size-4', ['stroke-width' => '2']) ?>
+                                        </button>
                                     <?php endif; ?>
                                 </h3>
                             <?php endif; ?>
                             <?php if ($group['items']): ?>
-                                <ul class="m-0 grid list-none gap-[.0625rem] p-0">
-                                    <?php foreach ($group['items'] as $item): ?>
-                                        <li class="relative min-w-0" data-nav-entry>
-                                            <?= /* @noEscape */ $link($item, 'ha-nav-item') ?>
-                                            <?= /* @noEscape */ $pinButton($label($item)) ?>
-                                        </li>
-                                    <?php endforeach; ?>
-                                </ul>
+                                <div class="ha-nav-fold" id="<?= $escaper->escapeHtmlAttr($fold) ?>">
+                                    <ul class="m-0 grid list-none gap-[.0625rem] p-0">
+                                        <?php foreach ($group['items'] as $item): ?>
+                                            <li class="relative min-w-0" data-nav-entry>
+                                                <?= /* @noEscape */ $link($item, 'ha-nav-item') ?>
+                                                <?= /* @noEscape */ $pinButton($label($item)) ?>
+                                            </li>
+                                        <?php endforeach; ?>
+                                    </ul>
+                                </div>
                             <?php endif; ?>
                         </div>
                     <?php endforeach; ?>
