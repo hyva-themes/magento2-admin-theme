@@ -61,7 +61,8 @@ $canBrowse = false;
             <button type="submit" name="back" value="1" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>">
                 <?= $escaper->escapeHtml(__('Save and Continue')) ?>
             </button>
-            <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>">
+            <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"
+                    data-admin-save aria-keyshortcuts="Meta+S Control+S">
                 <?= $escaper->escapeHtml(__('Save Configuration')) ?>
             </button>
         </div>

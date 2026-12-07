@@ -153,11 +153,12 @@ $renderGroup = static function (array $group) use (
                             </a>
                         <?php endif; ?>
                         <button type="submit" form="config-edit-form" class="<?= $escaper->escapeHtmlAttr(Classes::PRIMARY_BUTTON) ?>"
-                                id="save" x-bind:disabled="saving">
+                                id="save" x-bind:disabled="saving" data-admin-save aria-keyshortcuts="Meta+S Control+S">
                             <?= $escaper->escapeHtml(__('Save Config')) ?>
                         </button>
                     <?php elseif ($frameUrl !== ''): ?>
-                        <button type="button" class="<?= $escaper->escapeHtmlAttr(Classes::PRIMARY_BUTTON) ?>" data-config-frame-save disabled>
+                        <button type="button" class="<?= $escaper->escapeHtmlAttr(Classes::PRIMARY_BUTTON) ?>" data-config-frame-save disabled
+                                data-admin-save aria-keyshortcuts="Meta+S Control+S">
                             <?= $escaper->escapeHtml(__('Save Config')) ?>
                         </button>
                     <?php endif; ?>

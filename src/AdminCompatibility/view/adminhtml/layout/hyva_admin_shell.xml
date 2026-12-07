@@ -14,5 +14,7 @@
         <script src="Hyva_AdminCompatibility::js/back-links.js" defer="defer"/>
         <!-- Any editor with unsaved changes asks before the page is left. -->
         <script src="Hyva_AdminCompatibility::js/leave-guard.js" defer="defer"/>
+        <!-- Ctrl S / ⌘ S clicks the page's primary Save ([data-admin-save]). -->
+        <script src="Hyva_AdminCompatibility::js/save-shortcut.js" defer="defer"/>
     </head>
 </page>

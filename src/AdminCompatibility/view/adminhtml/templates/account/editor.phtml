@@ -44,7 +44,8 @@ $minimum = $block->getMinimumPasswordLength();
             <?php else: ?>
                 <button type="reset" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"><?= $escaper->escapeHtml(__('Reset')) ?></button>
             <?php endif; ?>
-            <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"><?= $escaper->escapeHtml(__('Save Account')) ?></button>
+            <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"
+                    data-admin-save aria-keyshortcuts="Meta+S Control+S"><?= $escaper->escapeHtml(__('Save Account')) ?></button>
         </div>
     </div>
     <?php foreach ($form->getElements() as $fieldset): ?>

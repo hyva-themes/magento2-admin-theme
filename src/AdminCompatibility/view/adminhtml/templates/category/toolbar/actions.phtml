@@ -31,7 +31,8 @@ $form = $toolbar->getPresentation()['form'];
 <?= $editor->getChildHtml('delete') ?>
 <?php if ($form['groups']): ?>
     <button type="submit" form="hyva-admin-category-edit"
-            class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-category-save>
+            class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-category-save
+            data-admin-save aria-keyshortcuts="Meta+S Control+S">
         <?= $escaper->escapeHtml(__('Save')) ?>
     </button>
 <?php endif; ?>

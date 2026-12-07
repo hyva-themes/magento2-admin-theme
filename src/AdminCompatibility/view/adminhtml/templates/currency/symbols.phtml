@@ -24,7 +24,7 @@ if (!$data) {
             <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> mr-auto"
                href="<?= $escaper->escapeUrl($data['options']) ?>"><?= $escaper->escapeHtml(__('Currency Setup')) ?></a>
         <?php endif; ?>
-        <button type="submit" data-legacy-save class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>">
+        <button type="submit" data-legacy-save data-admin-save aria-keyshortcuts="Meta+S Control+S" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>">
             <?= $escaper->escapeHtml(__('Save Currency Symbols')) ?>
         </button>
     </div>

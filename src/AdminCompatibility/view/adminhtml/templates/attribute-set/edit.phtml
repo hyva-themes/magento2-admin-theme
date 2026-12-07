@@ -65,7 +65,8 @@ $labels = [
                             <?= $escaper->escapeHtml(__('Delete')) ?>
                         </button>
                     <?php endif; ?>
-                    <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" type="submit" data-set-save disabled>
+                    <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" type="submit" data-set-save disabled
+                            data-admin-save aria-keyshortcuts="Meta+S Control+S">
                         <?= $escaper->escapeHtml(__('Save Attribute Set')) ?>
                     </button>
                 </div>

@@ -24,7 +24,8 @@ $options = $form['saveOptions'];
 <div class="flex items-center">
     <button type="submit" form="hyva-admin-product-edit" aria-describedby="hyva-admin-product-status"
             class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?> relative shrink-0 focus-visible:z-2 <?= $options ? 'rounded-e-none' : '' ?>"
-            aria-label="<?= $escaper->escapeHtmlAttr(__('Save Product')) ?>" data-product-save>
+            aria-label="<?= $escaper->escapeHtmlAttr(__('Save Product')) ?>" data-product-save
+            data-admin-save aria-keyshortcuts="Meta+S Control+S">
         <span class="grid place-items-center" aria-hidden="true">
             <span class="col-start-1 row-start-1 group-data-[product-saving]/editor:invisible">
                 <span data-product-save-short><?= $escaper->escapeHtml(__('Save')) ?></span>

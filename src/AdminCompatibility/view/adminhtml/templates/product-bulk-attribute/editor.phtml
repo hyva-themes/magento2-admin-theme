@@ -82,7 +82,7 @@ $sections = array_filter([
             <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" href="<?= $escaper->escapeUrl($data['reset']) ?>" data-bulk-discard>
                 <?= $escaper->escapeHtml(__('Reset')) ?>
             </a>
-            <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-bulk-save disabled>
+            <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-bulk-save disabled data-admin-save aria-keyshortcuts="Meta+S Control+S">
                 <?= $escaper->escapeHtml(__('Save Changes')) ?>
             </button>
         </div>

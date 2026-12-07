@@ -32,7 +32,8 @@ $save = $form['saveActions'];
     <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?> relative shrink-0 focus-visible:z-2
                    <?= $save['options'] ? 'rounded-e-none' : '' ?>"
             type="submit" name="back" value="continue" form="hyva-admin-cms-form"
-            aria-describedby="hyva-admin-cms-status" aria-label="<?= $escaper->escapeHtmlAttr($save['label']) ?>" data-cms-save>
+            aria-describedby="hyva-admin-cms-status" aria-label="<?= $escaper->escapeHtmlAttr($save['label']) ?>" data-cms-save
+            data-admin-save aria-keyshortcuts="Meta+S Control+S">
         <span class="grid place-items-center" aria-hidden="true">
             <span class="col-start-1 row-start-1 group-data-[cms-submitting]/editor:invisible">
                 <?= $escaper->escapeHtml($save['label']) ?>

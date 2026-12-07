@@ -46,7 +46,7 @@ $labels = $theme['labels'];
                     class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>">
                 <?= $escaper->escapeHtml($labels['save_and_continue_button']) ?>
             </button>
-            <button type="submit" data-legacy-save class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>">
+            <button type="submit" data-legacy-save data-admin-save aria-keyshortcuts="Meta+S Control+S" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>">
                 <?= $escaper->escapeHtml($labels['save_button']) ?>
             </button>
             </div>

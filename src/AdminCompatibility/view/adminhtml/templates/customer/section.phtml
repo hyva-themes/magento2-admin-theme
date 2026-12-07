@@ -74,7 +74,8 @@ $listing = $activityTitle !== null && $form['view'] !== Form::OVERVIEW && !$item
             <?php endif; ?>
             <?php // Save comes last, as in every save bar. ?>
             <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"
-                    type="submit" form="<?= $escaper->escapeHtmlAttr($formId) ?>" data-customer-save <?= $saveHere ? 'data-customer-continue' : '' ?> disabled>
+                    type="submit" form="<?= $escaper->escapeHtmlAttr($formId) ?>" data-customer-save <?= $saveHere ? 'data-customer-continue' : '' ?> disabled
+                    data-admin-save aria-keyshortcuts="Meta+S Control+S">
                 <?= $escaper->escapeHtml($creating ? $form['actions']['save'] : __('Save')) ?>
             </button>
         <?php endif; ?>
