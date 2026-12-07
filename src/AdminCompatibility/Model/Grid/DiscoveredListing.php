@@ -17,6 +17,8 @@ class DiscoveredListing implements SourceInterface
 {
     private string $action = '';
     private ?string $resource = null;
+    /** @var array{0: string, 1: ?string}|null The controller dispatched before this one in the same request */
+    private ?array $previous = null;
     private array $grid = [];
     private ?string $component = null;
     private ?Page $page = null;
@@ -30,6 +32,8 @@ class DiscoveredListing implements SourceInterface
 
     public function recordController(string $action, ?string $resource): void
     {
+        // A forward dispatches a second controller in the same request; remember the one that forwarded.
+        $this->previous = $this->action !== '' ? [$this->action, $this->resource] : null;
         $this->action = $action;
         $this->resource = $resource;
         $this->grid = [];
@@ -46,6 +50,14 @@ class DiscoveredListing implements SourceInterface
     public function getResource(string $action): ?string
     {
         return $action === $this->action ? $this->resource : null;
+    }
+
+    /**
+     * The ACL resource of the controller that forwarded to the current one, when it was $action.
+     */
+    public function getForwardingResource(string $action): ?string
+    {
+        return $this->previous !== null && $this->previous[0] === $action ? $this->previous[1] : null;
     }
 
     public function prepare(string $component, array $grid, array $companions): void

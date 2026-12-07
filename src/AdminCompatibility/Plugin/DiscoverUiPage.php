@@ -113,7 +113,9 @@ class DiscoverUiPage implements ResetAfterRequestInterface
         }
         // Magento's "new" actions forward to "edit". Only a discovered form accepts that forward.
         $forwarded = (bool) $this->request->getBeforeForwardInfo();
-        if ($forwarded && !$this->isNewRecordForward()) {
+        // A grid page's index action may forward unchanged to another action of the same controller (same ACL).
+        $gridForward = $forwarded && !$this->isNewRecordForward() && $this->isSameControllerGridForward($action);
+        if ($forwarded && !$gridForward && !$this->isNewRecordForward()) {
             $this->diagnostics->record('grid.discovery.forwarded_request', ['handle' => $action]);
             return false;
         }
@@ -130,6 +132,14 @@ class DiscoverUiPage implements ResetAfterRequestInterface
             $xml = $updates->asSimplexml();
             $pageLayout = $updates->getPageLayout();
             $replacement = $xml->xpath('./update[@handle="' . HyvaHandles::REPLACEMENT_CONTENT . '"]');
+            if ($gridForward) {
+                // Only a legacy grid page: its addresses (paging, sorting, filters) name the target action itself.
+                if ($replacement || $xml->xpath('.//uiComponent') || ($pageLayout && $pageLayout !== 'admin-1column')) {
+                    $this->diagnostics->record('grid.discovery.forwarded_request', ['handle' => $action]);
+                    return false;
+                }
+                $forwarded = false;
+            }
             if ($forwarded && ($replacement || !$xml->xpath('.//uiComponent'))) {
                 $this->diagnostics->record('grid.discovery.forwarded_request', ['handle' => $action]);
                 return false;
@@ -249,6 +259,26 @@ class DiscoverUiPage implements ResetAfterRequestInterface
         }
         $this->form->bind($page, $action);
         $this->listing->bind($page, $action);
+    }
+
+    /**
+     * A forward is the same grid request when it stays in the controller, adds no parameter and both actions
+     * require the same ACL resource (Magento already authorised both). The target action must answer GET itself,
+     * because the native grid's links address it directly.
+     */
+    private function isSameControllerGridForward(string $action): bool
+    {
+        $before = (array) $this->request->getBeforeForwardInfo();
+        $from = strtolower(implode('_', [
+            (string) ($before['route_name'] ?? ''), (string) ($before['controller_name'] ?? ''), (string) ($before['action_name'] ?? ''),
+        ]));
+        $resource = $this->listing->getResource($action);
+
+        return ($before['route_name'] ?? null) === $this->request->getRouteName()
+            && ($before['controller_name'] ?? null) === $this->request->getControllerName()
+            && ($before['action_name'] ?? null) !== $this->request->getActionName()
+            && ($before['params'] ?? null) === $this->request->getParams()
+            && $resource !== null && $this->listing->getForwardingResource($from) === $resource;
     }
 
     private function isNewRecordForward(): bool
