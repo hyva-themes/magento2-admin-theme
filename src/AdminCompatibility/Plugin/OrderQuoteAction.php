@@ -18,6 +18,7 @@ use Hyva\AdminCompatibility\Model\Sales\OrderProductBatch;
 use Hyva\AdminCompatibility\Model\Sales\OrderQuoteAddresses;
 use Hyva\AdminCompatibility\Model\Sales\OrderQuoteCoupon;
 use Hyva\AdminCompatibility\Model\Sales\OrderQuoteGiftCards;
+use Hyva\AdminCompatibility\Model\Sales\OrderQuoteGiftWrapping;
 use Hyva\AdminCompatibility\Model\Sales\OrderQuoteCurrency;
 use Hyva\AdminCompatibility\Model\Sales\OrderQuotePayment;
 use Hyva\AdminCompatibility\Model\Sales\OrderQuotePickup;
@@ -54,7 +55,8 @@ class OrderQuoteAction
         private readonly LoggerInterface $logger,
         private readonly OrderProductBatch $batch,
         private readonly OrderQuoteGiftCards $giftCards,
-        private readonly OrderQuoteSku $sku
+        private readonly OrderQuoteSku $sku,
+        private readonly OrderQuoteGiftWrapping $giftWrapping
     ) {
     }
 
@@ -85,6 +87,7 @@ class OrderQuoteAction
                 'collect_shipping', 'select_shipping' => $this->shipping,
                 'select_payment', OrderQuotePayment::USE_BALANCE => $this->payment,
                 'order_account' => $this->review,
+                OrderQuoteGiftWrapping::OPERATION => $this->giftWrapping,
                 default => $this->products,
             };
             $payload = $adapter->prepareMutation($this->request);

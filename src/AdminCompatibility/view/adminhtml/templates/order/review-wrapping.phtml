@@ -1,0 +1,92 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Model\Sales\OrderQuoteGiftWrapping;
+use Hyva\AdminCompatibility\Model\Sales\OrderQuoteProducts;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$page = $block->getData('page');
+$wrapping = $page['wrapping'];
+$order = $wrapping['order'] ?? null;
+$items = $wrapping['items'] ?? [];
+$input = $escaper->escapeHtmlAttr(ControlClasses::INPUT);
+$hidden = static fn (): string => '<input type="hidden" name="form_key" value="' . $escaper->escapeHtmlAttr($page['formKey']) . '">'
+    . '<input type="hidden" name="' . $escaper->escapeHtmlAttr(OrderQuoteProducts::TOKEN) . '" value="'
+    . $escaper->escapeHtmlAttr($page['token']) . '">'
+    . '<input type="hidden" name="operation" value="' . $escaper->escapeHtmlAttr(OrderQuoteGiftWrapping::OPERATION) . '">';
+$options = static function (array $designs) use ($escaper): string {
+    $html = '';
+    foreach ($designs['options'] as $option) {
+        $label = $option['price'] !== '' ? __('%1 (%2)', $option['label'], $option['price']) : $option['label'];
+        $html .= '<option value="' . $escaper->escapeHtmlAttr($option['value']) . '"'
+            . ($option['value'] === $designs['value'] ? ' selected' : '') . '>' . $escaper->escapeHtml($label) . '</option>';
+    }
+    return $html;
+};
+?>
+<section class="min-w-0 rounded-panel border border-line bg-surface" aria-labelledby="hyva-order-review-wrapping"
+         data-order-wrapping-section
+         data-saving="<?= $escaper->escapeHtmlAttr(__('Updating gift options…')) ?>"
+         data-updated="<?= $escaper->escapeHtmlAttr(__('Gift options updated.')) ?>"
+         data-error="<?= $escaper->escapeHtmlAttr(__('Reload the draft and check the gift options.')) ?>">
+    <h2 id="hyva-order-review-wrapping" class="m-0 px-4 py-3 text-base font-semibold text-ink">
+        <?= $escaper->escapeHtml(__('Gift Options')) ?>
+    </h2>
+    <p class="m-0 px-4 pb-3 text-sm text-muted empty:sr-only" role="status" data-order-wrapping-status></p>
+    <div class="divide-y divide-line border-t border-line">
+        <?php if ($order): ?>
+            <form class="grid gap-3 p-4" method="post" action="<?= $escaper->escapeUrl($page['action']) ?>" data-order-wrapping>
+                <?= /* @noEscape */ $hidden() ?>
+                <h3 class="m-0 text-sm font-semibold">
+                    <?= $escaper->escapeHtml($order['designs'] !== null
+                        ? __('Gift Wrapping for the Entire Order') : __('Other Gift Options')) ?>
+                </h3>
+                <?php if ($order['designs'] !== null): ?>
+                    <label class="grid max-w-sm gap-1.5 text-sm font-medium">
+                        <?= $escaper->escapeHtml(__('Gift Wrapping Design')) ?>
+                        <select class="<?= /* @noEscape */ $input ?>"
+                                name="<?= $escaper->escapeHtmlAttr($order['prefix'] . '[design]') ?>">
+                            <?= /* @noEscape */ $options($order['designs']) ?>
+                        </select>
+                    </label>
+                <?php endif; ?>
+                <?php if ($order['receipt'] !== null): ?>
+                    <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?>">
+                        <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" type="checkbox" value="1"
+                               name="<?= $escaper->escapeHtmlAttr($order['prefix'] . '[allow_gift_receipt]') ?>"
+                               <?= $order['receipt'] ? 'checked' : '' ?>>
+                        <?= $escaper->escapeHtml(__('Send Gift Receipt')) ?>
+                    </label>
+                <?php endif; ?>
+                <?php if ($order['card'] !== null): ?>
+                    <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?>">
+                        <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" type="checkbox" value="1"
+                               name="<?= $escaper->escapeHtmlAttr($order['prefix'] . '[add_printed_card]') ?>"
+                               <?= $order['card']['checked'] ? 'checked' : '' ?>>
+                        <?= $escaper->escapeHtml($order['card']['price'] !== ''
+                            ? __('Add Printed Card (%1)', $order['card']['price']) : __('Add Printed Card')) ?>
+                    </label>
+                <?php endif; ?>
+            </form>
+        <?php endif; ?>
+        <?php foreach ($items as $item): ?>
+            <form class="p-4" method="post" action="<?= $escaper->escapeUrl($page['action']) ?>" data-order-wrapping>
+                <?= /* @noEscape */ $hidden() ?>
+                <label class="grid max-w-sm gap-1.5 text-sm font-medium">
+                    <?= $escaper->escapeHtml(__('Gift Wrapping for %1', $item['label'])) ?>
+                    <select class="<?= /* @noEscape */ $input ?>" name="<?= $escaper->escapeHtmlAttr($item['name']) ?>">
+                        <?= /* @noEscape */ $options($item['designs']) ?>
+                    </select>
+                </label>
+            </form>
+        <?php endforeach; ?>
+    </div>
+</section>

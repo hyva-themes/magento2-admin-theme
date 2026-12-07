@@ -44,20 +44,20 @@
             submit.disabled = review.dataset.ready !== 'true' || changed || pendingRefresh || updating || submitting;
         }
 
-        async function saveAccount(data) {
-            const response = await fetch(account.action, {
+        async function saveAccount(data, target = account, fallbackError = account.dataset.error) {
+            const response = await fetch(target.action, {
                 method: 'POST', body: data, cache: 'no-store', mode: 'same-origin', redirect: 'error',
             });
             const result = await response.json();
             if (!response.ok || typeof result.message !== 'string') {
-                throw new Error(typeof result.error === 'string' ? result.error : account.dataset.error);
+                throw new Error(typeof result.error === 'string' ? result.error : fallbackError);
             }
             const markup = new DOMParser().parseFromString(result.message, 'text/html');
             const message = markup.querySelector('.message-error, .message-warning, .error');
             if (message) throw new Error(message.textContent.trim());
         }
 
-        async function refreshReview() {
+        async function refreshReview(statusSelector = '[data-order-account-status]', updated = account.dataset.updated) {
             const response = await fetch(location.href, { cache: 'no-store', mode: 'same-origin', redirect: 'error' });
             if (!response.ok) throw new Error(account.dataset.error);
             const markup = new DOMParser().parseFromString(await response.text(), 'text/html');
@@ -68,8 +68,8 @@
             review.replaceWith(next);
             lifecycle.abort();
             initialize(next);
-            const nextStatus = next.querySelector('[data-order-account-status]');
-            nextStatus.textContent = account.dataset.updated;
+            const nextStatus = next.querySelector(statusSelector);
+            nextStatus.textContent = updated;
             nextStatus.focus({ preventScroll: true });
         }
 
@@ -99,6 +99,30 @@
                 }
                 accountStatus.classList.add('text-danger');
                 accountStatus.textContent = error.message || account.dataset.error;
+                sync();
+            }
+        });
+
+        // Magento saves gift wrapping as soon as a choice changes, then the review shows the new totals.
+        const wrapping = review.querySelector('[data-order-wrapping-section]');
+        wrapping?.addEventListener('change', async event => {
+            const choice = event.target.closest('[data-order-wrapping]');
+            if (!choice || updating || submitting) return;
+            const status = wrapping.querySelector('[data-order-wrapping-status]');
+            const data = new URLSearchParams(new FormData(choice));
+            updating = true;
+            wrapping.inert = true;
+            sync();
+            status.classList.remove('text-danger');
+            status.textContent = wrapping.dataset.saving;
+            try {
+                await saveAccount(data, choice, wrapping.dataset.error);
+                await refreshReview('[data-order-wrapping-status]', wrapping.dataset.updated);
+            } catch (error) {
+                updating = false;
+                wrapping.inert = false;
+                status.classList.add('text-danger');
+                status.textContent = error.message || wrapping.dataset.error;
                 sync();
             }
         });

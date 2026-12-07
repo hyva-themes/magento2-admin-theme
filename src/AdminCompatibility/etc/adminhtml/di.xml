@@ -3640,6 +3640,52 @@
             </argument>
         </arguments>
     </type>
+    <!-- Adobe Commerce gift wrapping prints its order, item and printed card amounts as separate totals rows. -->
+    <type name="Hyva\AdminCompatibility\Model\Sales\OrderQuoteTotals">
+        <arguments>
+            <argument name="valueRenderers" xsi:type="array">
+                <item name="giftwrapping" xsi:type="string">Magento\GiftWrapping\Block\Adminhtml\Order\Create\Totals</item>
+            </argument>
+        </arguments>
+    </type>
+    <!-- Adobe Commerce gift wrapping in the order draft: the order options, the item designs in the gift options
+         popup, and the item rows and tooltips that show the same choices. -->
+    <type name="Hyva\AdminCompatibility\Model\Sales\OrderQuoteGiftWrapping">
+        <arguments>
+            <argument name="blocks" xsi:type="array">
+                <item name="wrapping_order_create_info" xsi:type="array">
+                    <item name="area" xsi:type="string">gift_options</item>
+                    <item name="role" xsi:type="string">order</item>
+                    <item name="class" xsi:type="string">Magento\GiftWrapping\Block\Adminhtml\Order\Create\Info</item>
+                    <item name="template" xsi:type="string">Magento_GiftWrapping::order/create/info.phtml</item>
+                    <item name="children" xsi:type="array">
+                        <item name="wrapping.order.create.info.content" xsi:type="array">
+                            <item name="class" xsi:type="string">Magento\GiftWrapping\Block\Adminhtml\Order\Create\Info\Content</item>
+                            <item name="template" xsi:type="string">Magento_GiftWrapping::order/create/info/wrapping.phtml</item>
+                        </item>
+                    </item>
+                </item>
+                <item name="wrapping_order_create_items" xsi:type="array">
+                    <item name="area" xsi:type="string">popup_window</item>
+                    <item name="role" xsi:type="string">items</item>
+                    <item name="class" xsi:type="string">Magento\GiftWrapping\Block\Adminhtml\Order\Create\Items</item>
+                    <item name="template" xsi:type="string">Magento_GiftWrapping::order/create/items.phtml</item>
+                </item>
+                <item name="giftwrapping_extra_info" xsi:type="array">
+                    <item name="area" xsi:type="string">order_item_extra_info</item>
+                    <item name="role" xsi:type="string">display</item>
+                    <item name="class" xsi:type="string">Magento\GiftWrapping\Block\Adminhtml\Sales\Order\Create\Items</item>
+                    <item name="template" xsi:type="string">Magento_GiftWrapping::sales/order/create/renderer.phtml</item>
+                </item>
+                <item name="giftwrapping_item_info" xsi:type="array">
+                    <item name="area" xsi:type="string">gift_options_link</item>
+                    <item name="role" xsi:type="string">display</item>
+                    <item name="class" xsi:type="string">Magento\GiftWrapping\Block\Adminhtml\Sales\Order\Create\Link</item>
+                    <item name="template" xsi:type="string">Magento_GiftWrapping::sales/order/link.phtml</item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
     <type name="Hyva\AdminCompatibility\Model\Routing\DesignConfigurationPage">
         <arguments>
             <argument name="draft" xsi:type="object">Hyva\AdminCompatibility\Model\Design\ConfigurationDraft\Proxy</argument>

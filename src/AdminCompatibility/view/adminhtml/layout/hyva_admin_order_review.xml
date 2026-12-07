@@ -25,6 +25,8 @@
                            template="Hyva_AdminCompatibility::product/field.phtml"/>
                 </block>
             </block>
+            <block name="hyva.admin.sales.order.draft.review.wrapping" as="wrapping"
+                   template="Hyva_AdminCompatibility::order/review-wrapping.phtml"/>
             <block name="hyva.admin.sales.order.draft.review.gifts" as="gifts"
                    template="Hyva_AdminCompatibility::order/review-gifts.phtml">
                 <block name="hyva.admin.sales.order.draft.review.gifts.fields" as="fields"
