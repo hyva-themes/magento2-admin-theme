@@ -66,8 +66,11 @@ class FormFields
                 $fieldConfig = (array) $child->getData('config');
                 $code = $fieldConfig['dataScope'] ?? $name;
                 $label = $code === 'store_labels[0]';
+                // A dotted data scope (Magento_Reward's "extension_attributes.reward_points_delta") posts as a nested
+                // key, as Magento's form does, and reads its value from the same path of the record.
+                $path = is_string($code) && !$label ? explode('.', $code) : [];
                 if (!$child instanceof Field || !is_string($code)
-                    || (!$label && !preg_match('/^[a-zA-Z][a-zA-Z0-9_]*$/D', $code))
+                    || (!$label && !preg_match('/^[a-zA-Z][a-zA-Z0-9_]*(?:\.[a-zA-Z][a-zA-Z0-9_]*)*$/D', $code))
                     || isset($seen[$code]) || in_array($code, ['form_key', 'rule_id', 'back', 'rule', 'conditions', 'actions'], true)
                     || !$this->supports($fieldConfig, $code)
                 ) {
@@ -86,8 +89,9 @@ class FormFields
                     $fieldConfig['notice'] = $shippingNotices['states'][(int) ($record[$code] ?? 0)] ?? '';
                     $fieldConfig['component'] = 'Magento_Ui/js/form/element/single-checkbox';
                 }
-                $value = $label ? ($record['store_labels'][0] ?? null) : ($record[$code] ?? null);
-                $field = $this->translator->translate($fieldConfig, $code, $value, 'ha-cart-price-rule-');
+                $value = $label ? ($record['store_labels'][0] ?? null) : $this->recordValue($record, $path);
+                $postName = count($path) > 1 ? array_shift($path) . '[' . implode('][', $path) . ']' : $code;
+                $field = $this->translator->translate($fieldConfig, $postName, $value, 'ha-cart-price-rule-');
                 if ($field === null) {
                     return null;
                 }
@@ -171,6 +175,18 @@ class FormFields
             unset($expected[$value]);
         }
         return !$expected;
+    }
+
+    private function recordValue(array $record, array $path): mixed
+    {
+        $value = $record;
+        foreach ($path as $key) {
+            if (!is_array($value) || !array_key_exists($key, $value)) {
+                return null;
+            }
+            $value = $value[$key];
+        }
+        return $value;
     }
 
     private function storeLabels(array $labels): array

@@ -213,6 +213,8 @@
             if (input instanceof HTMLSelectElement) {
                 input.multiple = spec.element === 'multiselect';
                 selectField(input, id, 'value', spec.options, node.value);
+                // A list condition (customer segments) keeps its ids as one comma-separated value, as Magento does.
+                if (spec.joinValue) input.dataset.conditionJoin = path(id, 'value');
             } else {
                 input.id = controlId(id + '-value');
                 input.name = path(id, 'value');
@@ -261,6 +263,10 @@
 
         root.append(buildGroup(tree.root, '1', 0));
         form.addEventListener('formdata', ({formData}) => {
+            for (const select of root.querySelectorAll('select[data-condition-join]')) {
+                formData.delete(select.name);
+                formData.set(select.dataset.conditionJoin, [...select.selectedOptions].map(option => option.value).join(','));
+            }
             for (const input of root.querySelectorAll('[data-original-condition-date]')) {
                 if (input.value !== '' && input.value === input.dataset.displayedConditionDate) {
                     formData.set(input.name, input.dataset.originalConditionDate);

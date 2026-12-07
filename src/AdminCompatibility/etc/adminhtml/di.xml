@@ -2019,6 +2019,16 @@
             </argument>
         </arguments>
     </type>
+    <!-- Adobe Commerce (Magento_CustomerSegment) adds "Customer Segment" to the cart price rule conditions. -->
+    <type name="Hyva\AdminCompatibility\Model\CartPriceRule\ConditionTrees">
+        <arguments>
+            <argument name="listConditions" xsi:type="array">
+                <item name="Magento\CustomerSegment\Model\Segment\Condition\Segment" xsi:type="array">
+                    <item name="options" xsi:type="string">Magento\CustomerSegment\Model\ResourceModel\Segment\Collection</item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
     <type name="Magento\Theme\Model\Theme\Customization\File\CustomCss">
         <plugin name="hyva_admin_theme_custom_css_filename" type="Hyva\AdminCompatibility\Plugin\ThemeCustomCssFilename"/>
     </type>
