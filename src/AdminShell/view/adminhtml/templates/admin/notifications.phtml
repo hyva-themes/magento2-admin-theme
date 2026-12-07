@@ -34,7 +34,7 @@ $label = $count > 0 ? __('Notifications (%1 unread)', $count) : __('Notification
          data-count-label="<?= $escaper->escapeHtmlAttr(__('%1 unread', '%count%')) ?>"
          data-success="<?= $escaper->escapeHtmlAttr(__('Notification marked as read.')) ?>"
          data-error="<?= $escaper->escapeHtmlAttr(__('Could not mark this notification as read. Try again.')) ?>">
-    <summary class="ha-head-button ha-notifications-button" aria-label="<?= $escaper->escapeHtmlAttr($label) ?>" data-admin-tooltip>
+    <summary class="ha-head-button ha-notifications-button select-none" aria-label="<?= $escaper->escapeHtmlAttr($label) ?>" data-admin-tooltip>
         <?= $icons->renderHtml('shell/bell', ControlClasses::SIDE_ICON) ?>
         <span class="ha-head-badge" data-notification-badge aria-hidden="true" <?php if (!$count): ?>hidden<?php endif; ?>>
             <?= $escaper->escapeHtml($count > $max ? $max . '+' : $count) ?>

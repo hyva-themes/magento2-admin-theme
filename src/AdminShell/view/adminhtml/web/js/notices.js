@@ -197,11 +197,17 @@
         }
     }
 
-    // As in the design, opening the panel puts focus on the first item's action, which also tints its row.
+    // Opened from the keyboard, focus moves to the first item's action, as in the design. A mouse or touch open
+    // leaves focus on the button, so no row is tinted and no control lights up until the person picks one.
+    let openedByKeyboard = false;
+    button.addEventListener('click', event => { openedByKeyboard = event.detail === 0; });
     panel.addEventListener('toggle', () => {
         if (!panel.open) return;
+        const moveFocus = openedByKeyboard;
+        openedByKeyboard = false;
         requestAnimationFrame(() => {
             measure();
+            if (!moveFocus) return;
             const first = panel.querySelector('[data-attention-item] :is(a[href], button:not([hidden]))');
             first?.focus({ preventScroll: true });
         });

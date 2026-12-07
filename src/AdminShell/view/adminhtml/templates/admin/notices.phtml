@@ -40,7 +40,7 @@ $cardTone = $urgent ? $urgentTone : $calmTone;
          data-attention-done="<?= $escaper->escapeHtmlAttr(__('Done.')) ?>"
          data-attention-failed="<?= $escaper->escapeHtmlAttr(__('That didn’t work. Try again, or reload the page.')) ?>"
          <?= $items || $globalNotices !== '' ? '' : 'hidden' ?>>
-    <summary class="ha-attention-card mb-1 flex min-h-9 min-w-0 cursor-pointer list-none items-center gap-2.5 rounded-control px-2.5 [&::-webkit-details-marker]:hidden group-data-[sidebar-compact=true]/shell:px-0 <?= $escaper->escapeHtmlAttr($cardTone) ?>"
+    <summary class="ha-attention-card mb-1 flex min-h-9 min-w-0 cursor-pointer list-none items-center select-none gap-2.5 rounded-control px-2.5 [&::-webkit-details-marker]:hidden group-data-[sidebar-compact=true]/shell:px-0 <?= $escaper->escapeHtmlAttr($cardTone) ?>"
              aria-label="<?= $escaper->escapeHtmlAttr($label) ?>" aria-controls="hyva-admin-notices-panel"
              data-tone-urgent="<?= $escaper->escapeHtmlAttr($urgentTone) ?>"
              data-tone-calm="<?= $escaper->escapeHtmlAttr($calmTone) ?>">
