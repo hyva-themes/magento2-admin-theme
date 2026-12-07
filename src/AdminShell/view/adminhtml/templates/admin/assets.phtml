@@ -68,7 +68,9 @@ $adminStylesheet = $styles->getStylesheetUrl($compatibility);
             data-form-key="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>"></script>
 <?php endif; ?>
 <script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminShell::js/navigation-progress.js')) ?>"></script>
-<script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl($block->getData('alpine_runtime') ?: 'Hyva_AdminShell::js/alpine-csp.min.js')) ?>"></script>
+<?php if (!$block->getData('alpine_runtime_on_page')): ?>
+    <script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl($block->getData('alpine_runtime') ?: 'Hyva_AdminShell::js/alpine-csp.min.js')) ?>"></script>
+<?php endif; ?>
 <script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminShell::js/tooltips.js')) ?>"></script>
 <script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminShell::js/motion.js')) ?>"></script>
 <script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminShell::js/notices.js')) ?>"></script>
