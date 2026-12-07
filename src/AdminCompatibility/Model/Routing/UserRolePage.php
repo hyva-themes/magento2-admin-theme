@@ -11,6 +11,7 @@ namespace Hyva\AdminCompatibility\Model\Routing;
 
 use Hyva\AdminCompatibility\Model\Form\LegacyFields;
 use Hyva\AdminCompatibility\Model\Form\PermissionScope;
+use Hyva\AdminCompatibility\Model\Form\RoleGwsScope;
 use Hyva\AdminCompatibility\Model\Form\RoleMemberGrid;
 use Hyva\AdminCompatibility\Model\Form\UserRoleDraft;
 use Hyva\AdminCompatibility\Model\Grid\LegacyLayout;
@@ -60,6 +61,7 @@ class UserRolePage implements ThemeRouteCapabilityInterface, ArgumentInterface
         private readonly PermissionScope $scope,
         private readonly LoggerInterface $logger,
         private readonly UserRoleDraft $drafts,
+        private readonly RoleGwsScope $gwsScope,
         private readonly array $restrictionProvider = []
     ) {
     }
@@ -173,7 +175,7 @@ class UserRolePage implements ThemeRouteCapabilityInterface, ArgumentInterface
 
         $roleInfo = $this->roleInfo($layout);
         if ($roleInfo === null || ($tree = $this->resourceTree($resources->getTree())) === null
-            || ($restriction = $this->restrictiveOption($layout)) === null
+            || ($extensions = $this->resourceExtensions($layout)) === null
         ) {
             return null;
         }
@@ -216,7 +218,8 @@ class UserRolePage implements ThemeRouteCapabilityInterface, ArgumentInterface
             ] : null,
             'all' => $resources->isEverythingAllowed(),
             'resources' => $tree,
-            'restrictive' => $restriction,
+            'restrictive' => $extensions['restrictive'],
+            'gws' => $extensions['gws'],
             'members' => $members,
             'scope' => $scope,
         ]);
@@ -265,23 +268,35 @@ class UserRolePage implements ThemeRouteCapabilityInterface, ArgumentInterface
         return $tree;
     }
 
-    private function restrictiveOption(LegacyLayout $layout): ?array
+    /**
+     * Blocks other modules add to the role resources tab: the restrictive flag of Hyvä Advanced Admin Permissions
+     * and the Role Scopes of Adobe Commerce. Any other child keeps the original page.
+     */
+    private function resourceExtensions(LegacyLayout $layout): ?array
     {
-        $children = $layout->getChildNames(self::RESOURCES);
-        if ($children === []) {
-            return [];
-        }
-
+        $extensions = ['restrictive' => [], 'gws' => null];
         $name = $this->restrictionProvider['block'] ?? '';
-        $flag = $name !== '' ? $layout->getBlock($name) : null;
-        if ($children !== [$name] || !$flag || $this->baseClass($flag) !== $this->restrictionProvider['class']
-            || $flag->getTemplate() !== $this->restrictionProvider['template']
-            || $layout->getChildNames($name)
-        ) {
-            return null;
+        foreach ($layout->getChildNames(self::RESOURCES) as $child) {
+            $block = $layout->getBlock($child);
+            if ($name !== '' && $child === $name) {
+                if (!$block || $this->baseClass($block) !== $this->restrictionProvider['class']
+                    || $block->getTemplate() !== $this->restrictionProvider['template']
+                    || $layout->getChildNames($name)
+                ) {
+                    return null;
+                }
+                $extensions['restrictive'] = ['checked' => $block->isRestrictive()];
+            } elseif ($extensions['gws'] === null && $this->gwsScope->supports($block)) {
+                $extensions['gws'] = $this->gwsScope->prepare($block);
+                if ($extensions['gws'] === null) {
+                    return null;
+                }
+            } else {
+                return null;
+            }
         }
 
-        return ['checked' => $flag->isRestrictive()];
+        return $extensions;
     }
 
     private function members(LegacyLayout $layout, Role $role): ?array

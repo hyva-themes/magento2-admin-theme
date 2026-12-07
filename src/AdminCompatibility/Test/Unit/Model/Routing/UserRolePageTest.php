@@ -11,6 +11,7 @@ namespace Hyva\AdminCompatibility\Test\Unit\Model\Routing;
 
 use Hyva\AdminCompatibility\Model\Form\LegacyFields;
 use Hyva\AdminCompatibility\Model\Form\PermissionScope;
+use Hyva\AdminCompatibility\Model\Form\RoleGwsScope;
 use Hyva\AdminCompatibility\Model\Form\UserRoleDraft;
 use Hyva\AdminCompatibility\Model\Grid\LegacyLayout;
 use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
@@ -96,7 +97,8 @@ class UserRolePageTest extends TestCase
             $this->createStub(LegacyFields::class),
             $this->createStub(PermissionScope::class),
             $this->createStub(LoggerInterface::class),
-            $this->createStub(UserRoleDraft::class)
+            $this->createStub(UserRoleDraft::class),
+            new RoleGwsScope()
         );
     }
 

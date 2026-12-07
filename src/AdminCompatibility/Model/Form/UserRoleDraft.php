@@ -38,7 +38,8 @@ class UserRoleDraft
         private readonly EncryptorInterface $encryptor,
         private readonly AuthorizationInterface $authorization,
         private readonly ManagerInterface $messages,
-        private readonly PermissionScope $permissionScope
+        private readonly PermissionScope $permissionScope,
+        private readonly RoleGwsScope $gwsScope
     ) {
     }
 
@@ -157,6 +158,7 @@ class UserRoleDraft
             $editor['restrictive']['checked'] = $draft['restrictive'];
         }
         $editor['scope'] = PermissionScope::restore($editor['scope'], $draft['scope']);
+        $editor['gws'] = RoleGwsScope::restore($editor['gws'] ?? null, $draft['gws'] ?? null);
 
         return $editor;
     }
@@ -175,6 +177,7 @@ class UserRoleDraft
             'removed' => array_diff_key($old, $selected),
             'restrictive' => ($post['is_restrictive'] ?? null) === '1',
             'scope' => $this->permissionScope->submitted($post),
+            'gws' => $this->gwsScope->submitted($post),
         ]);
     }
 

@@ -519,7 +519,14 @@
                 <item name="integration_actions" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\Column\IntegrationActions</item>
                 <item name="notification_actions" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\Column\NotificationActions</item>
                 <item name="report_value" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\Column\ReportValue</item>
+                <item name="role_scopes" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\Column\RoleScopes</item>
             </argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Grid\Column\RoleScopes">
+        <arguments>
+            <!-- Adobe Commerce adds this Allowed Scopes column to the User Roles grid. -->
+            <argument name="renderer" xsi:type="string">Magento\AdminGws\Block\Adminhtml\Permissions\Grid\Renderer\Gws</argument>
         </arguments>
     </type>
     <type name="Hyva\AdminCompatibility\Model\Grid\LegacyMassActions">
@@ -2056,6 +2063,14 @@
     </type>
     <type name="Magento\User\Controller\Adminhtml\User\Role\SaveRole">
         <plugin name="hyva_admin_user_role_draft" type="Hyva\AdminCompatibility\Model\Form\UserRoleDraft"/>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Form\RoleGwsScope">
+        <arguments>
+            <argument name="blocks" xsi:type="array">
+                <!-- Adobe Commerce Role Scopes: website and store group checkboxes posted as gws_* fields. -->
+                <item name="Magento\AdminGws\Block\Adminhtml\Permissions\Tab\Rolesedit\Gws" xsi:type="string">Magento_AdminGws::permissions/rolesedit/gws.phtml</item>
+            </argument>
+        </arguments>
     </type>
     <type name="Magento\User\Controller\Adminhtml\User\Role\Editrolegrid">
         <plugin name="hyva_admin_role_members" type="Hyva\AdminCompatibility\Plugin\RoleMemberFragment"/>
