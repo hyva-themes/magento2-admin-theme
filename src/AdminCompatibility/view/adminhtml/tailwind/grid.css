@@ -177,10 +177,8 @@
             border-inline-start-width: 1px;
         }
 
-        [data-grid-header][data-grid-pin] {
-            z-index: 30;
-        }
-
+        /* Pinned headers sit above the other sticky headers with data-[grid-pin]:z-30 in their class list
+           (hyva_admin_native_grid.xml): a rule here would lose to the z-20 utility, as utilities win over components. */
         [data-grid-cell][data-grid-pin] {
             position: sticky;
             z-index: 10;
