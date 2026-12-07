@@ -52,7 +52,8 @@
             for (const [key, field] of Object.entries(fields)) {
                 const { control, row, toggle, primary } = field;
                 const derived = hasDerivedQuantity(key);
-                const shown = field.depends.every(key => fields[key] ? enabled(fields[key].control) : key === 'manage_stock' && manage);
+                // Magento shows a dependent setting while the controlling one is set to anything but zero.
+                const shown = field.depends.every(key => fields[key] ? Number(value(fields[key].control)) !== 0 : key === 'manage_stock' && manage);
                 const inherited = Boolean(toggle?.checked);
                 row.hidden = !shown;
                 row.dataset.productConditionMet = String(shown);
@@ -114,8 +115,9 @@
                 if (toggled) {
                     formData.set(inherit.name, toggle.checked ? '1' : '0');
                 }
+                // Magento posts every stock setting, also one the saved record has no value for yet.
                 if (current !== initial || toggled && (!toggle.checked || inherit.configured !== null)
-                    || alias && primary?.disabled && current !== ''
+                    || alias && primary?.disabled && current !== '' || !alias && !formData.has(name)
                 ) {
                     formData.set(name, current);
                 }
