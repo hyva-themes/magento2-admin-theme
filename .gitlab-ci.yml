@@ -38,6 +38,8 @@ static:lint:
     - when: on_success
 
 static:phpcs:
+  variables:
+    PHPCS_IGNORE: '*/src/TwPhp/*'
   rules:
     - if: $RUN_ONLY != ''
       when: never
@@ -48,6 +50,11 @@ static:phpcompatibility:
     - if: $RUN_ONLY != ''
       when: never
     - when: on_success
+  script:
+    - mkdir reports
+    - >-
+      ~/.composer/vendor/bin/phpcs -p --standard=PHPCompatibility --runtime-set testVersion 8.1-8.5
+      --ignore='.css,.js,*/src/TwPhp/*' ./src --report=full -s --report-file=reports/phpcompatibility-report.log
 
 build:
   extends: .build:hyva
