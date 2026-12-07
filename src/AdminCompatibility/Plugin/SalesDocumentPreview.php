@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Plugin;
 
 use Hyva\AdminCompatibility\Model\Sales\DocumentDraft;
+use Hyva\AdminCompatibility\Model\Sales\DocumentFormDraft;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\App\Response\Http as Response;
 use Magento\Framework\AuthorizationInterface;
@@ -34,6 +35,7 @@ class SalesDocumentPreview
         private readonly AuthorizationInterface $authorization,
         private readonly Validator $formKey,
         private readonly DocumentDraft $draft,
+        private readonly DocumentFormDraft $formDraft,
         private readonly Json $json,
         private readonly LoggerInterface $logger
     ) {
@@ -53,7 +55,12 @@ class SalesDocumentPreview
         }
 
         try {
-            $preview = $this->draft->amounts($block);
+            // Update totals keeps the choices made in the controls of other modules, as a retried form does.
+            $post = $this->request->getPost('creditmemo');
+            $preview = $this->draft->amounts(
+                $block,
+                $block instanceof CreditmemoItems && is_array($post) ? $this->formDraft->controlState($post) : null
+            );
             if ($preview !== null) {
                 return $this->json->serialize($preview);
             }

@@ -1,0 +1,39 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/**
+ * Adobe Commerce "Refund Reward Points": the fields and defaults of Magento_Reward::sales/order/creditmemo/reward.phtml.
+ *
+ * @var Template $block
+ * @var Escaper $escaper
+ */
+$control = $block->getData('control');
+$restored = $block->getData('restored');
+$creditmemo = $control->getCreditmemo();
+$checked = isset($restored['flags']['refund_reward_points_enable'])
+    ? $restored['flags']['refund_reward_points_enable'] === '1'
+    : $control->isAutoRefundEnabled() || $control->getRewardData()->isRefundRewardBalanceChecked($creditmemo);
+$points = $restored['adjustments']['refund_reward_points'] ?? (string) $creditmemo->getRewardPointsBalance();
+?>
+<div class="grid gap-2">
+    <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?>">
+        <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" type="checkbox" value="1"
+               name="creditmemo[refund_reward_points_enable]"
+               data-draft-enables="hyva-refund-reward-points" <?= $checked ? 'checked' : '' ?>>
+        <?= $escaper->escapeHtml(__('Refund Reward Points')) ?>
+    </label>
+    <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+        <span class="sr-only"><?= $escaper->escapeHtml(__('Reward points')) ?></span>
+        <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" type="number" inputmode="numeric" min="0" step="1"
+               id="hyva-refund-reward-points" name="creditmemo[refund_reward_points]"
+               value="<?= $escaper->escapeHtmlAttr($points) ?>" <?= $checked ? '' : 'disabled' ?>>
+    </label>
+</div>

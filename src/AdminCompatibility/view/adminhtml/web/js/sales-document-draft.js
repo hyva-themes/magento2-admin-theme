@@ -47,8 +47,18 @@
             if (update) {
                 update.disabled = busy || submitted || !dirty() || amounts.some(field => !field.validity.valid);
             }
+            // A refund to store credit is offline only, as Magento's form and save controller require.
+            const offlineOnly = [...form.querySelectorAll('[data-draft-offline-only]')].some(field => field.checked);
             for (const button of submits) {
-                button.disabled = busy || submitted || !canSend() || dirty();
+                button.disabled = busy || submitted || !canSend() || dirty()
+                    || (offlineOnly && button.name === 'creditmemo[do_offline]' && button.value === '0');
+            }
+        };
+        // Declared refund controls enable their amount field while their checkbox is checked.
+        const syncControls = () => {
+            for (const toggle of form.querySelectorAll('[data-draft-enables]')) {
+                const target = form.querySelector(`#${CSS.escape(toggle.dataset.draftEnables)}`);
+                if (target) target.disabled = !toggle.checked;
             }
         };
         const syncRelated = () => {
@@ -92,6 +102,10 @@
                 const control = form.elements.namedItem(`creditmemo[${key}]`);
                 if (control) control.value = control.defaultValue = field.value;
             }
+            for (const element of form.querySelectorAll('[data-draft-control]')) {
+                element.innerHTML = data.controls?.[element.dataset.draftControl] ?? '';
+            }
+            syncControls();
             renderTotals(data.totals);
             form.dispatchEvent(new CustomEvent('hyva:admin-sales-draft-preview', { detail: data }));
             needsPreview = false;
@@ -106,6 +120,11 @@
             });
         }
         email?.addEventListener('change', syncRelated);
+        form.addEventListener('change', ({ target }) => {
+            if (!target.matches('[data-draft-enables], [data-draft-offline-only]')) return;
+            syncControls();
+            sync();
+        });
         ship?.addEventListener('change', syncRelated);
         function addTrackingRow(values = {}) {
             const row = trackTemplate.content.firstElementChild.cloneNode(true);
@@ -194,6 +213,7 @@
             sync();
         });
         syncRelated();
+        syncControls();
         if (needsPreview) message(status, form.dataset.previewRequired);
         sync();
     }

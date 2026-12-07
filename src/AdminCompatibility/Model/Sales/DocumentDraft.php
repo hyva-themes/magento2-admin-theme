@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Sales;
 
+use Magento\Backend\Block\Template;
 use Magento\Bundle\Block\Adminhtml\Sales\Order\Items\Renderer as BundleRenderer;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\View\LayoutInterface;
@@ -35,6 +36,14 @@ class DocumentDraft
 {
     public const SUBMIT_SLOTS = ['submit_before', 'submit_after'];
 
+    /**
+     * @param array<string, array{class?: string, block?: string, visible: string, native?: bool, template?: string}>
+     *        $optionalControls Controls other modules add to the document form, by layout name. `class` is the
+     *        block's view model, `block` the block itself; `visible` names the method that says whether it prints a
+     *        control. A control that is not `native` keeps the original page while it is visible. A native control
+     *        with a `template` renders that template with the original block as `control`, and Update totals renders
+     *        it again from Magento's recalculated document.
+     */
     public function __construct(
         private readonly OrderDetails $orders,
         private readonly DocumentDetails $documents,
@@ -67,7 +76,7 @@ class DocumentDraft
         ) {
             return null;
         }
-        $amounts = $this->amounts($items);
+        $amounts = $this->amounts($items, $restored);
         $paymentDetails = $this->documents->paymentDetails($entity, $layout);
         if ($amounts === null || $paymentDetails === null) {
             return null;
@@ -240,7 +249,7 @@ class DocumentDraft
         return $rows;
     }
 
-    public function amounts(InvoiceItems|CreditmemoItems $block): ?array
+    public function amounts(InvoiceItems|CreditmemoItems $block, ?array $restored = null): ?array
     {
         $entity = $block->getSource();
         if ((!$entity instanceof Invoice && !$entity instanceof Creditmemo) || !$this->documents->supports($entity, true)
@@ -277,7 +286,39 @@ class DocumentDraft
             'totals' => $summary,
             'adjustments' => $adjustments instanceof Adjustments ? $this->adjustments($adjustments, $entity) : [],
             'canSubmit' => $creditmemo || (float) $entity->getTotalQty() > 0,
+            'controls' => $this->controls($block->getLayout(), $restored),
         ];
+    }
+
+    /**
+     * Native templates of the visible declared controls, keyed by the original block name.
+     */
+    private function controls(LayoutInterface $layout, ?array $restored): array
+    {
+        $controls = [];
+        foreach ($this->optionalControls as $name => $definition) {
+            $control = $layout->getBlock($name);
+            if (!$control || empty($definition['native']) || empty($definition['template'])
+                || !$this->controlSubject($control, $definition)->{$definition['visible']}()
+            ) {
+                continue;
+            }
+            $html = trim((string) $layout->createBlock(Template::class)
+                ->setTemplate($definition['template'])
+                ->setData('control', $control)
+                ->setData('restored', $restored)
+                ->toHtml());
+            if ($html !== '') {
+                $controls[$name] = $html;
+            }
+        }
+
+        return $controls;
+    }
+
+    private function controlSubject(mixed $control, array $definition): mixed
+    {
+        return isset($definition['block']) ? $control : $control->getData('view_model');
     }
 
     private function supportsControls(LayoutInterface $layout): bool
@@ -285,9 +326,10 @@ class DocumentDraft
         foreach ($this->optionalControls as $name => $definition) {
             $control = $layout->getBlock($name);
             if ($control) {
-                $viewModel = $control->getData('view_model');
-                if (!$viewModel instanceof $definition['class']
-                    || (empty($definition['native']) && $viewModel->{$definition['visible']}())
+                $subject = $this->controlSubject($control, $definition);
+                $class = (string) ($definition['block'] ?? $definition['class'] ?? '');
+                if ($class === '' || !$subject instanceof $class
+                    || (empty($definition['native']) && $subject->{$definition['visible']}())
                 ) {
                     return false;
                 }

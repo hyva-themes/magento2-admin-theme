@@ -88,17 +88,9 @@ class DocumentFormDraft
             }
         }
         if ($type === 'creditmemo') {
-            foreach ((array) $this->config->getValue('admin/hyva_admin/creditmemo_flags') as $name => $enabled) {
-                if ($enabled && in_array($post[$name] ?? null, ['0', '1'], true)) {
-                    $flags[$name] = $post[$name];
-                }
-            }
-            foreach ($this->additionalAdjustments as $name) {
-                $value = $post[$name] ?? null;
-                if (is_string($value) && is_numeric($value) && is_finite((float) $value) && (float) $value >= 0) {
-                    $adjustments[$name] = $value;
-                }
-            }
+            $controls = $this->controlState($post);
+            $flags = $controls['flags'];
+            $adjustments += $controls['adjustments'];
         }
         $token = bin2hex(random_bytes(16));
         $capture = $post['capture_case'] ?? null;
@@ -118,6 +110,28 @@ class DocumentFormDraft
         ]);
 
         return $token;
+    }
+
+    /**
+     * The credit memo controls other modules add (refund to store credit, reward points) as the form posted them.
+     */
+    public function controlState(array $post): array
+    {
+        $flags = [];
+        $adjustments = [];
+        foreach ((array) $this->config->getValue('admin/hyva_admin/creditmemo_flags') as $name => $enabled) {
+            if ($enabled && in_array($post[$name] ?? null, ['0', '1'], true)) {
+                $flags[$name] = $post[$name];
+            }
+        }
+        foreach ($this->additionalAdjustments as $name) {
+            $value = $post[$name] ?? null;
+            if (is_string($value) && is_numeric($value) && is_finite((float) $value) && (float) $value >= 0) {
+                $adjustments[$name] = $value;
+            }
+        }
+
+        return ['flags' => $flags, 'adjustments' => $adjustments];
     }
 
     public function forRequest(Http $request, string $type): ?array
