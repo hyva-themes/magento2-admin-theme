@@ -89,6 +89,12 @@
                 <item name="Magento\PageCache\Block\System\Config\Form\Field\Export\Varnish6" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\VarnishExport</item>
                 <item name="Magento\PageCache\Block\System\Config\Form\Field\Export\Varnish7" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\VarnishExport</item>
                 <item name="Magento\MediaStorage\Block\System\Config\System\Storage\Media\Synchronize" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\MediaSynchronization</item>
+                <item name="Magento\AdminAdobeIms\Block\Adminhtml\System\Config\Form\Field\Disabled" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\PreparedState</item>
+                <item name="Magento\Analytics\Block\Adminhtml\System\Config\SubscriptionStatusLabel" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\PreparedState</item>
+                <item name="Magento\Analytics\Block\Adminhtml\System\Config\CollectionTimeLabel" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\PreparedState</item>
+                <item name="Magento\PricePermissions\Block\Adminhtml\Catalog\Product\Price\DefaultPrice" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\PreparedState</item>
+                <item name="Magento\Analytics\Block\Adminhtml\System\Config\Vertical" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\AnalyticsVertical</item>
+                <item name="Magento\Analytics\Block\Adminhtml\System\Config\AdditionalComment" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\CommentRow</item>
             </argument>
             <argument name="frontendModelParents" xsi:type="array">
                 <item name="Magento\Config\Block\System\Config\Form\Field\FieldArray\AbstractFieldArray" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Rows</item>
@@ -100,15 +106,27 @@
                 <item name="shipping-applicable-country" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\ShippingCountries</item>
                 <item name="shipping-skip-hide" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Control</item>
                 <item name="free-method" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\ShippingFreeMethod</item>
+                <item name="sales/magento_rma/country_id:countries" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Control</item>
             </argument>
             <argument name="paths" xsi:type="array">
                 <item name="general/store_information/region_id" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\CountryRegion</item>
                 <item name="shipping/origin/region_id" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\CountryRegion</item>
                 <item name="carriers/ups/type" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\UpsType</item>
+                <item name="sales/magento_rma/region_id" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\CountryRegion</item>
             </argument>
             <argument name="cloneModels" xsi:type="array">
                 <item name="Magento\Catalog\Model\Config\CatalogClone\Media\Image" xsi:type="boolean">true</item>
             </argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Config\Renderer\PreparedState">
+        <arguments>
+            <argument name="renderers" xsi:type="object">Hyva\AdminCompatibility\Model\Config\RendererRegistry\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Config\Renderer\AnalyticsVertical">
+        <arguments>
+            <argument name="renderers" xsi:type="object">Hyva\AdminCompatibility\Model\Config\RendererRegistry\Proxy</argument>
         </arguments>
     </type>
     <type name="Magento\MediaStorage\Controller\Adminhtml\System\Config\System\Storage\Status">
