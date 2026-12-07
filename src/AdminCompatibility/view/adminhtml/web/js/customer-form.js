@@ -110,6 +110,12 @@
             validate();
         }
 
+        // Like Magento's single-checkbox, a stored value outside the valueMap posts unchanged until the switch is toggled.
+        for (const pristine of form.querySelectorAll('input[type="hidden"][data-checkbox-pristine]')) {
+            const toggle = form.querySelector(`input[type="checkbox"][name="${CSS.escape(pristine.name)}"]`);
+            toggle?.addEventListener('change', () => { pristine.value = pristine.dataset.checkboxPristine; }, { once: true });
+        }
+
         form.addEventListener('formdata', ({ formData }) => {
             for (const { status, store, initialStore } of subscriptions) {
                 const changed = status.checked !== status.defaultChecked || (status.checked && store?.value !== initialStore);

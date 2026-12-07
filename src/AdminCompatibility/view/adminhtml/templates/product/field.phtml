@@ -230,8 +230,12 @@ $controlBox = match ($asideIn) {
         </select>
     <?php elseif ($type === 'checkbox'): ?>
         <?php if (!$inventory && empty($field['omitUnchecked'])): ?>
+            <?php // A stored value matching neither mapped value posts unchanged until the switch is toggled. ?>
             <input type="hidden" name="<?= $escaper->escapeHtmlAttr($name) ?>"
-                   value="<?= $escaper->escapeHtmlAttr($field['valueMap']['false']) ?>"<?= /* @noEscape */ $disabled ?>>
+                   value="<?= $escaper->escapeHtmlAttr($field['pristineValue'] ?? $field['valueMap']['false']) ?>"
+                <?php if (isset($field['pristineValue'])): ?>
+                   data-checkbox-pristine="<?= $escaper->escapeHtmlAttr($field['valueMap']['false']) ?>"
+                <?php endif; ?><?= /* @noEscape */ $disabled ?>>
         <?php endif; ?>
         <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::SWITCH_LABEL) ?>">
             <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::SWITCH_INPUT) ?>"

@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Customer;
 
 use Hyva\AdminCompatibility\Model\Form\FieldExtensions;
+use Hyva\AdminCompatibility\Model\Form\SingleCheckboxValue;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Magento\Customer\Api\CustomerMetadataInterface;
 use Magento\Framework\AuthorizationInterface;
@@ -157,7 +158,7 @@ class FormFields
                     return null;
                 }
                 if (($config['dataType'] ?? '') === 'boolean' && !in_array($name, $preserved, true)
-                    && $name !== self::ASSISTANCE && !empty($customer[$name])
+                    && $name !== self::ASSISTANCE && !SingleCheckboxValue::isFalse($customer[$name] ?? null)
                 ) {
                     return null;
                 }
@@ -359,7 +360,9 @@ class FormFields
 
         $options = $config['options'] ?? [];
         $map = $config['valueMap'] ?? [];
-        $value ??= $config['value'] ?? $config['default'] ?? '';
+        $value ??= $element === 'checkbox' ? SingleCheckboxValue::fallback($config)
+            : ($config['value'] ?? $config['default'] ?? '');
+        $checkbox = $element === 'checkbox' ? SingleCheckboxValue::resolve($map, $value) : null;
         if ($element === 'multiselect') {
             $selection = $this->multiselect($options, $value);
             if ($selection === null) {
@@ -383,10 +386,7 @@ class FormFields
             }
             $options = [['value' => '', 'label' => $config['caption'] ?? __('Please select')], ...$options];
         }
-        if ($element === 'checkbox' && (!isset($map['true'], $map['false'])
-            || !is_scalar($map['true']) || !is_scalar($map['false'])
-            || !in_array($value, [(string) $map['true'], (string) $map['false']], true))
-        ) {
+        if ($element === 'checkbox' && $checkbox === null) {
             return null;
         }
         if ($element === 'date' && (!$this->supportsDate($options, $value)
@@ -415,6 +415,7 @@ class FormFields
             'omitUntouched' => false,
             'options' => $options,
             'valueMap' => $map,
+            'pristineValue' => $checkbox['pristine'] ?? null,
             'dateMax' => $element === 'date' && ($options['maxDate'] ?? '') === '-1d'
                 ? $this->timezone->date()->modify('-1 day')->format('Y-m-d')
                 : '',
