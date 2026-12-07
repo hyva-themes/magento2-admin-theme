@@ -372,40 +372,126 @@
     box-shadow: 0 0 0 2px var(--color-surface);
 }
 
-/* Active filters: white chips with a remove control. */
+/* Active filters, as in the design: a pill whose "Field value" part opens the filter and whose × removes it. */
 .ha-grid-chip {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    max-inline-size: 100%;
+    block-size: var(--size-control-sm);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface);
+    box-shadow: 0 0 0 1px var(--color-line);
+    color: var(--color-ink);
+    font: 500 0.8125rem/1.25rem var(--font-sans);
+}
+
+.ha-grid-chip-edit {
     display: inline-flex;
     align-items: center;
     gap: 0.25rem;
-    max-inline-size: 100%;
-    block-size: 1.75rem;
-    padding-inline: 0.625rem 0.25rem;
-    border: 1px solid transparent;
-    border-radius: 0.5rem;
-    background: var(--color-surface);
-    color: var(--color-secondary);
-    font: 500 0.78125rem/1rem var(--font-sans);
-    text-decoration: none;
-    box-shadow: var(--shadow-control);
+    min-inline-size: 0;
+    block-size: 100%;
+    padding-inline: 0.75rem 0.375rem;
+    border: 0;
+    border-start-start-radius: var(--radius-pill);
+    border-end-start-radius: var(--radius-pill);
+    background: none;
+    color: inherit;
+    font: inherit;
+    white-space: nowrap;
 }
 
-.ha-grid-chip:hover {
-    color: var(--color-ink);
+button.ha-grid-chip-edit {
+    cursor: pointer;
+}
+
+button.ha-grid-chip-edit:hover,
+.ha-grid-chip-edit[aria-expanded='true'] {
+    color: var(--color-accent-strong);
+}
+
+.ha-grid-chip:has(.ha-grid-chip-edit[aria-expanded='true']) {
+    background: var(--color-accent-subtle);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-accent) 30%, transparent);
+}
+
+.ha-grid-chip-key {
+    color: var(--color-muted);
+    font-weight: 400;
+}
+
+.ha-grid-chip-value {
+    overflow: hidden;
+    max-inline-size: 12.5rem;
+    text-overflow: ellipsis;
+}
+
+.ha-grid-chip-value[data-any] {
+    color: var(--color-hint);
 }
 
 .ha-grid-chip-remove {
     display: grid;
     place-items: center;
+    flex: none;
     inline-size: 1.375rem;
     block-size: 1.375rem;
-    flex: none;
-    border-radius: 0.375rem;
-    color: var(--color-muted);
+    margin-inline-end: 0.25rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: none;
+    color: var(--color-hint);
+    cursor: pointer;
 }
 
-.ha-grid-chip:hover .ha-grid-chip-remove {
+.ha-grid-chip-remove:hover {
     background: var(--color-control-hover);
     color: var(--color-ink);
+}
+
+.ha-grid-chip :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 1px;
+}
+
+/* The filter style (Appearance → Layout → Filters): Add filter one at a time by default, or the Filters dialog. */
+:root[data-grid-filter-mode='all'] [data-grid-add-filter],
+:root:not([data-grid-filter-mode='all']) [data-grid-open-filters] {
+    display: none;
+}
+
+/* The filter editor drops from its chip like the select picker's popover: no blurred scrim behind it. */
+[data-grid-filter-editor] {
+    --ha-dialog-from: translateY(-0.25rem);
+    --ha-dialog-in: var(--duration-base);
+    --ha-dialog-out: var(--duration-fast);
+}
+
+[data-grid-filter-editor]::backdrop {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+/* The editor names the field in its heading, so the field's own label is only for assistive technology. */
+[data-grid-filter-editor] [data-grid-filter-label] {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+[data-grid-add-filter-menu]:popover-open:not([data-positioned]) {
+    visibility: hidden;
+}
+
+@supports not selector(:popover-open) {
+    [data-grid-add-filter-menu] {
+        display: none;
+    }
 }
 
 /* Status pills keep their leading dot when the text cell clips long values. */

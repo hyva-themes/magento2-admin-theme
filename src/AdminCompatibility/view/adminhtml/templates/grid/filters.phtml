@@ -14,6 +14,8 @@ use Magento\Framework\View\Element\Template;
 /**
  * The grid's Filters dialog, a sibling of the Columns dialog. It sits inside the grid's GET form, so its fields are
  * sent exactly as before; grid-filters.js opens it, keeps edits as a draft until Apply, and discards them on Cancel.
+ * It is the "All at once" filter style (Appearance → Layout → Filters); with "One at a time" the Add filter editor
+ * moves one of these fields into its popover while it is open, so either way the same fields send the request.
  *
  * @var Template $block
  * @var Escaper $escaper
@@ -75,8 +77,11 @@ $clearClass = ControlClasses::button('small', 'quiet', true) . ' size-8 text-hin
                 <?php endif; ?>
                 <div class="<?= $escaper->escapeHtmlAttr($gridClass) ?>">
                     <?php foreach ($members as $key => $filter): ?>
-                        <div class="flex min-w-0 items-end gap-1" data-grid-filter-field="<?= $escaper->escapeHtmlAttr($filter['label']) ?>">
-                            <div class="min-w-0 flex-1">
+                        <div class="flex min-w-0 items-end gap-1" data-grid-filter-field="<?= $escaper->escapeHtmlAttr($filter['label']) ?>"
+                             data-grid-filter-key="<?= $escaper->escapeHtmlAttr($key) ?>"
+                             data-grid-filter-type="<?= $escaper->escapeHtmlAttr($filter['type'] . (!empty($filter['multiple']) ? '-multiple' : '')) ?>">
+                            <?php /* The Add filter editor (filter/menu.phtml) borrows this part while it edits the filter. */ ?>
+                            <div class="min-w-0 flex-1" data-grid-filter-control>
                                 <?= $field->setData('filter', $filter)->setData('value', $applied[$key] ?? '')->toHtml() ?>
                             </div>
                             <?php /* Shown while the filter has a value; invisible rather than hidden so fields never shift. */ ?>
@@ -99,7 +104,7 @@ $clearClass = ControlClasses::button('small', 'quiet', true) . ' size-8 text-hin
         <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-grid-filters-cancel>
             <?= $escaper->escapeHtml(__('Cancel')) ?>
         </button>
-        <?php /* The form's only submit button, so Enter in any field applies the filters. */ ?>
+        <?php /* Enter in any field submits the form, which applies the filters. */ ?>
         <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-grid-apply
                 data-none="<?= $escaper->escapeHtmlAttr(__('Apply filters')) ?>"
                 data-one="<?= $escaper->escapeHtmlAttr(__('Apply 1 filter')) ?>"

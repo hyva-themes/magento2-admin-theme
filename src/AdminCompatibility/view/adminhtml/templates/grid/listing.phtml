@@ -254,10 +254,25 @@ if ($export) {
                 </label>
                 <noscript><button class="<?= /* @noEscape */ $secondary ?>" type="submit"><?= $escaper->escapeHtml(__('Search')) ?></button></noscript>
             <?php endif; ?>
-            <?php if ($activeFilterCount): ?>
-                <?php $chips = $block->getChildBlock('chips'); ?>
-                <?= $chips->setData('query', $query)->setData('filters', $grid['filters'])
-                    ->setData('change_filters', $changeFilters)->setData('without_search', true)->toHtml() ?>
+            <?php
+            // Filters: Add filter and a chip per active filter ("One at a time", the default), or the Filters dialog
+            // ("All at once"); Appearance → Layout → Filters picks one and grid.css shows its button.
+            $filterMenu = $filters ? $block->getChildBlock('filter_menu') : null;
+            ?>
+            <?php if ($filterMenu): ?>
+                <?= $filterMenu->addData([
+                    'grid_id' => $id,
+                    'filters' => $filters,
+                    'applied' => array_intersect_key($activeFilters, $filters),
+                ])->toHtml() ?>
+            <?php endif; ?>
+            <?php if ($activeFilterCount || $filterMenu): ?>
+                <div class="contents" role="group" aria-label="<?= $escaper->escapeHtmlAttr(__('Active filters')) ?>" data-grid-chips>
+                    <?php $chips = $block->getChildBlock('chips'); ?>
+                    <?= $chips->setData('query', $query)->setData('filters', $grid['filters'])
+                        ->setData('change_filters', $changeFilters)->setData('without_search', true)
+                        ->setData('editable', array_keys($filters))->setData('grid_id', $id)->toHtml() ?>
+                </div>
             <?php endif; ?>
             <?php if ($filters): ?>
                 <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'menu')) ?> gap-1.5 text-secondary"

@@ -51,6 +51,7 @@
                 </block>
                 <block name="hyva.admin.grid.filter.chips" as="chips" template="Hyva_AdminCompatibility::grid/filter/chips.phtml"/>
                 <block name="hyva.admin.grid.filters.dialog" as="filters_dialog" template="Hyva_AdminCompatibility::grid/filters.phtml"/>
+                <block name="hyva.admin.grid.filter.menu" as="filter_menu" template="Hyva_AdminCompatibility::grid/filter/menu.phtml"/>
                 <block name="hyva.admin.grid.pagination" as="pagination" template="Hyva_AdminCompatibility::grid/pagination.phtml"/>
                 <block name="hyva.admin.grid.massaction" as="massaction" template="Hyva_AdminCompatibility::grid/massaction.phtml"/>
                 <block class="Magento\Backend\Block\Template" name="hyva.admin.grid.action.confirm" as="action_confirm"
