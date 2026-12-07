@@ -9,180 +9,111 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Grid;
 
-use Hyva\AdminCompatibility\Model\AdminStoreScope;
+use Hyva\AdminCompatibility\Model\Grid\View\OrderViewCounts;
 use Magento\Directory\Model\Currency;
-use Magento\Framework\App\Cache\Type\Block;
 use Magento\Framework\App\Config\ScopeConfigInterface;
-use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\Pricing\PriceCurrencyInterface;
-use Magento\Framework\Serialize\Serializer\Json;
 use Magento\Framework\Stdlib\DateTime\TimezoneInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The work waiting in the Orders list, as tiles above it: orders to ship, awaiting payment, in payment review and on
- * hold. Each tile opens the list filtered to its status. Counts follow the administrator's store restrictions and
- * the list's own store view filter.
+ * The work waiting in the Orders list, as tiles above it: one per pre-made Orders view (to ship, awaiting payment,
+ * pickup and failed payments). A tile counts its view with the view's own filters, a team redefinition included, and
+ * opens that view. Counts follow the administrator's store restrictions and the list's store view filter.
  */
 class OrderStatusTiles implements ArgumentInterface
 {
-    private const CACHE_ID = 'HYVA_ADMIN_ORDER_STATUS_TILES';
-    private const CACHE_LIFETIME = 30;
-    private const STATES = ['pending_payment', 'payment_review', 'holded'];
+    /** View code => what the tile's second line says and its tone when there is work. */
+    private const TILES = [
+        'to_ship' => ['note' => 'oldest', 'tone' => 'warning'],
+        'awaiting_payment' => ['note' => 'amount', 'tone' => 'neutral'],
+        'pickup' => ['note' => 'locations', 'tone' => 'neutral'],
+        'failed_payments' => ['note' => 'amount', 'tone' => 'danger'],
+    ];
 
     public function __construct(
-        private readonly ResourceConnection $resource,
-        private readonly AdminStoreScope $scope,
+        private readonly OrderViewCounts $counts,
         private readonly PriceCurrencyInterface $price,
         private readonly TimezoneInterface $timezone,
         private readonly LoggerInterface $logger,
-        private readonly ScopeConfigInterface $config,
-        private readonly Block $cache,
-        private readonly Json $json,
+        private readonly ScopeConfigInterface $config
     ) {
     }
 
     /**
-     * @return list<array{key: string, status: string, label: string, count: int, note: string, tone: string}>
+     * @param array<string, array{ref: string, label: string, snapshot: array}> $views The listing's views by reference.
+     * @return list<array{ref: string, label: string, count: int, note: string, tone: string}>
      */
-    public function getTiles(?int $storeId = null): array
+    public function getTiles(array $views, ?int $storeId = null): array
     {
+        $tiles = [];
         try {
-            $stores = $this->scope->storeIds();
-            if ($stores === []) {
-                return [];
-            }
-            if ($storeId !== null && $storeId > 0) {
-                if ($stores !== null && !in_array($storeId, $stores, true)) {
-                    return [];
+            foreach (self::TILES as $code => $tile) {
+                $view = $views['p.' . $code] ?? null;
+                $totals = $view ? $this->counts->totals($view['snapshot'], $storeId) : null;
+                if ($totals === null) {
+                    continue;
                 }
-                $stores = [$storeId];
+                $count = $totals['count'];
+                $note = match ($tile['note']) {
+                    'oldest' => $this->age($totals['oldest'], $count),
+                    'amount' => $count ? $this->amount($totals['amount']) : (string) __('None'),
+                    default => $count ? $this->locations($totals['locations']) : (string) __('None'),
+                };
+                $tone = $tile['tone'];
+                if ($code === 'to_ship') {
+                    $tone = $count && $this->days($totals['oldest']) >= 5 ? 'warning' : 'neutral';
+                }
+                $tiles[] = [
+                    'ref' => $view['ref'],
+                    'label' => $view['label'],
+                    'count' => $count,
+                    'note' => $note,
+                    'tone' => $count ? $tone : 'neutral',
+                ];
             }
-
-            $totals = $this->getTotals($stores);
-
-            return [
-                $this->toShip($totals['to_ship']),
-                $this->byState('awaiting_payment', 'pending_payment', $totals['states'], (string) __('Awaiting payment'), 'neutral'),
-                $this->byState('payment_review', 'payment_review', $totals['states'], (string) __('Payment review'), 'danger'),
-                $this->byState('on_hold', 'holded', $totals['states'], (string) __('On hold'), 'warning'),
-            ];
         } catch (\Throwable $error) {
             $this->logger->debug('Cannot summarise orders for the Orders list.', ['exception' => $error]);
             return [];
         }
+
+        return $tiles;
     }
 
-    /**
-     * Raw counts and amounts for the given stores, cached briefly under a key that names exactly those stores.
-     *
-     * @param int[]|null $stores
-     * @return array{to_ship: array{count: int|string, oldest: ?string}, states: array<string, array{count: int|string, amount: string}>}
-     */
-    private function getTotals(?array $stores): array
+    /** How long the oldest order in the view has waited. */
+    private function age(?string $oldest, int $count): string
     {
-        $scope = $stores;
-        if ($scope !== null) {
-            sort($scope);
-        }
-        $cacheId = self::CACHE_ID . '_' . ($scope === null ? 'all' : implode('_', $scope));
-        try {
-            $cached = $this->cache->load($cacheId);
-            $totals = $cached === false ? null : $this->json->unserialize($cached);
-            if (is_array($totals) && is_array($totals['to_ship'] ?? null) && is_array($totals['states'] ?? null)) {
-                return $totals;
-            }
-        } catch (\Throwable $error) {
-            $this->logger->debug('Cannot read cached order summaries.', ['exception' => $error]);
-        }
+        $days = $this->days($oldest);
 
-        $totals = ['to_ship' => $this->countToShip($stores), 'states' => $this->sumByState($stores)];
-        try {
-            $this->cache->save($this->json->serialize($totals), $cacheId, [], self::CACHE_LIFETIME);
-        } catch (\Throwable $error) {
-            $this->logger->debug('Cannot cache order summaries.', ['exception' => $error]);
-        }
-
-        return $totals;
+        return match (true) {
+            $count === 0 => (string) __('All caught up'),
+            $days === 0 => (string) __('oldest from today'),
+            $days === 1 => (string) __('oldest 1 day'),
+            default => (string) __('oldest %1 days', $days),
+        };
     }
 
-    /** Paid orders with something still to ship, and when the oldest was placed. */
-    private function countToShip(?array $stores): array
+    private function days(?string $oldest): int
     {
-        $db = $this->resource->getConnection('sales');
-        $select = $db->select()
-            ->from(['o' => $this->resource->getTableName('sales_order', 'sales')], ['count' => 'COUNT(*)', 'oldest' => 'MIN(o.created_at)'])
-            ->where('o.state = ?', 'processing')
-            ->where('o.is_virtual = 0')
-            ->where('NOT EXISTS (SELECT 1 FROM ' . $this->resource->getTableName('sales_shipment', 'sales')
-                . ' s WHERE s.order_id = o.entity_id)');
-        if ($stores !== null) {
-            $select->where('o.store_id IN (?)', $stores);
-        }
-        $row = $db->fetchRow($select);
-
-        return ['count' => $row['count'], 'oldest' => $row['oldest']];
-    }
-
-    private function sumByState(?array $stores): array
-    {
-        $db = $this->resource->getConnection('sales');
-        $select = $db->select()
-            ->from(['o' => $this->resource->getTableName('sales_order', 'sales')], [
-                'state', 'count' => 'COUNT(*)', 'amount' => 'COALESCE(SUM(o.base_grand_total), 0)',
-            ])
-            ->where('o.state IN (?)', self::STATES)
-            ->group('o.state');
-        if ($stores !== null) {
-            $select->where('o.store_id IN (?)', $stores);
-        }
-        $states = [];
-        foreach ($db->fetchAll($select) as $row) {
-            $states[(string) $row['state']] = ['count' => $row['count'], 'amount' => $row['amount']];
-        }
-
-        return $states;
-    }
-
-    /** How many paid orders still wait for shipping, and how long the oldest has waited. */
-    private function toShip(array $row): array
-    {
-        $count = (int) $row['count'];
-        $days = $row['oldest']
-            ? (int) $this->timezone->date(new \DateTime((string) $row['oldest'], new \DateTimeZone('UTC')))
+        return $oldest
+            ? (int) $this->timezone->date(new \DateTime($oldest, new \DateTimeZone('UTC')))
                 ->setTime(0, 0)->diff($this->timezone->date()->setTime(0, 0))->format('%a')
             : 0;
-
-        return [
-            'key' => 'to_ship',
-            'status' => 'processing',
-            'label' => (string) __('To ship'),
-            'count' => $count,
-            'note' => match (true) {
-                $count === 0 => (string) __('All caught up'),
-                $days === 0 => (string) __('oldest from today'),
-                $days === 1 => (string) __('oldest 1 day'),
-                default => (string) __('oldest %1 days', $days),
-            },
-            'tone' => $count && $days >= 5 ? 'warning' : 'neutral',
-        ];
     }
 
-    private function byState(string $key, string $status, array $states, string $label, string $tone): array
+    private function amount(float $amount): string
     {
-        $row = $states[$status] ?? ['count' => 0, 'amount' => 0];
-        $count = (int) $row['count'];
+        return $this->price->format($amount, false, PriceCurrencyInterface::DEFAULT_PRECISION, null, $this->baseCurrency());
+    }
 
-        return [
-            'key' => $key,
-            'status' => $status,
-            'label' => $label,
-            'count' => $count,
-            'note' => $count ? $this->price->format((float) $row['amount'], false, PriceCurrencyInterface::DEFAULT_PRECISION, null, $this->baseCurrency())
-                : (string) __('None'),
-            'tone' => $count ? $tone : 'neutral',
-        ];
+    private function locations(int $locations): string
+    {
+        return match ($locations) {
+            0 => (string) __('In store'),
+            1 => (string) __('1 store'),
+            default => (string) __('%1 stores', $locations),
+        };
     }
 
     private function baseCurrency(): ?string

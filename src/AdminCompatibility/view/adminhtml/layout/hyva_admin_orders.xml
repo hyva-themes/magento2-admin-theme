@@ -46,12 +46,7 @@
                     <item name="created_at" xsi:type="string">created_at</item>
                 </argument>
             </arguments>
-            <block name="hyva.admin.orders.grid.tabs" as="tabs" template="Hyva_AdminCompatibility::grid/status-tabs.phtml"
-                   aclResource="Magento_Sales::sales_order">
-                <arguments>
-                    <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\OrderStatusTabs</argument>
-                </arguments>
-            </block>
+            <!-- The four pre-made Orders views as summary tiles; each opens its view (the views row is generic). -->
             <block name="hyva.admin.orders.grid.tiles" as="summary" template="Hyva_AdminCompatibility::grid/order-tiles.phtml"
                    aclResource="Magento_Sales::sales_order">
                 <arguments>

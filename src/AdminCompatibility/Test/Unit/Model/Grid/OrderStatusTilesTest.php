@@ -3,14 +3,9 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Test\Unit\Model\Grid;
 
-use Hyva\AdminCompatibility\Model\AdminStoreScope;
 use Hyva\AdminCompatibility\Model\Grid\OrderStatusTiles;
-use Magento\Framework\App\Cache\Type\Block;
-use Magento\Framework\App\ResourceConnection;
-use Magento\Framework\DB\Adapter\AdapterInterface;
-use Magento\Framework\DB\Select;
+use Hyva\AdminCompatibility\Model\Grid\View\OrderViewCounts;
 use Magento\Framework\Pricing\PriceCurrencyInterface;
-use Magento\Framework\Serialize\Serializer\Json;
 use Magento\Framework\Stdlib\DateTime\TimezoneInterface;
 use Magento\Framework\TestFramework\Unit\Helper\ObjectManager;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
@@ -19,59 +14,50 @@ use PHPUnit\Framework\TestCase;
 #[AllowMockObjectsWithoutExpectations]
 class OrderStatusTilesTest extends TestCase
 {
-    private array $stored = [];
-
-    public function testTotalsComeFromTwoQueriesAndAreReusedForTheSameStores(): void
+    public function testEachTileCountsItsViewWithTheViewsOwnFilters(): void
     {
-        $connection = $this->connection(['count' => '2', 'oldest' => '2026-01-04 10:00:00'], [
-            ['state' => 'holded', 'count' => '1', 'amount' => '25.5000'],
-            ['state' => 'pending_payment', 'count' => '3', 'amount' => '90.0000'],
-        ]);
-        $connection->expects(self::once())->method('fetchRow');
-        $connection->expects(self::once())->method('fetchAll');
-        $tiles = $this->tiles($connection, null);
+        $views = [
+            'p.to_ship' => ['ref' => 'p.to_ship', 'label' => 'To ship', 'snapshot' => ['filters' => ['status' => 'processing']]],
+            'p.awaiting_payment' => ['ref' => 'p.awaiting_payment', 'label' => 'Awaiting payment', 'snapshot' => ['filters' => ['status' => 'pending_payment']]],
+            // A team redefinition: the tile follows it.
+            'p.pickup' => ['ref' => 'p.pickup', 'label' => 'Collect', 'snapshot' => ['filters' => ['status' => 'complete']]],
+            'p.failed_payments' => ['ref' => 'p.failed_payments', 'label' => 'Failed payments', 'snapshot' => ['filters' => ['status' => 'payment_review']]],
+        ];
+        $totals = [
+            'processing' => ['count' => 2, 'oldest' => '2026-01-04 10:00:00', 'amount' => 0.0, 'locations' => 0],
+            'pending_payment' => ['count' => 3, 'oldest' => null, 'amount' => 90.0, 'locations' => 0],
+            'complete' => ['count' => 4, 'oldest' => null, 'amount' => 0.0, 'locations' => 2],
+            'payment_review' => ['count' => 0, 'oldest' => null, 'amount' => 0.0, 'locations' => 0],
+        ];
+        $counts = $this->createMock(OrderViewCounts::class);
+        $counts->expects(self::exactly(4))->method('totals')->willReturnCallback(
+            static function (array $snapshot, ?int $storeId) use ($totals): array {
+                self::assertSame(3, $storeId);
+                return $totals[$snapshot['filters']['status']];
+            }
+        );
 
-        $first = $tiles->getTiles();
-        self::assertSame(['HYVA_ADMIN_ORDER_STATUS_TILES_all'], array_keys($this->stored));
-        self::assertSame($first, $tiles->getTiles());
-        self::assertSame([2, 3, 0, 1], array_column($first, 'count'));
-        self::assertSame(['oldest 6 days', '90.00', 'None', '25.50'], array_column($first, 'note'));
-        self::assertSame(['warning', 'neutral', 'neutral', 'warning'], array_column($first, 'tone'));
+        $tiles = $this->tiles($counts)->getTiles($views, 3);
+
+        self::assertSame(['p.to_ship', 'p.awaiting_payment', 'p.pickup', 'p.failed_payments'], array_column($tiles, 'ref'));
+        self::assertSame(['To ship', 'Awaiting payment', 'Collect', 'Failed payments'], array_column($tiles, 'label'));
+        self::assertSame([2, 3, 4, 0], array_column($tiles, 'count'));
+        self::assertSame(['oldest 6 days', '90.00', '2 stores', 'None'], array_column($tiles, 'note'));
+        self::assertSame(['warning', 'neutral', 'neutral', 'neutral'], array_column($tiles, 'tone'));
     }
 
-    public function testCacheKeyNamesTheResolvedStores(): void
+    public function testViewsThatCannotBeCountedHaveNoTile(): void
     {
-        $connection = $this->connection(['count' => '0', 'oldest' => null], []);
-        $this->tiles($connection, [5, 2])->getTiles();
-        $this->tiles($connection, [5, 2])->getTiles(5);
+        $counts = $this->createStub(OrderViewCounts::class);
+        $counts->method('totals')->willReturn(null);
 
-        self::assertSame(['HYVA_ADMIN_ORDER_STATUS_TILES_2_5', 'HYVA_ADMIN_ORDER_STATUS_TILES_5'], array_keys($this->stored));
+        self::assertSame([], $this->tiles($counts)->getTiles([
+            'p.to_ship' => ['ref' => 'p.to_ship', 'label' => 'To ship', 'snapshot' => ['search' => 'x']],
+        ]));
     }
 
-    public function testStoreOutsideTheAdministratorsScopeReadsNothing(): void
+    private function tiles(OrderViewCounts $counts): OrderStatusTiles
     {
-        $connection = $this->createMock(AdapterInterface::class);
-        $connection->expects(self::never())->method('select');
-        $cache = $this->createMock(Block::class);
-        $cache->expects(self::never())->method('load');
-        $tiles = (new ObjectManager($this))->getObject(OrderStatusTiles::class, [
-            'scope' => $this->scope([2]), 'cache' => $cache,
-        ]);
-
-        self::assertSame([], $tiles->getTiles(7));
-    }
-
-    private function tiles(AdapterInterface $connection, ?array $stores): OrderStatusTiles
-    {
-        $resource = $this->createStub(ResourceConnection::class);
-        $resource->method('getConnection')->willReturn($connection);
-        $resource->method('getTableName')->willReturnArgument(0);
-        $cache = $this->createStub(Block::class);
-        $cache->method('load')->willReturnCallback(fn (string $id): string|false => $this->stored[$id] ?? false);
-        $cache->method('save')->willReturnCallback(function (string $data, string $id): bool {
-            $this->stored[$id] = $data;
-            return true;
-        });
         $timezone = $this->createStub(TimezoneInterface::class);
         $timezone->method('date')->willReturnCallback(
             static fn ($date = null): \DateTime => $date instanceof \DateTime ? clone $date : new \DateTime('2026-01-10 08:00:00')
@@ -80,30 +66,7 @@ class OrderStatusTilesTest extends TestCase
         $price->method('format')->willReturnCallback(static fn (float $amount): string => number_format($amount, 2));
 
         return (new ObjectManager($this))->getObject(OrderStatusTiles::class, [
-            'resource' => $resource, 'scope' => $this->scope($stores), 'cache' => $cache, 'json' => new Json(),
-            'timezone' => $timezone, 'price' => $price,
+            'counts' => $counts, 'timezone' => $timezone, 'price' => $price,
         ]);
-    }
-
-    private function connection(array $toShip, array $states): AdapterInterface
-    {
-        $select = $this->createStub(Select::class);
-        foreach (['from', 'where', 'group'] as $method) {
-            $select->method($method)->willReturnSelf();
-        }
-        $connection = $this->createMock(AdapterInterface::class);
-        $connection->method('select')->willReturn($select);
-        $connection->method('fetchRow')->willReturn($toShip);
-        $connection->method('fetchAll')->willReturn($states);
-
-        return $connection;
-    }
-
-    private function scope(?array $stores): AdminStoreScope
-    {
-        $scope = $this->createStub(AdminStoreScope::class);
-        $scope->method('storeIds')->willReturn($stores);
-
-        return $scope;
     }
 }

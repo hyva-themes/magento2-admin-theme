@@ -10,33 +10,32 @@ use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
+/**
+ * Summary tiles above the Orders list. Each tile is one of the list's pre-made views: it opens that view, and is
+ * current while the view is.
+ */
 /** @var Template $block */
 /** @var Escaper $escaper */
 $source = $block->getData('view_model');
-$query = $block->getData('query');
-$changeFilters = $block->getData('change_filters');
-$field = (string) ($block->getData('filter_field') ?: 'status');
-if (!$source instanceof OrderStatusTiles || !is_callable($changeFilters) || !isset($block->getData('filters')[$field])) {
+$views = $block->getData('grid_views');
+$viewUrl = $block->getData('view_url');
+if (!$source instanceof OrderStatusTiles || !is_array($views) || !is_callable($viewUrl)) {
     return;
 }
-$filters = $query['filters'];
-$store = $filters['store_id'] ?? null;
-$store = is_array($store) ? reset($store) : $store;
-$tiles = $source->getTiles(is_numeric($store) ? (int) $store : null);
+$byRef = array_column([...$views['views'], ...$views['hidden']], null, 'ref');
+$tiles = $source->getTiles($byRef, $block->getData('store_id'));
 if (!$tiles) {
     return;
 }
-$active = is_string($filters[$field] ?? null) ? $filters[$field] : '';
-$others = array_diff_key($filters, [$field => true]);
 // The current tile takes the brand tint, like the current tab; hover still shows the neutral fill.
 $tileClasses = ControlClasses::KPI . ' group aria-[current=true]:bg-accent-subtle aria-[current=true]:hover:bg-muted-surface';
 ?>
 <ul class="ha-order-tiles" aria-label="<?= $escaper->escapeHtmlAttr(__('Orders that need work')) ?>" data-grid-order-tiles>
     <?php foreach ($tiles as $tile): ?>
         <?php
-        $current = $active === $tile['status'];
-        // Selecting the current tile again clears its filter.
-        $url = $changeFilters($query['search'], $current ? $others : $others + [$field => $tile['status']]);
+        $current = $views['active']['ref'] === $tile['ref'];
+        // Selecting the current tile again goes back to All.
+        $url = $viewUrl($current ? $byRef['all'] : $byRef[$tile['ref']]);
         ?>
         <li>
             <a class="<?= $escaper->escapeHtmlAttr($tileClasses) ?> ha-order-tile is-<?= $escaper->escapeHtmlAttr($tile['tone']) ?>" href="<?= $escaper->escapeUrl($url) ?>"

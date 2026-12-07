@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Test\Unit\Model;
 
 use Hyva\AdminCompatibility\Model\AdminStoreScope;
-use Hyva\AdminCompatibility\Model\Grid\OrderStatusTabs;
 use Hyva\AdminCompatibility\Model\Report\DashboardOperations;
 use Hyva\AdminCompatibility\Model\Report\DashboardPage;
 use Hyva\AdminCompatibility\Model\Sales\TrackingDetails;
@@ -13,7 +12,6 @@ use Hyva\AdminShell\Model\CurrentAdminRole;
 use Magento\Authorization\Model\Role;
 use Magento\Backend\Model\Auth\Session;
 use Magento\Backend\Model\UrlInterface;
-use Magento\Framework\App\Cache\Type\Block;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\AuthorizationInterface;
@@ -102,16 +100,6 @@ class SalesVisibilityTest extends TestCase
     public static function reassignedRoles(): array
     {
         return ['removed' => [null], 'reassigned' => [15]];
-    }
-
-    public function testRestrictedRolesSkipTheGlobalStatusCache(): void
-    {
-        $scope = $this->createStub(AdminStoreScope::class);
-        $scope->method('storeIds')->willReturn([3]);
-        $cache = $this->createMock(Block::class);
-        $cache->expects(self::never())->method('load');
-        $tabs = (new ObjectManager($this))->getObject(OrderStatusTabs::class, ['scope' => $scope, 'cache' => $cache]);
-        self::assertNull($tabs->getTabs());
     }
 
     public function testRestrictedDashboardUsesMagentoReporting(): void

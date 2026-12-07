@@ -292,9 +292,81 @@
             </argument>
         </arguments>
     </type>
+    <!-- Pre-made grid views: the tabs after All above a listing. The Orders summary tiles open the same views and
+         OrderViewCounts counts them with the same filters. Pickup matches the In-Store Pickup carrier's default title
+         in the order's shipping information; change that filter here when the carrier has another title. -->
+    <type name="Hyva\AdminCompatibility\Model\Grid\View\ViewPool">
+        <arguments>
+            <argument name="listings" xsi:type="array">
+                <item name="sales_order_grid" xsi:type="array">
+                    <item name="all" xsi:type="array">
+                        <item name="countProvider" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\View\OrderViewCounts</item>
+                    </item>
+                    <item name="to_ship" xsi:type="array">
+                        <item name="label" xsi:type="string" translate="true">To ship</item>
+                        <item name="sortOrder" xsi:type="number">10</item>
+                        <item name="countProvider" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\View\OrderViewCounts</item>
+                        <item name="snapshot" xsi:type="array">
+                            <item name="filters" xsi:type="array">
+                                <item name="status" xsi:type="string">processing</item>
+                            </item>
+                            <item name="sorting" xsi:type="array">
+                                <item name="field" xsi:type="string">created_at</item>
+                                <item name="direction" xsi:type="string">asc</item>
+                            </item>
+                        </item>
+                    </item>
+                    <item name="awaiting_payment" xsi:type="array">
+                        <item name="label" xsi:type="string" translate="true">Awaiting payment</item>
+                        <item name="sortOrder" xsi:type="number">20</item>
+                        <item name="countProvider" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\View\OrderViewCounts</item>
+                        <item name="snapshot" xsi:type="array">
+                            <item name="filters" xsi:type="array">
+                                <item name="status" xsi:type="string">pending_payment</item>
+                            </item>
+                            <item name="sorting" xsi:type="array">
+                                <item name="field" xsi:type="string">created_at</item>
+                                <item name="direction" xsi:type="string">asc</item>
+                            </item>
+                        </item>
+                    </item>
+                    <item name="pickup" xsi:type="array">
+                        <item name="label" xsi:type="string" translate="true">Pickup</item>
+                        <item name="sortOrder" xsi:type="number">30</item>
+                        <item name="countProvider" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\View\OrderViewCounts</item>
+                        <item name="snapshot" xsi:type="array">
+                            <item name="filters" xsi:type="array">
+                                <item name="status" xsi:type="string">processing</item>
+                                <item name="shipping_information" xsi:type="string">In-Store Pickup</item>
+                            </item>
+                            <item name="sorting" xsi:type="array">
+                                <item name="field" xsi:type="string">created_at</item>
+                                <item name="direction" xsi:type="string">asc</item>
+                            </item>
+                        </item>
+                    </item>
+                    <item name="failed_payments" xsi:type="array">
+                        <item name="label" xsi:type="string" translate="true">Failed payments</item>
+                        <item name="sortOrder" xsi:type="number">40</item>
+                        <item name="countProvider" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\View\OrderViewCounts</item>
+                        <item name="snapshot" xsi:type="array">
+                            <item name="filters" xsi:type="array">
+                                <item name="status" xsi:type="string">payment_review</item>
+                            </item>
+                            <item name="sorting" xsi:type="array">
+                                <item name="field" xsi:type="string">created_at</item>
+                                <item name="direction" xsi:type="string">desc</item>
+                            </item>
+                        </item>
+                    </item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
     <type name="Hyva\AdminCompatibility\Model\Grid\UiListing">
         <arguments>
             <argument name="discoveredControls" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\DiscoveredListingControls\Proxy</argument>
+            <argument name="gridViews" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\View\GridViews\Proxy</argument>
         </arguments>
     </type>
     <type name="Hyva\AdminCompatibility\Model\Grid\CellTemplates">
