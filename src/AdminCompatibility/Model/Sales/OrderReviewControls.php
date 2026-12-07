@@ -30,6 +30,15 @@ class OrderReviewControls
         'comment' => [Comment::class, 'comment'],
         'giftmessage' => [Giftmessage::class, 'giftmessage'],
     ];
+    /**
+     * The gift areas of the order data and the stock blocks in them. The review renders gift messages only, so
+     * another module's gift option there (Adobe Commerce gift wrapping) keeps the original page.
+     */
+    private const GIFT_AREAS = [
+        'gift_options' => ['giftmessage'],
+        'order_item_extra_info' => ['gift_options_link'],
+        'gift_options_link' => ['gift_options_item_data'],
+    ];
 
     public function __construct(
         private readonly ProcessorFactory $updates,
@@ -43,6 +52,12 @@ class OrderReviewControls
         $layout = $this->layout($theme, array_keys(self::BLOCKS), OrderReviewPage::HANDLE);
         foreach (self::BLOCKS as $name => [$class, $path]) {
             if (!$this->matches($layout, $name, $class, $path)) {
+                return null;
+            }
+        }
+        $data = $this->layout($theme, ['data'], OrderReviewPage::HANDLE . '_gifts');
+        foreach (self::GIFT_AREAS as $area => $children) {
+            if (array_diff($data->getChildNames($area), $children)) {
                 return null;
             }
         }
