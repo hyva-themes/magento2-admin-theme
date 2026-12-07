@@ -195,6 +195,13 @@ if ($preferences = $block->getChildBlock('preferences')) {
                     <?= $pagination->setData('grid_pagination', $paging + ['top' => true])->toHtml() ?>
                 </div>
             </div>
+            <?php // Extensions add folder shortcuts (such as recently opened folders) above the results. ?>
+            <?= ($shortcuts = $block->getChildBlock('folderShortcuts')) ? $shortcuts->addData([
+                'folder' => $folder,
+                'folder_url' => $folderUrl,
+                'library' => $library,
+                'has_folders' => (bool) $gallery['folderRoots'],
+            ])->toHtml() : '' ?>
             <?= $block->getChildHtml('status') ?>
             <?php // While the next view loads, the cards give way to placeholders after a short delay, so quick loads do not flash. ?>
             <div class="relative grid min-w-0">
