@@ -2617,6 +2617,54 @@
     <type name="Magento\MediaGalleryUi\Controller\Adminhtml\Directories\Delete">
         <plugin name="hyva_admin_enhanced_picker_delete_folder" type="Hyva\AdminCompatibility\Plugin\EnhancedMediaFolderDelete"/>
     </type>
+    <!-- Magento Adobe Stock integration (Magento_AdobeStockImageAdminUi, not in Mage-OS) on Content > Media Gallery:
+         "Search Adobe Stock" opens the original page with its Adobe Stock panel. A gallery page listing an unlicensed
+         Adobe Stock image keeps the original page for its "License" action. -->
+    <type name="Hyva\AdminImprovements\Model\MediaGallery\ListingControls">
+        <arguments>
+            <argument name="originalButtons" xsi:type="array">
+                <item name="search_adobe_stock" xsi:type="array">
+                    <item name="ready" xsi:type="array">
+                        <item name="panel" xsi:type="string">stock_panel</item>
+                        <item name="masonry" xsi:type="string">standalone_adobe_stock_images_listing.standalone_adobe_stock_images_listing.adobe_stock_images_columns</item>
+                    </item>
+                </item>
+            </argument>
+            <argument name="imageComponents" xsi:type="array">
+                <item name="adobe_stock_license" xsi:type="array">
+                    <item name="component" xsi:type="string">Magento_AdobeStockImageAdminUi/js/mediaGallery/grid/columns/licenseImage</item>
+                    <item name="originalActionField" xsi:type="string">overlay</item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
+    <!-- The picker's "Search Adobe Stock" opens the Media Gallery in a new tab with the Adobe Stock panel open. -->
+    <type name="Hyva\AdminCompatibility\ViewModel\MediaPickerOriginalButtons">
+        <arguments>
+            <argument name="buttons" xsi:type="array">
+                <item name="search_adobe_stock" xsi:type="array">
+                    <item name="provider" xsi:type="string">Magento\AdobeStockImageAdminUi\Ui\Component\Listing\SearchAdobeStockButton</item>
+                    <item name="route" xsi:type="string">media_gallery/media/index</item>
+                    <item name="aclResource" xsi:type="string">Magento_Cms::media_gallery</item>
+                    <item name="query" xsi:type="array">
+                        <item name="hyva_admin_compatibility" xsi:type="string">1</item>
+                        <item name="hyva_admin_press" xsi:type="string">search_adobe_stock</item>
+                    </item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
+    <!-- Adobe Stock details (ID, status, category, author) of images saved from Adobe Stock. -->
+    <type name="Hyva\AdminCompatibility\ViewModel\MediaAssetSections">
+        <arguments>
+            <argument name="sections" xsi:type="array">
+                <item name="adobe_stock" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Adobe Stock</item>
+                    <item name="aclResource" xsi:type="string">Magento_AdobeStockImageAdminUi::save_preview_images</item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
     <type name="Magento\Widget\Controller\Adminhtml\Widget\Instance\Save">
         <plugin name="hyva_admin_widget_draft" type="Hyva\AdminCompatibility\Plugin\WidgetSave"/>
     </type>
