@@ -58,10 +58,12 @@ class ConfigurableGenerationChoices
                 $choices[] = [
                     'id' => (int) $attribute['id'], 'code' => $attribute['code'],
                     'label' => (string) $attribute['label'], 'options' => $options,
+                    // Magento_Swatches lists this for attributes that are not swatches; without it the wizard offers none.
+                    'canCreate' => !empty($attribute['canCreateOption']),
                 ];
             }
         }
-        usort($choices, static fn (array $a, array $b): int => strcmp($a['code'], $b['code']));
+        usort($choices, static fn (array $a, array $b): int => strcasecmp($a['label'], $b['label']) ?: strcmp($a['code'], $b['code']));
 
         return $choices;
     }

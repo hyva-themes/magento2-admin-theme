@@ -10,10 +10,12 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\ViewModel;
 
 use Hyva\AdminCompatibility\Model\Product\ConfigurableConversion;
+use Hyva\AdminCompatibility\Model\Product\ConfigurableExpansion;
 use Hyva\AdminCompatibility\Model\Product\ConfigurableGenerationChoices;
 use Hyva\AdminCompatibility\Model\Product\Configurations;
 use Hyva\AdminCompatibility\Model\Product\GeneratedVariationSources;
 use Hyva\AdminCompatibility\Model\Product\VariationMediaStage;
+use Magento\Backend\Model\UrlInterface;
 use Magento\Catalog\Model\Locator\LocatorInterface;
 use Magento\Catalog\Model\Product;
 use Magento\Catalog\Model\Product\Attribute\Backend\Sku;
@@ -30,7 +32,9 @@ class ConfigurableGeneration implements ArgumentInterface
         private readonly IsSingleSourceModeInterface $inventoryMode,
         private readonly LocatorInterface $locator,
         private readonly ConfigurableConversion $conversion,
-        private readonly VariationMediaStage $media
+        private readonly VariationMediaStage $media,
+        private readonly ConfigurableExpansion $expansion,
+        private readonly UrlInterface $url
     ) {
     }
 
@@ -43,7 +47,7 @@ class ConfigurableGeneration implements ArgumentInterface
     ): array {
         $multipleSources = !$this->inventoryMode->execute();
         if (!$attributeSet || !$this->authorization->isAllowed('Magento_Catalog::products')
-            || ($multipleSources && ($productId || !$sourcePicker)) || ($expand && !$multipleSources)
+            || ($multipleSources && ($productId || !$sourcePicker)) || ($expand && $productId)
         ) {
             return [];
         }
@@ -58,13 +62,27 @@ class ConfigurableGeneration implements ArgumentInterface
         }
 
         $choices = $this->choices->forAttributeSet($attributeSet);
+        $expansion = null;
+        if ($choices && $expand && !$multipleSources) {
+            // Single-source sites need no source proof: the links proof and Magento's Save cover added variations.
+            $product = $this->locator->getProduct();
+            $expansion = $product instanceof Product && (int) $product->getAttributeSetId() === $attributeSet
+                ? $this->expansion->prepare($product, $choices) : null;
+            if (!$expansion) {
+                return [];
+            }
+            $choices = $expansion['attributes'];
+        }
         $media = null;
         if ($choices && $uploadUrl && !$multipleSources) {
             $roles = $this->media->roles();
             if (in_array('image', $roles, true)) {
                 $media = [
                     'url' => $uploadUrl,
-                    'reference' => $this->media->reference($attributeSet, $productId),
+                    'reference' => $this->media->reference(
+                        $attributeSet,
+                        $productId ?: (int) ($expansion ? $this->locator->getProduct()->getId() : 0)
+                    ),
                     'roles' => $roles,
                 ];
             }
@@ -80,15 +98,21 @@ class ConfigurableGeneration implements ArgumentInterface
             }
         }
 
+        $expansion = $sourceScope['expansion'] ?? $expansion;
         return $choices ? [
             'attributeSet' => $attributeSet,
             'conversionProof' => $proof,
             'media' => $media,
             'inventory' => $sourceScope ? ['picker' => $sourcePicker, 'proof' => $sourceScope['proof']] : null,
-            'expansion' => !empty($sourceScope['expansion']) ? array_diff_key($sourceScope['expansion'], ['attributes' => true]) : null,
-            'attributes' => $sourceScope['expansion']['attributes'] ?? $choices,
+            'expansion' => $expansion ? array_diff_key($expansion, ['attributes' => true]) : null,
+            'attributes' => $expansion['attributes'] ?? $choices,
+            // Magento's wizard offers "Create New Value" for attributes its attribute list allows, to staff who manage
+            // attributes. A new value changes the choices the multi-source proof was issued for, so not there.
+            'optionUrl' => !$multipleSources && $this->authorization->isAllowed('Magento_Catalog::attributes_attributes')
+                ? $this->url->getUrl('catalog/product_attribute/createOptions') : null,
             'skuLimit' => Sku::SKU_MAX_LENGTH,
             'variantLimit' => Configurations::VARIANT_LIMIT,
+            'variantWarning' => Configurations::VARIANT_WARNING,
         ] : [];
     }
 }
