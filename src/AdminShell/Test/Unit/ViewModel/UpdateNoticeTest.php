@@ -41,6 +41,7 @@ class UpdateNoticeTest extends TestCase
 
     public function testMissAsksVersionComparisonAndCachesPerInstalledVersion(): void
     {
+        $this->requireVersionCheck();
         $comparison = $this->createStub(VersionComparisonInterface::class);
         $comparison->method('isUpdateAvailable')->willReturn(true);
         $comparison->method('getLatestVersion')->willReturn('4.1.0');
@@ -59,10 +60,26 @@ class UpdateNoticeTest extends TestCase
 
     public function testMissWithoutUpdateCachesEmptyVerdict(): void
     {
+        $this->requireVersionCheck();
         $comparison = $this->createStub(VersionComparisonInterface::class);
         $comparison->method('isUpdateAvailable')->willReturn(false);
         $objects = $this->createStub(ObjectManagerInterface::class);
         $objects->method('get')->willReturn($comparison);
+        $cache = $this->createMock(CacheInterface::class);
+        $cache->method('load')->willReturn(false);
+        $cache->expects(self::once())->method('save')->with('{"latest":""}', self::anything());
+
+        self::assertNull($this->notice($cache, $objects)->getNotice());
+    }
+
+    public function testEditionWithoutVersionCheckCachesEmptyVerdict(): void
+    {
+        if (interface_exists(VersionComparisonInterface::class)) {
+            self::markTestSkipped('Mage-OS has a version check: covered by the tests above.');
+        }
+        // Magento Open Source and Adobe Commerce have no Magento_Backend version check.
+        $objects = $this->createMock(ObjectManagerInterface::class);
+        $objects->expects(self::never())->method('get');
         $cache = $this->createMock(CacheInterface::class);
         $cache->method('load')->willReturn(false);
         $cache->expects(self::once())->method('save')->with('{"latest":""}', self::anything());
@@ -78,6 +95,13 @@ class UpdateNoticeTest extends TestCase
         $objects->expects(self::never())->method('get');
 
         self::assertNull($this->notice($cache, $objects, false)->getNotice());
+    }
+
+    private function requireVersionCheck(): void
+    {
+        if (!interface_exists(VersionComparisonInterface::class)) {
+            self::markTestSkipped('The version check is part of Mage-OS only.');
+        }
     }
 
     private function notice(CacheInterface $cache, ObjectManagerInterface $objects, bool $enabled = true): UpdateNotice
