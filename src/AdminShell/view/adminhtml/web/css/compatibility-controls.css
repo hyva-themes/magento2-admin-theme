@@ -395,7 +395,22 @@
             color: var(--color-danger);
         }
 
-        /* Split buttons: the action and its toggle read as one button. */
+        /* Split buttons: the action and its toggle read as one button. Magento floats the action, reserves room
+           for the toggle with a margin on it and lays the toggle absolutely over that margin; any margin reset on
+           the action (the button families above, the page actions) then lets the toggle cover the label. Lay the
+           pair out side by side instead, so it no longer depends on that margin. */
+        :where(.actions-split) {
+            display: inline-flex;
+            align-items: stretch;
+            box-shadow: none;
+            vertical-align: middle;
+        }
+
+        :where(.actions-split) > :where(.action-default, .action-toggle) {
+            float: none;
+            margin: 0;
+        }
+
         :where(.actions-split) > :where(.action-default, button:first-child) {
             border-start-end-radius: 0;
             border-end-end-radius: 0;
@@ -405,6 +420,9 @@
             border-start-start-radius: 0;
             border-end-start-radius: 0;
             border-inline-start-color: color-mix(in oklab, currentColor 25%, transparent);
+            flex: none;
+            inset: auto;
+            position: relative;
         }
 
         :where(.actions-split, .action-dropdown) :where(.dropdown-menu) {

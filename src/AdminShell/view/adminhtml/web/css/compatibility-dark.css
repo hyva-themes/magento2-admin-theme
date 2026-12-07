@@ -139,7 +139,7 @@
         }
 
         :is(.action-default, .action-secondary, .action-tertiary,
-            .action-previous, .action-next, .ui-datepicker-buttonpane button, button:not([class])):not(.action-primary) {
+            .action-previous, .action-next, .ui-datepicker-buttonpane button, button:not([class])):not(.action-primary, .primary) {
             background-color: var(--color-control-hover);
             border-color: var(--color-line);
             color: var(--color-ink);

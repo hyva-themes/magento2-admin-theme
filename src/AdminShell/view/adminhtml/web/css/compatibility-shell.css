@@ -144,7 +144,13 @@
                 color: var(--color-danger);
             }
 
-            :is(button, a):is(.primary, .action-primary) {
+            /* A split button sits in the bar's gap like the other buttons. */
+            .page-actions-buttons > .actions-split {
+                margin-inline: 0;
+            }
+
+            /* The halves of a split button keep their joined corners and divider from compatibility-controls.css. */
+            :is(button, a):is(.primary, .action-primary):not(.actions-split > *) {
                 background: var(--color-action);
                 border-color: transparent;
                 border-radius: var(--radius-control);
