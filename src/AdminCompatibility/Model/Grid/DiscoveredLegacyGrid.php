@@ -87,6 +87,10 @@ class DiscoveredLegacyGrid
             return null;
         }
 
+        if ($grid instanceof Grid\Extended && $grid->getUseAjax()) {
+            // This page's controller renders the grid itself, so the page address carries the grid's state.
+            $grid->setUseAjax(false);
+        }
         $buttons = $this->companions->toolbarButtons($layout, null, $root);
         $prepared = $buttons !== null ? $this->translator->prepare($grid, $request) : null;
         if ($prepared === null) {
@@ -176,10 +180,11 @@ class DiscoveredLegacyGrid
     private function rendersOnlyGrid(LegacyLayout $layout, string $root, Grid $grid): bool
     {
         $name = $grid->getNameInLayout();
-        if ($layout->getChildNames($root) !== [$name]) {
+        if (!in_array($name, $layout->getChildNames($root), true)) {
             return false;
         }
-        // Render the original wrapper, including its toolbar hooks, without loading the grid twice.
+        // Render the original wrapper, including its toolbar hooks, without loading the grid twice. Other children
+        // the wrapper holds but does not render (a stock container renders only its grid) leave the output unchanged.
         $marker = '<!--hyva-admin-discovered-grid-->';
         $layout->setBlock($name, $layout->createBlock(Text::class)->setText($marker));
         try {
