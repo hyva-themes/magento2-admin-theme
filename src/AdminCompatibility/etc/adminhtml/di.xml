@@ -532,6 +532,25 @@
     <type name="Hyva\AdminCompatibility\Model\Grid\LegacyMassActions">
         <arguments>
             <argument name="grids" xsi:type="array">
+                <!-- Adobe Commerce (Magento_CatalogRuleStaging) adds these to the Catalog Price Rules grid. -->
+                <item name="promo.catalog.grid" xsi:type="array">
+                    <item name="field" xsi:type="string">catalogpricerule</item>
+                    <item name="id" xsi:type="string">rule_id</item>
+                    <item name="actions" xsi:type="array">
+                        <item name="activate" xsi:type="array">
+                            <item name="route" xsi:type="string">*/*/massActivate</item>
+                            <item name="resource" xsi:type="string">Magento_CatalogRule::promo_catalog</item>
+                        </item>
+                        <item name="deactivate" xsi:type="array">
+                            <item name="route" xsi:type="string">*/*/massDeactivate</item>
+                            <item name="resource" xsi:type="string">Magento_CatalogRule::promo_catalog</item>
+                        </item>
+                        <item name="delete" xsi:type="array">
+                            <item name="route" xsi:type="string">*/*/massDelete</item>
+                            <item name="resource" xsi:type="string">Magento_CatalogRule::promo_catalog</item>
+                        </item>
+                    </item>
+                </item>
                 <item name="adminhtml.notification.container.grid" xsi:type="array">
                     <item name="field" xsi:type="string">notification</item>
                     <item name="id" xsi:type="string">notification_id</item>
