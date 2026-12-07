@@ -46,6 +46,20 @@
         if (event.button === 1) openRow(event);
     });
 
+    // "/" jumps to the first visible grid search, unless the key is meant for a field, a dialog or an open menu.
+    document.addEventListener('keydown', event => {
+        if (event.key !== '/' || event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+        const focused = document.activeElement;
+        if (focused?.closest('input, textarea, select') || focused?.isContentEditable
+            || document.querySelector('dialog[open], :popover-open')) return;
+        const search = [...document.querySelectorAll('[data-admin-grid] [data-grid-search]')]
+            .find(input => !input.disabled && input.getClientRects().length);
+        if (!search) return;
+        event.preventDefault();
+        search.focus();
+        search.select();
+    });
+
     function enhance(grid) {
         const table = grid.querySelector('[data-grid-table]');
         if (table) {

@@ -243,7 +243,8 @@ if ($export) {
                     <input class="<?= /* @noEscape */ $inputClass ?> h-8 min-h-8 ps-8.5! text-[.84375rem]" type="search" maxlength="200"
                            name="<?= $escaper->escapeHtmlAttr($quickFilter ? 'filters[' . $quickFilter['key'] . ']' : 'search') ?>"
                            value="<?= $escaper->escapeHtmlAttr($quickFilter ? ($activeFilters[$quickFilter['key']] ?? '') : $query['search']) ?>"
-                           placeholder="<?= $escaper->escapeHtmlAttr($searchPlaceholder) ?>" data-grid-search autocomplete="off">
+                           placeholder="<?= $escaper->escapeHtmlAttr($searchPlaceholder) ?>" data-grid-search autocomplete="off"
+                           aria-keyshortcuts="/">
                 </label>
                 <noscript><button class="<?= /* @noEscape */ $secondary ?>" type="submit"><?= $escaper->escapeHtml(__('Search')) ?></button></noscript>
             <?php endif; ?>
