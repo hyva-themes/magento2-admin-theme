@@ -39,6 +39,9 @@ use Zend_Db_Statement_Exception;
 
 class UiListing implements SourceInterface, RouteCapabilityInterface
 {
+    // Adobe Commerce sales archive: the stock provider that reads the archive grid table for an archived order.
+    private const SCOPED_PROVIDERS = [DataProvider::class, 'Magento\\SalesArchive\\Ui\\ArchiveDataProvider'];
+
     private array $grid = [];
 
     public function __construct(
@@ -114,9 +117,8 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
     // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Shared data provider scope check.
     public static function supportsScope(?DataProviderInterface $provider, array $scope): bool
     {
-        if (!$provider instanceof DataProvider
-            || !in_array($provider::class, [DataProvider::class, DataProvider::class . '\\Interceptor'], true)
-        ) {
+        $class = $provider ? preg_replace('/\\\\Interceptor\z/', '', $provider::class) : '';
+        if (!$provider instanceof DataProvider || !in_array($class, self::SCOPED_PROVIDERS, true)) {
             return false;
         }
         $filters = $provider->getConfigData()['filter_url_params'] ?? [];
