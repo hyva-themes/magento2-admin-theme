@@ -202,8 +202,9 @@
         }
 
         :where(.admin__control-multiselect, select[multiple]) option:checked {
-            background-color: var(--color-accent-subtle);
+            background: var(--color-accent-subtle);
             color: var(--color-accent-strong);
+            -webkit-text-fill-color: currentColor;
         }
 
         /* Addons ($, %, kg): the input stays transparent and the last addon draws the box behind both. */

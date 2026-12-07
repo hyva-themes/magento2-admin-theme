@@ -70,6 +70,12 @@
         padding: 1.5rem;
     }
 
+    /* Page messages lay their icon out in the row (ha-alert); Magento's styles place it absolutely. */
+    .ha-compatibility-shell .ha-notices .message::before {
+        position: static;
+        transform: none;
+    }
+
     .ha-compatibility-shell .ha-main-content > .page-header:has(> script):not(:has(> :not(script, style, template, link))) {
         display: none;
     }
