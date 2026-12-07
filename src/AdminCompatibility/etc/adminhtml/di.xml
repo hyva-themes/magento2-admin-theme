@@ -2558,6 +2558,8 @@
     <type name="Hyva\AdminCompatibility\Model\Form\LegacyFormExtensions">
         <arguments>
             <argument name="elements" xsi:type="array">
+                <!-- Reward exchange rate: two inputs for the points and currency sides of the rate. -->
+                <item name="Magento\Reward\Block\Adminhtml\Reward\Rate\Edit\Form\Renderer\Rate" xsi:type="object">Hyva\AdminCompatibility\Model\Form\RewardRateElement</item>
             </argument>
         </arguments>
     </type>
