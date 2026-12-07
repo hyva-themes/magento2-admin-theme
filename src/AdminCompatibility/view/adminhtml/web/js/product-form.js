@@ -94,6 +94,15 @@
         trigger.addEventListener('change', sync);
         sync();
     }
+    // "Use Config Settings" beside a value disables it, as Magento's checkbox does; Magento still posts the value.
+    const configFlags = [...form.querySelectorAll('[data-product-config-flag]')].map(flag => ({
+        flag, control: document.getElementById(flag.dataset.productConfigFlag),
+    })).filter(({ control }) => control);
+    for (const { flag, control } of configFlags) {
+        const sync = () => { control.disabled = flag.checked; };
+        flag.addEventListener('change', sync);
+        sync();
+    }
     for (const field of form.querySelectorAll('[data-product-condition]')) {
         const trigger = document.getElementById(field.dataset.productCondition);
         if (!trigger) continue;
@@ -142,6 +151,9 @@
                     formData.delete(control.name.slice(0, -2));
                 }
             }
+        }
+        for (const { flag, control } of configFlags) {
+            if (flag.checked && !flag.disabled) formData.set(control.name, control.value);
         }
         for (const control of form.querySelectorAll('[data-product-use-config]:not(:disabled)')) {
             const useConfig = control.value === '2';

@@ -249,6 +249,12 @@
                 <item name="downloadable" xsi:type="object">Hyva\AdminCompatibility\Model\Product\CollectionTranslator</item>
                 <item name="configurable" xsi:type="object">Hyva\AdminCompatibility\Model\Product\Configurations</item>
             </argument>
+            <argument name="useConfigFlags" xsi:type="array">
+                <!-- Adobe Commerce returns: the stock checkbox plus `disableIsReturnable`, true while checked or disabled. -->
+                <item name="Magento_Rma/js/components/use-config-settings/single-checkbox" xsi:type="array">
+                    <item name="disables" xsi:type="string">disableIsReturnable</item>
+                </item>
+            </argument>
         </arguments>
     </type>
     <type name="Hyva\AdminCompatibility\Model\Cms\FormFields">

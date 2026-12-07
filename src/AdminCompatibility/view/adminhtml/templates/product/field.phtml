@@ -55,6 +55,10 @@ if (!empty($field['mask'])) {
     $attrs .= ' data-product-mask="' . $escaper->escapeHtmlAttr($field['mask']) . '"';
     $attrs .= empty($field['autoImportIfEmpty']) ? '' : ' data-product-mask-refill';
 }
+$configFlag = $field['configFlag'] ?? null;
+if ($configFlag && $configFlag['checked'] && !$field['disabled']) {
+    $attrs .= ' disabled';
+}
 if (isset($field['nativePattern'])) {
     $attrs .= ' pattern="' . $escaper->escapeHtmlAttr($field['nativePattern']) . '"';
     $attrs .= ' title="' . $escaper->escapeHtmlAttr(__($field['nativePatternMessage'])) . '"';
@@ -303,6 +307,18 @@ $controlBox = match ($asideIn) {
     <?php if ($asideIn): ?>
             <span class="<?= $escaper->escapeHtmlAttr($asideInClass) ?>"><?= /* @noEscape */ $aside ?></span>
         </div>
+    <?php endif; ?>
+    <?php if ($configFlag): ?>
+        <?php // Magento posts the flag either way, and the value it disables with it. ?>
+        <input type="hidden" name="<?= $escaper->escapeHtmlAttr($configFlag['name']) ?>" value="0"<?= /* @noEscape */ $disabled ?>>
+        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?> col-span-full text-xs text-muted">
+            <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" type="checkbox"
+                   name="<?= $escaper->escapeHtmlAttr($configFlag['name']) ?>" value="1"
+                   data-product-config-flag="<?= $escaper->escapeHtmlAttr($id) ?>"
+                   aria-describedby="<?= $escaper->escapeHtmlAttr($id . '-label') ?>"
+                <?= $configFlag['checked'] ? 'checked' : '' ?><?= /* @noEscape */ $disabled ?>>
+            <span><?= $escaper->escapeHtml($configFlag['label']) ?></span>
+        </label>
     <?php endif; ?>
     <?php if ($notice !== ''): ?>
         <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-help') ?>">
