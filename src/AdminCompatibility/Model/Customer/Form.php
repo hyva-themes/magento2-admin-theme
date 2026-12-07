@@ -19,6 +19,7 @@ use Magento\Customer\Ui\Component\Form\AddressFieldset;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Locale\ResolverInterface;
 use Magento\Framework\View\Element\UiComponent\ContextFactory;
+use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\Element\UiComponentFactory;
 use Magento\Framework\View\Layout\Data\StructureFactory;
 use Magento\Framework\View\LayoutFactory;
@@ -56,15 +57,38 @@ class Form
         private readonly AuthorizationInterface $authorization,
         private readonly FormActions $actions,
         private readonly FormDraft $drafts,
-        private readonly array $nativeSections = []
+        private readonly array $nativeSections = [],
+        private readonly ?LegacySections $legacySections = null
     ) {
     }
 
-    public function prepare(int $id, string $view = 'account', array $draft = [], mixed $scopeProof = null): ?array
+    public function declaration(): array
     {
+        return $this->uiConfig->create(['componentName' => self::NAMESPACE])->get(self::NAMESPACE);
+    }
+
+    public function prepare(
+        int $id,
+        string $view = 'account',
+        array $draft = [],
+        mixed $scopeProof = null,
+        ?ThemeInterface $theme = null
+    ): ?array {
         $namespace = self::NAMESPACE;
-        $declaration = $this->uiConfig->create(['componentName' => $namespace])->get($namespace);
+        $declaration = $this->declaration();
         if (!$this->supportsDeclaration($declaration)) {
+            return null;
+        }
+        $legacyContents = $this->legacySections?->contents() ?? [];
+        $legacy = array_intersect($legacyContents, array_keys($declaration['children'] ?? []));
+        $legacyTabs = !$legacy ? [] : ($theme ? $this->legacySections->tabs($declaration, $theme, $id) : null);
+        $carried = !$legacy ? [] : ($theme ? $this->legacySections->carried(
+            $declaration,
+            $theme,
+            $id,
+            $this->legacySections->section($view) ? $view : null
+        ) : null);
+        if ($legacyTabs === null || $carried === null) {
             return null;
         }
 
@@ -95,7 +119,9 @@ class Form
 
         $account = null;
         foreach ($form->getChildComponents() as $child) {
-            if (!in_array($child->getName(), self::TABS, true) && !isset($this->nativeSections[$child->getName()])) {
+            if (!in_array($child->getName(), self::TABS, true) && !isset($this->nativeSections[$child->getName()])
+                && !in_array($child->getName(), $legacyContents, true)
+            ) {
                 return null;
             }
             if ($child instanceof Fieldset && $child->getName() === 'customer') {
@@ -154,6 +180,16 @@ class Form
                     $tabs[$name] = ['label' => $label, 'url' => $this->url->getUrl($edit, $params + [Activity::VIEW => $name])];
                 }
             }
+            foreach ($legacyTabs as $name => $tab) {
+                $entry = [$name => [
+                    'label' => $tab['label'],
+                    'url' => $this->url->getUrl($edit, $params + [Activity::VIEW => $name]),
+                    'legacySection' => true,
+                ]];
+                $position = $tab['after'] !== '' ? array_search($tab['after'], array_keys($tabs), true) : false;
+                $tabs = $position === false ? $tabs + $entry
+                    : array_slice($tabs, 0, $position + 1, true) + $entry + array_slice($tabs, $position + 1, null, true);
+            }
             foreach ($this->nativeSections as $name => $section) {
                 if ($form->getComponent($name) instanceof Fieldset && $this->authorization->isAllowed($section['resource'])) {
                     $tabs[$name] = [
@@ -167,22 +203,24 @@ class Form
         if ($view !== 'account' && !isset($tabs[$view])) {
             return null;
         }
+        $legacyView = !empty($tabs[$view]['legacySection']);
         if ($view === 'account') {
             $translated['hidden'][FormDraft::PROOF] = $this->drafts->proof($id);
-        } elseif ($view === 'newsletter') {
-            $translated['hidden'] = [
-                'customer[entity_id]' => $id,
-                FormDraft::NEWSLETTER_PROOF => $this->drafts->newsletterProof($id),
-            ];
+        } elseif ($view === 'newsletter' || $legacyView) {
+            $translated['hidden'] = ['customer[entity_id]' => $id] + ($legacyView
+                ? [LegacySections::PROOF => $this->drafts->sectionProof($id, $view)]
+                : [FormDraft::NEWSLETTER_PROOF => $this->drafts->newsletterProof($id)]);
             $translated['scope'] = $translated['dates'] = $translated['omitUntouched'] = [];
             $validateUrl = '';
         }
+        // Magento's form posts the untouched fields of every tab with each save; some modules read them on every save.
+        $translated['hidden'] += $carried;
 
         return [
             'id' => $id,
             'title' => $creating ? __('New Customer') : $customer['firstname'] . ' ' . $customer['lastname'],
             'locale' => str_replace('_', '-', $this->locale->getLocale()),
-            'saveUrl' => $view === 'newsletter'
+            'saveUrl' => $view === 'newsletter' || $legacyView
                 ? $this->url->getUrl('customer/index/save', [Activity::VIEW => $view]) : $saveUrl,
             'validateUrl' => $validateUrl,
             'backUrl' => $this->url->getUrl('customer/index/index'),
@@ -257,7 +295,7 @@ class Form
 
     private function supportsDeclaration(array $declaration): bool
     {
-        if (array_diff(array_keys($declaration['children'] ?? []), self::TABS)) {
+        if (array_diff(array_keys($declaration['children'] ?? []), self::TABS, $this->legacySections?->contents() ?? [])) {
             return false;
         }
 
@@ -274,7 +312,7 @@ class Form
             'delete' => $core . 'DeleteButton',
             'back' => $core . 'BackButton',
             'login_as_customer' => LoginAsCustomerButton::class,
-        ];
+        ] + $this->actions->navigationButtons();
         foreach ($buttons as $name => $class) {
             if (($known[$name] ?? null) !== $class) {
                 return false;

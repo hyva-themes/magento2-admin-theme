@@ -1,0 +1,63 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/**
+ * A small module grid of a customer tab (Model\Customer\LegacySections) as a static titled table.
+ *
+ * @var Template $block
+ * @var Escaper $escaper
+ */
+$part = $block->getData('part');
+$id = (string) $block->getData('table_id');
+$grid = $part['grid'];
+$cells = $block->getParentBlock()->getChildBlock('grid')?->getChildBlock('table');
+$columns = array_filter($grid['columns'], static fn (array $column): bool =>
+    ($column['visible'] ?? true) && $column['cell'] !== 'actions');
+?>
+<section class="grid min-w-0 gap-3 rounded-panel bg-subtle px-4.5 pt-4 pb-4.5" aria-labelledby="<?= $escaper->escapeHtmlAttr($id) ?>">
+    <h2 id="<?= $escaper->escapeHtmlAttr($id) ?>" class="text-[.9375rem] font-semibold">
+        <?= $escaper->escapeHtml($part['title']) ?>
+    </h2>
+    <div class="min-w-0 overflow-x-auto rounded-control bg-surface">
+        <table class="w-full border-separate border-spacing-0 text-start text-sm text-ink">
+            <thead>
+                <tr>
+                    <?php foreach ($columns as $column): ?>
+                        <th scope="col" class="border-b border-line px-3 py-2 text-start text-[.78125rem] font-medium text-muted first:ps-3.5">
+                            <?= $escaper->escapeHtml($column['label']) ?>
+                        </th>
+                    <?php endforeach; ?>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach ($grid['items'] as $index => $row): ?>
+                    <tr>
+                        <?php foreach ($columns as $key => $column): ?>
+                            <?php $cell = $cells?->getChildBlock($column['cell']); ?>
+                            <td class="border-b border-line px-3 py-2 align-middle wrap-anywhere first:ps-3.5">
+                                <?= $cell ? $cell->setData([
+                                    'column' => $column, 'row' => $row, 'cell_id' => $id . '-' . $index . '-' . $key,
+                                    'is_quantity' => false, 'status_tones' => [], 'inline_edit' => null, 'row_label' => '', 'row_href' => null,
+                                ])->toHtml() : $escaper->escapeHtml(is_scalar($row[$key] ?? '') ? (string) ($row[$key] ?? '') : '') ?>
+                            </td>
+                        <?php endforeach; ?>
+                    </tr>
+                <?php endforeach; ?>
+                <?php if (!$grid['items']): ?>
+                    <tr>
+                        <td class="px-3 py-4 text-center text-muted" colspan="<?= count($columns) ?>">
+                            <?= $escaper->escapeHtml(__("We couldn't find any records.")) ?>
+                        </td>
+                    </tr>
+                <?php endif; ?>
+            </tbody>
+        </table>
+    </div>
+</section>

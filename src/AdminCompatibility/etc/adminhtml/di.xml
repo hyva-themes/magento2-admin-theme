@@ -198,6 +198,7 @@
     <type name="Magento\Customer\Controller\Adminhtml\Index\Save">
         <plugin name="hyva_admin_customer_attachment_save" type="Hyva\AdminCompatibility\Plugin\CustomerAttachmentSave"/>
         <plugin name="hyva_admin_customer_newsletter_save" type="Hyva\AdminCompatibility\Plugin\CustomerNewsletterSave" sortOrder="10"/>
+        <plugin name="hyva_admin_customer_section_save" type="Hyva\AdminCompatibility\Plugin\CustomerSectionSave" sortOrder="20"/>
     </type>
     <type name="Magento\LoginAsCustomerAdminUi\Controller\Adminhtml\Login\Login">
         <plugin name="hyva_admin_customer_assistance" type="Hyva\AdminCompatibility\Plugin\CustomerAssistanceAction"/>
@@ -730,6 +731,9 @@
                 <item name="Magento\Customer\Block\Adminhtml\Edit\Tab\Cart" xsi:type="array">
                     <item name="website_filter" xsi:type="string">website_filter_block</item>
                 </item>
+                <item name="Magento\Rma\Block\Adminhtml\Customer\Edit\Tab\Rma" xsi:type="array">
+                    <item name="container" xsi:type="string">magento_rma</item>
+                </item>
             </argument>
             <argument name="rowClickCallbacks" xsi:type="array">
                 <item name="Magento\Integration\Block\Adminhtml\Integration\Grid" xsi:type="string"/>
@@ -984,6 +988,214 @@
             </argument>
         </arguments>
     </virtualType>
+    <!--
+        Customer edit tabs that modules add to customer_form as an htmlContent block, built from the module's own blocks:
+        view => content (UI component child), block and class (the tab block it declares, whose canShowTab/isHidden
+        decide), children (its child blocks), label, after (the tab it follows), resource, handle and root (the layout
+        handle its content comes from and that handle's root blocks), parts. A part is a table (a grid without paging),
+        fields (a widget form whose fields post with the customer save under group, as Magento's form posts them; an
+        adapter translates forms with scripted fields) or the grid (one per tab, with paging and filters). A wrapper is
+        a template block around the part: its class, template, child aliases and methods that must render nothing.
+    -->
+    <type name="Hyva\AdminCompatibility\Model\Customer\LegacySections">
+        <arguments>
+            <argument name="sections" xsi:type="array">
+                <item name="returns" xsi:type="array">
+                    <item name="content" xsi:type="string">customer_edit_tab_rma_content</item>
+                    <item name="block" xsi:type="string">customer_edit_tab_rma</item>
+                    <item name="class" xsi:type="string">Magento\Rma\Block\Adminhtml\Customer\Edit\Tab\Rma</item>
+                    <item name="children" xsi:type="array">
+                        <item name="container" xsi:type="string">magento_rma</item>
+                    </item>
+                    <item name="label" xsi:type="string">Returns</item>
+                    <item name="after" xsi:type="string">orders</item>
+                    <item name="parts" xsi:type="array">
+                        <item name="grid" xsi:type="array">
+                            <item name="type" xsi:type="string">grid</item>
+                            <item name="block" xsi:type="string">customer_edit_tab_rma</item>
+                            <item name="class" xsi:type="string">Magento\Rma\Block\Adminhtml\Customer\Edit\Tab\Rma</item>
+                            <item name="title" xsi:type="string">Returns</item>
+                            <item name="primary" xsi:type="string">increment_id</item>
+                        </item>
+                    </item>
+                </item>
+                <item name="giftregistry" xsi:type="array">
+                    <item name="content" xsi:type="string">giftregistry_content</item>
+                    <item name="block" xsi:type="string">giftregistry</item>
+                    <item name="class" xsi:type="string">Magento\GiftRegistry\Block\Adminhtml\Customer\Edit\Tab\Giftregistry</item>
+                    <item name="children" xsi:type="array"/>
+                    <item name="label" xsi:type="string">Gift Registry</item>
+                    <item name="after" xsi:type="string">wishlist</item>
+                    <item name="handle" xsi:type="string">adminhtml_giftregistry_customer_grid</item>
+                    <item name="root" xsi:type="array">
+                        <item name="grid" xsi:type="string">adminhtml.giftregistry.customer.grid</item>
+                    </item>
+                    <item name="parts" xsi:type="array">
+                        <item name="grid" xsi:type="array">
+                            <item name="type" xsi:type="string">grid</item>
+                            <item name="block" xsi:type="string">adminhtml.giftregistry.customer.grid</item>
+                            <item name="class" xsi:type="string">Magento\GiftRegistry\Block\Adminhtml\Customer\Grid</item>
+                            <item name="title" xsi:type="string">Gift Registry</item>
+                            <item name="primary" xsi:type="string">title</item>
+                            <item name="rowLinkLabel" xsi:type="string">Edit</item>
+                        </item>
+                    </item>
+                </item>
+                <item name="customerbalance" xsi:type="array">
+                    <item name="content" xsi:type="string">customerbalance_content</item>
+                    <item name="block" xsi:type="string">customerbalance</item>
+                    <item name="class" xsi:type="string">Magento\CustomerBalance\Block\Adminhtml\Customer\Edit\Tab\Customerbalance</item>
+                    <item name="children" xsi:type="array"/>
+                    <item name="label" xsi:type="string">Store Credit</item>
+                    <item name="after" xsi:type="string">giftregistry</item>
+                    <item name="handle" xsi:type="string">adminhtml_customerbalance_form</item>
+                    <item name="root" xsi:type="array">
+                        <item name="balance" xsi:type="string">customerbalance.balance</item>
+                        <item name="form" xsi:type="string">customerbalance.form</item>
+                        <item name="history" xsi:type="string">customerbalance.history</item>
+                    </item>
+                    <item name="parts" xsi:type="array">
+                        <item name="balance" xsi:type="array">
+                            <item name="type" xsi:type="string">table</item>
+                            <item name="block" xsi:type="string">customerbalance.balance</item>
+                            <item name="wrapper" xsi:type="array">
+                                <item name="class" xsi:type="string">Magento\CustomerBalance\Block\Adminhtml\Customer\Edit\Tab\Customerbalance\Balance</item>
+                                <item name="template" xsi:type="string">Magento_CustomerBalance::balance.phtml</item>
+                                <item name="children" xsi:type="array">
+                                    <item name="grid" xsi:type="string">grid</item>
+                                </item>
+                                <item name="empty" xsi:type="array">
+                                    <item name="orphans" xsi:type="string">getDeleteOrphanBalancesButton</item>
+                                </item>
+                            </item>
+                            <item name="path" xsi:type="array">
+                                <item name="grid" xsi:type="string">grid</item>
+                            </item>
+                            <item name="class" xsi:type="string">Magento\CustomerBalance\Block\Adminhtml\Customer\Edit\Tab\Customerbalance\Balance\Grid</item>
+                            <item name="title" xsi:type="string">Store Credit Balance</item>
+                            <item name="primary" xsi:type="string">amount</item>
+                        </item>
+                        <item name="form" xsi:type="array">
+                            <item name="type" xsi:type="string">fields</item>
+                            <item name="block" xsi:type="string">customerbalance.form</item>
+                            <item name="class" xsi:type="string">Magento\CustomerBalance\Block\Adminhtml\Customer\Edit\Tab\Customerbalance\Form</item>
+                            <item name="group" xsi:type="string">customerbalance</item>
+                            <item name="adapter" xsi:type="string">Hyva\AdminCompatibility\Model\Customer\CustomerBalanceFields</item>
+                        </item>
+                        <item name="history" xsi:type="array">
+                            <item name="type" xsi:type="string">grid</item>
+                            <item name="block" xsi:type="string">customerbalance.history</item>
+                            <item name="wrapper" xsi:type="array">
+                                <item name="class" xsi:type="string">Magento\CustomerBalance\Block\Adminhtml\Customer\Edit\Tab\Customerbalance\Balance\History</item>
+                                <item name="template" xsi:type="string">balance/history.phtml</item>
+                                <item name="children" xsi:type="array">
+                                    <item name="grid" xsi:type="string">grid</item>
+                                </item>
+                            </item>
+                            <item name="path" xsi:type="array">
+                                <item name="grid" xsi:type="string">grid</item>
+                            </item>
+                            <item name="class" xsi:type="string">Magento\CustomerBalance\Block\Adminhtml\Customer\Edit\Tab\Customerbalance\Balance\History\Grid</item>
+                            <item name="title" xsi:type="string">Balance History</item>
+                            <item name="primary" xsi:type="string">updated_at</item>
+                        </item>
+                    </item>
+                </item>
+                <item name="reward" xsi:type="array">
+                    <item name="content" xsi:type="string">customer_edit_tab_reward_content</item>
+                    <item name="block" xsi:type="string">customer_edit_tab_reward</item>
+                    <item name="class" xsi:type="string">Magento\Reward\Block\Adminhtml\Customer\Edit\Tab\Reward</item>
+                    <item name="children" xsi:type="array">
+                        <item name="management" xsi:type="string">reward_management</item>
+                    </item>
+                    <item name="label" xsi:type="string">Reward Points</item>
+                    <item name="after" xsi:type="string">reviews</item>
+                    <item name="resource" xsi:type="string">Magento_Reward::reward_balance</item>
+                    <item name="parts" xsi:type="array">
+                        <item name="balance" xsi:type="array">
+                            <item name="type" xsi:type="string">table</item>
+                            <item name="block" xsi:type="string">reward_management</item>
+                            <item name="wrapper" xsi:type="array">
+                                <item name="class" xsi:type="string">Magento\Reward\Block\Adminhtml\Customer\Edit\Tab\Reward\Management</item>
+                                <item name="template" xsi:type="string">customer/edit/management.phtml</item>
+                                <item name="children" xsi:type="array">
+                                    <item name="balance" xsi:type="string">balance</item>
+                                    <item name="update" xsi:type="string">update</item>
+                                </item>
+                            </item>
+                            <item name="path" xsi:type="array">
+                                <item name="balance" xsi:type="string">balance</item>
+                                <item name="grid" xsi:type="string">grid</item>
+                            </item>
+                            <item name="class" xsi:type="string">Magento\Reward\Block\Adminhtml\Customer\Edit\Tab\Reward\Management\Balance\Grid</item>
+                            <item name="title" xsi:type="string">Reward Points Balance</item>
+                            <item name="primary" xsi:type="string">points_balance</item>
+                            <!-- Points of a deleted website come with a Delete Orphan Points button. -->
+                            <item name="required" xsi:type="array">
+                                <item name="website" xsi:type="string">website_id</item>
+                            </item>
+                        </item>
+                        <item name="update" xsi:type="array">
+                            <item name="type" xsi:type="string">fields</item>
+                            <item name="block" xsi:type="string">reward_management</item>
+                            <item name="wrapper" xsi:type="array">
+                                <item name="class" xsi:type="string">Magento\Reward\Block\Adminhtml\Customer\Edit\Tab\Reward\Management</item>
+                                <item name="template" xsi:type="string">customer/edit/management.phtml</item>
+                                <item name="children" xsi:type="array">
+                                    <item name="balance" xsi:type="string">balance</item>
+                                    <item name="update" xsi:type="string">update</item>
+                                </item>
+                            </item>
+                            <item name="path" xsi:type="array">
+                                <item name="update" xsi:type="string">update</item>
+                            </item>
+                            <item name="class" xsi:type="string">Magento\Reward\Block\Adminhtml\Customer\Edit\Tab\Reward\Management\Update</item>
+                            <item name="group" xsi:type="string">reward</item>
+                        </item>
+                        <item name="history" xsi:type="array">
+                            <item name="type" xsi:type="string">grid</item>
+                            <item name="handle" xsi:type="string">adminhtml_customer_reward_history</item>
+                            <item name="root" xsi:type="array">
+                                <item name="container" xsi:type="string">adminhtml.reward.history.customer.edit.tab.container</item>
+                            </item>
+                            <item name="block" xsi:type="string">adminhtml.reward.history.customer.edit.tab.grid</item>
+                            <item name="class" xsi:type="string">Magento\Reward\Block\Adminhtml\Customer\Edit\Tab\Reward\History\Grid</item>
+                            <item name="title" xsi:type="string">Reward Points History</item>
+                            <item name="primary" xsi:type="string">created_at</item>
+                        </item>
+                    </item>
+                </item>
+            </argument>
+            <!--
+                Blocks modules add to the Customer View tab in customer_index_edit: block name => class and template as
+                declared there, and the section part that shows the same grid. Any other block keeps the original page.
+            -->
+            <argument name="overview" xsi:type="array">
+                <item name="reward.points.balance" xsi:type="array">
+                    <item name="class" xsi:type="string">Magento\Reward\Block\Adminhtml\Customer\Edit\Tab\Reward\Management\Balance</item>
+                    <item name="section" xsi:type="string">reward</item>
+                    <item name="part" xsi:type="string">balance</item>
+                    <item name="resource" xsi:type="string">Magento_Reward::reward_balance</item>
+                </item>
+                <item name="customerbalance.balance" xsi:type="array">
+                    <item name="class" xsi:type="string">Magento\CustomerBalance\Block\Adminhtml\Customer\Edit\Tab\Customerbalance\Balance</item>
+                    <item name="template" xsi:type="string">Magento_CustomerBalance::balance.phtml</item>
+                    <item name="section" xsi:type="string">customerbalance</item>
+                    <item name="part" xsi:type="string">balance</item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Customer\Form">
+        <arguments>
+            <argument name="legacySections" xsi:type="object">Hyva\AdminCompatibility\Model\Customer\LegacySections</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Customer\FormDraft">
+        <arguments>
+            <argument name="sections" xsi:type="object">Hyva\AdminCompatibility\Model\Customer\LegacySections</argument>
+        </arguments>
+    </type>
     <type name="Hyva\AdminCompatibility\Model\Customer\Addresses">
         <arguments>
             <argument name="listing" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\CustomerAddresses</argument>

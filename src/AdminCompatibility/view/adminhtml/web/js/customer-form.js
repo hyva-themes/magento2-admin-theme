@@ -116,7 +116,45 @@
             toggle?.addEventListener('change', () => { pristine.value = pristine.dataset.checkboxPristine; }, { once: true });
         }
 
+        // A store view list that follows a website choice and is enabled by a box (Magento_CustomerBalance's Update
+        // Balance). Magento's customer form posts the list's value even while it is disabled.
+        const storeOptions = [...form.querySelectorAll('[data-customer-store-options]')].map(part => {
+            const { source, target, toggle, options } = JSON.parse(part.dataset.customerStoreOptions);
+            const website = form.elements.namedItem(source);
+            const box = form.querySelector(`input[type="checkbox"][name="${CSS.escape(toggle)}"]`);
+            const list = () => form.elements.namedItem(target);
+            const enable = () => {
+                const control = list();
+                control.disabled = !box.checked;
+            };
+            website?.addEventListener('change', () => {
+                const previous = list();
+                const control = previous.cloneNode(false);
+                control.classList.remove('ha-picker-source');
+                control.removeAttribute('tabindex');
+                control.removeAttribute('aria-hidden');
+                for (const group of options[website.value] ?? []) {
+                    const heading = document.createElement('optgroup');
+                    heading.label = group.label;
+                    heading.append(...group.value.map(({ label, value }) => new Option(label, value)));
+                    control.append(heading);
+                }
+                previous.replaceWith(control);
+                control.dispatchEvent(new CustomEvent('hyva-admin-config-control-replaced', {
+                    bubbles: true,
+                    detail: { previous, control },
+                }));
+                enable();
+            });
+            box?.addEventListener('change', enable);
+            return list;
+        });
+
         form.addEventListener('formdata', ({ formData }) => {
+            for (const list of storeOptions) {
+                const control = list();
+                if (control?.disabled) formData.set(control.name, control.value);
+            }
             for (const { status, store, initialStore } of subscriptions) {
                 const changed = status.checked !== status.defaultChecked || (status.checked && store?.value !== initialStore);
                 if (changed) {

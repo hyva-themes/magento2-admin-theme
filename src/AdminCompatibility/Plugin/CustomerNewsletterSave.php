@@ -10,14 +10,14 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Plugin;
 
 use Hyva\AdminCompatibility\Model\Customer\Activity;
+use Hyva\AdminCompatibility\Model\Customer\CurrentAccount;
+use Hyva\AdminCompatibility\Model\Customer\LegacySections;
 use Hyva\AdminCompatibility\Model\Customer\FormDraft;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Magento\Backend\Model\Session;
-use Magento\Customer\Api\CustomerMetadataInterface;
 use Magento\Customer\Api\CustomerRepositoryInterface;
 use Magento\Customer\Api\Data\CustomerInterface;
 use Magento\Customer\Controller\Adminhtml\Index\Save;
-use Magento\Customer\Model\Customer\Mapper;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Controller\Result\RedirectFactory;
@@ -36,12 +36,12 @@ class CustomerNewsletterSave
     public function __construct(
         private readonly FormDraft $drafts,
         private readonly Activity $activity,
+        private readonly LegacySections $sections,
         private readonly Session $session,
         private readonly AuthorizationInterface $authorization,
         private readonly Validator $formKey,
         private readonly CustomerRepositoryInterface $customers,
-        private readonly CustomerMetadataInterface $metadata,
-        private readonly Mapper $mapper,
+        private readonly CurrentAccount $account,
         private readonly ManagerInterface $messages,
         private readonly RedirectFactory $redirects
     ) {
@@ -71,7 +71,7 @@ class CustomerNewsletterSave
                 return $this->reject($id);
             }
 
-            $request->setPostValue('customer', $this->currentAccount($customer));
+            $request->setPostValue('customer', $this->account->post($customer));
             return $proceed();
         } catch (NoSuchEntityException) {
             return $this->reject();
@@ -89,7 +89,11 @@ class CustomerNewsletterSave
             && $this->authorization->isAllowed(Subscriber::ADMIN_RESOURCE)
             && ($post['form_key'] ?? null) === $request->getParam('form_key')
             && array_keys($post['customer']) === ['entity_id']
-            && !array_diff(array_keys($post), ['customer', 'form_key', 'back', self::STATUS, self::STORE, FormDraft::NEWSLETTER_PROOF])
+            && !array_diff(array_keys($post), [
+                'customer', 'form_key', 'back', self::STATUS, self::STORE, FormDraft::NEWSLETTER_PROOF,
+                ...$this->sections->groups(),
+            ])
+            && $this->sections->validGroups($post)
             && is_string($proof) && hash_equals($this->drafts->newsletterProof($id), $proof)
             && ($post['back'] ?? null) === '1' && $request->getParam('back') === '1'
             && $request->getParam('customer') === $post['customer']
@@ -132,26 +136,6 @@ class CustomerNewsletterSave
         }
 
         return true;
-    }
-
-    private function currentAccount(CustomerInterface $customer): array
-    {
-        $snapshot = $this->mapper->toFlatArray($customer);
-        $data = [
-            'entity_id' => (string) $customer->getId(),
-            'website_id' => (string) $customer->getWebsiteId(),
-        ];
-        if ($customer->getStoreId() !== null) {
-            $data['store_id'] = (string) $customer->getStoreId();
-        }
-        // Magento compacts omitted boolean fields to false.
-        foreach ($this->metadata->getAttributes('adminhtml_customer') as $attribute) {
-            if ($attribute->getFrontendInput() === 'boolean') {
-                $code = $attribute->getAttributeCode();
-                $data[$code] = filter_var($snapshot[$code] ?? false, FILTER_VALIDATE_BOOLEAN) ? '1' : '0';
-            }
-        }
-        return $data;
     }
 
     private function positiveId(mixed $value): ?int
