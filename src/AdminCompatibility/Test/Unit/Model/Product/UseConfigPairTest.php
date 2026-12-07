@@ -77,6 +77,27 @@ class UseConfigPairTest extends TestCase
         self::assertFalse($pair['field']['disabled']);
     }
 
+    public function testUnsavedProductWithoutAValuePostsNoBesideTheFlag(): void
+    {
+        // A new product's provider has no Allow Gift Message value; Magento's checkbox then posts 0 with the flag.
+        [$group, $extensions] = $this->pair('gift_message_available', [
+            'component' => 'Magento_Ui/js/form/element/single-checkbox-use-config', 'formElement' => 'select',
+        ], [
+            'exports' => ['checked' => '${$.parentName}.gift_message_available:isUseConfig'],
+        ]);
+        $extensions->method('prepareField')->willReturnArgument(0);
+        $extensions->method('validation')->willReturn([]);
+        $fields = $this->fields($extensions);
+        [$value, $config] = $this->invoke($fields, 'useConfigPair', $group, ['component' => '']);
+
+        $field = $this->invoke($fields, 'useConfigField', $value, $config, [
+            'gift_message_available' => null, 'use_config_gift_message_available' => '1',
+        ], '');
+
+        self::assertSame('2', $field['value']);
+        self::assertSame(['name' => 'product[use_config_gift_message_available]', 'value' => '0'], $field['useConfig']);
+    }
+
     public function testGiftCardPairKeepsItsValueBesideTheFlag(): void
     {
         [$group, $extensions] = $this->pair('lifetime', [
@@ -90,7 +111,7 @@ class UseConfigPairTest extends TestCase
 
         $field = $this->invoke($fields, 'checkedPairField', $this->invoke($fields, 'checkedPair', $group, ['component' => '']), [
             'lifetime' => '30', 'use_config_lifetime' => '0',
-        ], '', false);
+        ], '');
 
         self::assertSame('30', $field['value']);
         self::assertSame(['name' => 'product[use_config_lifetime]', 'checked' => false, 'label' => 'Use Config Settings'], $field['configFlag']);
@@ -112,7 +133,7 @@ class UseConfigPairTest extends TestCase
 
         $field = $this->invoke($fields, 'checkedPairField', $this->invoke($fields, 'checkedPair', $group, ['component' => '']), [
             'allow_message' => '1', 'use_config_allow_message' => '1',
-        ], '', false);
+        ], '');
 
         self::assertSame('2', $field['value']);
         self::assertSame(['name' => 'product[use_config_allow_message]', 'value' => '1'], $field['useConfig']);

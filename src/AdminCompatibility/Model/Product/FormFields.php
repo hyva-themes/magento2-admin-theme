@@ -420,7 +420,7 @@ class FormFields
             }
             $pair = $root ? null : $this->useConfigPair($child, $config);
             if ($pair !== null) {
-                $field = $this->useConfigField($pair[0], $pair[1], $record, $prefix, $creating);
+                $field = $this->useConfigField($pair[0], $pair[1], $record, $prefix);
                 if ($field === null) {
                     return null;
                 }
@@ -429,7 +429,7 @@ class FormFields
             }
             $checked = $root ? null : $this->checkedPair($child, $config);
             if ($checked !== null) {
-                $field = $this->checkedPairField($checked, $record, $prefix, $creating);
+                $field = $this->checkedPairField($checked, $record, $prefix);
                 if ($field === null) {
                     return null;
                 }
@@ -671,11 +671,11 @@ class FormFields
         return [$value, $valueConfig, $flagConfig, $switch];
     }
 
-    private function checkedPairField(array $pair, array $record, string $prefix, bool $creating): ?array
+    private function checkedPairField(array $pair, array $record, string $prefix): ?array
     {
         [$value, $config, $flagConfig, $switch] = $pair;
         if ($switch) {
-            return $this->useConfigField($value, $config, $record, $prefix, $creating);
+            return $this->useConfigField($value, $config, $record, $prefix);
         }
         // Magento's select without a caption shows its first choice for a missing value, and posts it.
         $field = $this->field($value, $config, $record, false, $prefix, false, true);
@@ -777,7 +777,7 @@ class FormFields
         $checked = $pair === null ? $this->checkedPair($group, $this->extensions->configuration($group)) : null;
         if ($checked !== null) {
             // Magento's store view edits this pair without "Use Default Value" and posts it as it is.
-            $field = $this->checkedPairField($checked, $record, '', false);
+            $field = $this->checkedPairField($checked, $record, '');
             return $field === null ? null : [
                 'code' => (string) $checked[0]->getName(), 'field' => $field, 'inherited' => false, 'standalone' => true,
             ];
@@ -791,12 +791,12 @@ class FormFields
         [$value, $config] = $pair;
         $inherited = !empty($config['disabled']);
         $config['disabled'] = false;
-        $field = $this->useConfigField($value, $config, $record, '', false);
+        $field = $this->useConfigField($value, $config, $record, '');
 
         return $field === null ? null : ['code' => (string) $value->getName(), 'field' => $field, 'inherited' => $inherited];
     }
 
-    private function useConfigField(UiComponentInterface $value, array $config, array $record, string $prefix, bool $creating): ?array
+    private function useConfigField(UiComponentInterface $value, array $config, array $record, string $prefix): ?array
     {
         $code = $value->getName();
         $labels = [];
@@ -813,7 +813,8 @@ class FormFields
         $config['component'] = 'Magento_Ui/js/form/element/select';
         $config['formElement'] = 'select';
         unset($config['imports'], $config['default']);
-        $field = $this->field($value, $config, $record, false, $prefix, false, $creating);
+        // Magento's checkbox, not a select: an unsaved product without a value posts "No", never the first choice.
+        $field = $this->field($value, $config, $record, false, $prefix, false);
         if ($field === null) {
             return null;
         }
