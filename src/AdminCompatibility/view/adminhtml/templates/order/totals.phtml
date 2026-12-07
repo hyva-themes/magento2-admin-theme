@@ -24,7 +24,7 @@ $panel = $embedded ? 'min-w-0 border-t border-line px-4.5 pt-2 pb-3.5' : 'ha-car
             <div class="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-6 py-1
                         <?= $total['strong'] ? 'font-semibold text-ink' : 'text-secondary' ?>
                         <?= !empty($total['emphasis']) ? ' mt-1 border-t border-line pt-2 text-[.9375rem]' : '' ?> <?= $embedded ? '[&>dt]:text-end' : '' ?>">
-                <dt class="wrap-anywhere"><?= $escaper->escapeHtml($total['label']) ?></dt>
+                <dt class="wrap-anywhere whitespace-pre-line"><?= $escaper->escapeHtml($total['label']) ?></dt>
                 <dd class="text-end whitespace-pre-line tabular-nums"><?= $escaper->escapeHtml($total['value']) ?></dd>
                 <?php if (!empty($total['details'])): ?>
                     <dd class="col-span-full mt-1.5 text-xs">
@@ -50,7 +50,7 @@ $panel = $embedded ? 'min-w-0 border-t border-line px-4.5 pt-2 pb-3.5' : 'ha-car
         <template data-draft-total-template>
             <div class="group grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-6 py-1 text-secondary
                         data-[strong]:font-semibold data-[strong]:text-ink">
-                <dt class="wrap-anywhere" data-total-label></dt>
+                <dt class="wrap-anywhere whitespace-pre-line" data-total-label></dt>
                 <dd class="text-end whitespace-pre-line tabular-nums" data-total-value></dd>
                 <dd class="col-span-full mt-1.5 text-xs" data-totals-tax hidden>
                     <details>
