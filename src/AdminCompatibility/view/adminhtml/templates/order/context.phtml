@@ -21,6 +21,10 @@ $stacked = (bool) $block->getData('stacked');
 $panel = 'ha-card px-4.5 py-4';
 $title = 'ha-card-title';
 $row = 'grid min-w-0 grid-cols-[minmax(6.5rem,40%)_minmax(0,1fr)] gap-x-4';
+// In the four-column row the cards are too narrow for a label column: labels sit above their values.
+$detailRow = $stacked ? $row : 'grid min-w-0 gap-0.5';
+// Formatted addresses keep a line for every empty field; drop those.
+$address = static fn (string $text): string => trim((string) preg_replace('/\n\s*(?=\n)/', '', str_replace("\r", '', $text)));
 $details = [
     'store' => __('Store'),
     'payment' => __('Payment method'),
@@ -76,7 +80,7 @@ $details = [
                 <?php endif; ?>
             </div>
             <address class="mt-2.5 wrap-anywhere text-[.84375rem] whitespace-pre-line text-ink not-italic"
-                     data-order-address="<?= $escaper->escapeHtmlAttr($kind) ?>"><?= $escaper->escapeHtml($order[$kind] ?: __('Unavailable')) ?></address>
+                     data-order-address="<?= $escaper->escapeHtmlAttr($kind) ?>"><?= $escaper->escapeHtml($address((string) $order[$kind]) ?: __('Unavailable')) ?></address>
         </section>
     <?php endforeach; ?>
     <section class="<?= $escaper->escapeHtmlAttr($panel) ?>" aria-labelledby="hyva-order-details">
@@ -87,13 +91,13 @@ $details = [
                 <?php if ($value === ''): ?>
                     <?php continue; ?>
                 <?php endif; ?>
-                <div class="<?= /* @noEscape */ $row ?>">
+                <div class="<?= /* @noEscape */ $detailRow ?>">
                     <dt class="text-muted"><?= $escaper->escapeHtml($label) ?></dt>
                     <dd class="m-0 wrap-anywhere whitespace-pre-line text-ink"><?= $escaper->escapeHtml($value) ?></dd>
                 </div>
             <?php endforeach; ?>
             <?php foreach ($order['paymentDetails'] ?? [] as $field): ?>
-                <div class="<?= /* @noEscape */ $row ?>" data-order-payment-detail <?= isset($order['type']) ? 'data-document-payment-detail' : '' ?>>
+                <div class="<?= /* @noEscape */ $detailRow ?>" data-order-payment-detail <?= isset($order['type']) ? 'data-document-payment-detail' : '' ?>>
                     <dt class="text-muted"><?= $escaper->escapeHtml($field['label']) ?></dt>
                     <dd class="m-0 wrap-anywhere whitespace-pre-line text-ink"><?= $escaper->escapeHtml($field['value']) ?></dd>
                 </div>
