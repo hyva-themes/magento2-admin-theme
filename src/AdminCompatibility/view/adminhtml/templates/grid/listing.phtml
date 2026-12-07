@@ -343,6 +343,7 @@ if ($export) {
     <?php if ($columnChoices): ?>
         <?= $block->getChildBlock('columns')->addData([
             'grid_id' => $id, 'choices' => $columnChoices, 'primary' => $primary, 'column_param' => UiBookmarks::COLUMNS,
+            'view_label' => $bookmark ? (string) ($bookmark['views'][$bookmark['index']]['label'] ?? '') : '',
         ])->toHtml() ?>
     <?php endif; ?>
     <?php foreach ($export ? $exports : [] as $index => $link): ?>

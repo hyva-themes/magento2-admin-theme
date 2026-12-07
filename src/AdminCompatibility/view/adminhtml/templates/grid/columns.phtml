@@ -17,13 +17,15 @@ use Magento\Framework\View\Element\Template;
 $icons = $viewModels->require(Icons::class);
 $id = $block->getData('grid_id') . '-columns';
 $choices = $block->getData('choices');
-$kbd = static fn (string $key): string => '<kbd class="inline-grid min-w-5 place-items-center rounded-[.3125rem] border border-line bg-surface px-1'
-    . ' font-sans text-caption text-secondary">' . $escaper->escapeHtml($key) . '</kbd>';
+$kbd = static fn (string $key): string => '<kbd class="inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-[.375rem] border'
+    . ' border-line bg-surface px-1 font-sans text-micro/none font-medium text-muted">' . $escaper->escapeHtml($key) . '</kbd>';
+$keys = static fn (string ...$names): string => '<span class="inline-flex gap-0.5 align-middle">' . implode('', array_map($kbd, $names)) . '</span>';
+$viewLabel = (string) $block->getData('view_label');
 ?>
 <dialog data-grid-settings="columns" aria-labelledby="<?= $escaper->escapeHtmlAttr($id) ?>"
         aria-describedby="<?= $escaper->escapeHtmlAttr($id . '-desc') ?>"
         data-column-param="<?= $escaper->escapeHtmlAttr($block->getData('column_param')) ?>"
-        class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-picker">
+        class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-picker sm:w-[min(50rem,calc(100%-2rem))]!">
     <form class="flex min-h-0 flex-1 flex-col" data-grid-columns-form>
         <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
             <div class="min-w-0 flex-1">
@@ -31,7 +33,9 @@ $kbd = static fn (string $key): string => '<kbd class="inline-grid min-w-5 place
                     <?= $escaper->escapeHtml(__('Columns')) ?>
                 </h2>
                 <p id="<?= $escaper->escapeHtmlAttr($id . '-desc') ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_DESC) ?>">
-                    <?= $escaper->escapeHtml(__('Choose the columns this grid shows and their order. Save a view to keep them.')) ?>
+                    <?= $escaper->escapeHtml($viewLabel !== ''
+                        ? __('For “%1”. Changes are kept when you save the view.', $viewLabel)
+                        : __('Choose the columns this grid shows and their order. Save a view to keep them.')) ?>
                 </p>
             </div>
             <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>" type="button"
@@ -41,44 +45,46 @@ $kbd = static fn (string $key): string => '<kbd class="inline-grid min-w-5 place
         </header>
         <input type="checkbox" hidden checked data-grid-column-primary value="<?= $escaper->escapeHtmlAttr($block->getData('primary')) ?>">
         <?php /* Two full-height panes, as in the design: every column on the start side, the table's columns in order on the end. */ ?>
-        <div class="grid min-h-0 flex-1 grid-cols-[minmax(0,15rem)_minmax(0,1fr)] border-t border-line max-sm:grid-cols-1 max-sm:grid-rows-[minmax(0,1fr)_minmax(0,1fr)]">
+        <div class="grid min-h-0 flex-1 grid-cols-[minmax(0,18.75rem)_minmax(0,1fr)] border-t border-line max-sm:grid-cols-1 max-sm:grid-rows-[minmax(0,1fr)_minmax(0,1fr)]">
             <section class="flex min-h-0 flex-col border-e border-line bg-subtle max-sm:border-e-0 max-sm:border-b"
                      aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-all') ?>">
                 <div class="grid shrink-0 gap-3 px-4 pt-4 pb-3">
                     <h3 class="flex items-center gap-2 text-body font-semibold text-ink" id="<?= $escaper->escapeHtmlAttr($id . '-all') ?>">
                         <?= $escaper->escapeHtml(__('All columns')) ?>
-                        <span class="ms-auto text-small font-normal text-hint tabular-nums" data-grid-column-total
+                        <span class="ms-auto text-small font-normal text-muted tabular-nums" data-grid-column-total
                               data-message="<?= $escaper->escapeHtmlAttr(__('%1 of %2')) ?>"></span>
                     </h3>
                     <label class="relative flex min-w-0 items-center">
                         <span class="sr-only"><?= $escaper->escapeHtml(__('Find a column')) ?></span>
                         <?= $icons->renderHtml('compatibility/search', 'pointer-events-none absolute start-2.5 size-4 text-hint') ?>
-                        <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> ps-8" type="search" autocomplete="off"
-                               placeholder="<?= $escaper->escapeHtmlAttr(__('Find a column')) ?>" data-grid-column-search autofocus>
+                        <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> h-8 min-h-8 ps-8.5! text-[.84375rem]" type="search"
+                               autocomplete="off" placeholder="<?= $escaper->escapeHtmlAttr(__('Find a column')) ?>" data-grid-column-search autofocus>
                     </label>
                 </div>
                 <div class="grid min-h-0 flex-1 content-start overflow-y-auto overscroll-contain px-2 pb-4" data-grid-column-list>
                     <?php foreach ($choices as $column): ?>
-                        <label class="flex min-h-7.5 cursor-pointer items-center gap-2 rounded-control px-2 text-body text-ink hover:bg-control-hover"
+                        <label class="flex min-h-7.5 cursor-pointer items-center gap-2 rounded-tile px-2 text-body text-ink hover:bg-control-hover"
                                data-grid-column-choice>
                             <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0" type="checkbox" data-grid-column-option
                                    value="<?= $escaper->escapeHtmlAttr($column['key']) ?>" <?= $column['visible'] ? 'checked' : '' ?>>
                             <span class="min-w-0 truncate" data-grid-column-label><?= $escaper->escapeHtml($column['label']) ?></span>
                         </label>
                     <?php endforeach; ?>
-                    <p class="px-2 py-1.5 text-sm text-muted" role="status" data-grid-column-empty hidden><?= $escaper->escapeHtml(__('No matching columns.')) ?></p>
+                    <p class="m-0 p-2 text-small text-muted" role="status" data-grid-column-empty
+                       data-message="<?= $escaper->escapeHtmlAttr(__('No columns match “%1”')) ?>" hidden></p>
                 </div>
             </section>
             <section class="flex min-h-0 min-w-0 flex-col gap-3 pt-4" aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-order') ?>">
                 <div class="grid shrink-0 gap-1 px-5 max-sm:px-4">
                     <h3 class="flex items-center gap-2 text-body font-semibold text-ink" id="<?= $escaper->escapeHtmlAttr($id . '-order') ?>">
                         <?= $escaper->escapeHtml(__('In the table')) ?>
-                        <span class="rounded-full bg-muted-surface px-1.5 text-caption font-medium text-secondary tabular-nums" data-grid-column-count></span>
+                        <span class="inline-grid h-4.5 min-w-5 place-items-center rounded-full bg-muted-surface px-1.5 text-caption/none font-medium text-muted tabular-nums"
+                              data-grid-column-count></span>
                     </h3>
                     <p class="text-small text-muted max-sm:hidden" id="<?= $escaper->escapeHtmlAttr($id . '-order-hint') ?>">
                         <?= /* @noEscape */ str_replace(
                             ['%1', '%2'],
-                            [$kbd('Alt') . ' ' . $kbd('↑') . ' ' . $kbd('↓'), $kbd(__('Delete')->render())],
+                            [$keys('Alt', '↑', '↓'), $kbd(__('Delete')->render())],
                             $escaper->escapeHtml(__('Drag to reorder, or focus a column and press %1. %2 removes it.'))
                         ) ?>
                     </p>
@@ -86,16 +92,16 @@ $kbd = static fn (string $key): string => '<kbd class="inline-grid min-w-5 place
                 <ol class="m-0 grid min-h-0 flex-1 list-none content-start gap-1.5 overflow-y-auto overscroll-contain px-5 pt-0.5 pb-5 max-sm:px-4"
                     aria-describedby="<?= $escaper->escapeHtmlAttr($id . '-order-hint') ?>" data-grid-column-order></ol>
                 <template data-grid-column-row-template>
-                    <li class="relative flex min-h-11 items-center gap-2.5 rounded-control bg-surface ps-1 pe-2 text-body text-ink
+                    <li class="relative flex min-h-11 items-center gap-2.5 rounded-control bg-surface ps-3 pe-2 text-body text-ink
                                shadow-[0_0_0_1px_var(--color-line)] select-none focus-visible:outline-2 focus-visible:outline-offset-2
                                focus-visible:outline-focus data-dragging:z-1 data-dragging:shadow-(--shadow-overlay)"
                         tabindex="0" data-grid-column-row>
-                        <span class="grid h-11 w-6 shrink-0 cursor-grab touch-none place-items-center text-hint active:cursor-grabbing"
+                        <span class="grid h-6 w-4 shrink-0 cursor-grab touch-none place-items-center text-hint hover:text-muted active:cursor-grabbing"
                               aria-hidden="true" data-grid-column-grip>
                             <?= $icons->renderHtml('compatibility/grip-vertical', 'size-4') ?>
                         </span>
                         <span class="min-w-0 flex-1 truncate" data-grid-column-row-label></span>
-                        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?> size-7 text-hint"
+                        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?> size-7 text-muted"
                                 tabindex="-1" data-grid-column-remove data-label="<?= $escaper->escapeHtmlAttr(__('Remove %1')) ?>">
                             <?= $icons->xHtml('size-4') ?>
                         </button>

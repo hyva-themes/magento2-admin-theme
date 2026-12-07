@@ -88,7 +88,9 @@
             for (const choice of choices) {
                 choice.hidden = !choice.textContent.trim().toLocaleLowerCase().includes(term);
             }
-            dialog.querySelector('[data-grid-column-empty]').hidden = choices.some(choice => !choice.hidden);
+            const empty = dialog.querySelector('[data-grid-column-empty]');
+            empty.hidden = choices.some(choice => !choice.hidden);
+            empty.textContent = empty.hidden ? '' : empty.dataset.message.replace('%1', search.value.trim());
         });
         dialog.querySelector('[data-grid-column-list]').addEventListener('change', event => {
             const key = event.target.value;
