@@ -233,6 +233,14 @@
     <type name="Magento\Customer\Controller\Adminhtml\Address\DefaultShippingAddress">
         <plugin name="hyva_admin_customer_address_action" type="Hyva\AdminCompatibility\Plugin\CustomerAddressAction"/>
     </type>
+    <type name="Hyva\AdminCompatibility\Model\Routing\ProductFormPage">
+        <arguments>
+            <argument name="sourceTypes" xsi:type="array">
+                <!-- Adobe Commerce gift cards (Magento_GiftCard) keep their own stock like Simple products. -->
+                <item name="giftcard" xsi:type="boolean">true</item>
+            </argument>
+        </arguments>
+    </type>
     <type name="Hyva\AdminCompatibility\Model\Product\Translator\AdvancedInventory">
         <arguments>
             <argument name="conditionalGroups" xsi:type="array">
