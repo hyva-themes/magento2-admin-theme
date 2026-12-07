@@ -238,18 +238,19 @@
     }
 }
 
-/* The product save bar is compact: a small Save, as in the design, and the bar itself says what is being saved. */
-.ha-product-savebar :is([data-product-save], [data-product-save-options] > summary) {
+/* Every editor's save bar is compact, like the product's: a small Save, as in the design, and the bar itself says what
+   is being saved. The Save button and its options toggle share one height so a split button lines up. */
+.ha-product-savebar :is([data-admin-save], [data-admin-save] + details > summary) {
     min-height: 2rem;
     height: 2rem;
     font-size: .8125rem;
 }
 
-.ha-product-savebar [data-product-save] {
+.ha-product-savebar [data-admin-save] {
     padding-inline: .875rem;
 }
 
-.ha-product-savebar [data-product-save-options] > summary {
+.ha-product-savebar [data-admin-save] + details > summary {
     width: 2rem;
     min-width: 2rem;
 }
