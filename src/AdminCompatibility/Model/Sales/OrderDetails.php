@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Sales;
 
 use Hyva\AdminCompatibility\Model\Customer\AssistanceFactory;
+use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
 use Magento\Backend\Block\Widget\Button\Item as ButtonItem;
 use Magento\Bundle\Block\Adminhtml\Sales\Order\View\Items\Renderer as BundleRenderer;
 use Magento\Downloadable\Block\Adminhtml\Sales\Items\Column\Downloadable\Name as DownloadableName;
@@ -61,7 +62,8 @@ class OrderDetails
         private readonly OrderFileOptions $fileOptions,
         private readonly OrderOverview $overview,
         private readonly StockSalesLayout $salesLayout,
-        private readonly StockSalesItem $salesItem
+        private readonly StockSalesItem $salesItem,
+        private readonly FallbackDiagnostics $diagnostics
     ) {
     }
 
@@ -99,6 +101,7 @@ class OrderDetails
         }
         foreach ($order->getAllItems() as $item) {
             if (!in_array($item->getProductType(), $types, true)) {
+                $this->diagnostics->record('order-item-unsupported', ['type' => (string) $item->getProductType()]);
                 return false;
             }
         }

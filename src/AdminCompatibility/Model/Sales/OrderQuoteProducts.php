@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Sales;
 
+use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
 use Hyva\AdminFoundation\Plugin\SelectTheme;
 use Magento\Backend\Model\Session\Quote as QuoteSession;
 use Magento\Backend\Model\UrlInterface;
@@ -41,7 +42,8 @@ class OrderQuoteProducts
         private readonly OrderQuotePrice $prices,
         private readonly OrderProductConfiguration $configuration,
         private readonly DesignInterface $design,
-        private readonly OrderDraftSource $sources
+        private readonly OrderDraftSource $sources,
+        private readonly FallbackDiagnostics $diagnostics
     ) {
     }
 
@@ -117,8 +119,14 @@ class OrderQuoteProducts
             || (int) $quote->getStoreId() !== (int) $this->session->getStoreId()
             || (int) $quote->getCustomerId() !== (int) $this->session->getCustomerId()
             || ($currency !== '' && $currency !== (string) $quote->getQuoteCurrencyCode())
-            || array_filter($quote->getAllVisibleItems(), fn (Item $item): bool => !$this->acceptsItem($item))
         ) {
+            return null;
+        }
+        $unsupported = array_filter($quote->getAllVisibleItems(), fn (Item $item): bool => !$this->acceptsItem($item));
+        foreach ($unsupported as $item) {
+            $this->diagnostics->record('order-item-unsupported', ['type' => (string) $item->getProductType()]);
+        }
+        if ($unsupported) {
             return null;
         }
 

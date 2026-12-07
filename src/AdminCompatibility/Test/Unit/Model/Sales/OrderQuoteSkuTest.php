@@ -6,6 +6,7 @@ namespace Hyva\AdminCompatibility\Test\Unit\Model\Sales;
 use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
 use Hyva\AdminCompatibility\Model\Sales\OrderQuoteProducts;
 use Hyva\AdminCompatibility\Model\Sales\OrderQuoteSku;
+use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
 use Laminas\Stdlib\Parameters;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\Exception\InputException;
@@ -88,6 +89,7 @@ class OrderQuoteSkuTest extends TestCase
                 $this->createMock(ProcessorFactory::class),
                 $this->createMock(LegacyLayoutFactory::class),
                 $this->design(),
+                $this->createMock(FallbackDiagnostics::class),
             ])
             ->onlyMethods(['prepare'])
             ->getMock();

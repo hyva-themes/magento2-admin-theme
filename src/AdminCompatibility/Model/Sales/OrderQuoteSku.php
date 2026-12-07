@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Sales;
 
 use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
+use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\Exception\InputException;
 use Magento\Framework\View\Design\ThemeInterface;
@@ -43,7 +44,8 @@ class OrderQuoteSku
         private readonly OrderQuoteProducts $context,
         private readonly ProcessorFactory $updates,
         private readonly LegacyLayoutFactory $layouts,
-        private readonly DesignInterface $design
+        private readonly DesignInterface $design,
+        private readonly FallbackDiagnostics $diagnostics
     ) {
     }
 
@@ -78,8 +80,11 @@ class OrderQuoteSku
             || !$this->stock($errors, self::ERRORS_CLASS, 'sku/errors.phtml')
             // Magento's failed SKU grid: it lists the failed items, and any failed item keeps the original page.
             || $layout->getChildNames(self::ERRORS) !== ['sku_error_grid']
-            || $errors->getFailedItems()
         ) {
+            return null;
+        }
+        if ($errors->getFailedItems()) {
+            $this->diagnostics->record('order-sku-failed-items');
             return null;
         }
 

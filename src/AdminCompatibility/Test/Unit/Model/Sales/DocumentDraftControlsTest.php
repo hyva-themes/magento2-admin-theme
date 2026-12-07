@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Test\Unit\Model\Sales;
 
 use Hyva\AdminCompatibility\Model\Sales\DocumentDraft;
+use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
 use Magento\Backend\Block\Template as BackendTemplate;
 use Magento\Framework\View\Element\Template;
 use Magento\Framework\View\LayoutInterface;
@@ -52,7 +53,11 @@ class DocumentDraftControlsTest extends TestCase
     private function call(string $method, array $controls, LayoutInterface $layout, ?array $restored = null): mixed
     {
         $draft = (new \ReflectionClass(DocumentDraft::class))->newInstanceWithoutConstructor();
-        (fn () => $this->optionalControls = $controls)->call($draft);
+        $diagnostics = $this->createStub(FallbackDiagnostics::class);
+        (function () use ($controls, $diagnostics): void {
+            $this->optionalControls = $controls;
+            $this->diagnostics = $diagnostics;
+        })->call($draft);
         $arguments = $method === 'controls' ? [$layout, $restored] : [$layout];
 
         return (new \ReflectionMethod(DocumentDraft::class, $method))->invoke($draft, ...$arguments);

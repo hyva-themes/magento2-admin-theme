@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Sales;
 
+use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
 use Magento\Backend\Block\Template;
 use Magento\Bundle\Block\Adminhtml\Sales\Order\Items\Renderer as BundleRenderer;
 use Magento\Framework\AuthorizationInterface;
@@ -51,6 +52,7 @@ class DocumentDraft
         private readonly ShipmentPackaging $packaging,
         private readonly BundleFinancialDraft $bundleDraft,
         private readonly BundleDocumentItems $bundleItems,
+        private readonly FallbackDiagnostics $diagnostics,
         private readonly array $optionalControls = []
     ) {
     }
@@ -341,6 +343,7 @@ class DocumentDraft
         foreach (self::SUBMIT_SLOTS as $slot) {
             foreach (array_diff($layout->getChildNames($slot), array_keys($this->optionalControls)) as $name) {
                 if (!$layout->getBlock($name) || trim($layout->renderElement($name)) !== '') {
+                    $this->diagnostics->record('document-submit-block-unsupported', ['block' => (string) $name]);
                     return false;
                 }
             }
