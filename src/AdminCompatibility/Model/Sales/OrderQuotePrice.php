@@ -14,6 +14,7 @@ use Magento\Bundle\Model\Product\Type as Bundle;
 use Magento\Framework\Pricing\PriceCurrencyInterface;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\Element\Template;
+use Magento\Framework\View\Element\AbstractBlock;
 use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\Quote\Model\Quote\Item;
 use Magento\Sales\Block\Adminhtml\Order\Create\Items;
@@ -31,14 +32,34 @@ class OrderQuotePrice
         'Magento_Weee' => FixedTaxRenderer::class,
     ];
 
+    /**
+     * @param array<string, array{class: string, template: string}> $itemControls Children other modules add to the
+     *        quote items grid that a native order control renders instead (Adobe Commerce gift card accounts).
+     */
     public function __construct(
         private readonly ProcessorFactory $updates,
         private readonly LegacyLayoutFactory $layouts,
         private readonly Tax $tax,
         private readonly PriceCurrencyInterface $currency,
         private readonly FixedTax $fixedTax,
-        private readonly StockSalesItem $salesItem
+        private readonly StockSalesItem $salesItem,
+        private readonly array $itemControls = []
     ) {
+    }
+
+    /**
+     * The declared control block of the quote items grid, or null when the grid does not hold it.
+     */
+    public function itemControl(Grid $grid, string $name): ?AbstractBlock
+    {
+        $block = $grid->getChildBlock($name);
+        $declaration = $this->itemControls[$name] ?? null;
+
+        return $block instanceof AbstractBlock && $declaration
+            && in_array($block::class, [$declaration['class'], $declaration['class'] . '\\Interceptor'], true)
+            && $block->getTemplate() === $declaration['template']
+            && !$grid->getLayout()->getChildNames($block->getNameInLayout())
+            ? $block : null;
     }
 
     public function grid(ThemeInterface $theme): ?Grid
@@ -54,9 +75,14 @@ class OrderQuotePrice
             || $layout->getChildNames('items') !== ['items_grid']
             || !$grid instanceof Grid || !in_array($grid::class, [Grid::class, Grid::class . '\\Interceptor'], true)
             || $grid->getTemplate() !== 'Magento_Sales::order/create/items/grid.phtml'
-            || array_diff($layout->getChildNames('items_grid'), ['coupons', 'popup_window'])
+            || array_diff($layout->getChildNames('items_grid'), ['coupons', 'popup_window', ...array_keys($this->itemControls)])
         ) {
             return null;
+        }
+        foreach (array_keys($this->itemControls) as $name) {
+            if ($grid->getChildBlock($name) && !$this->itemControl($grid, $name)) {
+                return null;
+            }
         }
         return $grid;
     }

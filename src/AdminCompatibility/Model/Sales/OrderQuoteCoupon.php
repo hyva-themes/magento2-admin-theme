@@ -23,11 +23,16 @@ class OrderQuoteCoupon
 {
     private const TEMPLATE = 'Magento_Sales::order/create/coupons/form.phtml';
 
+    /**
+     * @param string[] $multipleCouponTemplates Coupon form templates that apply several codes to one quote (Adobe
+     *        Commerce Multicoupon). They list the quote's codes, append a new code and remove one code at a time.
+     */
     public function __construct(
         private readonly OrderQuoteProducts $context,
         private readonly OrderQuotePrice $prices,
         private readonly GetCouponCodes $codes,
-        private readonly DesignInterface $design
+        private readonly DesignInterface $design,
+        private readonly array $multipleCouponTemplates = []
     ) {
     }
 
@@ -36,24 +41,40 @@ class OrderQuoteCoupon
         $widget = $grid->getChildBlock('coupons');
         $code = (string) $quote->getCouponCode();
         $visible = $widget && $quote->getAllVisibleItems();
-        $state = ['visible' => $visible, 'code' => $code, 'maxLength' => Cart::COUPON_CODE_MAX_LENGTH];
+        $state = [
+            'visible' => $visible, 'code' => $code, 'maxLength' => Cart::COUPON_CODE_MAX_LENGTH,
+            'multiple' => false, 'codes' => $code === '' ? [] : [$code],
+        ];
         if (!$visible) {
             return $state;
         }
 
-        if (!$this->matches($widget, Coupons::class)) {
+        $template = (string) $widget->getTemplate();
+        $multiple = in_array($template, $this->multipleCouponTemplates, true);
+        if ((!$multiple && $template !== self::TEMPLATE) || !$this->matches($widget, Coupons::class, $template)) {
             return null;
         }
         $form = $widget->getChildBlock('form');
         $layout = $grid->getLayout();
+        if (!$this->matches($form, Form::class, $template)
+            || $layout->getChildNames($widget->getNameInLayout()) !== [$form->getNameInLayout()]
+            || $layout->getChildNames($form->getNameInLayout())
+            || (int) $widget->getQuote()->getId() !== (int) $quote->getId()
+            || (string) $widget->getCouponCode() !== $code
+        ) {
+            return null;
+        }
+        if (!$multiple) {
+            return $this->codes->execute($quote) === $state['codes'] ? $state : null;
+        }
 
-        return $this->matches($form, Form::class)
-            && $layout->getChildNames($widget->getNameInLayout()) === [$form->getNameInLayout()]
-            && !$layout->getChildNames($form->getNameInLayout())
-            && (int) $widget->getQuote()->getId() === (int) $quote->getId()
-            && (string) $widget->getCouponCode() === $code
-            && $this->codes->execute($quote) === ($code === '' ? [] : [$code])
-            ? $state : null;
+        // The codes the Multicoupon form lists: the applied codes, led by the quote's primary code.
+        $codes = array_values(array_map('strval', (array) ($quote->getExtensionAttributes()?->getCouponCodes() ?? [])));
+        if ($code !== '' && !in_array($code, $codes, true)) {
+            array_unshift($codes, $code);
+        }
+
+        return ['multiple' => true, 'codes' => $codes] + $state;
     }
 
     public function prepareMutation(Http $request): ?array
@@ -71,9 +92,18 @@ class OrderQuoteCoupon
         }
 
         $operation = $raw['operation'] ?? null;
-        if ($operation === 'remove_coupon' && $state['code'] !== '' && $raw['coupon_code'] === $state['code']) {
+        if ($state['multiple'] && $operation === 'remove_coupon' && in_array($raw['coupon_code'], $state['codes'], true)) {
+            return [
+                'form_key' => $raw['form_key'],
+                'reset_shipping' => '1',
+                'order' => ['coupon' => ['code' => '', 'remove' => $raw['coupon_code']]],
+            ];
+        }
+        if ($operation === 'remove_coupon' && !$state['multiple'] && $state['code'] !== ''
+            && $raw['coupon_code'] === $state['code']
+        ) {
             $code = '';
-        } elseif ($operation === 'apply_coupon' && $state['code'] === '') {
+        } elseif ($operation === 'apply_coupon' && ($state['code'] === '' || $state['multiple'])) {
             $code = trim($raw['coupon_code']);
             if ($code === '' || strlen($code) > $state['maxLength']
                 || !mb_check_encoding($code, 'UTF-8') || str_contains($raw['coupon_code'], "\0")
@@ -91,10 +121,10 @@ class OrderQuoteCoupon
         ];
     }
 
-    private function matches(mixed $block, string $class): bool
+    private function matches(mixed $block, string $class, string $template): bool
     {
         return $block instanceof $class
             && in_array($block::class, [$class, $class . '\\Interceptor'], true)
-            && $block->getTemplate() === self::TEMPLATE;
+            && $block->getTemplate() === $template;
     }
 }

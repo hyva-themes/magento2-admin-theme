@@ -12,7 +12,7 @@
     const formSelector = '[data-order-product-operation]';
     const activitySelector = '[data-order-customer-activity]';
     const couponSelector = '[data-order-coupon]';
-    const couponInput = 'input[type="text"][name="coupon_code"]';
+    const couponInput = 'input[type="text"][name="coupon_code"], input[type="text"][name="giftcard_code"]';
     const quantitySelector = '[data-order-item] [data-order-quantity]';
     const currencyForm = editor.querySelector('[data-order-currency]');
     const currencySelect = currencyForm?.elements.namedItem('currency_id');
@@ -298,7 +298,8 @@
         }
         const currencyOperation = operation === 'set_currency';
         if (currencyOperation && (!currencySelect || currencySelect.value === currencyForm.dataset.orderCurrency)) return;
-        const couponOperation = operation === 'apply_coupon' || operation === 'remove_coupon';
+        const couponOperation = ['apply_coupon', 'remove_coupon', 'apply_gift_card', 'remove_gift_card'].includes(operation);
+        const codeField = operation?.endsWith('_gift_card') ? 'giftcard_code' : 'coupon_code';
         const activityOperation = operation?.startsWith('customer_activity_');
         const moveOperation = ['customer_activity_move', 'customer_activity_return'].includes(operation);
         const itemId = CSS.escape(data.get('item_id') || '');
@@ -392,9 +393,9 @@
             if (currencyOperation) {
                 focus = currencySelect;
             } else if (couponOperation && coupon) {
-                const input = coupon.querySelector(couponInput);
-                if (operation === 'apply_coupon' && composerError && input) {
-                    input.value = data.get('coupon_code');
+                const input = coupon.querySelector(`input[type="text"][name="${codeField}"]`);
+                if (operation.startsWith('apply_') && composerError && input) {
+                    input.value = data.get(codeField);
                     input.setAttribute('aria-invalid', 'true');
                 }
                 focus = input || coupon.querySelector('h2');
@@ -421,7 +422,7 @@
             }
             announce(composerError || editor.dataset.errorMessage, true);
             if (currencyOperation) focus = currencySelect;
-            else if (couponOperation) focus = form.querySelector(couponInput);
+            else if (couponOperation) focus = form.querySelector(`input[type="text"][name="${codeField}"]`);
             else if (productBatch) focus = selectionTitle;
             else if (activityOperation || batchOperation) focus = form.querySelector('button[type="submit"]');
         } finally {

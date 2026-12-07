@@ -39,7 +39,8 @@ class OrderProductsPage
         private readonly PriceCurrencyInterface $currency,
         private readonly StoreManagerInterface $stores,
         private readonly LoggerInterface $logger,
-        private readonly OrderProductBatch $batch
+        private readonly OrderProductBatch $batch,
+        private readonly OrderQuoteGiftCards $giftCards
     ) {
     }
 
@@ -148,6 +149,7 @@ class OrderProductsPage
                 'batchLimit' => OrderProductBatch::LIMIT,
                 'items' => $items,
                 'coupon' => $coupon,
+                'giftCards' => $this->giftCards->prepare($quote, $priceGrid),
                 'currency' => $currencies,
                 'activity' => $activity,
                 'subtotal' => $format($priceGrid->getSubtotal()),

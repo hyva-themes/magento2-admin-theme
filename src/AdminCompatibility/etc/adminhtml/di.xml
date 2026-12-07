@@ -3299,6 +3299,24 @@
             </argument>
         </arguments>
     </type>
+    <!-- Adobe Commerce order drafts: the gift card account form and Multicoupon's coupon list. -->
+    <type name="Hyva\AdminCompatibility\Model\Sales\OrderQuotePrice">
+        <arguments>
+            <argument name="itemControls" xsi:type="array">
+                <item name="giftcardaccount" xsi:type="array">
+                    <item name="class" xsi:type="string">Magento\GiftCardAccount\Block\Adminhtml\Sales\Order\Create\Payment</item>
+                    <item name="template" xsi:type="string">Magento_GiftCardAccount::sales/order/create/items.phtml</item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Sales\OrderQuoteCoupon">
+        <arguments>
+            <argument name="multipleCouponTemplates" xsi:type="array">
+                <item name="multicoupon" xsi:type="string">Magento_MulticouponUi::order/create/coupons/form.phtml</item>
+            </argument>
+        </arguments>
+    </type>
     <type name="Hyva\AdminCompatibility\Model\Routing\DesignConfigurationPage">
         <arguments>
             <argument name="draft" xsi:type="object">Hyva\AdminCompatibility\Model\Design\ConfigurationDraft\Proxy</argument>

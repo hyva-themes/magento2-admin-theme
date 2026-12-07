@@ -17,6 +17,7 @@ use Hyva\AdminCompatibility\Model\Sales\OrderDraftVat;
 use Hyva\AdminCompatibility\Model\Sales\OrderProductBatch;
 use Hyva\AdminCompatibility\Model\Sales\OrderQuoteAddresses;
 use Hyva\AdminCompatibility\Model\Sales\OrderQuoteCoupon;
+use Hyva\AdminCompatibility\Model\Sales\OrderQuoteGiftCards;
 use Hyva\AdminCompatibility\Model\Sales\OrderQuoteCurrency;
 use Hyva\AdminCompatibility\Model\Sales\OrderQuotePayment;
 use Hyva\AdminCompatibility\Model\Sales\OrderQuotePickup;
@@ -50,7 +51,8 @@ class OrderQuoteAction
         private readonly OrderReviewPage $review,
         private readonly JsonFactory $json,
         private readonly LoggerInterface $logger,
-        private readonly OrderProductBatch $batch
+        private readonly OrderProductBatch $batch,
+        private readonly OrderQuoteGiftCards $giftCards
     ) {
     }
 
@@ -71,6 +73,7 @@ class OrderQuoteAction
                 'addresses' => $this->addresses,
                 OrderDraftVat::UPDATE_GROUP => $this->vat,
                 'apply_coupon', 'remove_coupon' => $this->coupon,
+                'apply_gift_card', 'remove_gift_card' => $this->giftCards,
                 'customer_activity_add', 'customer_activity_remove', 'customer_activity_clear' => $this->activity,
                 OrderCustomerActivityConfigurationAction::OPERATION => $this->configureActivity,
                 'customer_activity_move' => $this->move,
