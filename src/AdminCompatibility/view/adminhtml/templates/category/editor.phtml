@@ -150,6 +150,11 @@ foreach ($form['groups'] as $group) {
                 </section>
             <?php endforeach; ?>
             <?= $block->getChildHtml('assignments') ?>
+            <?php foreach ($form['sections'] ?? [] as $section): ?>
+                <?= $block->getLayout()->createBlock(\Magento\Backend\Block\Template::class)
+                    ->setTemplate($section['template'])
+                    ->setData(['section' => $section['data'], 'form' => $form])->toHtml() ?>
+            <?php endforeach; ?>
             <?= $block->getChildHtml('sections') ?>
             <?= $block->getChildHtml('styles') ?>
             <?php if (!empty($form['legacySections'])): ?>

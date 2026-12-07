@@ -371,6 +371,8 @@ Implement `FormSectionInterface::translate(UiComponentInterface $section, ?array
 
 The template receives the data as `$block->getData('section')` and renders inside the form, so its inputs post to the original save action with every other field. Load its script from `hyva_<ui_component_name>.xml`. A section registered here takes precedence over the automatic picker for that fieldset.
 
+The category editor consults the same registry for **Products in Category** (`category_form.assign_products`) when the fieldset is not Magento's stock product grid. Adobe Commerce Visual Merchandiser is handled this way. Its template also receives the prepared editor as `$block->getData('form')`. To keep the posted values when Magento rejects a save, also implement `FormSectionDraftInterface::restore(NativeSection $section, array $values): ?NativeSection`. The values are the posted inputs of the section's record keys. Return the section with those values applied, or `null` to open the original editor. A section that posted values but does not implement the interface also opens the original editor.
+
 ## Add a panel to a discovered form
 
 For a UI component named `vendor_item_form`, add `view/adminhtml/layout/hyva_vendor_item_form.xml` to the companion module. The actions, sidebar and after-form slots accept independent blocks. Put fields that participate in Save into the prepared form so validation, names and scope remain available.

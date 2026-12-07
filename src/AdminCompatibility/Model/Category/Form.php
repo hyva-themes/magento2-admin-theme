@@ -9,6 +9,10 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Category;
 
+use Hyva\AdminCompatibility\Model\Form\Compatibility;
+use Hyva\AdminCompatibility\Model\Form\FieldExtensions;
+use Hyva\AdminCompatibility\Model\Form\FormSectionDraftInterface;
+use Hyva\AdminCompatibility\Model\Form\NativeSection;
 use Hyva\AdminCompatibility\Model\Form\OriginalToolbarActions;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
 use Magento\Catalog\Api\Data\CategoryInterface;
@@ -44,7 +48,9 @@ class Form
         private readonly Assignments $assignments,
         private readonly ImageField $imageField,
         private readonly FormDraft $drafts,
-        private readonly FallbackDiagnostics $diagnostics
+        private readonly FallbackDiagnostics $diagnostics,
+        private readonly Compatibility $compatibility,
+        private readonly FieldExtensions $extensions
     ) {
     }
 
@@ -95,10 +101,21 @@ class Form
             $prepared['groups'][] = ['id' => 'content', 'label' => (string) __('Content'), 'fields' => []];
         }
 
-        if ($prepared['assignments'] !== null
-            && (!$this->assignments->supports($declaration['children']['assign_products'] ?? [])
-                || (!$category->getProductsReadonly() && !$this->assignments->canRender()))
-        ) {
+        $sections = [];
+        if ($prepared['assignments'] !== null && !$this->assignments->supports($declaration['children']['assign_products'] ?? [])) {
+            // A module that replaces Products in Category registers a section for the fieldset.
+            $section = $this->section($form, 'assign_products', $record, $prepared['names']);
+            if ($section === null) {
+                $this->diagnostics->record('form-group-unsupported', [
+                    'component' => $namespace, 'group' => 'assign_products',
+                ]);
+                return null;
+            }
+            $sections['assign_products'] = $section;
+            $prepared['names'] += array_fill_keys($section->recordKeys, true);
+            $prepared['assignments'] = null;
+        }
+        if ($prepared['assignments'] !== null && !$category->getProductsReadonly() && !$this->assignments->canRender()) {
             $this->diagnostics->record('form-group-unsupported', [
                 'component' => $namespace, 'group' => 'assign_products',
             ]);
@@ -141,6 +158,7 @@ class Form
             'deleteUrl' => $deleteUrl,
             'assignments' => $prepared['assignments'],
             'assignmentsReadonly' => (bool) $category->getProductsReadonly(),
+            'sections' => $this->sectionData($sections),
             'groups' => $prepared['groups'],
             'imageField' => $image,
             'hidden' => $hidden,
@@ -156,6 +174,17 @@ class Form
         if (!$draft) {
             return $result;
         }
+        foreach ($sections as $id => $section) {
+            $owner = $this->compatibility->section($namespace, $id);
+            $values = array_intersect_key($draft, array_flip($section->recordKeys));
+            $restored = $owner instanceof FormSectionDraftInterface ? $owner->restore($section, $values) : null;
+            if ($restored === null && ($values || $owner instanceof FormSectionDraftInterface)) {
+                return null;
+            }
+            $sections[$id] = $restored ?? $section;
+            $draft = array_diff_key($draft, $values);
+        }
+        $result['sections'] = $this->sectionData($sections);
         if (array_key_exists('category_products', $draft)) {
             if ($result['assignments'] === null
                 || ($assignmentsDraft = $this->assignments->restore($category, $draft['category_products'])) === null
@@ -168,6 +197,35 @@ class Form
         $restored = $this->drafts->restore($category, $draft, $result['groups'], $image, $hidden);
         return $restored === null ? null : $restored + $result;
     }
+
+    /**
+     * @param array<string, true> $names inputs the form already posts
+     */
+    private function section(UiComponentInterface $form, string $name, array $record, array $names): ?NativeSection
+    {
+        $owner = $this->compatibility->section(self::NAMESPACE, $name);
+        $fieldset = $form->getComponent($name);
+        $section = $owner && $fieldset ? $owner->translate($fieldset, $record, self::NAMESPACE) : null;
+        if ($section === null || $this->extensions->resolveTemplate($section->template, null) === null
+            || array_filter($section->recordKeys, static fn (mixed $key): bool => !is_string($key) || isset($names[$key]))
+        ) {
+            return null;
+        }
+
+        return $section;
+    }
+
+    /** @param array<string, NativeSection> $sections */
+    private function sectionData(array $sections): array
+    {
+        $data = [];
+        foreach ($sections as $id => $section) {
+            $data[] = ['id' => $id, 'label' => $section->label, 'template' => $section->template, 'data' => $section->data];
+        }
+
+        return $data;
+    }
+
 
     private function preserveImages(Category $category): ?array
     {
