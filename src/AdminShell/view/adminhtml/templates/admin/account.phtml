@@ -8,6 +8,7 @@
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\ViewModel\AdminAvatar;
 use Magento\Backend\Block\Page\Header;
 use Magento\Framework\Escaper;
 
@@ -15,24 +16,25 @@ use Magento\Framework\Escaper;
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
 $icons = $viewModels->require(Icons::class);
+$avatars = $viewModels->require(AdminAvatar::class);
 $user = $block->getUser();
 if (!$user) {
     return;
 }
-$name = trim($user->getFirstName() . ' ' . $user->getLastName()) ?: $user->getUserName();
+$userId = (int) $user->getId();
+$name = $avatars->get($userId)['name'] ?? $user->getUserName();
 $role = $user->getRole()?->getRoleName();
-$initial = mb_strtoupper(mb_substr($user->getUserName(), 0, 1));
 ?>
 <details class="relative min-w-0" data-side-pop data-side-pop-align="end">
-    <summary class="ha-side-row ha-account-button" aria-label="<?= $escaper->escapeHtmlAttr(__('Account: %1', $user->getUserName())) ?>"
-             data-admin-tooltip="<?= $escaper->escapeHtmlAttr($user->getUserName()) ?>">
-        <?= $icons->renderHtml('shell/user', ControlClasses::SIDE_ICON) ?>
-        <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::SIDE_LABEL) ?>"><?= $escaper->escapeHtml($user->getUserName()) ?></span>
+    <summary class="ha-side-row ha-account-button" aria-label="<?= $escaper->escapeHtmlAttr(__('Account: %1', $name)) ?>"
+             data-admin-tooltip="<?= $escaper->escapeHtmlAttr($name) ?>">
+        <?= /* @noEscape */ $avatars->renderHtml($userId, '-mx-0.75 size-6 text-micro') ?>
+        <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::SIDE_LABEL) ?>"><?= $escaper->escapeHtml($name) ?></span>
         <?= $icons->renderHtml('shell/chevron-up', 'ha-side-chevron size-4 flex-none text-navigation-muted') ?>
     </summary>
     <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::ACCOUNT_POP) ?>" popover="manual">
         <div class="mb-1.5 flex min-w-0 items-center gap-2.5 border-b border-line px-2 pt-2 pb-2.5">
-            <span class="grid size-9 flex-none place-items-center rounded-full bg-accent-muted text-body/none font-semibold text-accent-strong" aria-hidden="true"><?= $escaper->escapeHtml($initial) ?></span>
+            <?= /* @noEscape */ $avatars->renderHtml($userId, 'size-10 text-large') ?>
             <span class="grid min-w-0">
                 <b class="truncate text-small/4.5 font-semibold text-ink"><?= $escaper->escapeHtml($name) ?></b>
                 <small class="truncate text-caption text-muted"><?= $escaper->escapeHtml(implode(' · ', array_filter([$role, $user->getUserName()]))) ?></small>

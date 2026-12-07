@@ -127,6 +127,11 @@ class ControlClasses
     public const SIDE_KBD = 'flex-none rounded-[.375rem] border border-navigation-line px-1.5 py-[.0625rem] font-sans'
         . ' text-[.6875rem]/4 font-medium text-navigation-muted group-data-[sidebar-compact=true]/shell:hidden';
 
+    // An admin's avatar: their picture over their initials (AdminAvatar::renderHtml()); callers add a size and text size.
+    public const AVATAR = 'relative grid flex-none place-items-center overflow-hidden rounded-full bg-surface font-semibold'
+        . ' leading-none text-ink not-italic ring-1 ring-hairline select-none';
+    public const AVATAR_IMAGE = 'absolute inset-0 size-full object-cover';
+
     // Panels that open beside the sidebar. The class stays for shell.js and the unlayered phone and desktop
     // placement rules in navigation.css, which must beat these utilities.
     private const SIDE_POP_BASE = 'ha-side-pop fixed inset-auto start-(--side-pop-x,.75rem) top-(--side-pop-y,auto) z-40 m-0'

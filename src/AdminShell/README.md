@@ -209,7 +209,7 @@ Settings only a script knows about can be declared with `hyvaAdminAppearance.def
 
 ### Admin user settings
 
-Each admin's own settings are JSON documents in the `hyva_admin_user` table, one row per admin and code, removed with the admin user. Appearance is the `appearance` code. A module registers its own code in `etc/di.xml` before the service or the browser can use it:
+Each admin's own settings are JSON documents in the `hyva_admin_user` table, one row per admin and code, removed with the admin user. Appearance is the `appearance` code. The profile picture is the server-only `avatar` code, written by `Model/Avatar/AvatarStorage.php` through `hyva_admin_settings/user/avatar`; templates render any admin's picture or initials with `ViewModel/AdminAvatar.php` (`renderHtml($userId, 'size-8 text-caption')`). A module registers its own code in `etc/di.xml` before the service or the browser can use it:
 
 ```xml
 <type name="Hyva\AdminShell\Model\UserSettings\CodeRegistry">
