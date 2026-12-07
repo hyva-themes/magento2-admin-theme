@@ -8,7 +8,7 @@ Enable `Hyva_AdminCompatibility` to translate standard UI listing pages and load
 
 The Operations dashboard in `Hyva_AdminCompatibility` uses Magento’s reports and sales totals. Store-restricted roles use Magento’s own reporting view. Sites with the separate Hyvä Commerce dashboard and its admin compatibility adapter can present the Widget Dashboard to permitted roles. A separate `Hyva_AdminContent` installation can also provide a Content workspace.
 
-Sign in, Password Help, and Reset a Password use responsive Hyvä Admin forms on Magento’s login layout. Magento still handles authentication, validation, CAPTCHA, email delivery, reset tokens, and messages. Disabling Hyvä Admin restores the original forms.
+Sign in, Password Help, and Reset a Password use responsive Hyvä Admin forms on Magento’s login layout. Magento still handles authentication, validation, CAPTCHA, email delivery, reset tokens, and messages. Blocks other modules add beside the form (`login.content`) appear above or below the card in layout order; a block that needs RequireJS, or a replaced form such as the Adobe IMS sign-in, keeps Magento’s original page. Disabling Hyvä Admin restores the original forms.
 
 Google Authenticator setup, sign-in, and identity verification use responsive Hyvä Admin forms. When adding a method, the identity verification screen shows Magento’s configured providers and email option. Magento prepares the setup QR code and signed verification actions and controls access, provider choice, and logout.
 
