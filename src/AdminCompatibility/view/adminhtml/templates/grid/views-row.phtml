@@ -35,7 +35,7 @@ $item = ControlClasses::MENU_ITEM . ' w-full justify-start gap-2.5 px-2.5 text-s
 $danger = $item . ' text-danger hover:text-danger';
 $menuClasses = 'fixed inset-auto m-0 grid min-w-52 max-w-[calc(100vw-1rem)] gap-px rounded-panel border border-line bg-surface'
     . ' p-1 text-ink shadow-(--shadow-overlay)';
-$menuLabel = 'truncate px-2.5 pt-1.5 pb-1 text-caption font-medium text-muted';
+$menuLabel = 'px-2.5 pt-1.5 pb-1 text-caption font-medium text-muted truncate';
 $viewData = static fn (array $view): string => json_encode([
     'ref' => $view['ref'],
     'label' => $view['label'],
@@ -52,7 +52,9 @@ $viewData = static fn (array $view): string => json_encode([
      data-current-snapshot="<?= $escaper->escapeHtmlAttr(json_encode((object) $views['current'], JSON_THROW_ON_ERROR)) ?>"
      data-active="<?= $escaper->escapeHtmlAttr($viewData($active)) ?>"
      data-error="<?= $escaper->escapeHtmlAttr(__('The view couldn’t be changed. Try again.')) ?>">
-    <nav class="<?= $escaper->escapeHtmlAttr(ControlClasses::TABS) ?> flex-1 scroll-px-4 data-[overflow=end]:[mask-image:linear-gradient(to_right,#000_calc(100%-2.5rem),transparent)] data-[overflow=start]:[mask-image:linear-gradient(to_left,#000_calc(100%-2.5rem),transparent)] data-[overflow=both]:[mask-image:linear-gradient(to_right,transparent,#000_2.5rem,#000_calc(100%-2.5rem),transparent)]"
+    <nav class="<?= $escaper->escapeHtmlAttr(ControlClasses::TABS) ?> flex-1 scroll-px-4 data-[overflow=end]:[mask-image:linear-gradient(to_right,#000_calc(100%-2.5rem),transparent)]
+         data-[overflow=start]:[mask-image:linear-gradient(to_left,#000_calc(100%-2.5rem),transparent)]
+                data-[overflow=both]:[mask-image:linear-gradient(to_right,transparent,#000_2.5rem,#000_calc(100%-2.5rem),transparent)]"
          aria-label="<?= $escaper->escapeHtmlAttr(__('Views')) ?>" data-grid-views-tabs>
         <?php foreach ($views['views'] as $view): ?>
             <?php $current = $view['ref'] === $active['ref']; ?>

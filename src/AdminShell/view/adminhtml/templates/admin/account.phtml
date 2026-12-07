@@ -66,7 +66,9 @@ $role = $user->getRole()?->getRoleName();
             </a></li>
         </ul>
         <ul class="m-0 mt-1.5 grid list-none gap-[.0625rem] border-t border-line p-0 pt-1.5">
-            <li><a class="flex min-h-8 w-full cursor-pointer items-center gap-2.5 rounded-control border-0 bg-transparent px-2 py-1.5 text-start text-small/4.5 font-normal text-danger no-underline hover:bg-accent-subtle hover:text-accent-strong" href="<?= $escaper->escapeUrl($block->getLogoutLink()) ?>">
+            <li><a class="flex min-h-8 w-full cursor-pointer items-center gap-2.5 rounded-control border-0 bg-transparent px-2 py-1.5
+                          text-start text-small/4.5 font-normal text-danger no-underline hover:bg-accent-subtle hover:text-accent-strong"
+                 href="<?= $escaper->escapeUrl($block->getLogoutLink()) ?>">
                 <?= $icons->renderHtml('shell/log-out', 'size-4 flex-none') ?>
                 <?= $escaper->escapeHtml(__('Sign out')) ?>
             </a></li>

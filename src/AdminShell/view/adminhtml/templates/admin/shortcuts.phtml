@@ -97,7 +97,9 @@ $capClasses = 'inline-grid h-6 min-w-6 place-items-center rounded-[.3125rem] bor
                         <span class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::ROW_TEXT) ?>">
                             <span class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::ROW_LABEL) ?>"><?= $escaper->escapeHtml(__('Use single-key shortcuts')) ?></span>
                             <span class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::ROW_HELP) ?>" id="hyva-admin-shortcuts-single-keys-help">
-                                <?= $escaper->escapeHtml(__('Shortcuts that are one letter, number or symbol, such as ? for this list. Turn them off if you use speech input or stray key presses set them off.')) ?>
+                                <?= $escaper->escapeHtml(__(
+                                    'Shortcuts that are one letter, number or symbol, such as ? for this list. Turn them off if you use speech input or stray key presses set them off.'
+                                )) ?>
                             </span>
                         </span>
                         <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::SWITCH) ?>" id="hyva-admin-shortcuts-single-keys"

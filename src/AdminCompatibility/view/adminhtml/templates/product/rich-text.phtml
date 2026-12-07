@@ -161,7 +161,8 @@ if ($field['allowDirectives'] ?? true) {
                 data-url="<?= $escaper->escapeUrl($block->getUrl('hyva_admin_config/widget/index')) ?>"
                 aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-widgets') ?>">
             <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?> border-b border-line">
-                <h3 class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-widgets') ?>"><?= $escaper->escapeHtml(__('Insert Magento widget')) ?></h3>
+                <h3 class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-widgets') ?>">
+                    <?= $escaper->escapeHtml(__('Insert Magento widget')) ?></h3>
                 <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>"
                         aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-rich-widget-close>
                     <?= $icons->xHtml('size-4', ['stroke-width' => '1.5', 'stroke-linecap' => null]) ?>

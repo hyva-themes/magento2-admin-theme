@@ -15,6 +15,7 @@ namespace Hyva\AdminShell\Model\UserSettings;
  */
 class MergePatch
 {
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Pure JSON merge patch helper.
     public static function apply(mixed $target, mixed $patch): mixed
     {
         if (!self::isObject($patch)) {
@@ -32,6 +33,7 @@ class MergePatch
         return $target;
     }
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Pure JSON merge patch helper.
     private static function isObject(mixed $value): bool
     {
         return is_array($value) && ($value === [] || !array_is_list($value));

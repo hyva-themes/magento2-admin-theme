@@ -61,7 +61,10 @@ class ProductEditSave
         $lock = 'hyva_admin_product_save_' . (int) $request->getParam('id');
         if (!$this->locks->lock($lock, 2)) {
             return $this->reject(
-                $request, $post, (string) __('Another save is still running. Review your changes and try again.'), is_string($token) ? $token : null
+                $request,
+                $post,
+                (string) __('Another save is still running. Review your changes and try again.'),
+                is_string($token) ? $token : null
             );
         }
         try {
@@ -135,7 +138,11 @@ class ProductEditSave
         $block = $page->getLayout()->createBlock(Template::class);
         $block->setTemplate('Hyva_AdminCompatibility::product/conflict.phtml');
         $block->addData($this->revisions->reviewData(
-            (int) $request->getParam('id'), (int) $request->getParam('store', 0), $post, $revision, $exists
+            (int) $request->getParam('id'),
+            (int) $request->getParam('store', 0),
+            $post,
+            $revision,
+            $exists
         ));
         return $page->addContent($block);
     }

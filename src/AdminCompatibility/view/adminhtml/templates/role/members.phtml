@@ -92,7 +92,8 @@ $icons = $viewModels->require(Icons::class);
         <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
             <div class="min-w-0 flex-1">
                 <h2 id="hyva-role-member-dialog-title" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>"><?= $escaper->escapeHtml(__('Remove role access?')) ?></h2>
-                <p id="hyva-role-member-dialog-desc" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_DESC) ?>"><?= $escaper->escapeHtml(__('Saving will remove this role from the selected users.')) ?></p>
+                <p id="hyva-role-member-dialog-desc" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_DESC) ?>">
+                    <?= $escaper->escapeHtml(__('Saving will remove this role from the selected users.')) ?></p>
             </div>
             <form method="dialog">
                 <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>"

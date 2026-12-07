@@ -59,7 +59,7 @@ class RegistryTest extends TestCase
 
     protected function tearDown(): void
     {
-        exec('rm -rf ' . escapeshellarg($this->root));
+        (new \Magento\Framework\Filesystem\Io\File())->rmdir($this->root, true);
     }
 
     public function testReadsModuleManifests(): void
@@ -112,7 +112,7 @@ class RegistryTest extends TestCase
 
     public function testNoFingerprintWithoutTheHost(): void
     {
-        exec('rm -rf ' . escapeshellarg($this->root . '/Hyva_AdminShell'));
+        (new \Magento\Framework\Filesystem\Io\File())->rmdir($this->root . '/Hyva_AdminShell', true);
         self::assertNull($this->registry(['Vendor_Css'])->fingerprint());
     }
 

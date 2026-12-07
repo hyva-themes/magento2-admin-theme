@@ -8,7 +8,7 @@ use Hyva\AdminCompatibility\Model\Product\ConfigurableExtensions;
 use Hyva\AdminCompatibility\Model\Ui\JsOverrides;
 use Magento\Framework\View\Element\UiComponent\ContextInterface;
 use Magento\Framework\View\Layout\Element;
-use Magento\Framework\View\LayoutInterface;
+use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\Framework\View\Model\Layout\Merge;
 use Magento\Ui\Component\Form\Fieldset;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
@@ -77,10 +77,10 @@ class ConfigurableExtensionsTest extends TestCase
         $javascript->method('moduleConflicts')->willReturn($conflicts);
         $update = $this->createStub(Merge::class);
         $update->method('getFileLayoutUpdatesXml')->willReturn(new Element('<layouts>' . $layout . '</layouts>'));
-        $view = $this->createStub(LayoutInterface::class);
-        $view->method('getUpdate')->willReturn($update);
+        $updates = $this->createStub(ProcessorFactory::class);
+        $updates->method('create')->willReturn($update);
 
-        return new ConfigurableExtensions($javascript, $view);
+        return new ConfigurableExtensions($javascript, $updates);
     }
 
     private function section(

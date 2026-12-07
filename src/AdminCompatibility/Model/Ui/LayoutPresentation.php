@@ -71,11 +71,16 @@ class LayoutPresentation
     {
         $name = (string) $node['name'];
         if ($node->getName() === 'block' && $name === 'head.additional') {
-            return (string) $node['class'] === 'Magento\Framework\View\Element\Template'
+            return (string) $node['class'] === \Magento\Framework\View\Element\Template::class
                 && (string) $node['as'] === $name && (string) $node['template'] === 'Magento_PageBuilder::html/container.phtml'
                 && count($node->attributes()) === 4 && $node->count() === 1
-                && $this->matchesEditorBlock($node->children()[0], 'pagebuilder.babel.polyfill',
-                    'Magento\PageBuilder\Block\Adminhtml\Html\Head\BabelPolyfill', 'html/head/babel_polyfill.phtml', true);
+                && $this->matchesEditorBlock(
+                    $node->children()[0],
+                    'pagebuilder.babel.polyfill',
+                    \Magento\PageBuilder\Block\Adminhtml\Html\Head\BabelPolyfill::class,
+                    'html/head/babel_polyfill.phtml',
+                    true
+                );
         }
         if ($node->getName() !== 'referenceContainer' || count($node->attributes()) !== 1 || !$node->count()
             || !in_array($name, ['before.body.end', 'after.body.start'], true)
@@ -89,8 +94,8 @@ class LayoutPresentation
                 ) {
                     return false;
                 }
-            } elseif (!$this->matchesEditorBlock($child, 'google.maps.api', 'Magento\PageBuilder\Block\GoogleMapsApi', 'googlemaps.phtml')
-                && !$this->matchesEditorBlock($child, 'wysiwyg.setup', 'Magento\PageBuilder\Block\WysiwygSetup', 'wysiwyg_setup.phtml')
+            } elseif (!$this->matchesEditorBlock($child, 'google.maps.api', \Magento\PageBuilder\Block\GoogleMapsApi::class, 'googlemaps.phtml')
+                && !$this->matchesEditorBlock($child, 'wysiwyg.setup', \Magento\PageBuilder\Block\WysiwygSetup::class, 'wysiwyg_setup.phtml')
             ) {
                 return false;
             }

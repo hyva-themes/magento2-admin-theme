@@ -128,11 +128,13 @@ class IntegrationExchange
         ]));
     }
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Shared integration URL validation.
     public static function isHttpsUrl(mixed $url): bool
     {
         if (!is_string($url) || !filter_var($url, FILTER_VALIDATE_URL) || str_contains($url, '\\')) {
             return false;
         }
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Keep the same PHP URL parser used by the validation above.
         $parts = parse_url($url);
         return $parts && strtolower($parts['scheme'] ?? '') === 'https' && !empty($parts['host'])
             && !isset($parts['user']) && !isset($parts['pass']);

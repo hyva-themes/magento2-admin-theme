@@ -73,7 +73,7 @@ class MediaMove
             foreach ($ids as $id) {
                 $old = (string) $assets[$id];
                 $from = $this->parent($old);
-                $name = basename($old);
+                $name = (new \SplFileInfo(rtrim($old, '/')))->getFilename();
                 $new = $target . '/' . $name;
                 if ($old === $new) {
                     continue;
@@ -118,7 +118,7 @@ class MediaMove
         return $this->locked(function () use ($source, $parent, $name): string {
             $rename = $name !== null;
             $parent = $rename ? $this->parent($source) : $parent;
-            $name = $rename ? $name : basename($source);
+            $name = $rename ? $name : (new \SplFileInfo(rtrim($source, '/')))->getFilename();
             $roots = $this->roots();
             if (in_array($source, $roots, true) || !$this->validPath($source, $roots)
                 || ($rename && !preg_match('~\A[a-zA-Z0-9_\-]{1,128}\z~', $name))

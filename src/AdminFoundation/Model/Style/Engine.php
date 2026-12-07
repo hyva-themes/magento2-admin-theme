@@ -36,8 +36,10 @@ class Engine
             throw new LocalizedException(__('The bundled PHP Tailwind compiler (tw-php) is missing.'));
         }
         // tw-php scans large source sets in parallel `php` processes. Web requests scan in-process instead.
-        $workers = getenv('TWPHP_SCAN_WORKERS');
         if (PHP_SAPI !== 'cli') {
+            // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Restore the compiler's setting after this build.
+            $workers = getenv('TWPHP_SCAN_WORKERS');
+            // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- The scanner reads this process environment variable.
             putenv('TWPHP_SCAN_WORKERS=1');
         }
         try {
@@ -56,7 +58,8 @@ class Engine
         } catch (Throwable $exception) {
             throw new LocalizedException(__('Tailwind could not compile the admin styles: %1', $exception->getMessage()), $exception);
         } finally {
-            if (PHP_SAPI !== 'cli') {
+            if (isset($workers)) {
+                // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Restore the original process environment.
                 putenv($workers === false ? 'TWPHP_SCAN_WORKERS' : 'TWPHP_SCAN_WORKERS=' . $workers);
             }
         }

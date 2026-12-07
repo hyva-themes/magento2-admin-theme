@@ -21,7 +21,14 @@ $labels = $theme['labels'];
           class="grid min-w-0 gap-5" data-legacy-form>
         <?= $block->getLayout()->createBlock(\Magento\Framework\View\Element\Template::class)
         ->setTemplate('Hyva_AdminCompatibility::editor/header.phtml')
-        ->setData(['back_url' => $details['back'], 'back_label' => __('Themes'), 'title' => $details['title'], 'meta_html' => '<span class="sr-only" role="status" data-legacy-edit-state data-unsaved="' . $escaper->escapeHtmlAttr(__('Unsaved changes')) . '" data-saving="' . $escaper->escapeHtmlAttr(__('Saving…')) . '"></span>'])
+        ->setData([
+            'back_url' => $details['back'],
+            'back_label' => __('Themes'),
+            'title' => $details['title'],
+            'meta_html' => '<span class="sr-only" role="status" data-legacy-edit-state data-unsaved="'
+                . $escaper->escapeHtmlAttr(__('Unsaved changes')) . '" data-saving="'
+                . $escaper->escapeHtmlAttr(__('Saving…')) . '"></span>',
+        ])
         ->toHtml() ?>
         <div class="ha-product-savebar ha-editor-savebar sticky top-2 z-4 flex min-h-11 min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5
                     rounded-panel bg-surface py-1.5 ps-3.5 pe-1.5 shadow-float" role="region"

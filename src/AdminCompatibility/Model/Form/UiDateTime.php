@@ -14,7 +14,7 @@ use DateTimeZone;
 use Magento\Framework\Locale\ResolverInterface;
 use Magento\Framework\Stdlib\DateTime\TimezoneInterface;
 
-final class UiDateTime implements FieldValueAdapterInterface
+class UiDateTime implements FieldValueAdapterInterface
 {
     public function __construct(
         private readonly TimezoneInterface $timezone,

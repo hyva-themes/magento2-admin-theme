@@ -44,6 +44,7 @@ class Grammar
     private const KEY_ALIASES = ['esc' => 'Escape', 'del' => 'Delete', 'up' => 'ArrowUp', 'down' => 'ArrowDown',
         'left' => 'ArrowLeft', 'right' => 'ArrowRight', 'return' => 'Enter', 'menu' => 'ContextMenu'];
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Shared shortcut syntax helpers.
     public static function isId(string $id): bool
     {
         return strlen($id) <= self::ID_MAX_LENGTH && preg_match(self::ID_PATTERN, $id) === 1;
@@ -52,6 +53,7 @@ class Grammar
     /**
      * Whether a combination is written exactly as it is stored: canonical order and spelling.
      */
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Shared shortcut syntax helpers.
     public static function isCombo(string $combo): bool
     {
         return preg_match(self::COMBO_PATTERN, $combo) === 1;
@@ -60,6 +62,7 @@ class Grammar
     /**
      * A combination written loosely (`shift+mod+k`, `Control+Esc`) in its stored form, or null when it isn't one.
      */
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Shared shortcut syntax helpers.
     public static function normaliseCombo(string $combo): ?string
     {
         $combo = trim($combo);

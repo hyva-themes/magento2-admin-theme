@@ -29,7 +29,8 @@ $itemClass = 'flex w-full min-h-8 items-center rounded-control px-2.5 py-1.5 tex
 $menu = $prefix . 'menu';
 ?>
 <?php if (count($links) === 1): ?>
-    <?php $index = array_key_first($links); $link = $links[$index]; ?>
+    <?php $index = array_key_first($links);
+    $link = $links[$index]; ?>
     <?php if (isset($link['fields'])): ?>
         <button type="submit" form="<?= $escaper->escapeHtmlAttr($prefix . $index) ?>" class="<?= /* @noEscape */ $buttonClass ?>">
             <?= $icons->renderHtml('compatibility/download', 'size-4') ?>

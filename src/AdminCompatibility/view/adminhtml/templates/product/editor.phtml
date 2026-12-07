@@ -288,10 +288,12 @@ $asideCards = array_filter($asideCards, static fn (array $card): bool => $card['
                                     </div>
                                 <?php endif; ?>
                                 <?php if (!empty($card['salable'])): ?>
-                                    <?php $reserved = 0.0; $sourceRows = []; ?>
+                                    <?php $reserved = 0.0;
+                                    $sourceRows = []; ?>
                                     <?php foreach ($card['salable'] as $stock): ?>
                                         <?php foreach ($stock['sources'] ?? [] as $source): ?>
-                                            <?php $sourceRows[(string) $source['source_name']] = $source; $reserved += (float) ($source['reserved'] ?? 0); ?>
+                                            <?php $sourceRows[(string) $source['source_name']] = $source;
+                                            $reserved += (float) ($source['reserved'] ?? 0); ?>
                                         <?php endforeach; ?>
                                     <?php endforeach; ?>
                                     <dl class="m-0 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 px-4.5 pb-4.5 text-body text-ink tabular-nums

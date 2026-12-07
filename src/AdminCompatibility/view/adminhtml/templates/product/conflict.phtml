@@ -54,11 +54,15 @@ $exists = (bool) $block->getData('product_exists');
                 <?= $icons->renderHtml('chevron-down', 'size-4 shrink-0 -rotate-90 text-muted transition-transform group-open/assignments:rotate-0') ?>
                 <?= $escaper->escapeHtml(__('Copy submitted inventory, assignments and options')) ?>
             </summary>
+            <?php
+            $assignmentJson = json_encode(
+                $assignments,
+                JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE
+            );
+            ?>
             <textarea class="<?= $escaper->escapeHtmlAttr(ControlClasses::TEXTAREA) ?> block rounded-none border-0 border-t border-line font-mono shadow-none"
                       rows="12" readonly
-                      aria-label="<?= $escaper->escapeHtmlAttr(__('Submitted inventory, assignments and options')) ?>"><?= $escaper->escapeHtml(
-                json_encode($assignments, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE)
-            ) ?></textarea>
+                      aria-label="<?= $escaper->escapeHtmlAttr(__('Submitted inventory, assignments and options')) ?>"><?= $escaper->escapeHtml($assignmentJson) ?></textarea>
         </details>
     <?php endif; ?>
 </div>

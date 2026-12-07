@@ -32,13 +32,15 @@ $tones = [
     Item::SEVERITY_CRITICAL => [
         'dot' => 'bg-danger-fill shadow-[0_0_0_3px_var(--color-danger-line)]',
         'row' => 'hover:bg-danger-subtle focus-within:bg-danger-subtle',
-        'button' => 'group-hover/attention:border-danger/35 group-hover/attention:text-danger group-focus-within/attention:border-danger/35 group-focus-within/attention:text-danger group-hover/attention:hover:border-danger',
+        'button' => 'group-hover/attention:border-danger/35 group-hover/attention:text-danger group-focus-within/attention:border-danger/35'
+            . ' group-focus-within/attention:text-danger group-hover/attention:hover:border-danger',
         'label' => __('Critical'),
     ],
     Item::SEVERITY_MAJOR => [
         'dot' => 'bg-warning-fill shadow-[0_0_0_3px_var(--color-warning-line)]',
         'row' => 'hover:bg-warning-subtle focus-within:bg-warning-subtle',
-        'button' => 'group-hover/attention:border-warning/40 group-hover/attention:text-warning group-focus-within/attention:border-warning/40 group-focus-within/attention:text-warning group-hover/attention:hover:border-warning',
+        'button' => 'group-hover/attention:border-warning/40 group-hover/attention:text-warning group-focus-within/attention:border-warning/40'
+            . ' group-focus-within/attention:text-warning group-hover/attention:hover:border-warning',
         'label' => __('Warning'),
     ],
     'default' => [
@@ -99,7 +101,8 @@ $renderActions = static function (array $actions, array $tone, string $key) use 
                 </p>
                 <?php if ($descriptionHtml !== '' || (string) $item->description !== ''): ?>
                     <?php /* Long descriptions show three lines until Show more; notices.js adds the button when they overflow. */ ?>
-                    <div class="m-0 max-h-[3lh] overflow-hidden text-small text-muted data-expanded:max-h-none [&_a]:text-accent [&_a]:underline [&_a]:underline-offset-3 [&_code]:font-mono [&_code]:text-caption [&_ol]:my-1 [&_ol]:ps-4 [&_p]:my-1 [&_ul]:my-1 [&_ul]:list-disc [&_ul]:ps-4 [&>:first-child]:mt-0"
+                    <div class="m-0 max-h-[3lh] overflow-hidden text-small text-muted data-expanded:max-h-none [&_a]:text-accent [&_a]:underline [&_a]:underline-offset-3
+                         [&_code]:font-mono [&_code]:text-caption [&_ol]:my-1 [&_ol]:ps-4 [&_p]:my-1 [&_ul]:my-1 [&_ul]:list-disc [&_ul]:ps-4 [&>:first-child]:mt-0"
                          id="hyva-attention-<?= $escaper->escapeHtmlAttr($key) ?>-text" data-attention-text>
                         <?php if ($descriptionHtml !== ''): ?>
                             <?= /* @noEscape */ $descriptionHtml ?>
@@ -107,7 +110,8 @@ $renderActions = static function (array $actions, array $tone, string $key) use 
                             <?= $escaper->escapeHtml($item->description) ?>
                         <?php endif; ?>
                     </div>
-                    <button type="button" class="w-max cursor-pointer rounded-control-sm border-0 bg-transparent p-0 text-small font-medium text-accent underline-offset-3 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                    <button type="button" class="w-max cursor-pointer rounded-control-sm border-0 bg-transparent p-0 text-small font-medium text-accent underline-offset-3
+                         hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                             aria-expanded="false" aria-controls="hyva-attention-<?= $escaper->escapeHtmlAttr($key) ?>-text"
                             data-attention-more hidden><?= $escaper->escapeHtml(__('Show more')) ?></button>
                 <?php endif; ?>

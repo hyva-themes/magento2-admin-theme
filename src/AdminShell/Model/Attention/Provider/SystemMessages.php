@@ -90,8 +90,7 @@ class SystemMessages implements ProviderInterface
         int $severity,
         ?array $actions = null,
         ?string $supersededBy = null
-    ): ?Item
-    {
+    ): ?Item {
         $body = $this->sanitizer->parse($html);
         if ($body === null || $this->sanitizer->toText($this->sanitizer->toHtml($body)) === '') {
             return null;

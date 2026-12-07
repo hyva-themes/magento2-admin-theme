@@ -40,7 +40,8 @@ $cardTone = $urgent ? $urgentTone : $calmTone;
          data-attention-done="<?= $escaper->escapeHtmlAttr(__('Done.')) ?>"
          data-attention-failed="<?= $escaper->escapeHtmlAttr(__('That didn’t work. Try again, or reload the page.')) ?>"
          <?= $items || $globalNotices !== '' ? '' : 'hidden' ?>>
-    <summary class="ha-attention-card mb-1 flex min-h-9 min-w-0 cursor-pointer list-none items-center select-none gap-2.5 rounded-control px-2.5 [&::-webkit-details-marker]:hidden group-data-[sidebar-compact=true]/shell:px-0 <?= $escaper->escapeHtmlAttr($cardTone) ?>"
+    <summary class="ha-attention-card mb-1 flex min-h-9 min-w-0 cursor-pointer list-none items-center select-none gap-2.5 rounded-control px-2.5 [&::-webkit-details-marker]:hidden
+         group-data-[sidebar-compact=true]/shell:px-0 <?= $escaper->escapeHtmlAttr($cardTone) ?>"
              aria-label="<?= $escaper->escapeHtmlAttr($label) ?>" aria-controls="hyva-admin-notices-panel"
              data-tone-urgent="<?= $escaper->escapeHtmlAttr($urgentTone) ?>"
              data-tone-calm="<?= $escaper->escapeHtmlAttr($calmTone) ?>">
@@ -51,7 +52,8 @@ $cardTone = $urgent ? $urgentTone : $calmTone;
             <b class="truncate text-[.84375rem]/4.5 font-semibold"><?= $escaper->escapeHtml($label) ?></b>
             <small class="hidden" data-admin-notices-preview></small>
         </span>
-        <span class="ha-side-count h-4.5 min-w-4.5 flex-none rounded-pill bg-danger px-[.3125rem] text-center text-micro/4.5 font-semibold text-white in-data-[appearance=dark]:text-frame" data-admin-notices-count aria-hidden="true" hidden></span>
+        <span class="ha-side-count h-4.5 min-w-4.5 flex-none rounded-pill bg-danger px-[.3125rem] text-center text-micro/4.5 font-semibold text-white in-data-[appearance=dark]:text-frame"
+             data-admin-notices-count aria-hidden="true" hidden></span>
     </summary>
     <section id="hyva-admin-notices-panel" aria-labelledby="hyva-admin-notices-title" class="<?= $escaper->escapeHtmlAttr(ControlClasses::SIDE_POP) ?> content-start" popover="manual">
         <div class="sticky top-0 z-1 flex min-h-12 items-center justify-between gap-3 border-b border-line bg-surface ps-4 pe-3">

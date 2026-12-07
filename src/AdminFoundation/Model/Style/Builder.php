@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminFoundation\Model\Style;
 
 use Magento\Framework\Exception\LocalizedException;
+use Magento\Framework\Filesystem\Driver\File;
 use Magento\Framework\Lock\LockManagerInterface;
 use Throwable;
 
@@ -29,7 +30,8 @@ class Builder
         private readonly Engine $engine,
         private readonly RemScale $remScale,
         private readonly BuildState $state,
-        private readonly LockManagerInterface $locks
+        private readonly LockManagerInterface $locks,
+        private readonly File $file
     ) {
     }
 
@@ -89,7 +91,7 @@ class Builder
             $host = $entries[Registry::HOST];
             $native = $this->engine->compile(
                 $this->createSource($entries),
-                dirname($host->root . '/' . $host->source),
+                $this->file->getParentDirectory($host->root . '/' . $host->source),
                 $this->state->getCacheDirectory()
             );
             if ($this->registry->fingerprint($theme, true) !== $fingerprint) {
@@ -150,7 +152,7 @@ class Builder
     /** @param string[] $extensions */
     private function pattern(string $path, array $extensions): string
     {
-        if ($extensions === [] || is_file($path)) {
+        if ($extensions === [] || $this->file->isFile($path)) {
             return $path;
         }
 

@@ -66,7 +66,7 @@ class Icons implements ArgumentInterface, ResetAfterRequestInterface
     {
         $path = $this->assets->getStaticViewFileContext()->getPath() . '/' . $icon;
         [$original, $hasInternalIds] = $this->icons[$path] ??= $this->load(
-            $this->assets->createAsset(self::assetId($icon))
+            $this->assets->createAsset($this->assetId($icon))
         );
         $signature = $hasInternalIds ? false : json_encode([$classNames, $attributes]);
         if ($signature !== false && isset($this->rendered[$path][$signature])) {
@@ -110,12 +110,13 @@ class Icons implements ArgumentInterface, ResetAfterRequestInterface
     /**
      * Whether an icon name is well formed (not whether its file exists).
      */
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Shared icon-name validation.
     public static function isValidName(string $icon): bool
     {
         return (bool) preg_match(self::NAME_PATTERN, $icon);
     }
 
-    private static function assetId(string $icon): string
+    private function assetId(string $icon): string
     {
         if (!preg_match(self::NAME_PATTERN, $icon, $matches)) {
             throw new InvalidArgumentException('Invalid admin icon name.');

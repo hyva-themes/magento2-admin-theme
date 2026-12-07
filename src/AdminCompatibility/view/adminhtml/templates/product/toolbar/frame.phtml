@@ -43,7 +43,7 @@ $actions = $block->getChildBlock('actions');
     <?php endif; ?>
     <div class="flex min-w-0 flex-wrap items-center justify-between gap-3">
         <div class="flex min-w-0 items-center gap-3">
-            <?= $identity?->getChildHtml('thumbnail') ?>
+            <?= /* @noEscape */ $identity?->getChildHtml('thumbnail') ?>
             <div class="grid min-w-0 gap-1.5">
                 <h1 class="<?= $escaper->escapeHtmlAttr(ControlClasses::HEADING) ?> truncate" data-admin-tooltip-overflow><?= $escaper->escapeHtml($presentation['title']) ?></h1>
                 <?php if ($badges): ?>
@@ -69,7 +69,7 @@ $actions = $block->getChildBlock('actions');
      aria-label="<?= $escaper->escapeHtmlAttr($presentation['label']) ?>" data-editor-toolbar data-product-toolbar
      <?= !empty($presentation['hasContext']) ? 'data-has-context' : '' ?>>
     <?php if ($native): ?>
-        <div class="min-w-0 lg:hidden"><?= $identity?->getChildHtml('navigation') ?></div>
+        <div class="min-w-0 lg:hidden"><?= /* @noEscape */ $identity?->getChildHtml('navigation') ?></div>
         <p class="ha-product-savebar-state" aria-hidden="true">
             <span class="ha-product-savebar-dot"></span>
             <span class="group-data-[product-dirty]/editor:hidden"><?= $escaper->escapeHtml(__('No unsaved changes')) ?></span>

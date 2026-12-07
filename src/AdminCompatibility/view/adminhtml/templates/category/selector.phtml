@@ -100,7 +100,9 @@ $indent = 'ps-[calc(var(--node-level,0)*1.25rem+.5rem)]';
         </div>
         <div class="relative min-h-0 flex-1 overflow-auto overscroll-contain border-t border-line" data-cs-scroll>
             <p class="sr-only" data-cs-keys>
-                <?= $escaper->escapeHtml(__('Arrow keys move through the tree and open or close branches. Space or Enter selects a category; Shift with Space selects or clears everything inside it. Type to search.')) ?>
+                <?= $escaper->escapeHtml(__(
+                    'Arrow keys move through the tree and open or close branches. Space or Enter selects a category; Shift with Space selects or clears everything inside it. Type to search.'
+                )) ?>
             </p>
             <p class="m-0 px-6 pt-3 text-small text-muted max-sm:px-5" role="status" data-cs-summary hidden></p>
             <ul class="m-0 list-none px-3 py-2 max-sm:px-2" role="tree" data-cs-tree></ul>

@@ -182,6 +182,6 @@ class BuilderTest extends TestCase
 
     private function builder(): Builder
     {
-        return new Builder($this->registry, $this->aggregate, $this->engine, new RemScale(), $this->state, $this->locks);
+        return new Builder($this->registry, $this->aggregate, $this->engine, new RemScale(), $this->state, $this->locks, new \Magento\Framework\Filesystem\Driver\File());
     }
 }

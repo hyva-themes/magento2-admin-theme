@@ -52,7 +52,7 @@ class SelectorTree
     public function search(string $term, int $store): array
     {
         $collection = $this->collection($store);
-        $filters = [['attribute' => 'name', 'like' => '%' . addcslashes($term, '\\%_') . '%']];
+        $filters = [['attribute' => 'name', 'like' => '%' . strtr($term, ['\\' => '\\\\', '%' => '\%', '_' => '\_']) . '%']];
         if (preg_match('/\A[1-9][0-9]{0,9}\z/', $term)) {
             $filters[] = ['attribute' => 'entity_id', 'eq' => $term];
         }

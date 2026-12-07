@@ -9,7 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Form;
 
-final class NativeFieldValue
+class NativeFieldValue
 {
     public function __construct(
         public readonly string $template,

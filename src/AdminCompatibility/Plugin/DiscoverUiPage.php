@@ -393,24 +393,25 @@ class DiscoverUiPage implements ResetAfterRequestInterface
                             $placeholder->setAttribute($attribute, (string) $value);
                         }
                         $siblings[$name] = $document->saveXML($placeholder);
-                    } elseif ($child->getName() === 'block'
-                        && ($child->count() === 0 || ($child->count() === 1 && isset($child->arguments)))
-                        && !array_diff(array_keys($attributes), [
+                        continue;
+                    }
+                    if ($child->getName() !== 'block'
+                        || ($child->count() !== 0 && ($child->count() !== 1 || !isset($child->arguments)))
+                        || array_diff(array_keys($attributes), [
                             'name', 'class', 'template', 'as', 'before', 'after', 'ifconfig', 'aclResource',
                         ])
                     ) {
-                        if ($isToolbar) {
-                            $toolbar[$name] = $child->asXML();
-                        } else {
-                            $siblings[$name] = $child->asXML();
-                            if ($unsupportedFormSibling === null && !$this->layoutPresentation->isPlainTextBlock($child)
-                                && !$this->layoutPresentation->supportsFormBlock('content', $child)
-                            ) {
-                                $unsupportedFormSibling = $child;
-                            }
-                        }
-                    } else {
                         return $this->rejectLayout('grid.layout.content_directive', $action, $child);
+                    }
+                    if ($isToolbar) {
+                        $toolbar[$name] = $child->asXML();
+                        continue;
+                    }
+                    $siblings[$name] = $child->asXML();
+                    if ($unsupportedFormSibling === null && !$this->layoutPresentation->isPlainTextBlock($child)
+                        && !$this->layoutPresentation->supportsFormBlock('content', $child)
+                    ) {
+                        $unsupportedFormSibling = $child;
                     }
                 }
             }

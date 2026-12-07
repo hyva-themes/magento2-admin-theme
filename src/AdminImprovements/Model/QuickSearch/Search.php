@@ -112,8 +112,14 @@ class Search
                     continue;
                 }
                 $context = new SearchContext(
-                    '', $store ? (int) $store->getId() : null, $store ? (int) $store->getWebsiteId() : null,
-                    true, count($ids), $ids, $storeIds, $websiteIds
+                    '',
+                    $store ? (int) $store->getId() : null,
+                    $store ? (int) $store->getWebsiteId() : null,
+                    true,
+                    count($ids),
+                    $ids,
+                    $storeIds,
+                    $websiteIds
                 );
                 foreach ($provider->search($context) as $match) {
                     if (in_array($match->pinId, $ids, true)) {

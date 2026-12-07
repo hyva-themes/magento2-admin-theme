@@ -16,7 +16,7 @@ use Magento\Framework\Phrase;
 /**
  * One row in the sidebar's Needs attention panel. Title and description are plain text and always escaped.
  */
-final class Item
+class Item
 {
     public const SEVERITY_CRITICAL = MessageInterface::SEVERITY_CRITICAL;
     public const SEVERITY_MAJOR = MessageInterface::SEVERITY_MAJOR;

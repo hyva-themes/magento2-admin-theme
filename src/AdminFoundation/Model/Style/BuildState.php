@@ -62,6 +62,7 @@ class BuildState
             );
         } catch (Throwable) {
             // Without a writable var directory the build is retried on the next request.
+            return;
         }
     }
 
@@ -74,6 +75,7 @@ class BuildState
             }
         } catch (Throwable) {
             // A stale failure record is replaced by the next build.
+            return;
         }
     }
 

@@ -223,7 +223,7 @@ class Registry implements ResetAfterRequestInterface
             return [];
         }
         $files = array_map(
-            static fn (string $path): string => self::TAILWIND . '/' . basename($path),
+            static fn (string $path): string => self::TAILWIND . '/' . (new \SplFileInfo(rtrim($path, '/')))->getFilename(),
             $this->file->search('*.css', $root . '/' . self::TAILWIND)
         );
         sort($files);
@@ -248,14 +248,14 @@ class Registry implements ResetAfterRequestInterface
         $inputs = [];
         foreach ($entry->inputs as $relative) {
             $path = $entry->root . '/' . $relative;
-            $inputs[$path] = is_file($path) ? $this->describeFile($path) : 'missing';
+            $inputs[$path] = $this->file->isFile($path) ? $this->describeFile($path) : 'missing';
         }
         foreach ($entry->scan as $path => $extensions) {
-            if (is_file($path)) {
+            if ($this->file->isFile($path)) {
                 $inputs[$path] = $this->describeFile($path);
                 continue;
             }
-            if (!is_dir($path)) {
+            if (!$this->file->isDirectory($path)) {
                 $inputs[$path] = 'missing';
                 continue;
             }
@@ -276,6 +276,8 @@ class Registry implements ResetAfterRequestInterface
     private function describeFile(string $path): string
     {
         clearstatcache(true, $path);
-        return filesize($path) . ':' . filemtime($path);
+        $stat = $this->file->stat($path);
+
+        return $stat['size'] . ':' . $stat['mtime'];
     }
 }

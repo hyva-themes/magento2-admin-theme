@@ -47,7 +47,8 @@ $entries = [
      data-copied="<?= $escaper->escapeHtmlAttr(__('Copied to the clipboard.')) ?>"
      data-copy-failed="<?= $escaper->escapeHtmlAttr(__('The browser did not allow copying. Copy it from the details instead.')) ?>">
     <?php foreach ($entries as $entry): ?>
-        <?php [$action, $for, $label, $classes] = $entry; $rootReason = $entry[4] ?? ''; ?>
+        <?php [$action, $for, $label, $classes] = $entry;
+        $rootReason = $entry[4] ?? ''; ?>
         <?php if ($action === 'items'): ?>
             <?= $block->getChildHtml('items') ?>
         <?php elseif ($action === 'separator'): ?>

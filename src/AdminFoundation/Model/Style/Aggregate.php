@@ -93,7 +93,7 @@ class Aggregate
         $directory = $this->filesystem->getDirectoryWrite(DirectoryList::STATIC_VIEW);
         $path = self::DIRECTORY;
         while ($path !== '.' && !$directory->isExist($path)) {
-            $path = dirname($path);
+            $path = $this->fileDriver->getParentDirectory($path);
         }
         if (!$directory->isWritable($path === '.' ? null : $path)) {
             throw new FileSystemException(__('The admin stylesheet cannot be written to pub/static/%1.', self::DIRECTORY));
@@ -212,7 +212,7 @@ class Aggregate
                 }
             }
             foreach ($directory->read(self::DIRECTORY) as $build) {
-                $name = basename($build);
+                $name = (new \SplFileInfo(rtrim($build, '/')))->getFilename();
                 if (preg_match('/^[0-9a-f]{16}$/D', $name) && !isset($referenced[$name]) && $directory->isDirectory($build)
                     && time() - (int) ($directory->stat($build)['mtime'] ?? time()) > self::STALE_BUILD_SECONDS
                 ) {
@@ -226,6 +226,7 @@ class Aggregate
             }
         } catch (Throwable) {
             // Pruning is housekeeping: a failure leaves old files behind and nothing else.
+            return;
         }
     }
 

@@ -62,7 +62,7 @@ class SelectorFields
         $collection->addAttributeToSelect(self::ATTRIBUTES);
         $this->joinQuantity($collection);
         if ($query['search'] !== '') {
-            $like = '%' . addcslashes($query['search'], '\\%_') . '%';
+            $like = '%' . strtr($query['search'], ['\\' => '\\\\', '%' => '\%', '_' => '\_']) . '%';
             $collection->addAttributeToFilter([
                 ['attribute' => 'name', 'like' => $like],
                 ['attribute' => 'sku', 'like' => $like],
@@ -134,6 +134,7 @@ class SelectorFields
             $collection->joinField('qty', self::STOCK_TABLE, 'qty', 'product_id=entity_id', '{{table}}.stock_id=1', 'left');
         } catch (LocalizedException) {
             // Grouped and bundle listings join the quantity themselves.
+            return;
         }
     }
 }

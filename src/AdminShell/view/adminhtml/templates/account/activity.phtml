@@ -63,7 +63,8 @@ $action = __('Log out all other sessions');
             <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
                 <div class="min-w-0 flex-1">
                     <h2 id="ha-account-session-logout-title" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>"><?= $escaper->escapeHtml($action) ?></h2>
-                    <p id="ha-account-session-logout-desc" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_DESC) ?>"><?= $escaper->escapeHtml(__('Are you sure that you want to log out all other sessions?')) ?></p>
+                    <p id="ha-account-session-logout-desc" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_DESC) ?>">
+                        <?= $escaper->escapeHtml(__('Are you sure that you want to log out all other sessions?')) ?></p>
                 </div>
                 <form method="dialog">
                     <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>"

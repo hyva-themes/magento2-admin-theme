@@ -83,8 +83,12 @@ class CatalogWidgetChoices
                 return null;
             }
         }
-        return $this->products(['chooser_name' => trim($title), 'chooser_sku' => trim($sku)], (int) $page, $selectedCategory,
-            selector: $selector);
+        return $this->products(
+            ['chooser_name' => trim($title), 'chooser_sku' => trim($sku)],
+            (int) $page,
+            $selectedCategory,
+            selector: $selector
+        );
     }
 
     public function selected(string $kind, string $value): ?array
@@ -221,7 +225,6 @@ class CatalogWidgetChoices
         return self::pathOptions($result['items']);
     }
 
-    // phpcs:ignore Magento2.Functions.StaticFunction -- A pure transformation, tested on its own.
     /**
      * Options labelled "Parent › Child" from category choices (id, title, identifier = parent path). With a single root
      * category (the usual "Default Category") its name adds nothing to every path, so it is left out.
@@ -229,6 +232,7 @@ class CatalogWidgetChoices
      * @param list<array{id: string, title: string, identifier: string}> $items
      * @return list<array{value: string, label: string}>
      */
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- A pure transformation, tested on its own.
     public static function pathOptions(array $items): array
     {
         $roots = array_filter($items, static fn (array $item): bool => $item['identifier'] === '');

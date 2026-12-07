@@ -26,7 +26,7 @@ class FolderTreeFilter implements CustomFilterInterface
         $prefix = trim((string) $filter->getValue(), '/') . '/';
         $connection = $collection->getConnection();
         $collection->getSelect()
-            ->where('path LIKE ?', addcslashes($prefix, '\\%_') . '%')
+            ->where('path LIKE ?', strtr($prefix, ['\\' => '\\\\', '%' => '\%', '_' => '\_']) . '%')
             ->where(sprintf('LEFT(CAST(path AS BINARY), %d) = %s', strlen($prefix), $connection->quote($prefix)));
 
         return true;

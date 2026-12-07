@@ -11,8 +11,10 @@ namespace Hyva\AdminShell\Model\Avatar;
 
 use Hyva\AdminShell\Api\UserSettingsInterface;
 use Magento\Framework\App\Filesystem\DirectoryList;
+use Magento\Framework\Exception\FileSystemException;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Filesystem;
+use Magento\Framework\Filesystem\Driver\File;
 use Magento\Framework\Image\Adapter\AdapterInterface;
 use Magento\Framework\Image\AdapterFactory;
 use Magento\Framework\UrlInterface;
@@ -35,7 +37,7 @@ class AvatarStorage
     public const MAX_BYTES = 2 * 1024 * 1024;
     public const MIN_SIDE = 32;
     public const MAX_SIDE = 5000;
-    /** The extension written for each accepted type, as getimagesize() reads it from the content (never SVG). */
+    /** The extension written for each accepted type, as detected from the content (never SVG). */
     private const TYPES = [
         IMAGETYPE_JPEG => 'jpg',
         IMAGETYPE_PNG => 'png',
@@ -48,7 +50,8 @@ class AvatarStorage
         private readonly AdapterFactory $images,
         private readonly Filesystem $filesystem,
         private readonly StoreManagerInterface $stores,
-        private readonly LoggerInterface $logger
+        private readonly LoggerInterface $logger,
+        private readonly File $fileDriver
     ) {
     }
 
@@ -176,14 +179,24 @@ class AvatarStorage
             throw new LocalizedException($limits);
         }
         $path = (string) ($file['tmp_name'] ?? '');
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Verify the path came from an HTTP upload.
         if ((int) ($file['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK || $path === '' || !is_uploaded_file($path)) {
             throw new LocalizedException($limits);
         }
-        $bytes = filesize($path);
-        if ($bytes === false || $bytes === 0 || $bytes > self::MAX_BYTES) {
+        try {
+            $size = (int) $this->fileDriver->stat($path)['size'];
+        } catch (FileSystemException) {
+            throw new LocalizedException($limits);
+        }
+        if ($size === 0 || $size > self::MAX_BYTES) {
             throw new LocalizedException(__('The picture is larger than 2 MB.'));
         }
-        $info = @getimagesize($path);
+        try {
+            $bytes = $this->fileDriver->fileGetContents($path);
+        } catch (FileSystemException) {
+            throw new LocalizedException($limits);
+        }
+        $info = $this->readImageMetadata(static fn () => getimagesizefromstring($bytes));
         $type = is_array($info) ? (int) $info[2] : 0;
         if (!isset(self::TYPES[$type])) {
             throw new LocalizedException($limits);
@@ -199,11 +212,22 @@ class AvatarStorage
 
         $orientation = 1;
         if ($type === IMAGETYPE_JPEG && function_exists('exif_read_data')) {
-            $exif = @exif_read_data($path);
+            $exif = $this->readImageMetadata(static fn () => exif_read_data($path));
             $orientation = is_array($exif) ? (int) ($exif['Orientation'] ?? 1) : 1;
         }
 
         return ['path' => $path, 'type' => $type, 'orientation' => $orientation];
+    }
+
+    private function readImageMetadata(callable $read): array|false
+    {
+        // Malformed image metadata can emit warnings even when PHP can still read the image.
+        set_error_handler(static fn (): bool => true, E_WARNING | E_NOTICE);
+        try {
+            return $read();
+        } finally {
+            restore_error_handler();
+        }
     }
 
     /**

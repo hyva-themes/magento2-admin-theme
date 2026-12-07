@@ -17,7 +17,7 @@ use Magento\Framework\Phrase;
 /**
  * A button on a Needs attention item.
  */
-final class Action
+class Action
 {
     public const STYLE_SECONDARY = 'secondary';
     public const STYLE_PRIMARY = 'primary';

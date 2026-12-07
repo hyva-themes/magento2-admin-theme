@@ -9,7 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Form;
 
-final class NativeSection
+class NativeSection
 {
     /**
      * @param array $data passed to the template as the block's "section" data

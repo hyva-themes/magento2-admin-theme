@@ -67,7 +67,7 @@ class Switcher extends Template
             return null;
         }
 
-        $id = (string) ($this->getData('id') ?: 'hyva-scope-' . substr(md5((string) $this->getNameInLayout()
+        $id = (string) ($this->getData('id') ?: 'hyva-scope-' . substr(hash('sha256', (string) $this->getNameInLayout()
             . (string) $this->getData('select_id') . (string) $this->getData('name') . json_encode(array_column($options, 'value'))), 0, 8));
         $search = $this->getData('search');
         $variant = (string) $this->getData('variant');
