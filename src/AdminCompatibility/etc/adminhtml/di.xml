@@ -2201,6 +2201,128 @@
             </argument>
         </arguments>
     </type>
+    <type name="Hyva\AdminCompatibility\Model\Sales\StockSalesLayout">
+        <arguments>
+            <argument name="nativeBlocks" xsi:type="array">
+                <!-- Braintree's transaction link beside the order payment: plain markup, empty for other methods. -->
+                <item name="braintree_payment_link" xsi:type="array">
+                    <item name="class" xsi:type="string">PayPal\Braintree\Block\Adminhtml\Order\Braintree</item>
+                    <item name="template" xsi:type="string">PayPal_Braintree::info.phtml</item>
+                </item>
+                <!-- Adobe Commerce Google Tag Manager: the refund event script after a credit memo is saved. -->
+                <item name="google_tag_manager_refund" xsi:type="array">
+                    <item name="class" xsi:type="string">Magento\GoogleTagManager\Block\Adminhtml\Creditmemo\Ga</item>
+                    <item name="template" xsi:type="string">Magento_GoogleTagManager::creditmemo.phtml</item>
+                </item>
+                <item name="google_tag_manager_refund_gtag" xsi:type="array">
+                    <item name="class" xsi:type="string">Magento\GoogleTagManager\Block\Adminhtml\Creditmemo\GtagGa</item>
+                    <item name="template" xsi:type="string">Magento_GoogleTagManager::gtag_creditmemo.phtml</item>
+                </item>
+            </argument>
+            <!-- Adobe Commerce blocks that only add toolbar buttons or an order tab: the button and tab translations
+                 decide whether the page stays native. -->
+            <argument name="additionalBlockClasses" xsi:type="array">
+                <item name="rma_buttons" xsi:type="string">Magento\Rma\Block\Adminhtml\Order\View\Buttons</item>
+                <item name="rma_tab" xsi:type="string">Magento\Rma\Block\Adminhtml\Order\View\Tab\Rma</item>
+                <item name="rma_tab_container" xsi:type="string">Magento\Rma\Block\Adminhtml\Rma</item>
+                <item name="sales_archive_buttons" xsi:type="string">Magento\SalesArchive\Block\Adminhtml\Sales\Order\View\Buttons</item>
+                <item name="app_builder_buttons" xsi:type="string">Magento\CommerceBackendUix\Block\Adminhtml\Order\View\CustomButton</item>
+            </argument>
+            <!-- Adobe Commerce gift wrapping prints nothing for orders without it; wrapped orders keep the original pages. -->
+            <argument name="optionalBlocks" xsi:type="array">
+                <item name="gift_wrapping_order_info" xsi:type="array">
+                    <item name="class" xsi:type="string">Magento\GiftWrapping\Block\Adminhtml\Order\View\Info</item>
+                    <item name="template" xsi:type="string">Magento_GiftWrapping::order/view/info.phtml</item>
+                    <item name="fields" xsi:type="array">
+                        <item name="gw_id" xsi:type="string">gw_id</item>
+                        <item name="gw_add_card" xsi:type="string">gw_add_card</item>
+                        <item name="gw_allow_gift_receipt" xsi:type="string">gw_allow_gift_receipt</item>
+                    </item>
+                </item>
+                <item name="gift_wrapping_order_items" xsi:type="array">
+                    <item name="class" xsi:type="string">Magento\GiftWrapping\Block\Adminhtml\Order\View\Items</item>
+                    <item name="template" xsi:type="string">Magento_GiftWrapping::order/view/items.phtml</item>
+                    <item name="fields" xsi:type="array">
+                        <item name="gw_id" xsi:type="string">gw_id</item>
+                        <item name="gw_add_card" xsi:type="string">gw_add_card</item>
+                        <item name="gw_allow_gift_receipt" xsi:type="string">gw_allow_gift_receipt</item>
+                    </item>
+                </item>
+                <item name="gift_wrapping_item_link" xsi:type="array">
+                    <item name="class" xsi:type="string">Magento\GiftWrapping\Block\Adminhtml\Sales\Order\View\Link</item>
+                    <item name="template" xsi:type="string">Magento_GiftWrapping::sales/order/link.phtml</item>
+                    <item name="fields" xsi:type="array">
+                        <item name="gw_id" xsi:type="string">gw_id</item>
+                        <item name="gw_add_card" xsi:type="string">gw_add_card</item>
+                        <item name="gw_allow_gift_receipt" xsi:type="string">gw_allow_gift_receipt</item>
+                    </item>
+                </item>
+                <item name="gift_wrapping_order_view_row" xsi:type="array">
+                    <item name="class" xsi:type="string">Magento\GiftWrapping\Block\Adminhtml\Sales\Order\View\Items</item>
+                    <item name="template" xsi:type="string">Magento_GiftWrapping::sales/order/view/renderer.phtml</item>
+                    <item name="fields" xsi:type="array">
+                        <item name="gw_id" xsi:type="string">gw_id</item>
+                        <item name="gw_add_card" xsi:type="string">gw_add_card</item>
+                        <item name="gw_allow_gift_receipt" xsi:type="string">gw_allow_gift_receipt</item>
+                    </item>
+                </item>
+                <item name="gift_wrapping_invoice_view_row" xsi:type="array">
+                    <item name="class" xsi:type="string">Magento\GiftWrapping\Block\Adminhtml\Sales\Order\View\Items</item>
+                    <item name="template" xsi:type="string">Magento_GiftWrapping::sales/invoice/view/renderer.phtml</item>
+                    <item name="fields" xsi:type="array">
+                        <item name="gw_id" xsi:type="string">gw_id</item>
+                        <item name="gw_add_card" xsi:type="string">gw_add_card</item>
+                        <item name="gw_allow_gift_receipt" xsi:type="string">gw_allow_gift_receipt</item>
+                    </item>
+                </item>
+                <item name="gift_wrapping_invoice_create_row" xsi:type="array">
+                    <item name="class" xsi:type="string">Magento\GiftWrapping\Block\Adminhtml\Sales\Order\View\Items</item>
+                    <item name="template" xsi:type="string">Magento_GiftWrapping::sales/invoice/create/renderer.phtml</item>
+                    <item name="fields" xsi:type="array">
+                        <item name="gw_id" xsi:type="string">gw_id</item>
+                        <item name="gw_add_card" xsi:type="string">gw_add_card</item>
+                        <item name="gw_allow_gift_receipt" xsi:type="string">gw_allow_gift_receipt</item>
+                    </item>
+                </item>
+                <item name="gift_wrapping_creditmemo_view_row" xsi:type="array">
+                    <item name="class" xsi:type="string">Magento\GiftWrapping\Block\Adminhtml\Sales\Order\View\Items</item>
+                    <item name="template" xsi:type="string">Magento_GiftWrapping::sales/creditmemo/view/renderer.phtml</item>
+                    <item name="fields" xsi:type="array">
+                        <item name="gw_id" xsi:type="string">gw_id</item>
+                        <item name="gw_add_card" xsi:type="string">gw_add_card</item>
+                        <item name="gw_allow_gift_receipt" xsi:type="string">gw_allow_gift_receipt</item>
+                    </item>
+                </item>
+                <item name="gift_wrapping_creditmemo_create_row" xsi:type="array">
+                    <item name="class" xsi:type="string">Magento\GiftWrapping\Block\Adminhtml\Sales\Order\View\Items</item>
+                    <item name="template" xsi:type="string">Magento_GiftWrapping::sales/creditmemo/create/renderer.phtml</item>
+                    <item name="fields" xsi:type="array">
+                        <item name="gw_id" xsi:type="string">gw_id</item>
+                        <item name="gw_add_card" xsi:type="string">gw_add_card</item>
+                        <item name="gw_allow_gift_receipt" xsi:type="string">gw_allow_gift_receipt</item>
+                    </item>
+                </item>
+                <item name="gift_wrapping_shipment_view_row" xsi:type="array">
+                    <item name="class" xsi:type="string">Magento\GiftWrapping\Block\Adminhtml\Sales\Order\View\Items</item>
+                    <item name="template" xsi:type="string">Magento_GiftWrapping::sales/shipment/view/renderer.phtml</item>
+                    <item name="fields" xsi:type="array">
+                        <item name="gw_id" xsi:type="string">gw_id</item>
+                        <item name="gw_add_card" xsi:type="string">gw_add_card</item>
+                        <item name="gw_allow_gift_receipt" xsi:type="string">gw_allow_gift_receipt</item>
+                    </item>
+                </item>
+                <item name="gift_wrapping_shipment_create_row" xsi:type="array">
+                    <item name="class" xsi:type="string">Magento\GiftWrapping\Block\Adminhtml\Sales\Order\View\Items</item>
+                    <item name="template" xsi:type="string">Magento_GiftWrapping::sales/shipment/create/renderer.phtml</item>
+                    <item name="fields" xsi:type="array">
+                        <item name="gw_id" xsi:type="string">gw_id</item>
+                        <item name="gw_add_card" xsi:type="string">gw_add_card</item>
+                        <item name="gw_allow_gift_receipt" xsi:type="string">gw_allow_gift_receipt</item>
+                    </item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
     <type name="Magento\Sales\Controller\Adminhtml\Order\Create\LoadBlock">
         <plugin name="hyva_admin_native_order_quote" type="Hyva\AdminCompatibility\Plugin\OrderQuoteAction"/>
     </type>

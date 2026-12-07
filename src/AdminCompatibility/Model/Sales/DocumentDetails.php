@@ -83,7 +83,7 @@ class DocumentDetails
         $shipment = $entity instanceof Shipment;
         if (!$info instanceof Info || !$items instanceof AbstractItems
             || !($view instanceof InvoiceView || $view instanceof ShipmentView || $view instanceof CreditmemoView)
-            || (!$shipment && !$totals instanceof Totals)
+            || (!$shipment && !$totals instanceof Totals) || $this->usesOptionalBlocks($layout, $order)
         ) {
             return null;
         }
@@ -156,6 +156,11 @@ class DocumentDetails
             'orderLabel' => $orderLabel,
             'back' => $back,
         ];
+    }
+
+    public function usesOptionalBlocks(LayoutInterface $layout, Order $order): bool
+    {
+        return $this->salesLayout->usesOptionalBlocks($layout, $order);
     }
 
     private function columns(bool $shipment): array

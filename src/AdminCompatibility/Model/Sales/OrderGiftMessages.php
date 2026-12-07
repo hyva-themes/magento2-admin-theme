@@ -20,13 +20,17 @@ use Magento\Sales\Model\Order;
 
 class OrderGiftMessages
 {
+    public function __construct(private readonly StockSalesLayout $salesLayout)
+    {
+    }
+
     public function prepare(Order $order, LayoutInterface $layout): ?array
     {
         $options = $layout->getBlock('gift_options');
         $whole = $layout->getBlock('order_giftmessage');
         if (!$this->stock($options, Template::class, 'Magento_Sales::order/giftoptions.phtml')
             || !$this->stock($whole, Giftmessage::class, 'Magento_Sales::order/view/giftmessage.phtml')
-            || $layout->getChildNames('gift_options') !== ['order_giftmessage']
+            || $this->children($layout, 'gift_options') !== ['order_giftmessage']
         ) {
             return null;
         }
@@ -49,7 +53,7 @@ class OrderGiftMessages
             || !$form->canDisplayGiftmessageForm()
             || !$this->stock($link, Giftoptions::class, 'Magento_GiftMessage::sales/order/view/giftoptions.phtml')
             || !$this->stock($itemForm, Items::class, 'Magento_GiftMessage::sales/order/view/items.phtml')
-            || $layout->getChildNames('gift_options_link') !== ['gift_options_item_data']
+            || $this->children($layout, 'gift_options_link') !== ['gift_options_item_data']
             || !$link->getParentBlock()
         ) {
             return null;
@@ -93,6 +97,17 @@ class OrderGiftMessages
             'recipient' => $type === 'order' && $body === '' ? '' : (string) $message->getRecipient(),
             'message' => $body,
         ];
+    }
+
+    /**
+     * Child names without the optional feature blocks the order does not use (gift wrapping).
+     */
+    private function children(LayoutInterface $layout, string $parent): array
+    {
+        return array_values(array_filter(
+            $layout->getChildNames($parent),
+            fn (string $name): bool => !$this->salesLayout->isOptionalBlock($layout->getBlock($name))
+        ));
     }
 
     private function stock(mixed $block, string $class, string $template): bool

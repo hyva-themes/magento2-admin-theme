@@ -22,6 +22,7 @@ use Magento\Sales\Block\Adminhtml\Items\AbstractItems;
 use Magento\Sales\Block\Adminhtml\Items\Column\Name;
 use Magento\Sales\Block\Adminhtml\Order\AbstractOrder;
 use Magento\Sales\Block\Adminhtml\Order\Totals;
+use Magento\Sales\Block\Adminhtml\Order\Totals\Item as TotalsItem;
 use Magento\Sales\Block\Adminhtml\Order\Totals\Tax;
 use Magento\Sales\Block\Adminhtml\Order\View;
 use Magento\Sales\Block\Adminhtml\Order\View\History;
@@ -129,7 +130,9 @@ class OrderDetails
         $items = $layout->getBlock('order_items');
         $totals = $layout->getBlock('order_totals');
         $history = $layout->getBlock('order_history');
-        if (!$items instanceof Items || !$totals instanceof Totals || !$history instanceof History) {
+        if (!$items instanceof Items || !$totals instanceof Totals || !$history instanceof History
+            || $this->salesLayout->usesOptionalBlocks($layout, $order)
+        ) {
             return null;
         }
         $header = $items->getColumns();
@@ -382,6 +385,16 @@ class OrderDetails
             if ($total instanceof DataObject && in_array($total->getBlockName(), $skipBlocks, true)) {
                 continue;
             }
+            $name = $total instanceof DataObject ? (string) $total->getBlockName() : '';
+            if ($name !== '' && $name !== 'tax') {
+                $item = $block->getChildBlock($name);
+                $blockRows = $item instanceof TotalsItem ? $this->blockTotals($item, (string) $total->getCode()) : null;
+                if ($blockRows === null) {
+                    return null;
+                }
+                array_push($rows, ...$blockRows);
+                continue;
+            }
             if (!$total instanceof DataObject || $total->getIsFormated()
                 || ($total->getBlockName() && $total->getBlockName() !== 'tax')
                 || ($total->getValue() !== null && !is_numeric($total->getValue()))
@@ -410,6 +423,70 @@ class OrderDetails
                 'value' => $this->price($order, $total->getValue(), $total->getBaseValue()),
                 'amount' => (float) $total->getValue(),
                 'strong' => (bool) $total->getStrong(),
+            ];
+        }
+
+        return $rows;
+    }
+
+    /**
+     * Totals rows of other modules (store credit, gift cards, reward points) as their templates render them:
+     * label and amount cells only. A row with a form control, a link or a script keeps the original page.
+     */
+    private function blockTotals(TotalsItem $item, string $code): ?array
+    {
+        $html = trim((string) $item->toHtml());
+        if ($html === '') {
+            return [];
+        }
+        $document = new \DOMDocument();
+        $previous = libxml_use_internal_errors(true);
+        try {
+            $loaded = $document->loadHTML(
+                '<?xml encoding="UTF-8"?><table><tbody>' . $html . '</tbody></table>',
+                LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING
+            );
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($previous);
+        }
+        $body = $loaded ? $document->getElementsByTagName('tbody')->item(0) : null;
+        if (!$body) {
+            return null;
+        }
+        $xpath = new \DOMXPath($document);
+        // Paragraphs are allowed in the label cell only: Magento prints a label with a note that way.
+        if ($xpath->query('.//*[not(self::tr or self::td or self::strong or self::span or self::br or self::b'
+                . ' or self::p or self::small)] | ./tr/td[2]//*[self::p or self::small] | .//p//p', $body)->length
+            || $xpath->query('./*[not(self::tr)]', $body)->length
+            || $xpath->query('./text()[normalize-space()] | ./tr/text()[normalize-space()]', $body)->length
+        ) {
+            return null;
+        }
+
+        $rows = [];
+        foreach ($xpath->query('./tr', $body) as $index => $row) {
+            $cells = $xpath->query('./*', $row);
+            if ($cells->length !== 2 || $xpath->query('./td', $row)->length !== 2) {
+                return null;
+            }
+            $inner = static fn (\DOMNode $cell): string => implode('', array_map(
+                static fn (\DOMNode $child): string => (string) $document->saveHTML($child),
+                iterator_to_array($cell->childNodes)
+            ));
+            // A label may carry a note on its own line (gift cards that can return to store credit).
+            $label = implode("\n", array_filter(array_map('trim', explode("\n", $this->text(
+                preg_replace('~<p\b~i', "\n<p", $inner($cells->item(0)))
+            )))));
+            if ($label === '') {
+                return null;
+            }
+            $rows[] = [
+                'code' => $code . ($index ? '-' . $index : ''),
+                'label' => $label,
+                'value' => $this->salesItem->priceText($inner($cells->item(1))),
+                'amount' => 0.0,
+                'strong' => $xpath->query('.//strong|.//b', $row)->length > 0,
             ];
         }
 

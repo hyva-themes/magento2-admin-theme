@@ -11,6 +11,7 @@ namespace Hyva\AdminCompatibility\Model\Sales;
 
 use Hyva\AdminCompatibility\Model\Grid\LegacyLayout;
 use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
+use Magento\Backend\Block\Widget\Button;
 use Magento\Backend\Block\Widget\Button\Toolbar\Container as ToolbarButton;
 use Magento\Backend\Block\Widget\Container;
 use Magento\Backend\Block\Widget\Grid\Column;
@@ -19,6 +20,8 @@ use Magento\Framework\View\Element\AbstractBlock;
 use Magento\Framework\View\Layout\ConfigCondition;
 use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\Framework\View\LayoutInterface;
+use Magento\Sales\Block\Adminhtml\Order\Totals\Item as TotalsItem;
+use Magento\Sales\Model\Order;
 
 class StockSalesLayout
 {
@@ -36,10 +39,94 @@ class StockSalesLayout
     ];
     private const TOTALS_BLOCKS = ['order_totals', 'invoice_totals', 'creditmemo_totals'];
 
+    /**
+     * @param array<string, array{class: string, template: string}> $nativeBlocks Blocks of optional modules whose
+     *        server-rendered template is plain markup the native pages can place as it is.
+     * @param array<string, array{class: string, template: string, fields: array<string, string>}> $optionalBlocks
+     *        Blocks of optional features that print nothing unless the order or one of its items carries one of
+     *        the declared fields. A page whose order uses the feature falls back to the original page.
+     */
     public function __construct(
         private readonly ConfigCondition $configCondition,
-        private readonly array $additionalBlockClasses = []
+        private readonly array $additionalBlockClasses = [],
+        private readonly array $nativeBlocks = [],
+        private readonly array $optionalBlocks = []
     ) {
+    }
+
+    /**
+     * True when the layout holds a declared optional block and the order uses its feature.
+     */
+    public function usesOptionalBlocks(LayoutInterface $layout, Order $order): bool
+    {
+        foreach ($layout->getAllBlocks() as $block) {
+            $declaration = $this->optionalDeclaration($block);
+            if ($declaration === null) {
+                continue;
+            }
+            foreach ([$order, ...$order->getAllItems()] as $record) {
+                foreach ((array) ($declaration['fields'] ?? []) as $field) {
+                    if ($record->getData((string) $field)) {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
+    public function isOptionalBlock(mixed $block): bool
+    {
+        return $block instanceof AbstractBlock && $this->optionalDeclaration($block) !== null;
+    }
+
+    private function optionalDeclaration(AbstractBlock $block): ?array
+    {
+        $template = (string) $block->getTemplate();
+        foreach ($this->optionalBlocks as $declaration) {
+            if ($template !== '' && $this->declares($declaration, $block::class, $template)) {
+                return $declaration;
+            }
+        }
+
+        return null;
+    }
+
+    private function declares(array $declaration, string $class, string $template): bool
+    {
+        $declared = (string) ($declaration['class'] ?? '');
+
+        return $declared !== '' && $template === (string) ($declaration['template'] ?? '')
+            && in_array(ltrim($class, '\\'), [$declared, $declared . '\\Interceptor'], true);
+    }
+
+    /**
+     * A block renders on a native page when it declares its native-compatible template, or when the
+     * class and template pair is declared as native in di.xml.
+     */
+    public function isNativeBlock(AbstractBlock $block): bool
+    {
+        $template = (string) $block->getTemplate();
+        if ($template === '') {
+            return false;
+        }
+        if ($block->getData('hyva_admin_native_template') === $template) {
+            return true;
+        }
+
+        return $this->isDeclaredNative($block::class, $template);
+    }
+
+    private function isDeclaredNative(string $class, string $template): bool
+    {
+        foreach ($this->nativeBlocks as $declaration) {
+            if ($this->declares($declaration, $class, $template)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function prepare(
@@ -89,6 +176,12 @@ class StockSalesLayout
             }
             $class = (string) $element['class'];
             $template = (string) $element['template'];
+            if ($element->getName() === 'block' && $class !== '' && $template !== ''
+                && ($this->isDeclaredNative($class, $template) || $this->isDeclaredOptional($class, $template)
+                    || $this->isTotalsRow($element, $class) || $this->isNameColumn($element))
+            ) {
+                continue;
+            }
             if (($class !== '' && !$this->supportsClass($class) && !$this->isDataBlock($element, $class))
                 || ($template !== '' && !in_array(strtok($template, ':'), self::TEMPLATE_MODULES, true)
                     && !in_array($template, $templates, true)
@@ -105,6 +198,39 @@ class StockSalesLayout
         }
 
         return true;
+    }
+
+    private function isDeclaredOptional(string $class, string $template): bool
+    {
+        foreach ($this->optionalBlocks as $declaration) {
+            if ($this->declares($declaration, $class, $template)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * A totals row of another module renders table rows the totals translation reads, or the page falls back.
+     */
+    private function isTotalsRow(\SimpleXMLElement $element, string $class): bool
+    {
+        $parent = ($element->xpath('parent::block | parent::referenceBlock') ?: [])[0] ?? null;
+
+        return $parent && in_array((string) $parent['name'], self::TOTALS_BLOCKS, true)
+            && !($element->xpath('./*[not(self::arguments or self::action[starts-with(@method, "set")])]') ?: [])
+            && is_a(ltrim($class, '\\'), TotalsItem::class, true);
+    }
+
+    /**
+     * Name column renderers of other product types: the item translation accepts only the stock name renderers,
+     * so an order item that needs another one falls back.
+     */
+    private function isNameColumn(\SimpleXMLElement $element): bool
+    {
+        return (string) $element['group'] === 'column' && str_starts_with((string) $element['name'], 'column_name_')
+            && !($element->xpath('./*[not(self::arguments)]') ?: []);
     }
 
     private function isDataBlock(\SimpleXMLElement $element, string $class): bool
@@ -193,6 +319,20 @@ class StockSalesLayout
                 return null;
             }
             $actions[] = ['label' => (string) $button->getLabel(), 'url' => $url];
+        }
+
+        // Other modules add plain buttons to the page toolbar directly (returns, archive, App Builder buttons).
+        // One that only opens a page becomes a link; any other behaviour keeps the original page.
+        foreach ($layout->getChildBlocks('page.actions.toolbar') as $button) {
+            if (!$button instanceof Button) {
+                continue;
+            }
+            if ($button->getDataAttribute() || $button->getDisabled() || $button->getData('url')
+                || preg_match("~\\AsetLocation\\('([^'\\\\]+)'\\);?\\z~", (string) $button->getOnclick(), $match) !== 1
+            ) {
+                return null;
+            }
+            $actions[] = ['label' => (string) $button->getLabel(), 'url' => $match[1]];
         }
 
         return $actions;

@@ -52,7 +52,7 @@ class DocumentDraft
         $form = $layout->getBlock('form');
         $items = $layout->getBlock('order_items');
         $info = $layout->getBlock('order_info');
-        if (!$info instanceof Info) {
+        if (!$info instanceof Info || $this->documents->usesOptionalBlocks($layout, $order)) {
             return null;
         }
         if ($entity instanceof Shipment) {
