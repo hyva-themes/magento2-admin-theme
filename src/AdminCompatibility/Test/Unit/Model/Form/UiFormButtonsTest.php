@@ -108,4 +108,34 @@ class UiFormButtonsTest extends TestCase
             '/save'
         ));
     }
+
+    public function testPlainButtonWithTheSaveIdSavesTheForm(): void
+    {
+        $acl = $this->createStub(AuthorizationInterface::class);
+        $acl->method('isAllowed')->willReturn(true);
+        $buttons = new UiFormButtons(
+            $this->createStub(ButtonProviderFactory::class),
+            $acl,
+            $this->createStub(PreparedAdminAction::class)
+        );
+
+        // Support > System Report: a button provider that returns only a label and a class.
+        $prepared = $buttons->translate(
+            ['save' => ['label' => 'Create', 'class' => 'save primary']],
+            'support_report_new_form',
+            '/save'
+        );
+
+        self::assertSame('Create', $prepared['saveLabel']);
+        self::assertNull($buttons->translate(
+            ['save' => ['label' => 'Create', 'on_click' => 'vendor.create()']],
+            'support_report_new_form',
+            '/save'
+        ));
+        self::assertNull($buttons->translate(
+            ['create' => ['label' => 'Create', 'class' => 'save primary', 'data_attribute' => ['role' => 'x']]],
+            'support_report_new_form',
+            '/save'
+        ));
+    }
 }

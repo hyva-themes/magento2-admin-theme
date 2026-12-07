@@ -100,7 +100,8 @@ class UiFormButtons
         if ($click !== null || !is_array($data)) {
             return null;
         }
-        if ($name === 'save' && $this->isSaveAction($data, $namespace, true)) {
+        // Magento's form button adapter also saves the form from a plain button whose id is "save".
+        if ($name === 'save' && ($data === [] || $this->isSaveAction($data, $namespace, true))) {
             return ['saveLabel' => $label];
         }
         if ($name === 'save_and_continue' && $this->isSaveAction($data, $namespace, false)) {

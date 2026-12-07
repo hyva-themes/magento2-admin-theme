@@ -211,7 +211,9 @@ class DiscoverUiPage implements ResetAfterRequestInterface
             }
             $class = $definition[ManagerInterface::COMPONENT_ATTRIBUTES_KEY]['class'] ?? null;
             if (is_string($class) && is_a($class, Form::class, true)) {
-                if ($toolbar || ($pageLayout && $pageLayout !== 'admin-1column')) {
+                if ($toolbar || ($pageLayout && $pageLayout !== 'admin-1column'
+                    && !$this->onlyHoldsFormNavigation($pageLayout, $definition))
+                ) {
                     $this->diagnostics->record('form.discovery.page_layout', ['component' => $component, 'layout' => $pageLayout]);
                     return false;
                 }
@@ -371,6 +373,18 @@ class DiscoverUiPage implements ResetAfterRequestInterface
         $this->themeSelector->selectDiscoveredTheme($this->design, $theme);
         $this->form->prepare($action, $component, $prepared, $hasSiblings, [...$layoutHandles, ...($prepared['handles'] ?? [])]);
         return true;
+    }
+
+    /**
+     * A two-column page whose side column only receives the form's own tab navigation. The layout itself cannot add
+     * to that column: getPageElements() only accepts the content area, the toolbar and the editor header.
+     */
+    private function onlyHoldsFormNavigation(string $pageLayout, array $definition): bool
+    {
+        $layout = $definition[ManagerInterface::COMPONENT_ARGUMENTS_KEY]['data']['layout'] ?? null;
+        return $pageLayout === 'admin-2columns-left' && is_array($layout)
+            && ($layout['navContainerName'] ?? null) === 'left' && ($layout['type'] ?? null) === 'tabs'
+            && !array_diff(array_keys($layout), ['type', 'navContainerName']);
     }
 
     private function prepareLegacyForm(string $action, ThemeInterface $theme, \SimpleXMLElement $xml, ?string $pageLayout): bool
