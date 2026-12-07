@@ -37,7 +37,7 @@ $notice = match ($mode) {
     <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
     <input type="hidden" name="<?= $escaper->escapeHtmlAttr(Selection::PARAM) ?>" value="<?= $escaper->escapeHtmlAttr($data['intent']) ?>">
     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
-        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" href="<?= $escaper->escapeUrl($data['back']) ?>">
+        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" href="<?= $escaper->escapeUrl($data['back']) ?>" data-admin-back>
             <?= $icons->arrowLeftHtml('size-4 rtl:rotate-180') ?>
             <?= $escaper->escapeHtml(__('Products')) ?>
         </a>

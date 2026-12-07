@@ -33,7 +33,7 @@ $canBrowse = false;
     <input type="hidden" name="scope" value="<?= $escaper->escapeHtmlAttr($data['scope']) ?>">
     <input type="hidden" name="scope_id" value="<?= $escaper->escapeHtmlAttr($data['scopeId']) ?>">
     <header class="ha-editor-header grid min-w-0 gap-2" data-editor-header>
-        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BACK_LINK) ?>" href="<?= $escaper->escapeUrl($data['backUrl']) ?>">
+        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BACK_LINK) ?>" href="<?= $escaper->escapeUrl($data['backUrl']) ?>" data-admin-back>
             <?= $icons->arrowLeftHtml('size-4 rtl:rotate-180') ?>
             <?= $escaper->escapeHtml(__('Design Configuration')) ?>
         </a>

@@ -51,7 +51,7 @@ $meta = array_filter([
          data-order-detail data-order-id="<?= (int) $order['id'] ?>"
          data-admin-store-scope="<?= (int) ($order['storeId'] ?? 0) ?: '' ?>">
     <header class="grid min-w-0 gap-2" data-order-toolbar>
-        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BACK_LINK) ?>" href="<?= $escaper->escapeUrl($block->getUrl('sales/order/index')) ?>">
+        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BACK_LINK) ?>" href="<?= $escaper->escapeUrl($block->getUrl('sales/order/index')) ?>" data-admin-back>
             <?= $icons->arrowLeftHtml('size-4 rtl:rotate-180') ?>
             <?= $escaper->escapeHtml(__('Orders')) ?>
         </a>

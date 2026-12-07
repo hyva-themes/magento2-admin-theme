@@ -36,7 +36,7 @@ $actions = $block->getChildBlock('actions');
 ?>
 <header class="grid min-w-0 gap-2" data-product-header>
     <?php if ($back): ?>
-        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BACK_LINK) ?>" href="<?= $escaper->escapeUrl($back['url']) ?>" data-product-leave>
+        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BACK_LINK) ?>" href="<?= $escaper->escapeUrl($back['url']) ?>" data-admin-back data-product-leave>
             <?= $icons->arrowLeftHtml('size-4 rtl:rotate-180') ?>
             <?= $escaper->escapeHtml(__('Products')) ?>
         </a>

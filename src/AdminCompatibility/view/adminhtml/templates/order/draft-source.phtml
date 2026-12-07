@@ -30,7 +30,7 @@ $link = 'text-accent underline underline-offset-2 hover:text-ink';
         <span><?= $escaper->escapeHtml($label) ?></span>
     <?php endif; ?>
     <?php if ($cancel && $cancel === $order): ?>
-        <a class="<?= $escaper->escapeHtmlAttr($link) ?>" href="<?= $escaper->escapeUrl($cancel) ?>">
+        <a class="<?= $escaper->escapeHtmlAttr($link) ?>" href="<?= $escaper->escapeUrl($cancel) ?>" data-admin-back>
             <?= $escaper->escapeHtml(__('Back to Order')) ?>
         </a>
     <?php elseif ($cancel): ?>

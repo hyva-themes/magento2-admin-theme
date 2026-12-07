@@ -10,5 +10,7 @@
     <head>
         <!-- The store view switcher (Hyva\AdminCompatibility\Block\Adminhtml\Scope\Switcher) works on any page. -->
         <script src="Hyva_AdminCompatibility::js/store-switcher.js" defer="defer"/>
+        <!-- Back links return to the grid as it was left in this tab. -->
+        <script src="Hyva_AdminCompatibility::js/back-links.js" defer="defer"/>
     </head>
 </page>

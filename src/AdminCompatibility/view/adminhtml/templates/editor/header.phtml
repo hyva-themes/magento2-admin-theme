@@ -28,7 +28,7 @@ $metaHtml = (string) $block->getData('meta_html');
 ?>
 <header class="ha-editor-header grid min-w-0 gap-2" data-editor-header>
     <?php if ($backUrl !== ''): ?>
-        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BACK_LINK) ?>" href="<?= $escaper->escapeUrl($backUrl) ?>">
+        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BACK_LINK) ?>" href="<?= $escaper->escapeUrl($backUrl) ?>" data-admin-back>
             <?= $icons->arrowLeftHtml('size-4 rtl:rotate-180') ?>
             <?= $escaper->escapeHtml($block->getData('back_label')) ?>
         </a>
