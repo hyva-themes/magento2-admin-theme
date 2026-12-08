@@ -54,7 +54,7 @@ test('Create Order for an existing customer reaches the native order screen with
     await expect(add, 'The catalog needs a simple product').toBeVisible();
     const product = (await add.getAttribute('aria-label') || await add.innerText()).replace(/^Add | to the order$/g, '');
     await add.click();
-    const selected = page.getByRole('region', { name: 'Selected Products', exact: true });
+    const selected = page.getByRole('region', { name: 'Items Ordered', exact: true });
     const remove = selected.getByRole('button', { name: `Remove ${product}`, exact: true });
     await expect(remove).toBeVisible();
 
