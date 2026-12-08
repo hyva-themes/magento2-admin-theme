@@ -128,7 +128,9 @@ $hasQuery = $query['search'] !== '' || $activeFilters !== [];
 $total = $grid['total'];
 $current = $query['paging']['current'];
 $size = $query['paging']['pageSize'];
-$paged = $grid['pageSizes'] !== [];
+// With no records at all there is nothing to page through: the empty state (and its Reset view when filtered) stands
+// alone. A page past the last one still has records elsewhere, so it keeps the pager to get back.
+$paged = $grid['pageSizes'] !== [] && $grid['total'] > 0;
 $pageCount = max(1, (int) ceil($total / $size));
 $rows = count($grid['items']);
 $first = $rows ? ($current - 1) * $size + 1 : 0;
@@ -420,6 +422,7 @@ if ($export) {
         ->setData('primary', $primary)->setData('grid_id', $id)->setData('sort_url', $sortUrl)
         ->setData('clear_url', $hasQuery ? $changeFilters('', []) : null); ?>
     <?= $block->getChildHtml('table') ?>
+    <?php if ($total > 0): ?>
     <div class="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 lg:px-4.5 lg:py-2.5"
          data-grid-footer>
         <p class="text-[.8125rem] text-muted tabular-nums" data-grid-footer-summary><?= $escaper->escapeHtml($summary) ?></p>
@@ -428,6 +431,7 @@ if ($export) {
             <?= $block->getChildHtml('pagination', false) ?>
         <?php endif; ?>
     </div>
+    <?php endif; ?>
     </div>
     <?= $block->getChildHtml('after_grid') ?>
     <?php foreach ($grid['afterListing'] ?? [] as $content): ?>
