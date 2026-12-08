@@ -16,5 +16,7 @@
         <script src="Hyva_AdminCompatibility::js/leave-guard.js" defer="defer"/>
         <!-- Ctrl S / ⌘ S clicks the page's primary Save ([data-admin-save]). -->
         <script src="Hyva_AdminCompatibility::js/save-shortcut.js" defer="defer"/>
+        <!-- File inputs marked with Hyva\AdminCompatibility\Ui\FileField get the shared drop zone. -->
+        <script src="Hyva_AdminCompatibility::js/file-field.js" defer="defer"/>
     </head>
 </page>

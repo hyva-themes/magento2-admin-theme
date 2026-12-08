@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\FileField;
 use Hyva\AdminShell\Ui\ControlClasses as Classes;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
@@ -18,16 +19,23 @@ $filename = (string) $field['value'];
 ?>
 <div class="grid min-w-0 flex-1 gap-2">
     <input type="file" class="<?= $escaper->escapeHtmlAttr(Classes::INPUT) ?>"
-        <?= /* @noEscape */ $block->getData('control_attributes') ?>>
+        <?= /* @noEscape */ $block->getData('control_attributes') . FileField::attribute($escaper) ?>>
     <?php if ($filename !== ''): ?>
-        <label class="<?= $escaper->escapeHtmlAttr(Classes::CHOICE . ' items-center text-sm') ?>">
-            <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(Classes::CHECK) ?>"
-                   name="<?= $escaper->escapeHtmlAttr($field['name'] . '[delete]') ?>" value="1"
-                   data-config-input data-validation=""
-                <?= $locked ? 'data-config-locked' : '' ?> <?= $disabled ? 'disabled' : '' ?>>
-            <?= $escaper->escapeHtml(__('Delete File')) ?>
-            <span class="wrap-anywhere text-muted"><?= $escaper->escapeHtml($filename) ?></span>
-        </label>
+        <div class="group/current flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-control border border-line bg-surface
+                    py-1.5 ps-3 pe-3">
+            <span class="grid min-w-0 flex-1">
+                <span class="truncate text-body font-medium text-ink group-has-[:checked]/current:text-muted
+                             group-has-[:checked]/current:line-through"><?= $escaper->escapeHtml($filename) ?></span>
+                <span class="text-small text-muted"><?= $escaper->escapeHtml(__('Current file')) ?></span>
+            </span>
+            <label class="<?= $escaper->escapeHtmlAttr(Classes::CHOICE . ' items-center text-small text-secondary') ?>">
+                <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(Classes::CHECK) ?>"
+                       name="<?= $escaper->escapeHtmlAttr($field['name'] . '[delete]') ?>" value="1"
+                       data-config-input data-validation=""
+                    <?= $locked ? 'data-config-locked' : '' ?> <?= $disabled ? 'disabled' : '' ?>>
+                <?= $escaper->escapeHtml(__('Delete File')) ?>
+            </label>
+        </div>
         <input type="hidden" name="<?= $escaper->escapeHtmlAttr($field['name'] . '[value]') ?>"
                value="<?= $escaper->escapeHtmlAttr($filename) ?>" data-config-input data-validation=""
             <?= $locked ? 'data-config-locked' : '' ?> <?= $disabled ? 'disabled' : '' ?>>

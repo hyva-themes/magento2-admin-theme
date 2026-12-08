@@ -237,20 +237,6 @@
 })();
 
 (() => {
-    // A chosen image shows beside Magento's image input before it is uploaded with the form.
-    document.addEventListener('change', ({target}) => {
-        if (!target.matches?.('form[data-legacy-form] [data-legacy-image-input]')) return;
-        const preview = target.closest('[data-legacy-image]')?.querySelector('[data-legacy-image-preview]');
-        if (!preview) return;
-        if (preview.src) URL.revokeObjectURL(preview.src);
-        const file = target.files?.[0];
-        preview.hidden = !file || !file.type.startsWith('image/');
-        if (preview.hidden) preview.removeAttribute('src');
-        else preview.src = URL.createObjectURL(file);
-    });
-})();
-
-(() => {
     // Field dependencies a PHP form's script declared (LegacyCompanionInterface, LegacyPreparedFields): per value of a
     // source field, each target is shown, hidden (Magento hides the row and still posts it), turned on or turned off
     // (hidden and not posted), a list can keep only some options, and a field can be required while other fields have

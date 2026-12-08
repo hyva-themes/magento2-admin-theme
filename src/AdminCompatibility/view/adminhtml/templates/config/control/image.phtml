@@ -5,35 +5,44 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\FileField;
 use Hyva\AdminShell\Ui\ControlClasses as Classes;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+// The file to upload in the shared drop zone, then the stored image with Magento's Delete Image checkbox and the
+// stored value; the file input stays first, as config.js reads a field's first input.
 $field = $block->getData('field');
 $locked = $field['disabled'] || $field['readonly'];
 $disabled = $locked || $field['inherit'];
 ?>
 <div class="grid min-w-0 flex-1 gap-2">
-    <?php if ($field['imageUrl'] !== ''): ?>
-        <a class="inline-flex w-fit items-center gap-2 text-sm text-accent" target="_blank" rel="noopener"
-           href="<?= $escaper->escapeUrl($field['imageUrl']) ?>">
-            <img class="size-10 rounded-control object-contain" alt=""
-                 src="<?= $escaper->escapeUrl($field['imageUrl']) ?>">
-            <span class="[overflow-wrap:anywhere]"><?= $escaper->escapeHtml((string) $field['value']) ?></span>
-        </a>
-    <?php endif; ?>
     <input type="file" class="<?= $escaper->escapeHtmlAttr(Classes::INPUT) ?>"
-        <?= /* @noEscape */ $block->getData('control_attributes') ?>>
+        <?= /* @noEscape */ $block->getData('control_attributes') . FileField::attribute($escaper, ['image' => true]) ?>>
     <?php if ($field['imageUrl'] !== ''): ?>
-        <label class="<?= $escaper->escapeHtmlAttr(Classes::CHOICE . ' items-center text-sm') ?>">
-            <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(Classes::CHECK) ?>"
-                   name="<?= $escaper->escapeHtmlAttr($field['name'] . '[delete]') ?>" value="1"
-                   data-config-input data-validation=""
-                <?= $locked ? 'data-config-locked' : '' ?> <?= $disabled ? 'disabled' : '' ?>>
-            <?= $escaper->escapeHtml(__('Delete Image')) ?>
-        </label>
+        <div class="group/current flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-control border border-line bg-surface
+                    py-1.5 ps-1.5 pe-3">
+            <a class="grid size-10 flex-none place-items-center overflow-hidden rounded-[.5rem] border border-line bg-subtle
+                      group-has-[:checked]/current:opacity-50" target="_blank" rel="noopener"
+               href="<?= $escaper->escapeUrl($field['imageUrl']) ?>">
+                <img class="size-full object-contain" alt="<?= $escaper->escapeHtmlAttr(__('Current image')) ?>"
+                     src="<?= $escaper->escapeUrl($field['imageUrl']) ?>">
+            </a>
+            <span class="grid min-w-0 flex-1">
+                <span class="truncate text-body font-medium text-ink group-has-[:checked]/current:text-muted
+                             group-has-[:checked]/current:line-through"><?= $escaper->escapeHtml((string) $field['value']) ?></span>
+                <span class="text-small text-muted"><?= $escaper->escapeHtml(__('Current image')) ?></span>
+            </span>
+            <label class="<?= $escaper->escapeHtmlAttr(Classes::CHOICE . ' items-center text-small text-secondary') ?>">
+                <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(Classes::CHECK) ?>"
+                       name="<?= $escaper->escapeHtmlAttr($field['name'] . '[delete]') ?>" value="1"
+                       data-config-input data-validation=""
+                    <?= $locked ? 'data-config-locked' : '' ?> <?= $disabled ? 'disabled' : '' ?>>
+                <?= $escaper->escapeHtml(__('Delete Image')) ?>
+            </label>
+        </div>
         <input type="hidden" name="<?= $escaper->escapeHtmlAttr($field['name'] . '[value]') ?>"
                value="<?= $escaper->escapeHtmlAttr((string) $field['value']) ?>" data-config-input data-validation=""
             <?= $locked ? 'data-config-locked' : '' ?> <?= $disabled ? 'disabled' : '' ?>>

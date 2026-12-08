@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\FileField;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
@@ -19,11 +20,12 @@ $formKey = $escaper->escapeHtmlAttr($block->getFormKey());
               action="<?= $escaper->escapeUrl($block->getUrl('tax/rate/importPost')) ?>"
               class="<?= $escaper->escapeHtmlAttr(ControlClasses::PANEL) ?> grid gap-4">
             <input type="hidden" name="form_key" value="<?= /* @noEscape */ $formKey ?>">
-            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>" for="import_rates_file">
-                <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Tax rates CSV file')) ?></span>
+            <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+                <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>" for="import_rates_file"><?= $escaper->escapeHtml(__('Tax rates CSV file')) ?></label>
                 <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
-                       id="import_rates_file" type="file" name="import_rates_file" accept=".csv,text/csv" required>
-            </label>
+                       id="import_rates_file" type="file" name="import_rates_file" accept=".csv,text/csv" required
+                    <?= /* @noEscape */ FileField::attribute($escaper) ?>>
+            </div>
             <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?> justify-self-start" type="submit">
                 <?= $escaper->escapeHtml(__('Import Tax Rates')) ?>
             </button>

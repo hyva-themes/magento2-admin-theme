@@ -404,6 +404,17 @@ The data comes from `hyva_admin_config/category/selector` (GET only; `mode=child
 </type>
 ```
 
+## Use the shared file field
+
+A custom control that renders its own `<input type="file">` gets the native drop zone by adding the attribute that [FileField](../src/AdminCompatibility/Ui/FileField.php) prints. The input stays in your form and is what posts; a dropped file is assigned to it, so the request does not change. Keep any stored-value markup (Magento's `[delete]` checkbox and `[value]` hidden input) after the input.
+
+```php
+<input type="file" name="<?= $escaper->escapeHtmlAttr($name) ?>" accept=".csv"
+    <?= /* @noEscape */ \Hyva\AdminCompatibility\Ui\FileField::attribute($escaper, ['maxSize' => 2097152]) ?>>
+```
+
+Options: `image` shows a thumbnail of a chosen image, `hint` replaces the accepted-types line built from `accept`, `maxSize` refuses larger files, and `list: false` leaves the chosen file to your own markup (for AJAX uploads). Files outside `accept` are refused with a message, and `multiple` controls whether several can be dropped. `file-field.js` loads on every native page.
+
 ## Own one fieldset of a discovered form
 
 A fieldset built from a picker, a modal listing or dynamic rows cannot be translated field by field. Register a section for that fieldset alone. Magento's merged configuration still renders every other fieldset, including fields other modules add to them.

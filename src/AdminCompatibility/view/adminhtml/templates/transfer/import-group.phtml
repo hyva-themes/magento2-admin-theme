@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\FileField;
 use Hyva\AdminCompatibility\Ui\FormCard;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
@@ -24,13 +25,16 @@ $fieldBlock = $block->getChildBlock('field');
     <div class="grid min-w-0 gap-4 pt-2 sm:grid-cols-2">
         <?php foreach ($group['fields'] as $field): ?>
             <?php if ($field['type'] === 'file'): ?>
-                <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
-                    <span class="text-sm font-medium"><?= $escaper->escapeHtml($field['label']) ?></span>
-                    <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+                <?php $fileId = 'ha-import-' . preg_replace('/[^a-z0-9_-]+/i', '-', $field['name']); ?>
+                <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?> col-span-full">
+                    <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>" for="<?= $escaper->escapeHtmlAttr($fileId) ?>"><?= $escaper->escapeHtml($field['label']) ?></label>
+                    <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" id="<?= $escaper->escapeHtmlAttr($fileId) ?>"
                            type="file" name="<?= $escaper->escapeHtmlAttr($field['name']) ?>"
-                           <?= $field['required'] ? 'required' : '' ?> <?= $field['disabled'] ? 'disabled' : '' ?>>
-                    <?php if ($field['notice'] !== ''): ?><span class="text-xs text-muted"><?= $escaper->escapeHtml($field['notice']) ?></span><?php endif; ?>
-                </label>
+                           <?= $field['required'] ? 'required' : '' ?> <?= $field['disabled'] ? 'disabled' : '' ?>
+                           <?php if ($field['notice'] !== ''): ?>aria-describedby="<?= $escaper->escapeHtmlAttr($fileId . '-notice') ?>"<?php endif; ?>
+                        <?= /* @noEscape */ FileField::attribute($escaper) ?>>
+                    <?php if ($field['notice'] !== ''): ?><span class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>" id="<?= $escaper->escapeHtmlAttr($fileId . '-notice') ?>"><?= $escaper->escapeHtml($field['notice']) ?></span><?php endif; ?>
+                </div>
             <?php else: ?>
                 <?= $fieldBlock->setData('field', $field)->toHtml() ?>
             <?php endif; ?>
