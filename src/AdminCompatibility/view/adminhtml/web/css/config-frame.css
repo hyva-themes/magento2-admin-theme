@@ -28,15 +28,19 @@ body.ha-config-frame-document {
     padding: 1rem !important;
 }
 
+/* Magento's wide layout pulls the columns row 30px to the left for a gutter the hidden side column no longer
+   balances, which pushed every section past the frame's edge. */
 .ha-config-frame-document .page-columns .main-col {
     width: 100% !important;
     max-width: none;
     min-width: 0;
-    margin: 0;
+    margin: 0 !important;
+    padding-inline: 0 !important;
 }
 
 .ha-config-frame-document .page-columns {
     display: block;
+    margin-inline: 0 !important;
 }
 
 .ha-config-frame-document .page-main-actions {
@@ -114,6 +118,22 @@ html:has(body.ha-config-frame-document[data-config-frame-fitted]) {
 
     .ha-config-frame-document #config-edit-form table.form-list > tbody > tr > td.value {
         overflow-x: auto;
+    }
+
+    /* Long comments, config paths and fixed-width controls wrap or shrink to the cell instead of scrolling it. */
+    .ha-config-frame-document #config-edit-form table.form-list > tbody > tr > td.value :is(.note, label, p, code, span) {
+        overflow-wrap: anywhere;
+    }
+
+    .ha-config-frame-document #config-edit-form table.form-list > tbody > tr > td.value
+        :is(select, textarea, input:not([type="checkbox"], [type="radio"], [type="file"])) {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .ha-config-frame-document #config-edit-form .section-config {
+        box-sizing: border-box;
+        max-width: 100%;
     }
 
     .ha-config-frame-document #config-edit-form table.form-list > tbody > tr > td.label span[data-config-scope]::before {
