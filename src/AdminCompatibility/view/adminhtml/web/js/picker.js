@@ -298,7 +298,13 @@
 
             const fieldLabels = [...select.labels];
             this.fieldLabels = fieldLabels;
-            this.label = fieldLabels[0]?.textContent.trim() || labels.choose;
+            // A label that wraps its select would read out every option: take only the label's own words.
+            const ownText = label => {
+                const copy = label.cloneNode(true);
+                copy.querySelectorAll('select, button, .ha-picker').forEach(node => node.remove());
+                return copy.textContent.replace(/\s+/g, ' ').trim();
+            };
+            this.label = (fieldLabels[0] && ownText(fieldLabels[0])) || labels.choose;
             for (const [index, label] of fieldLabels.entries()) {
                 label.id ||= select.id + '-picker-label-' + index;
                 label.htmlFor = inlineChoices ? select.id : this.trigger.id;
