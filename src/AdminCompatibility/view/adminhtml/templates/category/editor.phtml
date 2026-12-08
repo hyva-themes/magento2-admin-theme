@@ -62,14 +62,14 @@ foreach ($form['groups'] as $group) {
         </div>
     <?php endif; ?>
     <?php // Narrow-only classes use @max: the shared stylesheet loads later and its plain grid-cols-2 would win. ?>
-    <div class="grid min-w-0 items-start gap-x-2 gap-y-4 @max-[56rem]/category:grid-cols-2
-                @min-[56rem]/category:grid-cols-[minmax(11rem,14rem)_minmax(0,1fr)_minmax(13rem,16rem)]
-                @min-[56rem]/category:gap-x-5 @min-[70rem]/category:gap-x-6">
+    <div class="grid min-w-0 items-start gap-x-2 gap-y-4 @max-[64rem]/category:grid-cols-2
+                @min-[64rem]/category:grid-cols-[minmax(11rem,14rem)_minmax(0,1fr)_minmax(13rem,16rem)]
+                @min-[64rem]/category:gap-x-5 @min-[70rem]/category:gap-x-6">
         <?= $block->getChildHtml('navigation') ?>
         <?= $block->getChildHtml('tree') ?>
         <form id="hyva-admin-category-edit" action="<?= $escaper->escapeUrl($block->getSaveUrl($form)) ?>"
-                  method="post" class="grid min-w-0 gap-5 @max-[56rem]/category:col-span-full @max-[56rem]/category:row-start-2
-                                       @min-[56rem]/category:col-start-2 @min-[56rem]/category:row-start-1" data-category-form
+                  method="post" class="grid min-w-0 gap-5 @max-[64rem]/category:col-span-full @max-[64rem]/category:row-start-2
+                                       @min-[64rem]/category:col-start-2 @min-[64rem]/category:row-start-1" data-category-form
                   <?php if ($form['draft']): ?>
                       data-category-draft data-original-url-key="<?= $escaper->escapeHtmlAttr($form['originalUrlKey']) ?>"
                         <?= $form['contentDraft'] ? 'data-content-draft="1"' : '' ?>

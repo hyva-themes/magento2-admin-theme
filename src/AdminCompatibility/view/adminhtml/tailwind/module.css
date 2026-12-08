@@ -389,7 +389,7 @@
 /* Category editor, wide: the section list and the tree stand open beside the form. Unlayered, so the menus' own
    display and position utilities (which can come from a stylesheet that loads later) do not turn them back into
    dropdowns. category-navigation.js reads the summary's display to know which layout is on. */
-@container category (width >= 56rem) {
+@container category (width >= 64rem) {
     :is([data-category-section-menu], [data-category-navigation]) > summary {
         display: none;
     }
