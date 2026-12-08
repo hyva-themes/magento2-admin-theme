@@ -272,12 +272,14 @@
 
 /* Product edit side column (Direction B). The sections must stay direct children of the form for
    attribute-set refreshes, so the column floats beside them instead of using a wrapper grid. It follows the workspace
-   width, not the viewport, so a pinned second navigation level does not squeeze the sections into a strip. */
+   width, not the viewport, so a pinned second navigation level does not squeeze the sections into a strip. 75rem
+   leaves the sections about 40rem beside the section list and the 18rem column, so paired fields keep room for
+   their value next to the scope pill. */
 [data-product-workspace] {
     container: product-workspace / inline-size;
 }
 
-@container product-workspace (width >= 68rem) {
+@container product-workspace (width >= 75rem) {
     [data-product-form]:has(> [data-product-aside]) {
         display: block;
     }
