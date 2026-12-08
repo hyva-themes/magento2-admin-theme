@@ -1,5 +1,11 @@
 # Hyvä Admin Compatibility
 
+`Hyva_AdminCompatibility` is the translation layer. It reads Magento's merged layout, UI component XML, `system.xml` and prepared PHP blocks and renders them with the shared native controls. Magento's providers, controllers and ACL checks keep preparing, authorizing and saving the data. This README describes what each area covers and names the registries for extending it. To make an extension's pages native, start with the [compatibility playbook](../../docs/compatibility-playbook.md) and [Extend a native form](../../docs/form-extensions.md).
+
+[Configuration](#configuration) · [Extending configuration](#extending-configuration) · [Grids](#grids) · [Sales reports](#sales-reports) · [Discovered UI forms](#discovered-ui-forms) · [Product and account forms](#product-and-account-forms) · [Categories](#categories)
+
+## Configuration
+
 **Stores → Configuration** reads Magento’s merged `system.xml` and prepared configuration form. The Configuration menu opens the first section available at the current scope. Magento’s section ACL controls access and its store switcher controls the scopes offered.
 
 The adapter supports text, textarea, select, multiselect, time, password, masked secret, hidden fields, standard read-only labels, and image upload and removal. It uses Magento’s prepared labels, options, values, dependencies, and scope inheritance. The native form submits the original `groups[...]` fields to Magento’s configuration save controller.
@@ -394,7 +400,7 @@ Rejected stock saves keep the name, website selections, and ordered source assig
 
 Use the standard Magento UI listing or PHP grid block in the module’s existing admin layout. Discovery reads the merged page, the current administrator’s view, and the original grid controls. It attaches the shared grid layout and the assets needed for the prepared controls. To add a feature such as summary tiles, extend the native grid using a layout handle. Cell templates receive the prepared `column` and `row` data. [Module author guide](../AdminShell/docs/compatibility-modules.md)
 
-Use the listing’s `filterAdapters` argument to register specialized filter input and metadata. The Asset adapter normalizes Magento’s bracketed selection, loads selected labels, and uses the prepared signed search route. [Asset filter adapter](Model/Grid/Filter/AssetFilter.php)
+Register a `ListingFilterAdapterInterface` under the `filters` argument of `Hyva\AdminCompatibility\Model\Grid\ListingExtensions` for specialized filter input and metadata, with its `field`, the `listings` it applies to and the `adapter` object. The Asset adapter normalizes Magento’s bracketed selection, loads selected labels, and uses the prepared signed search route. [Asset filter adapter](Model/Grid/Filter/AssetFilter.php)
 
 Register text conversions on [ListingColumns](Model/Grid/ListingColumns.php) for known column classes and components. Discovery reads the stock inline editor’s save route, ACL resource, and record identifier and adds its assets when available. [ListingEditor](Model/Grid/ListingEditor.php) checks those declarations against the prepared editor. Use `preserveIfPresent` for prepared fields that Magento treats as unset when absent. Batch edit also requires the prepared `editSelected` callback and the original controller’s `batchErrorPrefix` for identifying failed rows in a partial save. Unsupported components or actions route to Magento’s complete grid.
 
@@ -514,7 +520,7 @@ When Magento rejects eligible Bundle creation or editing in Default Config, Hyv�
 
 Register a [section translator](Model/Product/SectionTranslatorInterface.php) on `FormFields` in adminhtml DI for controls with specialized metadata or save contracts. It receives the prepared component, provider data, and product. It can return normalized fields or a named PHTML template with its data, input count, and any preserved payload prefixes the template owns.
 
-The Tiptap bundle ships with the module. To rebuild it, run `npm ci && npm run build` in `view/adminhtml/editor`. The `hyva.admin.product.rich-text` layout block supplies the rich text template for child-theme overrides.
+The built Tiptap bundle ships with the module, so installations need no Node. To rebuild it after changing its sources, run `npm ci && npm run build` in `view/adminhtml/editor`. The `hyva.admin.product.rich-text` layout block supplies the rich text template for child-theme overrides.
 
 My Account uses Magento’s prepared account fields, locale options, and original signed Save. A rejected save keeps pending profile fields through refresh for the signed-in administrator. Reset returns to the saved profile. Retries require a fresh current password, and new passwords must be entered again.
 
