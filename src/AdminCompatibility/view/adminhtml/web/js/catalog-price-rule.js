@@ -81,7 +81,8 @@
             });
         }
 
-        // Nested conditions hang off their group's line: a vertical rule down the children and a tick to each one.
+        // Nested conditions hang off their group's line: one vertical rule down the group's body (its conditions and
+        // the add row) and a tick to each of them.
         const NESTED = ['border-s', 'border-line'];
         const TICK = ['relative', 'before:absolute', 'before:-start-4', 'before:w-3', 'before:border-t', 'before:border-line',
             'sm:before:-start-5', 'sm:before:w-4'];
@@ -115,6 +116,7 @@
             const type = add.querySelector('[data-condition-type]');
             const insert = add.querySelector('[data-condition-insert]');
             const children = group.querySelector('[data-condition-children]');
+            const body = group.querySelector('[data-condition-body]');
             const line = group.querySelector('[data-condition-sentence]');
             const groupType = node.type ?? tree.combine.type;
             const specification = groups[groupType];
@@ -146,8 +148,8 @@
             sentence(line, specification.sentence || sentences.default, controls);
             connectRemove(group, nextFocus);
             if (depth < 5) {
-                children.classList.add(...NESTED);
-                add.classList.add(...NESTED);
+                body.classList.add(...NESTED);
+                add.classList.add(...TICK, ...TICK_GROUP);
             }
             if (depth === maxDepth) add.remove();
 
