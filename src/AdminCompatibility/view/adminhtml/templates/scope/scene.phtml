@@ -37,7 +37,6 @@ $iconFor = static fn (string $level): string => match ($level) {
 };
 $context = [
     'level' => $level,
-    'inheritConfirm' => $scope->inheritConfirm(),
     'parent' => $scene['parent'],
     'websiteLevel' => $scene['websiteLevel'],
     'chain' => $scene['chain'],
@@ -59,7 +58,6 @@ $context = [
         'inherit' => (string) __('Inherit from %1 again'),
         'changeAt' => (string) __('Change at %1 level'),
         'overrideAsk' => (string) __('This %1 stops inheriting from %2, so later changes there won’t reach it. You can inherit again at any time.'),
-        'inheritAsk' => (string) __('The value set here is removed and %1 takes over again.'),
         'scopeGlobal' => (string) __('One value for every website and store view.'),
         'scopeWebsite' => (string) __('Can differ per website.'),
         'scopeView' => (string) __('Can differ per store view, usually a language or country.'),
@@ -77,10 +75,6 @@ $context = [
         'undo' => (string) __('Undo'),
         'keepChange' => (string) __('Keep change'),
         'followsLevel' => (string) __('Follows %1'),
-        'confirm' => (string) __('Confirm'),
-        'confirmTip' => (string) __('Removes %1 set for this %2'),
-        'after' => (string) __('After'),
-        'cancel' => (string) __('Cancel'),
         'technical' => (string) __('Technical details'),
         'copy' => (string) __('Copy'),
         'copied' => (string) __('Copied'),

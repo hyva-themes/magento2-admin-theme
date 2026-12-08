@@ -214,8 +214,6 @@
         // Its height and padding stay in scope.css, under the rule that hides it until the row is hovered.
         inherit: 'ha-cue-inherit inline-flex cursor-pointer items-center gap-1 rounded-control-sm bg-surface text-caption font-[560] text-ink '
             + 'shadow-[inset_0_0_0_1px_var(--color-line-strong)] hover:bg-control-hover [&_svg]:size-3.5',
-        confirm: 'ha-cue-inherit inline-flex cursor-pointer items-center gap-1 rounded-control-sm bg-danger-subtle text-caption font-[560] '
-            + 'text-danger shadow-[inset_0_0_0_1px_var(--color-danger-line)]',
         go: 'grid size-6.5 place-items-center rounded-control-sm text-muted hover:bg-control-hover hover:text-ink pointer-coarse:size-9 '
             + '[&_svg]:size-3.5',
         section: 'text-caption font-semibold text-muted',
@@ -225,15 +223,7 @@
         button: 'ha-cue-btn inline-flex min-h-(--size-control-sm) w-max max-w-full cursor-pointer items-center rounded-control-sm border '
             + 'border-line-strong bg-surface px-3 text-small font-[560] tracking-[-.003em] text-ink shadow-control hover:border-line-hover '
             + 'hover:bg-control-hover pointer-coarse:min-h-11',
-        primary: 'ha-cue-btn inline-flex min-h-(--size-control-sm) w-max max-w-full cursor-pointer items-center rounded-control-sm border '
-            + 'border-action bg-action px-3 text-small font-[560] tracking-[-.003em] text-accent-ink shadow-control '
-            + 'hover:border-action-highlight hover:bg-action-highlight pointer-coarse:min-h-11',
         link: 'ha-cue-link w-max text-small font-medium text-accent hover:text-accent-strong hover:underline hover:underline-offset-3',
-        ask: 'mt-3 grid gap-2.5 rounded-control bg-subtle p-3',
-        stops: 'm-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-small',
-        stop: 'text-caption font-medium text-muted',
-        stopText: 'm-0 min-w-0 wrap-anywhere text-ink',
-        askActs: 'flex justify-end gap-2',
     };
 
     function node(kind, name, levelWord, line, { depth, here, inEffect, unused }) {
@@ -288,7 +278,7 @@
     const goIcon = () => svgIcon('M7 7h10v10', 'M7 17 17 7');
 
     /* Inherit, then Undo: one click removes the override; the change toast shows Before and Now and offers Undo
-       for 8 seconds before the change is kept. (A, B1 and B2 are still open with the team; this is A.) */
+       for 8 seconds before the change is kept. */
     function inheritWithToast(aside) {
         const words = context.words;
         const from = parentKind(aside.checkbox, words);
@@ -313,78 +303,6 @@
             keepLabel: words.keepChange,
             undo: () => setInherit(aside, false),
         });
-    }
-
-    /* The confirmation the installation uses (Hyvä Admin › Inherit Confirmation): A inherits at once with Undo
-       in the toast; B1 turns Inherit into Confirm in place, its tooltip naming the value that goes; B2 asks at
-       the bottom of the card with Now and After. Nothing in the tree moves in either B. */
-    function confirmInherit(aside, button, row) {
-        const words = context.words;
-        const mode = context.inheritConfirm ?? 'a';
-        const value = (valueOf(aside.wrapper ?? aside.root, aside.checkbox, words) ?? '').replace(/^“|”$/g, '');
-        const apply = () => {
-            setInherit(aside, true);
-            closeCue();
-            aside.trigger.focus();
-        };
-        if (mode === 'b1') {
-            if (button.dataset.confirming !== undefined) {
-                apply();
-                return;
-            }
-            button.dataset.confirming = '';
-            row.classList.add('is-confirming');
-            button.className = CUE.confirm;
-            button.replaceChildren(document.createTextNode(words.confirm));
-            button.title = format(words.confirmTip, value || words.empty, hereWord());
-            button.setAttribute('aria-label', button.title);
-            return;
-        }
-        if (mode === 'b2') {
-            const body = aside.cue.querySelector('[data-cue-body]');
-            body.querySelector('[data-cue-ask]')?.remove();
-            const from = parentKind(aside.checkbox, words);
-            const ask = document.createElement('div');
-            ask.className = CUE.ask;
-            ask.dataset.cueAsk = '';
-            ask.setAttribute('role', 'group');
-            const stops = document.createElement('dl');
-            stops.className = CUE.stops;
-            for (const [term, text] of [[words.now, value || words.empty],
-                [words.after, format(words.followsLevel, levelSentence(from))]]) {
-                const dt = document.createElement('dt');
-                dt.className = CUE.stop;
-                dt.textContent = term;
-                const dd = document.createElement('dd');
-                dd.className = CUE.stopText;
-                dd.textContent = text;
-                stops.append(dt, dd);
-            }
-            const note = document.createElement('p');
-            note.className = CUE.note;
-            note.textContent = format(words.inheritAsk, levelSentence(from));
-            const buttons = document.createElement('div');
-            buttons.className = CUE.askActs;
-            const cancel = document.createElement('button');
-            cancel.type = 'button';
-            cancel.className = CUE.button;
-            cancel.textContent = words.cancel;
-            cancel.addEventListener('click', () => {
-                ask.remove();
-                button.focus();
-            });
-            const confirm = document.createElement('button');
-            confirm.type = 'button';
-            confirm.className = CUE.primary;
-            confirm.textContent = words.inheritShort;
-            confirm.addEventListener('click', apply);
-            buttons.append(cancel, confirm);
-            ask.append(stops, note, buttons);
-            body.append(ask);
-            cancel.focus();
-            return;
-        }
-        inheritWithToast(aside);
     }
 
     function renderCue(aside) {
@@ -443,7 +361,7 @@
                 inherit.title = format(words.inheritTip, levelSentence(parentKind(aside.checkbox, words)));
                 inherit.setAttribute('aria-label', inherit.title);
                 inherit.append(replaceIcon(), document.createTextNode(words.inheritShort));
-                inherit.addEventListener('click', () => confirmInherit(aside, inherit, row));
+                inherit.addEventListener('click', () => inheritWithToast(aside));
                 rowActs.append(inherit);
                 row.classList.add('has-inherit');
             }

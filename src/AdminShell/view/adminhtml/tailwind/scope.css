@@ -157,7 +157,7 @@
     }
 
     @media (hover: hover) and (pointer: fine) {
-        .ha-cue-node.has-inherit:not(:hover, :focus-within, .is-confirming) .ha-cue-inherit {
+        .ha-cue-node.has-inherit:not(:hover, :focus-within) .ha-cue-inherit {
             @apply sr-only;
         }
 

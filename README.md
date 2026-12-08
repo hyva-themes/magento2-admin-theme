@@ -56,7 +56,6 @@ The settings are under **Stores → Configuration → Advanced → Admin → Hyv
 | `admin/hyva_admin/enabled` | `0` | Switches Hyvä Admin on for signed-in admin users. |
 | `admin/hyva_admin/theme` | `Hyva/admin` | The admin theme to use: `Hyva/admin` or a [child theme](docs/child-theme.md). When Magento's **Admin Design** already selects a child of `Hyva/admin`, that selection wins. |
 | `admin/hyva_admin/native_handles` | empty | Full action names, one per line or separated by commas, whose plain PHTML pages render in the Hyvä Admin shell. See [Hyvä Admin Shell](src/AdminShell/README.md). |
-| `admin/hyva_admin/inherit_confirm` | `a` | How Configuration confirms removing a field's scope override: undo in a toast (`a`), confirm on the button (`b1`) or confirm at the bottom of the card (`b2`). |
 
 In `app/etc/env.php`, `hyva_admin/styles/deploy_themes` lists the admin themes static-content deployment builds a stylesheet for, without reading the database. An empty array turns the deployment build off.
 

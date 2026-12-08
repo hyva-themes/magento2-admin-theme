@@ -25,11 +25,6 @@
                     <label>Native Handles</label>
                     <comment>Enter exact full action names, one per line or separated by commas. For example, vendor_reports_summary_index. Hyvä can render PHTML on these pages and alongside supported grids.</comment>
                 </field>
-                <field id="inherit_confirm" translate="label comment" type="select" sortOrder="30" showInDefault="1" canRestore="1">
-                    <label>Inherit Confirmation</label>
-                    <source_model>Hyva\AdminShell\Model\Config\Source\InheritConfirm</source_model>
-                    <comment>How removing an override from a field's scope card is confirmed.</comment>
-                </field>
             </group>
         </section>
     </system>
