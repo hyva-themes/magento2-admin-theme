@@ -206,6 +206,7 @@ class SelectTheme implements ResetAfterRequestInterface
         $action = strtolower($this->request->getFullActionName());
         foreach ($this->themeRequestFilters as $filter) {
             if (!$filter->allows($action, $theme)) {
+                $this->diagnostics->record('theme-request-filter-declined', ['filter' => $filter::class]);
                 return false;
             }
         }
