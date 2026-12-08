@@ -204,6 +204,9 @@ $sortHeader = static function (string $label, string $field, string $first) use 
                         data-gallery-asset-type="<?= $escaper->escapeHtmlAttr($item['content_type'] ?? '') ?>"
                         data-gallery-asset-path="<?= $escaper->escapeHtmlAttr($path) ?>"
                         data-gallery-asset-url="<?= $escaper->escapeUrl($item['media_url'] ?? '') ?>"
+                        <?php if ($width && $height): ?>
+                            data-gallery-asset-width="<?= (int) $width ?>" data-gallery-asset-height="<?= (int) $height ?>"
+                        <?php endif; ?>
                         <?php if ($canMove): ?>draggable="true" data-gallery-drag-asset<?php endif; ?>
                         aria-label="<?= $escaper->escapeHtmlAttr(__('View details for %1', $title)) ?>"
                         aria-haspopup="dialog" aria-controls="ha-media-gallery-details">
