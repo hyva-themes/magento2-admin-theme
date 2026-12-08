@@ -35,8 +35,16 @@ class NotificationSeverity implements LegacyRendererInterface
         }
 
         $severity = (int) $item->getData($column->getIndex());
+        // Magento's own labels are lowercase ("major"); the badge reads as a capitalised label like every other status.
+        $label = match ($severity) {
+            MessageInterface::SEVERITY_CRITICAL => __('Critical'),
+            MessageInterface::SEVERITY_MAJOR => __('Major'),
+            MessageInterface::SEVERITY_MINOR => __('Minor'),
+            MessageInterface::SEVERITY_NOTICE => __('Notice'),
+            default => $item->getSeverities($severity),
+        };
         return [
-            'label' => (string) $item->getSeverities($severity),
+            'label' => (string) $label,
             'tone' => match ($severity) {
                 MessageInterface::SEVERITY_CRITICAL => 'danger',
                 MessageInterface::SEVERITY_MAJOR, MessageInterface::SEVERITY_MINOR => 'warning',
