@@ -294,12 +294,6 @@
     }
 }
 
-@container product-workspace (width < 68rem) {
-    [data-product-form] > [data-product-aside] {
-        order: 1;
-    }
-}
-
 /* Product editor (Hum Backstage): a header that scrolls away, a save bar that stays, two-column field cards, and the
    scope of each text field as a chip inside the field. */
 @layer components {
