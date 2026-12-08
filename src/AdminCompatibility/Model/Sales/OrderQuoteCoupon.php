@@ -12,6 +12,7 @@ namespace Hyva\AdminCompatibility\Model\Sales;
 use Magento\Checkout\Helper\Cart;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\Exception\InputException;
+use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\View\DesignInterface;
 use Magento\Quote\Model\Quote;
 use Magento\Sales\Block\Adminhtml\Order\Create\Coupons;
@@ -30,7 +31,7 @@ class OrderQuoteCoupon
     public function __construct(
         private readonly OrderQuoteProducts $context,
         private readonly OrderQuotePrice $prices,
-        private readonly GetCouponCodes $codes,
+        private readonly ObjectManagerInterface $objects,
         private readonly DesignInterface $design,
         private readonly array $multipleCouponTemplates = []
     ) {
@@ -65,7 +66,7 @@ class OrderQuoteCoupon
             return null;
         }
         if (!$multiple) {
-            return $this->codes->execute($quote) === $state['codes'] ? $state : null;
+            return $this->couponCodes($quote) === $state['codes'] ? $state : null;
         }
 
         // The codes the Multicoupon form lists: the applied codes, led by the quote's primary code.
@@ -119,6 +120,19 @@ class OrderQuoteCoupon
             'reset_shipping' => '1',
             'order' => ['coupon' => ['code' => $code, 'append' => $code]],
         ];
+    }
+
+    /**
+     * The quote's codes as Magento\SalesRule\Model\Quote\GetCouponCodes (2.4.7 and later) reports them, so a plugin
+     * that adds codes declines the native form. Magento 2.4.6 has no such service: a quote has one coupon code there.
+     */
+    private function couponCodes(Quote $quote): array
+    {
+        if (class_exists(GetCouponCodes::class)) {
+            return $this->objects->get(GetCouponCodes::class)->execute($quote);
+        }
+        $code = (string) $quote->getCouponCode();
+        return $code === '' ? [] : [$code];
     }
 
     private function matches(mixed $block, string $class, string $template): bool
