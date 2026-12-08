@@ -31,11 +31,10 @@ $active = $views['active'];
 $modified = $views['modified'];
 $canUpdate = ($active['actions']['update'] ?? null) === true;
 $countClasses = ControlClasses::TAB_COUNT . ' group-aria-[current=page]:bg-accent-muted group-aria-[current=page]:text-accent-strong';
-$item = ControlClasses::MENU_ITEM . ' w-full justify-start gap-2.5 px-2.5 text-start font-normal';
+$item = ControlClasses::VIEW_MENU_ITEM;
 $danger = $item . ' text-danger hover:text-danger';
-$menuClasses = 'fixed inset-auto m-0 grid min-w-52 max-w-[calc(100vw-1rem)] gap-px rounded-panel border border-line bg-surface'
-    . ' p-1 text-ink shadow-(--shadow-overlay)';
-$menuLabel = 'px-2.5 pt-1.5 pb-1 text-caption font-medium text-muted truncate';
+$menuClasses = ControlClasses::VIEW_MENU;
+$menuLabel = ControlClasses::VIEW_MENU_LABEL;
 $viewData = static fn (array $view): string => json_encode([
     'ref' => $view['ref'],
     'label' => $view['label'],

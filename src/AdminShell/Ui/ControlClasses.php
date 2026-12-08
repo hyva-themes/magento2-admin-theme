@@ -55,6 +55,11 @@ class ControlClasses
     public const QUIET_BUTTON = self::BUTTON_FRAME . ' ' . self::BUTTON_SIZE . ' px-1.5 ' . self::LINK;
     // Entries in menus and lists of sections: plain until hovered, like menu items.
     public const MENU_ITEM = self::BUTTON_BASE . ' ' . self::QUIET;
+    // A view's menu, opened beside its tab by a right-click, Shift+F10 or a button (grid views, dashboard views).
+    public const VIEW_MENU = 'fixed inset-auto m-0 grid min-w-52 max-w-[calc(100vw-1rem)] gap-px rounded-panel border'
+        . ' border-line bg-surface p-1 text-ink shadow-(--shadow-overlay)';
+    public const VIEW_MENU_ITEM = self::MENU_ITEM . ' w-full justify-start gap-2.5 px-2.5 text-start font-normal';
+    public const VIEW_MENU_LABEL = 'px-2.5 pt-1.5 pb-1 text-caption font-medium text-muted truncate';
     public const PRIMARY_BUTTON = self::BUTTON_BASE . ' ' . self::PRIMARY;
     public const ICON_BUTTON = self::BUTTON_FRAME . ' ' . self::BUTTON_SIZE . ' ' . self::QUIET . ' w-(--size-control) flex-none px-0';
     // Fields follow the density (32px in Compact); buttons keep 36px in either density.
