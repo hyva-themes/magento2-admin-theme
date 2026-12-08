@@ -14,6 +14,7 @@ use Hyva\AdminCompatibility\Model\Grid\View\GridViews;
 use Hyva\AdminCompatibility\Model\Grid\View\ViewsRow;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminCompatibility\ViewModel\AssetGridOriginalPage;
+use Hyva\AdminCompatibility\ViewModel\GridNumber;
 use Hyva\AdminFoundation\ViewModel\OriginalPage;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
@@ -132,7 +133,10 @@ $pageCount = max(1, (int) ceil($total / $size));
 $rows = count($grid['items']);
 $first = $rows ? ($current - 1) * $size + 1 : 0;
 $last = $rows ? $first + $rows - 1 : 0;
-$summary = $rows ? __('%1–%2 of %3 results', $first, $last, $total) : __('%1 results', $total);
+$number = $viewModels->require(GridNumber::class);
+$summary = $rows
+    ? __('%1–%2 of %3 results', $number->format($first), $number->format($last), $number->format($total))
+    : __('%1 results', $number->format($total));
 $pagination = $block->getChildBlock('pagination');
 $pagination->setData('grid_pagination', [
     'url' => $getPageUrl,
@@ -233,7 +237,7 @@ if ($export) {
                 <?php // A grid below other content (heading_class) is a section of the page, not its heading. ?>
                 <h2 class="<?= $escaper->escapeHtmlAttr($block->getData('heading_class') ?: ControlClasses::HEADING) ?>"><?= $escaper->escapeHtml($label) ?></h2>
                 <p class="mt-1 flex flex-wrap items-center gap-x-1.5 text-small text-muted tabular-nums">
-                    <span><?= $escaper->escapeHtml($total === 1 ? __('1 record') : __('%1 records', $total)) ?></span>
+                    <span><?= $escaper->escapeHtml($total === 1 ? __('1 record') : __('%1 records', $number->format($total))) ?></span>
                     <?php if ($scopeSwitcher !== ''): ?>
                         <span aria-hidden="true">·</span>
                         <?= /* @noEscape */ $scopeSwitcher ?>

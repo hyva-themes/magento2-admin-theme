@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\ViewModel\GridNumber;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
@@ -15,6 +16,7 @@ use Magento\Framework\View\Element\Template;
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
 $icons = $viewModels->require(Icons::class);
+$number = $viewModels->require(GridNumber::class);
 $bulk = $block->getData('bulk');
 $small = ControlClasses::button('small', 'secondary');
 $quiet = $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet'));
@@ -51,6 +53,7 @@ $iconFor = static function (string $label) use ($iconNames, $icons): string {
          data-selection-scope="<?= $escaper->escapeHtmlAttr($bulk['selectionScope']) ?>"
      <?php endif; ?>
      data-selection-label="<?= $escaper->escapeHtmlAttr(__('%1 selected')) ?>"
+     data-selection-locale="<?= $escaper->escapeHtmlAttr($number->languageTag()) ?>"
      data-all-ids="<?= $escaper->escapeHtmlAttr($bulk['allIds'] ?? '') ?>" data-grid-pending>
     <label class="inline-flex min-h-8 cursor-pointer items-center gap-2 pe-1 text-[.8125rem]" data-grid-select-page-label>
         <input type="checkbox" class="size-4 accent-action" data-grid-select-page>
@@ -116,7 +119,7 @@ $iconFor = static function (string $label) use ($iconNames, $icons): string {
     <div class="ms-auto flex flex-wrap items-center gap-1.5">
         <?php if (!empty($bulk['allIds']) || $excludedSelection): ?>
             <button type="button" class="<?= /* @noEscape */ $quiet ?>" data-grid-select-all hidden>
-                <?= $escaper->escapeHtml(__('Select all %1 results', $total)) ?>
+                <?= $escaper->escapeHtml(__('Select all %1 results', $number->format($total))) ?>
             </button>
         <?php endif; ?>
         <button type="button" class="<?= /* @noEscape */ $quiet ?>" data-grid-clear-selection hidden>
