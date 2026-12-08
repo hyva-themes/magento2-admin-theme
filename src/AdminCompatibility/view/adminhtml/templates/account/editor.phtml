@@ -8,6 +8,7 @@
 use Hyva\AdminCompatibility\Block\Adminhtml\Account\Editor;
 use Hyva\AdminCompatibility\Model\Form\AccountDraft;
 use Hyva\AdminCompatibility\Ui\FormCard;
+use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 
@@ -32,12 +33,14 @@ $minimum = $block->getMinimumPasswordLength();
 <form id="edit_form" class="w-full grid gap-6" action="<?= $escaper->escapeUrl($form->getAction()) ?>" method="post"
       data-admin-account data-password-minimum="<?= $escaper->escapeHtmlAttr((string) $minimum) ?>"
       data-password-message="<?= $escaper->escapeHtmlAttr(__('Please enter %1 or more characters, using both numeric and alphabetic.', $minimum)) ?>"
-      data-confirmation-message="<?= $escaper->escapeHtmlAttr(__('Please make sure your passwords match.')) ?>">
+      data-confirmation-message="<?= $escaper->escapeHtmlAttr(__('Please make sure your passwords match.')) ?>"
+      data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
+      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
     <?= $block->getBlockHtml('formkey') ?>
     <input type="hidden" name="<?= $escaper->escapeHtmlAttr(AccountDraft::PROOF) ?>"
            value="<?= $escaper->escapeHtmlAttr($block->getDraftProof()) ?>">
-    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
-        <h2 class="text-2xl font-semibold tracking-tight text-canvas-ink"><?= $escaper->escapeHtml(__('My Account')) ?></h2>
+    <?php // The page header already names the page; this row only holds its actions. ?>
+    <div class="flex flex-wrap items-center justify-end gap-3 border-b border-line pb-4">
         <div class="flex flex-wrap gap-2">
             <?php if ($resetUrl = $block->getResetUrl()): ?>
                 <a href="<?= $escaper->escapeUrl($resetUrl) ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"><?= $escaper->escapeHtml(__('Reset')) ?></a>
@@ -75,7 +78,7 @@ $minimum = $block->getMinimumPasswordLength();
                             <?php if ($field->getRequired()): ?><span class="text-danger" aria-hidden="true">*</span><?php endif; ?>
                         </label>
                         <?php if ($type === 'select'): ?>
-                            <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" <?= /* @noEscape */ $attributes ?>>
+                            <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" <?= /* @noEscape */ $attributes ?> data-config-picker>
                                 <?php foreach ($field->getValues() as $option): ?>
                                     <option value="<?= $escaper->escapeHtmlAttr((string) $option['value']) ?>"<?= (string) $option['value'] === $value ? ' selected' : '' ?>>
                                         <?= $escaper->escapeHtml($option['label']) ?>
