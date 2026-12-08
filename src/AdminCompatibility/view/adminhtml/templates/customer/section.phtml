@@ -63,7 +63,8 @@ $listing = $activityTitle !== null && $form['view'] !== Form::OVERVIEW && !$item
                href="<?= $escaper->escapeUrl($form['resetUrl']) ?>"><?= $escaper->escapeHtml(__('Reset')) ?></a>
         <?php endif; ?>
         <?php if ($form['createOrderUrl']): ?>
-            <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"
+            <?php // Secondary where the tab has its own Save or Add Address, so that stays the one primary action. ?>
+            <a class="<?= $escaper->escapeHtmlAttr($editable || !empty($form['addAddressUrl']) ? ControlClasses::BUTTON : ControlClasses::PRIMARY_BUTTON) ?>"
                href="<?= $escaper->escapeUrl($form['createOrderUrl']) ?>"><?= $escaper->escapeHtml(__('Create Order')) ?></a>
         <?php endif; ?>
         <?php if (!empty($form['addAddressUrl'])): ?>

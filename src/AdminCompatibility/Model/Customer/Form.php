@@ -230,7 +230,8 @@ class Form
             'tabs' => $tabs,
             'actions' => $actions,
             'newsletterBlock' => $newsletter,
-            'createOrderUrl' => !$creating && $view === 'orders' && $this->authorization->isAllowed('Magento_Sales::create')
+            // On every tab of a saved customer, as Magento's own OrderButton offers it.
+            'createOrderUrl' => !$creating && $this->authorization->isAllowed('Magento_Sales::create')
                 && isset($declaration['arguments']['data']['buttons']['order'])
                 ? $this->url->getUrl('sales/order_create/start', ['customer_id' => $id]) : '',
             'addresses' => [
