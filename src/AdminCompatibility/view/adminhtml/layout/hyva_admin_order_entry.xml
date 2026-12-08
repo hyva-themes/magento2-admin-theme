@@ -44,6 +44,7 @@
                 <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\OrderEntryPage</argument>
                 <argument name="page_route" xsi:type="string">sales/order_create/index</argument>
                 <argument name="listing_label" xsi:type="string">Customers</argument>
+                <argument name="heading_class" xsi:type="string">ha-card-title</argument>
                 <argument name="primary_column" xsi:type="string">name</argument>
                 <argument name="filter_priority" xsi:type="array">
                     <item name="name" xsi:type="string">name</item>
