@@ -93,7 +93,16 @@
             applyWidth(header, bounded);
         }
 
+        // Which edges have columns scrolled out of view, so the pinned columns can show that content runs under them.
+        function edges() {
+            const hidden = viewport.scrollWidth - viewport.clientWidth;
+            const scrolled = Math.abs(viewport.scrollLeft);
+            const value = [scrolled > 1 ? 'start' : '', scrolled < hidden - 1 ? 'end' : ''].join(' ').trim();
+            if (viewport.dataset.gridOverflow !== value) viewport.dataset.gridOverflow = value;
+        }
+
         function measure() {
+            edges();
             if (!desktop.matches) return;
 
             for (const [key, width] of layout.widths) {
@@ -215,6 +224,7 @@
 
         renderOrder();
         table.dataset.gridColumnsReady = '';
+        viewport.addEventListener('scroll', edges, { passive: true });
         const observer = new ResizeObserver(measure);
         observer.observe(viewport);
         headers.forEach(header => observer.observe(header));

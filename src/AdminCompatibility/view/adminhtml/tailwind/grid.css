@@ -199,6 +199,16 @@
             background-color: var(--ha-grid-row-color);
         }
 
+        /* A soft edge on a pinned column while columns are scrolled under it, so a cut-off column reads as
+           scrollable rather than clipped. grid-columns.js keeps data-grid-overflow on the viewport. */
+        [data-grid-overflow~="end"] [data-grid-pin="end"] {
+            box-shadow: -.5rem 0 .5rem -.5rem light-dark(color-mix(in srgb, var(--color-tint-ink) 18%, transparent), rgb(0 0 0 / .65));
+        }
+
+        [data-grid-overflow~="start"] [data-grid-pin="start"] {
+            box-shadow: .5rem 0 .5rem -.5rem light-dark(color-mix(in srgb, var(--color-tint-ink) 18%, transparent), rgb(0 0 0 / .65));
+        }
+
         [data-grid-clip] {
             display: block;
             min-inline-size: 0;
