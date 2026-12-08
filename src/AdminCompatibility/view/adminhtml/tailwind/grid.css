@@ -456,9 +456,10 @@ button.ha-grid-chip-edit:hover,
     outline-offset: 1px;
 }
 
-/* The filter style (Appearance → Layout → Filters): Add filter one at a time by default, or the Filters dialog. */
+/* The filter style (Appearance → Layout → Filters): Add filter one at a time by default, or the Filters dialog.
+   A Filters button marked data-grid-filters-only (the Media Gallery's) has no Add filter and always shows. */
 :root[data-grid-filter-mode='all'] [data-grid-add-filter],
-:root:not([data-grid-filter-mode='all']) [data-grid-open-filters] {
+:root:not([data-grid-filter-mode='all']) [data-grid-open-filters]:not([data-grid-filters-only]) {
     display: none;
 }
 

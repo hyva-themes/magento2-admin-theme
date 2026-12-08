@@ -20,12 +20,20 @@ $url = $block->getData('url');
 $query = $gallery['query'];
 $filters = $gallery['filters'];
 $applied = $query['filters'];
-$count = count(array_intersect_key($applied, $filters));
 $secondary = $escaper->escapeHtmlAttr(ControlClasses::BUTTON);
 $searchLabel = __('Search media');
 $state = $query;
 $state['paging']['current'] = 1;
-$clear = array_replace($state, ['search' => '', 'filters' => array_intersect_key($applied, ['path' => true])]);
+$folderFilter = array_intersect_key($applied, ['path' => true]);
+$clear = array_replace($state, ['search' => '', 'filters' => $folderFilter]);
+// The folder stays when a chip removes its filter; the grids' chips build their links with this.
+$changeFilters = static fn (string $search, array $without): string => $url(array_replace(
+    $state,
+    ['search' => $search, 'filters' => $without + $folderFilter]
+));
+$gridId = 'hyva-admin-media-gallery';
+$active = array_intersect_key($applied, $filters);
+$count = count($active);
 ?>
 <form class="grid min-w-0 gap-2" method="get" action="<?= $escaper->escapeUrl($url()) ?>"
       data-grid-request role="search" aria-label="<?= $escaper->escapeHtmlAttr($searchLabel) ?>">
@@ -40,13 +48,28 @@ $clear = array_replace($state, ['search' => '', 'filters' => array_intersect_key
         <input type="hidden" name="filters[path]" value="<?= $escaper->escapeHtmlAttr($gallery['folder']) ?>">
     <?php endif; ?>
     <div class="flex min-w-0 flex-wrap items-center gap-2">
-        <label class="relative min-w-0 flex-1 basis-24 sm:max-w-md">
+        <label class="relative min-w-0 flex-1 basis-40 sm:max-w-md">
             <span class="sr-only"><?= $escaper->escapeHtml($searchLabel) ?></span>
             <?= $icons->renderHtml('compatibility/search', 'pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted') ?>
             <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> ps-9!" type="search" name="search" maxlength="200"
                    value="<?= $escaper->escapeHtmlAttr($query['search']) ?>" placeholder="<?= $escaper->escapeHtmlAttr($searchLabel) ?>">
         </label>
         <button class="<?= /* @noEscape */ $secondary ?>" type="submit"><?= $escaper->escapeHtml(__('Search')) ?></button>
+        <?php if ($filters): ?>
+            <?php /* The grids' Filters button and dialog (grid-filters.js); here it is the only filter style, whatever Appearance says. */ ?>
+            <button type="button" class="<?= /* @noEscape */ $secondary ?>" id="<?= $escaper->escapeHtmlAttr($gridId . '-filters-toggle') ?>"
+                    aria-haspopup="dialog" aria-controls="<?= $escaper->escapeHtmlAttr($gridId . '-filters') ?>"
+                    data-grid-open-filters data-grid-filters-only>
+                <?= $icons->renderHtml('compatibility/list-filter', 'size-4') ?>
+                <span><?= $escaper->escapeHtml(__('Filters')) ?></span>
+                <?php if ($count): ?>
+                    <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::TAB_COUNT) ?>">
+                        <span class="sr-only"><?= $escaper->escapeHtml(__('Active:')) ?></span>
+                        <?= (int) $count ?>
+                    </span>
+                <?php endif; ?>
+            </button>
+        <?php endif; ?>
         <details class="relative" data-grid-sort>
             <summary class="<?= /* @noEscape */ $secondary ?> list-none [&::-webkit-details-marker]:hidden">
                 <?= $escaper->escapeHtml(__('Sort by')) ?>
@@ -82,36 +105,26 @@ $clear = array_replace($state, ['search' => '', 'filters' => array_intersect_key
             </ul>
         </details>
     </div>
-    <?php if ($filters): ?>
-        <details class="min-w-0" data-grid-filter-panel>
-            <summary class="<?= /* @noEscape */ $secondary ?> w-fit list-none [&::-webkit-details-marker]:hidden">
-                <?= $icons->renderHtml('compatibility/list-filter', 'size-4') ?>
-                <?= $escaper->escapeHtml(__('Filters')) ?>
-                <?php if ($count): ?>
-                    <span class="min-w-5 rounded-control bg-accent-subtle px-1 text-center text-ink">
-                        <span class="sr-only"><?= $escaper->escapeHtml(__('Applied filters')) ?></span><?= (int) $count ?>
-                    </span>
-                <?php endif; ?>
-            </summary>
-            <div class="mt-2 grid gap-4 rounded-panel border border-line bg-surface p-3 sm:p-4">
-                <div class="grid min-w-0 gap-x-4 gap-y-3 sm:grid-cols-2 xl:grid-cols-3">
-                    <?php foreach ($filters as $key => $filter): ?>
-                        <?php $field = $block->getChildBlock($filter['type'] === 'remoteSelect' ? 'lookup' : 'filter'); ?>
-                        <?= $field->addData(['filter' => $filter, 'value' => $applied[$key] ?? ''])->toHtml() ?>
-                    <?php endforeach; ?>
-                </div>
-                <div class="flex flex-wrap justify-end gap-2 border-t border-line pt-3">
-                    <?php if ($count || $query['search'] !== ''): ?>
-                        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>"
-                           href="<?= $escaper->escapeUrl($url($clear)) ?>" data-grid-request>
-                            <?= $escaper->escapeHtml(__('Clear all')) ?>
-                        </a>
-                    <?php endif; ?>
-                    <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" type="submit" data-grid-apply>
-                        <?= $escaper->escapeHtml(__('Apply filters')) ?>
-                    </button>
-                </div>
-            </div>
-        </details>
+    <?php if ($count || $query['search'] !== ''): ?>
+        <div class="flex min-w-0 flex-wrap items-center gap-2" role="group"
+             aria-label="<?= $escaper->escapeHtmlAttr(__('Active filters')) ?>" data-grid-chips>
+            <?php if ($count && ($chips = $block->getChildBlock('chips'))): ?>
+                <?= $chips->setData('query', ['search' => $query['search'], 'filters' => $active])->setData('filters', $filters)
+                    ->setData('change_filters', $changeFilters)->setData('without_search', true)
+                    ->setData('editable', array_keys($filters))->setData('grid_id', $gridId)->toHtml() ?>
+            <?php endif; ?>
+            <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?> text-muted"
+               href="<?= $escaper->escapeUrl($url($clear)) ?>" data-grid-request>
+                <?= $escaper->escapeHtml(__('Clear all')) ?>
+            </a>
+        </div>
+    <?php endif; ?>
+    <?php if ($filters && ($dialog = $block->getChildBlock('dialog'))): ?>
+        <?= $dialog->addData([
+            'grid_id' => $gridId,
+            'filters' => $filters,
+            'applied' => $active,
+            'field' => $block->getChildBlock('field'),
+        ])->toHtml() ?>
     <?php endif; ?>
 </form>

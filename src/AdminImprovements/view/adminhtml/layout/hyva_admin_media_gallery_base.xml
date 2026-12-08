@@ -13,6 +13,7 @@
     <head>
         <script src="Hyva_AdminCompatibility::js/picker.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/grid.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/grid-filters.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/media-asset-lookup.js" defer="defer"/>
         <script src="Hyva_AdminImprovements::js/media-gallery.js" defer="defer"/>
         <script src="Hyva_AdminImprovements::js/media-gallery-actions.js" defer="defer"/>
@@ -37,9 +38,13 @@
                 <container name="hyva.admin.gallery.alternate.view" as="alternateView" label="Gallery alternate view"/>
                 <block name="hyva.admin.gallery.folders" as="folders" template="Hyva_AdminImprovements::gallery/folders.phtml"/>
                 <block name="hyva.admin.gallery.filters" as="filters" template="Hyva_AdminImprovements::gallery/filters.phtml">
-                    <block name="hyva.admin.gallery.filter.lookup" as="lookup" template="Hyva_AdminCompatibility::gallery/filter-lookup.phtml"/>
-                    <block name="hyva.admin.gallery.filter" as="filter" template="Hyva_AdminCompatibility::grid/filter.phtml">
-                        <block name="hyva.admin.gallery.filter.options" as="options" template="Hyva_AdminCompatibility::grid/filter/options.phtml"/>
+                    <block name="hyva.admin.gallery.filter.chips" as="chips" template="Hyva_AdminCompatibility::grid/filter/chips.phtml"/>
+                    <block name="hyva.admin.gallery.filters.dialog" as="dialog" template="Hyva_AdminCompatibility::grid/filters.phtml"/>
+                    <block name="hyva.admin.gallery.filter.field" as="field" template="Hyva_AdminImprovements::gallery/filter-field.phtml">
+                        <block name="hyva.admin.gallery.filter.lookup" as="lookup" template="Hyva_AdminCompatibility::gallery/filter-lookup.phtml"/>
+                        <block name="hyva.admin.gallery.filter" as="filter" template="Hyva_AdminCompatibility::grid/filter.phtml">
+                            <block name="hyva.admin.gallery.filter.options" as="options" template="Hyva_AdminCompatibility::grid/filter/options.phtml"/>
+                        </block>
                     </block>
                 </block>
                 <block name="hyva.admin.gallery.pagination" as="pagination" template="Hyva_AdminCompatibility::grid/pagination.phtml"/>
