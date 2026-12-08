@@ -43,6 +43,8 @@ Open **Content → Media Gallery** when Magento's Enhanced Media Gallery is enab
 
 Drop images onto the gallery or into **Upload Images** to review the filenames and destination before uploading. Select images using checkboxes, Shift-click, or a selection box drawn between cards. Arrow keys move focus, Shift+arrow selects a range, and Ctrl+A or Cmd+A selects the current page when an image has focus. Selections carry across pages.
 
+**Filters**, after **Sort by**, opens the same Filters dialog as the grids. Active filters show as chips with **Clear all**, and removing a chip keeps the open folder. Asset details open at full size: the dialog keeps the image's proportions and shows the card's thumbnail until the full image has loaded, so nothing moves. The media picker keeps its own, simpler Filters panel with a count and **Clear filters**.
+
 Folder deletion checks for changes before submitting to Magento, protects configured roots and similarly named folders, and returns to the parent folder. The gallery uses Magento's signed actions and permissions.
 
 The gallery is built from Magento's `standalone_media_gallery_listing`, so filters that modules add to it, such as Adobe Stock's **License Status**, appear without extra code. `Hyva\AdminImprovements\Model\MediaGallery\ListingControls` decides what else the native gallery accepts; anything it doesn't know keeps Magento's original page and is reported in the fallback reasons:
