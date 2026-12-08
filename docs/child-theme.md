@@ -77,4 +77,16 @@ bin/magento cache:clean config layout block_html
 
 Open a native page such as a supported Products listing. Confirm the footer label and the child theme path in its static asset URLs. Use **Original Magento page** to check the legacy view. The compatibility shell renders on the active legacy theme, so put shared layout contributions in an enabled module. When Magento's **Admin Design** already selects a child of `Hyva/admin`, that selection takes precedence over `admin/hyva_admin/theme`. To switch back, restore the previous theme selection and clean the same caches.
 
-For a few theme-specific rules, add a normal static CSS file under the child's `web/css` and reference it with a layout `<head><css src="css/operations.css"/></head>`. For new Tailwind utilities shared between themes, keep the templates or class sources in a module with a `view/adminhtml/tailwind/hyva-admin.json` manifest. The native aggregate scans an admin child’s own layouts and templates and its ancestor overrides. Build it with `bin/magento hyva:admin:build --theme Acme/operations` or include the theme in static-content deployment. [Build and merge admin styles](../src/AdminShell/view/adminhtml/tailwind/README.md)
+## What a child theme can change
+
+- **Templates**: any template by its Magento identifier, such as `Hyva_AdminShell/templates/...`, `Hyva_AdminCompatibility/templates/...` or `Magento_Backend/templates/...`.
+- **Layout**: `hyva_<handle>.xml` files under a module folder, which load after the regular page layout on native pages.
+- **Icons**: the shared SVGs under `Hyva_AdminFoundation/web/svg/`, which follow Magento's theme fallback.
+- **Translations**: `i18n/<locale>.csv`, with the limits described above.
+- **Static CSS**: for a few theme-specific rules, add a file under the child's `web/css` and reference it with a layout `<head><css src="css/operations.css"/></head>`.
+
+## Build the child's stylesheet
+
+Each admin theme has its own compiled stylesheet. Tailwind classes in the child's templates and layout files are included: the build scans the `templates`, `layout`, `page_layout` and `ui_component` folders of the child and of every theme between it and `Hyva/admin`. For utilities shared between themes, keep the templates or class sources in a module with a `view/adminhtml/tailwind/hyva-admin.json` manifest instead.
+
+Build it with `bin/magento hyva:admin:build --theme Acme/operations`, or let static-content deployment build it for the selected theme. Otherwise the first admin page builds it. The compiled files are written under `pub/static/_cache/admin`. [Admin styles](../src/AdminShell/view/adminhtml/tailwind/README.md)

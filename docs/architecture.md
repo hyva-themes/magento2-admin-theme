@@ -63,7 +63,7 @@ For example, a module can add a `reference` field to a product through normal UI
 | A new workflow using an existing controller, ACL and a dedicated layout | A [route capability](../src/AdminShell/docs/compatibility-modules.md#own-a-route) |
 | A new search provider or command | The [Admin Improvements provider and action contracts](../src/AdminImprovements/README.md) |
 | A page that lays out side by side and should use the whole workspace instead of the 77rem reading column | `<update handle="hyva_admin_full_width"/>` in the page's layout. It adds the `ha-page-full` body class, which works on native and compatibility-shell pages alike. Orders, sales documents and the dashboard use it; grids already fill the width. |
-| Styles used by a reusable extension | A `view/adminhtml/tailwind/hyva-admin.json` manifest naming the paths and file types the stylesheet build scans, plus an optional source stylesheet. [Admin styles](../src/AdminShell/view/adminhtml/tailwind/README.md) |
+| Styles used by a reusable extension | A `view/adminhtml/tailwind/hyva-admin.json` manifest in the module, so the stylesheet build scans its templates and other class sources. [Admin styles](../src/AdminShell/view/adminhtml/tailwind/README.md) |
 
 ## Diagnose a page that falls back
 
