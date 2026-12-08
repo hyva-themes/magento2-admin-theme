@@ -275,7 +275,7 @@ $config = [
         </div>
 
         <dialog class="ha-dialog m-auto max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100%-2rem))] overflow-auto
-                       rounded-dialog border border-line bg-surface p-4 text-ink shadow-modal backdrop:bg-overlay sm:p-5"
+                       rounded-dialog border border-line bg-surface p-4 text-ink shadow-(--shadow-modal) backdrop:bg-overlay sm:p-5"
                 aria-labelledby="category-merchandiser-sku-title" data-category-assignments data-merchandiser-sku>
             <header class="flex items-center justify-between gap-2">
                 <h3 class="text-base font-semibold" id="category-merchandiser-sku-title"><?= $escaper->escapeHtml(__('Assign by SKU')) ?></h3>

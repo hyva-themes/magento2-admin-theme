@@ -41,7 +41,7 @@ $hasMore = $additionalSave !== '' || $hasReset || !empty($data['deleteUrl']) || 
                  aria-label="<?= $escaper->escapeHtmlAttr(__('More actions')) ?>" aria-haspopup="menu" data-admin-tooltip>
             <?= $icons->ellipsisHtml('size-4') ?>
         </summary>
-        <div class="absolute end-0 top-full z-10 mt-1.5 grid w-52 gap-0.5 rounded-panel border border-line bg-surface p-1.5 text-ink shadow-overlay"
+        <div class="absolute end-0 top-full z-10 mt-1.5 grid w-52 gap-0.5 rounded-panel border border-line bg-surface p-1.5 text-ink shadow-(--shadow-overlay)"
              role="menu">
             <?= /* @noEscape */ $additionalSave ?>
             <?php if (($data['reset'] ?? null) === true): ?>

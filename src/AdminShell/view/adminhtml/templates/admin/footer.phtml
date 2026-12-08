@@ -36,7 +36,7 @@ $attribution = trim($block->getChildHtml('attribution'));
                 </summary>
                 <?php /* The credits come from the original admin's copyright block: links in the accent, no logo. */ ?>
                 <div class="absolute start-0 bottom-[calc(100%+.5rem)] z-5 max-h-[min(45dvh,18rem)] w-[min(22rem,calc(100vw-2*var(--page-gutter)))] overflow-auto
-                            overscroll-contain rounded-panel border border-line bg-surface p-3 text-ink shadow-overlay
+                            overscroll-contain rounded-panel border border-line bg-surface p-3 text-ink shadow-(--shadow-overlay)
                             [&_a]:text-accent [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-ink
                             [&_.hyva-copy-brand_img[alt='']]:hidden">
                     <?= /* @noEscape */ $attribution ?>

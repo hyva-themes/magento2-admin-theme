@@ -19,7 +19,7 @@ class ControlClasses
     private const BUTTON_SIZE = 'min-h-(--size-control) rounded-control py-1.5 text-body';
     private const BUTTON_BASE = self::BUTTON_FRAME . ' ' . self::BUTTON_SIZE . ' px-4';
     // Secondary: white with a neutral edge and shadow-xs; it follows the surface it sits on (ha-tone-brand).
-    private const SECONDARY = 'ha-button-secondary border-line-strong bg-surface text-ink shadow-control ha-accent-hover'
+    private const SECONDARY = 'ha-button-secondary border-line-strong bg-surface text-ink shadow-(--shadow-control) ha-accent-hover'
         . ' hover:border-line-hover';
     // Tertiary: text only, a neutral hover fill.
     private const QUIET = 'ha-button-quiet border-transparent bg-transparent text-ink ha-accent-hover';
@@ -43,7 +43,7 @@ class ControlClasses
     // Fields: an edge in border-control with shadow-xs; on every focus a 2px accent edge and a 3px halo;
     // read-only is a quiet grey fill; invalid is the same focus shape in red. 16px text under 768px for iOS.
     private const INPUT_BASE = 'ha-input min-w-0 rounded-control border border-line-strong bg-surface px-3 py-1.5'
-        . ' text-body text-ink shadow-control placeholder:text-hint hover:border-line-hover max-md:text-large'
+        . ' text-body text-ink shadow-(--shadow-control) placeholder:text-hint hover:border-line-hover max-md:text-large'
         . ' focus:border-focus focus:shadow-[0_0_0_1px_var(--color-focus),0_0_0_4px_var(--focus-halo)] focus:outline-none'
         . ' [&[readonly]]:border-line [&[readonly]]:bg-subtle [&[readonly]]:text-secondary [&[readonly]]:shadow-none'
         . ' aria-invalid:border-danger'

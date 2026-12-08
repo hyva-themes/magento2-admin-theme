@@ -27,7 +27,7 @@ $presentation = $toolbar->getPresentation();
 $form = $presentation['form'];
 $stores = $presentation['stores'] ?? [];
 $attributeSets = $presentation['attributeSets'] ?? [];
-$menu = 'fixed inset-auto m-0 max-h-[min(60dvh,26rem)] w-64 max-w-[calc(100vw-1rem)] overflow-auto rounded-panel border border-line bg-surface p-1 text-ink shadow-overlay';
+$menu = 'fixed inset-auto m-0 max-h-[min(60dvh,26rem)] w-64 max-w-[calc(100vw-1rem)] overflow-auto rounded-panel border border-line bg-surface p-1 text-ink shadow-(--shadow-overlay)';
 $storeOptions = [];
 foreach ($stores as $options) {
     foreach ($options as $store) {

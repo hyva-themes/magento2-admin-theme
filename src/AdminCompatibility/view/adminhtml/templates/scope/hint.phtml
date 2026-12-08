@@ -58,7 +58,7 @@ $kind = match (mb_strtoupper(trim($scopeText, '[] '))) {
           aria-label="<?= $escaper->escapeHtmlAttr(__('Undo changes to this field')) ?>"
           title="<?= $escaper->escapeHtmlAttr(__('Undo changes to this field')) ?>"><?= $icons->renderHtml('scope/rotate-ccw', 'size-3.5') ?></span>
     <span class="ha-cue fixed inset-auto z-100 m-0 grid content-start gap-3 overflow-y-auto overscroll-contain rounded-panel border-0
-                 bg-surface p-4 text-ink shadow-float motion-safe:open:animate-[ha-scope-enter_180ms_var(--ease-admin)]"
+                 bg-surface p-4 text-ink shadow-(--shadow-float) motion-safe:open:animate-[ha-scope-enter_180ms_var(--ease-admin)]"
           id="<?= $escaper->escapeHtmlAttr($id) ?>" popover="manual" role="dialog" hidden data-cue
           aria-label="<?= $escaper->escapeHtmlAttr(__('Where this value comes from')) ?>">
         <span class="flex items-start justify-between gap-3 text-large font-semibold tracking-[-.005em]">

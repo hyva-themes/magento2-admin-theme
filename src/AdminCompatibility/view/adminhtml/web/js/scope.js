@@ -221,7 +221,7 @@
         acts: 'grid gap-2.5 border-t border-line pt-3',
         note: 'text-small text-secondary',
         button: 'ha-cue-btn inline-flex min-h-(--size-control-sm) w-max max-w-full cursor-pointer items-center rounded-control-sm border '
-            + 'border-line-strong bg-surface px-3 text-small font-[560] tracking-[-.003em] text-ink shadow-control hover:border-line-hover '
+            + 'border-line-strong bg-surface px-3 text-small font-[560] tracking-[-.003em] text-ink shadow-(--shadow-control) hover:border-line-hover '
             + 'hover:bg-control-hover pointer-coarse:min-h-11',
         link: 'ha-cue-link w-max text-small font-medium text-accent hover:text-accent-strong hover:underline hover:underline-offset-3',
     };

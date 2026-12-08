@@ -11,7 +11,7 @@
     tooltip.id = 'hyva-admin-tooltip';
     // Tooltips are light: the white Float surface shared by menus and popovers, a few words, never links.
     tooltip.className = 'ha-tooltip pointer-events-none fixed inset-auto z-100 m-0 w-max rounded-control border-0 bg-surface px-2.5 py-1.5'
-        + ' text-xs/[inherit] font-medium wrap-anywhere text-ink shadow-float';
+        + ' text-xs/[inherit] font-medium wrap-anywhere text-ink shadow-(--shadow-float)';
     tooltip.setAttribute('role', 'tooltip');
     const popoverSupported = typeof tooltip.showPopover === 'function';
     if (popoverSupported) tooltip.setAttribute('popover', 'manual');

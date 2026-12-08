@@ -76,7 +76,7 @@ $discard = $presentation['discard'] ?? null;
     </div>
 </header>
 <div class="ha-product-savebar ha-editor-savebar sticky top-2 z-4 flex min-h-11 min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5
-            rounded-panel bg-surface py-1.5 ps-3.5 pe-1.5 shadow-float" role="region"
+            rounded-panel bg-surface py-1.5 ps-3.5 pe-1.5 shadow-(--shadow-float)" role="region"
      aria-label="<?= $escaper->escapeHtmlAttr($presentation['label']) ?>" data-editor-toolbar
      data-<?= $escaper->escapeHtmlAttr($hook) ?>-toolbar<?= !empty($presentation['hasContext']) ? ' data-has-context' : '' ?>
      <?php if ($dirtySource !== ''): ?>data-dirty-source="<?= $escaper->escapeHtmlAttr($dirtySource) ?>"<?php endif; ?>>

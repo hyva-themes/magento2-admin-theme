@@ -263,7 +263,7 @@ $sortHeader = static function (string $label, string $field, string $first) use 
                 <?php endif; ?>
                 <?= $cardActions ? $cardActions->addData(['item' => $item, 'selectable' => $selectable, 'title' => $title])->toHtml() : '' ?>
                 <button class="absolute end-2 bottom-2 grid size-8 cursor-pointer place-items-center rounded-control
-                               border border-line bg-surface text-muted opacity-0 shadow-control transition-opacity duration-(--duration-fast)
+                               border border-line bg-surface text-muted opacity-0 shadow-(--shadow-control) transition-opacity duration-(--duration-fast)
                                hover:text-ink focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100
                                aria-expanded:opacity-100 pointer-coarse:size-11 pointer-coarse:opacity-100
                                group-data-[gallery-view=list]/gallery:bottom-auto group-data-[gallery-view=list]/gallery:opacity-100

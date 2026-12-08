@@ -339,7 +339,7 @@ $sortOptions = [
                     <img class="peer size-full object-contain" alt="" loading="lazy" decoding="async">
                     <?= $icons->renderHtml('compatibility/image', 'hidden size-6 text-hint peer-data-[missing]:block group-data-[layout=list]/results:size-5', ['stroke-width' => '1.5']) ?>
                     <span class="absolute start-1.5 top-1.5 hidden size-5 place-items-center rounded-pill bg-accent text-accent-ink
-                                 shadow-control group-data-[selected]/item:grid group-data-[layout=list]/results:start-0.5
+                                 shadow-(--shadow-control) group-data-[selected]/item:grid group-data-[layout=list]/results:start-0.5
                                  group-data-[layout=list]/results:top-0.5 group-data-[layout=list]/results:size-4">
                         <?= $icons->renderHtml('compatibility/check', 'size-3') ?>
                     </span>
@@ -410,7 +410,7 @@ $sortOptions = [
                     data-folder-success="<?= $escaper->escapeHtmlAttr(__('Folder deleted.')) ?>"
                 <?php endif; ?>
                 class="ha-dialog m-auto max-h-[calc(100dvh-2rem)] w-[min(26rem,calc(100%-2rem))] overflow-auto
-                       rounded-dialog border border-line bg-surface p-5 text-ink shadow-modal backdrop:bg-overlay">
+                       rounded-dialog border border-line bg-surface p-5 text-ink shadow-(--shadow-modal) backdrop:bg-overlay">
             <h2 id="<?= $escaper->escapeHtmlAttr($deleteId . '-title') ?>" class="text-lg font-semibold wrap-anywhere"
                 data-media-picker-confirm-title></h2>
             <p id="<?= $escaper->escapeHtmlAttr($deleteId . '-warning') ?>" class="mt-2 text-sm text-muted"

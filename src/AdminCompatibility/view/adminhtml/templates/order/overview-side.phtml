@@ -45,7 +45,7 @@ $iconNames = [
                     <?= $icons->ellipsisHtml('size-4') ?>
                 </button>
                 <div id="hyva-order-customer-menu" popover="auto" data-grid-actions-menu role="menu"
-                     class="fixed inset-auto m-0 w-56 max-w-[calc(100vw-1rem)] rounded-panel border border-line bg-surface p-1 text-ink shadow-overlay">
+                     class="fixed inset-auto m-0 w-56 max-w-[calc(100vw-1rem)] rounded-panel border border-line bg-surface p-1 text-ink shadow-(--shadow-overlay)">
                     <?php if ($order['customerUrl']): ?>
                         <a class="<?= $escaper->escapeHtmlAttr($item) ?>" role="menuitem" href="<?= $escaper->escapeUrl($order['customerUrl']) ?>">
                             <?= $escaper->escapeHtml(__('View customer')) ?>
