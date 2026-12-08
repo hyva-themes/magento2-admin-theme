@@ -28,16 +28,19 @@ use Throwable;
  *     {
  *         "source": "view/adminhtml/tailwind/module.css",
  *         "scan": {
- *             "view/adminhtml/templates": ["phtml"],
- *             "view/adminhtml/layout": ["xml"],
+ *             "view/adminhtml": ["phtml", "xml"],
+ *             "view/adminhtml/web/js/*.js": [],
  *             "Vendor_Other::view/adminhtml/templates/widget": ["phtml"]
- *         }
+ *         },
+ *         "exclude": ["view/adminhtml/web/js/vendor"],
+ *         "safelist": ["bg-{red,green}-600"]
  *     }
  *
- * `scan` maps a directory or file to the file extensions read for Tailwind classes (an empty list reads every file).
- * Paths are relative to the module, or to another enabled module when prefixed with its name. `source` is optional.
- * Older manifests with a `scan` list and a compiled `asset` still work: each listed path is read in full and the
- * asset is ignored.
+ * `scan` maps a directory, file or glob to the file extensions read for Tailwind classes (`*` or an empty list reads
+ * every file). Paths are relative to the module, or to another enabled module when prefixed with its name. `exclude`
+ * lists paths or globs that are not read, `safelist` class names that are always compiled (with brace expansion), and
+ * `source` is optional. Older manifests with a `scan` list and a compiled `asset` still work: each listed path is read
+ * in full and the asset is ignored.
  */
 class Registry implements ResetAfterRequestInterface
 {
@@ -45,6 +48,10 @@ class Registry implements ResetAfterRequestInterface
     public const MANIFEST = self::TAILWIND . '/hyva-admin.json';
     private const TAILWIND = 'view/adminhtml/tailwind';
     private const SCHEMA = 3;
+    /** Bytes of one safelist entry, like tw-php's limit for a scanned candidate. */
+    private const SAFELIST_LENGTH = 4096;
+    /** Class names one manifest's safelist may expand to. */
+    private const SAFELIST_SIZE = 1000;
 
     /** @var array<string, Entry>|null */
     private ?array $entries = null;
@@ -164,16 +171,47 @@ class Registry implements ResetAfterRequestInterface
                 continue;
             }
             $extensions = $this->extensions($extensions);
+            if ($extensions === ['*'] && !self::isGlob($resolved)) {
+                // A folder without a glob reads every file for an empty list already.
+                $extensions = [];
+            }
             $scan[$resolved] = isset($scan[$resolved]) && ($scan[$resolved] === [] || $extensions === [])
                 ? []
                 : array_values(array_unique([...($scan[$resolved] ?? []), ...$extensions]));
         }
 
-        return new Entry($module, $root, $source, $scan, $this->stylesheets($root));
+        $declared = $manifest['exclude'] ?? [];
+        if (!is_array($declared) || !array_is_list($declared)) {
+            throw new InvalidArgumentException('Expected "exclude" to list paths.');
+        }
+        $exclude = [];
+        foreach ($declared as $path) {
+            $resolved = $this->resolve($root, is_string($path) ? $path : '');
+            if ($resolved !== null) {
+                $exclude[] = $resolved;
+            }
+        }
+
+        return new Entry(
+            $module,
+            $root,
+            $source,
+            $scan,
+            $this->stylesheets($root),
+            array_values(array_unique($exclude)),
+            $this->safelist($manifest['safelist'] ?? [])
+        );
+    }
+
+    /** Whether a scan or exclude path is a glob (`*`, `**` or `{a,b}`) rather than a folder or file. */
+    public static function isGlob(string $path): bool
+    {
+        return strpbrk($path, '*{') !== false;
     }
 
     /**
-     * The absolute path of a scanned directory or file, or null when it does not exist or its module is not enabled.
+     * The absolute path of a scanned directory, file or glob, or null when it does not exist or its module is not
+     * enabled. For a glob, the folder before its first wildcard must exist.
      */
     private function resolve(string $root, string $path): ?string
     {
@@ -184,9 +222,100 @@ class Registry implements ResetAfterRequestInterface
                 return null;
             }
         }
-        $real = $this->file->getRealPath($root . '/' . $this->relativePath($path));
+        $segments = explode('/', $this->relativePath($path, true));
+        $folder = [];
+        foreach ($segments as $segment) {
+            if (self::isGlob($segment)) {
+                break;
+            }
+            $folder[] = $segment;
+        }
+        $glob = array_slice($segments, count($folder));
+        $real = $this->file->getRealPath($folder === [] ? $root : $root . '/' . implode('/', $folder));
+        if ($real === false || !($real === $root && $glob !== [] || str_starts_with($real, $root . '/'))) {
+            return null;
+        }
 
-        return $real !== false && str_starts_with($real, $root . '/') ? $real : null;
+        return $glob === [] ? $real : $real . '/' . implode('/', $glob);
+    }
+
+    /**
+     * Class names that are always compiled. Each entry may use brace expansion (`bg-{red,green}-600`,
+     * `w-{1..4}`), which tw-php's `@source inline()` performs.
+     *
+     * @return string[]
+     */
+    private function safelist(mixed $safelist): array
+    {
+        if (!is_array($safelist) || !array_is_list($safelist)) {
+            throw new InvalidArgumentException('Expected "safelist" to list class names.');
+        }
+        $total = 0;
+        foreach ($safelist as $candidate) {
+            // No whitespace, quotes, backslashes or control characters: each entry is one candidate in a CSS string.
+            if (!is_string($candidate) || strlen($candidate) > self::SAFELIST_LENGTH
+                || !preg_match('~^[^\s"\\\\\x00-\x1f\x7f]+$~D', $candidate)
+            ) {
+                throw new InvalidArgumentException('Safelist entries are class names without spaces, double quotes or backslashes.');
+            }
+            $total += $this->expansions($candidate) ?? throw new InvalidArgumentException(
+                'Unbalanced braces or a zero step in safelist entry ' . $candidate
+            );
+            if ($total > self::SAFELIST_SIZE) {
+                throw new InvalidArgumentException(
+                    sprintf('A safelist may expand to at most %d class names.', self::SAFELIST_SIZE)
+                );
+            }
+        }
+
+        return array_values(array_unique($safelist));
+    }
+
+    /**
+     * How many class names a brace pattern expands to (at most SAFELIST_SIZE + 1), or null for unbalanced braces.
+     */
+    private function expansions(string $pattern): ?int
+    {
+        $start = strpos($pattern, '{');
+        if ($start === false) {
+            return 1;
+        }
+        $depth = 0;
+        $parts = [];
+        $part = $start + 1;
+        for ($i = $start, $length = strlen($pattern); $i < $length; $i++) {
+            if ($pattern[$i] === '{') {
+                $depth++;
+            } elseif ($pattern[$i] === '}' && --$depth === 0) {
+                break;
+            } elseif ($pattern[$i] === ',' && $depth === 1) {
+                $parts[] = substr($pattern, $part, $i - $part);
+                $part = $i + 1;
+            }
+        }
+        $rest = $depth === 0 ? $this->expansions(substr($pattern, $i + 1)) : null;
+        if ($rest === null) {
+            return null;
+        }
+        $parts[] = substr($pattern, $part, $i - $part);
+        if (count($parts) === 1 && preg_match('~^(-?\d+)\.\.(-?\d+)(?:\.\.(-?\d+))?$~D', $parts[0], $range)) {
+            $step = abs((int) ($range[3] ?? 1));
+            if ($step === 0) {
+                return null;
+            }
+            $count = min(intdiv(abs((int) $range[2] - (int) $range[1]), $step) + 1, self::SAFELIST_SIZE + 1);
+        } else {
+            $count = 0;
+            foreach ($parts as $alternative) {
+                $expansions = $this->expansions($alternative);
+                if ($expansions === null) {
+                    return null;
+                }
+                $count = min($count + $expansions, self::SAFELIST_SIZE + 1);
+            }
+        }
+
+        return min($count * $rest, self::SAFELIST_SIZE + 1);
     }
 
     private function moduleRoot(string $module): ?string
@@ -204,12 +333,12 @@ class Registry implements ResetAfterRequestInterface
             throw new InvalidArgumentException('Expected a list of file extensions such as ["phtml", "xml"].');
         }
         foreach ($extensions as $extension) {
-            if (!is_string($extension) || !preg_match('~^[a-z0-9]{1,12}$~D', $extension)) {
-                throw new InvalidArgumentException('File extensions are lowercase letters and digits without a dot.');
+            if (!is_string($extension) || !preg_match('~^(?:[a-z0-9]{1,12}|\*)$~D', $extension)) {
+                throw new InvalidArgumentException('File extensions are lowercase letters and digits without a dot, or "*".');
             }
         }
 
-        return array_values(array_unique($extensions));
+        return in_array('*', $extensions, true) ? ['*'] : array_values(array_unique($extensions));
     }
 
     /**
@@ -231,10 +360,11 @@ class Registry implements ResetAfterRequestInterface
         return $files;
     }
 
-    private function relativePath(mixed $path): string
+    /** @param bool $glob allow `*` and `{a,b}` (never `..`, which brace expansion could turn into a parent folder) */
+    private function relativePath(mixed $path, bool $glob = false): string
     {
-        if (!is_string($path) || !preg_match('~^[\w.-]+(?:/[\w.-]+)*$~D', $path)
-            || array_intersect(explode('/', $path), ['.', '..'])
+        if (!is_string($path) || !preg_match($glob ? '~^[\w.*{},-]+(?:/[\w.*{},-]+)*$~D' : '~^[\w.-]+(?:/[\w.-]+)*$~D', $path)
+            || array_intersect(explode('/', $path), ['.', '..']) || self::isGlob($path) && str_contains($path, '..')
         ) {
             throw new InvalidArgumentException('Style paths must be relative to a module.');
         }
@@ -246,11 +376,21 @@ class Registry implements ResetAfterRequestInterface
     private function describeInputs(Entry $entry): array
     {
         $inputs = [];
-        foreach ($entry->inputs as $relative) {
+        // The manifest itself: a changed exclude or safelist changes the build.
+        foreach ([self::MANIFEST, ...$entry->inputs] as $relative) {
             $path = $entry->root . '/' . $relative;
-            $inputs[$path] = $this->file->isFile($path) ? $this->describeFile($path) : 'missing';
+            if ($this->file->isFile($path)) {
+                $inputs[$path] = $this->describeFile($path);
+            } elseif ($relative !== self::MANIFEST) {
+                $inputs[$path] = 'missing';
+            }
         }
         foreach ($entry->scan as $path => $extensions) {
+            if (self::isGlob($path)) {
+                // Every file below the folder before the first wildcard: more than the glob matches, never less.
+                $path = (string) preg_replace('~/[^/]*[*{].*$~s', '', $path);
+                $extensions = $extensions === ['*'] ? [] : $extensions;
+            }
             if ($this->file->isFile($path)) {
                 $inputs[$path] = $this->describeFile($path);
                 continue;
