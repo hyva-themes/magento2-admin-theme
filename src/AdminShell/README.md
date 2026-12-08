@@ -1,6 +1,6 @@
-# Hyvä Admin
+# Hyvä Admin Shell
 
-Activate Hyvä Admin after installing the modules. Open **Dashboard** from the sidebar or select the logo to return to your workspace dashboard.
+`Hyva_AdminShell` registers the `Hyva/admin` theme and renders the shell around every native page: navigation, the top bar and footer, the sign-in pages, notifications, **Needs attention**, Appearance, keyboard shortcuts and per-admin settings. Install and enable it as described in the [package README](../../README.md#installation). Open **Dashboard** from the sidebar or select the logo to return to your workspace dashboard.
 
 Ordinary authenticated admin pages use the Hyvä Admin shell. Pages that require their original controls keep Magento’s original layout and assets inside the shell. The footer’s **Original Magento page** link opens the configured legacy theme. Standalone editors with their own page layout and popup and partial requests keep their normal rendering.
 
@@ -11,17 +11,6 @@ The Operations dashboard in `Hyva_AdminCompatibility` uses Magento’s reports a
 Sign in, Password Help, and Reset a Password use responsive Hyvä Admin forms on Magento’s login layout. Magento still handles authentication, validation, CAPTCHA, email delivery, reset tokens, and messages. Blocks other modules add beside the form (`login.content`) appear above or below the card in layout order; a block that needs RequireJS, or a replaced form such as the Adobe IMS sign-in, keeps Magento’s original page. Disabling Hyvä Admin restores the original forms.
 
 Google Authenticator setup, sign-in, and identity verification use responsive Hyvä Admin forms. When adding a method, the identity verification screen shows Magento’s configured providers and email option. Magento prepares the setup QR code and signed verification actions and controls access, provider choice, and logout.
-
-```sh
-bin/magento module:enable Hyva_AdminFoundation Hyva_AdminShell
-bin/magento setup:upgrade
-bin/magento cache:clean config
-bin/magento setup:di:compile
-bin/magento setup:static-content:deploy -f --area adminhtml en_US
-bin/magento hyva:admin:layout:prewarm
-bin/magento config:set admin/hyva_admin/enabled 1
-bin/magento cache:clean config layout block_html
-```
 
 Set **Dashboard** as Magento’s startup page to open it after signing in.
 
@@ -36,7 +25,7 @@ Under **Stores → Configuration → Advanced → Admin → Hyvä Admin → Nati
 
 ## Appearance
 
-The sidebar keeps recently visited record titles and links in the authenticated session. It clears that history when the user's role permissions or granted stores and websites change. Existing sessions start a new history after this upgrade. Moving a record to another store while the user’s grants stay the same can leave its earlier title in Recent for that session. Opening it runs the destination’s current access checks.
+The sidebar keeps recently visited record titles and links in the authenticated session. It clears that history when the user's role permissions or granted stores and websites change. Moving a record to another store while the user’s grants stay the same can leave its earlier title in Recent for that session. Opening it runs the destination’s current access checks.
 
 The sidebar opens each menu level in place. The control beside the brand collapses it to an icon rail on desktop. On narrow screens it opens as a drawer. The navigation and main workspace scroll independently beneath the top bar. With `Hyva_AdminImprovements` enabled, open Quick Search from the sidebar or press **Ctrl+K** or **⌘K**. Signed-in admins see destinations, settings, actions and records permitted by their search providers.
 
@@ -256,6 +245,6 @@ In PHP, inject `Hyva\AdminShell\Api\UserSettingsInterface`: `get()`, `getEntry()
 
 In the browser, `window.hyvaAdminUserSettings` has `get(code)` (the local copy), `load(code)` (a promise of the account's copy), `set(code, value)`, `merge(code, patch)`, `delete(code)`, `flush()` and `onChange(code, callback)`. A change is kept in `localStorage` at once and sent to the account shortly after, or straight away when the page is left. A script that may run before the client queues itself with `(window.hyvaAdminUserSettings ||= []).push(api => …)`. Every change also fires `hyva-admin-user-settings-change` on `window`. When the browser and the account disagree, the most recent change wins.
 
-## Phase 2 reference
+## Baseline measurements
 
-The [stock baseline](docs/baseline/README.md) records the catalog workflows and the two original save payloads on this installation.
+The [stock baseline](docs/baseline/README.md) records catalog workflow measurements and two original save payloads captured on a development installation. They are a snapshot from development, not a benchmark of this release.
