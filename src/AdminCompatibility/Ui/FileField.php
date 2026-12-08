@@ -51,4 +51,36 @@ class FileField
 
         return ' data-file-field="' . $escaper->escapeHtmlAttr(json_encode($data, JSON_THROW_ON_ERROR)) . '"';
     }
+
+    /**
+     * The stored file under the drop zone: its thumbnail (with a URL), its basename (the full stored path in the
+     * tooltip and for screen readers), a caption and the caller's delete control. It stacks in narrow columns: the
+     * file on one line, the delete control under the name; from 22rem the control sits at the end of the line.
+     */
+    // phpcs:ignore Magento2.Functions.StaticFunction -- A class helper for templates, like ControlClasses.
+    public static function current(Escaper $escaper, string $path, string $url, string $caption, string $control = ''): string
+    {
+        $name = basename(str_replace('\\', '/', $path)) ?: $path;
+        $thumbnail = $url === '' ? '' : '<a class="grid size-10 flex-none place-items-center overflow-hidden rounded-[.5rem] border'
+            . ' border-line bg-subtle group-has-[:checked]/current:opacity-50" target="_blank" rel="noopener" href="'
+            . $escaper->escapeUrl($url) . '" title="' . $escaper->escapeHtmlAttr($path) . '">'
+            . '<img class="size-full object-contain" loading="lazy" alt="' . $escaper->escapeHtmlAttr($caption . ': ' . $path)
+            . '" src="' . $escaper->escapeUrl($url) . '"></a>';
+        $columns = $url === '' ? 'grid-cols-[minmax(0,1fr)] @min-[22rem]:grid-cols-[minmax(0,1fr)_auto] ps-3'
+            : 'grid-cols-[auto_minmax(0,1fr)] @min-[22rem]:grid-cols-[auto_minmax(0,1fr)_auto] ps-1.5';
+        $controlPlace = $url === '' ? '' : ' col-start-2 @min-[22rem]:col-start-auto';
+
+        return '<div class="group/current @container min-w-0">'
+            . '<div class="grid min-w-0 items-center gap-x-3 gap-y-1 rounded-control border border-line bg-surface py-1.5 pe-3 '
+            . $columns . '">'
+            . $thumbnail
+            . '<span class="grid min-w-0" title="' . $escaper->escapeHtmlAttr($path) . '">'
+            . '<span class="truncate text-body font-medium text-ink group-has-[:checked]/current:text-muted'
+            . ' group-has-[:checked]/current:line-through" aria-hidden="true">' . $escaper->escapeHtml($name) . '</span>'
+            . '<span class="sr-only">' . $escaper->escapeHtml($path) . '</span>'
+            . '<span class="text-small whitespace-nowrap text-muted">' . $escaper->escapeHtml($caption) . '</span>'
+            . '</span>'
+            . ($control === '' ? '' : '<div class="min-w-0' . $controlPlace . '">' . $control . '</div>')
+            . '</div></div>';
+    }
 }

@@ -30,27 +30,16 @@ $input = OrderFileOptions::inputName($id, $block->getData('item_id'));
            aria-label="<?= $escaper->escapeHtmlAttr($saved ? __('Replace %1', $option['label']) : $option['label']) ?>"
            <?php if ($file['extensions']): ?> accept="<?= $escaper->escapeHtmlAttr('.' . implode(',.', $file['extensions'])) ?>"<?php endif; ?>
         <?= /* @noEscape */ FileField::attribute($escaper) ?>>
+    <?php if ($saved): ?>
+        <?php $remove = $option['required'] ? '' : '<label class="' . $escaper->escapeHtmlAttr(ControlClasses::CHOICE . ' items-center text-small text-secondary') . '">'
+            . '<input class="' . $escaper->escapeHtmlAttr(ControlClasses::CHECK) . '" type="checkbox" name="remove_files[' . (int) $id
+            . ']" value="1" data-order-file-remove> ' . $escaper->escapeHtml(__('Remove current file')) . '</label>'; ?>
+        <?= /* @noEscape */ FileField::current($escaper, (string) $file['name'], '', (string) __('Current file'), $remove) ?>
+    <?php endif; ?>
     <?php if ($file['width']): ?>
         <p class="m-0 text-xs text-muted"><?= $escaper->escapeHtml(__('Maximum width %1 px', $file['width'])) ?></p>
     <?php endif; ?>
     <?php if ($file['height']): ?>
         <p class="m-0 text-xs text-muted"><?= $escaper->escapeHtml(__('Maximum height %1 px', $file['height'])) ?></p>
-    <?php endif; ?>
-    <?php if ($saved): ?>
-        <div class="group/current flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-control border border-line bg-surface
-                    px-3 py-1.5">
-            <span class="grid min-w-0 flex-1">
-                <span class="truncate text-body font-medium text-ink group-has-[:checked]/current:text-muted
-                             group-has-[:checked]/current:line-through"><?= $escaper->escapeHtml($file['name']) ?></span>
-                <span class="text-small text-muted"><?= $escaper->escapeHtml(__('Current file')) ?></span>
-            </span>
-            <?php if (!$option['required']): ?>
-                <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?> items-center text-small text-secondary">
-                    <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" type="checkbox"
-                           name="remove_files[<?= (int) $id ?>]" value="1" data-order-file-remove>
-                    <?= $escaper->escapeHtml(__('Remove current file')) ?>
-                </label>
-            <?php endif; ?>
-        </div>
     <?php endif; ?>
 </fieldset>

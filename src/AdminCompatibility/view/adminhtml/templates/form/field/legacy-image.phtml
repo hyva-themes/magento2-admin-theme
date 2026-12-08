@@ -24,25 +24,11 @@ $disabled = $field['disabled'] ? ' disabled' : '';
            class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
            data-legacy-image-input<?= /* @noEscape */ $block->getData('input_attributes') . FileField::attribute($escaper, ['image' => true]) ?>>
     <?php if ($stored): ?>
-        <div class="group/current flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-control border border-line bg-surface
-                    py-1.5 ps-1.5 pe-3">
-            <a href="<?= $escaper->escapeUrl($stored['url']) ?>" target="_blank" rel="noopener"
-               class="grid size-10 flex-none place-items-center overflow-hidden rounded-[.5rem] border border-line bg-subtle
-                      group-has-[:checked]/current:opacity-50">
-                <img src="<?= $escaper->escapeUrl($stored['url']) ?>" alt="<?= $escaper->escapeHtmlAttr($stored['value']) ?>"
-                     class="size-full object-contain" loading="lazy">
-            </a>
-            <span class="grid min-w-0 flex-1">
-                <span class="truncate text-body font-medium text-ink group-has-[:checked]/current:text-muted
-                             group-has-[:checked]/current:line-through"><?= $escaper->escapeHtml($stored['value']) ?></span>
-                <span class="text-small text-muted"><?= $escaper->escapeHtml(__('Current image')) ?></span>
-            </span>
-            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?> items-center text-small text-secondary">
-                <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>"
-                       name="<?= $escaper->escapeHtmlAttr($stored['deleteName']) ?>" value="1"<?= /* @noEscape */ $disabled ?>>
-                <span><?= $escaper->escapeHtml(__('Delete Image')) ?></span>
-            </label>
-        </div>
+        <?php $delete = '<label class="' . $escaper->escapeHtmlAttr(ControlClasses::CHOICE . ' items-center text-small text-secondary') . '">'
+            . '<input type="checkbox" class="' . $escaper->escapeHtmlAttr(ControlClasses::CHECK) . '" name="'
+            . $escaper->escapeHtmlAttr($stored['deleteName']) . '" value="1"' . $disabled . '> '
+            . '<span>' . $escaper->escapeHtml(__('Delete Image')) . '</span></label>'; ?>
+        <?= /* @noEscape */ FileField::current($escaper, (string) $stored['value'], (string) $stored['url'], (string) __('Current image'), $delete) ?>
         <input type="hidden" name="<?= $escaper->escapeHtmlAttr($stored['valueName']) ?>"
                value="<?= $escaper->escapeHtmlAttr($stored['value']) ?>"<?= /* @noEscape */ $disabled ?>>
     <?php endif; ?>

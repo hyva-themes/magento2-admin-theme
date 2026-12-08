@@ -21,21 +21,12 @@ $filename = (string) $field['value'];
     <input type="file" class="<?= $escaper->escapeHtmlAttr(Classes::INPUT) ?>"
         <?= /* @noEscape */ $block->getData('control_attributes') . FileField::attribute($escaper) ?>>
     <?php if ($filename !== ''): ?>
-        <div class="group/current flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-control border border-line bg-surface
-                    py-1.5 ps-3 pe-3">
-            <span class="grid min-w-0 flex-1">
-                <span class="truncate text-body font-medium text-ink group-has-[:checked]/current:text-muted
-                             group-has-[:checked]/current:line-through"><?= $escaper->escapeHtml($filename) ?></span>
-                <span class="text-small text-muted"><?= $escaper->escapeHtml(__('Current file')) ?></span>
-            </span>
-            <label class="<?= $escaper->escapeHtmlAttr(Classes::CHOICE . ' items-center text-small text-secondary') ?>">
-                <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(Classes::CHECK) ?>"
-                       name="<?= $escaper->escapeHtmlAttr($field['name'] . '[delete]') ?>" value="1"
-                       data-config-input data-validation=""
-                    <?= $locked ? 'data-config-locked' : '' ?> <?= $disabled ? 'disabled' : '' ?>>
-                <?= $escaper->escapeHtml(__('Delete File')) ?>
-            </label>
-        </div>
+        <?php $delete = '<label class="' . $escaper->escapeHtmlAttr(Classes::CHOICE . ' items-center text-small text-secondary') . '">'
+            . '<input type="checkbox" class="' . $escaper->escapeHtmlAttr(Classes::CHECK) . '" name="'
+            . $escaper->escapeHtmlAttr($field['name'] . '[delete]') . '" value="1" data-config-input data-validation=""'
+            . ($locked ? ' data-config-locked' : '') . ($disabled ? ' disabled' : '') . '> '
+            . $escaper->escapeHtml(__('Delete File')) . '</label>'; ?>
+        <?= /* @noEscape */ FileField::current($escaper, $filename, '', (string) __('Current file'), $delete) ?>
         <input type="hidden" name="<?= $escaper->escapeHtmlAttr($field['name'] . '[value]') ?>"
                value="<?= $escaper->escapeHtmlAttr($filename) ?>" data-config-input data-validation=""
             <?= $locked ? 'data-config-locked' : '' ?> <?= $disabled ? 'disabled' : '' ?>>

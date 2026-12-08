@@ -21,7 +21,7 @@
         'size-5');
     const closeIcon = svg('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>', 'size-4');
 
-    const ZONE = 'ha-file-zone relative grid min-w-0 gap-3 rounded-control border border-dashed border-line-strong'
+    const ZONE = 'ha-file-zone @container relative grid min-w-0 gap-3 rounded-control border border-dashed border-line-strong'
         + ' bg-surface p-3 text-body text-ink transition-[background-color,border-color]'
         + ' duration-(--duration-fast) hover:border-line-hover hover:bg-subtle'
         + ' has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2'
@@ -31,7 +31,9 @@
         + ' has-[input:disabled]:cursor-not-allowed has-[input:disabled]:border-line has-[input:disabled]:bg-muted-surface'
         + ' has-[input:disabled]:text-disabled has-[input:disabled]:hover:bg-muted-surface'
         + ' motion-reduce:transition-none';
-    const PROMPT = 'flex min-w-0 cursor-pointer flex-wrap items-center gap-x-3 gap-y-2'
+    // Narrow zones stack the prompt in the middle; from 30rem it is one centred row: icon, then the words.
+    const PROMPT = 'flex min-w-0 cursor-pointer flex-col items-center gap-2 py-1 text-center'
+        + ' @min-[30rem]:flex-row @min-[30rem]:justify-center @min-[30rem]:gap-3 @min-[30rem]:text-start'
         + ' [[data-disabled]_&]:cursor-not-allowed';
     const ICON = 'grid size-10 flex-none place-items-center rounded-full bg-accent-subtle text-accent-strong'
         + ' [[data-drag]_&]:bg-surface [[data-disabled]_&]:bg-subtle [[data-disabled]_&]:text-disabled';
@@ -93,8 +95,9 @@
         const prompt = element('div', PROMPT);
         const icon = element('span', ICON);
         icon.innerHTML = uploadIcon;
-        const words = element('div', 'grid min-w-0 flex-1 gap-0.5');
-        const line = element('div', 'flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1');
+        const words = element('div', 'grid min-w-0 justify-items-center gap-1 @min-[30rem]:justify-items-start');
+        const line = element('div', 'flex min-w-0 flex-wrap items-center justify-center gap-x-2 gap-y-1'
+            + ' @min-[30rem]:justify-start');
         // The visible button is a picture of the input, which keeps the focus and is announced by its own label.
         const button = element('span', options.button + ' [[data-disabled]_&]:cursor-not-allowed'
             + ' [[data-disabled]_&]:opacity-65');
