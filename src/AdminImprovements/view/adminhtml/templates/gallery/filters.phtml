@@ -55,21 +55,6 @@ $count = count($active);
                    value="<?= $escaper->escapeHtmlAttr($query['search']) ?>" placeholder="<?= $escaper->escapeHtmlAttr($searchLabel) ?>">
         </label>
         <button class="<?= /* @noEscape */ $secondary ?>" type="submit"><?= $escaper->escapeHtml(__('Search')) ?></button>
-        <?php if ($filters): ?>
-            <?php /* The grids' Filters button and dialog (grid-filters.js); here it is the only filter style, whatever Appearance says. */ ?>
-            <button type="button" class="<?= /* @noEscape */ $secondary ?>" id="<?= $escaper->escapeHtmlAttr($gridId . '-filters-toggle') ?>"
-                    aria-haspopup="dialog" aria-controls="<?= $escaper->escapeHtmlAttr($gridId . '-filters') ?>"
-                    data-grid-open-filters data-grid-filters-only>
-                <?= $icons->renderHtml('compatibility/list-filter', 'size-4') ?>
-                <span><?= $escaper->escapeHtml(__('Filters')) ?></span>
-                <?php if ($count): ?>
-                    <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::TAB_COUNT) ?>">
-                        <span class="sr-only"><?= $escaper->escapeHtml(__('Active:')) ?></span>
-                        <?= (int) $count ?>
-                    </span>
-                <?php endif; ?>
-            </button>
-        <?php endif; ?>
         <details class="relative" data-grid-sort>
             <summary class="<?= /* @noEscape */ $secondary ?> list-none [&::-webkit-details-marker]:hidden">
                 <?= $escaper->escapeHtml(__('Sort by')) ?>
@@ -104,6 +89,22 @@ $count = count($active);
                 <?php endforeach; ?>
             </ul>
         </details>
+        <?php if ($filters): ?>
+            <?php /* The grids' Filters button and dialog (grid-filters.js), always shown here whatever Appearance says. After
+                     Sort by, where the media picker has its Filters. */ ?>
+            <button type="button" class="<?= /* @noEscape */ $secondary ?>" id="<?= $escaper->escapeHtmlAttr($gridId . '-filters-toggle') ?>"
+                    aria-haspopup="dialog" aria-controls="<?= $escaper->escapeHtmlAttr($gridId . '-filters') ?>"
+                    data-grid-open-filters data-grid-filters-only>
+                <?= $icons->renderHtml('compatibility/list-filter', 'size-4') ?>
+                <span><?= $escaper->escapeHtml(__('Filters')) ?></span>
+                <?php if ($count): ?>
+                    <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::TAB_COUNT) ?>">
+                        <span class="sr-only"><?= $escaper->escapeHtml(__('Active:')) ?></span>
+                        <?= (int) $count ?>
+                    </span>
+                <?php endif; ?>
+            </button>
+        <?php endif; ?>
     </div>
     <?php if ($count || $query['search'] !== ''): ?>
         <div class="flex min-w-0 flex-wrap items-center gap-2" role="group"
