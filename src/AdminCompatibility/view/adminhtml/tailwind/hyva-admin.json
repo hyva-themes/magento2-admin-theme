@@ -1,8 +1,7 @@
 {
     "source": "view/adminhtml/tailwind/module.css",
     "scan": {
-        "view/adminhtml/templates": ["phtml"],
-        "view/adminhtml/layout": ["xml"],
+        "view/adminhtml": ["phtml", "xml"],
         "view/adminhtml/web/js": ["js"],
         "Block": ["php"],
         "Ui": ["php"],
