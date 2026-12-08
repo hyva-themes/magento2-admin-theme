@@ -160,6 +160,7 @@ export function createMediaPicker(dialog, {
     let layout = 'grid';
     let active;
     let previewed;
+    let previewRequest = 0;
     let treeLoaded = false;
     let pick = multiple;
 
@@ -252,11 +253,29 @@ export function createMediaPicker(dialog, {
         }
         const image = body.querySelector('[data-media-picker-preview-image]');
         const source = mediaSource(item) ?? item.preview_src;
+        const request = ++previewRequest;
         image.onerror = () => missing(image);
         image.removeAttribute('data-missing');
         image.hidden = false;
-        if (source) image.src = source;
-        else missing(image);
+        if (!source) {
+            missing(image);
+        } else if (image.getAttribute('src') !== source) {
+            // Never the image previewed before: the tile's thumbnail (already loaded) stands in until the full image
+            // has decoded, or the pane stays empty when there is none.
+            const thumbnail = item.preview_src !== source ? item.preview_src : null;
+            if (thumbnail) image.src = thumbnail;
+            else image.removeAttribute('src');
+            const loader = new Image();
+            loader.src = source;
+            loader.decode().then(() => {
+                if (request !== previewRequest) return;
+                image.removeAttribute('data-missing');
+                image.hidden = false;
+                image.src = source;
+            }, () => {
+                if (request === previewRequest && !thumbnail) missing(image);
+            });
+        }
         body.querySelector('[data-media-picker-preview-name]').textContent = itemLabel(item);
         body.querySelector('[data-media-picker-preview-path]').textContent = item.path ?? '';
         const values = {
@@ -511,7 +530,7 @@ export function createMediaPicker(dialog, {
         return !config.filesystem && /^[1-9]\d*$/.test(value) ? value : '';
     }
 
-    async function showAssetDetails(trigger, id) {
+    async function showAssetDetails(trigger, id, item) {
         if (busy || openingDetails || !detailsTemplate) return;
         openingDetails = true;
         let details;
@@ -525,7 +544,7 @@ export function createMediaPicker(dialog, {
                 if (!dialog.open) return;
                 if (dirty) load();
                 (trigger.isConnected ? trigger : search).focus({ preventScroll: true });
-            });
+            }, { thumbnail: item?.preview_src, width: item?.width, height: item?.height, path: item?.path });
         } catch {
             details?.remove();
             if (dialog.open) notify(labels.detailsError, true);
@@ -546,7 +565,7 @@ export function createMediaPicker(dialog, {
         const details = content.querySelector('[data-media-picker-details]');
         if (details && asset && detailsTemplate) {
             details.setAttribute('aria-label', labels.detailsLabel.replace('%1', () => label));
-            details.addEventListener('click', () => showAssetDetails(details, asset));
+            details.addEventListener('click', () => showAssetDetails(details, asset, item));
         } else {
             details?.remove();
         }
@@ -575,7 +594,7 @@ export function createMediaPicker(dialog, {
     });
     preview?.querySelector('[data-media-picker-preview-details]')?.addEventListener('click', event => {
         const id = previewed && assetId(previewed);
-        if (id) showAssetDetails(event.currentTarget, id);
+        if (id) showAssetDetails(event.currentTarget, id, previewed);
     });
 
     /* Folder tree and breadcrumbs. */
