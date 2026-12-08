@@ -64,6 +64,7 @@ class FormFieldsBooleanTest extends TestCase
         ];
     }
 
+    /** @dataProvider storedValues */
     #[DataProvider('storedValues')]
     public function testStoredBooleanKeepsTheFormNativeAndPostsAsMagentoWould(
         mixed $stored,

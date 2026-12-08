@@ -47,9 +47,9 @@ class SwitcherTest extends TestCase
 
     public function testRowsGroupStoreViewsUnderTheirWebsiteAndStore(): void
     {
-        $website = $this->createConfiguredStub(Website::class, ['getId' => 1, 'getName' => 'Main Website', 'getCode' => 'base']);
-        $group = $this->createConfiguredStub(Group::class, ['getId' => 2, 'getName' => 'Benelux', 'getWebsiteId' => 1]);
-        $store = $this->createConfiguredStub(StoreInterface::class, [
+        $website = $this->configuredStub(Website::class, ['getId' => 1, 'getName' => 'Main Website', 'getCode' => 'base']);
+        $group = $this->configuredStub(Group::class, ['getId' => 2, 'getName' => 'Benelux', 'getWebsiteId' => 1]);
+        $store = $this->configuredStub(StoreInterface::class, [
             'getId' => 3, 'getName' => 'Nederlands', 'getCode' => 'nl', 'getWebsiteId' => 1, 'getStoreGroupId' => 2,
         ]);
         $stores = $this->createStub(StoreManagerInterface::class);
@@ -105,13 +105,13 @@ class SwitcherTest extends TestCase
      */
     private function routeOptions(bool $show, array $params, array $levels = []): array
     {
-        $website = $this->createConfiguredStub(Website::class, ['getId' => 1]);
-        $group = $this->createConfiguredStub(Group::class, ['getId' => 2]);
-        $store = $this->createConfiguredStub(\Magento\Store\Model\Store::class, ['getId' => 3, 'getCode' => 'nl']);
-        $core = $this->createConfiguredStub(StoreSwitcher::class, [
+        $website = $this->configuredStub(Website::class, ['getId' => 1]);
+        $group = $this->configuredStub(Group::class, ['getId' => 2]);
+        $store = $this->configuredStub(\Magento\Store\Model\Store::class, ['getId' => 3, 'getCode' => 'nl']);
+        $core = $this->configuredStub(StoreSwitcher::class, [
             'isShow' => $show, 'getWebsites' => [$website], 'getStoreGroups' => [$group], 'getStores' => [$store],
         ]);
-        $layout = $this->createConfiguredStub(LayoutInterface::class, ['createBlock' => $core]);
+        $layout = $this->configuredStub(LayoutInterface::class, ['createBlock' => $core]);
         $request = $this->createStub(RequestInterface::class);
         $request->method('getParam')->willReturnCallback(
             static fn (string $name, $default = null) => $params[$name] ?? $default
@@ -141,5 +141,20 @@ class SwitcherTest extends TestCase
             $option['value'] = json_decode($option['value'], true, 512, JSON_THROW_ON_ERROR);
             return $option;
         }, $method->invoke($block));
+    }
+
+    /**
+     * Same as createConfiguredStub(), which PHPUnit 9 (Magento 2.4.6 and 2.4.7) does not have.
+     *
+     * @param class-string $class
+     * @param array<string, mixed> $returns
+     */
+    private function configuredStub(string $class, array $returns): object
+    {
+        $stub = $this->createStub($class);
+        foreach ($returns as $method => $value) {
+            $stub->method($method)->willReturn($value);
+        }
+        return $stub;
     }
 }

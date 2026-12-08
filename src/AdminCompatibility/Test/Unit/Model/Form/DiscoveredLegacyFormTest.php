@@ -47,6 +47,7 @@ class DiscoveredLegacyFormTest extends TestCase
         )));
     }
 
+    /** @dataProvider layoutRejections */
     #[DataProvider('layoutRejections')]
     public function testLayoutOutsideTheStockShapeKeepsTheOriginalPage(string $reason, string $body, ?string $pageLayout = null): void
     {
