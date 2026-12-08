@@ -17,6 +17,9 @@
       "AFL-3.0"
     ],
     "autoload": {
+      "exclude-from-classmap": [
+        "src/AdminFoundation/Polyfill/"
+      ],
       "files": [
         "src/AdminFoundation/registration.php",
         "src/AdminShell/registration.php",
