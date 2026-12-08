@@ -232,7 +232,9 @@ class LegacyColumns
             }
         }
         $value = $renderer->render($item);
-        if ($value === null) {
+        // Magento grids mark a missing value with a `--` default (the price rules' To date); show it as empty, like
+        // every other empty cell.
+        if ($value === null || ($column->getDefault() === '--' && trim((string) $value) === '--')) {
             return '';
         }
 
