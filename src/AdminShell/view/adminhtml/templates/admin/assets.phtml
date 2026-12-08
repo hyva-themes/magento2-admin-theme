@@ -15,7 +15,6 @@ use Magento\Framework\Escaper;
 $styles = $block->getViewModel();
 $user = $block->getUser();
 $compatibility = (bool) $block->getData('compatibility');
-$workspace = $block->getData('appearance_workspace');
 $additionalStyles = $block->getData('additional_stylesheets') ?? [];
 if ($compatibility) {
     $additionalStyles[] = 'Hyva_AdminShell::css/compatibility-shell.css';
@@ -28,9 +27,6 @@ $adminStylesheet = $styles->getStylesheetUrl($compatibility);
 <?php if ($user): ?>
     <meta name="hyva-admin-appearance-scope"
           content="<?= $escaper->escapeHtmlAttr($block->getHomeLink() . ':' . $user->getId()) ?>">
-<?php endif; ?>
-<?php if ($workspace): ?>
-    <meta name="hyva-admin-appearance-workspace" content="<?= $escaper->escapeHtmlAttr($workspace) ?>">
 <?php endif; ?>
 <link rel="preload" as="script" href="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminShell::js/shell.js')) ?>">
 <?= /* @noEscape */ $block->getChildHtml('user_settings') ?>

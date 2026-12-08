@@ -13,7 +13,7 @@ use Hyva\AdminShell\Api\UserSettingSanitiserInterface;
 use Magento\Framework\Exception\LocalizedException;
 
 /**
- * The Appearance document: an object of named settings (plus palette, stock and palettes:<workspace>).
+ * The Appearance document: an object of named settings (plus palette, stock and palettes).
  * appearance.js checks each value against its definition when it reads them, so names this module doesn't know
  * (another module's settings, perhaps disabled for now) are kept as they are.
  */

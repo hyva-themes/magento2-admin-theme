@@ -10,8 +10,8 @@
  *
  * The settings are one document, the `appearance` user setting (user-settings.js): saved to the admin's account
  * and kept in this browser's localStorage, so a page paints from the local copy without waiting for the server.
- * Custom palettes are part of it, one `palettes:<workspace>` entry per workspace. Names this page doesn't define
- * (a module that is off for now) are kept as they are.
+ * Custom palettes are part of it, under `palettes`. Names this page doesn't define (a module that is off for now)
+ * are kept as they are.
  *
  * Settings are defined by name: a `switch` (true or false), a `choice` (one of `values`) or a `range` (a number).
  * A setting with an `attribute` is reflected as data-<attribute> on <html>: present while a switch is on (with the
@@ -25,9 +25,6 @@
     const storageKey = scope ? `hyva-admin:appearance:${scope}` : null;
     // The account's copy when an admin is signed in; this browser's own otherwise.
     const userSettings = window.hyvaAdminUserSettings?.has?.('appearance') ? window.hyvaAdminUserSettings : null;
-    const workspace = document.querySelector('meta[name="hyva-admin-appearance-workspace"]')?.content;
-    const paletteKey = workspace ? `palettes:${workspace}` : 'palettes';
-    if (workspace) root.dataset.appearanceWorkspace = workspace;
     const colourMode = window.matchMedia('(prefers-color-scheme: dark)');
     const systemReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const defaultStock = { low: 5, high: 100 };
@@ -138,7 +135,7 @@
         const saved = readSavedPreferences();
         return {
             values: Object.fromEntries([...settings.keys()].map(name => [name, readValue(name, saved)])),
-            palettes: saved?.[paletteKey] && typeof saved[paletteKey] === 'object' ? saved[paletteKey] : {},
+            palettes: saved?.palettes && typeof saved.palettes === 'object' ? saved.palettes : {},
             stock: validStock(saved?.stock) ? saved.stock : defaultStock,
             palette: palettes.includes(saved?.palette) ? saved.palette : null,
         };
@@ -306,7 +303,7 @@
             ...preferences.palettes,
             [scheme]: { ...preferences.palettes[scheme], [name]: value.toLowerCase() },
         };
-        savePreferences({ [paletteKey]: preferences.palettes });
+        savePreferences({ palettes: preferences.palettes });
     }
 
     function setPalette(value) {
@@ -316,7 +313,7 @@
         const { accent, ...rest } = preferences.palettes[scheme] ?? {};
         preferences.palettes = { ...preferences.palettes, [scheme]: rest };
         preferences.palette = value;
-        savePreferences({ palette: value, [paletteKey]: preferences.palettes });
+        savePreferences({ palette: value, palettes: preferences.palettes });
     }
 
     function setStock(low, high) {
@@ -330,7 +327,7 @@
     // Reset forgets every saved choice, so later changes to the defaults reach this admin too.
     function reset() {
         const saved = readSavedPreferences() ?? {};
-        [...settings.keys(), 'palette', 'stock', paletteKey].forEach(name => delete saved[name]);
+        [...settings.keys(), 'palette', 'stock', 'palettes'].forEach(name => delete saved[name]);
         writeSavedPreferences(saved);
         preferences = readPreferences();
         applyPreferences();
