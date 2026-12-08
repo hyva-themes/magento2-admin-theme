@@ -165,7 +165,7 @@ html:has(body[data-config-frame-palette]) {
     letter-spacing: -0.023em;
 }
 
-.ha-config-frame-document[data-config-frame-palette] #config-edit-form :is(.section-config, .entry-edit-head, td) {
+.ha-config-frame-document[data-config-frame-palette] #config-edit-form :is(.section-config, .entry-edit-head, td):not([data-config-frame-light], [data-config-frame-light] *) {
     border-color: var(--ha-frame-line);
     color: var(--ha-frame-ink);
 }
@@ -191,4 +191,27 @@ html:has(body[data-config-frame-palette]) {
 .ha-config-frame-document[data-config-frame-palette] #config-edit-form :focus-visible {
     outline: 2px solid var(--ha-frame-accent);
     outline-offset: 2px;
+}
+
+/* Magento writes field comments in a fixed dark grey; follow the palette instead. */
+.ha-config-frame-document[data-config-frame-palette] #config-edit-form :is(.note, .note *):not([data-config-frame-light] *) {
+    color: color-mix(in srgb, var(--ha-frame-ink) 72%, var(--ha-frame-canvas));
+}
+
+.ha-config-frame-document[data-config-frame-palette] #config-edit-form :is(.note, td.value, td.label) a:not([class*="action"]):not([data-config-frame-light] *) {
+    color: color-mix(in srgb, var(--ha-frame-accent) 70%, var(--ha-frame-ink));
+}
+
+/* Field arrays (Magento's dynamic rows table) */
+.ha-config-frame-document[data-config-frame-palette] #config-edit-form .admin__control-table :is(th, td, tfoot td) {
+    border-color: var(--ha-frame-line);
+    background-color: color-mix(in srgb, var(--ha-frame-surface) 80%, var(--ha-frame-canvas));
+    color: var(--ha-frame-ink);
+}
+
+/* Extension blocks that keep their own light background in a dark palette: the frame script marks each one so its
+   text stays dark on it, instead of inheriting the palette's light ink. */
+.ha-config-frame-document[data-config-frame-palette] #config-edit-form [data-config-frame-light] {
+    color: #1f2328;
+    color-scheme: light;
 }

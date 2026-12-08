@@ -43,6 +43,24 @@
         });
         root.style.colorScheme = styles.colorScheme;
         embedded.body.dataset.configFramePalette = '';
+        markLightIslands(embedded, styles.colorScheme.includes('dark'));
+    }
+
+    // In a dark palette, find extension blocks that paint their own light background.
+    function markLightIslands(embedded, dark) {
+        embedded.querySelectorAll('[data-config-frame-light]').forEach(el => delete el.dataset.configFrameLight);
+        const form = embedded.getElementById('config-edit-form');
+        if (!dark || !form) return;
+        const view = embedded.defaultView;
+        form.querySelectorAll('*').forEach(el => {
+            if (el.closest('[data-config-frame-light]') || el.matches('input, select, textarea, option, button, img, svg *')) return;
+            const channels = view.getComputedStyle(el).backgroundColor.match(/[\d.]+/g)?.map(Number);
+            if (!channels || (channels.length > 3 && channels[3] < .5)) return;
+            const [r, g, b] = channels.map(value => value / 255);
+            if (.2126 * r + .7152 * g + .0722 * b > .6) {
+                el.dataset.configFrameLight = '';
+            }
+        });
     }
 
     // Grow the frame to its document so the page scrolls once, instead of a capped frame scrolling inside it.
@@ -100,6 +118,8 @@
             return;
         }
         syncAppearance();
+        // RequireJS widgets in the frame can still be drawing their blocks after the load event.
+        window.setTimeout(syncAppearance, 1500);
         const view = document.defaultView;
         if (view?.ResizeObserver) {
             sizeObserver = new view.ResizeObserver(fitFrame);
