@@ -206,6 +206,7 @@ $renderGroup = static function (array $group) use (
                 <?php endforeach; ?>
             </form>
         <?php elseif ($frameUrl !== ''): ?>
+            <div class="ha-notices" data-config-frame-messages role="status"></div>
             <iframe class="ha-config-frame block w-full bg-canvas" data-config-frame
                     src="<?= $escaper->escapeUrl($frameUrl) ?>"
                     title="<?= $escaper->escapeHtmlAttr(__('Configuration: %1', $sectionLabel)) ?>"></iframe>

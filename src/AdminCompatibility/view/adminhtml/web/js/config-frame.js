@@ -8,6 +8,7 @@
     const frame = document.querySelector('[data-config-frame]');
     const save = document.querySelector('[data-config-frame-save]');
     const toolbar = document.querySelector('.ha-config-toolbar');
+    const messages = document.querySelector('[data-config-frame-messages]');
     if (!frame || !save) {
         return;
     }
@@ -15,6 +16,7 @@
     let nativeSave;
     let saveObserver;
     let sizeObserver;
+    let messageObserver;
     let viewportFrame = 0;
     const palette = {
         canvas: '--color-canvas',
@@ -98,10 +100,32 @@
         viewportFrame ||= window.requestAnimationFrame(syncViewport);
     }
 
+    // Show the messages Magento renders in the frame (after a save, for one) with the shell's own message UI:
+    // success as a toast, errors, warnings and notices as alerts above the frame.
+    function adoptMessages() {
+        const source = frame.contentDocument?.getElementById('messages');
+        if (!source || !messages) return;
+        const found = [...source.querySelectorAll('.message')];
+        for (const message of found) {
+            const text = message.textContent.replace(/\s+/g, ' ').trim();
+            if (!text) continue;
+            if (message.matches('.message-success, .success') && window.hyvaAdminToasts) {
+                window.hyvaAdminToasts.show(text);
+            } else {
+                messages.append(document.importNode(message, true));
+            }
+            message.remove();
+        }
+        source.querySelectorAll('.messages:not(:has(.message))').forEach(wrapper => wrapper.remove());
+    }
+
     function observeFrame() {
         saveObserver?.disconnect();
         sizeObserver?.disconnect();
+        messageObserver?.disconnect();
         sizeObserver = null;
+        // Each frame document brings its own messages; the previous page's alerts no longer apply.
+        messages?.replaceChildren();
         nativeSave = null;
         save.disabled = true;
         delete frame.dataset.configDirty;
@@ -118,6 +142,12 @@
             return;
         }
         syncAppearance();
+        adoptMessages();
+        const messageSource = document.getElementById('messages');
+        if (messageSource) {
+            messageObserver = new MutationObserver(adoptMessages);
+            messageObserver.observe(messageSource, { childList: true, subtree: true });
+        }
         // RequireJS widgets in the frame can still be drawing their blocks after the load event.
         window.setTimeout(syncAppearance, 1500);
         const view = document.defaultView;
