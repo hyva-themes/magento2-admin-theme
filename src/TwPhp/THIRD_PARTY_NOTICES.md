@@ -35,13 +35,9 @@ SOFTWARE.
 
 MIT License — Copyright (c) 2020 Jamie Kyle
 
-## modern-normalize, CSS Remedy (resources/preflight.css lineage, via Tailwind's preflight)
+## modern-normalize, CSS Remedy (resources/v4/preflight.css lineage, via Tailwind's preflight)
 
 MIT licensed (Sindre Sorhus; Mozilla Developer Relations / Jen Simmons).
-
-## color-name (src/Util/ColorNames.php data, via Tailwind's colorNames)
-
-MIT License.
 
 ## Tailwind CSS v4 (resources/v4, src/V4)
 `resources/v4/{index,theme,preflight,utilities}.css` are copied from the `tailwindcss` npm package (v4.3.3) and

@@ -1,7 +1,0 @@
-{
-  "name": "twphp-bridge4",
-  "private": true,
-  "description": "Node side of the twphp Tailwind CSS 4 bridge (loads JavaScript/TypeScript plugins and configs for the PHP compiler). No dependencies.",
-  "type": "commonjs",
-  "engines": { "node": ">=20" }
-}
