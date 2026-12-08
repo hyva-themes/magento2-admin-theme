@@ -1,49 +1,95 @@
 # Hyvä Admin
 
-Hyvä Admin gives Magento a native admin shell and translates supported Magento grids, forms, and Configuration sections. Magento continues to own permissions, data preparation, and saves. When a page needs a control the translator cannot render, the original Magento workflow remains available.
+Hyvä Admin gives Magento a native admin shell and translates Magento's own grids, forms and Configuration sections into it. Magento continues to own permissions, data preparation and saves. When a page needs a control the translator cannot render, the original Magento page remains available.
 
 | Module | Responsibility |
 | --- | --- |
-| `Hyva_AdminFoundation` | Selects the admin theme and registers reset layouts, assets, and route capabilities. |
-| `Hyva_AdminShell` | Renders navigation, the header and footer, and shared Tailwind and CSP-compatible Alpine controls. |
-| `Hyva_AdminCompatibility` | Translates Magento's existing grids and forms. Calls the original controllers for saves and actions. |
-| `Hyva_AdminImprovements` | Adds [Quick Search, Configuration sidebar search, and Media Gallery](src/AdminImprovements/README.md). |
-| `Hyva_AdminHyvaGrid` | Themes existing grids built with the optional [Hyvä Admin grid module](src/AdminHyvaGrid/README.md). |
+| `Hyva_AdminFoundation` | Selects the admin theme for each request, resets stock layouts, holds the route registry, builds the admin stylesheet and reports why a page was not rendered natively. |
+| `Hyva_AdminShell` | Registers the `Hyva/admin` theme and renders navigation, the header and footer, the sign-in pages, Appearance, Needs attention and the shared Tailwind and CSP-compatible Alpine controls. |
+| `Hyva_AdminCompatibility` | Translates Magento's existing grids, forms and Configuration sections. Calls the original controllers for saves and actions. |
+| `Hyva_AdminImprovements` | Adds [Quick Search, Configuration sidebar search and Media Gallery](src/AdminImprovements/README.md). |
+| `Hyva_AdminHyvaGrid` | Styles grids built with the optional [upstream Hyvä Admin grid module](src/AdminHyvaGrid/README.md). |
+
+Hyvä Commerce merchants also install the separate `hyva-themes/commerce-admin-theme-compat` package, which adapts the Hyvä Commerce admin features.
+
+## Requirements
+
+- PHP 8.1 or newer.
+- Magento Open Source or Adobe Commerce 2.4.6-p15 or newer, or Mage-OS. Development and most testing happen on the 2.4.8 line and Mage-OS. 2.4.6 on PHP 8.1 is supported but less exercised, so check your workflows there before relying on them.
+- No Node.js. The admin stylesheet is compiled in PHP.
+- The standalone Media Gallery needs Magento's Enhanced Media Gallery.
+
+## Alpha status
+
+This is an alpha release. Expect the following:
+
+- Coverage is partial. A page the translation layer cannot render completely opens as the original Magento page instead of a partly translated one. [Supported workflows](docs/supported-workflows.md) describes what renders natively.
+- Extension points (DI argument names, interfaces, layout handles and containers) can still change before a stable release.
+- Reports of why a page was not rendered natively appear only in developer mode.
+- With `Hyva_AdminCompatibility` enabled, Magento integrations must use HTTPS callback and identity link URLs, and the OAuth credential POST to the callback is not redirected. This applies whether or not the Hyvä Admin theme is switched on.
 
 ## Installation
 
-Require `hyva-themes/magento2-admin-theme` from your configured Composer repository. For the full stack, enable the bundled modules in the Magento project and run the normal deployment steps for your application mode and admin locales.
+Require `hyva-themes/magento2-admin-theme` from your configured Composer repository, enable the modules and run your normal deployment steps for the application mode and admin locales:
 
 ```sh
+composer require hyva-themes/magento2-admin-theme
 bin/magento module:enable Hyva_AdminFoundation Hyva_AdminShell Hyva_AdminCompatibility Hyva_AdminImprovements Hyva_AdminHyvaGrid
 bin/magento setup:upgrade
-bin/magento setup:di:compile
+bin/magento config:set admin/hyva_admin/enabled 1
+bin/magento setup:di:compile                                       # production mode
 bin/magento setup:static-content:deploy -f --area adminhtml en_US
 bin/magento hyva:admin:layout:prewarm
-bin/magento config:set admin/hyva_admin/enabled 1
 bin/magento cache:clean config layout block_html
 ```
 
-The theme flag defaults to disabled. Verify a supported page after signing in, then compare **Original Magento page** in the footer. Setting `admin/hyva_admin/enabled` to `0` and cleaning the same caches restores the original presentation. Foundation and Shell supply the base experience. Compatibility adds the translators. Improvements and the upstream grid integration are optional. Static-content deployment builds the admin stylesheet for the selected Hyvä admin theme when the theme is enabled. Otherwise the first admin page builds it. No Node is needed. To build a specific child directly, run `bin/magento hyva:admin:build --theme Vendor/theme`. Share `pub/static/_cache/admin` and the Magento content version between web nodes.
+Hyvä Admin is disabled until `admin/hyva_admin/enabled` is `1`. Enable it before static-content deployment: the deployment then also builds the admin stylesheet. Otherwise the first admin page builds it. After signing in, open a supported page and compare it with **Original Magento page** in the footer. To switch Hyvä Admin off, set `admin/hyva_admin/enabled` to `0` and clean the same caches.
+
+`hyva:admin:layout:prewarm` writes the rewritten stock layout files under `var/hyva-admin/layout`, so the first request does not have to. With several web nodes, share `pub/static/_cache/admin` and Magento's deployed static version between them, or build the stylesheet during deployment.
+
+## Settings
+
+The settings are under **Stores → Configuration → Advanced → Admin → Hyvä Admin**, at default scope only.
+
+| Path | Default | Purpose |
+| --- | --- | --- |
+| `admin/hyva_admin/enabled` | `0` | Switches Hyvä Admin on for signed-in admin users. |
+| `admin/hyva_admin/theme` | `Hyva/admin` | The admin theme to use: `Hyva/admin` or a [child theme](docs/child-theme.md). When Magento's **Admin Design** already selects a child of `Hyva/admin`, that selection wins. |
+| `admin/hyva_admin/native_handles` | empty | Full action names, one per line or separated by commas, whose plain PHTML pages render in the Hyvä Admin shell. See [Hyvä Admin Shell](src/AdminShell/README.md). |
+| `admin/hyva_admin/inherit_confirm` | `a` | How Configuration confirms removing a field's scope override: undo in a toast (`a`), confirm on the button (`b1`) or confirm at the bottom of the card (`b2`). |
+
+In `app/etc/env.php`, `hyva_admin/styles/deploy_themes` lists the admin themes static-content deployment builds a stylesheet for, without reading the database. An empty array turns the deployment build off.
+
+## Commands
+
+| Command | Purpose |
+| --- | --- |
+| `bin/magento hyva:admin:build [--theme Vendor/theme]` | Builds the admin stylesheet for `Hyva/admin` or the given child theme and prints any compile error in full. `hyva:admin:styles:build` is an alias. |
+| `bin/magento hyva:admin:layout:prewarm` | Writes the rewritten stock layout files for the `Hyva/admin-reset` theme. |
+
+## Troubleshooting
+
+- **Pages are unstyled, or a new Tailwind class has no effect.** Run `bin/magento hyva:admin:build` (add `--theme` for a child theme) to see the compile error. A build failure also appears under **Needs attention**. A class only exists when a file listed in a module's `view/adminhtml/tailwind/hyva-admin.json` manifest uses it as a complete class name. [Admin styles](src/AdminShell/view/adminhtml/tailwind/README.md)
+- **An edited JavaScript or CSS file under `view/adminhtml/web` does not change.** The browser or `pub/static` still serves the old copy. In developer mode, remove the module's folder under `pub/static/adminhtml/Hyva/*/*/` and reload. In production, run static-content deployment again, which also publishes a new deployed version.
+- **A new module, plugin or constructor argument has no effect.** In production mode run `bin/magento setup:di:compile`. In developer mode remove the stale files in `generated/code` and `generated/metadata`. Then clean the `config` cache.
+- **A layout or template change does not show.** Clean the `layout`, `block_html` and `full_page` caches. Native layout files must be named `hyva_<handle>.xml`.
+- **A page opens as the original Magento page.** In developer mode, open the browser console and filter for `[Hyvä Admin]`, or read the `data-hyva-admin-fallback` attribute on the `fallback-diagnostics.js` script tag. The report names the route, how the page was rendered and the reasons. [Diagnose a page that falls back](docs/architecture.md#diagnose-a-page-that-falls-back)
 
 ## Developer guides
 
 | Task | Guide |
 | --- | --- |
 | Understand route selection, translation and fallback | [How the admin stack works](docs/architecture.md) |
+| Make an extension's admin pages render natively with the least code | [Compatibility playbook](docs/compatibility-playbook.md) |
 | Check coverage on a particular installation | [Supported workflows](docs/supported-workflows.md) |
 | Brand the admin and override its templates | [Create a child theme](docs/child-theme.md) |
-| Integrate an existing Magento extension | [Build a compatibility module](src/AdminShell/docs/compatibility-modules.md) |
+| Package support for an existing Magento extension | [Build a compatibility module](src/AdminShell/docs/compatibility-modules.md) |
 | Add custom form controls, validation or panels | [Extend a native form](docs/form-extensions.md) |
+| Extend the shell, Needs attention, Appearance, shortcuts and user settings | [Hyvä Admin Shell](src/AdminShell/README.md) |
+| Check what the translation layer covers and its registries | [Hyvä Admin Compatibility](src/AdminCompatibility/README.md) |
 | Add module styles and build the admin stylesheet | [Admin styles](src/AdminShell/view/adminhtml/tailwind/README.md) |
-| Extend the search palette or operate the gallery | [Admin Improvements](src/AdminImprovements/README.md) |
+| Extend Quick Search or the Media Gallery | [Admin Improvements](src/AdminImprovements/README.md) |
 
-## Upgrading an existing installation
+## Security
 
-Review callback and identity link URLs under **System → Integrations**. Configure HTTPS URLs before activating or reauthorizing an OAuth integration. The callback must accept Magento’s credential POST at the configured URL without redirecting it.
-
-Quick Search migrates recognizable built-in record and action pins when the updated client runs on that browser. Other old pins are cleared. Users can pin their current results again. Recent Pages also clears saved record titles when the account’s effective grants change. Custom providers can supply a stable pin identifier and resolve it against the current admin’s permissions and store scope. [Search provider contract](src/AdminImprovements/README.md#register-a-provider)
-
-## Media Gallery
-
-The standalone gallery supports browsing, uploading and managing assets. Compatibility modules can add saved collections, card actions and alternate views. [Media Gallery](src/AdminImprovements/README.md#media-gallery)
+Report vulnerabilities as described in [SECURITY.md](SECURITY.md).
