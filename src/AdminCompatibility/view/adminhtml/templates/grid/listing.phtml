@@ -376,12 +376,13 @@ if ($export) {
             <?php endforeach; ?>
         </form>
     <?php endforeach; ?>
-    <div class="flex flex-wrap items-center justify-between gap-2" data-grid-summary-row>
+    <?php // Below sm the sort button can wrap to the start of a line: its menu then spans the row, edge to edge. ?>
+    <div class="flex flex-wrap items-center justify-between gap-2 max-sm:relative" data-grid-summary-row>
         <p class="text-sm font-medium text-muted tabular-nums">
             <?= $escaper->escapeHtml($summary) ?>
         </p>
         <?php if ($sortable): ?>
-            <details class="relative max-w-full lg:hidden" data-grid-sort>
+            <details class="relative max-w-full max-sm:static lg:hidden" data-grid-sort>
                 <summary class="<?= /* @noEscape */ $secondary ?> list-none [&::-webkit-details-marker]:hidden">
                     <?php if (isset($sortable[$sortField])): ?>
                         <?= $escaper->escapeHtml(__('Sort: %1', $sortable[$sortField]['label'])) ?>
@@ -391,7 +392,7 @@ if ($export) {
                         <?= $escaper->escapeHtml(__('Sort by')) ?>
                     <?php endif; ?>
                 </summary>
-                <ul class="absolute end-0 z-10 mt-2 grid max-h-72 w-max max-w-[calc(100vw-2rem)] gap-0.5 overflow-auto
+                <ul class="absolute end-0 z-10 mt-2 grid max-h-72 w-max max-w-[calc(100vw-2rem)] gap-0.5 overflow-auto max-sm:start-0 max-sm:w-auto max-sm:max-w-none
                            rounded-panel border border-line bg-surface p-1.5 text-sm shadow-(--shadow-overlay)">
                     <?php foreach ($sortable as $key => $column): ?>
                         <?php $direction = $key === $sortField && $sortAscending ? __('Descending') : __('Ascending'); ?>
