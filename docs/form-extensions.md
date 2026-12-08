@@ -4,15 +4,9 @@ Contribute ordinary fields in the owning module’s Magento UI component XML. Hy
 
 A read-only template that simply displays the field value can use the shared text renderer. It escapes the displayed value and preserves the original input name on submission. A widget with formatting logic or interaction can register its own renderer.
 
-## How a page is chosen
+## When to write anything
 
-Hyvä decides in this order for every admin page.
-
-1. A compatibility module owns the route or the UI component. That page is used.
-2. Otherwise the translation layer builds the page from Magento's merged layout and UI component configuration.
-3. Otherwise the complete original Magento page renders in the compatibility shell.
-
-A module only writes something for step 2 when the translation layer stops at one of its controls. In developer mode the fallback report names that control and its JavaScript component, and `dev/architecture-prototype/probe.php` prints the report for any admin route. Describe that one control in `etc/adminhtml/di.xml` as shown below. Nothing else on the page has to be rebuilt.
+A module only writes something when the translation layer stops at one of its controls. In developer mode the fallback report (the `[Hyvä Admin]` console message) names that control and its JavaScript component. Describe that one control in `etc/adminhtml/di.xml` as shown below. Nothing else on the page has to be rebuilt. The [compatibility playbook](compatibility-playbook.md) explains how a page is chosen and lists the reason codes.
 
 To change how a translated page looks, add `view/adminhtml/layout/hyva_<ui_component_name>.xml`, for example `hyva_sales_order_grid.xml` or `hyva_vendor_item_form.xml`. The handle is only added when the component renders natively.
 
@@ -64,25 +58,27 @@ A plain text input needs no registration for the stock rules the native control 
 
 ## Adapt a provider value for a discovered form
 
-Magento sometimes supplies a structured value to a display control. Magefan Blog's Comment provider returns a URL, a title and link text for the post, author and parent comment. One companion adapter handles all three uses of its JavaScript component.
+Magento sometimes supplies a structured value to a display control, for example a provider that returns a URL, a title and link text for a related record. Register a value adapter for the control's JavaScript component:
 
 ```xml
 <type name="Hyva\AdminCompatibility\Model\Form\FieldExtensions">
     <arguments>
         <argument name="valueAdapters" xsi:type="array">
-            <item name="Magefan_Blog/js/form/element/link" xsi:type="object">HyvaPrototype\MagefanBlog\Model\CommentLink</item>
+            <item name="Vendor_Items/js/form/element/link" xsi:type="object">Vendor\ItemsHyva\Model\Form\RecordLink</item>
         </argument>
     </arguments>
 </type>
 ```
 
-Implement `FieldValueAdapterInterface::prepare(array $configuration, mixed $value, bool $hasRecord): ?NativeFieldValue`. Check the merged configuration and actual value. Return the native field template, display or transport value, and any parameters the template needs. Returning `null` hands the complete form back to Magento. Key the registration by JavaScript component to cover all its uses, or by `<namespace>.<field>` for a narrower override. The field-specific registration takes precedence.
+Implement `FieldValueAdapterInterface::prepare(array $configuration, mixed $value, bool $hasRecord): ?NativeFieldValue`. Check the merged configuration and actual value. Return a `NativeFieldValue` with the native field template, the display or transport value, and any parameters the template needs. Returning `null` hands the complete form back to Magento.
 
-The Magefan adapter uses the shared link template. The original provider identifies the target and supplies the text. For an admin author, the adapter translates Magefan’s signed link into Magento’s canonical user-edit route. A permitted admin link and an email address render as links. A link outside the merchant's permissions renders as text. These display fields contribute no editable inputs. Magento’s normal text, status and supported date/time fields use the built-in controls.
+A registration is looked up by `<namespace>.<field>` first, then by JavaScript component, then by `<component>#<formElement>#<dataType>`. Key it by component to cover all uses of a control, or by field for a narrower override. The built-in date and time adapter is registered as `Magento_Ui/js/form/element/date#date#datetime`.
+
+For a link, return the shared `Hyva_AdminCompatibility::form/field/link.phtml` template with the link text as the value and `url` and `title` parameters. An empty `url` renders the text without a link, which suits targets outside the admin's permissions. Display fields like this contribute no editable inputs.
 
 ### JavaScript that changes a stock field
 
-A RequireJS mixin or a `map` replacement can change a known field without changing its merged XML. Hyvä reads every enabled module's `requirejs-config.js` and keeps a discovered form on Magento when a mixin or replacement targets a module that form uses. The author of the mixin does not have to know about Hyvä. In developer mode the fallback report names the mixin, for example `form-javascript-mixin` with `Prototype_FieldMixin/js/trim-on-change-mixin`.
+A RequireJS mixin or a `map` replacement can change a known field without changing its merged XML. Hyvä reads every enabled module's `requirejs-config.js` and keeps a discovered form on Magento when a mixin or replacement targets a module that form uses. The author of the mixin does not have to know about Hyvä. In developer mode the fallback report names the mixin, for example `form-javascript-mixin` with `Vendor_Items/js/form/trim-mixin`.
 
 Two cases need no declaration. A mixin on `Magento_Ui/js/lib/validation/validator` that only calls `addRule()` with new rule names is accepted, because a field has to name a rule before it runs and an unknown rule name already keeps the form on Magento. A mixin on a module the form does not use is ignored.
 
@@ -116,7 +112,21 @@ Remove the entry once a native adapter supports the behaviour.
 
 ### Controllers with dynamic ACLs
 
-Hyvä normally reads the controller's Magento `ADMIN_RESOURCE`. If a vendor calculates permissions in `_isAllowed()`, its companion can declare the equivalent concrete ACL by HTTP method and concrete controller class under `PreparedAdminAction::dynamicResources` in admin DI. Verify the mapping against the vendor's controller. For example, Magefan uses distinct resources for viewing, saving and deleting a comment. The original controller still receives and authorizes the request. A replacement controller needs its own matching declaration if it also calculates its ACL dynamically.
+Hyvä normally reads the controller's Magento `ADMIN_RESOURCE`. If a vendor calculates permissions in `_isAllowed()`, its companion can declare the equivalent concrete ACL by HTTP method and concrete controller class under `PreparedAdminAction::dynamicResources` in admin DI. Verify the mapping against the vendor's controller.
+
+```xml
+<type name="Hyva\AdminCompatibility\Model\Grid\PreparedAdminAction">
+    <arguments>
+        <argument name="dynamicResources" xsi:type="array">
+            <item name="POST" xsi:type="array">
+                <item name="Vendor\Items\Controller\Adminhtml\Item\Save" xsi:type="string">Vendor_Items::item_save</item>
+            </item>
+        </argument>
+    </arguments>
+</type>
+```
+
+Hyvä Admin's own registrations cover the Adobe Commerce customer segment and reminder rule forms this way. The original controller still receives and authorizes the request. A replacement controller needs its own matching declaration if it also calculates its ACL dynamically.
 
 ## Discovered PHP forms
 
@@ -267,12 +277,12 @@ The Commerce CMS companion uses this registration for the existing preview URL k
 
 ## Keep a vendor block in its Magento position
 
-A compatibility module can register an existing PHP block/template pair once under its original parent. The discovery prototype supports the main `content` area and the left side of the editor header. For example, this entry belongs under the `formBlocks` array argument of `Hyva\AdminCompatibility\Model\Ui\LayoutPresentation`.
+A compatibility module can register an existing PHP block/template pair once under its original parent. Discovery supports the main `content` area and the left side of the editor header (`header.inner.left`). For example, this entry belongs under the `formBlocks` array argument of `Hyva\AdminCompatibility\Model\Ui\LayoutPresentation`.
 
 ```xml
 <item name="header.inner.left" xsi:type="array">
     <item name="Magento\Backend\Block\Template" xsi:type="array">
-        <item name="magefan_blog_feedback" xsi:type="string">Magefan_Blog::feedback_button.phtml</item>
+        <item name="vendor_items_feedback" xsi:type="string">Vendor_Items::feedback_button.phtml</item>
     </item>
 </item>
 ```
@@ -402,7 +412,7 @@ A fieldset built from a picker, a modal listing or dynamic rows cannot be transl
 <type name="Hyva\AdminCompatibility\Model\Form\Compatibility">
     <arguments>
         <argument name="sections" xsi:type="array">
-            <item name="hyva_linked_group_form.linked" xsi:type="object">Hyva\AdminLinkedProductsCompatibility\Model\Form\LinkedProductGroupSection</item>
+            <item name="vendor_item_form.members" xsi:type="object">Vendor\ItemsHyva\Model\Form\MembersSection</item>
         </argument>
     </arguments>
 </type>
