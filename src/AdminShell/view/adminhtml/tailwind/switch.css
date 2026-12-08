@@ -111,8 +111,10 @@
         background: #fff;
     }
 
+    /* A switch and its words keep the inline gap of checkboxes and radios (ha-choice, gap-2), and the row is as tall
+       as a field in either density, so it lines up with the fields and labels beside it. */
     .ha-picker-switch {
-        @apply inline-flex min-h-[var(--size-control)] cursor-pointer items-center justify-self-start gap-[.5625rem] text-ink;
+        @apply inline-flex min-h-(--size-field) cursor-pointer items-center justify-self-start gap-2 text-ink;
     }
 
     .ha-picker-switch:disabled,

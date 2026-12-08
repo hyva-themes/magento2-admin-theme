@@ -122,11 +122,13 @@ $controlBox = match ($asideIn) {
 };
 ?>
 <?php // Short fields pair up two to a row; long text, lists and custom controls take the full width.
-// A switch sits at the end of its label's row, as in the design, with any help underneath. ?>
+// A switch sits at the end of its label's row, as in the design, with any help underneath. A Yes/No select's switch
+// drops its state word there, so every switch in a card ends on the same edge (the word is aria-hidden anyway). ?>
 <?php $switchRow = in_array($type, ['checkbox', 'select'], true)
     ? ' has-[>.ha-picker-switch]:grid-cols-[minmax(0,1fr)_auto] has-[>.ha-picker-switch]:items-center has-[>.ha-picker-switch]:gap-x-4'
         . ' has-[>.ha-picker>.ha-picker-switch]:grid-cols-[minmax(0,1fr)_auto] has-[>.ha-picker>.ha-picker-switch]:items-center'
         . ' has-[>.ha-picker>.ha-picker-switch]:gap-x-4 [&>.ha-help]:col-span-full'
+        . ' [&>.ha-picker>.ha-picker-switch>.ha-picker-track~span]:hidden'
     : ''; ?>
 <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD . ($inherit ? '' : $switchRow) . (in_array($type, ['textarea', 'wysiwyg', 'multiselect'], true)
     || isset($field['nativeTemplate']) || !empty($field['displayText']) ? ' col-span-full' : '')) ?>"
