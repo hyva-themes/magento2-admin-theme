@@ -12,7 +12,7 @@ body.ha-config-frame-document {
 }
 
 .ha-config-frame-document :is(.menu-wrapper, .page-header, .side-col, .page-footer, .store-switcher),
-.ha-config-frame-document .message-demo-mode,
+.ha-config-frame-document :is(.message-demo-mode, .notices-wrapper),
 .ha-config-frame-document[data-config-save-proxied] .page-main-actions #save {
     display: none !important;
 }
@@ -50,6 +50,89 @@ body.ha-config-frame-document {
     width: auto;
     padding: 0;
     box-shadow: none;
+}
+
+/* The host sizes the frame to the document, so only one scrollbar remains: the page's. */
+html:has(body.ha-config-frame-document[data-config-frame-fitted]) {
+    overflow-y: hidden;
+}
+
+/* A fitted frame can be taller than the window: pin Magento's fixed layers to the part the user sees. */
+.ha-config-frame-document[data-config-frame-fitted] :is(.modals-overlay, .modal-popup, .modal-slide, .loading-mask, .popup-loading) {
+    top: var(--ha-frame-view-top, 0) !important;
+    bottom: auto !important;
+    height: var(--ha-frame-view-height, 100%) !important;
+}
+
+.ha-config-frame-document[data-config-frame-fitted] dialog:modal {
+    inset-block: var(--ha-frame-view-top, 0) auto !important;
+    max-height: calc(var(--ha-frame-view-height, 100vh) - 2rem) !important;
+    margin-block: 1rem !important;
+}
+
+/* Wide field arrays and extension banners scroll within their group instead of widening the document. */
+.ha-config-frame-document #config-edit-form :is(fieldset.config, .section-config > fieldset, .entry-edit > :not(.section-config)) {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+/* Magento lays out each field as a four-column table row, which needs about 60rem. In a narrower frame,
+   put the label above the control and keep the scope checkbox beside it. */
+@media (max-width: 47.99rem) {
+    .ha-config-frame-document #config-edit-form table.form-list,
+    .ha-config-frame-document #config-edit-form table.form-list > tbody {
+        display: block;
+        width: 100%;
+    }
+
+    .ha-config-frame-document #config-edit-form table.form-list > colgroup,
+    .ha-config-frame-document #config-edit-form table.form-list > tbody > tr > td:empty {
+        display: none;
+    }
+
+    .ha-config-frame-document #config-edit-form table.form-list > tbody > tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        column-gap: 1rem;
+        padding-block-start: 1rem;
+    }
+
+    .ha-config-frame-document #config-edit-form table.form-list > tbody > tr > td {
+        display: block;
+        width: auto !important;
+        min-width: 0;
+        padding: 0 !important;
+        grid-column: 1;
+    }
+
+    .ha-config-frame-document #config-edit-form table.form-list > tbody > tr > :is(td.label, td[colspan]) {
+        grid-column: 1 / -1;
+        padding-block-end: .375rem !important;
+        text-align: start;
+    }
+
+    .ha-config-frame-document #config-edit-form table.form-list > tbody > tr > td.value {
+        overflow-x: auto;
+    }
+
+    .ha-config-frame-document #config-edit-form table.form-list > tbody > tr > td.label span[data-config-scope]::before {
+        position: static;
+        display: inline;
+        margin-inline-start: .5em;
+        order: 1;
+    }
+
+    .ha-config-frame-document #config-edit-form table.form-list > tbody > tr > td.label span[data-config-scope] {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+    }
+
+    .ha-config-frame-document #config-edit-form table.form-list > tbody > tr > :is(td.use-default, td.scope-label) {
+        grid-column: 2;
+        padding-block-start: .5rem !important;
+    }
 }
 
 .ha-config-frame-document[data-config-frame-palette] {

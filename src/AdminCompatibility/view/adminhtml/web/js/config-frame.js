@@ -7,12 +7,15 @@
 (() => {
     const frame = document.querySelector('[data-config-frame]');
     const save = document.querySelector('[data-config-frame-save]');
+    const toolbar = document.querySelector('.ha-config-toolbar');
     if (!frame || !save) {
         return;
     }
 
     let nativeSave;
     let saveObserver;
+    let sizeObserver;
+    let viewportFrame = 0;
     const palette = {
         canvas: '--color-canvas',
         surface: '--color-surface',
@@ -42,8 +45,45 @@
         embedded.body.dataset.configFramePalette = '';
     }
 
+    // Grow the frame to its document so the page scrolls once, instead of a capped frame scrolling inside it.
+    function fitFrame() {
+        const embedded = frame.contentDocument;
+        const wrapper = embedded?.querySelector('.page-wrapper');
+        if (!wrapper || !embedded.body.classList.contains('ha-config-frame-document')) {
+            frame.style.removeProperty('block-size');
+            delete embedded?.body?.dataset.configFrameFitted;
+            return;
+        }
+        const height = Math.ceil(wrapper.getBoundingClientRect().bottom + embedded.defaultView.scrollY);
+        if (height > 0) {
+            frame.style.blockSize = height + 'px';
+            embedded.body.dataset.configFrameFitted = '';
+        }
+        syncViewport();
+    }
+
+    // Magento's modals and loading masks are fixed to the frame; keep them on the part of it the user can see.
+    function syncViewport() {
+        viewportFrame = 0;
+        const root = frame.contentDocument?.documentElement;
+        if (!root) return;
+        const rect = frame.getBoundingClientRect();
+        // The section toolbar sticks over the top of the frame while the page scrolls.
+        const visibleTop = Math.max(0, toolbar?.getBoundingClientRect().bottom ?? 0);
+        const top = Math.max(0, visibleTop - rect.top);
+        const height = Math.max(0, Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, visibleTop));
+        root.style.setProperty('--ha-frame-view-top', top + 'px');
+        root.style.setProperty('--ha-frame-view-height', height + 'px');
+    }
+
+    function scheduleViewport() {
+        viewportFrame ||= window.requestAnimationFrame(syncViewport);
+    }
+
     function observeFrame() {
         saveObserver?.disconnect();
+        sizeObserver?.disconnect();
+        sizeObserver = null;
         nativeSave = null;
         save.disabled = true;
         delete frame.dataset.configDirty;
@@ -60,6 +100,14 @@
             return;
         }
         syncAppearance();
+        const view = document.defaultView;
+        if (view?.ResizeObserver) {
+            sizeObserver = new view.ResizeObserver(fitFrame);
+            sizeObserver.observe(document.body);
+            const wrapper = document.querySelector('.page-wrapper');
+            if (wrapper) sizeObserver.observe(wrapper);
+        }
+        fitFrame();
 
         const form = document.getElementById('config-edit-form');
         const button = document.getElementById('save');
@@ -92,6 +140,9 @@
 
     frame.addEventListener('load', observeFrame);
     window.addEventListener('hyva-admin-appearance-change', syncAppearance);
+    // The shell scrolls an inner pane, so listen in the capture phase for every scroll on the page.
+    document.addEventListener('scroll', scheduleViewport, { capture: true, passive: true });
+    window.addEventListener('resize', scheduleViewport, { passive: true });
     if (frame.contentDocument?.readyState === 'complete') {
         observeFrame();
     }
