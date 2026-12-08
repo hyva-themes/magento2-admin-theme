@@ -37,6 +37,7 @@
                 <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\ExportPage</argument>
                 <argument name="page_route" xsi:type="string">adminhtml/export/index</argument>
                 <argument name="listing_label" xsi:type="string">Export Files</argument>
+                <argument name="heading_class" xsi:type="string">ha-card-title</argument>
                 <argument name="primary_column" xsi:type="string">file_display_name</argument>
             </arguments>
         </referenceBlock>
