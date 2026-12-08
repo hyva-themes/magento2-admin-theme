@@ -32,7 +32,11 @@
         <referenceBlock name="page.actions.toolbar" template="Magento_Backend::pageactions.phtml"/>
         <referenceContainer name="page.main.actions" htmlClass="page-main-actions"/>
         <referenceContainer name="page.content" htmlClass="page-content hyva-admin-original-content"/>
-        <move element="header" destination="hyva.admin.main" before="page.content"/>
+        <!-- Moves run in declaration order of the elements, before page.content reaches hyva.admin.main, so a
+             sibling here cannot be honoured. The header only carries scripts and stays hidden. -->
+        <move element="header" destination="hyva.admin.main"/>
+        <!-- Magento orders it after `user`, which the shell moves to the sidebar; the block is removed above. -->
+        <move element="notification.messages" destination="header.inner.right"/>
         <move element="copyright" destination="hyva.admin.footer.metadata" as="attribution"/>
     </body>
 </page>

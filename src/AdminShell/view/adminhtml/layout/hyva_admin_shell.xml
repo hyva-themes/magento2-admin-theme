@@ -160,7 +160,8 @@
                 <argument name="label" xsi:type="string" translate="true">Report an Issue</argument>
             </arguments>
         </referenceBlock>
-        <referenceContainer name="footer" remove="true"/>
+        <!-- Hidden rather than removed: modules still add links to its children, such as legal.system. -->
+        <referenceContainer name="footer" display="false"/>
 
         <move element="hyva.admin.assets" destination="head.additional" after="-"/>
         <move element="page.menu" destination="hyva.admin.sidebar" after="hyva.admin.sidebar.header"/>
@@ -171,6 +172,7 @@
         <move element="page.breadcrumbs" destination="hyva.admin.main" after="notices.wrapper"/>
         <move element="page.content" destination="hyva.admin.main" after="page.breadcrumbs"/>
         <move element="version" destination="hyva.admin.footer.platform" as="release"/>
+        <move element="hyva.admin.original.page" destination="hyva.admin.footer.links" before="-"/>
         <move element="privacyPolicy" destination="hyva.admin.footer.links" after="-"/>
         <move element="report" destination="hyva.admin.footer.links" after="-"/>
     </body>
