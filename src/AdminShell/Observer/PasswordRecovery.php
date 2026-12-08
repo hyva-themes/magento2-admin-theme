@@ -53,7 +53,7 @@ class PasswordRecovery implements ObserverInterface
         $block = $layout->getBlock($name);
         if (!$block instanceof Template || $block->getTemplate() !== $module . '::admin/' . $template
             || ($block instanceof InterceptorInterface ? get_parent_class($block) : $block::class) !== Template::class
-            || ($name === 'content' && !$block->getViewModel() instanceof PasswordConfig)
+            || ($name === 'content' && !$this->hasPasswordConfig($block))
         ) {
             return;
         }
@@ -71,5 +71,12 @@ class PasswordRecovery implements ObserverInterface
         }
 
         $block->setData('hyva_auth_view', $name === 'admin.login' ? 'sign-in' : $this->fileIo->getPathInfo($template)['filename']);
+    }
+
+    private function hasPasswordConfig(Template $block): bool
+    {
+        $viewModel = $block->getViewModel();
+        // Magento 2.4.6 has no PasswordConfig view model, so its reset form has none.
+        return $viewModel instanceof PasswordConfig || ($viewModel === null && !class_exists(PasswordConfig::class));
     }
 }
