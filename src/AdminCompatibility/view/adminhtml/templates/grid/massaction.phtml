@@ -45,7 +45,7 @@ $iconFor = static function (string $label) use ($iconNames, $icons): string {
     return '';
 };
 ?>
-<div class="ha-grid-bulk flex flex-wrap items-center gap-2 border-y border-line py-2 lg:border-b-0 lg:px-4.5"
+<div class="ha-grid-bulk flex flex-wrap items-start gap-2 border-y border-line py-2 lg:border-b-0 lg:px-4.5"
      data-grid-massaction="<?= $escaper->escapeHtmlAttr($bulk['field']) ?>"
      <?= ($bulk['selectionFormat'] ?? '') === 'array' ? 'data-grid-selection-array' : '' ?>
      <?php if ($excludedSelection): ?>
@@ -59,11 +59,11 @@ $iconFor = static function (string $label) use ($iconNames, $icons): string {
         <input type="checkbox" class="size-4 accent-action" data-grid-select-page>
         <span><?= $escaper->escapeHtml(__('Select this page')) ?></span>
     </label>
-    <p class="text-[.8125rem] font-semibold text-ink tabular-nums" role="status" data-grid-selection-count>
+    <p class="flex min-h-(--size-control-sm) items-center text-[.8125rem] font-semibold pointer-coarse:min-h-11 text-ink tabular-nums" role="status" data-grid-selection-count>
         <?= $escaper->escapeHtml(__('0 selected')) ?>
     </p>
     <?php if ($bulk['actions'] || isset($bulk['inlineEdit']) || $exports): ?>
-        <div class="flex min-w-0 flex-wrap items-center gap-1.5" role="group"
+        <div class="flex min-w-0 grow basis-64 flex-wrap items-center gap-1.5" role="group"
              aria-label="<?= $escaper->escapeHtmlAttr(__('Actions for the selected records')) ?>" data-grid-bulk-actions hidden>
             <?php foreach ($bulk['actions'] as $action): ?>
                 <button type="button" class="<?= $escaper->escapeHtmlAttr($small) ?> gap-1.5"
