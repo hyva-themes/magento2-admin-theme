@@ -82,6 +82,120 @@
             : token.endsWith('/*') ? type.startsWith(token.slice(0, -1)) : type === token);
     }
 
+    // Image fields can take an asset from the Media Gallery: the shared picker (media-picker.js) in the dialog the page
+    // renders for them (form/file-field-media.phtml) lets the user choose one, which is fetched from its media URL and
+    // assigned to the input like a dropped file, so the form still posts an upload to the controller it always used.
+    const mediaBundle = new URL('media-picker.js', document.currentScript.src);
+    const imageTypes = {
+        jpg: 'image/jpeg', jpeg: 'image/jpeg', jpe: 'image/jpeg', png: 'image/png', apng: 'image/apng', gif: 'image/gif',
+        webp: 'image/webp', avif: 'image/avif', svg: 'image/svg+xml', bmp: 'image/bmp', ico: 'image/x-icon',
+        tif: 'image/tiff', tiff: 'image/tiff',
+    };
+    const imageType = name => imageTypes[name.split('.').pop().toLowerCase()] || '';
+    const takesImages = input => !input.accept.trim()
+        || Object.keys(imageTypes).some(extension => accepts(input, { name: 'image.' + extension, type: imageTypes[extension] }));
+    const media = { open: null, field: null, dialog: null, selectError: '' };
+
+    // The chosen asset, read only up to the field's size limit and only when the server says it is an image.
+    async function download(url, name, max) {
+        const response = await fetch(url, {
+            mode: 'same-origin', redirect: 'error', cache: 'no-store', credentials: 'same-origin',
+            signal: AbortSignal.timeout(30000),
+        });
+        const type = response.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() || '';
+        if (!response.ok || !response.body || !type.startsWith('image/') || Number(response.headers.get('Content-Length')) > max) {
+            await response.body?.cancel();
+            return null;
+        }
+        const reader = response.body.getReader();
+        const chunks = [];
+        let bytes = 0;
+        while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            bytes += value.byteLength;
+            if (bytes > max) {
+                await reader.cancel();
+                return null;
+            }
+            chunks.push(value);
+        }
+        return bytes ? new File(chunks, name, { type }) : null;
+    }
+
+    // The asset the picker inserted, as a media URL of this site and the file name to post, or null.
+    function mediaFile(content, path, metadata, config) {
+        if (typeof content !== 'string' || !content.startsWith('/') || content.startsWith('//')
+            || !URL.canParse(config.mediaUrl || '', location.href)) return null;
+        const root = new URL(config.mediaUrl, location.href);
+        const url = new URL(content, root);
+        const basePath = root.pathname.replace(/\/?$/, '/');
+        if (root.origin !== location.origin || url.origin !== root.origin || !url.pathname.startsWith(basePath)
+            || url.search || url.hash) return null;
+        let relative;
+        try {
+            relative = decodeURIComponent(url.pathname.slice(basePath.length));
+        } catch {
+            return null;
+        }
+        // The Media Gallery may insert a resized rendition: the field takes the original.
+        const rendition = !config.filesystem && relative === '.renditions/' + path;
+        const parts = (rendition ? path : relative).split('/');
+        if (parts.some(part => !part || part === '.' || part === '..' || /[\\\u0000-\u001f\u007f]/.test(part))) return null;
+        if (rendition) url.pathname = basePath + parts.map(encodeURIComponent).join('/');
+        const size = Number(rendition ? metadata?.sourceSize : metadata?.size);
+        return { url, name: parts.at(-1), size: Number.isSafeInteger(size) && size > 0 ? size : 0 };
+    }
+
+    async function openMedia(field) {
+        const dialog = media.dialog;
+        if (!media.open) {
+            const { createMediaPicker } = await import(mediaBundle.href);
+            const config = JSON.parse(dialog.dataset.mediaConfig);
+            media.selectError = dialog.dataset.selectError || '';
+            // A refused asset says why in the picker, which stays open for another choice.
+            const refuse = message => {
+                dialog.dataset.selectError = message;
+                return false;
+            };
+            dialog.addEventListener('hyva:media-picker:selection', () => { dialog.dataset.selectError = media.selectError; });
+            media.open = createMediaPicker(dialog, {
+                formKey: window.FORM_KEY || document.querySelector('input[name="form_key"]')?.value || '',
+                pathStore: config.filesystem ? undefined : 0,
+                acceptAsset: path => Boolean(media.field)
+                    && accepts(media.field.input, { name: path, type: imageType(path) }),
+                async selectImage(content, path, metadata) {
+                    const current = media.field;
+                    const asset = current && mediaFile(content, path, metadata, config);
+                    if (!asset) return false;
+                    const { texts, options } = current;
+                    const known = current.check([{ name: asset.name, type: imageType(asset.name), size: asset.size }]);
+                    if (known) return refuse(known);
+                    let file = null;
+                    try {
+                        file = await download(asset.url, asset.name, options.maxSize || Number.MAX_SAFE_INTEGER);
+                    } catch {
+                        file = null;
+                    }
+                    if (!file) {
+                        return refuse(options.maxSize && asset.size > options.maxSize
+                            ? fill(texts.size, asset.name, size(options.maxSize)) : fill(texts.galleryFetch, asset.name));
+                    }
+                    const problem = current.check([file]);
+                    if (problem) return refuse(problem);
+                    if (current.input.disabled || !current.input.isConnected) return false;
+                    current.assign(current.input.multiple ? [...current.input.files, file] : [file]);
+                    return true;
+                },
+            });
+        }
+        media.field = field;
+        dialog.dataset.selectError = media.selectError;
+        // The dialog gives the focus back to the button that opened it.
+        field.button.focus({ preventScroll: true });
+        media.open(undefined, JSON.parse(dialog.dataset.mediaConfig).filesystem ? { forceStaticPath: true } : undefined);
+    }
+
     function enhance(input) {
         if (input.dataset.fileFieldReady !== undefined) return;
         input.dataset.fileFieldReady = '';
@@ -104,7 +218,20 @@
         button.setAttribute('aria-hidden', 'true');
         const drag = element('span', 'text-small text-muted', input.multiple ? texts.dragMany : texts.drag);
         drag.setAttribute('aria-hidden', 'true');
-        line.append(button, drag);
+        line.append(button);
+        // "Choose from Media Gallery" for image fields, when the page has the picker (the user may open the gallery).
+        const mediaDialog = options.image && options.mediaDialog ? document.getElementById(options.mediaDialog) : null;
+        let gallery = null;
+        if (mediaDialog?.dataset.mediaConfig && takesImages(input)) {
+            media.dialog ??= mediaDialog;
+            gallery = element('button', options.button + ' disabled:cursor-not-allowed disabled:opacity-65', texts.gallery);
+            gallery.type = 'button';
+            gallery.dataset.fileGallery = '';
+            gallery.setAttribute('aria-haspopup', 'dialog');
+            gallery.setAttribute('aria-controls', mediaDialog.id);
+            line.append(gallery);
+        }
+        line.append(drag);
         words.append(line);
         const described = options.hint || [
             input.accept && describeAccept(input.accept, texts) ? fill(texts.accepted, describeAccept(input.accept, texts)) : '',
@@ -115,6 +242,7 @@
             hint.id = input.id + '-file-hint';
             words.append(hint);
             input.setAttribute('aria-describedby', [input.getAttribute('aria-describedby'), hint.id].filter(Boolean).join(' '));
+            gallery?.setAttribute('aria-describedby', hint.id);
         }
         prompt.append(icon, words);
 
@@ -217,8 +345,25 @@
         input.addEventListener('invalid', () => showError(input.validationMessage));
 
         prompt.addEventListener('click', event => {
-            if (input.disabled || [...input.labels].some(label => label.contains(event.target))) return;
+            if (input.disabled || gallery?.contains(event.target)
+                || [...input.labels].some(label => label.contains(event.target))) return;
             input.click();
+        });
+
+        gallery?.addEventListener('click', async event => {
+            // A label around the field would otherwise open the file chooser as well.
+            event.preventDefault();
+            // Not disabled while the picker loads: the button keeps the focus the dialog gives back.
+            if (input.disabled || gallery.hasAttribute('aria-busy') || media.dialog.open) return;
+            gallery.setAttribute('aria-busy', 'true');
+            showError('');
+            try {
+                await openMedia({ input, options, texts, check, assign, button: gallery });
+            } catch {
+                showError(texts.galleryLoad);
+            } finally {
+                gallery.removeAttribute('aria-busy');
+            }
         });
 
         const hasFiles = event => [...(event.dataTransfer?.types || [])].includes('Files');
@@ -260,7 +405,10 @@
         });
 
         // The zone follows the input's disabled state ("Use system value", locked fields), whoever changes it.
-        const sync = () => zone.toggleAttribute('data-disabled', input.disabled);
+        const sync = () => {
+            zone.toggleAttribute('data-disabled', input.disabled);
+            if (gallery) gallery.disabled = input.disabled;
+        };
         new MutationObserver(sync).observe(input, { attributes: true, attributeFilter: ['disabled'] });
         sync();
         render();

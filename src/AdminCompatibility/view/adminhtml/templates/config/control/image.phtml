@@ -20,6 +20,7 @@ $disabled = $locked || $field['inherit'];
 ?>
 <div class="grid min-w-0 flex-1 gap-2">
     <input type="file" class="<?= $escaper->escapeHtmlAttr(Classes::INPUT) ?>"
+        <?php if (($field['accept'] ?? '') !== ''): ?>accept="<?= $escaper->escapeHtmlAttr($field['accept']) ?>"<?php endif; ?>
         <?= /* @noEscape */ $block->getData('control_attributes') . FileField::attribute($escaper, ['image' => true]) ?>>
     <?php if ($field['imageUrl'] !== ''): ?>
         <?php $delete = '<label class="' . $escaper->escapeHtmlAttr(Classes::CHOICE . ' items-center text-small text-secondary') . '">'

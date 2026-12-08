@@ -20,13 +20,26 @@ use Magento\Framework\Escaper;
  * - hint (string): what may be chosen, such as "PNG or JPG up to 2 MB"; without one the input's accept is listed;
  * - maxSize (int): bytes; larger files are refused with a message;
  * - list (bool, default true): list the chosen files; false where the page shows the file itself (AJAX uploads).
+ *
+ * An image field also offers "Choose from Media Gallery" when the admin user may open the media picker: the page
+ * then renders the shared picker dialog once (form/file-field-media.phtml, at the end of the body), and the chosen
+ * asset is fetched and assigned to the input like a dropped file, so the form still posts an upload.
  */
 class FileField
 {
+    /** The id of the media picker dialog the image fields of a page share. */
+    public const MEDIA_DIALOG = 'hyva-file-field-media';
+
+    private static bool $imageFields = false;
+
     /** @param array{image?: bool, hint?: string, maxSize?: int, list?: bool} $options */
     // phpcs:ignore Magento2.Functions.StaticFunction -- A class helper for templates, like ControlClasses.
     public static function attribute(Escaper $escaper, array $options = []): string
     {
+        if (!empty($options['image'])) {
+            self::$imageFields = true;
+            $options['mediaDialog'] = self::MEDIA_DIALOG;
+        }
         $data = $options + [
             'button' => ControlClasses::button('small'),
             'remove' => ControlClasses::button('small', 'quiet', true),
@@ -46,10 +59,23 @@ class FileField
                 'one' => (string) __('Drop one file at a time.'),
                 'chosen' => (string) __('%1 chosen'),
                 'cleared' => (string) __('File removed'),
+                'gallery' => (string) __('Choose from Media Gallery'),
+                'galleryLoad' => (string) __('The Media Gallery could not be loaded.'),
+                'galleryFetch' => (string) __('%1 could not be loaded from the Media Gallery. Try again or choose another image.'),
             ],
         ];
 
         return ' data-file-field="' . $escaper->escapeHtmlAttr(json_encode($data, JSON_THROW_ON_ERROR)) . '"';
+    }
+
+    /**
+     * Whether this request rendered an image field, so the page needs the shared media picker dialog. Templates
+     * render before the end of the body, where form/file-field-media.phtml asks.
+     */
+    // phpcs:ignore Magento2.Functions.StaticFunction -- A class helper for templates, like ControlClasses.
+    public static function hasImageFields(): bool
+    {
+        return self::$imageFields;
     }
 
     /**

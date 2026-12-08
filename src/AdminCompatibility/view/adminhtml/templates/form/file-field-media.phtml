@@ -1,0 +1,20 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Ui\FileField;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+// The media picker the page's image file fields share (Hyva\AdminCompatibility\Ui\FileField), rendered only when the
+// page has one. The picker template renders nothing when the admin user may not open the Media Gallery, and
+// file-field.js offers "Choose from Media Gallery" only when the dialog is there.
+if (!FileField::hasImageFields()) {
+    return;
+}
+$picker = $block->getChildBlock('picker');
+?>
+<?= /* @noEscape */ $picker ? $picker->setData('dialog_id', FileField::MEDIA_DIALOG)->toHtml() : '' ?>
