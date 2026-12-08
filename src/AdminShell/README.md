@@ -2,7 +2,7 @@
 
 `Hyva_AdminShell` registers the `Hyva/admin` theme and renders the shell around every native page: navigation, the top bar and footer, the sign-in pages, notifications, **Needs attention**, Appearance, keyboard shortcuts and per-admin settings. Install and enable it as described in the [package README](../../README.md#installation). Open **Dashboard** from the sidebar or select the logo to return to your workspace dashboard.
 
-Ordinary authenticated admin pages use the Hyvä Admin shell. Pages that require their original controls keep Magento’s original layout and assets inside the shell. The footer’s **Original Magento page** link opens the configured legacy theme. Standalone editors with their own page layout and popup and partial requests keep their normal rendering.
+Ordinary authenticated admin pages use the Hyvä Admin shell. A page the translation layer cannot render keeps Magento’s original layout and assets inside the shell (the compatibility shell). A Configuration section it cannot render shows Magento’s original form in a frame inside the native Configuration page. Popups, partial requests, pages with a page layout the shell does not support, and pages a theme request filter declines stay on the original admin theme. The footer’s **Original Magento page** link opens any native page on the original admin theme. [How a request is rendered](../../docs/architecture.md#from-a-menu-click-to-a-page)
 
 Enable `Hyva_AdminCompatibility` to translate standard UI listing pages and load the other prepared form and grid adapters.
 

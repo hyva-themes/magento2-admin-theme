@@ -15,7 +15,7 @@ Hyvä Commerce merchants also install the separate `hyva-themes/commerce-admin-t
 ## Requirements
 
 - PHP 8.1 or newer.
-- Magento Open Source or Adobe Commerce 2.4.6-p15 or newer, or Mage-OS. Development and most testing happen on the 2.4.8 line and Mage-OS. 2.4.6 on PHP 8.1 is supported but less exercised, so check your workflows there before relying on them.
+- Magento Open Source or Adobe Commerce 2.4.6-p15 or newer, or Mage-OS. Development and testing happen on the 2.4.8 line and Mage-OS. 2.4.6 is a supported target: the code is checked by static analysis and unit tests on PHP 8.1 against a 2.4.6-p15 code base, but it has not yet been exercised end to end on a 2.4.6 installation.
 - No Node.js. The admin stylesheet is compiled in PHP.
 - The standalone Media Gallery needs Magento's Enhanced Media Gallery.
 
@@ -23,14 +23,14 @@ Hyvä Commerce merchants also install the separate `hyva-themes/commerce-admin-t
 
 This is an alpha release. Expect the following:
 
-- Coverage is partial. A page the translation layer cannot render completely opens as the original Magento page instead of a partly translated one. [Supported workflows](docs/supported-workflows.md) describes what renders natively.
+- Coverage is partial. A page the translation layer cannot render completely shows Magento's original page instead of a partly translated one, usually inside the Hyvä shell; an unsupported Configuration section shows Magento's original form inside the native Configuration page. [Supported workflows](docs/supported-workflows.md) describes what renders natively.
 - Extension points (DI argument names, interfaces, layout handles and containers) can still change before a stable release.
 - Reports of why a page was not rendered natively appear only in developer mode.
 - With `Hyva_AdminCompatibility` enabled, Magento integrations must use HTTPS callback and identity link URLs, and the OAuth credential POST to the callback is not redirected. This applies whether or not the Hyvä Admin theme is switched on.
 
 ## Installation
 
-Require `hyva-themes/magento2-admin-theme` from your configured Composer repository, enable the modules and run your normal deployment steps for the application mode and admin locales:
+Require `hyva-themes/magento2-admin-theme` from your configured Composer repository (the version constraint is published with the alpha tag), enable the modules and run your normal deployment steps for the application mode and admin locales:
 
 ```sh
 composer require hyva-themes/magento2-admin-theme
@@ -70,9 +70,20 @@ In `app/etc/env.php`, `hyva_admin/styles/deploy_themes` lists the admin themes s
 
 - **Pages are unstyled, or a new Tailwind class has no effect.** Run `bin/magento hyva:admin:build` (add `--theme` for a child theme) to see the compile error. A build failure also appears under **Needs attention**. A class only exists when a file listed in a module's `view/adminhtml/tailwind/hyva-admin.json` manifest uses it as a complete class name. [Admin styles](src/AdminShell/view/adminhtml/tailwind/README.md)
 - **An edited JavaScript or CSS file under `view/adminhtml/web` does not change.** The browser or `pub/static` still serves the old copy. In developer mode, remove the module's folder under `pub/static/adminhtml/Hyva/*/*/` and reload. In production, run static-content deployment again, which also publishes a new deployed version.
+- **Static files 404 or come from an old checkout after you moved or switched a package checkout.** In developer mode Magento publishes static files as symlinks to the checkout that first served them. Remove `pub/static/adminhtml/*` and reload. The first request after that can render unstyled while Magento publishes the files again; reload once more.
+- **Static URLs break after you edit `pub/static/deployed_version.txt` by hand.** Magento uses the file's content as the version in every static URL without trimming it, so it must not end in a newline.
 - **A new module, plugin or constructor argument has no effect.** In production mode run `bin/magento setup:di:compile`. In developer mode remove the stale files in `generated/code` and `generated/metadata`. Then clean the `config` cache.
 - **A layout or template change does not show.** Clean the `layout`, `block_html` and `full_page` caches. Native layout files must be named `hyva_<handle>.xml`.
-- **A page opens as the original Magento page.** In developer mode, open the browser console and filter for `[Hyvä Admin]`, or read the `data-hyva-admin-fallback` attribute on the `fallback-diagnostics.js` script tag. The report names the route, how the page was rendered and the reasons. [Diagnose a page that falls back](docs/architecture.md#diagnose-a-page-that-falls-back)
+- **A page or Configuration section shows Magento's original screen.** In developer mode, open the browser console and filter for `[Hyvä Admin]`, or read the `data-hyva-admin-fallback` attribute on the `fallback-diagnostics.js` script tag. The report names the route, the presentation (`compatibility-shell`, `embedded`, `legacy-theme` or `original-page`) and the reasons. [Diagnose a page that falls back](docs/architecture.md#diagnose-a-page-that-falls-back)
+
+## Testing
+
+The package has two small suites, described in [tests/README.md](tests/README.md):
+
+- PHP unit tests in `src/<Module>/Test/Unit` (25 test files) for the translation, route, style build and shell decisions. They run with Magento's unit test bootstrap on PHP 8.1 or newer.
+- A Playwright suite of seven specs in `tests/playwright` for products, the product and customer editors, orders, Configuration and two deliberate fallbacks. It needs a developer-mode installation with sample data, because it reads the fallback report.
+
+The `tests` folder is left out of package archives, so run the browser suite from a checkout of the repository.
 
 ## Developer guides
 
