@@ -145,10 +145,11 @@ The key is the AMD component id the fallback reason reports as `javascript`. `as
 | `form.legacy.form` | The `form` block is not a stock `Widget\Form` with `widget/form.phtml`, or its form does not post to an action itself | Stays on fallback |
 | `form.legacy.form_children` / `form.legacy.dependence` | The form block has child blocks; `dependence` when the child shows and hides fields | `ignoredBlocks` for a display-only child; dependences stay on fallback |
 | `form.legacy.tabs` | The `left` block is not a stock `Widget\Tabs`, targets another form, or has a child that is not a tab | Stays on fallback |
-| `form.legacy.tab_ajax` | A visible tab loads its content by URL or AJAX | Stays on fallback |
+| `form.legacy.tab_ajax` / `tab_grid` | A visible tab loads its content by URL or AJAX and is not declared on `LegacyGridTabs`; `tab_grid` when a declared grid tab cannot be read (reason in `detail`) | A `LegacyGridTabs` entry when the tab only shows a grid; otherwise stays on fallback |
 | `form.legacy.tab_content` | A visible tab is not a stock form block, or its content cannot be matched to the form block that rendered it (such as rule conditions) | A `tabs` adapter for the tab class, or a `renderers` entry for a rendering method that only adds markup the native form does not need |
 | `form.legacy.tab_hidden` | A tab Magento hides still holds fields | Stays on fallback |
 | `form.legacy.element_type` / `element_renderer` | An element class or renderer that is not Magento's, named in `class` | `elements` entry with `as`, or an adapter |
+| `form.legacy.rule_conditions` / `element_chooser` | A rule condition tree, or a cart price rule chooser, in markup the reader does not know | Stays on fallback |
 | `form.legacy.element_upload` / `element_editor` / `element_date` | A file input, a read-only image, an enabled WYSIWYG editor, or a date with limits or an unknown format | Stays on fallback |
 | `form.legacy.element_html` / `element_script` / `element_style` | Markup before or after an element, markup other than plain links in its note, an inline script attribute no companion declares, or a style that hides it | A companion whose `scripts()` names the exact script, when its behaviour is native; otherwise stays on fallback |
 | `form.legacy.element_name` / `element_value` / `element_options` | A name the native form cannot post unchanged (also used for a duplicate), a value it cannot hold, or unreadable options | Stays on fallback |
