@@ -85,7 +85,8 @@ $renderOption = static function (array $option) use ($escaper, $selected, $unset
     <?php if ($widgetData !== ''): ?>data-config-widget="<?= $escaper->escapeHtmlAttr($widgetData) ?>"<?php endif; ?>
     <?= !empty($field['optionalForActivation']) ? ' data-config-activation-optional' : '' ?>
     <?= $type === 'hidden' ? ' data-config-hidden-field' : '' ?>
-    <?= !empty($field['postWhenHidden']) ? ' data-config-post-hidden' : '' ?>>
+    <?= !empty($field['postWhenHidden']) ? ' data-config-post-hidden' : '' ?>
+    <?= !empty($field['wide']) ? ' data-config-wide' : '' ?>>
     <?php if (!in_array($type, ['hidden', 'action'], true)): ?>
         <div class="ha-config-field-label flex min-w-0 flex-wrap items-center gap-x-1.5">
             <?php if (in_array($type, ['rows', 'display', 'label'], true)): ?>

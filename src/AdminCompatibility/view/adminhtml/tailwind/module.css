@@ -200,6 +200,11 @@
             @apply grid-cols-[minmax(9rem,1fr)_minmax(12rem,min(49%,34rem))] items-start;
         }
 
+        /* A control that needs the whole row, such as a table of rows, sits under its label. */
+        .ha-config-field[data-config-wide] {
+            @apply grid-cols-1;
+        }
+
         .ha-config-field-label {
             @apply pt-1.75;
         }
