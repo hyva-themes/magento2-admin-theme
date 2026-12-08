@@ -136,7 +136,7 @@ Add `view/adminhtml/layout/hyva_<handle>.xml` to extend a page under Hyvä Admin
 
 Use an optional Magento module to package support for an installed extension. [Admin compatibility modules](docs/compatibility-modules.md)
 
-Change the shell’s layout utilities through the `classes` array argument on `hyva.admin.shell`. Its `root`, `skip`, `sidebar`, `topbar`, `workspace`, `main`, and `content` items each contain a complete Tailwind class list. The `menu` and `hyva.admin.brand` blocks have their own `classes` arrays. Use `htmlClass` for the named containers that render wrappers. For additional Tailwind utilities, place the class sources in a module and add a `view/adminhtml/tailwind/hyva-admin.json` manifest so the stylesheet build scans them. A child theme can also load its own compiled CSS through layout XML.
+Change the shell’s layout utilities through the `classes` array argument on `hyva.admin.shell`. Its `root`, `skip`, `sidebar`, `topbar`, `workspace`, `main`, and `content` items each contain a complete Tailwind class list. The `menu` and `hyva.admin.brand` blocks have their own `classes` arrays. Use `htmlClass` for the named containers that render wrappers. Magento's layout schema allows only letters, digits, spaces and `-_/:.[]&@()` there, so put classes with `*`, `!`, `=`, `>` or `%` in a template. For additional Tailwind utilities, place the class sources in a module and add a `view/adminhtml/tailwind/hyva-admin.json` manifest so the stylesheet build scans them. A child theme can also load its own compiled CSS through layout XML.
 
 Use `Hyva\AdminShell\Ui\ControlClasses` for reusable Tailwind class lists for buttons, inputs, labels, and other controls. The list includes the semantic hooks that shared behaviors use.
 
