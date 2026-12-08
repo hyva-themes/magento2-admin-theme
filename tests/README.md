@@ -18,7 +18,7 @@ Use the package's own path instead of `vendor/hyva-themes/...` when it is instal
 
 ## Browser tests
 
-`tests/playwright` drives a running developer-mode installation with Playwright: Catalog > Products, the product and customer editors, an order and Create Order, Stores > Configuration with its scope switcher, and one page and one configuration section that keep Magento's original screen. See [playwright/README.md](playwright/README.md) for prerequisites, variables and what each spec checks.
+`tests/playwright` is left out of Composer package archives, so it needs a checkout of this repository. It drives a running developer-mode installation with Playwright: Catalog > Products, the product and customer editors, an order and Create Order, Stores > Configuration with its scope switcher, and one page and one configuration section that keep Magento's original screen. See [playwright/README.md](playwright/README.md) for prerequisites, variables and what each spec checks.
 
 ```sh
 cd tests/playwright
@@ -27,4 +27,4 @@ npx playwright install chromium
 HYVA_ADMIN_URL=https://example.test/admin HYVA_ADMIN_USER=playwright HYVA_ADMIN_PASSWORD=... npm test
 ```
 
-CI runs only the static checks from `.gitlab-ci.yml` today; run both suites locally before a release.
+CI (`.gitlab-ci.yml`) runs the static checks and an admin static-content build, not these suites; run both locally before a release.
