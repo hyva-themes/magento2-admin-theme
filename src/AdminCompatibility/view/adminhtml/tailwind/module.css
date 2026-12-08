@@ -107,7 +107,7 @@
     }
 
     .ha-config-header h2 {
-        @apply text-[clamp(2.125rem,3.5vw,2.6875rem)] leading-[1.08] font-semibold tracking-[-.06em] text-canvas-ink [overflow-wrap:anywhere];
+        @apply m-0 text-title-lg font-semibold tracking-[-.01em] text-canvas-ink [overflow-wrap:anywhere] max-sm:text-title-md;
     }
 
     .ha-config-scope :is(select, .ha-picker-inline) {
