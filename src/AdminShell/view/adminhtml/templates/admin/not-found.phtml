@@ -18,7 +18,8 @@ $icons = $viewModels->require(Icons::class);
 // An empty state, not an error page: why there's nothing here and where to go next. The page's own heading hides
 // the shell's page-heading row on wide screens (host.css). not-found.js reveals Search and Go back when they can work.
 ?>
-<section class="ha-empty is-entering py-16 max-sm:py-10" aria-labelledby="ha-not-found-title" data-admin-not-found>
+<?php // Wider than other empty states so its three actions share one row. ?>
+<section class="ha-empty is-entering max-w-[34rem] py-16 max-sm:py-10" aria-labelledby="ha-not-found-title" data-admin-not-found>
     <span class="ha-empty-icon" aria-hidden="true">
         <?= $icons->renderHtml('compatibility/search', 'size-5') ?>
     </span>
