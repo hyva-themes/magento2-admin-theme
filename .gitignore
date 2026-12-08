@@ -6,6 +6,9 @@ node_modules/
 .cursor
 .claude/settings.local.json
 tests/playwright/test-artifacts
+tests/playwright/test-results
+tests/playwright/playwright-report
+tests/playwright/blob-report
 **/CLAUDE.local.md
 .agents/
 .claude/

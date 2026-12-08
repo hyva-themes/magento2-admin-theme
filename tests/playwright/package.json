@@ -1,0 +1,15 @@
+{
+  "name": "hyva-admin-theme-playwright",
+  "private": true,
+  "description": "Browser tests for the core Hyvä Admin workflows against a running Magento installation.",
+  "scripts": {
+    "test": "playwright test",
+    "test:list": "playwright test --list"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2"
+  }
+}
