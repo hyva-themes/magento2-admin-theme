@@ -28,24 +28,18 @@ A module can also ask for step 3 explicitly with `useOriginal` (see below).
 ## The working loop
 
 ```text
-probe the page ──> native? ──yes──> done
+open the page ──> native? ──yes──> done
       ^               │no
       │               v
-      │        read fallback_reasons: which control, which code
+      │        read the reasons: which control, which code
       │               │
       │               v
       └──── add the smallest declaration that describes that control
 ```
 
-Run the probe from the Magento root inside the PHP container. The paths in this guide assume the package is checked out at `local-src/magento2-admin-theme`:
+Work in developer mode: the report of why a page was not rendered natively is only produced there. Open the page and filter the browser console for `[Hyvä Admin]`, or read the JSON in the `data-hyva-admin-fallback` attribute of the `fallback-diagnostics.js` script tag at the end of the page. It names the route, how the page was rendered, and each reason with its code and, where it applies, the field, control and JavaScript component. After changing `di.xml`, clean the `config` cache (and remove stale generated code if you added a plugin or constructor argument) before reloading.
 
-```bash
-php local-src/magento2-admin-theme/dev/architecture-prototype/probe.php hyva_linkedproducts/group/edit group_id=1
-```
-
-The first argument is `frontName/controller/action` as it appears in the admin URL. The output names what rendered, the `hyva_*` layout handles that applied, and each fallback reason with the control and its JavaScript component. It signs in as the account in `.compat-demo-admin` and sends one GET, so it changes nothing.
-
-Before adding a declaration, test the opposite: **delete the existing one and probe**. Registrations written for the older "build it manually" approach are often unnecessary now. The Linked Products grid lost all of its DI this way and renders the same.
+Before adding a declaration, test the opposite: **delete the existing one and reload**. Registrations written for the older "build it manually" approach are often unnecessary now. The Linked Products grid lost all of its DI this way and renders the same.
 
 ## What is automatic
 
@@ -187,22 +181,15 @@ Before, the compatibility module rebuilt everything by hand. After, it is three 
 | Group form | dedicated route, view model and template | 4 `controls` entries |
 | Product page section | PHP section class and 2 templates | 1 `linkModes` entry |
 
-The four `controls` entries were found by probing: each probe named the next blocking component (`reachability-banner`, `linked-attribute-dynamic-rows`, `insert-linked-products-listing`, `linked-attribute-column`), and each got one entry.
+The four `controls` entries were found one at a time: each reload named the next blocking component (`reachability-banner`, `linked-attribute-dynamic-rows`, `insert-linked-products-listing`, `linked-attribute-column`), and each got one entry.
 
 ## Verifying a change
 
-1. `probe.php` on every route the module touches: list, edit, new.
-2. Unit tests for both packages from the Magento root:
-   ```bash
-   php vendor/bin/phpunit --no-configuration --bootstrap dev/tests/unit/framework/bootstrap.php --do-not-cache-result local-src/magento2-admin-theme/src/*/Test/Unit local-src/commerce-admin-theme-compat/src/*/Test/Unit
-   ```
-3. The scenario suite, run on the host, which builds a disposable Magento copy and dispatches real controllers:
-   ```bash
-   WARDEN_ENV_NAME=<warden env> local-src/magento2-admin-theme/dev/architecture-prototype/sections/run
-   ```
-4. A browser pass on the page: open it, use each control once, save, reopen. Compare with the original Magento page (the "Original Magento page" link in the footer) for fields, order and actions.
+1. Open every route the module touches (list, edit, new) in developer mode and check that no `[Hyvä Admin]` report remains.
+2. A browser pass on each page: use each control once, save, reopen. Compare with the original Magento page (the **Original Magento page** link in the footer) for fields, order and actions.
+3. Repeat with a role that can view but not save the record, and with a role that has no access.
 
-A change is done when the page is native, nothing the original page offered is missing, a save round-trips, a user without save permission still gets a working page, and the tests pass.
+A change is done when the page is native, nothing the original page offered is missing, a save round-trips, and a user without save permission still gets a working page.
 
 ## Known limits
 
@@ -211,4 +198,3 @@ A change is done when the page is native, nothing the original page offered is m
 - Template overrides in an admin theme are not detected. Only mixins and `map` replacements are.
 - A user who can view but not save a record gets the original Magento form.
 - The field-level extension points on `FieldExtensions` overlap and have not been merged into one contract.
-- Server time for a translated form is higher than for a hand-built page. On the Linked Products group form it measured 160 to 320 ms more in developer mode.
