@@ -416,7 +416,7 @@ On desktop, column widths and order apply for the current page session and survi
 
 ## Sales reports
 
-For the optional Hyvä Commerce widget dashboard, see the separate `Hyva_AdminDashboardWidgetCompatibility` module.
+For the Hyvä Commerce dashboard, see the separate `Hyva_AdminDashboardCompatibility` module in `hyva-themes/commerce-admin-theme-compat`.
 
 Independent server-rendered blocks alongside Magento’s dashboard stay in the page layout while the native dashboard renders the stock metrics and reports.
 
