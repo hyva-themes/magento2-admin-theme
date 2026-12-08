@@ -119,7 +119,7 @@ $renderRow = static function (array $row) use (
                                  JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE
                              )) ?>"
                          <?php endif; ?>>
-                    <summary class="cursor-pointer text-muted"><?= $escaper->escapeHtml($sourceLabel) ?></summary>
+                    <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::DISCLOSURE) ?> text-muted"><?= $icons->renderHtml('chevron-down', ControlClasses::DISCLOSURE_CHEVRON) ?><?= $escaper->escapeHtml($sourceLabel) ?></summary>
                     <dl class="mt-1 grid gap-1" data-variation-source-list></dl>
                     <p class="mt-1 text-muted" data-variation-source-empty hidden>
                         <?= $escaper->escapeHtml(__('No sources are assigned.')) ?>

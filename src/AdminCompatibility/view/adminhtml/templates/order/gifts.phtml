@@ -6,12 +6,16 @@
  */
 
 use Hyva\AdminCompatibility\Plugin\OrderGiftMessageSave;
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $order = $block->getData('order');
 $fields = $block->getChildBlock('fields');
 ?>
@@ -23,7 +27,8 @@ $fields = $block->getChildBlock('fields');
     <div class="divide-y divide-line border-t border-line">
         <?php foreach ($order['gifts'] as $gift): ?>
             <details class="px-4 py-3" <?= $gift['message'] !== '' ? 'open' : '' ?>>
-                <summary class="cursor-pointer wrap-anywhere text-sm font-medium">
+                <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::DISCLOSURE) ?> wrap-anywhere text-sm font-medium">
+                    <?= $icons->renderHtml('chevron-down', ControlClasses::DISCLOSURE_CHEVRON) ?>
                     <?= $escaper->escapeHtml($gift['label']) ?>
                 </summary>
                 <form method="post" action="<?= $escaper->escapeUrl($gift['url']) ?>" class="grid gap-3 pt-3" data-order-gift-form>

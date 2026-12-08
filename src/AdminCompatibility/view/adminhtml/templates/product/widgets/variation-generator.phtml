@@ -299,7 +299,8 @@ $headCell = 'h-9 border-b border-line bg-subtle px-3 text-start align-middle tex
         </div>
         <?php if (!empty($generation['media'])): ?>
             <details class="rounded-control border border-line px-3" data-generation-image-group>
-                <summary class="cursor-pointer py-2.5 text-sm font-semibold">
+                <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::DISCLOSURE) ?> py-2.5 text-sm font-semibold">
+                    <?= $icons->renderHtml('chevron-down', ControlClasses::DISCLOSURE_CHEVRON) ?>
                     <?= $escaper->escapeHtml(__('Assign variation images')) ?>
                 </summary>
                 <div class="grid min-w-0 gap-3 pb-3">

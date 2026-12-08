@@ -85,6 +85,11 @@ class ControlClasses
     public const FIELDSET = 'ha-fieldset grid min-w-0 gap-3 [&>legend]:font-semibold [&>legend]:text-ink';
     // Cards separate by tone, not borders: bg-subtle on the white Stage, radius 14, inset-card 20 (16 on phones).
     public const PANEL = 'ha-panel min-w-0 rounded-panel bg-subtle p-5 text-ink max-sm:p-4';
+    // A <details> summary without the browser's marker; it leads with Icons chevron-down in DISCLOSURE_CHEVRON, which
+    // points along the reading direction while closed and turns down while its own details is open.
+    public const DISCLOSURE = 'flex cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden';
+    public const DISCLOSURE_CHEVRON = 'size-4 shrink-0 -rotate-90 text-muted motion-safe:transition-transform rtl:rotate-90'
+        . ' [[open]>summary>&]:rotate-0';
 
     // Dialog parts: a head (title 20/28, description, round close), a body that scrolls on its own and a foot on
     // bg-subtle under a hairline, buttons at the end. With a size tier (ha-dialog-confirm, -form, -picker, -wide)

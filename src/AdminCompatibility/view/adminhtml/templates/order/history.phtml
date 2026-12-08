@@ -84,7 +84,8 @@ $order = $block->getData('order');
                  data-timeline-url="<?= $escaper->escapeUrl($order['timeline']) ?>"
                  data-timeline-loading="<?= $escaper->escapeHtmlAttr(__('Loading order history…')) ?>"
                  data-timeline-error="<?= $escaper->escapeHtmlAttr(__('Could not load order history.')) ?>">
-            <summary class="cursor-pointer px-4.5 py-3.5 text-sm font-semibold text-ink">
+            <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::DISCLOSURE) ?> px-4.5 py-3.5 text-sm font-semibold text-ink">
+                <?= $icons->renderHtml('chevron-down', ControlClasses::DISCLOSURE_CHEVRON) ?>
                 <?= $escaper->escapeHtml(__('Comments History')) ?>
             </summary>
             <div class="border-t border-line px-4.5 py-2">

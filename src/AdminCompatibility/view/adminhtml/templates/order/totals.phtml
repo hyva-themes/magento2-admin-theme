@@ -5,11 +5,16 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $order = $block->getData('order');
 $preview = !empty($order['preview']);
 $embedded = (bool) $block->getData('embedded');
@@ -29,7 +34,8 @@ $panel = $embedded ? 'min-w-0 border-t border-line px-4.5 pt-2 pb-3.5' : 'ha-car
                 <?php if (!empty($total['details'])): ?>
                     <dd class="col-span-full mt-1.5 text-xs">
                         <details>
-                            <summary class="w-fit cursor-pointer rounded-control hover:text-ink focus-visible:outline-2 focus-visible:outline-focus">
+                            <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::DISCLOSURE) ?> w-fit rounded-control hover:text-ink focus-visible:outline-2 focus-visible:outline-focus">
+                                <?= $icons->renderHtml('chevron-down', ControlClasses::DISCLOSURE_CHEVRON) ?>
                                 <?= $escaper->escapeHtml(__('Tax breakdown')) ?>
                             </summary>
                             <dl class="mt-2 grid gap-1 ps-3">
@@ -54,7 +60,8 @@ $panel = $embedded ? 'min-w-0 border-t border-line px-4.5 pt-2 pb-3.5' : 'ha-car
                 <dd class="text-end whitespace-pre-line tabular-nums" data-total-value></dd>
                 <dd class="col-span-full mt-1.5 text-xs" data-totals-tax hidden>
                     <details>
-                        <summary class="w-fit cursor-pointer rounded-control hover:text-ink focus-visible:outline-2 focus-visible:outline-focus">
+                        <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::DISCLOSURE) ?> w-fit rounded-control hover:text-ink focus-visible:outline-2 focus-visible:outline-focus">
+                            <?= $icons->renderHtml('chevron-down', ControlClasses::DISCLOSURE_CHEVRON) ?>
                             <?= $escaper->escapeHtml(__('Tax breakdown')) ?>
                         </summary>
                         <dl class="mt-2 grid gap-1 ps-3"></dl>

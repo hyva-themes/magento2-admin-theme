@@ -23,7 +23,7 @@ if (!$selection || (!$selection['selector'] && !$selection['links'] && !$selecti
     return;
 }
 $tree = $selection['tree'];
-$renderNodes = static function (array $nodes) use (&$renderNodes, $tree, $block, $escaper): void {
+$renderNodes = static function (array $nodes) use (&$renderNodes, $tree, $block, $escaper, $icons): void {
     ?>
     <ul class="m-0 grid list-none gap-1 ps-3">
     <?php foreach ($nodes as $node): ?>
@@ -38,7 +38,8 @@ $renderNodes = static function (array $nodes) use (&$renderNodes, $tree, $block,
         <li class="min-w-0 border-s border-line ps-2">
             <?php if ($children): ?>
                 <details class="min-w-0">
-                    <summary class="min-h-8 cursor-pointer px-1 py-1.5 text-sm font-medium wrap-anywhere">
+                    <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::DISCLOSURE) ?> min-h-8 px-1 py-1.5 text-sm font-medium wrap-anywhere">
+                        <?= $icons->renderHtml('chevron-down', ControlClasses::DISCLOSURE_CHEVRON) ?>
                         <?= $escaper->escapeHtml($name) ?>
                     </summary>
                     <?php if (empty($node['disabled'])): ?>

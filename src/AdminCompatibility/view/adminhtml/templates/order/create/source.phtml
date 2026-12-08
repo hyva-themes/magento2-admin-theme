@@ -8,12 +8,16 @@
 use Hyva\AdminCompatibility\Model\Sales\DocumentFormDraft;
 use Hyva\AdminCompatibility\Plugin\BundleShipmentSelection;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $page = $block->getData('view_model')->getPrepared();
 if ($page === null) {
     return;
@@ -107,7 +111,8 @@ $select = ControlClasses::INPUT . ' w-full';
                             <?= $escaper->escapeHtml(__('%1 · Remaining %2', $item['sku'], $item['qtyToShip'])) ?>
                         </p>
                         <details class="mt-2 text-sm">
-                            <summary class="w-fit cursor-pointer text-muted hover:text-ink">
+                            <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::DISCLOSURE) ?> w-fit text-muted hover:text-ink">
+                                <?= $icons->renderHtml('chevron-down', ControlClasses::DISCLOSURE_CHEVRON) ?>
                                 <?= $escaper->escapeHtml(__('Availability by source')) ?>
                             </summary>
                             <ul class="mt-1 grid gap-1 pl-2 text-muted" data-source-availability></ul>

@@ -51,7 +51,8 @@ $popup = $block->getData('popup');
             </div>
             <?php if ($popup['additional']): ?>
                 <details class="min-w-0 border-t border-line pt-2">
-                    <summary class="cursor-pointer rounded-control py-1 text-sm text-muted hover:text-ink">
+                    <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::DISCLOSURE) ?> rounded-control py-1 text-sm text-muted hover:text-ink">
+                        <?= $icons->renderHtml('chevron-down', ControlClasses::DISCLOSURE_CHEVRON) ?>
                         <?= $escaper->escapeHtml(__('Additional settings')) ?>
                     </summary>
                     <div class="grid min-w-0 gap-3 pt-2">
