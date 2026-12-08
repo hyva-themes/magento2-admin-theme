@@ -131,7 +131,7 @@ $context = [
             </span>
             <b class="truncate text-large font-semibold tracking-[-.005em]"><?= $escaper->escapeHtml($scene['name']) ?></b>
         </div>
-        <div class="flex shrink-0 flex-wrap items-center gap-2 @max-[32.5rem]/ha-scene:w-full
+        <div class="flex max-w-full shrink-0 flex-wrap items-center gap-2 @max-[32.5rem]/ha-scene:w-full
                     @max-[32.5rem]/ha-scene:justify-between">
             <div class="ha-segmented ha-scene-filter" role="radiogroup" aria-label="<?= $escaper->escapeHtmlAttr(__('Show fields')) ?>">
                 <button type="button" role="radio" aria-checked="true" data-scene-filter="all"><?= $escaper->escapeHtml(__('All fields')) ?></button>
