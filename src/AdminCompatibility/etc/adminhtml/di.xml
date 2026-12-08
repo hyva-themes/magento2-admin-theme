@@ -350,14 +350,15 @@
             </argument>
         </arguments>
     </virtualType>
-    <virtualType name="HyvaAdminProductGalleryWriteFactory" type="Magento\Framework\Filesystem\Directory\WriteFactory">
+    <!-- Virtual type names must not end in Factory: the object manager would try to generate a factory class for them. -->
+    <virtualType name="HyvaAdminProductGalleryWriteFactoryVirtualType" type="Magento\Framework\Filesystem\Directory\WriteFactory">
         <arguments>
             <argument name="driverPool" xsi:type="object">HyvaAdminProductGalleryDriverPool</argument>
         </arguments>
     </virtualType>
     <type name="Hyva\AdminCompatibility\Model\Product\GalleryFilesystem">
         <arguments>
-            <argument name="writeFactory" xsi:type="object">HyvaAdminProductGalleryWriteFactory</argument>
+            <argument name="writeFactory" xsi:type="object">HyvaAdminProductGalleryWriteFactoryVirtualType</argument>
         </arguments>
     </type>
     <type name="Magento\Catalog\Model\Product\Gallery\UpdateHandler">
@@ -2713,14 +2714,14 @@
             <argument name="isIsolated" xsi:type="boolean">true</argument>
         </arguments>
     </virtualType>
-    <virtualType name="HyvaAdminIsolatedPageFactory" type="Magento\Framework\View\Result\PageFactory">
+    <virtualType name="HyvaAdminIsolatedPageFactoryVirtualType" type="Magento\Framework\View\Result\PageFactory">
         <arguments>
             <argument name="instanceName" xsi:type="string">HyvaAdminIsolatedPage</argument>
         </arguments>
     </virtualType>
     <virtualType name="HyvaAdminIsolatedView" type="Magento\Framework\App\View">
         <arguments>
-            <argument name="pageFactory" xsi:type="object">HyvaAdminIsolatedPageFactory</argument>
+            <argument name="pageFactory" xsi:type="object">HyvaAdminIsolatedPageFactoryVirtualType</argument>
         </arguments>
     </virtualType>
     <virtualType name="HyvaAdminIsolatedPageContext" type="Magento\Backend\App\Action\Context">
