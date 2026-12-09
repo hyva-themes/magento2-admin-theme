@@ -28,11 +28,7 @@
         <plugin name="hyva_admin_account_activity_theme" type="Hyva\AdminShell\Model\AccountActivity"/>
     </type>
     <type name="Magento\Csp\Model\CompositePolicyCollector">
-        <arguments>
-            <argument name="collectors" xsi:type="array">
-                <item name="hyva_admin_recaptcha" xsi:type="object" sortOrder="4">Hyva\AdminShell\Model\RecaptchaCsp</item>
-            </argument>
-        </arguments>
+        <plugin name="hyva_admin_recaptcha_csp" type="Hyva\AdminShell\Plugin\RecaptchaCsp"/>
     </type>
     <type name="Magento\Framework\View\Page\Config\Renderer">
         <plugin name="hyva_admin_layer_compatibility_styles" type="Hyva\AdminShell\Plugin\LayerCompatibilityStyles"/>
