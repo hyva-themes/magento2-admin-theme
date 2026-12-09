@@ -11,6 +11,7 @@ namespace Hyva\AdminCompatibility\Plugin;
 
 use Hyva\AdminCompatibility\Model\Routing\ConfigurationPage;
 use Hyva\AdminCompatibility\Model\Routing\LegacyFrame;
+use Hyva\AdminFoundation\Service\CurrentTheme;
 use Magento\Backend\Model\Auth\Session;
 use Magento\Config\Block\System\Config\Form\Fieldset;
 use Magento\Framework\App\Request\Http;
@@ -20,7 +21,8 @@ class OpenConfigurationFieldsets
 {
     public function __construct(
         private readonly Http $request,
-        private readonly Session $authSession
+        private readonly Session $authSession,
+        private readonly CurrentTheme $currentTheme
     ) {
     }
 
@@ -28,6 +30,7 @@ class OpenConfigurationFieldsets
     {
         if ($this->request->getFullActionName() !== ConfigurationPage::EDIT_ACTION
             || !LegacyFrame::isRequested($this->request)
+            || !$this->currentTheme->isSwitchedOn()
         ) {
             return;
         }
