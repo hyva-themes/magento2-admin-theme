@@ -32,9 +32,10 @@
     class OptionsDialog {
         constructor(labels, classes) {
             this.classes = classes;
+            // The column direction must not hang on [open]: the closing fade keeps the box displayed after `open` goes.
             this.dialog = element('dialog', 'ha-picker-dialog fixed m-0 w-full max-w-none overflow-hidden rounded-t-panel border'
                 + ' border-line bg-surface text-ink shadow-(--shadow-overlay) [inset:auto_0_0] max-h-[min(75dvh,36rem)]'
-                + ' open:flex open:flex-col backdrop:bg-overlay data-[mode=popover]:rounded-panel'
+                + ' flex-col open:flex backdrop:bg-overlay data-[mode=popover]:rounded-panel'
                 + ' data-[mode=popover]:[inset:var(--picker-edge)_auto_auto_var(--picker-left)]'
                 + ' data-[mode=popover]:w-(--picker-width) data-[mode=popover]:max-h-[min(28rem,var(--picker-height))]'
                 + ' data-[mode=popover]:backdrop:bg-transparent'
