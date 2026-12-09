@@ -22,7 +22,7 @@ class ThemeCustomCssFilename
 
     public function afterCreate(CustomCss $subject, FileInterface $file): FileInterface
     {
-        if ($this->currentTheme->isEnabled() && $file instanceof File && !$file->getData('file_name') && !$file->getData('file_path')) {
+        if ($this->currentTheme->isSwitchedOn() && $file instanceof File && !$file->getData('file_name') && !$file->getData('file_path')) {
             $file->setFileName(CustomCss::FILE_NAME);
         }
 

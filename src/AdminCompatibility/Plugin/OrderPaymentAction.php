@@ -50,7 +50,7 @@ class OrderPaymentAction
     {
         $void = $controller instanceof VoidPayment;
         $resource = $void ? OrderPaymentActions::VOID_RESOURCE : ReviewPayment::ADMIN_RESOURCE;
-        if ($void && $this->currentTheme->isEnabled() && !$this->authorization->isAllowed($resource)) {
+        if ($void && $this->currentTheme->isSwitchedOn() && !$this->authorization->isAllowed($resource)) {
             return $this->deny(__('You are not allowed to void this payment.'));
         }
 

@@ -35,7 +35,7 @@ class OrderDocumentScope
     {
         $namespace = $this->request->getParam('namespace');
         $resource = is_string($namespace) ? OrderDocuments::resource($namespace) : null;
-        if ($resource === null || !$this->currentTheme->isEnabled()) {
+        if ($resource === null || !$this->currentTheme->isSwitchedOn()) {
             return $component;
         }
 
@@ -54,7 +54,7 @@ class OrderDocumentScope
     public function afterGetCollection(Filter $filter, AbstractDb $collection): AbstractDb
     {
         $namespace = $this->request->getParam('namespace');
-        if (is_string($namespace) && OrderDocuments::resource($namespace) !== null && $this->currentTheme->isEnabled()) {
+        if (is_string($namespace) && OrderDocuments::resource($namespace) !== null && $this->currentTheme->isSwitchedOn()) {
             $collection->addFieldToFilter('main_table.order_id', $this->orderId());
         }
 

@@ -43,7 +43,7 @@ class BulkOperationAccess
         $request = $action->getRequest();
         $uuid = $request->getParam('uuid');
         if (!$action instanceof Retry) {
-            if ($this->currentTheme->isEnabled() && in_array($request->getParam('namespace'), self::SCOPED_COMPONENTS, true) && !$this->access->allows($uuid)) {
+            if ($this->currentTheme->isSwitchedOn() && in_array($request->getParam('namespace'), self::SCOPED_COMPONENTS, true) && !$this->access->allows($uuid)) {
                 return $this->json->create()->setHttpResponseCode(403)->setData(['error' => (string) __('Access denied.')]);
             }
 

@@ -35,7 +35,7 @@ class CartPriceRuleCouponSave
         } catch (AlreadyExistsException $error) {
             if ($coupon instanceof Coupon && $coupon->getIsPrimary() && $this->request->isPost()
                 && $this->request->getFullActionName() === 'sales_rule_promo_quote_save'
-                && $this->currentTheme->isEnabled()
+                && $this->currentTheme->isSwitchedOn()
             ) {
                 $post = $this->request->getPostValue();
                 $code = is_array($post) ? ($post['coupon_code'] ?? null) : null;

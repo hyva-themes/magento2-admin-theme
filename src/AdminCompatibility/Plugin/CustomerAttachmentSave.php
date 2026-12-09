@@ -47,7 +47,7 @@ class CustomerAttachmentSave
         $post = $request->getPostValue();
         $marked = isset($post[FormDraft::PROOF]);
         $id = $post['customer']['entity_id'] ?? 0;
-        if (!$marked && (!$this->currentTheme->isEnabled() || !is_scalar($id) || !ctype_digit((string) $id) || !$id)) {
+        if (!$marked && (!$this->currentTheme->isSwitchedOn() || !is_scalar($id) || !ctype_digit((string) $id) || !$id)) {
             return $proceed();
         }
 

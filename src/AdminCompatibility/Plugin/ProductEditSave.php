@@ -59,7 +59,7 @@ class ProductEditSave
         $original = $request->getPostValue();
         $post = $original;
         $token = $post[EditRevision::FIELD] ?? null;
-        if ($token === null && !$this->currentTheme->isEnabled()) {
+        if ($token === null && !$this->currentTheme->isSwitchedOn()) {
             return $proceed();
         }
         unset($post[EditRevision::FIELD]);

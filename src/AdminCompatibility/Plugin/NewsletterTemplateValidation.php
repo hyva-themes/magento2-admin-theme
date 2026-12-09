@@ -31,7 +31,7 @@ class NewsletterTemplateValidation
         try {
             return $proceed();
         } catch (\Error $error) {
-            if (!$this->request->isPost() || !$this->currentTheme->isEnabled() || $this->request->getFullActionName() !== 'newsletter_template_save'
+            if (!$this->request->isPost() || !$this->currentTheme->isSwitchedOn() || $this->request->getFullActionName() !== 'newsletter_template_save'
                 || !TemplateFilterInput::isMissingErrorCodes($error)
             ) {
                 throw $error;

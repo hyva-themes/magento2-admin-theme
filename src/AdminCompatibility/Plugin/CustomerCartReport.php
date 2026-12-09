@@ -49,7 +49,7 @@ class CustomerCartReport
         mixed $contentLength = null
     ): ?array {
         $file = self::EXPORTS[strtolower($this->request->getFullActionName())] ?? null;
-        if ($file === null || !$this->currentTheme->isEnabled() || $name !== $file || $baseDir !== DirectoryList::ROOT
+        if ($file === null || !$this->currentTheme->isSwitchedOn() || $name !== $file || $baseDir !== DirectoryList::ROOT
             || !is_array($content) || ($content['type'] ?? null) !== 'filename'
             || !is_string($content['value'] ?? null)
             || !preg_match('#\Aexport/[a-f0-9]{32}\.' . $this->fileIo->getPathInfo($file)['extension'] . '\z#', $content['value'])
@@ -63,7 +63,7 @@ class CustomerCartReport
 
     public function beforeSetCollection(Grid $grid, mixed $collection): void
     {
-        if (!$collection instanceof Collection || $collection->getFlag(self::FLAG) || !$this->currentTheme->isEnabled()) {
+        if (!$collection instanceof Collection || $collection->getFlag(self::FLAG) || !$this->currentTheme->isSwitchedOn()) {
             return;
         }
 

@@ -30,7 +30,7 @@ class CustomerActivityAccess
     {
         $request = $subject->getRequest();
         $views = [$request->getParam(Activity::VIEW)];
-        if ($request->getParam('active_tab') === 'review' && $this->currentTheme->isEnabled()) {
+        if ($request->getParam('active_tab') === 'review' && $this->currentTheme->isSwitchedOn()) {
             $views[] = Activity::REVIEWS;
         }
         foreach ($views as $view) {

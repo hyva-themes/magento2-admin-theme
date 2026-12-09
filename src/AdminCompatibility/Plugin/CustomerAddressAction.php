@@ -59,7 +59,7 @@ class CustomerAddressAction
         callable $proceed
     ): mixed {
         if ($this->request->getParam(Addresses::MARKER) === null) {
-            if ($controller instanceof Save && $this->currentTheme->isEnabled() && ($address = $this->id($this->request->getParam('entity_id')))) {
+            if ($controller instanceof Save && $this->currentTheme->isSwitchedOn() && ($address = $this->id($this->request->getParam('entity_id')))) {
                 return $this->attachments->save($this->request, $proceed, 0, $address, false);
             }
             return $proceed();

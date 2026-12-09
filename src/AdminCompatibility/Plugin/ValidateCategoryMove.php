@@ -32,7 +32,7 @@ class ValidateCategoryMove
         Category $parent,
         $afterCategoryId = null
     ): void {
-        if ($this->request->getFullActionName() !== 'catalog_category_move' || !$this->currentTheme->isEnabled()) {
+        if ($this->request->getFullActionName() !== 'catalog_category_move' || !$this->currentTheme->isSwitchedOn()) {
             return;
         }
 

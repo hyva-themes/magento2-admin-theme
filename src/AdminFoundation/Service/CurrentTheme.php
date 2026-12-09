@@ -54,6 +54,8 @@ class CurrentTheme
      * navigation (an AJAX/data request, a form post or save) and was sent from a same-origin page whose address
      * carries hyva_admin_legacy=1: Magento's scripts and forms on such a page do not repeat the parameter.
      * Hyvä Admin's own frames of original pages carry the parameter too, so their requests count as original.
+     * The answer is request-controlled (parameter and Referer), so never gate an authorization, validation, locking
+     * or other security check on it: use isSwitchedOn() for those.
      *
      * Use it where the design theme says nothing: AJAX and data requests, saves, sessions and routing. It does not
      * require a logged-in administrator, because the login and password recovery pages run logged out, and
@@ -70,8 +72,10 @@ class CurrentTheme
     /**
      * True when Hyvä Admin is switched on in configuration, whatever this request asked for.
      *
-     * Only for behaviour Hyvä Admin needs on the original Magento pages it opens itself with hyva_admin_legacy=1,
-     * such as its frames. Everything else uses isEnabled() or isHyva().
+     * Use it for every authorization, validation, locking or data-integrity check Hyvä Admin adds: configuration is
+     * not caller-controlled, so the check applies to every request while Hyvä Admin is on, original pages included.
+     * Also for behaviour Hyvä Admin needs on the original Magento pages it opens itself with hyva_admin_legacy=1,
+     * such as its frames.
      */
     public function isSwitchedOn(): bool
     {

@@ -62,7 +62,7 @@ class IntegrationExchange
         $request = $action->getRequest();
         $confirmation = $request instanceof Http ? $request->getHeader(self::HEADER) : false;
         if ($confirmation === false) {
-            if (!$this->currentTheme->isEnabled()) {
+            if (!$this->currentTheme->isSwitchedOn()) {
                 return $proceed();
             }
             $id = $this->drafts->id($request->getParam(TokensExchange::PARAM_INTEGRATION_ID));

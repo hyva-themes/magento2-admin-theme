@@ -17,8 +17,8 @@ use Magento\Integration\Api\OauthServiceInterface;
 use Magento\Integration\Helper\Oauth\Data;
 use Magento\Integration\Model\Integration;
 
-// Hyvä Admin's integration hardening. It applies only while Hyvä Admin is in use, so the original admin, REST and
-// CLI integration flows behave as in stock Magento when it is switched off.
+// Hyvä Admin's integration hardening. It applies whenever Hyvä Admin is switched on in configuration, so REST, CLI
+// and the original admin flows behave as in stock Magento only when it is switched off.
 class IntegrationTransport
 {
     public function __construct(private readonly CurrentTheme $currentTheme)
@@ -37,7 +37,7 @@ class IntegrationTransport
 
     public function beforePostToConsumer(OauthServiceInterface $subject, $consumerId, $endpointUrl): void
     {
-        if ($this->currentTheme->isEnabled() && !IntegrationExchange::isHttpsUrl($endpointUrl)) {
+        if ($this->currentTheme->isSwitchedOn() && !IntegrationExchange::isHttpsUrl($endpointUrl)) {
             throw new LocalizedException(__('Integration authorization requires an HTTPS callback URL.'));
         }
     }
@@ -45,12 +45,12 @@ class IntegrationTransport
     public function afterGetConsumerPostMaxRedirects(Data $subject, mixed $result): mixed
     {
         // OAuth posts include the consumer secret and verifier. Send them only to the configured endpoint.
-        return $this->currentTheme->isEnabled() ? 0 : $result;
+        return $this->currentTheme->isSwitchedOn() ? 0 : $result;
     }
 
     private function validateUrls(array $data): void
     {
-        if (!$this->currentTheme->isEnabled()) {
+        if (!$this->currentTheme->isSwitchedOn()) {
             return;
         }
         foreach ([Integration::ENDPOINT, Integration::IDENTITY_LINK_URL] as $key) {

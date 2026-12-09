@@ -26,7 +26,7 @@ class IntegrationAcl
     public function aroundGet(IntegrationServiceInterface $service, callable $proceed, mixed $id): mixed
     {
         if (!str_starts_with($this->request->getFullActionName(), 'adminhtml_integration_')
-            || !$this->currentTheme->isEnabled()
+            || !$this->currentTheme->isSwitchedOn()
         ) {
             return $proceed($id);
         }

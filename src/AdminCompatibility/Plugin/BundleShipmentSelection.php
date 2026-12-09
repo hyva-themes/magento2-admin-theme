@@ -54,7 +54,7 @@ class BundleShipmentSelection
             return $proceed();
         }
         $marked = $request->getParam(self::MARKER) !== null;
-        if (!$marked && (!$this->currentTheme->isEnabled() || $action instanceof Validate || !$request->isPost() || !$request->getParam('sourceCode'))) {
+        if (!$marked && (!$this->currentTheme->isSwitchedOn() || $action instanceof Validate || !$request->isPost() || !$request->getParam('sourceCode'))) {
             return $proceed();
         }
         $id = $this->id($request->getParam('order_id'));
