@@ -356,6 +356,15 @@
         // A required field left empty: the browser's message shows in the zone too, beside the visually hidden input.
         input.addEventListener('invalid', () => showError(input.validationMessage));
 
+        // Reset empties the input without a change event. The form clears its fields only after the reset listeners
+        // (a Reset button's microtasks run before that), so the zone follows on the next task, unless it was cancelled.
+        input.form?.addEventListener('reset', event => setTimeout(() => {
+            if (event.defaultPrevented) return;
+            showError('');
+            status.textContent = '';
+            render();
+        }));
+
         prompt.addEventListener('click', event => {
             if (input.disabled || gallery?.contains(event.target)
                 || [...input.labels].some(label => label.contains(event.target))) return;
