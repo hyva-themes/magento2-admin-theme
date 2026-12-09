@@ -280,8 +280,9 @@
                 if (kept.map(option => option.value).join('\n') === [...select.options].map(option => option.value).join('\n')) continue;
                 select.replaceChildren(...kept.map(option => option.cloneNode(true)));
                 select.value = [...select.options].some(option => option.value === current) ? current : select.options[0]?.value ?? '';
-                // The list's picker shows the selected label from the change event.
-                select.dispatchEvent(new Event('change', {bubbles: true}));
+                // Only a dropped choice is an edit (the picker's label and the fields that depend on the list follow
+                // its change event); a shorter list that keeps the value leaves an untouched form clean.
+                if (select.value !== current) select.dispatchEvent(new Event('change', {bubbles: true}));
             }
             // A field required only while other fields have given values (`when`: field code => values).
             for (const rule of required) {
