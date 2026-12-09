@@ -11,6 +11,7 @@ namespace Hyva\AdminCompatibility\Plugin;
 
 use Hyva\AdminCompatibility\Model\Customer\AttachmentField;
 use Hyva\AdminCompatibility\Model\Customer\FormDraft;
+use Hyva\AdminFoundation\Service\CurrentTheme;
 use Magento\Backend\Model\Session;
 use Magento\Customer\Api\CustomerMetadataInterface;
 use Magento\Customer\Api\CustomerRepositoryInterface;
@@ -35,7 +36,8 @@ class CustomerAttachmentSave
         private readonly ManagerInterface $messages,
         private readonly Session $session,
         private readonly RedirectFactory $redirects,
-        private readonly LockManagerInterface $locks
+        private readonly LockManagerInterface $locks,
+        private readonly CurrentTheme $currentTheme
     ) {
     }
 
@@ -45,7 +47,7 @@ class CustomerAttachmentSave
         $post = $request->getPostValue();
         $marked = isset($post[FormDraft::PROOF]);
         $id = $post['customer']['entity_id'] ?? 0;
-        if (!$marked && (!is_scalar($id) || !ctype_digit((string) $id) || !$id)) {
+        if (!$marked && (!$this->currentTheme->isEnabled() || !is_scalar($id) || !ctype_digit((string) $id) || !$id)) {
             return $proceed();
         }
 

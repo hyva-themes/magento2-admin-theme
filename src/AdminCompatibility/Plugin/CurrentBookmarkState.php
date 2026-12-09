@@ -10,15 +10,21 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Plugin;
 
 use Hyva\AdminCompatibility\Model\Grid\UiBookmarks;
+use Hyva\AdminFoundation\Service\CurrentTheme;
 use Magento\Ui\Component\Bookmark;
 
 class CurrentBookmarkState
 {
+    public function __construct(private readonly CurrentTheme $currentTheme)
+    {
+    }
+
     public function afterPrepare(Bookmark $bookmark): void
     {
         $config = $bookmark->getConfiguration();
         $active = $config['activeIndex'] ?? null;
-        if (($config['component'] ?? null) !== 'Magento_Ui/js/grid/controls/bookmarks/bookmarks'
+        if (!$this->currentTheme->isEnabled()
+            || ($config['component'] ?? null) !== 'Magento_Ui/js/grid/controls/bookmarks/bookmarks'
             || isset($config[UiBookmarks::CURRENT]) || !is_string($active)
             || !is_array($config['views'][$active]['data'] ?? null)
         ) {

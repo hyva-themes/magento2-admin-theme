@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Plugin;
 
 use Hyva\AdminCompatibility\Block\Adminhtml\Category\Tree;
+use Hyva\AdminFoundation\Service\CurrentTheme;
 use Magento\Catalog\Model\Category;
 use Magento\Catalog\Model\ResourceModel\Category as CategoryResource;
 use Magento\Framework\App\Request\Http;
@@ -20,7 +21,8 @@ class ValidateCategoryMove
 {
     public function __construct(
         private readonly Http $request,
-        private readonly LayoutFactory $layouts
+        private readonly LayoutFactory $layouts,
+        private readonly CurrentTheme $currentTheme
     ) {
     }
 
@@ -30,7 +32,7 @@ class ValidateCategoryMove
         Category $parent,
         $afterCategoryId = null
     ): void {
-        if ($this->request->getFullActionName() !== 'catalog_category_move') {
+        if ($this->request->getFullActionName() !== 'catalog_category_move' || !$this->currentTheme->isEnabled()) {
             return;
         }
 

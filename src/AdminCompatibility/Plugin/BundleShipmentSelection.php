@@ -11,6 +11,7 @@ namespace Hyva\AdminCompatibility\Plugin;
 
 use Hyva\AdminCompatibility\Model\Sales\BundleShipmentSourceSelection;
 use Hyva\AdminCompatibility\Model\Sales\ShipmentSourcePage;
+use Hyva\AdminFoundation\Service\CurrentTheme;
 use Magento\Backend\Model\View\Result\RedirectFactory;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\AuthorizationInterface;
@@ -41,7 +42,8 @@ class BundleShipmentSelection
         private readonly JsonFactory $json,
         private readonly RedirectFactory $redirect,
         private readonly ManagerInterface $messages,
-        private readonly LoggerInterface $logger
+        private readonly LoggerInterface $logger,
+        private readonly CurrentTheme $currentTheme
     ) {
     }
 
@@ -52,7 +54,7 @@ class BundleShipmentSelection
             return $proceed();
         }
         $marked = $request->getParam(self::MARKER) !== null;
-        if (!$marked && ($action instanceof Validate || !$request->isPost() || !$request->getParam('sourceCode'))) {
+        if (!$marked && (!$this->currentTheme->isEnabled() || $action instanceof Validate || !$request->isPost() || !$request->getParam('sourceCode'))) {
             return $proceed();
         }
         $id = $this->id($request->getParam('order_id'));

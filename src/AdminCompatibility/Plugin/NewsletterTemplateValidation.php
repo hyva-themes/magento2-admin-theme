@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Plugin;
 
 use Hyva\AdminCompatibility\Model\Newsletter\TemplateFilterInput;
+use Hyva\AdminFoundation\Service\CurrentTheme;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Filter\FilterInput;
@@ -19,8 +20,10 @@ use Magento\Newsletter\Model\Template;
 
 class NewsletterTemplateValidation
 {
-    public function __construct(private readonly Http $request)
-    {
+    public function __construct(
+        private readonly Http $request,
+        private readonly CurrentTheme $currentTheme
+    ) {
     }
 
     public function aroundValidate(Template $template, callable $proceed): mixed
@@ -28,7 +31,7 @@ class NewsletterTemplateValidation
         try {
             return $proceed();
         } catch (\Error $error) {
-            if (!$this->request->isPost() || $this->request->getFullActionName() !== 'newsletter_template_save'
+            if (!$this->request->isPost() || !$this->currentTheme->isEnabled() || $this->request->getFullActionName() !== 'newsletter_template_save'
                 || !TemplateFilterInput::isMissingErrorCodes($error)
             ) {
                 throw $error;

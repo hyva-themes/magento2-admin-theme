@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Form;
 
+use Hyva\AdminFoundation\Service\CurrentTheme;
 use Magento\Backend\Model\Auth\Session;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\AuthorizationInterface;
@@ -32,6 +33,7 @@ class IntegrationExchange
         private readonly IntegrationDraft $drafts,
         private readonly Validator $formKey,
         private readonly JsonFactory $json,
+        private readonly CurrentTheme $currentTheme,
         private readonly array $snapshotProviders = []
     ) {
     }
@@ -60,6 +62,9 @@ class IntegrationExchange
         $request = $action->getRequest();
         $confirmation = $request instanceof Http ? $request->getHeader(self::HEADER) : false;
         if ($confirmation === false) {
+            if (!$this->currentTheme->isEnabled()) {
+                return $proceed();
+            }
             $id = $this->drafts->id($request->getParam(TokensExchange::PARAM_INTEGRATION_ID));
             if (!$id) {
                 return $this->json->create()->setHttpResponseCode(400)->setData(['error' => true]);

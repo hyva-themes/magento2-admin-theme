@@ -13,6 +13,7 @@ use Hyva\AdminCompatibility\Model\Customer\AddressDraft;
 use Hyva\AdminCompatibility\Model\Customer\AddressAttachments;
 use Hyva\AdminCompatibility\Model\Customer\Addresses;
 use Hyva\AdminCompatibility\Model\Grid\ListingInput;
+use Hyva\AdminFoundation\Service\CurrentTheme;
 use Magento\Backend\Model\Session;
 use Magento\Backend\Model\UrlInterface;
 use Magento\Customer\Api\AddressRepositoryInterface;
@@ -48,7 +49,8 @@ class CustomerAddressAction
         private readonly Filter $selection,
         private readonly ListingInput $listingInput,
         private readonly AddressDraft $drafts,
-        private readonly AddressAttachments $attachments
+        private readonly AddressAttachments $attachments,
+        private readonly CurrentTheme $currentTheme
     ) {
     }
 
@@ -57,7 +59,7 @@ class CustomerAddressAction
         callable $proceed
     ): mixed {
         if ($this->request->getParam(Addresses::MARKER) === null) {
-            if ($controller instanceof Save && ($address = $this->id($this->request->getParam('entity_id')))) {
+            if ($controller instanceof Save && $this->currentTheme->isEnabled() && ($address = $this->id($this->request->getParam('entity_id')))) {
                 return $this->attachments->save($this->request, $proceed, 0, $address, false);
             }
             return $proceed();

@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Plugin;
 
 use Hyva\AdminCompatibility\Model\Customer\Activity;
+use Hyva\AdminFoundation\Service\CurrentTheme;
 use Magento\Customer\Controller\Adminhtml\Index\Edit;
 use Magento\Framework\App\ResponseInterface;
 use Magento\Framework\AuthorizationInterface;
@@ -20,7 +21,8 @@ class CustomerActivityAccess
 {
     public function __construct(
         private readonly AuthorizationInterface $authorization,
-        private readonly PageFactory $pages
+        private readonly PageFactory $pages,
+        private readonly CurrentTheme $currentTheme
     ) {
     }
 
@@ -28,7 +30,7 @@ class CustomerActivityAccess
     {
         $request = $subject->getRequest();
         $views = [$request->getParam(Activity::VIEW)];
-        if ($request->getParam('active_tab') === 'review') {
+        if ($request->getParam('active_tab') === 'review' && $this->currentTheme->isEnabled()) {
             $views[] = Activity::REVIEWS;
         }
         foreach ($views as $view) {

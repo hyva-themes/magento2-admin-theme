@@ -11,6 +11,7 @@ namespace Hyva\AdminCompatibility\Plugin;
 
 use Hyva\AdminCompatibility\Model\Grid\UiListing;
 use Hyva\AdminCompatibility\Model\Sales\OrderDocuments;
+use Hyva\AdminFoundation\Service\CurrentTheme;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Data\Collection\AbstractDb;
@@ -25,7 +26,8 @@ class OrderDocumentScope
     public function __construct(
         private readonly Http $request,
         private readonly AuthorizationInterface $authorization,
-        private readonly OrderRepositoryInterface $orders
+        private readonly OrderRepositoryInterface $orders,
+        private readonly CurrentTheme $currentTheme
     ) {
     }
 
@@ -33,7 +35,7 @@ class OrderDocumentScope
     {
         $namespace = $this->request->getParam('namespace');
         $resource = is_string($namespace) ? OrderDocuments::resource($namespace) : null;
-        if ($resource === null) {
+        if ($resource === null || !$this->currentTheme->isEnabled()) {
             return $component;
         }
 
@@ -52,7 +54,7 @@ class OrderDocumentScope
     public function afterGetCollection(Filter $filter, AbstractDb $collection): AbstractDb
     {
         $namespace = $this->request->getParam('namespace');
-        if (is_string($namespace) && OrderDocuments::resource($namespace) !== null) {
+        if (is_string($namespace) && OrderDocuments::resource($namespace) !== null && $this->currentTheme->isEnabled()) {
             $collection->addFieldToFilter('main_table.order_id', $this->orderId());
         }
 

@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Plugin;
 
 use Hyva\AdminCompatibility\Model\Bulk\OperationAccess;
+use Hyva\AdminFoundation\Service\CurrentTheme;
 use Magento\AsynchronousOperations\Controller\Adminhtml\Bulk\Retry;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\Controller\Result\JsonFactory;
@@ -32,7 +33,8 @@ class BulkOperationAccess
         private readonly OperationAccess $access,
         private readonly JsonFactory $json,
         private readonly RedirectFactory $redirects,
-        private readonly ManagerInterface $messages
+        private readonly ManagerInterface $messages,
+        private readonly CurrentTheme $currentTheme
     ) {
     }
 
@@ -41,7 +43,7 @@ class BulkOperationAccess
         $request = $action->getRequest();
         $uuid = $request->getParam('uuid');
         if (!$action instanceof Retry) {
-            if (in_array($request->getParam('namespace'), self::SCOPED_COMPONENTS, true) && !$this->access->allows($uuid)) {
+            if ($this->currentTheme->isEnabled() && in_array($request->getParam('namespace'), self::SCOPED_COMPONENTS, true) && !$this->access->allows($uuid)) {
                 return $this->json->create()->setHttpResponseCode(403)->setData(['error' => (string) __('Access denied.')]);
             }
 

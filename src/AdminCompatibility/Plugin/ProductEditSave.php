@@ -13,6 +13,7 @@ use Hyva\AdminCompatibility\Model\Product\EditConflictDraft;
 use Hyva\AdminCompatibility\Model\Product\EditRevision;
 use Hyva\AdminCompatibility\Model\Product\Form;
 use Hyva\AdminCompatibility\Model\Product\RejectedSave;
+use Hyva\AdminFoundation\Service\CurrentTheme;
 use Magento\Backend\Model\View\Result\Page;
 use Magento\Catalog\Controller\Adminhtml\Product\Builder;
 use Magento\Catalog\Controller\Adminhtml\Product\Save;
@@ -44,7 +45,8 @@ class ProductEditSave
         private readonly ManagerInterface $messages,
         private readonly Validator $formKey,
         private readonly LoggerInterface $logger,
-        private readonly LockManagerInterface $locks
+        private readonly LockManagerInterface $locks,
+        private readonly CurrentTheme $currentTheme
     ) {
     }
 
@@ -57,6 +59,9 @@ class ProductEditSave
         $original = $request->getPostValue();
         $post = $original;
         $token = $post[EditRevision::FIELD] ?? null;
+        if ($token === null && !$this->currentTheme->isEnabled()) {
+            return $proceed();
+        }
         unset($post[EditRevision::FIELD]);
         $lock = 'hyva_admin_product_save_' . (int) $request->getParam('id');
         if (!$this->locks->lock($lock, 2)) {
