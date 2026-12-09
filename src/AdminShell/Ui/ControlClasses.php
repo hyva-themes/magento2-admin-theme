@@ -94,7 +94,7 @@ class ControlClasses
     // Dialog parts: a head (title 20/28, description, round close), a body that scrolls on its own and a foot on
     // bg-subtle under a hairline, buttons at the end. With a size tier (ha-dialog-confirm, -form, -picker, -wide)
     // on the dialog, the head and foot stay put and only the body scrolls.
-    public const DIALOG = 'ha-dialog m-auto overflow-hidden bg-surface p-0 text-ink backdrop:bg-overlay open:flex open:flex-col';
+    public const DIALOG = 'ha-dialog m-auto overflow-hidden bg-surface p-0 text-ink backdrop:bg-overlay flex-col open:flex';
     public const DIALOG_HEAD = 'flex shrink-0 items-start gap-4 ps-6 pe-5 pt-6 pb-4 max-sm:px-5 max-sm:pt-3';
     public const DIALOG_TITLE = 'm-0 min-w-0 flex-1 text-title-md font-semibold tracking-[-.005em] wrap-anywhere text-ink';
     public const DIALOG_DESC = 'mt-1 text-body text-secondary';
