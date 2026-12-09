@@ -4204,4 +4204,12 @@
             </argument>
         </arguments>
     </type>
+    <!-- Refused like an unknown URL while Hyvä Admin is switched off in configuration. No exceptions: nothing in the original admin calls these. -->
+    <type name="Hyva\AdminFoundation\Plugin\GuardRoutes">
+        <arguments>
+            <argument name="frontNames" xsi:type="array">
+                <item name="hyva_admin_config" xsi:type="string">hyva_admin_config</item>
+            </argument>
+        </arguments>
+    </type>
 </config>

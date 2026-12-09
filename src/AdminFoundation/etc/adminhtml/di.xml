@@ -43,4 +43,15 @@
     <type name="Magento\Framework\View\Result\Page">
         <plugin name="hyva_admin_fallback_diagnostics" type="Hyva\AdminFoundation\Plugin\PublishFallbackDiagnostics" sortOrder="-100"/>
     </type>
+    <type name="Magento\Framework\App\Route\Config">
+        <plugin name="hyva_admin_guard_routes" type="Hyva\AdminFoundation\Plugin\GuardRoutes"/>
+    </type>
+    <!-- Refused like an unknown URL while Hyvä Admin is switched off in configuration. No exceptions: nothing in the original admin calls these. The style build is only requested by Hyvä Admin pages. -->
+    <type name="Hyva\AdminFoundation\Plugin\GuardRoutes">
+        <arguments>
+            <argument name="frontNames" xsi:type="array">
+                <item name="hyva_admin_styles" xsi:type="string">hyva_admin_styles</item>
+            </argument>
+        </arguments>
+    </type>
 </config>

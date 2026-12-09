@@ -84,4 +84,13 @@
             <argument name="session" xsi:type="object">Magento\Backend\Model\Auth\Session\Proxy</argument>
         </arguments>
     </type>
+    <!-- Refused like an unknown URL while Hyvä Admin is switched off in configuration. No exceptions: nothing in the original admin calls these. -->
+    <type name="Hyva\AdminFoundation\Plugin\GuardRoutes">
+        <arguments>
+            <argument name="frontNames" xsi:type="array">
+                <item name="hyva_admin_attention" xsi:type="string">hyva_admin_attention</item>
+                <item name="hyva_admin_settings" xsi:type="string">hyva_admin_settings</item>
+            </argument>
+        </arguments>
+    </type>
 </config>
