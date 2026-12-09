@@ -10,6 +10,9 @@
  * Every order change goes to Magento's merchandiser/position/save under the page's position cache key, then the list
  * is read back in the order Magento's merchandiser collection gives it. The category form posts the cache key, and
  * Magento's save observer applies the cached positions. Smart category rules post as Magento's rule editor stores them.
+ *
+ * Every change sends the whole order, so nothing can be changed until the current order has been read: a change made
+ * from an unread list would replace the category's products with only the ones it names.
  */
 (() => {
     'use strict';
@@ -28,6 +31,10 @@
     const rulePanel = find('[data-merchandiser-rule-panel]');
     const manual = find('[data-merchandiser-manual]');
     const status = find('[data-merchandiser-status]');
+    const retry = find('[data-merchandiser-retry]');
+    const addButton = find('[data-merchandiser-add]');
+    const skuOpen = find('[data-merchandiser-sku-open]');
+    const sortButton = find('[data-merchandiser-sort]');
     const grid = find('[data-merchandiser-grid]');
     const rows = find('[data-merchandiser-rows]');
     const tiles = find('[data-merchandiser-tiles]');
@@ -48,8 +55,12 @@
     let reading = null;
     let saving = null;
     let dragged = null;
+    // Whether `order` is the order Magento holds for this page's cache key.
+    let loaded = false;
+    // The message of a failed read or write, shown until the next successful read.
+    let failure = '';
 
-    const editable = () => !smart?.checked && !saving;
+    const editable = () => loaded && !smart?.checked && !saving;
 
     function post(url, data, signal) {
         const body = new URLSearchParams({ form_key: form.elements.namedItem('form_key').value, isAjax: 'true', ...data });
@@ -105,11 +116,17 @@
         tiles.hidden = view !== 'tile';
         (view === 'tile' ? tiles : rows).replaceChildren(...elements);
         (view === 'tile' ? rows : tiles).replaceChildren();
-        status.textContent = order.length ? format(labels.count, order.length) : labels.empty;
+        status.textContent = failure || (!loaded ? labels.loading : order.length ? format(labels.count, order.length) : labels.empty);
+        retry.hidden = loaded || Boolean(reading) || Boolean(saving);
+        for (const button of [addButton, skuOpen, sortButton]) if (button) button.disabled = !editable();
+        // Magento keeps posted positions for the next page when it rejects the save, so an unread list posts none.
+        positionsInput.disabled = !loaded;
         pagination.hidden = pages <= 1;
         pageLabel.textContent = format(labels.page, page, pages);
-        previous.disabled = page <= 1;
-        next.disabled = page >= pages;
+        // A change reads the list back itself; another read would replace that one.
+        previous.disabled = page <= 1 || Boolean(saving);
+        next.disabled = page >= pages || Boolean(saving);
+        limitSelect.disabled = Boolean(saving);
         for (const button of views) button.setAttribute('aria-pressed', String(button.dataset.merchandiserView === view));
     }
 
@@ -118,31 +135,43 @@
         const request = new AbortController();
         reading = request;
         root.setAttribute('aria-busy', 'true');
+        if (!loaded) {
+            failure = '';
+            render();
+        }
         try {
             const result = await post(config.urls.products, {
                 position_cache_key: config.cacheKey, page: String(target), limit: limitSelect.value,
             }, request.signal);
+            if (!Array.isArray(result.order) || !Array.isArray(result.items)) throw new Error(labels.error);
             order = result.order.map(Number);
             items = result.items;
             page = result.page;
             pages = result.pages;
+            loaded = true;
+            failure = '';
             positionsInput.value = JSON.stringify(positionMap(order));
-            render();
         } catch (error) {
-            if (error.name !== 'AbortError') status.textContent = labels.error;
+            if (error.name !== 'AbortError') failure = labels.error;
             throw error;
         } finally {
             if (reading === request) {
                 reading = null;
                 root.removeAttribute('aria-busy');
+                render();
             }
         }
     }
 
-    /** Stores a new order (and optionally a sort order to apply) in Magento's position cache, then reads it back. */
+    /**
+     * Stores a new order (and optionally a sort order to apply) in Magento's position cache, then reads it back.
+     *
+     * Rejects when the order was not stored or could not be read back, so a category save waiting for it does not go
+     * ahead without the change. The list keeps showing what Magento holds, with the error in its status line.
+     */
     function change(ids, sort = '0') {
         if (saving) return saving;
-        saving = (async () => {
+        const work = (async () => {
             try {
                 await post(config.urls.positions, {
                     position_cache_key: config.cacheKey,
@@ -150,15 +179,26 @@
                     sort_order: sort,
                     category_id: config.categoryId ? String(config.categoryId) : '',
                 });
-                await load(Math.min(page, Math.max(1, Math.ceil(ids.length / Number(limitSelect.value)))));
-                positionsInput.dispatchEvent(new Event('input', { bubbles: true }));
             } catch (error) {
-                if (error.name !== 'AbortError') status.textContent = labels.saveError;
-            } finally {
-                saving = null;
-                render();
+                failure = labels.saveError;
+                throw new Error(labels.saveError);
             }
+            try {
+                await load(Math.min(page, Math.max(1, Math.ceil(ids.length / Number(limitSelect.value)))));
+            } catch (error) {
+                // Magento holds the new order, but the list no longer shows it: read it again before any other change.
+                loaded = false;
+                failure = labels.error;
+                throw new Error(labels.error);
+            }
+            positionsInput.dispatchEvent(new Event('input', { bubbles: true }));
         })();
+        saving = work.finally(() => {
+            saving = null;
+            render();
+        });
+        // The status line reports a failure; callers that wait for the change handle the rejection themselves.
+        saving.catch(() => {});
         render();
         return saving;
     }
@@ -246,11 +286,12 @@
             render();
         });
     }
-    find('[data-merchandiser-sort]').addEventListener('click', () => {
+    sortButton.addEventListener('click', () => {
         if (editable() && order.length) change(order, sortOrder.value);
     });
+    retry.addEventListener('click', () => load(page).catch(() => {}));
 
-    find('[data-merchandiser-add]')?.addEventListener('click', async event => {
+    addButton?.addEventListener('click', async event => {
         if (!editable() || !window.hyvaAdminProductSelector) return;
         const chosen = await window.hyvaAdminProductSelector.open({
             title: labels.selectorTitle,
@@ -279,6 +320,9 @@
                 return { items: data.items, total: Number(data.totalRecords) || 0 };
             },
         });
+        // The order can change while the selector is open.
+        if (saving) await saving.catch(() => {});
+        if (!editable()) return;
         const ids = (chosen ?? []).map(item => Number(item.entity_id)).filter(id => id > 0 && !order.includes(id));
         // Magento's merchandiser puts newly added products first.
         if (ids.length) change([...ids, ...order]);
@@ -287,7 +331,7 @@
     const skuDialog = find('[data-merchandiser-sku]');
     const skuInput = find('[data-merchandiser-sku-input]');
     const skuStatus = find('[data-merchandiser-sku-status]');
-    find('[data-merchandiser-sku-open]').addEventListener('click', () => {
+    skuOpen.addEventListener('click', () => {
         if (!editable()) return;
         skuStatus.textContent = '';
         skuDialog.showModal();
@@ -301,22 +345,36 @@
                 return;
             }
             const action = button.dataset.merchandiserSkuAction;
+            let result;
+            let processed;
             try {
-                const result = await post(config.urls.skus, { add_product_sku: skuInput.value, action });
+                result = await post(config.urls.skus, { add_product_sku: skuInput.value, action });
                 const message = new DOMParser().parseFromString(String(result.html_message ?? ''), 'text/html');
                 const notices = message.querySelectorAll('[data-ui-id^=messages-message]');
-                skuStatus.textContent = [...(notices.length ? notices : message.querySelectorAll('.message'))]
+                processed = [...(notices.length ? notices : message.querySelectorAll('.message'))]
                     .map(node => node.textContent.trim()).filter(Boolean).join(' ') || message.body.textContent.trim();
-                const ids = (Array.isArray(result.ids) ? result.ids : []).map(Number).filter(id => id > 0);
-                if (!ids.length || result.error) return;
+            } catch (error) {
+                skuStatus.textContent = labels.skuError;
+                return;
+            }
+            const ids = (Array.isArray(result.ids) ? result.ids : []).map(Number).filter(id => id > 0);
+            if (!ids.length || result.error) {
+                skuStatus.textContent = processed;
+                return;
+            }
+            try {
+                // An earlier change may still be on its way; this one starts from the order it leaves.
+                if (saving) await saving.catch(() => {});
+                if (!editable()) throw new Error(failure || labels.saveError);
                 if (result.action === 'assign') {
                     const added = ids.filter((id, index) => !order.includes(id) && ids.indexOf(id) === index);
                     if (added.length) await change([...added, ...order]);
                 } else if (result.action === 'remove') {
                     await change(order.filter(id => !ids.includes(id)));
                 }
+                skuStatus.textContent = processed;
             } catch (error) {
-                skuStatus.textContent = labels.skuError;
+                skuStatus.textContent = error.message;
             }
         });
     }
