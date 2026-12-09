@@ -277,12 +277,17 @@ class LegacySections
     }
 
     /**
-     * Post groups (for example reward or customerbalance) any section form may send.
+     * Post groups (for example reward or customerbalance) the section forms send. With $permitted, only the groups of
+     * sections whose resource the user holds: the others are not shown, so no native form carries their fields.
      */
-    public function groups(): array
+    public function groups(bool $permitted = false): array
     {
         $groups = [];
         foreach ($this->sections as $section) {
+            $resource = is_array($section) ? (string) ($section['resource'] ?? '') : '';
+            if ($permitted && $resource !== '' && !$this->authorization->isAllowed($resource)) {
+                continue;
+            }
             foreach ((array) ($section['parts'] ?? []) as $part) {
                 if (is_array($part) && ($part['type'] ?? null) === 'fields' && is_string($part['group'] ?? null)) {
                     $groups[] = $part['group'];
@@ -294,15 +299,17 @@ class LegacySections
     }
 
     /**
-     * Whether the section groups in a post are flat lists of field values, as the native forms post them.
+     * Whether the section groups in a post are ones this user's forms send (a section the user may not open posts
+     * nothing), as flat lists of field values, the way the native forms post them.
      */
     public function validGroups(array $post): bool
     {
+        $permitted = $this->groups(true);
         foreach ($this->groups() as $group) {
             if (!array_key_exists($group, $post)) {
                 continue;
             }
-            if (!is_array($post[$group])) {
+            if (!in_array($group, $permitted, true) || !is_array($post[$group])) {
                 return false;
             }
             foreach ($post[$group] as $name => $value) {
