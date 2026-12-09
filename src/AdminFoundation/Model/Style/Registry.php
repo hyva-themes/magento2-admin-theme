@@ -10,14 +10,20 @@ declare(strict_types=1);
 namespace Hyva\AdminFoundation\Model\Style;
 
 use FilesystemIterator;
+use Hyva\TwPhp\V4\Port\Scan\Gitignore;
+use Hyva\TwPhp\V4\Port\Scan\Glob;
+use Hyva\TwPhp\V4\Port\Scan\IgnoreMatcher;
+use Hyva\TwPhp\V4\Port\Scan\Sources;
 use InvalidArgumentException;
 use Magento\Framework\Component\ComponentRegistrar;
 use Magento\Framework\Filesystem\Driver\File;
 use Magento\Framework\Module\ModuleListInterface;
 use Magento\Framework\ObjectManager\ResetAfterRequestInterface;
 use Psr\Log\LoggerInterface;
+use RecursiveCallbackFilterIterator;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
+use SplFileInfo;
 use Throwable;
 
 /**
@@ -116,7 +122,7 @@ class Registry implements ResetAfterRequestInterface
 
     /**
      * A digest of every input path with its size and modification time. It changes when a source, scanned file or
-     * module is added, removed or edited.
+     * module is added, removed or edited, and not for a file that every build leaves out.
      */
     public function fingerprint(string $theme = ThemeSources::BASE, bool $refresh = false): ?string
     {
@@ -136,9 +142,10 @@ class Registry implements ResetAfterRequestInterface
             if (!isset($entries[self::HOST])) {
                 return null;
             }
+            $exclusions = $this->exclusions($entries);
             $inputs = [];
             foreach ($entries as $module => $entry) {
-                $inputs[$module] = $this->describeInputs($entry);
+                $inputs[$module] = $this->describeInputs($entry, $exclusions);
             }
         } catch (Throwable $exception) {
             $this->logger->warning('Unable to fingerprint Hyvä Admin styles', ['exception' => $exception]);
@@ -372,12 +379,59 @@ class Registry implements ResetAfterRequestInterface
         return $path;
     }
 
-    /** @return array<string, string> path => "size:mtime" */
-    private function describeInputs(Entry $entry): array
+    /**
+     * The `@source not` paths of every manifest as tw-php matches them: they apply to every scanned path, and win over
+     * the scan paths.
+     *
+     * @param array<string, Entry> $entries
+     * @return Gitignore[]
+     */
+    private function exclusions(array $entries): array
+    {
+        $exclusions = [];
+        foreach ($entries as $entry) {
+            foreach ($entry->exclude as $path) {
+                foreach (Glob::expandBraces($path) ?? [$path] as $pattern) {
+                    $source = Sources::optimize(['base' => '/', 'pattern' => $pattern, 'negated' => true]);
+                    $exclusion = new Gitignore($source['base']);
+                    $exclusion->addLine($source['pattern']);
+                    $exclusions[] = $exclusion;
+                }
+            }
+        }
+
+        return $exclusions;
+    }
+
+    /**
+     * @param Gitignore[] $exclusions
+     * @param bool $parents also when a parent folder is excluded (the walk below a scan path checks each folder)
+     */
+    private static function isExcluded(array $exclusions, string $path, bool $isDir, bool $parents = false): bool
+    {
+        foreach ($exclusions as $exclusion) {
+            if (str_starts_with($path, rtrim($exclusion->root(), '/') . '/')
+                && ($parents ? $exclusion->matchedPathOrAnyParents($path, $isDir) : $exclusion->matched($path, $isDir))
+                    === IgnoreMatcher::IGNORE
+            ) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param Gitignore[] $exclusions
+     * @return array<string, string> path => "size:mtime"
+     */
+    private function describeInputs(Entry $entry, array $exclusions): array
     {
         $inputs = [];
-        // The manifest itself: a changed exclude or safelist changes the build.
-        foreach ([self::MANIFEST, ...$entry->inputs] as $relative) {
+        // The manifest itself: a changed exclude or safelist changes the build. The source may sit outside the
+        // tailwind folder.
+        $own = $entry->source === null ? [self::MANIFEST] : [self::MANIFEST, $entry->source];
+        foreach ([...$own, ...$entry->inputs] as $relative) {
             $path = $entry->root . '/' . $relative;
             if ($this->file->isFile($path)) {
                 $inputs[$path] = $this->describeFile($path);
@@ -392,14 +446,25 @@ class Registry implements ResetAfterRequestInterface
                 $extensions = $extensions === ['*'] ? [] : $extensions;
             }
             if ($this->file->isFile($path)) {
-                $inputs[$path] = $this->describeFile($path);
+                if (!self::isExcluded($exclusions, $path, false, true)) {
+                    $inputs[$path] = $this->describeFile($path);
+                }
                 continue;
             }
             if (!$this->file->isDirectory($path)) {
                 $inputs[$path] = 'missing';
                 continue;
             }
+            if (self::isExcluded($exclusions, $path, true, true)) {
+                continue;
+            }
             $directory = new RecursiveDirectoryIterator($path, FilesystemIterator::SKIP_DOTS);
+            if ($exclusions !== []) {
+                $directory = new RecursiveCallbackFilterIterator(
+                    $directory,
+                    static fn (SplFileInfo $file): bool => !self::isExcluded($exclusions, $file->getPathname(), $file->isDir())
+                );
+            }
             foreach (new RecursiveIteratorIterator($directory) as $file) {
                 if ($file->isFile() && !$file->isLink()
                     && ($extensions === [] || in_array(strtolower($file->getExtension()), $extensions, true))
