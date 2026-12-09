@@ -12,6 +12,7 @@ namespace Hyva\AdminFoundation\Service;
 use Hyva\AdminFoundation\Model\Layout\ResetTheme;
 use Hyva\AdminFoundation\Plugin\SelectTheme;
 use Magento\Framework\App\Config\ScopeConfigInterface;
+use Magento\Framework\App\Request\Http;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\DesignInterface;
@@ -47,8 +48,12 @@ class CurrentTheme
     }
 
     /**
-     * True when Hyvä Admin is switched on in configuration and this request did not ask for the original admin
-     * with hyva_admin_legacy=1.
+     * True when Hyvä Admin is switched on in configuration and this request does not belong to the original admin.
+     *
+     * A request belongs to the original admin when it carries hyva_admin_legacy=1, or when it is not a GET page
+     * navigation (an AJAX/data request, a form post or save) and was sent from a same-origin page whose address
+     * carries hyva_admin_legacy=1: Magento's scripts and forms on such a page do not repeat the parameter.
+     * Hyvä Admin's own frames of original pages carry the parameter too, so their requests count as original.
      *
      * Use it where the design theme says nothing: AJAX and data requests, saves, sessions and routing. It does not
      * require a logged-in administrator, because the login and password recovery pages run logged out, and
@@ -57,7 +62,44 @@ class CurrentTheme
      */
     public function isEnabled(): bool
     {
-        return $this->config->isSetFlag(SelectTheme::XML_PATH_ENABLED)
-            && !in_array($this->request->getParam(SelectTheme::LEGACY_PARAM), ['1', 1], true);
+        return $this->isSwitchedOn()
+            && !in_array($this->request->getParam(SelectTheme::LEGACY_PARAM), ['1', 1], true)
+            && !$this->isSentFromLegacyPage();
+    }
+
+    /**
+     * True when Hyvä Admin is switched on in configuration, whatever this request asked for.
+     *
+     * Only for behaviour Hyvä Admin needs on the original Magento pages it opens itself with hyva_admin_legacy=1,
+     * such as its frames. Everything else uses isEnabled() or isHyva().
+     */
+    public function isSwitchedOn(): bool
+    {
+        return $this->config->isSetFlag(SelectTheme::XML_PATH_ENABLED);
+    }
+
+    private function isSentFromLegacyPage(): bool
+    {
+        if (!$this->request instanceof Http) {
+            return false;
+        }
+        $destination = (string) $this->request->getHeader('Sec-Fetch-Dest');
+        if ($this->request->isGet() && !$this->request->isAjax()
+            && in_array($destination, ['', 'document', 'iframe', 'frame'], true)
+        ) {
+            return false;
+        }
+
+        $referer = (string) $this->request->getHeader('Referer');
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Only the host and query of the header are read.
+        $parts = $referer !== '' ? parse_url($referer) : false;
+        if (!is_array($parts) || !isset($parts['host'], $parts['query'])
+            || strcasecmp($parts['host'], (string) $this->request->getHttpHost(false)) !== 0
+        ) {
+            return false;
+        }
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Parse the referring page's query string.
+        parse_str($parts['query'], $query);
+        return in_array($query[SelectTheme::LEGACY_PARAM] ?? null, ['1', 1], true);
     }
 }
