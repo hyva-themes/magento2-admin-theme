@@ -96,7 +96,8 @@
                 event.preventDefault();
             }
         }, true);
-        form.addEventListener('reset', event => queueMicrotask(() => {
+        // After the browser has put the other fields back (a Reset button's microtasks run before that).
+        form.addEventListener('reset', event => setTimeout(() => {
             if (event.defaultPrevented) return;
             list.replaceChildren(...initialRows.cloneNode(true).children);
             nextIndex = list.children.length;

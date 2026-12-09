@@ -55,6 +55,12 @@
 })();
 
 (() => {
+    // A Reset button's listeners, and the microtasks they queue, run before the browser puts the fields back. Work
+    // that follows a reset waits for the next task, so it reads the restored values, and skips a cancelled reset.
+    const afterReset = (form, callback) => form.addEventListener('reset', event => setTimeout(() => {
+        if (!event.defaultPrevented) callback();
+    }));
+
     function bindDateTime(form, input) {
         const storage = input.nextElementSibling;
         if (!storage || storage.disabled) return;
@@ -94,9 +100,7 @@
         input.addEventListener('input', () => { storage.value = utc(); });
         input.addEventListener('change', () => { storage.value = utc(); });
         form.addEventListener('formdata', ({formData}) => { formData.set(storage.name, utc()); });
-        form.addEventListener('reset', event => queueMicrotask(() => {
-            if (!event.defaultPrevented) storage.value = original;
-        }));
+        afterReset(form, () => { storage.value = original; });
     }
 
     for (const form of document.querySelectorAll('form[data-legacy-form]')) {
@@ -105,9 +109,7 @@
             const initial = JSON.parse(select.dataset.uiMultiselectOrder);
             let changed = false;
             select.addEventListener('change', () => { changed = true; });
-            form.addEventListener('reset', event => queueMicrotask(() => {
-                if (!event.defaultPrevented) changed = false;
-            }));
+            afterReset(form, () => { changed = false; });
             form.addEventListener('formdata', ({ formData }) => {
                 if (changed) return;
                 const submitted = formData.getAll(select.name);
@@ -142,11 +144,10 @@
         };
         form.addEventListener('input', trackChange);
         form.addEventListener('change', trackChange);
-        form.addEventListener('reset', event => queueMicrotask(() => {
-            if (event.defaultPrevented) return;
+        afterReset(form, () => {
             dirty = false;
             syncState();
-        }));
+        });
         pane?.addEventListener('scroll', () => toolbar.toggleAttribute('data-scrolled', pane.scrollTop > 0), { passive: true });
 
         const blankMessage = form.dataset.legacyRejectBlankText;
@@ -157,7 +158,7 @@
             const validate = () => control.setCustomValidity(control.value && !control.value.trim() ? message : '');
             control.addEventListener('input', validate);
             control.addEventListener('change', validate);
-            form.addEventListener('reset', event => queueMicrotask(() => { if (!event.defaultPrevented) validate(); }));
+            afterReset(form, validate);
             validate();
         }
         for (const control of form.querySelectorAll('[data-product-no-marginal-whitespace]')) {
@@ -165,7 +166,7 @@
                 control.value.trim() === control.value ? '' : form.dataset.invalidWhitespace
             );
             control.addEventListener('input', validate);
-            form.addEventListener('reset', event => queueMicrotask(() => { if (!event.defaultPrevented) validate(); }));
+            afterReset(form, validate);
             validate();
         }
 
