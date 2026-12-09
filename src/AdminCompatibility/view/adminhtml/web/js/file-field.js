@@ -95,6 +95,17 @@
     const takesImages = input => !input.accept.trim()
         || Object.keys(imageTypes).some(extension => accepts(input, { name: 'image.' + extension, type: imageTypes[extension] }));
     const media = { open: null, field: null, dialog: null, selectError: '' };
+    // The asset is read with the admin's own fetch, which the admin's content security policy (connect-src 'self')
+    // and the browser's same-origin rule allow only from this origin: with media on another host (a CDN), the
+    // gallery is not offered rather than letting every choice fail.
+    const sameOriginMedia = dialog => {
+        try {
+            const { mediaUrl } = JSON.parse(dialog.dataset.mediaConfig);
+            return Boolean(mediaUrl) && new URL(mediaUrl, location.href).origin === location.origin;
+        } catch {
+            return false;
+        }
+    };
 
     // The chosen asset, read only up to the field's size limit and only when the server says it is an image.
     async function download(url, name, max) {
@@ -219,10 +230,11 @@
         const drag = element('span', 'text-small text-muted', input.multiple ? texts.dragMany : texts.drag);
         drag.setAttribute('aria-hidden', 'true');
         line.append(button);
-        // "Choose from Media Gallery" for image fields, when the page has the picker (the user may open the gallery).
+        // "Choose from Media Gallery" for image fields, when the page has the picker (the user may open the gallery)
+        // and the media URL is on this origin.
         const mediaDialog = options.image && options.mediaDialog ? document.getElementById(options.mediaDialog) : null;
         let gallery = null;
-        if (mediaDialog?.dataset.mediaConfig && takesImages(input)) {
+        if (mediaDialog?.dataset.mediaConfig && takesImages(input) && sameOriginMedia(mediaDialog)) {
             media.dialog ??= mediaDialog;
             gallery = element('button', options.button + ' disabled:cursor-not-allowed disabled:opacity-65', texts.gallery);
             gallery.type = 'button';
