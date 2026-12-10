@@ -38,7 +38,8 @@ foreach (['/order_shipment/', '/order_invoice/'] as $route) {
         }
     }
 }
-// "Placed 22 Nov 2026, 14:08 · Oakline NL · Test shopper · PostNL Evening": the store view, not its whole path.
+// "Placed <date> · <store view> · <customer> · <shipping method>": the store field lists website, store and store view
+// on separate lines; only the store view is shown.
 $storeLines = preg_split('/\s*\R\s*/', trim((string) ($order['store'] ?? ''))) ?: [];
 $meta = array_filter([
     (string) __('Placed %1', $order['placed'] ?? $order['date']),
