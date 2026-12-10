@@ -440,6 +440,37 @@ The page must load `Hyva_AdminCompatibility::js/picker.js` (Configuration and th
 
 In Configuration, a plain `select` field in `system.xml` needs no template: `<attribute type="hyva_admin_steps">1</attribute>` makes its options a scale, where the n-th option with a value fills n of as many steps as there are such options. A field in a UI component form takes the attributes through its own field template ([Register a custom control](#register-a-custom-control)).
 
+## Reorder rows
+
+Rows the merchant puts in order, dragged by a grip or moved from the keyboard. [SortableList](../src/AdminCompatibility/Ui/SortableList.php) prints the list's attribute and holds the classes of the design's rows; `sortable-list.js` loads on every Hyvä Admin page.
+
+- The list carries `SortableList::attribute($escaper)`, the announcements as JSON. Pass `['handle' => …, 'lifted' => …]` to replace any of them (`%1` name, `%2` position, `%3` count).
+- Each row is a direct child with `data-sortable-item="<name>"`, the name the announcements use.
+- In each row, a `<button type="button" data-sortable-handle>` is the grip. Give it `aria-describedby` pointing at a visible or hidden instruction.
+- Optional: `[data-sortable-position]` shows the position, and an input with `data-sortable-order` posts it. Both are renumbered from 1 after every move, and the moved row's order input fires `input` and `change`, so the form knows it changed. The list also fires `hyva:admin-sortable:moved` with `detail: { item, from, to }`.
+
+Drag the grip: the row follows the pointer and the rows it passes slide aside (they jump with reduced motion), and Escape puts it back. From the keyboard: Space or Enter picks the row up, the arrow keys, Home and End move it, Space or Enter drops it, and Escape puts it back. A polite live region, added after the list, says what happened ("Postcode, position 9 of 18"). A row whose grip or order input is disabled does not move. The grip follows its order input, so a Configuration field that inherits its value cannot be reordered until it stops inheriting.
+
+```php
+<?php use Hyva\AdminCompatibility\Ui\SortableList; ?>
+<p id="vendor-order-help" class="sr-only">Drag a row by its grip, or press Space on it and use the arrow keys.</p>
+<ol class="<?= $escaper->escapeHtmlAttr(SortableList::LIST) ?>"<?= /* @noEscape */ SortableList::attribute($escaper) ?>>
+    <?php foreach ($items as $index => $item): ?>
+        <li class="<?= $escaper->escapeHtmlAttr(SortableList::ITEM) ?> flex items-center gap-3"
+            data-sortable-item="<?= $escaper->escapeHtmlAttr($item['name']) ?>">
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(SortableList::HANDLE) ?>" data-sortable-handle
+                    aria-label="<?= $escaper->escapeHtmlAttr(SortableList::handleLabel($item['name'], $index + 1)) ?>"
+                    aria-describedby="vendor-order-help">⋮⋮</button>
+            <span class="<?= $escaper->escapeHtmlAttr(SortableList::POSITION) ?>" data-sortable-position><?= (int) $index + 1 ?></span>
+            <input type="hidden" name="items[<?= (int) $item['id'] ?>][position]" value="<?= (int) $index + 1 ?>" data-sortable-order>
+            <?= $escaper->escapeHtml($item['name']) ?>
+        </li>
+    <?php endforeach; ?>
+</ol>
+```
+
+Wrap the list in `SortableList::FRAME` with a `SortableList::HEAD` row of column headings to get the data grid's frame. A list added after the page loaded works as soon as it is in the page; dispatch `hyva:admin-sortable:mount` on its container to number it and add its live region before the first use. Hyvä Checkout's address form fields in Configuration use both components.
+
 ## Own one fieldset of a discovered form
 
 A fieldset built from a picker, a modal listing or dynamic rows cannot be translated field by field. Register a section for that fieldset alone. Magento's merged configuration still renders every other fieldset, including fields other modules add to them.

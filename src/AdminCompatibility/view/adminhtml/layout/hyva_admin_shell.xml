@@ -18,6 +18,8 @@
         <script src="Hyva_AdminCompatibility::js/save-shortcut.js" defer="defer"/>
         <!-- File inputs marked with Hyva\AdminCompatibility\Ui\FileField get the shared drop zone. -->
         <script src="Hyva_AdminCompatibility::js/file-field.js" defer="defer"/>
+        <!-- Lists marked with Hyva\AdminCompatibility\Ui\SortableList reorder by dragging or from the keyboard. -->
+        <script src="Hyva_AdminCompatibility::js/sortable-list.js" defer="defer"/>
     </head>
     <body>
         <!-- The media picker image file fields share; it renders only on pages with one (form/file-field-media.phtml). -->
