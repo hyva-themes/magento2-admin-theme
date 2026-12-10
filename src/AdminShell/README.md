@@ -244,7 +244,3 @@ Codes are lowercase letters, digits and `_`. `maxSize` limits the stored JSON (d
 In PHP, inject `Hyva\AdminShell\Api\UserSettingsInterface`: `get()`, `getEntry()`, `set()`, `merge()` (a JSON Merge Patch: `null` removes a key) and `delete()`, for the signed-in admin unless you pass a user id.
 
 In the browser, `window.hyvaAdminUserSettings` has `get(code)` (the local copy), `load(code)` (a promise of the account's copy), `set(code, value)`, `merge(code, patch)`, `delete(code)`, `flush()` and `onChange(code, callback)`. A change is kept in `localStorage` at once and sent to the account shortly after, or straight away when the page is left. A script that may run before the client queues itself with `(window.hyvaAdminUserSettings ||= []).push(api => …)`. Every change also fires `hyva-admin-user-settings-change` on `window`. When the browser and the account disagree, the most recent change wins.
-
-## Baseline measurements
-
-The [stock baseline](docs/baseline/README.md) records catalog workflow measurements and two original save payloads captured on a development installation. They are a snapshot from development, not a benchmark of this release.
