@@ -38,6 +38,7 @@
         <script src="Hyva_AdminCompatibility::js/product-category.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/product-frame.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/product-fixed-tax.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/product-amount-rows.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/product-collections.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/rich-text.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/scope.js" defer="defer"/>
@@ -94,7 +95,7 @@
                     <arguments>
                         <argument name="classes" xsi:type="array">
                             <item name="wrapper" xsi:type="string">group/editor grid min-w-0 gap-4 sm:gap-5</item>
-                            <item name="toolbar" xsi:type="string">ha-product-savebar sticky top-2 z-4 flex min-h-11 min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 rounded-panel bg-surface py-1.5 ps-3.5 pe-1.5 shadow-float</item>
+                            <item name="toolbar" xsi:type="string">ha-product-savebar sticky top-2 z-4 flex min-h-11 min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 rounded-panel bg-surface py-1.5 ps-3.5 pe-1.5 shadow-(--shadow-float)</item>
                             <item name="workspace" xsi:type="string">grid min-w-0 items-start gap-x-5 gap-y-5 page-lg:grid-cols-[minmax(10.5rem,13rem)_minmax(0,1fr)]</item>
                             <item name="sidebar" xsi:type="string">ha-product-sidebar grid min-w-0 gap-2.5 page-lg:sticky page-lg:top-[calc(var(--ha-product-toolbar-height,3.5rem)+.75rem)] page-lg:grid-rows-[auto_minmax(0,1fr)]</item>
                             <item name="navigation" xsi:type="string">grid min-w-0 gap-0.5</item>

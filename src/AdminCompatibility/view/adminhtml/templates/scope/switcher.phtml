@@ -101,7 +101,7 @@ $itemClass = 'group flex w-full min-w-0 cursor-pointer items-center gap-3 rounde
                 <input type="search" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true"
                        aria-autocomplete="list"
                        class="h-(--size-control-sm) w-full rounded-control-sm border border-line-strong bg-surface ps-8 pe-2.5
-                              text-small text-ink shadow-control placeholder:text-hint focus:border-focus focus:outline-none
+                              text-small text-ink shadow-(--shadow-control) placeholder:text-hint focus:border-focus focus:outline-none
                               focus:shadow-[0_0_0_1px_var(--color-focus),0_0_0_4px_var(--focus-halo)] max-md:text-large"
                        aria-controls="<?= $escaper->escapeHtmlAttr($id) ?>-list" data-sv-search
                        placeholder="<?= $escaper->escapeHtmlAttr($switcher['views'] === 1

@@ -1,0 +1,112 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+declare(strict_types=1);
+
+namespace Hyva\AdminCompatibility\Ui;
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+
+/**
+ * The shared file field: put FileField::attribute() on an <input type="file"> and file-field.js (loaded on every
+ * native page) draws a drop zone around it. The input stays in the form and is what posts; a dropped file is
+ * assigned to it. Options:
+ * - image (bool): show a thumbnail of a chosen image;
+ * - hint (string): what may be chosen, such as "PNG or JPG up to 2 MB"; without one the input's accept is listed;
+ * - maxSize (int): bytes; larger files are refused with a message;
+ * - list (bool, default true): list the chosen files; false where the page shows the file itself (AJAX uploads).
+ *
+ * An image field also offers "Choose from Media Gallery" when the admin user may open the media picker: the page
+ * then renders the shared picker dialog once (form/file-field-media.phtml, at the end of the body), and the chosen
+ * asset is fetched and assigned to the input like a dropped file, so the form still posts an upload.
+ */
+class FileField
+{
+    /** The id of the media picker dialog the image fields of a page share. */
+    public const MEDIA_DIALOG = 'hyva-file-field-media';
+
+    private static bool $imageFields = false;
+
+    /** @param array{image?: bool, hint?: string, maxSize?: int, list?: bool} $options */
+    // phpcs:ignore Magento2.Functions.StaticFunction -- A class helper for templates, like ControlClasses.
+    public static function attribute(Escaper $escaper, array $options = []): string
+    {
+        if (!empty($options['image'])) {
+            self::$imageFields = true;
+            $options['mediaDialog'] = self::MEDIA_DIALOG;
+        }
+        $data = $options + [
+            'button' => ControlClasses::button('small'),
+            'remove' => ControlClasses::button('small', 'quiet', true),
+            'texts' => [
+                'choose' => (string) __('Choose file'),
+                'chooseMany' => (string) __('Choose files'),
+                'replace' => (string) __('Replace file'),
+                'drag' => (string) __('or drag and drop it here'),
+                'dragMany' => (string) __('or drag and drop them here'),
+                'drop' => (string) __('Drop to add'),
+                'remove' => (string) __('Remove %1'),
+                'accepted' => (string) __('Accepted: %1'),
+                'upTo' => (string) __('Up to %1'),
+                'images' => (string) __('images'),
+                'type' => (string) __('%1 is not an accepted file type.'),
+                'size' => (string) __('%1 is larger than %2.'),
+                'one' => (string) __('Drop one file at a time.'),
+                'chosen' => (string) __('%1 chosen'),
+                'cleared' => (string) __('File removed'),
+                'gallery' => (string) __('Choose from Media Gallery'),
+                'galleryLoad' => (string) __('The Media Gallery could not be loaded.'),
+                'galleryFetch' => (string) __('%1 could not be loaded from the Media Gallery. Try again or choose another image.'),
+            ],
+        ];
+
+        return ' data-file-field="' . $escaper->escapeHtmlAttr(json_encode($data, JSON_THROW_ON_ERROR)) . '"';
+    }
+
+    /**
+     * Whether this request rendered an image field, so the page needs the shared media picker dialog. Templates
+     * render before the end of the body, where form/file-field-media.phtml asks.
+     */
+    // phpcs:ignore Magento2.Functions.StaticFunction -- A class helper for templates, like ControlClasses.
+    public static function hasImageFields(): bool
+    {
+        return self::$imageFields;
+    }
+
+    /**
+     * The stored file under the drop zone: its thumbnail (with a URL), its basename (the full stored path in the
+     * tooltip and for screen readers), a caption and the caller's delete control. It stacks in narrow columns: the
+     * file on one line, the delete control under the name; from 22rem the control sits at the end of the line.
+     */
+    // phpcs:ignore Magento2.Functions.StaticFunction -- A class helper for templates, like ControlClasses.
+    public static function current(Escaper $escaper, string $path, string $url, string $caption, string $control = ''): string
+    {
+        $name = basename(str_replace('\\', '/', $path)) ?: $path;
+        $thumbnail = $url === '' ? '' : '<a class="grid size-10 flex-none place-items-center overflow-hidden rounded-[.5rem] border'
+            . ' border-line bg-subtle group-has-[:checked]/current:opacity-50" target="_blank" rel="noopener" href="'
+            . $escaper->escapeUrl($url) . '" title="' . $escaper->escapeHtmlAttr($path) . '">'
+            . '<img class="size-full object-contain" loading="lazy" alt="' . $escaper->escapeHtmlAttr($caption . ': ' . $path)
+            . '" src="' . $escaper->escapeUrl($url) . '"></a>';
+        $columns = $url === '' ? 'grid-cols-[minmax(0,1fr)] @min-[22rem]:grid-cols-[minmax(0,1fr)_auto] ps-3'
+            : 'grid-cols-[auto_minmax(0,1fr)] @min-[22rem]:grid-cols-[auto_minmax(0,1fr)_auto] ps-1.5';
+        $controlPlace = $url === '' ? '' : ' col-start-2 @min-[22rem]:col-start-auto';
+
+        return '<div class="group/current @container min-w-0">'
+            . '<div class="grid min-w-0 items-center gap-x-3 gap-y-1 rounded-control border border-line bg-surface py-1.5 pe-3 '
+            . $columns . '">'
+            . $thumbnail
+            . '<span class="grid min-w-0" title="' . $escaper->escapeHtmlAttr($path) . '">'
+            . '<span class="truncate text-body font-medium text-ink group-has-[:checked]/current:text-muted'
+            . ' group-has-[:checked]/current:line-through" aria-hidden="true">' . $escaper->escapeHtml($name) . '</span>'
+            . '<span class="sr-only">' . $escaper->escapeHtml($path) . '</span>'
+            . '<span class="text-small whitespace-nowrap text-muted">' . $escaper->escapeHtml($caption) . '</span>'
+            . '</span>'
+            . ($control === '' ? '' : '<div class="min-w-0' . $controlPlace . '">' . $control . '</div>')
+            . '</div></div>';
+    }
+}

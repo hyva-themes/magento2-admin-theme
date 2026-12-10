@@ -1,0 +1,35 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminImprovements\Model\MediaGallery\ListingControls;
+use Magento\Backend\Block\Template;
+use Magento\Framework\View\Helper\SecureHtmlRenderer;
+
+/** @var Template $block */
+/** @var SecureHtmlRenderer $secureRenderer */
+$controls = $block->getData('controls');
+$name = $block->getRequest()->getParam(ListingControls::PRESS_PARAM);
+$ready = $controls instanceof ListingControls ? $controls->pressReadiness($name) : null;
+if ($ready === null) {
+    return;
+}
+$config = json_encode(['name' => $name, 'ready' => $ready, 'param' => ListingControls::PRESS_PARAM], JSON_THROW_ON_ERROR | JSON_HEX_TAG);
+?>
+<?= /* @noEscape */ $secureRenderer->renderTag('script', [], <<<JS
+(() => {
+    const config = {$config};
+    const url = new URL(location.href);
+    url.searchParams.delete(config.param);
+    history.replaceState(history.state, '', url);
+    // The native gallery sent the admin here for this button; press it once the components it opens are ready.
+    require(['uiRegistry', 'domReady!'], registry => {
+        const press = () => document.getElementById(config.name)?.click();
+        if (config.ready.length) registry.get(config.ready, () => setTimeout(press));
+        else press();
+    });
+})();
+JS, false) ?>

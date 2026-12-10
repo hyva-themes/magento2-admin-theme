@@ -3,7 +3,7 @@
     "description": "Hyvä Admin Theme - next generation Magento 2 admin experience",
     "type": "magento2-component",
     "require": {
-      "php": ">=8.3.0",
+      "php": ">=8.1.0",
       "magento/framework": "*"
     },
     "authors": [
@@ -17,6 +17,9 @@
       "AFL-3.0"
     ],
     "autoload": {
+      "exclude-from-classmap": [
+        "src/AdminFoundation/Polyfill/"
+      ],
       "files": [
         "src/AdminFoundation/registration.php",
         "src/AdminShell/registration.php",

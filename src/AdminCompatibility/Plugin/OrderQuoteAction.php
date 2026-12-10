@@ -17,11 +17,14 @@ use Hyva\AdminCompatibility\Model\Sales\OrderDraftVat;
 use Hyva\AdminCompatibility\Model\Sales\OrderProductBatch;
 use Hyva\AdminCompatibility\Model\Sales\OrderQuoteAddresses;
 use Hyva\AdminCompatibility\Model\Sales\OrderQuoteCoupon;
+use Hyva\AdminCompatibility\Model\Sales\OrderQuoteGiftCards;
+use Hyva\AdminCompatibility\Model\Sales\OrderQuoteGiftWrapping;
 use Hyva\AdminCompatibility\Model\Sales\OrderQuoteCurrency;
 use Hyva\AdminCompatibility\Model\Sales\OrderQuotePayment;
 use Hyva\AdminCompatibility\Model\Sales\OrderQuotePickup;
 use Hyva\AdminCompatibility\Model\Sales\OrderQuoteProducts;
 use Hyva\AdminCompatibility\Model\Sales\OrderQuoteShipping;
+use Hyva\AdminCompatibility\Model\Sales\OrderQuoteSku;
 use Hyva\AdminCompatibility\Model\Sales\OrderReviewPage;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\Controller\Result\JsonFactory;
@@ -50,7 +53,10 @@ class OrderQuoteAction
         private readonly OrderReviewPage $review,
         private readonly JsonFactory $json,
         private readonly LoggerInterface $logger,
-        private readonly OrderProductBatch $batch
+        private readonly OrderProductBatch $batch,
+        private readonly OrderQuoteGiftCards $giftCards,
+        private readonly OrderQuoteSku $sku,
+        private readonly OrderQuoteGiftWrapping $giftWrapping
     ) {
     }
 
@@ -71,14 +77,17 @@ class OrderQuoteAction
                 'addresses' => $this->addresses,
                 OrderDraftVat::UPDATE_GROUP => $this->vat,
                 'apply_coupon', 'remove_coupon' => $this->coupon,
+                'apply_gift_card', 'remove_gift_card' => $this->giftCards,
+                OrderQuoteSku::OPERATION => $this->sku,
                 'customer_activity_add', 'customer_activity_remove', 'customer_activity_clear' => $this->activity,
                 OrderCustomerActivityConfigurationAction::OPERATION => $this->configureActivity,
                 'customer_activity_move' => $this->move,
                 OrderCustomerActivityReturn::OPERATION => $this->returns,
                 'set_currency' => $this->currency,
                 'collect_shipping', 'select_shipping' => $this->shipping,
-                'select_payment' => $this->payment,
+                'select_payment', OrderQuotePayment::USE_BALANCE => $this->payment,
                 'order_account' => $this->review,
+                OrderQuoteGiftWrapping::OPERATION => $this->giftWrapping,
                 default => $this->products,
             };
             $payload = $adapter->prepareMutation($this->request);

@@ -5,11 +5,16 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $dashboard = $block->getData('dashboard');
 $points = $dashboard['chart'];
 ?>
@@ -33,7 +38,8 @@ $points = $dashboard['chart'];
             </div>
         </div>
         <details class="min-w-0" data-chart-data>
-            <summary class="w-fit cursor-pointer rounded-control py-1 text-[.8125rem] font-medium text-muted hover:text-ink">
+            <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::DISCLOSURE) ?> w-fit rounded-control py-1 text-[.8125rem] font-medium text-muted hover:text-ink">
+                <?= $icons->renderHtml('chevron-down', ControlClasses::DISCLOSURE_CHEVRON) ?>
                 <?= $escaper->escapeHtml(__('View chart data')) ?>
             </summary>
             <ul class="grid max-h-80 gap-2 overflow-auto py-2" aria-label="<?= $escaper->escapeHtmlAttr($dashboard['metricLabel']) ?>">

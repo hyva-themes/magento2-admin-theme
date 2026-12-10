@@ -15,6 +15,9 @@
     <event name="layout_generate_blocks_before">
         <observer name="hyva_admin_replace_discovered_components" instance="Hyva\AdminCompatibility\Observer\ReplaceDiscoveredComponents"/>
     </event>
+    <event name="layout_generate_blocks_after">
+        <observer name="hyva_admin_page_alpine_runtime" instance="Hyva\AdminCompatibility\Observer\PageAlpineRuntime"/>
+    </event>
     <event name="layout_load_before">
         <observer name="hyva_admin_configuration_layout" instance="Hyva\AdminCompatibility\Observer\AddConfigurationLayout"/>
         <observer name="hyva_admin_translated_layout" instance="Hyva\AdminCompatibility\Observer\AddTranslatedLayout"/>

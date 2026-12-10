@@ -20,11 +20,14 @@
             });
         }
 
+        // A PHP form's element dependence (LegacyFormDependence) disables only the visible inputs it hides, and the
+        // form posts nothing for them, as Magento's FormElementDependenceController does.
+        const legacy = new Set();
         const update = field => {
             const inactive = field.hidden || field.disabled;
             field.wrapper.hidden = field.hidden;
             field.control.disabled = inactive;
-            if (field.defaultInput) field.defaultInput.disabled = inactive;
+            if (field.defaultInput && !legacy.has(field)) field.defaultInput.disabled = inactive;
         };
         const actions = {
             show: field => { field.hidden = false; },
@@ -54,6 +57,7 @@
             for (const rule of binding.rules) {
                 for (const [target] of rule.actions) {
                     if (fields.has(target)) targets.add(fields.get(target));
+                    if (fields.has(target) && binding.legacyDependence) legacy.add(fields.get(target));
                 }
             }
         }
@@ -64,8 +68,9 @@
         window.addEventListener('pageshow', event => { if (event.persisted) refresh(); });
         form.addEventListener('formdata', ({ formData }) => {
             // Magento skips validation while a field is inactive and still submits its provider value.
-            for (const { control, defaultInput, hidden, disabled } of targets) {
-                if (!hidden && !disabled) continue;
+            for (const field of targets) {
+                const { control, defaultInput, hidden, disabled } = field;
+                if ((!hidden && !disabled) || legacy.has(field)) continue;
                 const value = control.type === 'checkbox' && !control.checked ? defaultInput.value : control.value;
                 formData.append(control.name, value);
             }

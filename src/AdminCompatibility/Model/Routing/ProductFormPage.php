@@ -64,7 +64,8 @@ class ProductFormPage implements RouteCapabilityInterface
         private readonly EditRevision $editRevision,
         private readonly EditConflictDraft $conflicts,
         private readonly IsSourceItemManagementAllowedForProductTypeInterface $sourceManagement,
-        private readonly FallbackDiagnostics $diagnostics
+        private readonly FallbackDiagnostics $diagnostics,
+        private readonly array $sourceTypes = []
     ) {
     }
 
@@ -128,7 +129,7 @@ class ProductFormPage implements RouteCapabilityInterface
                 );
             }
             $fallback = match (true) {
-                !in_array($productType, self::NATIVE_TYPES, true) => 'product-editor-unsupported-type',
+                !$this->isNativeType($productType) => 'product-editor-unsupported-type',
                 (int) $store !== Store::DEFAULT_STORE_ID
                     && !in_array((int) $store, $product->getStoreIds(), false) => 'product-editor-unassigned-store',
                 ($type && $type !== $productType)
@@ -203,7 +204,7 @@ class ProductFormPage implements RouteCapabilityInterface
         $fallback = match (true) {
             $id !== null || $store !== Store::DEFAULT_STORE_ID || $set <= 0
                 || $request->getParam('popup') => 'product-editor-unsupported-creation-context',
-            !in_array($type, self::NATIVE_TYPES, true) => 'product-editor-unsupported-type',
+            !$this->isNativeType($type) => 'product-editor-unsupported-type',
             !$this->supportsInventory($type, $store) => 'product-editor-unsupported-inventory',
             $draft && !$this->rejectedSave->isMarked($draft) => 'product-editor-original-draft',
             $request->getParam(ProductFrame::WORKSPACE_PARAM) === 'magento' => 'product-editor-original-workspace-requested',
@@ -276,6 +277,20 @@ class ProductFormPage implements RouteCapabilityInterface
             : $prepared;
     }
 
+    /**
+     * Other modules' product types that keep their own stock like Simple products, such as Adobe Commerce gift cards,
+     * are declared in DI as `sourceTypes` (type code => true).
+     */
+    private function isSourceType(string $type): bool
+    {
+        return in_array($type, self::SOURCE_TYPES, true) || ($this->sourceTypes[$type] ?? false) === true;
+    }
+
+    private function isNativeType(string $type): bool
+    {
+        return in_array($type, self::NATIVE_TYPES, true) || $this->isSourceType($type);
+    }
+
     private function isProductSet(int $set): bool
     {
         $entityType = $this->eav->getEntityType(ProductAttributeInterface::ENTITY_TYPE_CODE);
@@ -285,7 +300,7 @@ class ProductFormPage implements RouteCapabilityInterface
     private function supportsInventory(string $type, int $store): bool
     {
         return $store !== Store::DEFAULT_STORE_ID || $this->inventoryMode->execute()
-            || in_array($type, self::SOURCE_TYPES, true) || $this->usesChildInventory($type);
+            || $this->isSourceType($type) || $this->usesChildInventory($type);
     }
 
     private function hasInventoryControls(array $prepared, string $type, bool $existing = false): bool

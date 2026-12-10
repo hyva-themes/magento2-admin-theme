@@ -1,0 +1,35 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Ui\FileField;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+// Magento's image input: the file to upload in the shared drop zone (which previews it), then the stored image with
+// its delete checkbox and stored name.
+$field = $block->getData('field');
+$stored = $field['parameters']['stored'];
+$disabled = $field['disabled'] ? ' disabled' : '';
+?>
+<div class="grid min-w-0 gap-2" data-legacy-image>
+    <input type="file" name="<?= $escaper->escapeHtmlAttr($field['name']) ?>"
+           accept="<?= $escaper->escapeHtmlAttr($field['parameters']['accept']) ?>"
+           class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+           data-legacy-image-input<?= /* @noEscape */ $block->getData('input_attributes') . FileField::attribute($escaper, ['image' => true]) ?>>
+    <?php if ($stored): ?>
+        <?php $delete = '<label class="' . $escaper->escapeHtmlAttr(ControlClasses::CHOICE . ' items-center text-small text-secondary') . '">'
+            . '<input type="checkbox" class="' . $escaper->escapeHtmlAttr(ControlClasses::CHECK) . '" name="'
+            . $escaper->escapeHtmlAttr($stored['deleteName']) . '" value="1"' . $disabled . '> '
+            . '<span>' . $escaper->escapeHtml(__('Delete Image')) . '</span></label>'; ?>
+        <?= /* @noEscape */ FileField::current($escaper, (string) $stored['value'], (string) $stored['url'], (string) __('Current image'), $delete) ?>
+        <input type="hidden" name="<?= $escaper->escapeHtmlAttr($stored['valueName']) ?>"
+               value="<?= $escaper->escapeHtmlAttr($stored['value']) ?>"<?= /* @noEscape */ $disabled ?>>
+    <?php endif; ?>
+</div>

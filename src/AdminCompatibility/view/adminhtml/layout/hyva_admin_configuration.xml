@@ -25,6 +25,9 @@
     </head>
     <body>
         <referenceBlock name="system.config.edit" remove="true"/>
+        <!-- Magento puts its section tabs in the left column, which this one-column page has not: an unrendered
+             stand-in keeps that reference from being logged as broken. -->
+        <container name="left" label="Unused Configuration Tabs Column"/>
         <referenceBlock name="adminhtml.system.config.tabs" remove="true"/>
         <referenceBlock name="adminhtml.system.config.switcher" template="Hyva_AdminCompatibility::config/scope.phtml"/>
         <referenceContainer name="js" remove="true"/>
@@ -62,6 +65,10 @@
                            template="Hyva_AdminCompatibility::config/control/action-link.phtml"/>
                     <block name="hyva.admin.config.field.media.sync" as="mediaSynchronization"
                            template="Hyva_AdminCompatibility::config/control/media-synchronization.phtml"/>
+                    <block name="hyva.admin.config.field.post.action" as="postAction"
+                           template="Hyva_AdminCompatibility::config/control/post-action.phtml"/>
+                    <block name="hyva.admin.config.field.checkboxes" as="checkboxes"
+                           template="Hyva_AdminCompatibility::config/control/checkboxes.phtml"/>
                 </block>
             </block>
         </referenceContainer>

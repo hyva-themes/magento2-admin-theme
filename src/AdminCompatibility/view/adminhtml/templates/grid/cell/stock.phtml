@@ -5,11 +5,16 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $key = $block->getData('column')['key'];
 $quantities = array_filter((array) ($block->getData('row')[$key] ?? []), 'is_array');
 $sourceQuantities = $block->getData('source_quantities');
@@ -48,8 +53,9 @@ $summary = static function (array $items) use ($block, $escaper, $labelKey, $bre
     <?php /* @noEscape */ $summary($sourceQuantities ? array_slice($quantities, 0, 5) : $quantities); ?>
     <?php if ($sourceQuantities && count($quantities) > 5): ?>
         <details class="mt-1.5 space-y-1.5 text-xs text-muted">
-            <summary class="cursor-pointer hover:text-accent"
+            <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::DISCLOSURE) ?> hover:text-accent"
                      aria-label="<?= $escaper->escapeHtmlAttr(__('More sources for %1', $block->getData('row_label'))) ?>">
+                <?= $icons->renderHtml('chevron-down', ControlClasses::DISCLOSURE_CHEVRON) ?>
                 <?= $escaper->escapeHtml(__('More sources')) ?>
             </summary>
             <?php /* @noEscape */ $summary(array_slice($quantities, 5)); ?>

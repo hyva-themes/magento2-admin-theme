@@ -13,6 +13,24 @@
         <arguments>
             <argument name="getResources" xsi:type="array">
                 <item name="search/term/new" xsi:type="string">Magento_Search::search</item>
+                <!-- Adobe Commerce controllers that authorize in _isAllowed(). -->
+                <item name="customersegment/index/new" xsi:type="string">Magento_CustomerSegment::customersegment</item>
+                <item name="admin/reminder/new" xsi:type="string">Magento_Reminder::magento_reminder</item>
+                <!-- The back, "Refresh Segment Data" and "Run Now" buttons of their native rule forms. -->
+                <item name="customersegment/index/index" xsi:type="string">Magento_CustomerSegment::customersegment</item>
+                <item name="customersegment/index/match" xsi:type="string">Magento_CustomerSegment::customersegment</item>
+                <item name="admin/reminder/index" xsi:type="string">Magento_Reminder::magento_reminder</item>
+                <item name="admin/reminder/run" xsi:type="string">Magento_Reminder::magento_reminder</item>
+                <item name="admin/reminder/customerGrid" xsi:type="string">Magento_Reminder::magento_reminder</item>
+            </argument>
+            <argument name="dynamicResources" xsi:type="array">
+                <item name="POST" xsi:type="array">
+                    <!-- Adobe Commerce rule forms whose save controllers authorize in _isAllowed(). -->
+                    <item name="Magento\CustomerSegment\Controller\Adminhtml\Index\Save" xsi:type="string">Magento_CustomerSegment::customersegment</item>
+                    <item name="Magento\Reminder\Controller\Adminhtml\Reminder\Save" xsi:type="string">Magento_Reminder::magento_reminder</item>
+                    <item name="Magento\CustomerSegment\Controller\Adminhtml\Index\Delete" xsi:type="string">Magento_CustomerSegment::customersegment</item>
+                    <item name="Magento\Reminder\Controller\Adminhtml\Reminder\Delete" xsi:type="string">Magento_Reminder::magento_reminder</item>
+                </item>
             </argument>
             <argument name="actions" xsi:type="object">Magento\Framework\App\Router\ActionList\Proxy</argument>
         </arguments>
@@ -30,6 +48,11 @@
                 <!-- Inventory's quantity per source in the variation matrix. The native variations editor shows it itself. -->
                 <item name="Magento_InventoryConfigurableProductAdminUi/js/dynamic-rows-configurable-mixin" xsi:type="boolean">true</item>
             </argument>
+            <argument name="sections" xsi:type="array">
+                <!-- Adobe Commerce Visual Merchandiser's Products in Category. The Category editor asks only when the
+                     fieldset is not the stock one, and the section checks the module and the fieldset itself. -->
+                <item name="category_form.assign_products" xsi:type="object">Hyva\AdminCompatibility\Model\Category\MerchandiserSection\Proxy</item>
+            </argument>
         </arguments>
     </type>
     <type name="Hyva\AdminCompatibility\Model\Form\FieldExtensions">
@@ -37,8 +60,18 @@
             <argument name="valueAdapters" xsi:type="array">
                 <item name="Magento_Ui/js/form/element/date#date#datetime" xsi:type="object">Hyva\AdminCompatibility\Model\Form\UiDateTime</item>
             </argument>
+            <argument name="validators" xsi:type="array">
+                <!-- Magento's rule fails a value with an opening or closing tag (</?\w). -->
+                <item name="validate-no-html-tags" xsi:type="object">Hyva\AdminCompatibility\Model\Form\PatternValidation\NoHtmlTags</item>
+            </argument>
         </arguments>
     </type>
+    <virtualType name="Hyva\AdminCompatibility\Model\Form\PatternValidation\NoHtmlTags" type="Hyva\AdminCompatibility\Model\Form\PatternValidation">
+        <arguments>
+            <argument name="pattern" xsi:type="string"><![CDATA[(?:(?!</?\w)[\s\S])*]]></argument>
+            <argument name="message" xsi:type="string" translate="true">HTML tags are not allowed.</argument>
+        </arguments>
+    </virtualType>
     <type name="Hyva\AdminCompatibility\Model\Config\RendererRegistry">
         <arguments>
             <argument name="types" xsi:type="array">
@@ -86,6 +119,16 @@
                 <item name="Magento\PageCache\Block\System\Config\Form\Field\Export\Varnish6" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\VarnishExport</item>
                 <item name="Magento\PageCache\Block\System\Config\Form\Field\Export\Varnish7" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\VarnishExport</item>
                 <item name="Magento\MediaStorage\Block\System\Config\System\Storage\Media\Synchronize" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\MediaSynchronization</item>
+                <item name="Magento\AdminAdobeIms\Block\Adminhtml\System\Config\Form\Field\Disabled" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\PreparedState</item>
+                <item name="Magento\Analytics\Block\Adminhtml\System\Config\SubscriptionStatusLabel" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\PreparedState</item>
+                <item name="Magento\Analytics\Block\Adminhtml\System\Config\CollectionTimeLabel" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\PreparedState</item>
+                <item name="Magento\PricePermissions\Block\Adminhtml\Catalog\Product\Price\DefaultPrice" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\PreparedState</item>
+                <item name="Magento\Analytics\Block\Adminhtml\System\Config\Vertical" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\AnalyticsVertical</item>
+                <item name="Magento\Analytics\Block\Adminhtml\System\Config\AdditionalComment" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\CommentRow</item>
+                <item name="Magento\Logging\Block\Adminhtml\System\Config\Actions" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\LoggingActions</item>
+                <item name="Magento\PersistentHistory\Block\Adminhtml\System\Config\Customer" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\PersistentCustomer</item>
+                <item name="Magento\ScheduledImportExport\Block\Adminhtml\System\Config\Clean" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\ScheduledLogClean</item>
+                <item name="Magento\GiftCardAccount\Block\Adminhtml\System\Config\Generate" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\GiftCardPoolGenerate</item>
             </argument>
             <argument name="frontendModelParents" xsi:type="array">
                 <item name="Magento\Config\Block\System\Config\Form\Field\FieldArray\AbstractFieldArray" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Rows</item>
@@ -97,14 +140,77 @@
                 <item name="shipping-applicable-country" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\ShippingCountries</item>
                 <item name="shipping-skip-hide" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Control</item>
                 <item name="free-method" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\ShippingFreeMethod</item>
+                <item name="sales/magento_rma/country_id:countries" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Control</item>
+                <item name="magento-grant-select" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Control</item>
+                <item name="magento-grant-select browsing-catagories" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Control</item>
             </argument>
             <argument name="paths" xsi:type="array">
                 <item name="general/store_information/region_id" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\CountryRegion</item>
                 <item name="shipping/origin/region_id" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\CountryRegion</item>
                 <item name="carriers/ups/type" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\UpsType</item>
+                <item name="sales/magento_rma/region_id" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\CountryRegion</item>
+                <item name="catalog/magento_catalogpermissions/grant_catalog_category_view_groups" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\ScriptedDependency</item>
+                <item name="catalog/magento_catalogpermissions/restricted_landing_page" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\ScriptedDependency</item>
+                <item name="catalog/magento_catalogpermissions/grant_catalog_product_price_groups" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\ScriptedDependency</item>
+                <item name="catalog/magento_catalogpermissions/grant_checkout_items_groups" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\ScriptedDependency</item>
             </argument>
             <argument name="cloneModels" xsi:type="array">
                 <item name="Magento\Catalog\Model\Config\CatalogClone\Media\Image" xsi:type="boolean">true</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Config\Renderer\PreparedState">
+        <arguments>
+            <argument name="renderers" xsi:type="object">Hyva\AdminCompatibility\Model\Config\RendererRegistry\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Config\Renderer\AnalyticsVertical">
+        <arguments>
+            <argument name="renderers" xsi:type="object">Hyva\AdminCompatibility\Model\Config\RendererRegistry\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Config\Renderer\PersistentCustomer">
+        <arguments>
+            <argument name="renderers" xsi:type="object">Hyva\AdminCompatibility\Model\Config\RendererRegistry\Proxy</argument>
+        </arguments>
+    </type>
+    <!-- Magento_CatalogPermissions shows these fields from system_config.js instead of system.xml dependencies. -->
+    <type name="Hyva\AdminCompatibility\Model\Config\Renderer\ScriptedDependency">
+        <arguments>
+            <argument name="rules" xsi:type="array">
+                <item name="catalog/magento_catalogpermissions/grant_catalog_category_view_groups" xsi:type="array">
+                    <item name="0" xsi:type="array">
+                        <item name="field" xsi:type="string">grant_catalog_category_view</item>
+                        <item name="values" xsi:type="array">
+                            <item name="0" xsi:type="string">2</item>
+                        </item>
+                    </item>
+                </item>
+                <item name="catalog/magento_catalogpermissions/restricted_landing_page" xsi:type="array">
+                    <item name="0" xsi:type="array">
+                        <item name="field" xsi:type="string">grant_catalog_category_view</item>
+                        <item name="values" xsi:type="array">
+                            <item name="0" xsi:type="string">1</item>
+                        </item>
+                        <item name="negative" xsi:type="boolean">true</item>
+                    </item>
+                </item>
+                <item name="catalog/magento_catalogpermissions/grant_catalog_product_price_groups" xsi:type="array">
+                    <item name="0" xsi:type="array">
+                        <item name="field" xsi:type="string">grant_catalog_product_price</item>
+                        <item name="values" xsi:type="array">
+                            <item name="0" xsi:type="string">2</item>
+                        </item>
+                    </item>
+                </item>
+                <item name="catalog/magento_catalogpermissions/grant_checkout_items_groups" xsi:type="array">
+                    <item name="0" xsi:type="array">
+                        <item name="field" xsi:type="string">grant_checkout_items</item>
+                        <item name="values" xsi:type="array">
+                            <item name="0" xsi:type="string">2</item>
+                        </item>
+                    </item>
+                </item>
             </argument>
         </arguments>
     </type>
@@ -117,6 +223,7 @@
     <type name="Magento\Customer\Controller\Adminhtml\Index\Save">
         <plugin name="hyva_admin_customer_attachment_save" type="Hyva\AdminCompatibility\Plugin\CustomerAttachmentSave"/>
         <plugin name="hyva_admin_customer_newsletter_save" type="Hyva\AdminCompatibility\Plugin\CustomerNewsletterSave" sortOrder="10"/>
+        <plugin name="hyva_admin_customer_section_save" type="Hyva\AdminCompatibility\Plugin\CustomerSectionSave" sortOrder="20"/>
     </type>
     <type name="Magento\LoginAsCustomerAdminUi\Controller\Adminhtml\Login\Login">
         <plugin name="hyva_admin_customer_assistance" type="Hyva\AdminCompatibility\Plugin\CustomerAssistanceAction"/>
@@ -151,6 +258,30 @@
     <type name="Magento\Customer\Controller\Adminhtml\Address\DefaultShippingAddress">
         <plugin name="hyva_admin_customer_address_action" type="Hyva\AdminCompatibility\Plugin\CustomerAddressAction"/>
     </type>
+    <type name="Hyva\AdminCompatibility\Model\Routing\ProductFormPage">
+        <arguments>
+            <argument name="sourceTypes" xsi:type="array">
+                <!-- Adobe Commerce gift cards (Magento_GiftCard) keep their own stock like Simple products. -->
+                <item name="giftcard" xsi:type="boolean">true</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Product\RejectedSave">
+        <arguments>
+            <argument name="sourceTypes" xsi:type="array">
+                <!-- A rejected gift card save keeps its draft in the editor, like a Simple product. -->
+                <item name="giftcard" xsi:type="boolean">true</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Product\Translator\AdvancedInventory">
+        <arguments>
+            <argument name="conditionalGroups" xsi:type="array">
+                <!-- Adobe Commerce Deferred Stock Update (Magento_ScalableInventory), shown while Backorders is on. -->
+                <item name="Magento_ScalableInventory/js/components/deferred-stock-update" xsi:type="string">backordersField</item>
+            </argument>
+        </arguments>
+    </type>
     <type name="Hyva\AdminCompatibility\Model\Product\FormFields">
         <arguments>
             <argument name="sectionTranslators" xsi:type="array">
@@ -167,7 +298,40 @@
                 <item name="downloadable" xsi:type="object">Hyva\AdminCompatibility\Model\Product\CollectionTranslator</item>
                 <item name="configurable" xsi:type="object">Hyva\AdminCompatibility\Model\Product\Configurations</item>
             </argument>
+            <argument name="useConfigFlags" xsi:type="array">
+                <!-- Adobe Commerce returns: the stock checkbox plus `disableIsReturnable`, true while checked or disabled. -->
+                <item name="Magento_Rma/js/components/use-config-settings/single-checkbox" xsi:type="array">
+                    <item name="disables" xsi:type="string">disableIsReturnable</item>
+                </item>
+            </argument>
+            <argument name="rowFields" xsi:type="array">
+                <!-- Adobe Commerce gift card amounts (Magento_GiftCard). -->
+                <item name="giftcard_amounts" xsi:type="object">Hyva\AdminCompatibility\Model\Product\Translator\GiftCardAmounts</item>
+            </argument>
+            <argument name="componentAliases" xsi:type="array">
+                <!-- Adobe Commerce gift card weight (Magento_GiftCard): disabled only while the Card Type is empty,
+                     and that select has no empty choice, so it behaves as a plain input. -->
+                <item name="Magento_GiftCard/component/weight-input" xsi:type="array">
+                    <item name="as" xsi:type="string">Magento_Ui/js/form/element/abstract</item>
+                    <item name="dataScope" xsi:type="string">weight</item>
+                    <item name="imports" xsi:type="array">
+                        <item name="isVirtual" xsi:type="string">product_form.product_form.product-details.container_giftcard_type.giftcard_type:value</item>
+                    </item>
+                </item>
+            </argument>
         </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Cms\FormFields">
+        <arguments>
+            <argument name="blockFields" xsi:type="array">
+                <!-- Adobe Commerce CMS page hierarchy (Magento_VersionsCms), an htmlContent block in cms_page_form. -->
+                <item name="Magento\VersionsCms\Block\Adminhtml\Cms\Page\Edit\Tab\Hierarchy" xsi:type="object">Hyva\AdminCompatibility\Model\Cms\PageHierarchy</item>
+            </argument>
+        </arguments>
+    </type>
+    <!-- Adobe Commerce Staging: the "Scheduled Changes" panel of every staged editor, on native pages. -->
+    <type name="Magento\Staging\Block\Adminhtml\Update\Upcoming">
+        <plugin name="hyva_admin_scheduled_changes" type="Hyva\AdminCompatibility\Plugin\RenderScheduledChanges"/>
     </type>
     <type name="Magento\Catalog\Controller\Adminhtml\Product\AlertsPriceGrid">
         <plugin name="hyva_admin_product_alerts" type="Hyva\AdminCompatibility\Plugin\RenderProductAlerts"/>
@@ -186,14 +350,15 @@
             </argument>
         </arguments>
     </virtualType>
-    <virtualType name="HyvaAdminProductGalleryWriteFactory" type="Magento\Framework\Filesystem\Directory\WriteFactory">
+    <!-- Virtual type names must not end in Factory: the object manager would try to generate a factory class for them. -->
+    <virtualType name="HyvaAdminProductGalleryWriteFactoryVirtualType" type="Magento\Framework\Filesystem\Directory\WriteFactory">
         <arguments>
             <argument name="driverPool" xsi:type="object">HyvaAdminProductGalleryDriverPool</argument>
         </arguments>
     </virtualType>
     <type name="Hyva\AdminCompatibility\Model\Product\GalleryFilesystem">
         <arguments>
-            <argument name="writeFactory" xsi:type="object">HyvaAdminProductGalleryWriteFactory</argument>
+            <argument name="writeFactory" xsi:type="object">HyvaAdminProductGalleryWriteFactoryVirtualType</argument>
         </arguments>
     </type>
     <type name="Magento\Catalog\Model\Product\Gallery\UpdateHandler">
@@ -363,6 +528,16 @@
             </argument>
         </arguments>
     </type>
+    <!--
+        UI listings whose data source uses its own browser provider keep the original grid. A module whose provider
+        loads rows exactly like Magento_Ui/js/grid/provider declares it here, for example:
+        <item name="vendor_provider" xsi:type="string">Vendor_Module/js/grid/provider</item>
+    -->
+    <type name="Hyva\AdminCompatibility\Model\Grid\ListingDataSource">
+        <arguments>
+            <argument name="components" xsi:type="array"/>
+        </arguments>
+    </type>
     <type name="Hyva\AdminCompatibility\Model\Grid\UiListing">
         <arguments>
             <argument name="discoveredControls" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\DiscoveredListingControls\Proxy</argument>
@@ -428,12 +603,50 @@
                 <item name="integration_actions" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\Column\IntegrationActions</item>
                 <item name="notification_actions" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\Column\NotificationActions</item>
                 <item name="report_value" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\Column\ReportValue</item>
+                <item name="role_scopes" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\Column\RoleScopes</item>
+                <item name="logging_change" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\Column\LoggingChange</item>
             </argument>
+            <!-- Grid class => column => getter: display-only columns that read a formatted value through a getter. -->
+            <argument name="getters" xsi:type="array">
+                <item name="Magento\Reward\Block\Adminhtml\Customer\Edit\Tab\Reward\Management\Balance\Grid" xsi:type="array">
+                    <item name="currency_amount" xsi:type="string">getFormatedCurrencyAmount</item>
+                </item>
+                <item name="Magento\Reward\Block\Adminhtml\Customer\Edit\Tab\Reward\History\Grid" xsi:type="array">
+                    <item name="rate" xsi:type="string">getRateText</item>
+                    <item name="message" xsi:type="string">getMessage</item>
+                    <item name="expiration_date" xsi:type="string">getExpiresAt</item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Grid\Column\RoleScopes">
+        <arguments>
+            <!-- Adobe Commerce adds this Allowed Scopes column to the User Roles grid. -->
+            <argument name="renderer" xsi:type="string">Magento\AdminGws\Block\Adminhtml\Permissions\Grid\Renderer\Gws</argument>
         </arguments>
     </type>
     <type name="Hyva\AdminCompatibility\Model\Grid\LegacyMassActions">
         <arguments>
             <argument name="grids" xsi:type="array">
+                <!-- Adobe Commerce (Magento_CatalogRuleStaging) adds these to the Catalog Price Rules grid. -->
+                <item name="promo.catalog.grid" xsi:type="array">
+                    <item name="field" xsi:type="string">catalogpricerule</item>
+                    <item name="id" xsi:type="string">rule_id</item>
+                    <item name="actions" xsi:type="array">
+                        <item name="activate" xsi:type="array">
+                            <item name="route" xsi:type="string">*/*/massActivate</item>
+                            <item name="resource" xsi:type="string">Magento_CatalogRule::promo_catalog</item>
+                        </item>
+                        <item name="deactivate" xsi:type="array">
+                            <item name="route" xsi:type="string">*/*/massDeactivate</item>
+                            <item name="resource" xsi:type="string">Magento_CatalogRule::promo_catalog</item>
+                        </item>
+                        <item name="delete" xsi:type="array">
+                            <item name="route" xsi:type="string">*/*/massDelete</item>
+                            <item name="resource" xsi:type="string">Magento_CatalogRule::promo_catalog</item>
+                        </item>
+                    </item>
+                </item>
                 <item name="adminhtml.notification.container.grid" xsi:type="array">
                     <item name="field" xsi:type="string">notification</item>
                     <item name="id" xsi:type="string">notification_id</item>
@@ -601,6 +814,9 @@
                 </item>
                 <item name="Magento\Customer\Block\Adminhtml\Edit\Tab\Cart" xsi:type="array">
                     <item name="website_filter" xsi:type="string">website_filter_block</item>
+                </item>
+                <item name="Magento\Rma\Block\Adminhtml\Customer\Edit\Tab\Rma" xsi:type="array">
+                    <item name="container" xsi:type="string">magento_rma</item>
                 </item>
             </argument>
             <argument name="rowClickCallbacks" xsi:type="array">
@@ -856,6 +1072,226 @@
             </argument>
         </arguments>
     </virtualType>
+    <!--
+        Customer edit tabs that modules add to customer_form as an htmlContent block, built from the module's own blocks:
+        view => content (UI component child), block and class (the tab block it declares, whose canShowTab/isHidden
+        decide), children (its child blocks), label, after (the tab it follows), resource, handle and root (the layout
+        handle its content comes from and that handle's root blocks), parts. A part is a table (a grid without paging),
+        fields (a widget form whose fields post with the customer save under group, as Magento's form posts them; an
+        adapter translates forms with scripted fields) or the grid (one per tab, with paging and filters). A wrapper is
+        a template block around the part: its class, template, child aliases and methods that must render nothing.
+    -->
+    <type name="Hyva\AdminCompatibility\Model\Customer\LegacySections">
+        <arguments>
+            <argument name="sections" xsi:type="array">
+                <item name="returns" xsi:type="array">
+                    <item name="content" xsi:type="string">customer_edit_tab_rma_content</item>
+                    <item name="block" xsi:type="string">customer_edit_tab_rma</item>
+                    <item name="class" xsi:type="string">Magento\Rma\Block\Adminhtml\Customer\Edit\Tab\Rma</item>
+                    <item name="children" xsi:type="array">
+                        <item name="container" xsi:type="string">magento_rma</item>
+                    </item>
+                    <item name="label" xsi:type="string">Returns</item>
+                    <item name="after" xsi:type="string">orders</item>
+                    <item name="parts" xsi:type="array">
+                        <item name="grid" xsi:type="array">
+                            <item name="type" xsi:type="string">grid</item>
+                            <item name="block" xsi:type="string">customer_edit_tab_rma</item>
+                            <item name="class" xsi:type="string">Magento\Rma\Block\Adminhtml\Customer\Edit\Tab\Rma</item>
+                            <item name="title" xsi:type="string">Returns</item>
+                            <item name="primary" xsi:type="string">increment_id</item>
+                        </item>
+                    </item>
+                </item>
+                <item name="giftregistry" xsi:type="array">
+                    <item name="content" xsi:type="string">giftregistry_content</item>
+                    <item name="block" xsi:type="string">giftregistry</item>
+                    <item name="class" xsi:type="string">Magento\GiftRegistry\Block\Adminhtml\Customer\Edit\Tab\Giftregistry</item>
+                    <item name="children" xsi:type="array"/>
+                    <item name="label" xsi:type="string">Gift Registry</item>
+                    <item name="after" xsi:type="string">wishlist</item>
+                    <item name="handle" xsi:type="string">adminhtml_giftregistry_customer_grid</item>
+                    <item name="root" xsi:type="array">
+                        <item name="grid" xsi:type="string">adminhtml.giftregistry.customer.grid</item>
+                    </item>
+                    <item name="parts" xsi:type="array">
+                        <item name="grid" xsi:type="array">
+                            <item name="type" xsi:type="string">grid</item>
+                            <item name="block" xsi:type="string">adminhtml.giftregistry.customer.grid</item>
+                            <item name="class" xsi:type="string">Magento\GiftRegistry\Block\Adminhtml\Customer\Grid</item>
+                            <item name="title" xsi:type="string">Gift Registry</item>
+                            <item name="primary" xsi:type="string">title</item>
+                            <item name="rowLinkLabel" xsi:type="string">Edit</item>
+                        </item>
+                    </item>
+                </item>
+                <item name="customerbalance" xsi:type="array">
+                    <item name="content" xsi:type="string">customerbalance_content</item>
+                    <item name="block" xsi:type="string">customerbalance</item>
+                    <item name="class" xsi:type="string">Magento\CustomerBalance\Block\Adminhtml\Customer\Edit\Tab\Customerbalance</item>
+                    <item name="children" xsi:type="array"/>
+                    <item name="label" xsi:type="string">Store Credit</item>
+                    <item name="after" xsi:type="string">giftregistry</item>
+                    <item name="handle" xsi:type="string">adminhtml_customerbalance_form</item>
+                    <item name="root" xsi:type="array">
+                        <item name="balance" xsi:type="string">customerbalance.balance</item>
+                        <item name="form" xsi:type="string">customerbalance.form</item>
+                        <item name="history" xsi:type="string">customerbalance.history</item>
+                    </item>
+                    <item name="parts" xsi:type="array">
+                        <item name="balance" xsi:type="array">
+                            <item name="type" xsi:type="string">table</item>
+                            <item name="block" xsi:type="string">customerbalance.balance</item>
+                            <item name="wrapper" xsi:type="array">
+                                <item name="class" xsi:type="string">Magento\CustomerBalance\Block\Adminhtml\Customer\Edit\Tab\Customerbalance\Balance</item>
+                                <item name="template" xsi:type="string">Magento_CustomerBalance::balance.phtml</item>
+                                <item name="children" xsi:type="array">
+                                    <item name="grid" xsi:type="string">grid</item>
+                                </item>
+                                <item name="empty" xsi:type="array">
+                                    <item name="orphans" xsi:type="string">getDeleteOrphanBalancesButton</item>
+                                </item>
+                            </item>
+                            <item name="path" xsi:type="array">
+                                <item name="grid" xsi:type="string">grid</item>
+                            </item>
+                            <item name="class" xsi:type="string">Magento\CustomerBalance\Block\Adminhtml\Customer\Edit\Tab\Customerbalance\Balance\Grid</item>
+                            <item name="title" xsi:type="string">Store Credit Balance</item>
+                            <item name="primary" xsi:type="string">amount</item>
+                        </item>
+                        <item name="form" xsi:type="array">
+                            <item name="type" xsi:type="string">fields</item>
+                            <item name="block" xsi:type="string">customerbalance.form</item>
+                            <item name="class" xsi:type="string">Magento\CustomerBalance\Block\Adminhtml\Customer\Edit\Tab\Customerbalance\Form</item>
+                            <item name="group" xsi:type="string">customerbalance</item>
+                            <item name="adapter" xsi:type="string">Hyva\AdminCompatibility\Model\Customer\CustomerBalanceFields</item>
+                        </item>
+                        <item name="history" xsi:type="array">
+                            <item name="type" xsi:type="string">grid</item>
+                            <item name="block" xsi:type="string">customerbalance.history</item>
+                            <item name="wrapper" xsi:type="array">
+                                <item name="class" xsi:type="string">Magento\CustomerBalance\Block\Adminhtml\Customer\Edit\Tab\Customerbalance\Balance\History</item>
+                                <item name="template" xsi:type="string">balance/history.phtml</item>
+                                <item name="children" xsi:type="array">
+                                    <item name="grid" xsi:type="string">grid</item>
+                                </item>
+                            </item>
+                            <item name="path" xsi:type="array">
+                                <item name="grid" xsi:type="string">grid</item>
+                            </item>
+                            <item name="class" xsi:type="string">Magento\CustomerBalance\Block\Adminhtml\Customer\Edit\Tab\Customerbalance\Balance\History\Grid</item>
+                            <item name="title" xsi:type="string">Balance History</item>
+                            <item name="primary" xsi:type="string">updated_at</item>
+                        </item>
+                    </item>
+                </item>
+                <item name="reward" xsi:type="array">
+                    <item name="content" xsi:type="string">customer_edit_tab_reward_content</item>
+                    <item name="block" xsi:type="string">customer_edit_tab_reward</item>
+                    <item name="class" xsi:type="string">Magento\Reward\Block\Adminhtml\Customer\Edit\Tab\Reward</item>
+                    <item name="children" xsi:type="array">
+                        <item name="management" xsi:type="string">reward_management</item>
+                    </item>
+                    <item name="label" xsi:type="string">Reward Points</item>
+                    <item name="after" xsi:type="string">reviews</item>
+                    <item name="resource" xsi:type="string">Magento_Reward::reward_balance</item>
+                    <item name="parts" xsi:type="array">
+                        <item name="balance" xsi:type="array">
+                            <item name="type" xsi:type="string">table</item>
+                            <item name="block" xsi:type="string">reward_management</item>
+                            <item name="wrapper" xsi:type="array">
+                                <item name="class" xsi:type="string">Magento\Reward\Block\Adminhtml\Customer\Edit\Tab\Reward\Management</item>
+                                <item name="template" xsi:type="string">customer/edit/management.phtml</item>
+                                <item name="children" xsi:type="array">
+                                    <item name="balance" xsi:type="string">balance</item>
+                                    <item name="update" xsi:type="string">update</item>
+                                </item>
+                            </item>
+                            <item name="path" xsi:type="array">
+                                <item name="balance" xsi:type="string">balance</item>
+                                <item name="grid" xsi:type="string">grid</item>
+                            </item>
+                            <item name="class" xsi:type="string">Magento\Reward\Block\Adminhtml\Customer\Edit\Tab\Reward\Management\Balance\Grid</item>
+                            <item name="title" xsi:type="string">Reward Points Balance</item>
+                            <item name="primary" xsi:type="string">points_balance</item>
+                            <!-- Points of a deleted website come with a Delete Orphan Points button. -->
+                            <item name="required" xsi:type="array">
+                                <item name="website" xsi:type="string">website_id</item>
+                            </item>
+                        </item>
+                        <item name="update" xsi:type="array">
+                            <item name="type" xsi:type="string">fields</item>
+                            <item name="block" xsi:type="string">reward_management</item>
+                            <item name="wrapper" xsi:type="array">
+                                <item name="class" xsi:type="string">Magento\Reward\Block\Adminhtml\Customer\Edit\Tab\Reward\Management</item>
+                                <item name="template" xsi:type="string">customer/edit/management.phtml</item>
+                                <item name="children" xsi:type="array">
+                                    <item name="balance" xsi:type="string">balance</item>
+                                    <item name="update" xsi:type="string">update</item>
+                                </item>
+                            </item>
+                            <item name="path" xsi:type="array">
+                                <item name="update" xsi:type="string">update</item>
+                            </item>
+                            <item name="class" xsi:type="string">Magento\Reward\Block\Adminhtml\Customer\Edit\Tab\Reward\Management\Update</item>
+                            <item name="group" xsi:type="string">reward</item>
+                        </item>
+                        <item name="history" xsi:type="array">
+                            <item name="type" xsi:type="string">grid</item>
+                            <item name="handle" xsi:type="string">adminhtml_customer_reward_history</item>
+                            <item name="root" xsi:type="array">
+                                <item name="container" xsi:type="string">adminhtml.reward.history.customer.edit.tab.container</item>
+                            </item>
+                            <item name="block" xsi:type="string">adminhtml.reward.history.customer.edit.tab.grid</item>
+                            <item name="class" xsi:type="string">Magento\Reward\Block\Adminhtml\Customer\Edit\Tab\Reward\History\Grid</item>
+                            <item name="title" xsi:type="string">Reward Points History</item>
+                            <item name="primary" xsi:type="string">created_at</item>
+                        </item>
+                    </item>
+                </item>
+            </argument>
+            <!--
+                Blocks modules add to the Customer View tab in customer_index_edit: block name => class and template as
+                declared there, and the section part that shows the same grid. Any other block keeps the original page.
+            -->
+            <argument name="overview" xsi:type="array">
+                <item name="reward.points.balance" xsi:type="array">
+                    <item name="class" xsi:type="string">Magento\Reward\Block\Adminhtml\Customer\Edit\Tab\Reward\Management\Balance</item>
+                    <item name="section" xsi:type="string">reward</item>
+                    <item name="part" xsi:type="string">balance</item>
+                    <item name="resource" xsi:type="string">Magento_Reward::reward_balance</item>
+                </item>
+                <item name="customerbalance.balance" xsi:type="array">
+                    <item name="class" xsi:type="string">Magento\CustomerBalance\Block\Adminhtml\Customer\Edit\Tab\Customerbalance\Balance</item>
+                    <item name="template" xsi:type="string">Magento_CustomerBalance::balance.phtml</item>
+                    <item name="section" xsi:type="string">customerbalance</item>
+                    <item name="part" xsi:type="string">balance</item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Customer\Form">
+        <arguments>
+            <argument name="legacySections" xsi:type="object">Hyva\AdminCompatibility\Model\Customer\LegacySections</argument>
+        </arguments>
+    </type>
+    <!-- Customer toolbar buttons that open another page: name => class, route and the parameter carrying the customer id. -->
+    <type name="Hyva\AdminCompatibility\Model\Customer\FormActions">
+        <arguments>
+            <argument name="navigationButtons" xsi:type="array">
+                <item name="manage_quote" xsi:type="array">
+                    <item name="class" xsi:type="string">Magento\AdvancedCheckout\Block\Adminhtml\Customer\Edit\ManageShoppingCartButton</item>
+                    <item name="route" xsi:type="string">checkout/index</item>
+                    <item name="identifier" xsi:type="string">customer</item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Customer\FormDraft">
+        <arguments>
+            <argument name="sections" xsi:type="object">Hyva\AdminCompatibility\Model\Customer\LegacySections</argument>
+        </arguments>
+    </type>
     <type name="Hyva\AdminCompatibility\Model\Customer\Addresses">
         <arguments>
             <argument name="listing" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\CustomerAddresses</argument>
@@ -1399,6 +1835,10 @@
                     <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Report\SalesPage</item>
                     <item name="layout" xsi:type="string">hyva_admin_product_views_report</item>
                 </item>
+                <item name="multiplewishlist_report_customer_wishlist_wishlist" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Report\GridPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_wishlist_report</item>
+                </item>
                 <item name="reports_report_product_lowstock" xsi:type="array">
                     <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Report\GridPage</item>
                     <item name="layout" xsi:type="string">hyva_admin_low_stock_report</item>
@@ -1436,6 +1876,19 @@
                     <item name="layout" xsi:type="string">hyva_admin_period_report</item>
                 </item>
                 <item name="reports_report_customer_totals" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Report\SalesPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_period_report</item>
+                </item>
+                <!-- Adobe Commerce Invitations reports (Magento_Invitation), period reports declared on SalesReportRoutes. -->
+                <item name="invitations_report_invitation_index" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Report\SalesPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_period_report</item>
+                </item>
+                <item name="invitations_report_invitation_customer" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Report\SalesPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_period_report</item>
+                </item>
+                <item name="invitations_report_invitation_order" xsi:type="array">
                     <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Report\SalesPage</item>
                     <item name="layout" xsi:type="string">hyva_admin_period_report</item>
                 </item>
@@ -1623,7 +2076,24 @@
                     <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Sales\DocumentPage</item>
                     <item name="layout" xsi:type="string">hyva_admin_sales_document_view</item>
                 </item>
+                <!-- Adobe Commerce Returns: the New Return form and the Return page. -->
+                <item name="adminhtml_rma_edit" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Rma\ReturnPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_rma_edit</item>
+                </item>
+                <item name="adminhtml_rma_new" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Rma\ReturnPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_rma_new</item>
+                </item>
+                <item name="adminhtml_rma_chooseorder" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Rma\ReturnPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_rma_chooseorder</item>
+                </item>
                 <item name="cms_page_edit" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\CmsFormPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_cms_page_form</item>
+                </item>
+                <item name="adminhtml_cms_page_edit" xsi:type="array">
                     <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\CmsFormPage</item>
                     <item name="layout" xsi:type="string">hyva_admin_cms_page_form</item>
                 </item>
@@ -1670,6 +2140,10 @@
                 <item name="search_synonyms_edit" xsi:type="array">
                     <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Routing\SearchSynonymPage</item>
                     <item name="layout" xsi:type="string">hyva_admin_search_synonym_form</item>
+                </item>
+                <item name="adminhtml_logging_details" xsi:type="array">
+                    <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Logging\DetailsPage</item>
+                    <item name="layout" xsi:type="string">hyva_admin_logging_details</item>
                 </item>
                 <item name="bulk_bulk_details" xsi:type="array">
                     <item name="capability" xsi:type="string">Hyva\AdminCompatibility\Model\Bulk\DetailsPage</item>
@@ -1747,6 +2221,7 @@
         <plugin name="hyva_admin_product_bulk_attribute_theme" type="Hyva\AdminCompatibility\Model\Routing\ProductBulkAttributePage"/>
         <plugin name="hyva_admin_sales_document_theme" type="Hyva\AdminCompatibility\Model\Sales\DocumentPage"/>
         <plugin name="hyva_admin_sales_document_create_theme" type="Hyva\AdminCompatibility\Model\Sales\DocumentCreatePage"/>
+        <plugin name="hyva_admin_rma_theme" type="Hyva\AdminCompatibility\Model\Rma\ReturnPage"/>
         <plugin name="hyva_admin_transaction_theme" type="Hyva\AdminCompatibility\Model\Sales\TransactionPage"/>
         <plugin name="hyva_admin_order_theme" type="Hyva\AdminCompatibility\Model\Sales\OrderPage"/>
         <plugin name="hyva_admin_order_entry_theme" type="Hyva\AdminCompatibility\Model\Sales\OrderEntryPage"/>
@@ -1772,6 +2247,230 @@
                 <item name="bundle" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\OrderBundleConfiguration</item>
                 <item name="grouped" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\OrderGroupedConfiguration</item>
                 <item name="downloadable" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\OrderDownloadableConfiguration</item>
+            </argument>
+        </arguments>
+    </type>
+    <!-- Adobe Commerce Returns read the stock Returns layouts; any block another module adds keeps the original page. -->
+    <virtualType name="Hyva\AdminCompatibility\Model\Rma\StockReturnLayout" type="Hyva\AdminCompatibility\Model\Sales\StockSalesLayout">
+        <arguments>
+            <argument name="additionalBlockClasses" xsi:type="array">
+                <item name="new" xsi:type="string">Magento\Rma\Block\Adminhtml\Rma\NewRma</item>
+                <item name="create" xsi:type="string">Magento\Rma\Block\Adminhtml\Rma\Create</item>
+                <item name="create_form" xsi:type="string">Magento\Rma\Block\Adminhtml\Rma\Create\Form</item>
+                <item name="create_order" xsi:type="string">Magento\Rma\Block\Adminhtml\Rma\Create\Order</item>
+                <item name="create_order_grid" xsi:type="string">Magento\Rma\Block\Adminhtml\Rma\Create\Order\Grid</item>
+                <item name="edit" xsi:type="string">Magento\Rma\Block\Adminhtml\Rma\Edit</item>
+                <item name="tabs" xsi:type="string">Magento\Rma\Block\Adminhtml\Rma\Edit\Tabs</item>
+                <item name="new_general" xsi:type="string">Magento\Rma\Block\Adminhtml\Rma\NewRma\Tab\General</item>
+                <item name="new_items" xsi:type="string">Magento\Rma\Block\Adminhtml\Rma\NewRma\Tab\Items</item>
+                <item name="new_items_grid" xsi:type="string">Magento\Rma\Block\Adminhtml\Rma\NewRma\Tab\Items\Grid</item>
+                <item name="new_order_items_grid" xsi:type="string">Magento\Rma\Block\Adminhtml\Rma\NewRma\Tab\Items\Order\Grid</item>
+                <item name="edit_general" xsi:type="string">Magento\Rma\Block\Adminhtml\Rma\Edit\Tab\General</item>
+                <item name="details" xsi:type="string">Magento\Rma\Block\Adminhtml\Rma\Edit\Tab\General\Details</item>
+                <item name="shipping_method" xsi:type="string">Magento\Rma\Block\Adminhtml\Rma\Edit\Tab\General\Shippingmethod</item>
+                <item name="tracking" xsi:type="string">Magento\Rma\Block\Adminhtml\Rma\Edit\Tab\General\Shipping\Tracking</item>
+                <item name="shipping_address" xsi:type="string">Magento\Rma\Block\Adminhtml\Rma\Edit\Tab\General\ShippingAddress</item>
+                <item name="return_address" xsi:type="string">Magento\Rma\Block\Adminhtml\Rma\Edit\Tab\General\Returnaddress</item>
+                <item name="history" xsi:type="string">Magento\Rma\Block\Adminhtml\Rma\Edit\Tab\General\History</item>
+                <item name="edit_items" xsi:type="string">Magento\Rma\Block\Adminhtml\Rma\Edit\Tab\Items</item>
+                <item name="edit_items_grid" xsi:type="string">Magento\Rma\Block\Adminhtml\Rma\Edit\Tab\Items\Grid</item>
+                <item name="edit_js" xsi:type="string">Magento\Rma\Block\Adminhtml\Rma\Edit\Js</item>
+                <item name="bundle_js" xsi:type="string">Magento\Rma\Block\Adminhtml\Product\Bundle\Js</item>
+            </argument>
+        </arguments>
+    </virtualType>
+    <type name="Hyva\AdminCompatibility\Model\Rma\ReturnPage">
+        <arguments>
+            <argument name="salesLayout" xsi:type="object">Hyva\AdminCompatibility\Model\Rma\StockReturnLayout</argument>
+            <argument name="details" xsi:type="object">Hyva\AdminCompatibility\Model\Rma\ReturnDetails\Proxy</argument>
+            <argument name="draft" xsi:type="object">Hyva\AdminCompatibility\Model\Rma\ReturnDraft\Proxy</argument>
+            <argument name="orders" xsi:type="object">Hyva\AdminCompatibility\Model\Rma\ReturnOrders\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Sales\StockSalesLayout">
+        <arguments>
+            <argument name="nativeBlocks" xsi:type="array">
+                <!-- Braintree's transaction link beside the order payment: plain markup, empty for other methods. -->
+                <item name="braintree_payment_link" xsi:type="array">
+                    <item name="class" xsi:type="string">PayPal\Braintree\Block\Adminhtml\Order\Braintree</item>
+                    <item name="template" xsi:type="string">PayPal_Braintree::info.phtml</item>
+                </item>
+                <!-- Adobe Commerce Google Tag Manager: the refund event script after a credit memo is saved. -->
+                <item name="google_tag_manager_refund" xsi:type="array">
+                    <item name="class" xsi:type="string">Magento\GoogleTagManager\Block\Adminhtml\Creditmemo\Ga</item>
+                    <item name="template" xsi:type="string">Magento_GoogleTagManager::creditmemo.phtml</item>
+                </item>
+                <item name="google_tag_manager_refund_gtag" xsi:type="array">
+                    <item name="class" xsi:type="string">Magento\GoogleTagManager\Block\Adminhtml\Creditmemo\GtagGa</item>
+                    <item name="template" xsi:type="string">Magento_GoogleTagManager::gtag_creditmemo.phtml</item>
+                </item>
+            </argument>
+            <!-- Adobe Commerce blocks that only add toolbar buttons or an order tab: the button and tab translations
+                 decide whether the page stays native. -->
+            <argument name="additionalBlockClasses" xsi:type="array">
+                <item name="rma_buttons" xsi:type="string">Magento\Rma\Block\Adminhtml\Order\View\Buttons</item>
+                <item name="rma_tab" xsi:type="string">Magento\Rma\Block\Adminhtml\Order\View\Tab\Rma</item>
+                <item name="rma_tab_container" xsi:type="string">Magento\Rma\Block\Adminhtml\Rma</item>
+                <item name="sales_archive_buttons" xsi:type="string">Magento\SalesArchive\Block\Adminhtml\Sales\Order\View\Buttons</item>
+                <item name="app_builder_buttons" xsi:type="string">Magento\CommerceBackendUix\Block\Adminhtml\Order\View\CustomButton</item>
+            </argument>
+            <!-- Adobe Commerce gift wrapping prints nothing for orders without it. The native pages read the declared
+                 item rows (`rows`: the column each cell fills), the item design note (`pairs`) and the order options
+                 (`translated`); a wrapped order on a page with another of its blocks keeps the original page. -->
+            <argument name="optionalBlocks" xsi:type="array">
+                <item name="gift_wrapping_order_info" xsi:type="array">
+                    <item name="class" xsi:type="string">Magento\GiftWrapping\Block\Adminhtml\Order\View\Info</item>
+                    <item name="template" xsi:type="string">Magento_GiftWrapping::order/view/info.phtml</item>
+                    <item name="translated" xsi:type="boolean">true</item>
+                    <item name="fields" xsi:type="array">
+                        <item name="gw_id" xsi:type="string">gw_id</item>
+                        <item name="gw_add_card" xsi:type="string">gw_add_card</item>
+                        <item name="gw_allow_gift_receipt" xsi:type="string">gw_allow_gift_receipt</item>
+                    </item>
+                </item>
+                <item name="gift_wrapping_order_items" xsi:type="array">
+                    <item name="class" xsi:type="string">Magento\GiftWrapping\Block\Adminhtml\Order\View\Items</item>
+                    <item name="template" xsi:type="string">Magento_GiftWrapping::order/view/items.phtml</item>
+                    <item name="translated" xsi:type="boolean">true</item>
+                    <item name="fields" xsi:type="array">
+                        <item name="gw_id" xsi:type="string">gw_id</item>
+                        <item name="gw_add_card" xsi:type="string">gw_add_card</item>
+                        <item name="gw_allow_gift_receipt" xsi:type="string">gw_allow_gift_receipt</item>
+                    </item>
+                </item>
+                <item name="gift_wrapping_item_link" xsi:type="array">
+                    <item name="class" xsi:type="string">Magento\GiftWrapping\Block\Adminhtml\Sales\Order\View\Link</item>
+                    <item name="template" xsi:type="string">Magento_GiftWrapping::sales/order/link.phtml</item>
+                    <item name="pairs" xsi:type="boolean">true</item>
+                    <item name="fields" xsi:type="array">
+                        <item name="gw_id" xsi:type="string">gw_id</item>
+                        <item name="gw_add_card" xsi:type="string">gw_add_card</item>
+                        <item name="gw_allow_gift_receipt" xsi:type="string">gw_allow_gift_receipt</item>
+                    </item>
+                </item>
+                <item name="gift_wrapping_order_view_row" xsi:type="array">
+                    <item name="class" xsi:type="string">Magento\GiftWrapping\Block\Adminhtml\Sales\Order\View\Items</item>
+                    <item name="template" xsi:type="string">Magento_GiftWrapping::sales/order/view/renderer.phtml</item>
+                    <item name="rows" xsi:type="array">
+                        <item name="c0" xsi:type="string"></item>
+                        <item name="c1" xsi:type="string"></item>
+                        <item name="c2" xsi:type="string">Original Price</item>
+                        <item name="c3" xsi:type="string">Price</item>
+                        <item name="c4" xsi:type="string"></item>
+                        <item name="c5" xsi:type="string"></item>
+                        <item name="c6" xsi:type="string">Tax Amount</item>
+                        <item name="c7" xsi:type="string"></item>
+                        <item name="c8" xsi:type="string"></item>
+                        <item name="c9" xsi:type="string"></item>
+                    </item>
+                    <item name="fields" xsi:type="array">
+                        <item name="gw_id" xsi:type="string">gw_id</item>
+                        <item name="gw_add_card" xsi:type="string">gw_add_card</item>
+                        <item name="gw_allow_gift_receipt" xsi:type="string">gw_allow_gift_receipt</item>
+                    </item>
+                </item>
+                <item name="gift_wrapping_invoice_view_row" xsi:type="array">
+                    <item name="class" xsi:type="string">Magento\GiftWrapping\Block\Adminhtml\Sales\Order\View\Items</item>
+                    <item name="template" xsi:type="string">Magento_GiftWrapping::sales/invoice/view/renderer.phtml</item>
+                    <item name="rows" xsi:type="array">
+                        <item name="c0" xsi:type="string"></item>
+                        <item name="c1" xsi:type="string">Price</item>
+                        <item name="c2" xsi:type="string"></item>
+                        <item name="c3" xsi:type="string"></item>
+                        <item name="c4" xsi:type="string">Tax Amount</item>
+                        <item name="c5" xsi:type="string"></item>
+                        <item name="c6" xsi:type="string"></item>
+                    </item>
+                    <item name="fields" xsi:type="array">
+                        <item name="gw_id" xsi:type="string">gw_id</item>
+                        <item name="gw_add_card" xsi:type="string">gw_add_card</item>
+                        <item name="gw_allow_gift_receipt" xsi:type="string">gw_allow_gift_receipt</item>
+                    </item>
+                </item>
+                <item name="gift_wrapping_invoice_create_row" xsi:type="array">
+                    <item name="class" xsi:type="string">Magento\GiftWrapping\Block\Adminhtml\Sales\Order\View\Items</item>
+                    <item name="template" xsi:type="string">Magento_GiftWrapping::sales/invoice/create/renderer.phtml</item>
+                    <item name="rows" xsi:type="array">
+                        <item name="c0" xsi:type="string"></item>
+                        <item name="c1" xsi:type="string">Price</item>
+                        <item name="c2" xsi:type="string"></item>
+                        <item name="c3" xsi:type="string"></item>
+                        <item name="c4" xsi:type="string"></item>
+                        <item name="c5" xsi:type="string">Tax Amount</item>
+                        <item name="c6" xsi:type="string"></item>
+                        <item name="c7" xsi:type="string"></item>
+                    </item>
+                    <item name="fields" xsi:type="array">
+                        <item name="gw_id" xsi:type="string">gw_id</item>
+                        <item name="gw_add_card" xsi:type="string">gw_add_card</item>
+                        <item name="gw_allow_gift_receipt" xsi:type="string">gw_allow_gift_receipt</item>
+                    </item>
+                </item>
+                <item name="gift_wrapping_creditmemo_view_row" xsi:type="array">
+                    <item name="class" xsi:type="string">Magento\GiftWrapping\Block\Adminhtml\Sales\Order\View\Items</item>
+                    <item name="template" xsi:type="string">Magento_GiftWrapping::sales/creditmemo/view/renderer.phtml</item>
+                    <item name="rows" xsi:type="array">
+                        <item name="c0" xsi:type="string"></item>
+                        <item name="c1" xsi:type="string">Price</item>
+                        <item name="c2" xsi:type="string"></item>
+                        <item name="c3" xsi:type="string"></item>
+                        <item name="c4" xsi:type="string">Tax Amount</item>
+                        <item name="c5" xsi:type="string"></item>
+                        <item name="c6" xsi:type="string"></item>
+                    </item>
+                    <item name="fields" xsi:type="array">
+                        <item name="gw_id" xsi:type="string">gw_id</item>
+                        <item name="gw_add_card" xsi:type="string">gw_add_card</item>
+                        <item name="gw_allow_gift_receipt" xsi:type="string">gw_allow_gift_receipt</item>
+                    </item>
+                </item>
+                <item name="gift_wrapping_creditmemo_create_row" xsi:type="array">
+                    <item name="class" xsi:type="string">Magento\GiftWrapping\Block\Adminhtml\Sales\Order\View\Items</item>
+                    <item name="template" xsi:type="string">Magento_GiftWrapping::sales/creditmemo/create/renderer.phtml</item>
+                    <item name="rows" xsi:type="array">
+                        <item name="c0" xsi:type="string"></item>
+                        <item name="c1" xsi:type="string">Price</item>
+                        <item name="c2" xsi:type="string"></item>
+                        <item name="c3" xsi:type="string"></item>
+                        <item name="c4" xsi:type="string"></item>
+                        <item name="c5" xsi:type="string"></item>
+                        <item name="c6" xsi:type="string">Tax Amount</item>
+                        <item name="c7" xsi:type="string"></item>
+                        <item name="c8" xsi:type="string"></item>
+                    </item>
+                    <item name="fields" xsi:type="array">
+                        <item name="gw_id" xsi:type="string">gw_id</item>
+                        <item name="gw_add_card" xsi:type="string">gw_add_card</item>
+                        <item name="gw_allow_gift_receipt" xsi:type="string">gw_allow_gift_receipt</item>
+                    </item>
+                </item>
+                <item name="gift_wrapping_shipment_view_row" xsi:type="array">
+                    <item name="class" xsi:type="string">Magento\GiftWrapping\Block\Adminhtml\Sales\Order\View\Items</item>
+                    <item name="template" xsi:type="string">Magento_GiftWrapping::sales/shipment/view/renderer.phtml</item>
+                    <item name="rows" xsi:type="array">
+                        <item name="c0" xsi:type="string"></item>
+                        <item name="c1" xsi:type="string"></item>
+                    </item>
+                    <item name="fields" xsi:type="array">
+                        <item name="gw_id" xsi:type="string">gw_id</item>
+                        <item name="gw_add_card" xsi:type="string">gw_add_card</item>
+                        <item name="gw_allow_gift_receipt" xsi:type="string">gw_allow_gift_receipt</item>
+                    </item>
+                </item>
+                <item name="gift_wrapping_shipment_create_row" xsi:type="array">
+                    <item name="class" xsi:type="string">Magento\GiftWrapping\Block\Adminhtml\Sales\Order\View\Items</item>
+                    <item name="template" xsi:type="string">Magento_GiftWrapping::sales/shipment/create/renderer.phtml</item>
+                    <item name="rows" xsi:type="array">
+                        <item name="c0" xsi:type="string"></item>
+                        <item name="c1" xsi:type="string"></item>
+                        <item name="c2" xsi:type="string"></item>
+                    </item>
+                    <item name="fields" xsi:type="array">
+                        <item name="gw_id" xsi:type="string">gw_id</item>
+                        <item name="gw_add_card" xsi:type="string">gw_add_card</item>
+                        <item name="gw_allow_gift_receipt" xsi:type="string">gw_allow_gift_receipt</item>
+                    </item>
+                </item>
             </argument>
         </arguments>
     </type>
@@ -1872,6 +2571,33 @@
     <type name="Magento\SalesRule\Controller\Adminhtml\Promo\Quote\Save">
         <plugin name="hyva_admin_cart_price_rule_draft" type="Hyva\AdminCompatibility\Plugin\CartPriceRuleDraft"/>
     </type>
+    <!-- Adobe Commerce (Magento_Banner) adds "Related Dynamic Blocks" to both price rule forms. -->
+    <type name="Hyva\AdminCompatibility\Model\RuleForm\RelatedBanners">
+        <arguments>
+            <argument name="sections" xsi:type="array">
+                <item name="Magento\Banner\Block\Adminhtml\Promo\Catalogrule\Edit\Tab\Banners" xsi:type="array">
+                    <item name="grid" xsi:type="string">Magento\Banner\Block\Adminhtml\Promo\Catalogrule\Edit\Tab\Banners\Grid</item>
+                    <item name="serializer" xsi:type="string">Magento\Banner\Block\Adminhtml\Promo\Catalogrule\Widget\Grid\Serializer</item>
+                    <item name="related" xsi:type="string">getRelatedBannersByCatalogRuleId</item>
+                </item>
+                <item name="Magento\Banner\Block\Adminhtml\Promo\Salesrule\Edit\Tab\Banners" xsi:type="array">
+                    <item name="grid" xsi:type="string">Magento\Banner\Block\Adminhtml\Promo\Salesrule\Edit\Tab\Banners\Grid</item>
+                    <item name="serializer" xsi:type="string">Magento\Banner\Block\Adminhtml\Promo\Salesrule\Widget\Grid\Serializer</item>
+                    <item name="related" xsi:type="string">getRelatedBannersBySalesRuleId</item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
+    <!-- Adobe Commerce (Magento_CustomerSegment) adds "Customer Segment" to the cart price rule conditions. -->
+    <type name="Hyva\AdminCompatibility\Model\CartPriceRule\ConditionTrees">
+        <arguments>
+            <argument name="listConditions" xsi:type="array">
+                <item name="Magento\CustomerSegment\Model\Segment\Condition\Segment" xsi:type="array">
+                    <item name="options" xsi:type="string">Magento\CustomerSegment\Model\ResourceModel\Segment\Collection</item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
     <type name="Magento\Theme\Model\Theme\Customization\File\CustomCss">
         <plugin name="hyva_admin_theme_custom_css_filename" type="Hyva\AdminCompatibility\Plugin\ThemeCustomCssFilename"/>
     </type>
@@ -1906,6 +2632,7 @@
         <plugin name="hyva_admin_discover_legacy_page" type="Hyva\AdminCompatibility\Plugin\DiscoverUiPage"/>
         <plugin name="hyva_admin_theme_view" type="Hyva\AdminCompatibility\Model\Routing\ThemeViewPage"/>
         <plugin name="hyva_admin_shipment_create_theme" type="Hyva\AdminCompatibility\Model\Sales\DocumentCreatePage"/>
+        <plugin name="hyva_admin_rma_view_theme" type="Hyva\AdminCompatibility\Model\Rma\ReturnPage"/>
         <plugin name="hyva_admin_newsletter_problem_redirect" type="Hyva\AdminCompatibility\Plugin\NewsletterProblemActions"/>
         <plugin name="hyva_admin_admin_user_editor_theme" type="Hyva\AdminCompatibility\Model\Routing\AdminUserPage"/>
         <plugin name="hyva_admin_user_role_form_theme" type="Hyva\AdminCompatibility\Model\Routing\UserRolePage"/>
@@ -1953,6 +2680,14 @@
     <type name="Magento\User\Controller\Adminhtml\User\Role\SaveRole">
         <plugin name="hyva_admin_user_role_draft" type="Hyva\AdminCompatibility\Model\Form\UserRoleDraft"/>
     </type>
+    <type name="Hyva\AdminCompatibility\Model\Form\RoleGwsScope">
+        <arguments>
+            <argument name="blocks" xsi:type="array">
+                <!-- Adobe Commerce Role Scopes: website and store group checkboxes posted as gws_* fields. -->
+                <item name="Magento\AdminGws\Block\Adminhtml\Permissions\Tab\Rolesedit\Gws" xsi:type="string">Magento_AdminGws::permissions/rolesedit/gws.phtml</item>
+            </argument>
+        </arguments>
+    </type>
     <type name="Magento\User\Controller\Adminhtml\User\Role\Editrolegrid">
         <plugin name="hyva_admin_role_members" type="Hyva\AdminCompatibility\Plugin\RoleMemberFragment"/>
     </type>
@@ -1979,14 +2714,14 @@
             <argument name="isIsolated" xsi:type="boolean">true</argument>
         </arguments>
     </virtualType>
-    <virtualType name="HyvaAdminIsolatedPageFactory" type="Magento\Framework\View\Result\PageFactory">
+    <virtualType name="HyvaAdminIsolatedPageFactoryVirtualType" type="Magento\Framework\View\Result\PageFactory">
         <arguments>
             <argument name="instanceName" xsi:type="string">HyvaAdminIsolatedPage</argument>
         </arguments>
     </virtualType>
     <virtualType name="HyvaAdminIsolatedView" type="Magento\Framework\App\View">
         <arguments>
-            <argument name="pageFactory" xsi:type="object">HyvaAdminIsolatedPageFactory</argument>
+            <argument name="pageFactory" xsi:type="object">HyvaAdminIsolatedPageFactoryVirtualType</argument>
         </arguments>
     </virtualType>
     <virtualType name="HyvaAdminIsolatedPageContext" type="Magento\Backend\App\Action\Context">
@@ -2176,6 +2911,7 @@
         <plugin name="hyva_admin_rating_theme" type="Hyva\AdminCompatibility\Model\Routing\RatingFormPage"/>
         <plugin name="hyva_admin_reviews_theme" type="Hyva\AdminCompatibility\Model\Grid\ReviewListings"/>
         <plugin name="hyva_admin_review_form_theme" type="Hyva\AdminCompatibility\Model\Routing\ReviewFormPage"/>
+        <plugin name="hyva_admin_report_grid_theme" type="Hyva\AdminCompatibility\Model\Report\GridPage"/>
     </type>
     <type name="Magento\Catalog\Controller\Adminhtml\Product\Attribute\Index">
         <plugin name="hyva_admin_product_attributes_grid" type="Hyva\AdminCompatibility\Model\Grid\ProductAttributes"/>
@@ -2253,6 +2989,94 @@
     <type name="Magento\Reports\Controller\Adminhtml\Report\Customer">
         <plugin name="hyva_admin_customer_report_filters" type="Hyva\AdminCompatibility\Plugin\SalesReportFilters"/>
     </type>
+    <type name="Magento\Invitation\Controller\Adminhtml\Report\Invitation">
+        <plugin name="hyva_admin_invitation_report_filters" type="Hyva\AdminCompatibility\Plugin\SalesReportFilters"/>
+    </type>
+    <!-- Report pages the native report form renders. Modules add their own period or filter-form reports here and
+         register the route with SalesPage on the RouteRegistry (see README, Sales reports). -->
+    <type name="Hyva\AdminCompatibility\Model\Report\SalesReportRoutes">
+        <arguments>
+            <argument name="routes" xsi:type="array">
+                <item name="reports_report_sales_sales" xsi:type="array">
+                    <item name="resource" xsi:type="string">Magento_Reports::salesroot_sales</item>
+                    <item name="container" xsi:type="string">Magento\Reports\Block\Adminhtml\Sales\Sales</item>
+                    <item name="form" xsi:type="string">Magento\Sales\Block\Adminhtml\Report\Filter\Form\Order</item>
+                </item>
+                <item name="reports_report_sales_invoiced" xsi:type="array">
+                    <item name="resource" xsi:type="string">Magento_Reports::invoiced</item>
+                    <item name="container" xsi:type="string">Magento\Reports\Block\Adminhtml\Sales\Invoiced</item>
+                    <item name="form" xsi:type="string">Magento\Sales\Block\Adminhtml\Report\Filter\Form</item>
+                </item>
+                <item name="reports_report_sales_refunded" xsi:type="array">
+                    <item name="resource" xsi:type="string">Magento_Reports::refunded</item>
+                    <item name="container" xsi:type="string">Magento\Reports\Block\Adminhtml\Sales\Refunded</item>
+                    <item name="form" xsi:type="string">Magento\Sales\Block\Adminhtml\Report\Filter\Form</item>
+                </item>
+                <item name="reports_report_sales_shipping" xsi:type="array">
+                    <item name="resource" xsi:type="string">Magento_Reports::shipping</item>
+                    <item name="container" xsi:type="string">Magento\Reports\Block\Adminhtml\Sales\Shipping</item>
+                    <item name="form" xsi:type="string">Magento\Sales\Block\Adminhtml\Report\Filter\Form</item>
+                </item>
+                <item name="reports_report_sales_coupons" xsi:type="array">
+                    <item name="resource" xsi:type="string">Magento_Reports::coupons</item>
+                    <item name="container" xsi:type="string">Magento\Reports\Block\Adminhtml\Sales\Coupons</item>
+                    <item name="form" xsi:type="string">Magento\Sales\Block\Adminhtml\Report\Filter\Form\Coupon</item>
+                </item>
+                <item name="reports_report_sales_tax" xsi:type="array">
+                    <item name="resource" xsi:type="string">Magento_Reports::tax</item>
+                    <item name="container" xsi:type="string">Magento\Reports\Block\Adminhtml\Sales\Tax</item>
+                    <item name="form" xsi:type="string">Magento\Sales\Block\Adminhtml\Report\Filter\Form</item>
+                </item>
+                <item name="reports_report_sales_bestsellers" xsi:type="array">
+                    <item name="resource" xsi:type="string">Magento_Reports::bestsellers</item>
+                    <item name="container" xsi:type="string">Magento\Reports\Block\Adminhtml\Sales\Bestsellers</item>
+                    <item name="form" xsi:type="string">Magento\Sales\Block\Adminhtml\Report\Filter\Form</item>
+                </item>
+                <item name="reports_report_product_viewed" xsi:type="array">
+                    <item name="resource" xsi:type="string">Magento_Reports::viewed</item>
+                    <item name="container" xsi:type="string">Magento\Reports\Block\Adminhtml\Product\Viewed</item>
+                    <item name="form" xsi:type="string">Magento\Reports\Block\Adminhtml\Filter\Form</item>
+                    <item name="block" xsi:type="string">product.report.grid.container</item>
+                </item>
+                <item name="reports_report_product_sold" xsi:type="array">
+                    <item name="resource" xsi:type="string">Magento_Reports::sold</item>
+                    <item name="container" xsi:type="string">Magento\Reports\Block\Adminhtml\Product\Sold</item>
+                    <item name="export" xsi:type="string">Sold</item>
+                </item>
+                <item name="reports_report_customer_accounts" xsi:type="array">
+                    <item name="resource" xsi:type="string">Magento_Reports::accounts</item>
+                    <item name="container" xsi:type="string">Magento\Reports\Block\Adminhtml\Customer\Accounts</item>
+                    <item name="export" xsi:type="string">Accounts</item>
+                </item>
+                <item name="reports_report_customer_orders" xsi:type="array">
+                    <item name="resource" xsi:type="string">Magento_Reports::customers_orders</item>
+                    <item name="container" xsi:type="string">Magento\Reports\Block\Adminhtml\Customer\Orders</item>
+                    <item name="export" xsi:type="string">Orders</item>
+                </item>
+                <item name="reports_report_customer_totals" xsi:type="array">
+                    <item name="resource" xsi:type="string">Magento_Reports::totals</item>
+                    <item name="container" xsi:type="string">Magento\Reports\Block\Adminhtml\Customer\Totals</item>
+                    <item name="export" xsi:type="string">Totals</item>
+                </item>
+                <!-- Adobe Commerce Invitations (Magento_Invitation): its controller allows these pages with Magento_Reports::report. -->
+                <item name="invitations_report_invitation_index" xsi:type="array">
+                    <item name="resource" xsi:type="string">Magento_Reports::report</item>
+                    <item name="container" xsi:type="string">Magento\Invitation\Block\Adminhtml\Report\Invitation\General</item>
+                    <item name="export" xsi:type="string"></item>
+                </item>
+                <item name="invitations_report_invitation_customer" xsi:type="array">
+                    <item name="resource" xsi:type="string">Magento_Reports::report</item>
+                    <item name="container" xsi:type="string">Magento\Invitation\Block\Adminhtml\Report\Invitation\Customer</item>
+                    <item name="export" xsi:type="string">Customer</item>
+                </item>
+                <item name="invitations_report_invitation_order" xsi:type="array">
+                    <item name="resource" xsi:type="string">Magento_Reports::report</item>
+                    <item name="container" xsi:type="string">Magento\Invitation\Block\Adminhtml\Report\Invitation\Order</item>
+                    <item name="export" xsi:type="string">Order</item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
     <type name="Magento\UrlRewrite\Controller\Adminhtml\Url\Rewrite\Edit">
         <plugin name="hyva_admin_url_rewrite_editor" type="Hyva\AdminCompatibility\Model\Routing\UrlRewritePage"/>
         <plugin name="hyva_admin_url_rewrite_draft" type="Hyva\AdminCompatibility\Model\UrlRewrite\Draft" sortOrder="-10"/>
@@ -2290,6 +3114,7 @@
     <type name="Magento\Framework\View\Result\Page">
         <plugin name="hyva_admin_sitemap_render" type="Hyva\AdminCompatibility\Model\Routing\SitemapPage" sortOrder="-10"/>
         <plugin name="hyva_admin_agreement_render" type="Hyva\AdminCompatibility\Model\Routing\AgreementPage" sortOrder="-10"/>
+        <plugin name="hyva_admin_discovered_legacy_form_render" type="Hyva\AdminCompatibility\Plugin\RenderDiscoveredLegacyForm" sortOrder="-10"/>
         <plugin name="hyva_admin_grid_fragment" type="Hyva\AdminCompatibility\Plugin\RenderGridFragment"/>
         <plugin name="hyva_admin_customer_section" type="Hyva\AdminCompatibility\Plugin\RenderCustomerSection"/>
         <plugin name="hyva_admin_bulk_notifications_fragment" type="Hyva\AdminCompatibility\Plugin\RenderBulkNotifications"/>
@@ -2429,6 +3254,54 @@
     <type name="Magento\MediaGalleryUi\Controller\Adminhtml\Directories\Delete">
         <plugin name="hyva_admin_enhanced_picker_delete_folder" type="Hyva\AdminCompatibility\Plugin\EnhancedMediaFolderDelete"/>
     </type>
+    <!-- Magento Adobe Stock integration (Magento_AdobeStockImageAdminUi, not in Mage-OS) on Content > Media Gallery:
+         "Search Adobe Stock" opens the original page with its Adobe Stock panel. A gallery page listing an unlicensed
+         Adobe Stock image keeps the original page for its "License" action. -->
+    <type name="Hyva\AdminImprovements\Model\MediaGallery\ListingControls">
+        <arguments>
+            <argument name="originalButtons" xsi:type="array">
+                <item name="search_adobe_stock" xsi:type="array">
+                    <item name="ready" xsi:type="array">
+                        <item name="panel" xsi:type="string">stock_panel</item>
+                        <item name="masonry" xsi:type="string">standalone_adobe_stock_images_listing.standalone_adobe_stock_images_listing.adobe_stock_images_columns</item>
+                    </item>
+                </item>
+            </argument>
+            <argument name="imageComponents" xsi:type="array">
+                <item name="adobe_stock_license" xsi:type="array">
+                    <item name="component" xsi:type="string">Magento_AdobeStockImageAdminUi/js/mediaGallery/grid/columns/licenseImage</item>
+                    <item name="originalActionField" xsi:type="string">overlay</item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
+    <!-- The picker's "Search Adobe Stock" opens the Media Gallery in a new tab with the Adobe Stock panel open. -->
+    <type name="Hyva\AdminCompatibility\ViewModel\MediaPickerOriginalButtons">
+        <arguments>
+            <argument name="buttons" xsi:type="array">
+                <item name="search_adobe_stock" xsi:type="array">
+                    <item name="provider" xsi:type="string">Magento\AdobeStockImageAdminUi\Ui\Component\Listing\SearchAdobeStockButton</item>
+                    <item name="route" xsi:type="string">media_gallery/media/index</item>
+                    <item name="aclResource" xsi:type="string">Magento_Cms::media_gallery</item>
+                    <item name="query" xsi:type="array">
+                        <item name="hyva_admin_compatibility" xsi:type="string">1</item>
+                        <item name="hyva_admin_press" xsi:type="string">search_adobe_stock</item>
+                    </item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
+    <!-- Adobe Stock details (ID, status, category, author) of images saved from Adobe Stock. -->
+    <type name="Hyva\AdminCompatibility\ViewModel\MediaAssetSections">
+        <arguments>
+            <argument name="sections" xsi:type="array">
+                <item name="adobe_stock" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">Adobe Stock</item>
+                    <item name="aclResource" xsi:type="string">Magento_AdobeStockImageAdminUi::save_preview_images</item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
     <type name="Magento\Widget\Controller\Adminhtml\Widget\Instance\Save">
         <plugin name="hyva_admin_widget_draft" type="Hyva\AdminCompatibility\Plugin\WidgetSave"/>
     </type>
@@ -2436,6 +3309,224 @@
         <arguments>
             <argument name="legacyGrids" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\DiscoveredLegacyGrid\Proxy</argument>
             <argument name="forms" xsi:type="object">Hyva\AdminCompatibility\Model\Form\UiForm\Proxy</argument>
+            <argument name="legacyForms" xsi:type="object">Hyva\AdminCompatibility\Model\Form\DiscoveredLegacyForm\Proxy</argument>
+        </arguments>
+    </type>
+    <!-- Discovered legacy PHP forms: controls of Adobe Commerce forms that are not Magento's stock form elements. -->
+    <type name="Hyva\AdminCompatibility\Model\Form\LegacyFormExtensions">
+        <arguments>
+            <argument name="elements" xsi:type="array">
+                <!-- Reward exchange rate: two inputs for the points and currency sides of the rate. -->
+                <item name="Magento\Reward\Block\Adminhtml\Reward\Rate\Edit\Form\Renderer\Rate" xsi:type="object">Hyva\AdminCompatibility\Model\Form\RewardRateElement</item>
+                <!-- Rule condition trees (reminders, customer segments, target rules): read by RuleConditionsElement. -->
+                <item name="Magento\Rule\Block\Conditions" xsi:type="object">Hyva\AdminCompatibility\Model\Form\RuleConditionsElement</item>
+                <item name="Magento\TargetRule\Block\Adminhtml\Rule\Conditions" xsi:type="object">Hyva\AdminCompatibility\Model\Form\RuleConditionsElement</item>
+                <item name="Magento\TargetRule\Block\Adminhtml\Actions\Conditions" xsi:type="object">Hyva\AdminCompatibility\Model\Form\RuleConditionsElement</item>
+                <!-- Image inputs that only change where the stored image URL comes from. -->
+                <item name="Magento\GiftWrapping\Block\Adminhtml\Giftwrapping\Helper\Image" xsi:type="array">
+                    <item name="as" xsi:type="string">image</item>
+                </item>
+                <item name="Magento\CatalogEvent\Block\Adminhtml\Event\Helper\Image" xsi:type="array">
+                    <item name="as" xsi:type="string">image</item>
+                </item>
+                <!-- A text input with validate-zero-or-greater; it adds the currency symbol only for an entity attribute. -->
+                <item name="Magento\Catalog\Block\Adminhtml\Product\Helper\Form\Price" xsi:type="array">
+                    <item name="as" xsi:type="string">text</item>
+                </item>
+                <!-- Field renderers with a "Use Default Value" checkbox beside the element's own control. -->
+                <item name="Magento\GiftWrapping\Block\Adminhtml\Giftwrapping\Form\Renderer\Element" xsi:type="object">Hyva\AdminCompatibility\Model\Form\UseDefaultElementRenderer\GiftWrapping</item>
+                <item name="Magento\CustomerCustomAttributes\Block\Adminhtml\Form\Renderer\Fieldset\Element" xsi:type="object">Hyva\AdminCompatibility\Model\Form\UseDefaultElementRenderer\CustomAttributes</item>
+                <item name="Magento\CatalogEvent\Block\Adminhtml\Form\Renderer\Fieldset\Element" xsi:type="object">Hyva\AdminCompatibility\Model\Form\UseDefaultElementRenderer\CatalogEvent</item>
+            </argument>
+            <argument name="companions" xsi:type="array">
+                <!-- The store view or website switcher above a form: the native scope switcher, same store parameter. -->
+                <item name="Magento\Backend\Block\Store\Switcher" xsi:type="object">Hyva\AdminCompatibility\Model\Form\StoreSwitcherCompanion</item>
+            </argument>
+            <argument name="pageCompanions" xsi:type="array">
+                <!-- Scheduled import and export: the behaviour lists per entity and the fields per server type. -->
+                <item name="adminhtml_scheduled_operation_new" xsi:type="array">
+                    <item name="export.form.before" xsi:type="object">Hyva\AdminCompatibility\Model\Form\ImportBehaviourCompanion</item>
+                    <item name="operation.form.after" xsi:type="object">Hyva\AdminCompatibility\Model\Form\ScheduledOperationAfterCompanion</item>
+                    <!-- Applies the export filter grid's filters, which an import form does not have. -->
+                    <item name="export.form.after" xsi:type="array">
+                        <item name="ignore" xsi:type="boolean">true</item>
+                    </item>
+                </item>
+                <item name="adminhtml_scheduled_operation_edit" xsi:type="array">
+                    <item name="export.form.before" xsi:type="object">Hyva\AdminCompatibility\Model\Form\ImportBehaviourCompanion</item>
+                    <item name="operation.form.after" xsi:type="object">Hyva\AdminCompatibility\Model\Form\ScheduledOperationAfterCompanion</item>
+                    <!-- Applies the export filter grid's filters, which an import form does not have. -->
+                    <item name="export.form.after" xsi:type="array">
+                        <item name="ignore" xsi:type="boolean">true</item>
+                    </item>
+                </item>
+                <!-- Customer, customer address and RMA item attribute editors. -->
+                <item name="adminhtml_customer_attribute_edit" xsi:type="array">
+                    <!-- The use-default field renderer the tabs take from the layout (UseDefaultElementRenderer reads it). -->
+                    <item name="fieldset_element_renderer" xsi:type="array">
+                        <item name="ignore" xsi:type="boolean">true</item>
+                    </item>
+                    <item name="js.customer_custom_attributes_attribute" xsi:type="object">Hyva\AdminCompatibility\Model\Form\AttributeInputTypesCompanion\Customer</item>
+                    <!-- A messages block that prints an empty placeholder; the native form shows its own messages. -->
+                    <item name="customer.address.attribute.validationmessages" xsi:type="array">
+                        <item name="ignore" xsi:type="boolean">true</item>
+                    </item>
+                </item>
+                <item name="adminhtml_customer_address_attribute_edit" xsi:type="array">
+                    <!-- The use-default field renderer the tabs take from the layout (UseDefaultElementRenderer reads it). -->
+                    <item name="fieldset_element_renderer" xsi:type="array">
+                        <item name="ignore" xsi:type="boolean">true</item>
+                    </item>
+                    <item name="js.customer_custom_attributes_attribute" xsi:type="object">Hyva\AdminCompatibility\Model\Form\AttributeInputTypesCompanion\Customer</item>
+                    <!-- A messages block that prints an empty placeholder; the native form shows its own messages. -->
+                    <item name="customer.address.attribute.validationmessages" xsi:type="array">
+                        <item name="ignore" xsi:type="boolean">true</item>
+                    </item>
+                </item>
+                <item name="adminhtml_rma_item_attribute_edit" xsi:type="array">
+                    <!-- The use-default field renderer the tabs take from the layout (UseDefaultElementRenderer reads it). -->
+                    <item name="fieldset_element_renderer" xsi:type="array">
+                        <item name="ignore" xsi:type="boolean">true</item>
+                    </item>
+                    <item name="js.magento_rma_attributes" xsi:type="object">Hyva\AdminCompatibility\Model\Form\AttributeInputTypesCompanion\Rma</item>
+                </item>
+            </argument>
+            <argument name="tabs" xsi:type="array">
+                <!-- "Manage Label / Options": the product attribute editor's labels and option list. -->
+                <item name="Magento\CustomerCustomAttributes\Block\Adminhtml\Customer\Attribute\Edit\Tab\Options" xsi:type="object">Hyva\AdminCompatibility\Model\Form\AttributeOptionsTab</item>
+                <item name="Magento\CustomerCustomAttributes\Block\Adminhtml\Customer\Address\Attribute\Edit\Tab\Options" xsi:type="object">Hyva\AdminCompatibility\Model\Form\AttributeOptionsTab</item>
+                <item name="Magento\Rma\Block\Adminhtml\Rma\Item\Attribute\Edit\Tab\Options" xsi:type="object">Hyva\AdminCompatibility\Model\Form\AttributeOptionsTab</item>
+            </argument>
+            <argument name="renderers" xsi:type="array">
+                <!-- Attribute editors' main tab: adds the textarea/text editor input type switch, which the customer and
+                     RMA item attribute input types do not offer (the type of a saved attribute is kept by the save). -->
+                <item name="Magento\Eav\Block\Adminhtml\Attribute\Edit\Main\AbstractMain::_afterToHtml" xsi:type="boolean">true</item>
+            </argument>
+            <argument name="scripts" xsi:type="array">
+                <!-- Defines uploadImagesForPreview(), which nothing calls: the native image input previews the file. -->
+                <item name="Magento\GiftWrapping\Block\Adminhtml\Giftwrapping\Edit" xsi:type="boolean">true</item>
+            </argument>
+            <argument name="classes" xsi:type="array">
+                <!-- Catalog events: a sort order class no validation rule reads (Magento has validate-number). -->
+                <item name="validate-num" xsi:type="boolean">true</item>
+            </argument>
+            <argument name="pages" xsi:type="array">
+                <!-- Customer segments: the edit controller (also behind "new") adds the container and tabs itself. -->
+                <item name="customersegment_index_edit" xsi:type="array">
+                    <item name="content" xsi:type="string">Magento\CustomerSegment\Block\Adminhtml\Customersegment\Edit</item>
+                    <item name="left" xsi:type="string">Magento\CustomerSegment\Block\Adminhtml\Customersegment\Edit\Tabs</item>
+                </item>
+                <item name="customersegment_index_new" xsi:type="array">
+                    <item name="content" xsi:type="string">Magento\CustomerSegment\Block\Adminhtml\Customersegment\Edit</item>
+                    <item name="left" xsi:type="string">Magento\CustomerSegment\Block\Adminhtml\Customersegment\Edit\Tabs</item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
+    <virtualType name="Hyva\AdminCompatibility\Model\Form\UseDefaultElementRenderer\GiftWrapping" type="Hyva\AdminCompatibility\Model\Form\UseDefaultElementRenderer">
+        <arguments>
+            <argument name="template" xsi:type="string">form/renderer/element.phtml</argument>
+            <argument name="value" xsi:type="string">{attribute_code}</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="Hyva\AdminCompatibility\Model\Form\UseDefaultElementRenderer\CustomAttributes" type="Hyva\AdminCompatibility\Model\Form\UseDefaultElementRenderer">
+        <arguments>
+            <argument name="template" xsi:type="string">Magento_CustomerCustomAttributes::form/renderer/fieldset/element.phtml</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="Hyva\AdminCompatibility\Model\Form\UseDefaultElementRenderer\CatalogEvent" type="Hyva\AdminCompatibility\Model\Form\UseDefaultElementRenderer">
+        <arguments>
+            <argument name="template" xsi:type="string">form/renderer/fieldset/element.phtml</argument>
+            <argument name="name" xsi:type="string">{suffix}[{name}][is_default]</argument>
+            <argument name="value" xsi:type="string">1</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="Hyva\AdminCompatibility\Model\Form\AttributeInputTypesCompanion\Customer" type="Hyva\AdminCompatibility\Model\Form\AttributeInputTypesCompanion">
+        <arguments>
+            <argument name="block" xsi:type="string">Magento\CustomerCustomAttributes\Block\Adminhtml\Customer\Attribute\Edit\Js</argument>
+            <argument name="template" xsi:type="string">Magento_CustomerCustomAttributes::attribute/js.phtml</argument>
+            <argument name="validateRows" xsi:type="array">
+                <item name="max_file_size" xsi:type="string">max_file_size</item>
+                <item name="file_extensions" xsi:type="string">file_extensions</item>
+                <item name="max_image_width" xsi:type="string">max_image_width</item>
+                <item name="max_image_heght" xsi:type="string">max_image_heght</item>
+            </argument>
+            <argument name="dateRows" xsi:type="array">
+                <item name="date_range_min" xsi:type="string">date_range_min</item>
+                <item name="date_range_max" xsi:type="string">date_range_max</item>
+            </argument>
+            <argument name="lengthRows" xsi:type="array">
+                <item name="min_text_length" xsi:type="string">min_text_length</item>
+                <item name="max_text_length" xsi:type="string">max_text_length</item>
+            </argument>
+            <argument name="requiredForms" xsi:type="boolean">true</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="Hyva\AdminCompatibility\Model\Form\AttributeInputTypesCompanion\Rma" type="Hyva\AdminCompatibility\Model\Form\AttributeInputTypesCompanion">
+        <arguments>
+            <argument name="block" xsi:type="string">Magento\Rma\Block\Adminhtml\Rma\Item\Attribute\Edit\Js</argument>
+            <argument name="template" xsi:type="string">Magento_Rma::attribute/js.phtml</argument>
+            <argument name="validateRows" xsi:type="array">
+                <item name="min_text_length" xsi:type="string">min_text_length</item>
+                <item name="max_text_length" xsi:type="string">max_text_length</item>
+                <item name="max_file_size" xsi:type="string">max_file_size</item>
+                <item name="file_extensions" xsi:type="string">file_extensions</item>
+                <item name="max_image_width" xsi:type="string">max_image_width</item>
+                <item name="max_image_heght" xsi:type="string">max_image_heght</item>
+            </argument>
+        </arguments>
+    </virtualType>
+    <type name="Hyva\AdminCompatibility\Model\Form\RuleConditionsElement">
+        <arguments>
+            <argument name="trees" xsi:type="array">
+                <item name="Magento\Rule\Block\Conditions" xsi:type="string">conditions</item>
+                <item name="Magento\TargetRule\Block\Adminhtml\Rule\Conditions" xsi:type="string">conditions</item>
+                <item name="Magento\TargetRule\Block\Adminhtml\Actions\Conditions" xsi:type="string">actions</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Form\LegacyFormElements">
+        <arguments>
+            <argument name="recognisers" xsi:type="object">Hyva\AdminCompatibility\Model\Form\LegacyElementRecognisers</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Form\DiscoveredLegacyForm">
+        <arguments>
+            <argument name="dependence" xsi:type="object">Hyva\AdminCompatibility\Model\Form\LegacyFormDependence</argument>
+            <argument name="gridTabs" xsi:type="object">Hyva\AdminCompatibility\Model\Form\LegacyGridTabs</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Form\LegacyGridTabs">
+        <arguments>
+            <argument name="tabs" xsi:type="array">
+                <!-- Adobe Commerce Customer Segments: Matched Registered Customers. -->
+                <item name="customersegment/report_customer_customersegment/customerGrid" xsi:type="array">
+                    <item name="handle" xsi:type="string">customersegment_report_customer_customersegment_customergrid</item>
+                    <item name="name" xsi:type="string">report.customersegment.detail.grid</item>
+                    <item name="wrappers" xsi:type="array">
+                        <item name="container" xsi:type="string">report.customersegment.detail.grid.container</item>
+                    </item>
+                    <item name="params" xsi:type="array">
+                        <item name="segment_id" xsi:type="string">segment_id</item>
+                    </item>
+                </item>
+                <!-- Adobe Commerce Email Reminders: Matched Customers. -->
+                <item name="admin/reminder/customerGrid" xsi:type="array">
+                    <item name="block" xsi:type="string">Magento\Reminder\Block\Adminhtml\Reminder\Edit\Tab\Customers</item>
+                    <item name="params" xsi:type="array">
+                        <item name="rule_id" xsi:type="string">rule_id</item>
+                    </item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Form\LegacyElementRecognisers">
+        <arguments>
+            <argument name="recognisers" xsi:type="array">
+                <!-- Adobe Commerce: the target rule's Customer Segments select and the reminder's cart price rule chooser. -->
+                <item name="customer_segment_note" xsi:type="object">Hyva\AdminCompatibility\Model\Form\CustomerSegmentNoteElement</item>
+                <item name="cart_price_rule_chooser" xsi:type="object">Hyva\AdminCompatibility\Model\Form\CartPriceRuleChooserElement</item>
+            </argument>
         </arguments>
     </type>
     <type name="Hyva\AdminCompatibility\Model\Routing\SearchSynonymPage">
@@ -2456,6 +3547,17 @@
     <type name="Hyva\AdminCompatibility\Model\Report\GridPage">
         <arguments>
             <argument name="translator" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\LegacyGrid\Proxy</argument>
+            <argument name="routes" xsi:type="array">
+                <!-- Adobe Commerce Wish List report: its store switcher sets store_ids, the parameter its grid reads. -->
+                <item name="multiplewishlist_report_customer_wishlist_wishlist" xsi:type="array">
+                    <item name="resource" xsi:type="string">Magento_MultipleWishlist::wishlist</item>
+                    <item name="path" xsi:type="string">multiplewishlist/report_customer_wishlist/wishlist</item>
+                    <item name="container" xsi:type="string">Magento\MultipleWishlist\Block\Adminhtml\Report\Customer\Wishlist</item>
+                    <item name="block" xsi:type="string">adminhtml.block.report.customer.wishlist.container</item>
+                    <item name="scope" xsi:type="string">store.switcher</item>
+                    <item name="store_var" xsi:type="string">store_ids</item>
+                </item>
+            </argument>
         </arguments>
     </type>
     <type name="Hyva\AdminCompatibility\Model\Routing\AgreementPage">
@@ -2542,6 +3644,114 @@
             <argument name="draft" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\DocumentDraft\Proxy</argument>
         </arguments>
     </type>
+    <!-- Adobe Commerce credit memo refunds to store credit and reward points: native fields with Magento's names. -->
+    <type name="Hyva\AdminCompatibility\Model\Sales\DocumentDraft">
+        <arguments>
+            <argument name="optionalControls" xsi:type="array">
+                <item name="customerbalance.creditmemo" xsi:type="array">
+                    <item name="block" xsi:type="string">Magento\CustomerBalance\Block\Adminhtml\Sales\Order\Creditmemo\Controls</item>
+                    <item name="visible" xsi:type="string">canRefundToCustomerBalance</item>
+                    <item name="native" xsi:type="boolean">true</item>
+                    <item name="template" xsi:type="string">Hyva_AdminCompatibility::order/create/refund-store-credit.phtml</item>
+                </item>
+                <item name="reward_points_creditmemo" xsi:type="array">
+                    <item name="block" xsi:type="string">Magento\Reward\Block\Adminhtml\Sales\Order\Creditmemo\Reward</item>
+                    <item name="visible" xsi:type="string">canRefundRewardPoints</item>
+                    <item name="native" xsi:type="boolean">true</item>
+                    <item name="template" xsi:type="string">Hyva_AdminCompatibility::order/create/refund-reward-points.phtml</item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Sales\DocumentFormDraft">
+        <arguments>
+            <argument name="additionalAdjustments" xsi:type="array">
+                <item name="customer_balance" xsi:type="string">refund_customerbalance_return</item>
+                <item name="reward_points" xsi:type="string">refund_reward_points</item>
+            </argument>
+        </arguments>
+    </type>
+    <!-- Adobe Commerce order drafts: the gift card account form and Multicoupon's coupon list. -->
+    <type name="Hyva\AdminCompatibility\Model\Sales\OrderQuotePrice">
+        <arguments>
+            <argument name="itemControls" xsi:type="array">
+                <item name="giftcardaccount" xsi:type="array">
+                    <item name="class" xsi:type="string">Magento\GiftCardAccount\Block\Adminhtml\Sales\Order\Create\Payment</item>
+                    <item name="template" xsi:type="string">Magento_GiftCardAccount::sales/order/create/items.phtml</item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Sales\OrderQuoteCoupon">
+        <arguments>
+            <argument name="multipleCouponTemplates" xsi:type="array">
+                <item name="multicoupon" xsi:type="string">Magento_MulticouponUi::order/create/coupons/form.phtml</item>
+            </argument>
+        </arguments>
+    </type>
+    <!-- Adobe Commerce order drafts: the store credit and reward point checkboxes above the payment methods. -->
+    <type name="Hyva\AdminCompatibility\Model\Sales\OrderQuotePayment">
+        <arguments>
+            <argument name="balanceControls" xsi:type="array">
+                <item name="customerbalance" xsi:type="array">
+                    <item name="class" xsi:type="string">Magento\CustomerBalance\Block\Adminhtml\Sales\Order\Create\Payment</item>
+                    <item name="template" xsi:type="string">Magento_CustomerBalance::sales/order/create/payment.phtml</item>
+                    <item name="field" xsi:type="string">use_customer_balance</item>
+                </item>
+                <item name="reward_points" xsi:type="array">
+                    <item name="class" xsi:type="string">Magento\Reward\Block\Adminhtml\Sales\Order\Create\Payment</item>
+                    <item name="template" xsi:type="string">Magento_Reward::sales/order/create/payment.phtml</item>
+                    <item name="field" xsi:type="string">use_reward_points</item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
+    <!-- Adobe Commerce gift wrapping prints its order, item and printed card amounts as separate totals rows. -->
+    <type name="Hyva\AdminCompatibility\Model\Sales\OrderQuoteTotals">
+        <arguments>
+            <argument name="valueRenderers" xsi:type="array">
+                <item name="giftwrapping" xsi:type="string">Magento\GiftWrapping\Block\Adminhtml\Order\Create\Totals</item>
+            </argument>
+        </arguments>
+    </type>
+    <!-- Adobe Commerce gift wrapping in the order draft: the order options, the item designs in the gift options
+         popup, and the item rows and tooltips that show the same choices. -->
+    <type name="Hyva\AdminCompatibility\Model\Sales\OrderQuoteGiftWrapping">
+        <arguments>
+            <argument name="blocks" xsi:type="array">
+                <item name="wrapping_order_create_info" xsi:type="array">
+                    <item name="area" xsi:type="string">gift_options</item>
+                    <item name="role" xsi:type="string">order</item>
+                    <item name="class" xsi:type="string">Magento\GiftWrapping\Block\Adminhtml\Order\Create\Info</item>
+                    <item name="template" xsi:type="string">Magento_GiftWrapping::order/create/info.phtml</item>
+                    <item name="children" xsi:type="array">
+                        <item name="wrapping.order.create.info.content" xsi:type="array">
+                            <item name="class" xsi:type="string">Magento\GiftWrapping\Block\Adminhtml\Order\Create\Info\Content</item>
+                            <item name="template" xsi:type="string">Magento_GiftWrapping::order/create/info/wrapping.phtml</item>
+                        </item>
+                    </item>
+                </item>
+                <item name="wrapping_order_create_items" xsi:type="array">
+                    <item name="area" xsi:type="string">popup_window</item>
+                    <item name="role" xsi:type="string">items</item>
+                    <item name="class" xsi:type="string">Magento\GiftWrapping\Block\Adminhtml\Order\Create\Items</item>
+                    <item name="template" xsi:type="string">Magento_GiftWrapping::order/create/items.phtml</item>
+                </item>
+                <item name="giftwrapping_extra_info" xsi:type="array">
+                    <item name="area" xsi:type="string">order_item_extra_info</item>
+                    <item name="role" xsi:type="string">display</item>
+                    <item name="class" xsi:type="string">Magento\GiftWrapping\Block\Adminhtml\Sales\Order\Create\Items</item>
+                    <item name="template" xsi:type="string">Magento_GiftWrapping::sales/order/create/renderer.phtml</item>
+                </item>
+                <item name="giftwrapping_item_info" xsi:type="array">
+                    <item name="area" xsi:type="string">gift_options_link</item>
+                    <item name="role" xsi:type="string">display</item>
+                    <item name="class" xsi:type="string">Magento\GiftWrapping\Block\Adminhtml\Sales\Order\Create\Link</item>
+                    <item name="template" xsi:type="string">Magento_GiftWrapping::sales/order/link.phtml</item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
     <type name="Hyva\AdminCompatibility\Model\Routing\DesignConfigurationPage">
         <arguments>
             <argument name="draft" xsi:type="object">Hyva\AdminCompatibility\Model\Design\ConfigurationDraft\Proxy</argument>
@@ -2600,6 +3810,9 @@
                 <item name="reports_report_review_product" xsi:type="string">Magento_Reports::review_product</item>
                 <item name="search_term_index" xsi:type="string">Magento_Search::search</item>
                 <item name="indexer_indexer_list" xsi:type="string">Magento_Indexer::index</item>
+                <!-- Adobe Commerce controllers that authorize in _isAllowed() rather than with ADMIN_RESOURCE. -->
+                <item name="customersegment_index_index" xsi:type="string">Magento_CustomerSegment::customersegment</item>
+                <item name="adminhtml_reminder_index" xsi:type="string">Magento_Reminder::magento_reminder</item>
             </argument>
         </arguments>
     </type>
@@ -2628,6 +3841,12 @@
                     </item>
                 </item>
             </argument>
+            <!-- Filters components that behave like Magento_Ui/js/grid/filters/filters. hide_scoped_filters: the component
+                 also hides the filter of a field the page address fixes (a scoped listing). -->
+            <argument name="filterComponents" xsi:type="array">
+                <!-- Adobe Commerce Webhooks logs: hides the filter of the hook the log page is opened for. -->
+                <item name="Magento_AdobeCommerceWebhooks/js/grid/filters/logs-filter" xsi:type="string">hide_scoped_filters</item>
+            </argument>
         </arguments>
     </type>
     <type name="Hyva\AdminCompatibility\Model\Grid\DiscoveredListing">
@@ -2639,6 +3858,13 @@
                 <item name="sales_order_grid" xsi:type="string">hyva_admin_orders</item>
             </argument>
             <argument name="presentation" xsi:type="array">
+                <!-- The New Return order picker: the order number names the row (Model\Rma\ReturnOrders). -->
+                <item name="magento_rma_rma_create_order_grid" xsi:type="array">
+                    <item name="primary_column" xsi:type="string">real_order_id</item>
+                    <item name="identifier_columns" xsi:type="array">
+                        <item name="real_order_id" xsi:type="string">real_order_id</item>
+                    </item>
+                </item>
                 <item name="adminhtml.newsletter.queue.grid" xsi:type="array">
                     <item name="primary_column" xsi:type="string">newsletter_subject</item>
                     <item name="identifier_columns" xsi:type="array">
@@ -2975,6 +4201,14 @@
                         <item name="redirect" xsi:type="string">redirect_type</item>
                     </item>
                 </item>
+            </argument>
+        </arguments>
+    </type>
+    <!-- Refused like an unknown URL while Hyvä Admin is switched off in configuration. No exceptions: nothing in the original admin calls these. -->
+    <type name="Hyva\AdminFoundation\Plugin\GuardRoutes">
+        <arguments>
+            <argument name="frontNames" xsi:type="array">
+                <item name="hyva_admin_config" xsi:type="string">hyva_admin_config</item>
             </argument>
         </arguments>
     </type>

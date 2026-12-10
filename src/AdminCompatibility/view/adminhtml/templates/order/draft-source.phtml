@@ -5,37 +5,50 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\ViewModel\OrderDraftParty;
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $page = $block->getData('view_model')->getPrepared();
 $source = $page['source'] ?? null;
-if (!$source) {
+// Who the order is for and in which store view, as stock Magento's title says it.
+$party = $viewModels->require(OrderDraftParty::class)->describe();
+if (!$source && $party === '') {
     return;
 }
 $replace = $page['mode'] === 'replace';
-$order = $source['view'];
+$order = $source['view'] ?? null;
 $cancel = $page['cancel'];
-$label = $replace ? __('Replacing order #%1', $source['number']) : __('Reorder from #%1', $source['number']);
+$label = $source ? ($replace ? __('Replacing order #%1', $source['number']) : __('Reorder from #%1', $source['number'])) : '';
 $link = 'text-accent underline underline-offset-2 hover:text-ink';
 ?>
 <div class="mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm text-muted">
-    <?php if ($order && $order !== $cancel): ?>
+    <?php if ($party !== ''): ?>
+        <span class="text-secondary" data-order-party><?= $escaper->escapeHtml($party) ?></span>
+    <?php endif; ?>
+    <?php if (!$source): ?>
+        <?php // Nothing to go back to or discard without a source order. ?>
+    <?php elseif ($order && $order !== $cancel): ?>
         <a class="<?= $escaper->escapeHtmlAttr($link) ?>" href="<?= $escaper->escapeUrl($order) ?>">
             <?= $escaper->escapeHtml($label) ?>
         </a>
     <?php else: ?>
         <span><?= $escaper->escapeHtml($label) ?></span>
     <?php endif; ?>
-    <?php if ($cancel && $cancel === $order): ?>
+    <?php if ($source && $cancel && $cancel === $order): ?>
         <a class="<?= $escaper->escapeHtmlAttr($link) ?>" href="<?= $escaper->escapeUrl($cancel) ?>" data-admin-back>
             <?= $escaper->escapeHtml(__('Back to Order')) ?>
         </a>
-    <?php elseif ($cancel): ?>
+    <?php elseif ($source && $cancel): ?>
         <details class="max-w-full">
-            <summary class="cursor-pointer"><?= $escaper->escapeHtml(__('Cancel Draft')) ?></summary>
+            <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::DISCLOSURE) ?>"><?= $icons->renderHtml('chevron-down', ControlClasses::DISCLOSURE_CHEVRON) ?><?= $escaper->escapeHtml(__('Cancel Draft')) ?></summary>
             <p class="mb-0 mt-1">
                 <?= $escaper->escapeHtml(__('Discard this draft?')) ?>
                 <a class="<?= $escaper->escapeHtmlAttr($link) ?>" href="<?= $escaper->escapeUrl($cancel) ?>">

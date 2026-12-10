@@ -13,6 +13,7 @@ use Hyva\AdminCompatibility\Model\Grid\ListingExtensions;
 use Hyva\AdminCompatibility\Model\Grid\ListingInput;
 use Hyva\AdminCompatibility\Model\Grid\UiBookmarks;
 use Hyva\AdminFoundation\Plugin\SelectTheme;
+use Hyva\AdminFoundation\Service\CurrentTheme;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\View\Element\UiComponentInterface;
 use Magento\Ui\Component\Bookmark;
@@ -28,7 +29,8 @@ class OriginalListingState
         private readonly UiBookmarks $bookmarks,
         private readonly ListingExtensions $extensions,
         private readonly ListingInput $input,
-        private readonly RequestInterface $request
+        private readonly RequestInterface $request,
+        private readonly CurrentTheme $currentTheme
     ) {
     }
 
@@ -36,7 +38,9 @@ class OriginalListingState
     {
         $namespace = $listing->getContext()->getNamespace();
         $native = $this->bookmarks->listingRequest($namespace);
-        $legacy = in_array($this->request->getParam(SelectTheme::LEGACY_PARAM), ['1', 1], true);
+        // Hyvä Admin's Original Magento page link hands its grid state to Magento's grid.
+        $legacy = in_array($this->request->getParam(SelectTheme::LEGACY_PARAM), ['1', 1], true)
+            && $this->currentTheme->isSwitchedOn();
         if (($contentType !== '' && $contentType !== 'html') || (!$legacy && $native === null)) {
             return;
         }

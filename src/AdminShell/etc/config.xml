@@ -14,7 +14,6 @@
             <hyva_admin>
                 <enabled>0</enabled>
                 <theme>Hyva/admin</theme>
-                <inherit_confirm>a</inherit_confirm>
             </hyva_admin>
         </admin>
     </default>

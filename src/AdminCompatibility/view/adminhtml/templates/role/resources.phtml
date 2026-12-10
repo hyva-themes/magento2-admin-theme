@@ -14,6 +14,9 @@ use Magento\Framework\Escaper;
 /** @var Escaper $escaper */
 $data = $block->getParentBlock()->getData('view_model')->getPrepared();
 ?>
+<?php if (!empty($data['gws']) && ($gws = $block->getChildBlock('gws'))): ?>
+    <?= $gws->setData('scope', $data['gws'])->toHtml() ?>
+<?php endif; ?>
 <fieldset class="<?= $escaper->escapeHtmlAttr(FormCard::CARD) ?> grid gap-4">
     <legend class="<?= $escaper->escapeHtmlAttr(FormCard::LEGEND) ?>"><?= $escaper->escapeHtml(__('Role Resources')) ?></legend>
     <?php if ($data['restrictive']): ?>

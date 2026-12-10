@@ -13,6 +13,7 @@ use Hyva\AdminCompatibility\Model\Grid\LegacyGrid;
 use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
 use Hyva\AdminCompatibility\Model\Grid\SourceInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
+use Hyva\AdminFoundation\Service\CurrentTheme;
 use Magento\Backend\Block\Widget\Grid;
 use Magento\Backend\Model\Session\Quote;
 use Magento\Backend\Model\UrlInterface;
@@ -67,13 +68,14 @@ class OrderEntryPage implements ThemeRouteCapabilityInterface, SourceInterface
         private readonly OrderPaymentPage $payment,
         private readonly OrderReviewPage $review,
         private readonly LoggerInterface $logger,
-        private readonly ManagerInterface $messages
+        private readonly ManagerInterface $messages,
+        private readonly CurrentTheme $currentTheme
     ) {
     }
 
     public function beforeCreate(PageFactory $factory, $isView = false, array $arguments = []): ?array
     {
-        if (!$this->pageReady && !$this->request->isAjax()
+        if (!$this->pageReady && !$this->request->isAjax() && $this->currentTheme->isEnabled()
             && $this->context->matchesAction($this->request, 'index') && $this->canEnter()
         ) {
             if (!$this->registry->registry('rule_data') && $this->request->getFullActionName() === self::EDIT_ACTION) {

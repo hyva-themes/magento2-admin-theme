@@ -202,8 +202,9 @@
         }
 
         :where(.admin__control-multiselect, select[multiple]) option:checked {
-            background-color: var(--color-accent-subtle);
+            background: var(--color-accent-subtle);
             color: var(--color-accent-strong);
+            -webkit-text-fill-color: currentColor;
         }
 
         /* Addons ($, %, kg): the input stays transparent and the last addon draws the box behind both. */
@@ -270,6 +271,19 @@
         :where(.admin__control-checkbox, .admin__control-radio):is([disabled], .disabled) + label::before {
             background-color: var(--color-muted-surface);
             border-color: var(--color-line);
+        }
+
+        /* Magento's switch draws itself on the label; its checkbox stays visually hidden even where an older
+           page's checkbox rule (.admin__scope-old) would show it. */
+        :where(.admin__actions-switch-checkbox) {
+            border: 0;
+            clip: rect(0 0 0 0);
+            height: 1px;
+            margin: -1px;
+            overflow: hidden;
+            padding: 0;
+            position: absolute;
+            width: 1px;
         }
 
         /* Plain checkboxes and radios in older forms and grids. */
@@ -395,7 +409,22 @@
             color: var(--color-danger);
         }
 
-        /* Split buttons: the action and its toggle read as one button. */
+        /* Split buttons: the action and its toggle read as one button. Magento floats the action, reserves room
+           for the toggle with a margin on it and lays the toggle absolutely over that margin; any margin reset on
+           the action (the button families above, the page actions) then lets the toggle cover the label. Lay the
+           pair out side by side instead, so it no longer depends on that margin. */
+        :where(.actions-split) {
+            display: inline-flex;
+            align-items: stretch;
+            box-shadow: none;
+            vertical-align: middle;
+        }
+
+        :where(.actions-split) > :where(.action-default, .action-toggle) {
+            float: none;
+            margin: 0;
+        }
+
         :where(.actions-split) > :where(.action-default, button:first-child) {
             border-start-end-radius: 0;
             border-end-end-radius: 0;
@@ -405,6 +434,9 @@
             border-start-start-radius: 0;
             border-end-start-radius: 0;
             border-inline-start-color: color-mix(in oklab, currentColor 25%, transparent);
+            flex: none;
+            inset: auto;
+            position: relative;
         }
 
         :where(.actions-split, .action-dropdown) :where(.dropdown-menu) {

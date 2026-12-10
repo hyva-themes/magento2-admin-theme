@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Plugin;
 
 use Hyva\AdminCompatibility\Model\CartPriceRule\CouponDraft;
+use Hyva\AdminFoundation\Service\CurrentTheme;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\Exception\AlreadyExistsException;
 use Magento\Framework\Model\AbstractModel;
@@ -22,7 +23,8 @@ class CartPriceRuleCouponSave
     public function __construct(
         private readonly Http $request,
         private readonly CouponDraft $draft,
-        private readonly LoggerInterface $logger
+        private readonly LoggerInterface $logger,
+        private readonly CurrentTheme $currentTheme
     ) {
     }
 
@@ -33,6 +35,7 @@ class CartPriceRuleCouponSave
         } catch (AlreadyExistsException $error) {
             if ($coupon instanceof Coupon && $coupon->getIsPrimary() && $this->request->isPost()
                 && $this->request->getFullActionName() === 'sales_rule_promo_quote_save'
+                && $this->currentTheme->isSwitchedOn()
             ) {
                 $post = $this->request->getPostValue();
                 $code = is_array($post) ? ($post['coupon_code'] ?? null) : null;

@@ -1,0 +1,28 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Model\Form\LegacyGridTabs;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/**
+ * The grid of an ajax tab of a discovered PHP form (LegacyGridTabs), below the form: the grid has its own forms.
+ *
+ * @var Template $block
+ * @var Escaper $escaper
+ */
+$source = $block->getData('view_model');
+$label = $source instanceof LegacyGridTabs ? $source->getLabel() : '';
+if (!$source instanceof LegacyGridTabs || $source->getGrid() === []) {
+    return;
+}
+$titleId = 'ha-legacy-grid-tab-title';
+?>
+<section class="mt-5 grid w-full min-w-0 gap-4 rounded-panel bg-subtle p-4 sm:p-6" aria-labelledby="<?= $escaper->escapeHtmlAttr($titleId) ?>">
+    <h2 id="<?= $escaper->escapeHtmlAttr($titleId) ?>" class="text-base font-semibold text-ink"><?= $escaper->escapeHtml($label) ?></h2>
+    <?= $block->getChildHtml('grid') ?>
+</section>

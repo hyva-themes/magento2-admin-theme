@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\ViewModel\MediaAssetSections;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
@@ -22,6 +23,7 @@ $canEdit = $authorization->isAllowed($block->getData('details_save_acl') ?: Save
 $detailsRoute = $block->getData('details_route') ?: 'media_gallery/image/details';
 $saveDetailsRoute = $block->getData('details_save_route') ?: 'media_gallery/image/saveDetails';
 $commerceDetails = $block->getData('commerce_details');
+$sections = $commerceDetails ? [] : $viewModels->require(MediaAssetSections::class)->getSections();
 $pickerId = $block->getData('picker_dialog_id');
 $canDelete = !$pickerId && $block->getData('can_delete') !== false && $authorization->isAllowed(Delete::ADMIN_RESOURCE);
 $mediaLibrary = $block->getData('media_library');
@@ -42,6 +44,9 @@ $tagId = $pickerId ? $id . '-new-tag' : 'ha-media-gallery-new-tag';
             data-label-size="<?= $escaper->escapeHtmlAttr(__('Size')) ?>"
             data-label-usage="<?= $escaper->escapeHtmlAttr(__('Used in')) ?>"
         <?php endif; ?>
+        <?php if ($sections): ?>
+            data-details-sections="<?= $escaper->escapeHtmlAttr(json_encode($sections, JSON_THROW_ON_ERROR)) ?>"
+        <?php endif; ?>
         data-read-title="<?= $escaper->escapeHtmlAttr(__('Asset details')) ?>"
         data-edit-title="<?= $escaper->escapeHtmlAttr(__('Edit asset details')) ?>"
         data-loading="<?= $escaper->escapeHtmlAttr(__('Loading asset details…')) ?>"
@@ -59,7 +64,7 @@ $tagId = $pickerId ? $id . '-new-tag' : 'ha-media-gallery-new-tag';
             data-replace-error="<?= $escaper->escapeHtmlAttr(__('Could not confirm the replacement. Check the asset before trying again.')) ?>"
         <?php endif; ?>
         class="ha-dialog m-auto max-h-[calc(100dvh-1.5rem)] w-[min(52rem,calc(100%-1.5rem))] overflow-auto
-               overscroll-contain rounded-dialog border border-line bg-surface text-ink shadow-modal backdrop:bg-overlay">
+               overscroll-contain rounded-dialog border border-line bg-surface text-ink shadow-(--shadow-modal) backdrop:bg-overlay">
     <header class="sticky top-0 z-1 flex items-center justify-between gap-3 border-b border-line bg-surface px-4 py-2.5 sm:px-5">
         <h2 id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>" class="text-lg font-semibold" data-details-heading>
             <?= $escaper->escapeHtml(__('Asset details')) ?>
@@ -77,9 +82,15 @@ $tagId = $pickerId ? $id . '-new-tag' : 'ha-media-gallery-new-tag';
     <?php endif; ?>
     <div class="grid gap-5 p-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:p-5" data-details-content hidden>
         <figure class="min-w-0">
-            <div class="grid min-h-28 place-items-center overflow-hidden rounded-control border border-line bg-canvas">
-                <img class="max-h-[min(44dvh,23rem)] w-full object-contain" alt="" data-details-image hidden>
-                <span class="p-3 text-sm text-muted" data-details-image-unavailable hidden>
+            <?php /* The frame takes the image's proportions before its bytes arrive (media-asset-details.js); the card's
+                     thumbnail, scaled up, or a skeleton fills it until the full image has decoded and fades in. */ ?>
+            <div class="relative grid aspect-[4/3] max-h-[min(44dvh,23rem)] min-h-28 w-full place-items-center overflow-hidden
+                        rounded-control border border-line bg-canvas" data-details-frame>
+                <span class="absolute inset-0 bg-skeleton motion-safe:animate-pulse" aria-hidden="true" data-details-image-skeleton hidden></span>
+                <img class="absolute inset-0 size-full object-contain" alt="" aria-hidden="true" data-details-thumbnail hidden>
+                <img class="absolute inset-0 size-full object-contain opacity-0 motion-safe:transition-opacity motion-safe:duration-(--duration-base)
+                            data-[loaded]:opacity-100" alt="" data-details-image hidden>
+                <span class="relative p-3 text-sm text-muted" data-details-image-unavailable hidden>
                     <?= $escaper->escapeHtml(__('Preview unavailable')) ?>
                 </span>
             </div>
@@ -90,6 +101,18 @@ $tagId = $pickerId ? $id . '-new-tag' : 'ha-media-gallery-new-tag';
             </figcaption>
         </figure>
         <div class="min-w-0">
+            <?php /* Stands in for the name and metadata while they load, so the dialog opens at its full size. */ ?>
+            <div class="grid min-w-0 gap-3" aria-hidden="true" data-details-skeleton hidden>
+                <span class="block h-5 w-2/3 rounded-pill bg-skeleton motion-safe:animate-pulse"></span>
+                <span class="grid gap-3 border-t border-line pt-3">
+                    <?php foreach (['w-1/2', 'w-2/3', 'w-2/5', 'w-1/2', 'w-1/3', 'w-2/5'] as $width): ?>
+                        <span class="grid grid-cols-[minmax(4rem,1fr)_minmax(0,2fr)] gap-3">
+                            <span class="block h-3.5 w-3/4 rounded-pill bg-skeleton motion-safe:animate-pulse"></span>
+                            <span class="block h-3.5 <?= /* @noEscape */ $width ?> rounded-pill bg-skeleton motion-safe:animate-pulse"></span>
+                        </span>
+                    <?php endforeach; ?>
+                </span>
+            </div>
             <div class="grid min-w-0 gap-3" data-details-read>
                 <div class="grid gap-1.5">
                     <p class="flex flex-wrap items-center gap-2">
@@ -102,6 +125,9 @@ $tagId = $pickerId ? $id . '-new-tag' : 'ha-media-gallery-new-tag';
                         data-details-tags hidden></ul>
                 </div>
                 <dl class="grid gap-1.5 border-t border-line pt-3 text-sm" data-details-metadata></dl>
+                <?php if ($sections): ?>
+                    <div class="grid gap-3" data-details-extra hidden></div>
+                <?php endif; ?>
             </div>
             <?php if ($canEdit): ?>
                 <form id="<?= $escaper->escapeHtmlAttr($editId) ?>" method="post"
@@ -173,6 +199,14 @@ $tagId = $pickerId ? $id . '-new-tag' : 'ha-media-gallery-new-tag';
             <dd class="grid min-w-0 gap-1 wrap-anywhere"></dd>
         </div>
     </template>
+    <?php if ($sections): ?>
+        <template data-details-section-template>
+            <section class="grid gap-1.5 border-t border-line pt-3 text-sm">
+                <h3 class="font-semibold text-ink"></h3>
+                <dl class="grid gap-1.5"></dl>
+            </section>
+        </template>
+    <?php endif; ?>
     <template data-details-usage-link-template>
         <a class="w-fit text-accent underline underline-offset-3 hover:text-ink"></a>
     </template>

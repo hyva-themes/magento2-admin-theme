@@ -142,6 +142,9 @@ $heading = 'm-0 text-base font-semibold text-ink';
             <?php if ($account = $block->getChildBlock('account')): ?>
                 <?= $account->setData('page', $page)->toHtml() ?>
             <?php endif; ?>
+            <?php if ($page['wrapping'] && ($wrapping = $block->getChildBlock('wrapping'))): ?>
+                <?= $wrapping->setData('page', $page)->toHtml() ?>
+            <?php endif; ?>
             <form class="grid min-w-0 gap-4" id="hyva-order-submit" method="post" action="<?= $escaper->escapeUrl($page['save']) ?>">
                 <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($page['formKey']) ?>">
                 <input type="hidden" name="<?= $escaper->escapeHtmlAttr(OrderReviewPage::TOKEN) ?>"

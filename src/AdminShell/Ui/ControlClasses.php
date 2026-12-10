@@ -19,7 +19,7 @@ class ControlClasses
     private const BUTTON_SIZE = 'min-h-(--size-control) rounded-control py-1.5 text-body';
     private const BUTTON_BASE = self::BUTTON_FRAME . ' ' . self::BUTTON_SIZE . ' px-4';
     // Secondary: white with a neutral edge and shadow-xs; it follows the surface it sits on (ha-tone-brand).
-    private const SECONDARY = 'ha-button-secondary border-line-strong bg-surface text-ink shadow-control ha-accent-hover'
+    private const SECONDARY = 'ha-button-secondary border-line-strong bg-surface text-ink shadow-(--shadow-control) ha-accent-hover'
         . ' hover:border-line-hover';
     // Tertiary: text only, a neutral hover fill.
     private const QUIET = 'ha-button-quiet border-transparent bg-transparent text-ink ha-accent-hover';
@@ -43,7 +43,7 @@ class ControlClasses
     // Fields: an edge in border-control with shadow-xs; on every focus a 2px accent edge and a 3px halo;
     // read-only is a quiet grey fill; invalid is the same focus shape in red. 16px text under 768px for iOS.
     private const INPUT_BASE = 'ha-input min-w-0 rounded-control border border-line-strong bg-surface px-3 py-1.5'
-        . ' text-body text-ink shadow-control placeholder:text-hint hover:border-line-hover max-md:text-large'
+        . ' text-body text-ink shadow-(--shadow-control) placeholder:text-hint hover:border-line-hover max-md:text-large'
         . ' focus:border-focus focus:shadow-[0_0_0_1px_var(--color-focus),0_0_0_4px_var(--focus-halo)] focus:outline-none'
         . ' [&[readonly]]:border-line [&[readonly]]:bg-subtle [&[readonly]]:text-secondary [&[readonly]]:shadow-none'
         . ' aria-invalid:border-danger'
@@ -55,6 +55,11 @@ class ControlClasses
     public const QUIET_BUTTON = self::BUTTON_FRAME . ' ' . self::BUTTON_SIZE . ' px-1.5 ' . self::LINK;
     // Entries in menus and lists of sections: plain until hovered, like menu items.
     public const MENU_ITEM = self::BUTTON_BASE . ' ' . self::QUIET;
+    // A view's menu, opened beside its tab by a right-click, Shift+F10 or a button (grid views, dashboard views).
+    public const VIEW_MENU = 'fixed inset-auto m-0 grid min-w-52 max-w-[calc(100vw-1rem)] gap-px rounded-panel border'
+        . ' border-line bg-surface p-1 text-ink shadow-(--shadow-overlay)';
+    public const VIEW_MENU_ITEM = self::MENU_ITEM . ' w-full justify-start gap-2.5 px-2.5 text-start font-normal';
+    public const VIEW_MENU_LABEL = 'px-2.5 pt-1.5 pb-1 text-caption font-medium text-muted truncate';
     public const PRIMARY_BUTTON = self::BUTTON_BASE . ' ' . self::PRIMARY;
     public const ICON_BUTTON = self::BUTTON_FRAME . ' ' . self::BUTTON_SIZE . ' ' . self::QUIET . ' w-(--size-control) flex-none px-0';
     // Fields follow the density (32px in Compact); buttons keep 36px in either density.
@@ -80,11 +85,16 @@ class ControlClasses
     public const FIELDSET = 'ha-fieldset grid min-w-0 gap-3 [&>legend]:font-semibold [&>legend]:text-ink';
     // Cards separate by tone, not borders: bg-subtle on the white Stage, radius 14, inset-card 20 (16 on phones).
     public const PANEL = 'ha-panel min-w-0 rounded-panel bg-subtle p-5 text-ink max-sm:p-4';
+    // A <details> summary without the browser's marker; it leads with Icons chevron-down in DISCLOSURE_CHEVRON, which
+    // points along the reading direction while closed and turns down while its own details is open.
+    public const DISCLOSURE = 'flex cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden';
+    public const DISCLOSURE_CHEVRON = 'size-4 shrink-0 -rotate-90 text-muted motion-safe:transition-transform rtl:rotate-90'
+        . ' [[open]>summary>&]:rotate-0';
 
     // Dialog parts: a head (title 20/28, description, round close), a body that scrolls on its own and a foot on
     // bg-subtle under a hairline, buttons at the end. With a size tier (ha-dialog-confirm, -form, -picker, -wide)
     // on the dialog, the head and foot stay put and only the body scrolls.
-    public const DIALOG = 'ha-dialog m-auto overflow-hidden bg-surface p-0 text-ink backdrop:bg-overlay open:flex open:flex-col';
+    public const DIALOG = 'ha-dialog m-auto overflow-hidden bg-surface p-0 text-ink backdrop:bg-overlay flex-col open:flex';
     public const DIALOG_HEAD = 'flex shrink-0 items-start gap-4 ps-6 pe-5 pt-6 pb-4 max-sm:px-5 max-sm:pt-3';
     public const DIALOG_TITLE = 'm-0 min-w-0 flex-1 text-title-md font-semibold tracking-[-.005em] wrap-anywhere text-ink';
     public const DIALOG_DESC = 'mt-1 text-body text-secondary';

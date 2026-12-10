@@ -30,6 +30,7 @@ class ResetRules
         'Magento_Cms',
         'Magento_Customer',
         'Magento_Paypal',
+        'Magento_Rma',
         'Magento_Sales',
         'Magento_Shipping',
     ];

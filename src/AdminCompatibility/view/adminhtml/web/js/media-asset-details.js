@@ -41,13 +41,21 @@ export const openMediaAssetDetails = (() => {
         element.hidden = !message;
     }
 
+    const reducedMotion = () => window.hyvaAdminMotion
+        ? window.hyvaAdminMotion.reduced()
+        : matchMedia('(prefers-reduced-motion: reduce)').matches;
+
     function setImage(element, url) {
         element.hidden = !url;
         if (url) element.src = url.href;
         else element.removeAttribute('src');
     }
 
-    function openDetails(dialog, gallery, trigger, id, onClose) {
+    /**
+     * hint: what the opener already knows about the image ({ thumbnail, width, height, path }). Without one, the
+     * trigger's data-gallery-asset-width/-height/-path and an already loaded thumbnail inside it are used.
+     */
+    function openDetails(dialog, gallery, trigger, id, onClose, hint = null) {
         const get = key => dialog.querySelector(`[data-details-${key}]`);
         const clone = key => get(`${key}-template`).content.firstElementChild.cloneNode(true);
         const lifecycle = new AbortController();
@@ -58,6 +66,12 @@ export const openMediaAssetDetails = (() => {
         const status = get('status');
         const error = get('error');
         const image = get('image');
+        const frame = get('frame');
+        const thumbnail = get('thumbnail');
+        const imageSkeleton = get('image-skeleton');
+        const skeleton = get('skeleton');
+        const footer = get('footer');
+        const readActions = get('read-actions');
         const source = get('source');
         const placeholder = get('image-unavailable');
         const original = get('original');
@@ -79,6 +93,89 @@ export const openMediaAssetDetails = (() => {
         let dirty = false;
         let deleting = false;
         let revision = 0;
+        let imageRequest = 0;
+        let ratioKnown = false;
+
+        // The frame keeps the image's proportions, so nothing moves when the bytes arrive.
+        function setRatio(width, height) {
+            if (!(Number(width) > 0 && Number(height) > 0)) return false;
+            frame.style.aspectRatio = `${Number(width)} / ${Number(height)}`;
+            return true;
+        }
+
+        function knownPreview() {
+            if (hint) return hint;
+            const shown = trigger.querySelector('img');
+            const loaded = shown?.complete && shown.naturalWidth > 0 ? shown : null;
+            return {
+                thumbnail: loaded?.currentSrc || null,
+                width: Number(trigger.dataset.galleryAssetWidth) || loaded?.naturalWidth,
+                height: Number(trigger.dataset.galleryAssetHeight) || loaded?.naturalHeight,
+            };
+        }
+
+        // Until the full image has decoded: the thumbnail scaled up when there is one, else a skeleton. Never the
+        // image of the asset this dialog showed before.
+        function resetPreview() {
+            imageRequest++;
+            const known = knownPreview();
+            frame.style.removeProperty('aspect-ratio');
+            ratioKnown = setRatio(known.width, known.height);
+            image.hidden = true;
+            image.removeAttribute('data-loaded');
+            image.removeAttribute('src');
+            placeholder.hidden = true;
+            const preview = safeUrl(known.thumbnail);
+            setImage(thumbnail, preview);
+            // The skeleton shows until the thumbnail is there (it usually is: the card has just shown it).
+            imageSkeleton.hidden = Boolean(preview && thumbnail.complete && thumbnail.naturalWidth);
+        }
+
+        function unavailable() {
+            image.hidden = true;
+            image.removeAttribute('data-loaded');
+            image.removeAttribute('src');
+            thumbnail.hidden = true;
+            imageSkeleton.hidden = true;
+            placeholder.hidden = false;
+        }
+
+        // The image is shown once decoded, fading in over the stand-in unless motion is reduced. A replaced image
+        // swaps in place the same way, so the old one stays until the new one is ready.
+        function showImage(url) {
+            if (!url) {
+                imageRequest++;
+                unavailable();
+                return;
+            }
+            if (image.getAttribute('src') === url.href) return;
+            const request = ++imageRequest;
+            const current = () => request === imageRequest && !lifecycle.signal.aborted;
+            const loader = new Image();
+            loader.src = url.href;
+            loader.decode().then(() => {
+                if (!current()) return;
+                image.src = url.href;
+                return image.decode();
+            }).then(() => {
+                if (!current()) return;
+                if (!ratioKnown) ratioKnown = setRatio(image.naturalWidth, image.naturalHeight);
+                placeholder.hidden = true;
+                image.hidden = false;
+                if (image.hasAttribute('data-loaded')) return;
+                void image.offsetWidth;
+                image.setAttribute('data-loaded', '');
+                const settle = () => {
+                    if (request !== imageRequest) return;
+                    thumbnail.hidden = true;
+                    imageSkeleton.hidden = true;
+                };
+                if (reducedMotion()) settle();
+                else setTimeout(settle, 400);
+            }).catch(() => {
+                if (current()) unavailable();
+            });
+        }
 
         async function loadAsset() {
             const url = safeUrl(dialog.dataset.detailsUrl, true);
@@ -137,13 +234,36 @@ export const openMediaAssetDetails = (() => {
                 return row;
             });
             metadata.replaceChildren(...rows);
+            renderSections(entry);
+        }
+
+        // Rows other modules add under their own key of the details response, as Magento's dialog shows them.
+        function renderSections(entry) {
+            const extra = get('extra');
+            if (!extra) return;
+            const sections = JSON.parse(dialog.dataset.detailsSections || '[]').flatMap(({ key, label }) => {
+                const rows = (Array.isArray(entry[key]) ? entry[key] : [])
+                    .filter(row => row && row.value !== null && row.value !== undefined && row.value !== '');
+                if (!rows.length) return [];
+                const section = clone('section');
+                section.querySelector('h3').textContent = label;
+                section.querySelector('dl').replaceChildren(...rows.map(({ title, value }) => {
+                    const row = clone('row');
+                    row.querySelector('dt').textContent = String(title ?? '');
+                    row.querySelector('dd').textContent = String(value);
+                    return row;
+                }));
+                return [section];
+            });
+            extra.replaceChildren(...sections);
+            extra.hidden = !sections.length;
         }
 
         function renderAsset() {
             const url = safeUrl(asset.image_url);
             image.alt = asset.title || asset.path || '';
-            setImage(image, url);
-            placeholder.hidden = Boolean(url);
+            if (!ratioKnown) ratioKnown = setRatio(asset.width, asset.height);
+            showImage(url);
             original.hidden = !url;
             if (url) original.href = url.href;
             else original.removeAttribute('href');
@@ -309,11 +429,9 @@ export const openMediaAssetDetails = (() => {
             }, listener);
         }
 
-        image.addEventListener('error', () => {
-            image.hidden = true;
-            placeholder.hidden = false;
-        }, listener);
         source.addEventListener('error', () => { source.hidden = true; }, listener);
+        thumbnail.addEventListener('load', () => { imageSkeleton.hidden = true; }, listener);
+        thumbnail.addEventListener('error', () => { thumbnail.hidden = true; }, listener);
 
         dialog.addEventListener('click', event => {
             const button = event.target.closest('button');
@@ -365,15 +483,31 @@ export const openMediaAssetDetails = (() => {
             }
         }, listener);
 
+        // The dialog opens at its full size: the image frame, a skeleton for the text and the footer's space are
+        // there while the details load, and "Loading" is only announced.
+        function setLoading(loading) {
+            skeleton.hidden = !loading;
+            get('read').hidden = loading;
+            readActions?.classList.toggle('invisible', loading);
+            original.classList.toggle('invisible', loading);
+            status.classList.toggle('sr-only', loading);
+        }
+
         heading.textContent = dialog.dataset.readTitle;
-        get('read').hidden = false;
         if (form) {
             form.hidden = true;
-            get('read-actions').hidden = false;
+            readActions.hidden = false;
             get('edit-actions').hidden = true;
         }
-        get('content').hidden = true;
-        if (get('footer')) get('footer').hidden = true;
+        if (replace) replace.hidden = true;
+        if (imageEdit) imageEdit.hidden = true;
+        // The caption keeps its lines while loading: the path the opener knows (or a blank line) and the link's space.
+        original.hidden = false;
+        get('path').textContent = hint?.path || trigger.dataset.galleryAssetPath || '\u00a0';
+        resetPreview();
+        get('content').hidden = false;
+        if (footer) footer.hidden = false;
+        setLoading(true);
         setMessage(error);
         setMessage(status, dialog.dataset.loading);
         dialog.showModal();
@@ -381,14 +515,16 @@ export const openMediaAssetDetails = (() => {
             if (lifecycle.signal.aborted) return;
             asset = entry;
             renderAsset();
-            get('content').hidden = false;
-            if (get('footer')) get('footer').hidden = false;
+            setLoading(false);
             setMessage(status);
             gallery.dispatchEvent(new CustomEvent('hyva:media-gallery:opened', {
                 bubbles: true, detail: { id, asset, dialog, signal: lifecycle.signal, setError, markDirty: () => { dirty = true; } },
             }));
         }).catch(failure => {
             if (lifecycle.signal.aborted) return;
+            setLoading(false);
+            get('content').hidden = true;
+            if (footer) footer.hidden = true;
             setMessage(status);
             setMessage(error, failure instanceof SyntaxError || failure instanceof TypeError
                 ? dialog.dataset.readError : failure.message);

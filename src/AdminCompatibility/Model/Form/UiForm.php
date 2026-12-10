@@ -144,7 +144,9 @@ class UiForm
         }
 
         $record = $form->getDataSourceData()['data'] ?? [];
-        $recordId = $record[$primaryField] ?? null;
+        // A provider that returns a plain item list gets its record wrapped as ['general' => item] by Magento's form.
+        $recordId = $record[$primaryField] ?? (is_array($record) && array_keys($record) === ['general']
+            && is_array($record['general']) ? $record['general'][$primaryField] ?? null : null);
         if (!is_array($record) || ($id === null
             ? !in_array($recordId, [null, '', 0, '0'], true)
             : (!is_int($recordId) && !is_string($recordId)) || (string) $recordId !== (string) $id)

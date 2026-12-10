@@ -1,0 +1,19 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Magento\Framework\View\Element\Template;
+
+/**
+ * One field of the gallery's Filters dialog (the grids' grid/filters.phtml renders it once per filter): a product,
+ * page or block lookup for remote selects, the grids' own filter field for everything else.
+ *
+ * @var Template $block
+ */
+$filter = $block->getData('filter');
+$field = $block->getChildBlock($filter['type'] === 'remoteSelect' ? 'lookup' : 'filter');
+?>
+<?= $field ? $field->addData(['filter' => $filter, 'value' => $block->getData('value')])->toHtml() : '' ?>

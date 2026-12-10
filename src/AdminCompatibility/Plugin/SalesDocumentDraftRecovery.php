@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Plugin;
 
+use Hyva\AdminCompatibility\Model\RedirectTarget;
 use Hyva\AdminCompatibility\Model\Sales\DocumentFormDraft;
 use Hyva\AdminCompatibility\Model\Sales\ShipmentSourcePage;
 use Magento\Backend\Model\Session;
@@ -60,7 +61,7 @@ class SalesDocumentDraftRecovery
             return $result;
         }
         // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Keep the original encoded URI components for the redirect check.
-        $path = (string) parse_url($result->getUrl(), PHP_URL_PATH);
+        $path = (string) parse_url(RedirectTarget::url($result), PHP_URL_PATH);
         if (preg_match('~/sales/order/view(?:/|$)~i', $path)) {
             $this->drafts->clear($type, $entry);
             return $result;
@@ -111,7 +112,7 @@ class SalesDocumentDraftRecovery
         $result->setPath($route, $entry + ['_query' => [DocumentFormDraft::retryParam($type) => $token]]);
 
         return $label ? $this->json->create()->setHeader('Cache-Control', 'private, no-store', true)
-            ->setData(['retryUrl' => $result->getUrl()]) : $result;
+            ->setData(['retryUrl' => RedirectTarget::url($result)]) : $result;
     }
 
     public function beforeCreate(LabelGenerator $subject, Shipment $shipment, RequestInterface $request): void

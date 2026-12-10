@@ -10,11 +10,13 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Sales;
 
 use Hyva\AdminCompatibility\Model\Customer\AssistanceFactory;
+use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
 use Magento\Backend\Block\Widget\Button\Item as ButtonItem;
 use Magento\Bundle\Block\Adminhtml\Sales\Order\View\Items\Renderer as BundleRenderer;
 use Magento\Downloadable\Block\Adminhtml\Sales\Items\Column\Downloadable\Name as DownloadableName;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\DataObject;
+use Magento\Framework\Phrase;
 use Magento\Framework\View\LayoutInterface;
 use Magento\InventoryShippingAdminUi\Block\Adminhtml\Order\View\ShipButton;
 use Magento\LoginAsCustomerAdminUi\Controller\Adminhtml\Login\Login;
@@ -22,6 +24,7 @@ use Magento\Sales\Block\Adminhtml\Items\AbstractItems;
 use Magento\Sales\Block\Adminhtml\Items\Column\Name;
 use Magento\Sales\Block\Adminhtml\Order\AbstractOrder;
 use Magento\Sales\Block\Adminhtml\Order\Totals;
+use Magento\Sales\Block\Adminhtml\Order\Totals\Item as TotalsItem;
 use Magento\Sales\Block\Adminhtml\Order\Totals\Tax;
 use Magento\Sales\Block\Adminhtml\Order\View;
 use Magento\Sales\Block\Adminhtml\Order\View\History;
@@ -39,7 +42,7 @@ class OrderDetails
 {
     private const METHODS = ['checkmo', 'banktransfer', 'cashondelivery', 'free', 'purchaseorder'];
     private const ITEM_TYPES = ['simple', 'configurable', 'virtual'];
-    private const VIEW_ITEM_TYPES = [...self::ITEM_TYPES, 'grouped', 'downloadable', 'bundle'];
+    private const VIEW_ITEM_TYPES = [...self::ITEM_TYPES, 'grouped', 'downloadable', 'bundle', StockSalesItem::GIFT_CARD];
     private const ITEM_COLUMNS = [
         'product', 'status', 'price-original', 'price', 'ordered-qty', 'subtotal',
         'tax-amount', 'tax-percent', 'discont', 'total',
@@ -59,7 +62,8 @@ class OrderDetails
         private readonly OrderFileOptions $fileOptions,
         private readonly OrderOverview $overview,
         private readonly StockSalesLayout $salesLayout,
-        private readonly StockSalesItem $salesItem
+        private readonly StockSalesItem $salesItem,
+        private readonly FallbackDiagnostics $diagnostics
     ) {
     }
 
@@ -97,6 +101,7 @@ class OrderDetails
         }
         foreach ($order->getAllItems() as $item) {
             if (!in_array($item->getProductType(), $types, true)) {
+                $this->diagnostics->record('order-item-unsupported', ['type' => (string) $item->getProductType()]);
                 return false;
             }
         }
@@ -129,18 +134,22 @@ class OrderDetails
         $items = $layout->getBlock('order_items');
         $totals = $layout->getBlock('order_totals');
         $history = $layout->getBlock('order_history');
-        if (!$items instanceof Items || !$totals instanceof Totals || !$history instanceof History) {
+        if (!$items instanceof Items || !$totals instanceof Totals || !$history instanceof History
+            || $this->salesLayout->usesOptionalBlocks($layout, $order)
+        ) {
             return null;
         }
         $header = $items->getColumns();
         if (!is_array($header) || array_keys($header) !== self::ITEM_COLUMNS) {
             return null;
         }
-        $itemRows = $this->items($items, $order);
+        $giftCards = [];
+        $itemRows = $this->items($items, $order, $giftCards);
         $summary = $this->totals($totals, $order);
         $paymentDetails = $this->payments->prepare($order, $layout);
         $gifts = $this->gifts->prepare($order, $layout);
-        if ($itemRows === null || $summary === null || $paymentDetails === null || $gifts === null) {
+        $wrapping = $this->gifts->wrapping($order, $layout);
+        if ($itemRows === null || $summary === null || $paymentDetails === null || $gifts === null || $wrapping === null) {
             return null;
         }
 
@@ -159,12 +168,13 @@ class OrderDetails
             'totals' => $summary,
             'paymentDetails' => $paymentDetails,
             'gifts' => $gifts,
+            'giftWrapping' => $wrapping,
             'editAddresses' => $editAddresses,
             'orderTrackingUrl' => $this->trackingUrl($order, $layout),
             'comment' => $this->comment($order, $history, $view),
             'history' => $this->history($order, $history),
             'documents' => $this->documents($order, $info),
-        ] + $this->overview->prepare($order, $info, $history);
+        ] + $this->overview->prepare($order, $info, $history, $giftCards);
     }
 
     private function trackingUrl(Order $order, LayoutInterface $layout): string
@@ -218,7 +228,11 @@ class OrderDetails
         ];
     }
 
-    private function items(Items $block, Order $order): ?array
+    /**
+     * @param array<int, array> $giftCards Receives the options of gift card items, keyed by item ID: the stock gift
+     *     card column adds the sender, recipient and accounts to them.
+     */
+    private function items(Items $block, Order $order, array &$giftCards = []): ?array
     {
         $rows = [];
         foreach ($block->getItemsCollection() as $item) {
@@ -244,9 +258,14 @@ class OrderDetails
             $renderer->setItem($item);
             $name = $this->salesItem->name($renderer, $item);
             $options = $name ? $this->options($name, $item) : null;
-            if ($options === null) {
+            $extra = $this->salesLayout->itemExtraOptions($block->getLayout(), $item);
+            if ($options === null || $extra === null) {
                 return null;
             }
+            if ($item->getProductType() === StockSalesItem::GIFT_CARD) {
+                $giftCards[(int) $item->getId()] = $options;
+            }
+            $options = [...$options, ...$extra];
             $rows[] = [
                 'name' => (string) $item->getName(),
                 'sku' => (string) $name->getSku(),
@@ -348,6 +367,11 @@ class OrderDetails
     {
         $options = [];
         foreach ($source as $option) {
+            if (!is_array($option)) {
+                return null;
+            }
+            // Gift card options carry translated phrases for their labels and Yes/No values.
+            $option = array_map(static fn (mixed $part): mixed => $part instanceof Phrase ? (string) $part : $part, $option);
             $value = $option['print_value'] ?? $option['value'] ?? '';
             if (!is_scalar($value) || !is_scalar($option['label'] ?? null)) {
                 return null;
@@ -382,6 +406,16 @@ class OrderDetails
             if ($total instanceof DataObject && in_array($total->getBlockName(), $skipBlocks, true)) {
                 continue;
             }
+            $name = $total instanceof DataObject ? (string) $total->getBlockName() : '';
+            if ($name !== '' && $name !== 'tax') {
+                $item = $block->getChildBlock($name);
+                $blockRows = $item instanceof TotalsItem ? $this->blockTotals($item, (string) $total->getCode()) : null;
+                if ($blockRows === null) {
+                    return null;
+                }
+                array_push($rows, ...$blockRows);
+                continue;
+            }
             if (!$total instanceof DataObject || $total->getIsFormated()
                 || ($total->getBlockName() && $total->getBlockName() !== 'tax')
                 || ($total->getValue() !== null && !is_numeric($total->getValue()))
@@ -410,6 +444,70 @@ class OrderDetails
                 'value' => $this->price($order, $total->getValue(), $total->getBaseValue()),
                 'amount' => (float) $total->getValue(),
                 'strong' => (bool) $total->getStrong(),
+            ];
+        }
+
+        return $rows;
+    }
+
+    /**
+     * Totals rows of other modules (store credit, gift cards, reward points) as their templates render them:
+     * label and amount cells only. A row with a form control, a link or a script keeps the original page.
+     */
+    private function blockTotals(TotalsItem $item, string $code): ?array
+    {
+        $html = trim((string) $item->toHtml());
+        if ($html === '') {
+            return [];
+        }
+        $document = new \DOMDocument();
+        $previous = libxml_use_internal_errors(true);
+        try {
+            $loaded = $document->loadHTML(
+                '<?xml encoding="UTF-8"?><table><tbody>' . $html . '</tbody></table>',
+                LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING
+            );
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($previous);
+        }
+        $body = $loaded ? $document->getElementsByTagName('tbody')->item(0) : null;
+        if (!$body) {
+            return null;
+        }
+        $xpath = new \DOMXPath($document);
+        // Paragraphs are allowed in the label cell only: Magento prints a label with a note that way.
+        if ($xpath->query('.//*[not(self::tr or self::td or self::strong or self::span or self::br or self::b'
+                . ' or self::p or self::small)] | ./tr/td[2]//*[self::p or self::small] | .//p//p', $body)->length
+            || $xpath->query('./*[not(self::tr)]', $body)->length
+            || $xpath->query('./text()[normalize-space()] | ./tr/text()[normalize-space()]', $body)->length
+        ) {
+            return null;
+        }
+
+        $rows = [];
+        foreach ($xpath->query('./tr', $body) as $index => $row) {
+            $cells = $xpath->query('./*', $row);
+            if ($cells->length !== 2 || $xpath->query('./td', $row)->length !== 2) {
+                return null;
+            }
+            $inner = static fn (\DOMNode $cell): string => implode('', array_map(
+                static fn (\DOMNode $child): string => (string) $document->saveHTML($child),
+                iterator_to_array($cell->childNodes)
+            ));
+            // A label may carry a note on its own line (gift cards that can return to store credit).
+            $label = implode("\n", array_filter(array_map('trim', explode("\n", $this->text(
+                preg_replace('~<p\b~i', "\n<p", $inner($cells->item(0)))
+            )))));
+            if ($label === '') {
+                return null;
+            }
+            $rows[] = [
+                'code' => $code . ($index ? '-' . $index : ''),
+                'label' => $label,
+                'value' => $this->salesItem->priceText($inner($cells->item(1))),
+                'amount' => 0.0,
+                'strong' => $xpath->query('.//strong|.//b', $row)->length > 0,
             ];
         }
 

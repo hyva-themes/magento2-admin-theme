@@ -39,7 +39,9 @@ class OrderProductsPage
         private readonly PriceCurrencyInterface $currency,
         private readonly StoreManagerInterface $stores,
         private readonly LoggerInterface $logger,
-        private readonly OrderProductBatch $batch
+        private readonly OrderProductBatch $batch,
+        private readonly OrderQuoteGiftCards $giftCards,
+        private readonly OrderQuoteSku $sku
     ) {
     }
 
@@ -91,6 +93,7 @@ class OrderProductsPage
             $priceGrid = $this->prices->grid($theme);
             if (!$priceGrid || ($coupon = $this->coupons->prepare($quote, $priceGrid)) === null
                 || ($currencies = $this->currencies->prepare($quote, $theme)) === null
+                || ($sku = $this->sku->prepare($theme)) === null
             ) {
                 return null;
             }
@@ -148,6 +151,8 @@ class OrderProductsPage
                 'batchLimit' => OrderProductBatch::LIMIT,
                 'items' => $items,
                 'coupon' => $coupon,
+                'giftCards' => $this->giftCards->prepare($quote, $priceGrid),
+                'sku' => $sku,
                 'currency' => $currencies,
                 'activity' => $activity,
                 'subtotal' => $format($priceGrid->getSubtotal()),

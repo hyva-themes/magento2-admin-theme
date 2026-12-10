@@ -58,6 +58,11 @@ class UiFormButtons
     private function translateButton(string|int $name, array $button, string $namespace, string $saveUrl): ?array
     {
         $label = $button['label'] ?? null;
+        // A button declared in the form's XML also carries its own name.
+        if (($button['name'] ?? $name) !== $name) {
+            return null;
+        }
+        unset($button['name']);
         if ((!is_string($label) && !$label instanceof Phrase) || (string) $label === ''
             || array_diff(array_keys($button), ['label', 'on_click', 'url', 'class', 'sort_order', 'data_attribute', 'aclResource'])
         ) {
@@ -83,8 +88,9 @@ class UiFormButtons
         if ($url !== null) {
             return null;
         }
+        // Magento's form button adapter also resets the form from a plain button whose id is "reset".
         if ($name === 'reset' && (($click === 'location.reload();' && !$data)
-            || ($click === null && $data === ['mage-init' => ['button' => ['event' => 'reset']]]))
+            || ($click === null && ($data === ['mage-init' => ['button' => ['event' => 'reset']]] || $data === [])))
         ) {
             return ['reset' => true];
         }
@@ -94,7 +100,8 @@ class UiFormButtons
         if ($click !== null || !is_array($data)) {
             return null;
         }
-        if ($name === 'save' && $this->isSaveAction($data, $namespace, true)) {
+        // Magento's form button adapter also saves the form from a plain button whose id is "save".
+        if ($name === 'save' && ($data === [] || $this->isSaveAction($data, $namespace, true))) {
             return ['saveLabel' => $label];
         }
         if ($name === 'save_and_continue' && $this->isSaveAction($data, $namespace, false)) {

@@ -31,6 +31,12 @@
         const state = (scope && scope === previousScope && massSelections.get(previous))
             || { ids: new Set(), excluded: false };
         const total = Number(toolbar.dataset.selectionTotal);
+        let numberFormat;
+        try {
+            numberFormat = new Intl.NumberFormat(toolbar.dataset.selectionLocale || undefined);
+        } catch {
+            numberFormat = new Intl.NumberFormat();
+        }
         massSelections.set(grid, state);
 
         function setRow(id, checked) {
@@ -46,7 +52,7 @@
                 page.indeterminate = checked > 0 && !page.checked;
             }
             state.count = state.excluded ? Math.max(0, total - state.ids.size) : state.ids.size;
-            count.textContent = toolbar.dataset.selectionLabel.replace('%1', state.count);
+            count.textContent = toolbar.dataset.selectionLabel.replace('%1', numberFormat.format(state.count));
             for (const button of actions) button.disabled = state.count === 0;
             if (inlineEdit) inlineEdit.disabled = checked === 0;
             // The bar becomes the selection toolbar: actions appear only while something is selected.

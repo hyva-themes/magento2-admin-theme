@@ -13,8 +13,13 @@ use Magento\Backend\Block\Template;
 /** @var ViewModelRegistry $viewModels */
 $icons = $viewModels->require(Icons::class);
 $verification = $block->getData('verification_block');
+/** HTML of blocks other modules add beside the form, rendered by Magento; see LoginAdditions. */
+$additions = $block->getData('additions') ?? [];
 ?>
 <main class="page">
+    <?php foreach ($additions['before'] ?? [] as $html): ?>
+        <div class="addition"><?= /* @noEscape */ $html ?></div>
+    <?php endforeach; ?>
     <section class="card" aria-labelledby="sign-in-title">
         <?= $icons->renderHtml(
             'shell/hyva-mark',
@@ -26,4 +31,7 @@ $verification = $block->getData('verification_block');
             <?= $verification ? $verification->toHtml() : $block->getChildHtml('form') ?>
         </div>
     </section>
+    <?php foreach ($additions['after'] ?? [] as $html): ?>
+        <div class="addition"><?= /* @noEscape */ $html ?></div>
+    <?php endforeach; ?>
 </main>

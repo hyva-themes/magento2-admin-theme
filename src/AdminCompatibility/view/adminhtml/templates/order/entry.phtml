@@ -7,6 +7,7 @@
 
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminCompatibility\ViewModel\OrderDraftParty;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
@@ -21,6 +22,8 @@ if (!$page) {
     return;
 }
 $selectCustomer = $page['stage'] === 'customer';
+// Once a customer is chosen, say who the order is for, as stock Magento's title does.
+$party = $selectCustomer ? '' : $viewModels->require(OrderDraftParty::class)->describe();
 ?>
 <section class="grid min-w-0 gap-5 pb-5" aria-labelledby="hyva-order-entry-title"
          data-order-entry="<?= $escaper->escapeHtmlAttr($page['stage']) ?>">
@@ -34,7 +37,10 @@ $selectCustomer = $page['stage'] === 'customer';
             <h1 id="hyva-order-entry-title" class="mt-1 text-3xl font-semibold tracking-tight text-ink">
                 <?= $escaper->escapeHtml(__('Create New Order')) ?>
             </h1>
-            <p class="mt-2 text-sm text-muted"><?= $escaper->escapeHtml($page['heading']) ?></p>
+            <?php if ($party !== ''): ?>
+                <p class="mt-2 text-sm text-secondary" data-order-party><?= $escaper->escapeHtml($party) ?></p>
+            <?php endif; ?>
+            <p class="<?= $party !== '' ? 'mt-0.5' : 'mt-2' ?> text-sm text-muted"><?= $escaper->escapeHtml($page['heading']) ?></p>
         </div>
         <?php if (!empty($page['newCustomer'])): ?>
             <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" href="<?= $escaper->escapeUrl($page['newCustomer']) ?>">

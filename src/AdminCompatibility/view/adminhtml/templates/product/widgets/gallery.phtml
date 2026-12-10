@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\ViewModel\ProductImageTypes;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
@@ -21,7 +22,7 @@ $labelClass = 'grid min-w-0 gap-1 text-sm';
 $button = $escaper->escapeHtmlAttr(ControlClasses::BUTTON);
 $small = $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet'));
 $icon = $escaper->escapeHtmlAttr(ControlClasses::button('small', 'secondary', true));
-$fileAccept = '.gif,.jpg,.jpeg,.png,.webp,.avif';
+$fileAccept = $viewModels->require(ProductImageTypes::class)->getAccept();
 $picker = $data['canEdit'] && !$data['scoped'] ? $block->getChildBlock('galleryPicker') : false;
 $mediaPicker = $picker ? $picker->getData('media_picker') : null;
 $mediaConfig = $mediaPicker?->getConfig();

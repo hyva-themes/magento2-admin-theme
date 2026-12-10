@@ -5,6 +5,62 @@
  */
 
 (() => {
+    // A Magento PHP form container can name a validation URL: Magento posts the form there first and saves only when
+    // the answer carries no error, which it shows instead.
+    for (const form of document.querySelectorAll('form[data-legacy-form][data-legacy-validation-url]')) {
+        const message = form.querySelector('[data-legacy-validation-message]');
+        let pending = false;
+        let approved = null;
+        const show = text => {
+            if (!message) return;
+            message.textContent = text;
+            message.hidden = text === '';
+            if (text !== '') message.focus();
+        };
+        form.addEventListener('submit', event => {
+            if (event.defaultPrevented) return;
+            if (approved && approved.submitter === (event.submitter ?? null)) {
+                approved = null;
+                return;
+            }
+            event.preventDefault();
+            if (pending) return;
+            pending = true;
+            const submitter = event.submitter ?? null;
+            const body = new URLSearchParams();
+            for (const [name, value] of new FormData(form)) {
+                if (typeof value === 'string') body.append(name, value);
+            }
+            // Magento's admin AJAX setup marks the request with isAjax, which its controllers read.
+            const url = new URL(form.dataset.legacyValidationUrl, location.href);
+            url.searchParams.set('isAjax', 'true');
+            fetch(url, {
+                method: 'POST',
+                body,
+                credentials: 'same-origin',
+                headers: {'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json'}
+            }).then(response => response.ok ? response.json() : Promise.reject(response)).then(result => {
+                if (result && !result.error) {
+                    show('');
+                    approved = {submitter};
+                    form.requestSubmit(submitter || undefined);
+                    return;
+                }
+                const markup = String(result?.html_message || result?.message || '');
+                const text = new DOMParser().parseFromString(markup, 'text/html').body.textContent.trim();
+                show(text || form.dataset.legacyValidationFailed);
+            }).catch(() => show(form.dataset.legacyValidationFailed)).finally(() => { pending = false; });
+        }, true);
+    }
+})();
+
+(() => {
+    // A Reset button's listeners, and the microtasks they queue, run before the browser puts the fields back. Work
+    // that follows a reset waits for the next task, so it reads the restored values, and skips a cancelled reset.
+    const afterReset = (form, callback) => form.addEventListener('reset', event => setTimeout(() => {
+        if (!event.defaultPrevented) callback();
+    }));
+
     function bindDateTime(form, input) {
         const storage = input.nextElementSibling;
         if (!storage || storage.disabled) return;
@@ -44,9 +100,7 @@
         input.addEventListener('input', () => { storage.value = utc(); });
         input.addEventListener('change', () => { storage.value = utc(); });
         form.addEventListener('formdata', ({formData}) => { formData.set(storage.name, utc()); });
-        form.addEventListener('reset', event => queueMicrotask(() => {
-            if (!event.defaultPrevented) storage.value = original;
-        }));
+        afterReset(form, () => { storage.value = original; });
     }
 
     for (const form of document.querySelectorAll('form[data-legacy-form]')) {
@@ -55,9 +109,7 @@
             const initial = JSON.parse(select.dataset.uiMultiselectOrder);
             let changed = false;
             select.addEventListener('change', () => { changed = true; });
-            form.addEventListener('reset', event => queueMicrotask(() => {
-                if (!event.defaultPrevented) changed = false;
-            }));
+            afterReset(form, () => { changed = false; });
             form.addEventListener('formdata', ({ formData }) => {
                 if (changed) return;
                 const submitted = formData.getAll(select.name);
@@ -92,11 +144,10 @@
         };
         form.addEventListener('input', trackChange);
         form.addEventListener('change', trackChange);
-        form.addEventListener('reset', event => queueMicrotask(() => {
-            if (event.defaultPrevented) return;
+        afterReset(form, () => {
             dirty = false;
             syncState();
-        }));
+        });
         pane?.addEventListener('scroll', () => toolbar.toggleAttribute('data-scrolled', pane.scrollTop > 0), { passive: true });
 
         const blankMessage = form.dataset.legacyRejectBlankText;
@@ -107,7 +158,7 @@
             const validate = () => control.setCustomValidity(control.value && !control.value.trim() ? message : '');
             control.addEventListener('input', validate);
             control.addEventListener('change', validate);
-            form.addEventListener('reset', event => queueMicrotask(() => { if (!event.defaultPrevented) validate(); }));
+            afterReset(form, validate);
             validate();
         }
         for (const control of form.querySelectorAll('[data-product-no-marginal-whitespace]')) {
@@ -115,7 +166,7 @@
                 control.value.trim() === control.value ? '' : form.dataset.invalidWhitespace
             );
             control.addEventListener('input', validate);
-            form.addEventListener('reset', event => queueMicrotask(() => { if (!event.defaultPrevented) validate(); }));
+            afterReset(form, validate);
             validate();
         }
 
@@ -142,8 +193,9 @@
                 approved = false;
             });
         }
-        form.addEventListener('submit', event => {
-            if (event.defaultPrevented) return;
+        // On the document, so a page script's own submit check on the form (the attribute editor's) runs first.
+        document.addEventListener('submit', event => {
+            if (event.target !== form || event.defaultPrevented) return;
             if (submitting) {
                 event.preventDefault();
                 return;
@@ -182,5 +234,77 @@
         if (!menu) return;
         menu.open = false;
         menu.querySelector('summary').focus();
+    });
+})();
+
+(() => {
+    // Field dependencies a PHP form's script declared (LegacyCompanionInterface, LegacyPreparedFields): per value of a
+    // source field, each target is shown, hidden (Magento hides the row and still posts it), turned on or turned off
+    // (hidden and not posted), a list can keep only some options, and a field can be required while other fields have
+    // given values. They apply after the page's other change handlers.
+    for (const form of document.querySelectorAll('form[data-legacy-form][data-legacy-dependencies]')) {
+        const {fields = [], options = [], required = []} = JSON.parse(form.dataset.legacyDependencies);
+        // A field is named by its code (input name), or by `#` and its ID where several fields share a name.
+        const wrapper = code => code.startsWith('#')
+            ? form.querySelector(`#${CSS.escape(code.slice(1))}`)?.closest('[data-product-field]')
+            : form.querySelector(`[data-product-field-code="${CSS.escape(code)}"]`);
+        const controls = code => [...(wrapper(code)?.querySelectorAll('input[name], select[name], textarea[name]') ?? [])];
+        const source = code => controls(code).find(control => control.type !== 'hidden');
+        const initial = new Map([...form.elements].map(control => [control, {disabled: control.disabled, required: control.required}]));
+        const lists = new Map(options.map(rule => {
+            const select = source(rule.target);
+            return [rule, select ? [...select.options].map(option => option.cloneNode(true)) : []];
+        }));
+        const setState = (code, state) => {
+            const field = wrapper(code);
+            if (!field) return;
+            field.hidden = state === 'hide' || state === 'off';
+            for (const control of controls(code)) {
+                const {disabled, required} = initial.get(control) ?? {disabled: control.disabled, required: control.required};
+                control.disabled = state === 'off' ? true : (state === 'on' ? false : disabled);
+                // Magento's validation skips hidden rows.
+                control.required = required && !field.hidden;
+            }
+        };
+        const apply = () => {
+            for (const rule of fields) {
+                const value = source(rule.source)?.value ?? '';
+                for (const [code, state] of Object.entries(rule.cases[value] ?? rule.otherwise ?? {})) setState(code, state);
+            }
+            for (const rule of options) {
+                const select = source(rule.target);
+                const allowed = rule.cases[source(rule.source)?.value ?? ''] ?? rule.otherwise ?? null;
+                if (!select || !allowed) continue;
+                const current = select.value;
+                // Magento keeps the first (empty) option and lists the allowed ones after it.
+                const kept = lists.get(rule).filter((option, index) => index === 0 || allowed.includes(option.value));
+                if (kept.map(option => option.value).join('\n') === [...select.options].map(option => option.value).join('\n')) continue;
+                select.replaceChildren(...kept.map(option => option.cloneNode(true)));
+                select.value = [...select.options].some(option => option.value === current) ? current : select.options[0]?.value ?? '';
+                // Only a dropped choice is an edit (the picker's label and the fields that depend on the list follow
+                // its change event); a shorter list that keeps the value leaves an untouched form clean.
+                if (select.value !== current) select.dispatchEvent(new Event('change', {bubbles: true}));
+            }
+            // A field required only while other fields have given values (`when`: field code => values).
+            for (const rule of required) {
+                const on = Object.entries(rule.when).every(([code, values]) => values.includes(source(code)?.value ?? ''));
+                for (const control of controls(rule.target)) {
+                    if (control.type !== 'hidden') control.required = on && !wrapper(rule.target).hidden;
+                }
+            }
+        };
+        // Other scripts of the page may change the same fields on any change, so every change applies them again.
+        form.addEventListener('change', () => setTimeout(apply));
+        setTimeout(apply);
+    }
+})();
+
+(() => {
+    // A "Use Default Value" checkbox beside a field (UseDefaultElementRenderer) leaves the field's own value out of
+    // the post while it is checked, as Magento's toggleValueElements() does.
+    document.addEventListener('change', ({target}) => {
+        if (!target.matches?.('form[data-legacy-form] [data-product-inherit]')) return;
+        const values = target.closest('[data-product-field]')?.querySelector('[data-product-scope-values]');
+        if (values) values.disabled = target.checked;
     });
 })();

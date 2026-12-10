@@ -81,8 +81,14 @@
                         const details = document.createElement('details');
                         const label = document.createElement('summary');
                         const body = document.createElement('p');
-                        label.className = 'cursor-pointer underline underline-offset-4';
-                        label.textContent = row.detailLabel;
+                        // The shared disclosure (ControlClasses::DISCLOSURE and DISCLOSURE_CHEVRON) with Icons' chevron-down.
+                        label.className = 'flex w-fit cursor-pointer list-none items-center gap-2 underline underline-offset-4'
+                            + ' [&::-webkit-details-marker]:hidden';
+                        label.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"'
+                            + ' stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"'
+                            + ' aria-hidden="true" class="size-4 shrink-0 -rotate-90 text-muted motion-safe:transition-transform'
+                            + ' rtl:rotate-90 [[open]>summary>&]:rotate-0"><path d="m6 9 6 6 6-6"/></svg>';
+                        label.append(row.detailLabel);
                         body.textContent = row.details;
                         details.append(label, body);
                         item.append(details);

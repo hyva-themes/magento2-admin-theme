@@ -45,6 +45,7 @@ if (($page['stage'] ?? null) !== 'products') {
     <p id="hyva-order-products-status" class="m-0 text-sm text-muted empty:sr-only" role="status" data-order-products-status></p>
     <?= $block->getChildHtml('activity') ?>
     <?= $block->getChildHtml('coupon') ?>
+    <?= $block->getChildHtml('sku') ?>
     <?php if ($items = $block->getChildBlock('items')): ?>
         <?= $items->setData('page', $page)->toHtml() ?>
     <?php endif; ?>
@@ -55,8 +56,8 @@ if (($page['stage'] ?? null) !== 'products') {
                  data-limit-message="<?= $escaper->escapeHtmlAttr(__('Select up to %1 products at a time.', $page['batchLimit'])) ?>"
                  data-unadded-message="<?= $escaper->escapeHtmlAttr(__('Some products were not added. Review the remaining selection.')) ?>"
                  data-review-message="<?= $escaper->escapeHtmlAttr(__('Check the order items, then remove any selections with an unconfirmed result.')) ?>">
-            <h2 class="m-0 text-lg font-semibold" id="hyva-order-selection-title" tabindex="-1" data-order-selection-title>
-                <?= $escaper->escapeHtml(__('Selected products')) ?>
+            <h2 class="m-0 text-base font-semibold text-ink" id="hyva-order-selection-title" tabindex="-1" data-order-selection-title>
+                <?= $escaper->escapeHtml(__('Products to Add')) ?>
             </h2>
             <p class="my-2 text-sm text-muted" data-order-selection-empty>
                 <?= $escaper->escapeHtml(__('Select products in the grid to add them together.')) ?>

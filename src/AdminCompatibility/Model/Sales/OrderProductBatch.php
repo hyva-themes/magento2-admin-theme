@@ -18,7 +18,6 @@ use Magento\Framework\Data\Form\FormKey\Validator;
 use Magento\Framework\Exception\InputException;
 use Magento\Framework\Serialize\Serializer\Serialize;
 use Magento\Quote\Model\Quote;
-use Magento\Quote\Model\QuoteIdMutex;
 use Magento\Quote\Model\ResourceModel\Quote as QuoteResource;
 
 class OrderProductBatch
@@ -33,7 +32,6 @@ class OrderProductBatch
         private readonly OrderQuoteProducts $context,
         private readonly QuoteSession $session,
         private readonly QuoteResource $quotes,
-        private readonly QuoteIdMutex $mutex,
         private readonly Validator $formKey,
         private readonly JsonFactory $json,
         private readonly Serialize $serializer
@@ -58,7 +56,7 @@ class OrderProductBatch
         }
         $id = (int) $this->session->getQuoteId();
         try {
-            return $this->mutex->execute([$id], function () use ($id, $request, $proceed, $revision, $raw, $rows) {
+            return $this->locked($id, function () use ($id, $request, $proceed, $revision, $raw, $rows) {
                 $before = $this->snapshot($id);
                 $quote = $this->context->getQuote();
                 if (!$quote || (int) $quote->getId() !== $id || !hash_equals($this->fingerprint($before), $revision)) {
@@ -90,6 +88,26 @@ class OrderProductBatch
             });
         } catch (InputException $error) {
             return $this->json->create()->setHttpResponseCode(422)->setData(['error' => $error->getMessage()]);
+        }
+    }
+
+    /**
+     * Runs the batch with the quote row locked, as Magento\Quote\Model\QuoteIdMutex does on Magento 2.4.7 and later
+     * (Magento 2.4.6 has no quote-id mutex), so parallel batches for one draft order cannot interleave.
+     */
+    private function locked(int $id, callable $callback): mixed
+    {
+        $connection = $this->quotes->getConnection();
+        $connection->beginTransaction();
+        try {
+            $connection->query($connection->select()->from($this->quotes->getMainTable(), 'entity_id')
+                ->where('entity_id = ?', $id)->forUpdate(true));
+            $result = $callback();
+            $connection->commit();
+            return $result;
+        } catch (\Throwable $error) {
+            $connection->rollBack();
+            throw $error;
         }
     }
 

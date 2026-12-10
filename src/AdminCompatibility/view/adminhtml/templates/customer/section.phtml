@@ -25,10 +25,16 @@ $fieldBlock = $block->getChildBlock('field');
 $attachmentBlock = $block->getChildBlock('attachment');
 $creating = $form['id'] === 0;
 $newsletter = $form['view'] === 'newsletter';
-$editable = $form['view'] === 'account' || $newsletter;
+$legacySection = $form['section'] ?? null;
+$sectionForm = !empty($legacySection['editable']);
+$editable = $form['view'] === 'account' || $newsletter || $sectionForm;
 $continue = isset($form['actions']['save_and_continue']);
-$saveHere = $newsletter || (!$creating && $continue);
-$formId = $newsletter ? 'hyva-admin-customer-newsletter-form' : 'hyva-admin-customer-form';
+$saveHere = $newsletter || $sectionForm || (!$creating && $continue);
+$formId = match (true) {
+    $newsletter => 'hyva-admin-customer-newsletter-form',
+    $sectionForm => 'hyva-admin-customer-section-form',
+    default => 'hyva-admin-customer-form',
+};
 $itemConfiguration = $form['itemConfiguration'] ?? null;
 $activityTitle = match ($form['view']) {
     'addresses' => empty($form['addressForm']) ? __('Addresses') : null,
@@ -43,7 +49,7 @@ $activityTitle = match ($form['view']) {
 $activityId = 'hyva-customer-activity-' . $form['view'];
 // A tab that is a listing fills the rest of the page on wide screens (grid.css), so its table scrolls in place.
 $listing = $activityTitle !== null && $form['view'] !== Form::OVERVIEW && !$itemConfiguration
-    && empty($form['tabs'][$form['view']]['nativeSection']);
+    && empty($form['tabs'][$form['view']]['nativeSection']) && !$legacySection;
 ?>
 <div class="grid min-w-0 gap-5" data-customer-section="<?= $escaper->escapeHtmlAttr($form['view']) ?>"
      <?= $listing ? 'data-customer-fill' : '' ?>
@@ -57,7 +63,8 @@ $listing = $activityTitle !== null && $form['view'] !== Form::OVERVIEW && !$item
                href="<?= $escaper->escapeUrl($form['resetUrl']) ?>"><?= $escaper->escapeHtml(__('Reset')) ?></a>
         <?php endif; ?>
         <?php if ($form['createOrderUrl']): ?>
-            <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"
+            <?php // Secondary where the tab has its own Save or Add Address, so that stays the one primary action. ?>
+            <a class="<?= $escaper->escapeHtmlAttr($editable || !empty($form['addAddressUrl']) ? ControlClasses::BUTTON : ControlClasses::PRIMARY_BUTTON) ?>"
                href="<?= $escaper->escapeUrl($form['createOrderUrl']) ?>"><?= $escaper->escapeHtml(__('Create Order')) ?></a>
         <?php endif; ?>
         <?php if (!empty($form['addAddressUrl'])): ?>
@@ -65,7 +72,7 @@ $listing = $activityTitle !== null && $form['view'] !== Form::OVERVIEW && !$item
                href="<?= $escaper->escapeUrl($form['addAddressUrl']) ?>"><?= $escaper->escapeHtml(__('Add Address')) ?></a>
         <?php endif; ?>
         <?php if ($editable): ?>
-            <?php if ($continue && !$newsletter): ?>
+            <?php if ($continue && !$newsletter && !$sectionForm): ?>
                 <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"
                         type="submit" form="<?= $escaper->escapeHtmlAttr($formId) ?>" data-customer-save-option
                     <?= $creating ? 'data-customer-continue' : '' ?> disabled>
@@ -80,7 +87,7 @@ $listing = $activityTitle !== null && $form['view'] !== Form::OVERVIEW && !$item
             </button>
         <?php endif; ?>
     </div>
-    <?php if ($editable): ?>
+    <?php if ($editable && !$legacySection): ?>
     <div class="grid min-w-0 items-start gap-x-10 gap-y-5<?= $creating
         ? ' w-full max-w-4xl' : ($newsletter ? '' : ' @min-[46rem]:grid-cols-[minmax(0,1fr)_minmax(15rem,20rem)]') ?>">
         <form id="<?= $escaper->escapeHtmlAttr($formId) ?>" class="grid min-w-0 gap-4" action="<?= $escaper->escapeUrl($form['saveUrl']) ?>"
@@ -146,11 +153,13 @@ $listing = $activityTitle !== null && $form['view'] !== Form::OVERVIEW && !$item
     </div>
     <?php endif; ?>
     <?php if ($form['view'] === Form::OVERVIEW): ?>
-        <?= $block->getChildBlock('overview')->setData('customer_id', $form['id'])->toHtml() ?>
+        <?= $block->getChildBlock('overview')->addData(['customer_id' => $form['id'], 'tables' => $form['overview'] ?? []])->toHtml() ?>
     <?php elseif ($itemConfiguration): ?>
         <?= $block->getChildBlock('item_configuration')->setData('configuration', $itemConfiguration)->toHtml() ?>
     <?php elseif (!empty($form['tabs'][$form['view']]['nativeSection'])): ?>
         <?= $block->getChildHtml($form['view']) ?>
+    <?php elseif ($legacySection): ?>
+        <?= $block->getChildBlock('legacy_section')->addData(['form' => $form, 'form_id' => $formId])->toHtml() ?>
     <?php elseif ($activityTitle): ?>
         <section class="grid min-w-0 gap-3" aria-labelledby="<?= $escaper->escapeHtmlAttr($activityId) ?>">
             <h2 id="<?= $escaper->escapeHtmlAttr($activityId) ?>" class="text-base font-semibold">

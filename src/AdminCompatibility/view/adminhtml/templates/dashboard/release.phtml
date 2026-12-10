@@ -19,7 +19,7 @@ $notice = $block->getData('notice');
 ?>
 <dialog data-dashboard-release aria-labelledby="hyva-dashboard-release-0"
         class="ha-dialog m-auto max-h-[calc(100dvh-2rem)] w-[min(34rem,calc(100%-2rem))]
-               overflow-auto rounded-dialog border border-line bg-surface p-5 text-ink shadow-modal backdrop:bg-overlay">
+               overflow-auto rounded-dialog border border-line bg-surface p-5 text-ink shadow-(--shadow-modal) backdrop:bg-overlay">
     <form method="post" action="<?= $escaper->escapeUrl($notice['url']) ?>">
         <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
         <?php foreach ($notice['pages'] as $index => $page): ?>

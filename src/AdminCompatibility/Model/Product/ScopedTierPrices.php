@@ -30,6 +30,14 @@ class ScopedTierPrices
 
     public function prepare(Product $product, UiComponentInterface $form, array $source): ?array
     {
+        $attribute = $product->getResource()->getAttribute(self::ATTRIBUTE);
+        $applyTo = $attribute ? (array) $attribute->getApplyTo() : [];
+        if ($applyTo && !in_array($product->getTypeId(), $applyTo, true) && $product->getOrigData(self::ATTRIBUTE) === null
+            && !array_key_exists(self::ATTRIBUTE, (array) ($source['product'] ?? []))
+        ) {
+            // Magento neither loads nor saves tier prices for this product type, so there is nothing to keep.
+            return ['marker' => null, 'editProof' => null, 'group' => []];
+        }
         $loaded = $this->loaded($product);
         $prepared = $source['product'][self::ATTRIBUTE] ?? [];
         if ($loaded === null || !is_array($prepared) || !$this->matchesPrepared($loaded['rows'], $prepared)) {

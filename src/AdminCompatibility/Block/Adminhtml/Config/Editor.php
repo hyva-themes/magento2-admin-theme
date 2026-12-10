@@ -229,7 +229,16 @@ class Editor extends Template
 
     public function getHelpHtml(string $description): string
     {
-        $html = $this->_escaper->escapeHtml($description, self::HELP_TAGS);
+        // Comments shipped by modules can be malformed (Magento_Analytics closes a `</br>`). Escaper turns every libxml
+        // warning into an exception, logs it and drops the comment; collecting the warnings instead lets libxml repair
+        // the markup, and Escaper still strips every tag and attribute it does not allow from the repaired document.
+        $errors = libxml_use_internal_errors(true);
+        try {
+            $html = $this->_escaper->escapeHtml($description, self::HELP_TAGS);
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($errors);
+        }
         return preg_replace('/(<[a-z][a-z0-9]*\b[^<>]*?)\s+style="[^"]*"/i', '$1', $html) ?? $html;
     }
 

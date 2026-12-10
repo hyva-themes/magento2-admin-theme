@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\ViewModel\ProductImageTypes;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
@@ -44,7 +45,7 @@ $color = preg_match('/^#(?:[\da-fA-F]{3}|[\da-fA-F]{6})$/D', $value) ? $value : 
                    pattern="#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?" maxlength="7" spellcheck="false"
                    data-swatch-hex data-option-control>
             <?php if ($field['uploadUrl']): ?>
-                <input type="file" data-swatch-file accept=".jpg,.jpeg,.gif,.png,.webp,.avif" hidden>
+                <input type="file" data-swatch-file accept="<?= $escaper->escapeHtmlAttr($viewModels->require(ProductImageTypes::class)->getAccept()) ?>" hidden>
                 <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" data-swatch-upload>
                     <?= $escaper->escapeHtml(__('Upload image')) ?>
                 </button>

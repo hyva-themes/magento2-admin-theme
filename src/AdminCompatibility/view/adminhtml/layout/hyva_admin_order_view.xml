@@ -67,5 +67,6 @@
                 <block name="hyva.admin.order.totals" as="totals" template="Hyva_AdminCompatibility::order/totals.phtml"/>
             </block>
         </referenceContainer>
+        <move element="braintree.payment.link" destination="hyva.admin.order.payment.extensions"/>
     </body>
 </page>

@@ -45,6 +45,10 @@ class SalesReport implements ArgumentInterface
         'rules_list' => 'multiselect',
     ];
 
+    private const TEXT_RENDERERS = [
+        Date::class, Currency::class, BackendCurrency::class, Number::class, Text::class, Longtext::class,
+    ];
+
     private const DEPENDENCIES = [
         'order_statuses' => 'show_order_statuses',
         'rules_list' => 'price_rule_type',
@@ -159,6 +163,15 @@ class SalesReport implements ArgumentInterface
 
     public function result(AbstractGrid $grid): ?array
     {
+        try {
+            return $this->buildResult($grid);
+        } catch (\UnexpectedValueException) {
+            return null;
+        }
+    }
+
+    private function buildResult(AbstractGrid $grid): ?array
+    {
         $this->prepare($grid);
         $columns = $grid->getColumns();
         $labels = $this->columnLabels($columns);
@@ -217,6 +230,15 @@ class SalesReport implements ArgumentInterface
     }
 
     public function periodReport(PeriodGrid $grid, string $exportAction): ?array
+    {
+        try {
+            return $this->buildPeriodReport($grid, $exportAction);
+        } catch (\UnexpectedValueException) {
+            return null;
+        }
+    }
+
+    private function buildPeriodReport(PeriodGrid $grid, string $exportAction): ?array
     {
         $labels = $this->periodColumns($grid);
         if ($labels === null) {
@@ -322,14 +344,27 @@ class SalesReport implements ArgumentInterface
         foreach ($columns as $key => $column) {
             $renderer = $column->getRenderer();
             $class = str_ends_with($renderer::class, '\\Interceptor') ? get_parent_class($renderer) : $renderer::class;
-            if (!in_array($class, [Date::class, Currency::class, BackendCurrency::class, Number::class, Text::class, Longtext::class], true)
-                || $column->getFrameCallback() || $column->getEditable() || $column->getNl2br()
+            if (!$this->textRenderer($class) || $column->getFrameCallback() || $column->getEditable() || $column->getNl2br()
             ) {
                 return null;
             }
             $labels[$key] = (string) $column->getHeader();
         }
         return $labels ?: null;
+    }
+
+    /**
+     * A stock text renderer, or a module's subclass of one (such as a percentage), whose cells row() checks for markup.
+     */
+    private function textRenderer(string $class): bool
+    {
+        foreach (self::TEXT_RENDERERS as $stock) {
+            if (is_a($class, $stock, true)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function options(array $values): ?array
@@ -356,8 +391,15 @@ class SalesReport implements ArgumentInterface
             if ($summaryLabel !== null && ($label = $column->getData($summaryLabel))) {
                 $values[$key] = (string) $label;
             } elseif (!$item->getIsEmpty() || $key === 'period') {
+                $renderer = $column->getRenderer();
+                $html = (string) $renderer->render($item);
+                $class = str_ends_with($renderer::class, '\\Interceptor') ? get_parent_class($renderer) : $renderer::class;
+                // A module's renderer subclass shows as text only while its cell is text; markup keeps the original report.
+                if (!in_array($class, self::TEXT_RENDERERS, true) && $html !== strip_tags($html)) {
+                    throw new \UnexpectedValueException('The report cell contains markup.');
+                }
                 // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Decode the stock renderer’s entities for the text column.
-                $values[$key] = html_entity_decode((string) $column->getRenderer()->render($item), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                $values[$key] = html_entity_decode($html, ENT_QUOTES | ENT_HTML5, 'UTF-8');
             } else {
                 $values[$key] = '';
             }

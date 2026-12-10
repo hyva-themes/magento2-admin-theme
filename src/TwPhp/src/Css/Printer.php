@@ -9,7 +9,9 @@ final class Printer
     /**
      * Output hardening: a literal `<` can never appear in printed CSS, so the result can't close a
      * surrounding <style> element (`</style>`) or open an HTML comment (`<!--`). `\3c ` is the CSS escape
-     * for `<` and is valid in identifiers, strings and urls.
+     * for `<` and is valid in identifiers, strings and urls. A comparison operator (`<` followed by whitespace or
+     * `=`, as in `@container (width < 48rem)`) stays as it is, like in {@see \Hyva\TwPhp\V4\HtmlSafe}: the escape
+     * would make the query invalid, and `< ` or `<=` can't start a tag or comment.
      */
     private static function esc(string $s): string
     {
@@ -17,7 +19,7 @@ final class Printer
             return $s;
         }
         // `\<` is already an escape: replace the pair, otherwise the backslash would escape our own escape.
-        return (string)preg_replace_callback('/(\\\\*)</', static function (array $m): string {
+        return (string)preg_replace_callback('/(\\\\*)<(?![\\s=])/', static function (array $m): string {
             $slashes = strlen($m[1]);
             return str_repeat('\\', $slashes - ($slashes % 2)) . '\\3c ';
         }, $s);

@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Form;
 
+use Hyva\AdminCompatibility\Model\RedirectTarget;
 use Magento\Backend\Model\Auth\Session as AuthSession;
 use Magento\Backend\Model\Session;
 use Magento\Framework\App\Request\DataPersistorInterface;
@@ -37,7 +38,8 @@ class UserRoleDraft
         private readonly EncryptorInterface $encryptor,
         private readonly AuthorizationInterface $authorization,
         private readonly ManagerInterface $messages,
-        private readonly PermissionScope $permissionScope
+        private readonly PermissionScope $permissionScope,
+        private readonly RoleGwsScope $gwsScope
     ) {
     }
 
@@ -91,7 +93,7 @@ class UserRoleDraft
             return $result;
         }
         // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Keep PHP path and origin parsing for Magento URLs.
-        $path = (string) parse_url($result->getUrl(), PHP_URL_PATH);
+        $path = (string) parse_url(RedirectTarget::url($result), PHP_URL_PATH);
         $target = is_int($owner) ? '/rid/' . $owner : '';
         $name = $post['rolename'] ?? null;
         if ($native && preg_match('~/user_role/editrole' . $target . '/(?:key/[^/]+/)?$~i', $path)
@@ -156,6 +158,7 @@ class UserRoleDraft
             $editor['restrictive']['checked'] = $draft['restrictive'];
         }
         $editor['scope'] = PermissionScope::restore($editor['scope'], $draft['scope']);
+        $editor['gws'] = RoleGwsScope::restore($editor['gws'] ?? null, $draft['gws'] ?? null);
 
         return $editor;
     }
@@ -174,6 +177,7 @@ class UserRoleDraft
             'removed' => array_diff_key($old, $selected),
             'restrictive' => ($post['is_restrictive'] ?? null) === '1',
             'scope' => $this->permissionScope->submitted($post),
+            'gws' => $this->gwsScope->submitted($post),
         ]);
     }
 

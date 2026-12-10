@@ -20,6 +20,7 @@ use Psr\Log\LoggerInterface;
 
 class AccountPage implements RouteCapabilityInterface
 {
+    private const FORM_NAME = 'adminhtml.system.account.edit.form';
     private const FIELDS = [
         'username' => ['username', 'text'],
         'firstname' => ['firstname', 'text'],
@@ -56,7 +57,9 @@ class AccountPage implements RouteCapabilityInterface
         }
 
         try {
-            $block = $this->forms->create();
+            // Magento's page names the form after its container; observers of rendered blocks (Adobe Commerce's
+            // price permissions, for one) expect every block to have a name.
+            $block = $this->forms->create()->setNameInLayout(self::FORM_NAME);
             // Magento prepares the form in its render lifecycle before evaluating the template.
             $block->setTemplate('')->toHtml();
             $form = $block->getForm();

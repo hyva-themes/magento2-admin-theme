@@ -1,0 +1,26 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses as Classes;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$field = $block->getData('field');
+?>
+<div class="grid gap-2">
+    <button type="button" class="<?= $escaper->escapeHtmlAttr(Classes::BUTTON) ?> justify-self-start"
+            id="<?= $escaper->escapeHtmlAttr($field['id']) ?>" data-config-post-action
+            <?= empty($field['allowed']) ? ' disabled' : '' ?>
+            <?= $field['comment'] !== '' ? ' aria-describedby="' . $escaper->escapeHtmlAttr($field['id'] . '-help') . '"' : '' ?>>
+        <?= $escaper->escapeHtml($field['label']) ?>
+    </button>
+    <?php if (($field['status'] ?? '') !== ''): ?>
+        <p class="text-sm text-muted"><?= $escaper->escapeHtml($field['status']) ?></p>
+    <?php endif; ?>
+</div>

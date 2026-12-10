@@ -52,7 +52,7 @@ $classes = trim(($button['primary'] ? ControlClasses::PRIMARY_BUTTON : ControlCl
             <?= $icons->renderHtml('compatibility/chevron-down', 'size-4 shrink-0', ['stroke-width' => '1.75', 'stroke-linejoin' => null]) ?>
         </summary>
         <ul class="absolute end-0 z-40 mt-2 grid max-h-[min(24rem,60dvh)] w-max max-w-[calc(100vw-2rem)] gap-1
-                   overflow-auto rounded-control border border-line bg-surface p-1.5 shadow-overlay">
+                   overflow-auto rounded-control border border-line bg-surface p-1.5 shadow-(--shadow-overlay)">
             <?php foreach ($button['options'] as $option): ?>
                 <li>
                     <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::MENU_ITEM) ?> w-full justify-start"

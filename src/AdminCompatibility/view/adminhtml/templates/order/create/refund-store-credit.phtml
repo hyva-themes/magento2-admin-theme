@@ -1,0 +1,40 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/**
+ * Adobe Commerce "Refund to Store Credit": the fields and defaults of Magento_CustomerBalance::sales/creditmemo/refund.phtml.
+ *
+ * @var Template $block
+ * @var Escaper $escaper
+ */
+$control = $block->getData('control');
+$restored = $block->getData('restored');
+$checked = isset($restored['flags']['refund_customerbalance_return_enable'])
+    ? $restored['flags']['refund_customerbalance_return_enable'] === '1'
+    : $control->getData('customerBalanceHelper')->isAutoRefundEnabled()
+        || $control->getData('customer_balance_data')->isRefundToStoreCreditChecked();
+$amount = $restored['adjustments']['refund_customerbalance_return'] ?? (string) $control->getReturnValue();
+?>
+<div class="grid gap-2">
+    <input type="hidden" name="creditmemo[refund_customerbalance_return_enable]" value="0">
+    <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?>">
+        <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" type="checkbox" value="1"
+               name="creditmemo[refund_customerbalance_return_enable]"
+               data-draft-enables="hyva-refund-store-credit" data-draft-offline-only <?= $checked ? 'checked' : '' ?>>
+        <?= $escaper->escapeHtml(__('Refund to Store Credit')) ?>
+    </label>
+    <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+        <span class="sr-only"><?= $escaper->escapeHtml(__('Store credit amount')) ?></span>
+        <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" type="number" inputmode="decimal" min="0" step="any"
+               id="hyva-refund-store-credit" name="creditmemo[refund_customerbalance_return]"
+               value="<?= $escaper->escapeHtmlAttr($amount) ?>" <?= $checked ? '' : 'disabled' ?>>
+    </label>
+</div>

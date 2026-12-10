@@ -23,8 +23,14 @@ class FormDraft
 
     public function __construct(
         private readonly FormKey $formKey,
-        private readonly EncryptorInterface $encryptor
+        private readonly EncryptorInterface $encryptor,
+        private readonly ?LegacySections $sections = null
     ) {
+    }
+
+    public function sectionProof(int $id, string $view): string
+    {
+        return $this->encryptor->hash(implode(':', [LegacySections::PROOF, $view, $id, $this->formKey->getFormKey()]));
     }
 
     public function proof(int $id): string
@@ -56,7 +62,7 @@ class FormDraft
             || !hash_equals($this->formKey->getFormKey(), $data['form_key'])
             || array_diff(array_keys($data), [
                 'customer', 'customer_id', 'form_key', 'key', 'back', self::PROOF, self::SCOPE_PROOF,
-                self::ATTACHMENTS, self::ATTACHMENT_PROOF,
+                self::ATTACHMENTS, self::ATTACHMENT_PROOF, ...($this->sections?->groups() ?? []),
             ])
         ) {
             return null;

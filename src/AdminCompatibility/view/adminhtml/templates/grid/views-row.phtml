@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\ViewModel\GridNumber;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
@@ -21,6 +22,7 @@ use Magento\Framework\Escaper;
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
 $icons = $viewModels->require(Icons::class);
+$number = $viewModels->require(GridNumber::class);
 $views = $block->getData('grid_views');
 $viewUrl = $block->getData('view_url');
 if (!is_array($views) || !is_callable($viewUrl)) {
@@ -31,11 +33,10 @@ $active = $views['active'];
 $modified = $views['modified'];
 $canUpdate = ($active['actions']['update'] ?? null) === true;
 $countClasses = ControlClasses::TAB_COUNT . ' group-aria-[current=page]:bg-accent-muted group-aria-[current=page]:text-accent-strong';
-$item = ControlClasses::MENU_ITEM . ' w-full justify-start gap-2.5 px-2.5 text-start font-normal';
+$item = ControlClasses::VIEW_MENU_ITEM;
 $danger = $item . ' text-danger hover:text-danger';
-$menuClasses = 'fixed inset-auto m-0 grid min-w-52 max-w-[calc(100vw-1rem)] gap-px rounded-panel border border-line bg-surface'
-    . ' p-1 text-ink shadow-(--shadow-overlay)';
-$menuLabel = 'px-2.5 pt-1.5 pb-1 text-caption font-medium text-muted truncate';
+$menuClasses = ControlClasses::VIEW_MENU;
+$menuLabel = ControlClasses::VIEW_MENU_LABEL;
 $viewData = static fn (array $view): string => json_encode([
     'ref' => $view['ref'],
     'label' => $view['label'],
@@ -71,7 +72,7 @@ $viewData = static fn (array $view): string => json_encode([
                     <?php endif; ?>
                     <?= $escaper->escapeHtml($view['label']) ?>
                     <?php if ($view['count'] !== null): ?>
-                        <span class="<?= $escaper->escapeHtmlAttr($countClasses . ($view['count'] ? '' : ' opacity-55')) ?>"><?= (int) $view['count'] ?></span>
+                        <span class="<?= $escaper->escapeHtmlAttr($countClasses . ($view['count'] ? '' : ' opacity-55')) ?>"><?= $escaper->escapeHtml($number->format((int) $view['count'])) ?></span>
                     <?php endif; ?>
                     <?php if ($current && $modified): ?>
                         <span class="ha-view-changed" aria-hidden="true"></span>

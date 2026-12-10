@@ -10,23 +10,30 @@ A module takes part when it is enabled and has a manifest at `view/adminhtml/tai
 {
     "source": "view/adminhtml/tailwind/module.css",
     "scan": {
-        "view/adminhtml/templates": ["phtml"],
-        "view/adminhtml/layout": ["xml"],
+        "view/adminhtml": ["phtml", "xml"],
         "view/adminhtml/web/js": ["js"],
         "ViewModel": ["php"],
         "view/adminhtml/web/js/editor.js": [],
         "Vendor_Other::view/adminhtml/templates/catalog": ["phtml"]
-    }
+    },
+    "exclude": ["view/adminhtml/web/js/vendor"],
+    "safelist": ["bg-{red,amber,green}-600"]
 }
 ```
 
-- `scan` maps a path to its file extensions. Paths are relative to the module. An empty list reads every file in a folder, or the named file. A path that does not exist is skipped.
+- `scan` maps a path to its file extensions. Paths are relative to the module. A folder is read with all its subfolders. A path that does not exist is skipped.
+- `["*"]`, or an empty list, reads every text file in a folder. Images, fonts, archives, stylesheets and lock files are skipped. An empty list on a file reads just that file.
+- A path can be a glob with `*` (any part of a name), `**` (any number of folders) and `{a,b}`. With file extensions, the glob names folders: `"view/adminhtml/templates/*/form": ["phtml"]` reads the `.phtml` files in every `form` folder one level below `templates`, and `["*"]` reads every file in them. With an empty list, the glob names files: `"view/adminhtml/web/js/*.js": []`. The part before the first wildcard must be an existing folder. `..` is not allowed.
 - A `Vendor_Module::path` entry reads a folder of another module, when that module is enabled, for templates this module renders from there.
+- `exclude` is optional. It lists folders, files or globs under the scanned paths that are not read, for example a copied vendor library. The paths have the same form as in `scan`.
+- `safelist` is optional. It lists class names that are always compiled, for classes that no scanned file contains in full. An entry can use brace expansion: `bg-{red,amber,green}-600` is three classes and `w-{1..4}` four. A manifest's safelist can expand to at most 1,000 classes. Entries cannot contain spaces, double quotes or backslashes, and they get the same safety checks as scanned classes. Prefer scanning the file that uses a class: the safelist is for the few classes that code composes at run time.
 - `source` is optional. Use it for rules that utilities cannot express. It can use `@apply`, `@utility`, `@layer` and the admin tokens from `theme.css`, and can `@import` other files from the same folder. Put rules under `@layer components` with module-specific class names.
+
+Tailwind's own `*` syntax works in scanned files and in the safelist: `*:rounded-md`, `**:data-[slot=x]:p-2`, `[&>*]:p-2`, `w-[calc(100%*2)]`. A layout XML `htmlClass` accepts only letters, digits, spaces and `-_/:.[]&@()`, so classes with `*`, `!`, `=`, `>` or `%` belong in a template.
 
 Write complete class names: a class assembled from string fragments is not found. Magento core and modules without a manifest are not scanned, because their class names (`grid`, `hidden`, `container`) are also Tailwind utilities.
 
-Nothing else is needed: no compiled file and no command. After the module is enabled, the next admin page builds a new stylesheet. In developer mode, an edited template or source is picked up on the next page load. An older manifest whose `scan` is a list of paths still works and reads every file in them; an `asset` entry is ignored.
+Nothing else is needed: no compiled file and no command. After the module is enabled, the next admin page builds a new stylesheet. In developer mode, an edited manifest, template or source is picked up on the next page load. An older manifest whose `scan` is a list of paths still works and reads every file in them; an `asset` entry is ignored.
 
 ## When the stylesheet is built
 
@@ -35,7 +42,7 @@ Nothing else is needed: no compiled file and no command. After the module is ena
 - **The first admin page without a stylesheet** shows a "Building the admin theme" screen and asks the server to build. When the stylesheet has loaded, the screen fades out. Only signed-in admin users can start a build (`hyva_admin_styles/build/index`, any admin role), and only for `Hyva/admin` or one of its child themes.
 - **An outdated stylesheet** (developer mode: a scanned file or module changed; production: a new deployed version) is used straight away while the page asks for a rebuild in the background, then the new stylesheet replaces it.
 
-No compiled stylesheet ships with the package. If a build fails, the error appears under **Needs attention** and pages keep the last stylesheet that built. With no earlier build, the build screen shows the error with **Try again** and a link to the original Magento page. The same inputs are not built again for a minute.
+No compiled stylesheet ships with the package. If a build fails, the error appears under **Needs attention** and pages keep the last stylesheet that built. With no earlier build, the build screen shows the error with **Try again** and a link to the original Magento page. A failed build is retried after a minute, or sooner when its inputs change.
 
 The sign-in, password reset and two-step verification pages never build anything. They use plain CSS and JavaScript in `view/adminhtml/login`, written by hand with generic class names. Static-content deployment copies them, with the two fonts, to the root of `pub/static` without their header comments, so the pages link `/static/version…/styles.css` and `/static/version…/scripts.js`. A sign-in page copies any file that is missing, and outside production mode any that changed. A request from someone who is not signed in cannot start the compiler. The build screen uses `web/css/building.css`, which is written by hand for the same reason.
 

@@ -20,13 +20,72 @@ use Magento\Sales\Model\Order;
 
 class OrderGiftMessages
 {
+    private const WRAPPING_INFO = 'Magento\\GiftWrapping\\Block\\Adminhtml\\Order\\View\\Info';
+
+    public function __construct(private readonly StockSalesLayout $salesLayout)
+    {
+    }
+
+    /**
+     * The order's own gift options from the Adobe Commerce gift wrapping block: design, gift receipt and printed
+     * card, with the prices the block prints. Empty when the order has none.
+     */
+    public function wrapping(Order $order, LayoutInterface $layout): ?array
+    {
+        $lines = [];
+        foreach ($layout->getChildNames('gift_options') as $name) {
+            $block = $layout->getBlock($name);
+            if (!$this->salesLayout->isOptionalBlock($block)
+                || !in_array($block::class, [self::WRAPPING_INFO, self::WRAPPING_INFO . '\\Interceptor'], true)
+            ) {
+                continue;
+            }
+            if ((int) $block->getOrder()?->getId() !== (int) $order->getId()) {
+                return null;
+            }
+            if (!$block->canDisplayGiftWrapping()) {
+                continue;
+            }
+            $design = $block->getOrderInfo();
+            if ($design->getDesign()) {
+                $lines[] = ['label' => (string) __('Gift Wrapping Design'), 'value' => (string) $design->getDesign()];
+                array_push($lines, ...$this->prices($design->getData(), __('Price'), __('Price Excl. Tax'), __('Price Incl. Tax')));
+            }
+            if ($block->getGiftReceipt()) {
+                $lines[] = ['label' => (string) __('Send Gift Receipt'), 'value' => (string) __('Yes')];
+            }
+            if ($block->getPrintedCard()) {
+                $lines[] = ['label' => (string) __('Add Printed Card'), 'value' => (string) __('Yes')];
+                array_push($lines, ...$this->prices(
+                    $block->getCardInfo()->getData(),
+                    __('Printed Card Price'),
+                    __('Printed Card Price Excl. Tax'),
+                    __('Printed Card Price Incl. Tax')
+                ));
+            }
+        }
+        return $lines;
+    }
+
+    private function prices(array $data, Phrase $price, Phrase $excl, Phrase $incl): array
+    {
+        $lines = [];
+        foreach (['price' => $price, 'price_excl_tax' => $excl, 'price_incl_tax' => $incl] as $key => $label) {
+            if (isset($data[$key])) {
+                $text = trim(html_entity_decode(strip_tags((string) $data[$key]), ENT_QUOTES | ENT_HTML5));
+                $lines[] = ['label' => (string) $label, 'value' => (string) preg_replace('/\\s+/u', ' ', $text)];
+            }
+        }
+        return $lines;
+    }
+
     public function prepare(Order $order, LayoutInterface $layout): ?array
     {
         $options = $layout->getBlock('gift_options');
         $whole = $layout->getBlock('order_giftmessage');
         if (!$this->stock($options, Template::class, 'Magento_Sales::order/giftoptions.phtml')
             || !$this->stock($whole, Giftmessage::class, 'Magento_Sales::order/view/giftmessage.phtml')
-            || $layout->getChildNames('gift_options') !== ['order_giftmessage']
+            || $this->children($layout, 'gift_options') !== ['order_giftmessage']
         ) {
             return null;
         }
@@ -49,7 +108,7 @@ class OrderGiftMessages
             || !$form->canDisplayGiftmessageForm()
             || !$this->stock($link, Giftoptions::class, 'Magento_GiftMessage::sales/order/view/giftoptions.phtml')
             || !$this->stock($itemForm, Items::class, 'Magento_GiftMessage::sales/order/view/items.phtml')
-            || $layout->getChildNames('gift_options_link') !== ['gift_options_item_data']
+            || $this->children($layout, 'gift_options_link') !== ['gift_options_item_data']
             || !$link->getParentBlock()
         ) {
             return null;
@@ -93,6 +152,17 @@ class OrderGiftMessages
             'recipient' => $type === 'order' && $body === '' ? '' : (string) $message->getRecipient(),
             'message' => $body,
         ];
+    }
+
+    /**
+     * Child names without the optional feature blocks the order does not use (gift wrapping).
+     */
+    private function children(LayoutInterface $layout, string $parent): array
+    {
+        return array_values(array_filter(
+            $layout->getChildNames($parent),
+            fn (string $name): bool => !$this->salesLayout->isOptionalBlock($layout->getBlock($name))
+        ));
     }
 
     private function stock(mixed $block, string $class, string $template): bool

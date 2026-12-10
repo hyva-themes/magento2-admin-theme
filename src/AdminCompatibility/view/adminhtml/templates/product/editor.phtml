@@ -215,7 +215,8 @@ $asideCards = array_filter($asideCards, static fn (array $card): bool => $card['
                 </div>
             </div>
             <details class="page-lg:overflow-y-auto page-lg:overscroll-contain <?= $native ? 'max-page-lg:hidden' : '' ?>" data-product-section-nav open>
-                <summary class="cursor-pointer rounded-control bg-accent-subtle px-3 py-2 text-sm font-semibold hover:text-accent page-lg:hidden">
+                <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::DISCLOSURE) ?> rounded-control bg-accent-subtle px-3 py-2 text-sm font-semibold hover:text-accent page-lg:hidden">
+                    <?= $icons->renderHtml('chevron-down', ControlClasses::DISCLOSURE_CHEVRON) ?>
                     <?= $escaper->escapeHtml(__('Product sections')) ?>
                 </summary>
                 <nav class="<?= $escaper->escapeHtmlAttr($classes['navigation'] ?? '') ?>" aria-label="<?= $escaper->escapeHtmlAttr(__('Product sections')) ?>"

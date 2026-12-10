@@ -39,6 +39,9 @@ use Zend_Db_Statement_Exception;
 
 class UiListing implements SourceInterface, RouteCapabilityInterface
 {
+    // Adobe Commerce sales archive: the stock provider that reads the archive grid table for an archived order.
+    private const SCOPED_PROVIDERS = [DataProvider::class, 'Magento\\SalesArchive\\Ui\\ArchiveDataProvider'];
+
     private array $grid = [];
 
     public function __construct(
@@ -58,6 +61,7 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
         private readonly CustomerLinks $customerLinks,
         private readonly GridViews $gridViews,
         private readonly Snapshot $snapshots,
+        private readonly ListingDataSource $dataSource,
         private readonly string $namespace,
         private readonly string $resource,
         private readonly array $legacyFilters = [],
@@ -113,9 +117,8 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
     // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Shared data provider scope check.
     public static function supportsScope(?DataProviderInterface $provider, array $scope): bool
     {
-        if (!$provider instanceof DataProvider
-            || !in_array($provider::class, [DataProvider::class, DataProvider::class . '\\Interceptor'], true)
-        ) {
+        $class = $provider ? preg_replace('/\\\\Interceptor\z/', '', $provider::class) : '';
+        if (!$provider instanceof DataProvider || !in_array($class, self::SCOPED_PROVIDERS, true)) {
             return false;
         }
         $filters = $provider->getConfigData()['filter_url_params'] ?? [];
@@ -320,6 +323,10 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
             }
         }
 
+        if ($scope && $this->discover && $this->discoveredControls->hidesScopedFilters($listing)) {
+            // The page address fixes these fields; the listing's declared filters component offers no filter for them.
+            $filters = array_diff_key($filters, $scope);
+        }
         $searchable = $this->find($listing, Search::class) !== null;
         $query = $this->input->read($request, $translated, $filters, $searchable, $defaultSorting, $filterAdapters);
         if ($query === null) {
@@ -545,6 +552,11 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
         $listing = $this->factory->create($this->namespace, null, ['context' => $context]);
         if (!$listing instanceof Listing) {
             $this->reject('grid.listing.component_type', ['class' => $listing::class]);
+            return null;
+        }
+        $providerComponent = $this->dataSource->unsupportedComponent($this->namespace);
+        if ($providerComponent !== null) {
+            $this->reject('grid.listing.data_source_component', ['javascript' => $providerComponent]);
             return null;
         }
         $provider = $listing->getContext()->getDataProvider();

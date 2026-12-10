@@ -20,7 +20,7 @@ $page = $block->getData('page');
 <section class="min-w-0 rounded-panel border border-line bg-surface" data-order-quote-items aria-labelledby="hyva-order-items-title">
     <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
         <h2 id="hyva-order-items-title" class="text-base font-semibold text-ink" tabindex="-1">
-            <?= $escaper->escapeHtml(__('Selected Products')) ?>
+            <?= $escaper->escapeHtml(__('Items Ordered')) ?>
         </h2>
         <?php if ($page['items']): ?>
             <div class="flex flex-wrap items-center gap-3">
@@ -71,7 +71,8 @@ $page = $block->getData('page');
                         <?php endif; ?>
                         <?php if ($item['tierPrices']): ?>
                             <details class="mt-2 text-sm text-muted" data-order-tier-prices>
-                                <summary class="w-fit cursor-pointer font-medium text-accent hover:underline">
+                                <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::DISCLOSURE) ?> w-fit font-medium text-accent hover:underline">
+                                    <?= $icons->renderHtml('chevron-down', ControlClasses::DISCLOSURE_CHEVRON) ?>
                                     <?= $escaper->escapeHtml(__('Tier Pricing')) ?>
                                 </summary>
                                 <ul class="m-0 mt-1 list-none space-y-1 ps-4">

@@ -146,11 +146,11 @@ In developer mode, filter the console for `[Hyvä Admin]` when a page falls back
 - Register a [legacy grid column renderer](../../AdminCompatibility/Model/Grid/Column/LegacyRendererInterface.php) in [LegacyColumns](../../AdminCompatibility/Model/Grid/LegacyColumns.php) under a unique key in `renderers`. The renderer decides which prepared columns it supports. Other columns continue through the shared grid.
 - Register [native form fields and validators](../../../docs/form-extensions.md) when a custom control participates in the original Save. Use a named optional slot for independent panels and actions.
 - Add blocks, scripts, and templates in `view/adminhtml/layout/hyva_<handle>.xml`. That handle can also run on the compatibility shell. Attach native controls to named blocks that exist on the native layout. Child themes can override those controls through Magento inheritance.
-- Use Tailwind classes in the module’s templates; list the paths and file types to scan in `view/adminhtml/tailwind/hyva-admin.json`. Put other rules in the manifest’s `source` stylesheet and use the shell’s tokens. [Admin asset registration](../view/adminhtml/tailwind/README.md)
+- Use Tailwind classes in the module’s templates and add a `view/adminhtml/tailwind/hyva-admin.json` manifest so the stylesheet build scans them. [Admin styles](../view/adminhtml/tailwind/README.md)
 
 ## Extend other listing controls
 
-To append a control to a standard text cell, use the `decorations` argument. An installed ScopeHint module uses this hook to display the scope information already present in its product rows.
+To append a control to a standard text cell, map the column's `bodyTmpl` to a PHTML template in the `decorations` argument of `Hyva\AdminCompatibility\Model\Grid\CellTemplates`. Hyvä Admin uses it to show the AvS ScopeHint module's scope information in product rows.
 
 For a custom filter, register a `ListingFilterAdapterInterface` under `ListingExtensions.filters` with its `field`, an array of listing namespaces named `listings`, and the `adapter` object. The media gallery asset filter uses this registration for Products, CMS and category usage.
 

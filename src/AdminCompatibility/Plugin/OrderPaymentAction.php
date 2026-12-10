@@ -11,6 +11,7 @@ namespace Hyva\AdminCompatibility\Plugin;
 
 use Hyva\AdminCompatibility\Model\Sales\OrderPaymentActions;
 use Hyva\AdminCompatibility\Model\Sales\OrderPaymentDetails;
+use Hyva\AdminFoundation\Service\CurrentTheme;
 use Magento\Backend\Model\View\Result\Redirect;
 use Magento\Backend\Model\View\Result\RedirectFactory;
 use Magento\Framework\App\Request\Http;
@@ -40,7 +41,8 @@ class OrderPaymentAction
         private readonly LockManagerInterface $locks,
         private readonly ManagerInterface $messages,
         private readonly RedirectFactory $redirect,
-        private readonly RawFactory $raw
+        private readonly RawFactory $raw,
+        private readonly CurrentTheme $currentTheme
     ) {
     }
 
@@ -48,7 +50,7 @@ class OrderPaymentAction
     {
         $void = $controller instanceof VoidPayment;
         $resource = $void ? OrderPaymentActions::VOID_RESOURCE : ReviewPayment::ADMIN_RESOURCE;
-        if ($void && !$this->authorization->isAllowed($resource)) {
+        if ($void && $this->currentTheme->isSwitchedOn() && !$this->authorization->isAllowed($resource)) {
             return $this->deny(__('You are not allowed to void this payment.'));
         }
 

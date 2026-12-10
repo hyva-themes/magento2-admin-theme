@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Form;
 
+use Hyva\AdminCompatibility\Model\RedirectTarget;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminFoundation\Plugin\SelectTheme;
 use Magento\Backend\Model\Session;
@@ -216,7 +217,7 @@ class RatingDraft
     private function isEditRedirect(Redirect $result, int $id): bool
     {
         // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Keep PHP path and origin parsing for Magento URLs.
-        $path = (string) parse_url($result->getUrl(), PHP_URL_PATH);
+        $path = (string) parse_url(RedirectTarget::url($result), PHP_URL_PATH);
 
         return preg_match('~/review/rating/edit(?:/|$)~', $path)
             && (preg_match('~/id/([0-9]+)(?:/|$)~', $path, $target) ? (int) $target[1] : 0) === $id;

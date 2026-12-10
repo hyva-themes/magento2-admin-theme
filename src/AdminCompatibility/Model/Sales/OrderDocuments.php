@@ -13,7 +13,9 @@ use Hyva\AdminCompatibility\Model\Grid\SalesBulkActions;
 use Hyva\AdminCompatibility\Model\Grid\UiExports;
 use Hyva\AdminCompatibility\Model\Grid\UiListingFactory;
 use Magento\Framework\App\Request\Http;
+use Magento\Backend\Block\Widget\Tab\TabInterface;
 use Magento\Framework\AuthorizationInterface;
+use Magento\Framework\View\Element\AbstractBlock;
 use Magento\Framework\View\LayoutInterface;
 use Magento\Sales\Block\Adminhtml\Order\View\Tab\Creditmemos;
 use Magento\Sales\Block\Adminhtml\Order\View\Tab\Invoices;
@@ -27,6 +29,8 @@ class OrderDocuments
         'order_shipments' => [Shipments::class, 'shipment', 'Magento_Sales::shipment', 'sales_order_view_shipment_grid'],
         'order_creditmemos' => [Creditmemos::class, 'creditmemo', 'Magento_Sales::sales_creditmemo', 'sales_order_view_creditmemo_grid'],
     ];
+    // Tabs the native overview shows itself: the order information, its timeline and its transactions.
+    private const OVERVIEW_TABS = ['order_info', 'order_history', 'order_transactions'];
 
     public function __construct(
         private readonly UiListingFactory $listings,
@@ -87,6 +91,29 @@ class OrderDocuments
             $grid = $listing->getGrid() + ['routeParams' => $params, 'listingLabel' => $label];
         }
 
-        return ['documentTabs' => $tabs, 'documentTab' => $grid ? $active : '', 'documentGrid' => $grid];
+        // Tabs of other modules (Adobe Commerce returns) open the original page on that tab.
+        $originalTabs = [];
+        foreach ($layout->getChildBlocks('sales_order_tabs') as $tab) {
+            $id = $tab instanceof TabInterface && $tab instanceof AbstractBlock ? (string) $tab->getTabId() : '';
+            if ($id === '' || isset(self::TABS[$id]) || in_array($id, self::OVERVIEW_TABS, true)
+                || !$tab->canShowTab() || $tab->isHidden()
+            ) {
+                continue;
+            }
+            if ($id === $active) {
+                return null;
+            }
+            $originalTabs[$id] = [
+                'url' => $tab->getUrl('sales/order/view', $scope + ['active_tab' => $id]),
+                'label' => (string) $tab->getTabLabel(),
+            ];
+        }
+
+        return [
+            'documentTabs' => $tabs + $originalTabs,
+            'documentTab' => $grid ? $active : '',
+            'documentGrid' => $grid,
+            'originalTabs' => $originalTabs,
+        ];
     }
 }

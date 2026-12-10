@@ -5,11 +5,16 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $data = $block->getData('permissions');
 if ($data === null) {
     return;
@@ -17,7 +22,7 @@ if ($data === null) {
 $roles = $data['roles'];
 ?>
 <details class="min-w-0 rounded-panel px-4 py-3 sm:px-6 bg-subtle">
-    <summary class="cursor-pointer py-1 text-base font-semibold"><?= $escaper->escapeHtml(__('Effective Permissions')) ?></summary>
+    <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::DISCLOSURE) ?> py-1 text-base font-semibold"><?= $icons->renderHtml('chevron-down', ControlClasses::DISCLOSURE_CHEVRON) ?><?= $escaper->escapeHtml(__('Effective Permissions')) ?></summary>
     <?php if (!$roles): ?>
         <p class="mt-2 text-sm text-muted"><?= $escaper->escapeHtml(__('This user has no saved roles.')) ?></p>
     <?php else: ?>

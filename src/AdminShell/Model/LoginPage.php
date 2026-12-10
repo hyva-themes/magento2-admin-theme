@@ -41,6 +41,7 @@ class LoginPage
         private readonly LoginCaptcha $captcha,
         private readonly LoginRecaptcha $recaptcha,
         private readonly LoginAssets $assets,
+        private readonly LoginAdditions $additions,
         private readonly array $verificationForms = []
     ) {
     }
@@ -60,9 +61,15 @@ class LoginPage
         $view = $verificationForm ? 'verification' : ($original ? $original->getData('hyva_auth_view') : null);
         $verification = $verificationForm !== null || str_starts_with($action, 'tfa_');
         $content = $verification ? [$name, 'messages', 'logout.link'] : [$name, 'messages'];
-        if (!is_string($view)
-            || array_diff($layout->getChildNames('login.content'), $content, $verificationForm['content'] ?? [])
-        ) {
+        if (!is_string($view)) {
+            return null;
+        }
+        $additions = $this->additions->render(
+            $layout,
+            $name,
+            array_merge($content, $verificationForm['content'] ?? [])
+        );
+        if ($additions === null) {
             return null;
         }
 
@@ -94,7 +101,8 @@ class LoginPage
                 'login_assets' => $this->assets,
             ]);
         $card = $standalone->addBlock(Template::class, 'hyva.admin.auth.card', $document->getNameInLayout(), 'card')
-            ->setTemplate('Hyva_AdminShell::login/card.phtml');
+            ->setTemplate('Hyva_AdminShell::login/card.phtml')
+            ->setData('additions', $additions);
 
         $messages = $layout->getBlock('messages');
         if ($messages instanceof Messages) {

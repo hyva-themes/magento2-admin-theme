@@ -20,7 +20,8 @@
     const remove = root.querySelector('[data-admin-avatar-remove]');
     const status = root.querySelector('[data-admin-avatar-message]');
     const formKey = root.closest('form')?.elements.namedItem('form_key')?.value || window.FORM_KEY || '';
-    const types = new Set(['image/jpeg', 'image/png', 'image/webp']);
+    // The input lists the types the server accepts (WebP only where Magento's image adapter reads it).
+    const types = new Set(input.accept.split(',').map(type => type.trim()).filter(Boolean));
     const maxBytes = Number(root.dataset.maxBytes);
     const selector = `[data-admin-avatar="${CSS.escape(root.dataset.userId)}"]`;
     let pending = false;

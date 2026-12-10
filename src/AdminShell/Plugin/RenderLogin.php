@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminShell\Plugin;
 
+use Hyva\AdminFoundation\Service\CurrentTheme;
 use Hyva\AdminShell\Model\LoginPage;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\App\Response\HttpInterface;
@@ -23,14 +24,15 @@ class RenderLogin
         private readonly Http $request,
         private readonly LoginPage $login,
         private readonly ManagerInterface $events,
-        private readonly InlineInterface $inlineTranslation
+        private readonly InlineInterface $inlineTranslation,
+        private readonly CurrentTheme $currentTheme
     ) {
     }
 
     public function aroundRenderResult(Page $page, callable $proceed, ResponseInterface $response): Page
     {
         $action = $this->request->getFullActionName();
-        if (!$response instanceof HttpInterface || !$this->login->supports($action)) {
+        if (!$response instanceof HttpInterface || !$this->login->supports($action) || !$this->currentTheme->isEnabled()) {
             return $proceed($response);
         }
 

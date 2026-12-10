@@ -11,7 +11,9 @@ namespace Hyva\AdminCompatibility\Model\CartPriceRule;
 
 use Hyva\AdminCompatibility\Model\RuleForm\ConditionOptions;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Magento\Framework\ObjectManagerInterface;
 use Magento\Rule\Model\Condition\AbstractCondition;
+use Magento\Rule\Model\ConditionFactory;
 use Magento\SalesRule\Model\Rule;
 use Magento\SalesRule\Model\Rule\Condition\Address;
 use Magento\SalesRule\Model\Rule\Condition\AddressFactory;
@@ -30,11 +32,19 @@ class ConditionTrees
     private const ROOT_TYPES = ['conditions' => Combine::class, 'actions' => ProductCombine::class];
     private const POST_GROUP_TYPES = [Combine::class, ProductCombine::class, Found::class, Subselect::class];
 
+    /**
+     * @param array<string, array{options: string}> $listConditions conditions without an attribute whose value is a
+     *        comma-separated list of record ids (Adobe Commerce's customer segment condition), keyed by condition class,
+     *        with the collection class listing the records to choose from; optional modules are named as strings
+     */
     public function __construct(
         private readonly AddressFactory $addresses,
         private readonly ProductFactory $products,
         private readonly FoundFactory $found,
-        private readonly SubselectFactory $subselects
+        private readonly SubselectFactory $subselects,
+        private readonly ConditionFactory $conditionFactory,
+        private readonly ObjectManagerInterface $objects,
+        private readonly array $listConditions = []
     ) {
     }
 
@@ -132,7 +142,7 @@ class ConditionTrees
                 Subselect::class => ['type', 'aggregator', 'attribute', 'operator', 'value', 'new_child'],
                 Product::class => ['type', 'attribute', 'attribute_scope', 'operator', 'value'],
                 Address::class => ['type', 'attribute', 'operator', 'value'],
-                default => [],
+                default => isset($this->listConditions[$type]) ? ['type', 'attribute', 'operator', 'value'] : [],
             };
             if (!$keys || array_diff(array_keys($node), $keys) || ($node['new_child'] ?? '') !== '') {
                 return false;
@@ -148,6 +158,12 @@ class ConditionTrees
                     continue;
                 }
             }
+            if (isset($this->listConditions[$type])) {
+                if (($node['attribute'] ?? '') !== '' || !is_string($node['operator'] ?? null) || !is_scalar($value)) {
+                    return false;
+                }
+                continue;
+            }
             if (!is_string($node['attribute'] ?? null) || !is_string($node['operator'] ?? null)
                 || !in_array($node['attribute_scope'] ?? '', ['', 'parent', 'children'], true)
                 || (!is_scalar($value) && !is_array($value))
@@ -162,6 +178,9 @@ class ConditionTrees
 
     private function getField(Rule $rule, string $key, string $label): ?array
     {
+        if (isset($this->listConditions[$key])) {
+            return $this->getListField($rule, $key, $label);
+        }
         [$type, $code] = array_pad(explode('|', $key, 2), 2, '');
         if (!preg_match('/^(?:[a-z]+::)?[a-z][a-z0-9_]*$/D', $code)) {
             return null;
@@ -196,6 +215,39 @@ class ConditionTrees
         ];
     }
 
+    /**
+     * A condition whose value lists record ids, such as "Customer Segment is one of 1,3". Magento edits the ids in a text
+     * box with a chooser grid and validates them as a comma-separated string, so the native list posts them joined.
+     */
+    private function getListField(Rule $rule, string $type, string $label): ?array
+    {
+        $source = $this->listConditions[$type]['options'] ?? '';
+        if (!is_string($source) || !class_exists($source) || !class_exists($type)) {
+            return null;
+        }
+        $condition = $this->conditionFactory->create($type);
+        if (!$condition instanceof AbstractCondition || $condition->getValueElementType() !== 'text') {
+            return null;
+        }
+        $condition->setRule($rule);
+        $operators = ConditionOptions::normaliseOptions($condition->getOperatorSelectOptions());
+        $options = ConditionOptions::normaliseOptions((array) $this->objects->create($source)->toOptionArray());
+        if (!$operators) {
+            return null;
+        }
+        return [
+            'label' => $label,
+            'type' => $type,
+            'attribute' => '',
+            'attributeScope' => '',
+            'element' => 'multiselect',
+            'joinValue' => true,
+            'operators' => $operators,
+            'options' => $options,
+            'categories' => false,
+        ];
+    }
+
     private function translate(AbstractCondition $node, array $groups, array $fields, int $depth, int &$count): ?array
     {
         if ($depth > self::MAX_DEPTH) {
@@ -220,7 +272,8 @@ class ConditionTrees
         }
 
         $scope = (string) $node->getAttributeScope();
-        $key = $type . '|' . ($scope === '' ? '' : $scope . '::') . $node->getAttribute();
+        $key = isset($this->listConditions[$type]) && (string) $node->getAttribute() === '' && $scope === ''
+            ? $type : $type . '|' . ($scope === '' ? '' : $scope . '::') . $node->getAttribute();
         $field = $fields[$key] ?? null;
         $operator = (string) $node->getOperator();
         $value = $node->getData('value') ?? '';
@@ -236,7 +289,7 @@ class ConditionTrees
                 }
             }
             $value = array_map('strval', $value);
-            if ($field['element'] !== 'multiselect') {
+            if ($field['element'] !== 'multiselect' || !empty($field['joinValue'])) {
                 $value = implode(',', $value);
             }
         } else {

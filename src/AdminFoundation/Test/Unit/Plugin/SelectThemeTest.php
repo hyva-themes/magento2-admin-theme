@@ -44,6 +44,7 @@ class SelectThemeTest extends TestCase
         ];
     }
 
+    /** @dataProvider handlePages */
     #[DataProvider('handlePages')]
     public function testHandleCanSelectNativeForUnregisteredPages(
         string $action,
@@ -111,6 +112,7 @@ class SelectThemeTest extends TestCase
         ];
     }
 
+    /** @dataProvider sessionStates */
     #[DataProvider('sessionStates')]
     public function testRouteCapabilityRunsOnlyForSignedInRequests(bool $signedIn, int $expectedChecks): void
     {

@@ -68,7 +68,7 @@ $bar = 'block h-3 rounded-pill bg-skeleton motion-safe:animate-pulse';
           data-options="<?= $escaper->escapeHtmlAttr($encode($options)) ?>"
           data-params="<?= $escaper->escapeHtmlAttr($encode($selector->params())) ?>">
     <dialog class="ha-dialog m-auto h-[max(80dvh,min(34rem,calc(100dvh-2rem)))] max-h-[calc(100dvh-2rem)] w-[min(calc(100vw-4rem),80rem)]
-                   max-w-none overflow-hidden bg-surface p-0 text-ink backdrop:bg-overlay open:flex open:flex-col
+                   max-w-none overflow-hidden bg-surface p-0 text-ink backdrop:bg-overlay flex-col open:flex
                    max-sm:h-dvh"
             data-picker-labels="<?= $escaper->escapeHtmlAttr($encode(PickerConfig::labels())) ?>"
             data-picker-classes="<?= $escaper->escapeHtmlAttr($encode(PickerConfig::classes())) ?>"

@@ -38,6 +38,8 @@ class SelectTheme implements ResetAfterRequestInterface
     public const XML_PATH_NATIVE_HANDLES = NativeHandles::XML_PATH;
     public const SHELL_THEME = 'adminhtml/Hyva/admin';
     public const LEGACY_PARAM = 'hyva_admin_legacy';
+    // Opens Magento's page inside the compatibility shell, for workflows a native page hands over to Magento.
+    public const COMPATIBILITY_PARAM = 'hyva_admin_compatibility';
 
     private bool $preparingRoute = false;
     private ?ThemeInterface $discoveredTheme = null;
@@ -101,6 +103,10 @@ class SelectTheme implements ResetAfterRequestInterface
                 : $this->getTheme($this->config->getValue(self::XML_PATH_THEME));
             if ($candidate && $this->resetTheme->matches($candidate, self::SHELL_THEME)) {
                 if (!$this->allowsTheme($candidate)) {
+                    return $proceed($fallback, $area);
+                }
+                if (in_array($this->request->getParam(self::COMPATIBILITY_PARAM), ['1', 1], true)) {
+                    $this->diagnostics->record('compatibility-page-requested');
                     return $proceed($fallback, $area);
                 }
                 $this->preparingRoute = true;
@@ -200,6 +206,7 @@ class SelectTheme implements ResetAfterRequestInterface
         $action = strtolower($this->request->getFullActionName());
         foreach ($this->themeRequestFilters as $filter) {
             if (!$filter->allows($action, $theme)) {
+                $this->diagnostics->record('theme-request-filter-declined', ['filter' => $filter::class]);
                 return false;
             }
         }

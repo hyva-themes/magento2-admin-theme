@@ -43,9 +43,11 @@ $assetPrompts = isset($deleteLabels['confirm']) ? [] : [
     'many' => __('Permanently delete %1 images? This cannot be undone.'),
 ];
 $uploadLimit = (int) $viewModel->getUploadLimit();
+$uploadExtensions = $viewModel->getUploadExtensions();
+$uploadTypes = $viewModel->getUploadTypesLabel();
 $limitText = $uploadLimit > 0
-    ? __('JPG, PNG, GIF, WebP or AVIF, up to %1 MB each.', round($uploadLimit / 1048576, 1))
-    : __('JPG, PNG, GIF, WebP or AVIF.');
+    ? __('%1, up to %2 MB each.', $uploadTypes, round($uploadLimit / 1048576, 1))
+    : __('%1.', $uploadTypes);
 $button = ControlClasses::BUTTON;
 $primary = ControlClasses::PRIMARY_BUTTON;
 $input = ControlClasses::INPUT;
@@ -86,7 +88,8 @@ $urls = array_intersect_key($urls, $labels);
          data-upload-progress="<?= $escaper->escapeHtmlAttr(__('Uploading %1 of %2…')) ?>"
          data-upload-complete="<?= $escaper->escapeHtmlAttr(__('%1 images uploaded.')) ?>"
          data-upload-error="<?= $escaper->escapeHtmlAttr(__('The upload could not be verified. Check the gallery before trying again.')) ?>"
-         data-upload-type-error="<?= $escaper->escapeHtmlAttr(__('Choose a JPG, PNG, GIF, WebP, or AVIF image.')) ?>"
+         data-upload-type-error="<?= $escaper->escapeHtmlAttr(__('Choose an image of one of these types: %1.', $uploadTypes)) ?>"
+         data-upload-extensions="<?= $escaper->escapeHtmlAttr(implode(' ', $uploadExtensions)) ?>"
          data-upload-size-error="<?= $escaper->escapeHtmlAttr(__('The image exceeds the upload size limit.')) ?>"
          data-upload-name-error="<?= $escaper->escapeHtmlAttr(__('Image filenames must use no more than 90 characters.')) ?>"
          data-upload-panel-module="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminImprovements::js/media-gallery-upload.js')) ?>"
@@ -248,7 +251,7 @@ $urls = array_intersect_key($urls, $labels);
                                     <span class="text-sm font-semibold text-ink"><?= $escaper->escapeHtml(__('Choose images or drop them here')) ?></span>
                                     <span class="text-xs text-muted"><?= $escaper->escapeHtml($limitText) ?></span>
                                 </span>
-                                <input type="file" name="image" accept=".jpg,.jpeg,.png,.gif,.webp,.avif" multiple autofocus
+                                <input type="file" name="image" accept="<?= $escaper->escapeHtmlAttr(implode(',', array_map(static fn (string $extension): string => '.' . $extension, $uploadExtensions))) ?>" multiple autofocus
                                        class="sr-only">
                             </label>
                             <div class="flex items-center gap-3 rounded-control bg-subtle px-3 py-2.5" data-gallery-upload-summary hidden>

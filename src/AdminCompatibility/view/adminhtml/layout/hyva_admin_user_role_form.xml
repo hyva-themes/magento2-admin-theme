@@ -14,6 +14,7 @@
     <head>
         <script src="Hyva_AdminCompatibility::js/picker.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/permission-scope.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/role-gws-scope.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/user-role-form.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/legacy-form.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/editor-savebar.js" defer="defer"/>
@@ -36,6 +37,7 @@
                 <block name="hyva.admin.user.role.field" as="field" template="Hyva_AdminCompatibility::product/field.phtml"/>
                 <block name="hyva.admin.user.role.permissions" as="after_fields" template="Hyva_AdminCompatibility::role/resources.phtml">
                     <block name="hyva.admin.user.role.resource.tree" as="resource_tree" template="Hyva_AdminCompatibility::role/resource-tree.phtml"/>
+                    <block name="hyva.admin.user.role.gws" as="gws" template="Hyva_AdminCompatibility::role/gws-scope.phtml"/>
                     <block name="hyva.admin.user.role.scope" as="scope" template="Hyva_AdminCompatibility::form/permission-scope.phtml"/>
                     <block name="hyva.admin.user.role.members" as="members" template="Hyva_AdminCompatibility::role/members.phtml">
                         <block name="hyva.admin.user.role.member.rows" as="rows" template="Hyva_AdminCompatibility::role/member-rows.phtml"/>

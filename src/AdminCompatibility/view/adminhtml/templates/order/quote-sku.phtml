@@ -1,0 +1,68 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Model\Sales\OrderQuoteSku;
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
+$page = $block->getParentBlock()->getData('view_model')->getPrepared();
+$sku = $page['sku'] ?? [];
+if (!$sku) {
+    return;
+}
+$rows = 5;
+?>
+<details class="group rounded-panel border border-line bg-surface px-4 py-3" data-order-sku>
+    <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::DISCLOSURE) ?> text-base font-semibold text-ink">
+        <?= $icons->renderHtml('chevron-down', ControlClasses::DISCLOSURE_CHEVRON) ?>
+        <?= $escaper->escapeHtml($sku['title']) ?>
+    </summary>
+    <form class="mt-3 grid gap-3" method="post" data-order-product-operation action="<?= $escaper->escapeUrl($page['action']) ?>">
+        <input type="hidden" name="operation" value="<?= $escaper->escapeHtmlAttr(OrderQuoteSku::OPERATION) ?>">
+        <table class="w-full max-w-xl text-sm">
+            <thead>
+                <tr class="text-left text-muted">
+                    <th class="pb-1 pr-3 font-medium" scope="col"><?= $escaper->escapeHtml(__('SKU number')) ?></th>
+                    <th class="pb-1 font-medium" scope="col"><?= $escaper->escapeHtml(__('Qty')) ?></th>
+                </tr>
+            </thead>
+            <tbody>
+            <?php for ($row = 0; $row < $rows; $row++): ?>
+                <tr>
+                    <td class="py-1 pr-3">
+                        <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INLINE_INPUT) ?> w-full" type="text"
+                               name="<?= /* @noEscape */ OrderQuoteSku::ROWS ?>[<?= (int) $row ?>][sku]"
+                               maxlength="<?= (int) $sku['maxLength'] ?>" autocomplete="off" spellcheck="false"
+                               aria-label="<?= $escaper->escapeHtmlAttr(__('SKU number, row %1', $row + 1)) ?>">
+                    </td>
+                    <td class="py-1">
+                        <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INLINE_INPUT) ?> max-w-28" type="number"
+                               name="<?= /* @noEscape */ OrderQuoteSku::ROWS ?>[<?= (int) $row ?>][qty]"
+                               min="0.0001" step="any"
+                               aria-label="<?= $escaper->escapeHtmlAttr(__('Qty, row %1', $row + 1)) ?>">
+                    </td>
+                </tr>
+            <?php endfor; ?>
+            </tbody>
+        </table>
+        <div class="flex flex-wrap items-center gap-3">
+            <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" type="submit" disabled>
+                <?= $escaper->escapeHtml(__('Add Products to Order')) ?>
+            </button>
+            <a class="text-sm text-accent underline-offset-4 hover:underline" href="<?= $escaper->escapeUrl($page['original']) ?>">
+                <?= $escaper->escapeHtml(__('Upload a CSV file in Magento')) ?>
+            </a>
+        </div>
+    </form>
+</details>

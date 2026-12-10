@@ -52,7 +52,7 @@ $applyLabel = match ($linkType) {
 };
 ?>
 <dialog class="ha-dialog m-auto max-h-[calc(100dvh-2rem)] w-[min(30rem,calc(100%-2rem))] overflow-auto
-               rounded-dialog border border-line bg-surface p-4 text-ink shadow-modal backdrop:bg-overlay sm:p-5"
+               rounded-dialog border border-line bg-surface p-4 text-ink shadow-(--shadow-modal) backdrop:bg-overlay sm:p-5"
         id="<?= $escaper->escapeHtmlAttr($dialogId) ?>" aria-labelledby="<?= $escaper->escapeHtmlAttr($dialogId . '-title') ?>"
         <?= /* @noEscape */ $picker ?>
         <?php if ($products): ?>data-sku-products="<?= /* @noEscape */ $products ?>"<?php endif; ?>

@@ -40,7 +40,8 @@ class DeleteAction
         }
 
         $label = $data['label'] ?? null;
-        $url = $this->url->getUrl('cms/' . $kind . '/delete', [$kind . '_id' => $id]);
+        // Magento's button provider builds the URL on the current route, which Adobe Commerce serves from adminhtml.
+        $url = $this->url->getUrl('*/*/delete', [$kind . '_id' => $id]);
         $message = __('Are you sure you want to do this?');
         $escaped = $this->escaper->escapeJs($this->escaper->escapeHtml($message));
         $action = sprintf('deleteConfirm(\'%s\', \'%s\', {"data": {}})', $escaped, $url);

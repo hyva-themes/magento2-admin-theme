@@ -9,8 +9,9 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Plugin;
 
-use Hyva\AdminCompatibility\Model\Report\SalesPage;
 use Hyva\AdminCompatibility\Model\Report\SalesReport;
+use Hyva\AdminCompatibility\Model\Report\SalesReportRoutes;
+use Hyva\AdminFoundation\Service\CurrentTheme;
 use Magento\Backend\App\Action;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\App\RequestInterface;
@@ -21,19 +22,22 @@ class SalesReportFilters
 {
     public function __construct(
         private readonly ResolverInterface $locale,
-        private readonly ManagerInterface $messages
+        private readonly ManagerInterface $messages,
+        private readonly SalesReportRoutes $routes,
+        private readonly CurrentTheme $currentTheme
     ) {
     }
 
     public function beforeDispatch(Action $subject, RequestInterface $request): void
     {
-        if (!$request instanceof Http || !$request->isGet() || !SalesPage::supports($request->getFullActionName())
+        if (!$request instanceof Http || !$request->isGet() || !$this->currentTheme->isSwitchedOn()
+            || !$this->routes->supports($request->getFullActionName())
             || $request->getParam('report') === null
         ) {
             return;
         }
 
-        $period = SalesPage::periodExportAction($request->getFullActionName()) !== null;
+        $period = $this->routes->periodExportAction($request->getFullActionName()) !== null;
         $storeParam = $period ? 'store' : 'store_ids';
         $filter = $this->filter($request->getParam('report'), $period);
         $scope = $request->getParam('report_scope', '');

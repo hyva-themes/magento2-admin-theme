@@ -21,31 +21,25 @@ For every admin page, in this order:
 | --- | --- | --- |
 | 1 | A compatibility module owns the route or the UI component | That module's page |
 | 2 | The translation layer can build the grid or form | Native page from Magento's configuration |
-| 3 | Neither | The original Magento page in the compatibility shell |
+| 3 | Neither | The original Magento page: its content inside the Hyvä shell (`compatibility-shell`), or the whole page on the original admin theme (`legacy-theme`) when it is not a full document with a supported layout |
 
-A module can also ask for step 3 explicitly with `useOriginal` (see below).
+A Configuration section the translator cannot render is the exception: the native Configuration page shows Magento's original form for that section in a frame (`embedded`). A module can ask for step 3 explicitly with `useOriginal` (see below), or keep whole pages on the original theme with a theme request filter. [How a request is rendered](architecture.md#from-a-menu-click-to-a-page)
 
 ## The working loop
 
 ```text
-probe the page ──> native? ──yes──> done
+open the page ──> native? ──yes──> done
       ^               │no
       │               v
-      │        read fallback_reasons: which control, which code
+      │        read the reasons: which control, which code
       │               │
       │               v
       └──── add the smallest declaration that describes that control
 ```
 
-Run the probe from the Magento root inside the PHP container. The paths in this guide assume the package is checked out at `local-src/magento2-admin-theme`:
+Work in developer mode: the report of why a page was not rendered natively is only produced there. Open the page and filter the browser console for `[Hyvä Admin]`, or read the JSON in the `data-hyva-admin-fallback` attribute of the `fallback-diagnostics.js` script tag at the end of the page. It names the route, how the page was rendered, and each reason with its code and, where it applies, the field, control and JavaScript component. After changing `di.xml`, clean the `config` cache (and remove stale generated code if you added a plugin or constructor argument) before reloading.
 
-```bash
-php local-src/magento2-admin-theme/dev/architecture-prototype/probe.php hyva_linkedproducts/group/edit group_id=1
-```
-
-The first argument is `frontName/controller/action` as it appears in the admin URL. The output names what rendered, the `hyva_*` layout handles that applied, and each fallback reason with the control and its JavaScript component. It signs in as the account in `.compat-demo-admin` and sends one GET, so it changes nothing.
-
-Before adding a declaration, test the opposite: **delete the existing one and probe**. Registrations written for the older "build it manually" approach are often unnecessary now. The Linked Products grid lost all of its DI this way and renders the same.
+Before adding a declaration, test the opposite: **delete the existing one and reload**. Registrations written for the older "build it manually" approach are often unnecessary now. The Linked Products grid lost all of its DI this way and renders the same.
 
 ## What is automatic
 
@@ -141,6 +135,81 @@ The key is the AMD component id the fallback reason reports as `javascript`. `as
 | `form-payload-unsupported` | Provider record has a non-scalar value no field or section owns | A section or picker must claim that record key |
 | `form.discovery.layout_companions` | An unknown block sits beside the form | `formBlocks` |
 | `grid.discovery.forwarded_request` | Forwarded request other than `new` to `edit` | Stays on fallback |
+| `form.discovery.legacy_form` | A `new` page forwards to an `edit` page whose layout names no form container: the controller adds its PHP form blocks itself | Declare the page in `LegacyFormExtensions` `pages` (see [Discovered PHP forms](form-extensions.md#discovered-php-forms)) |
+| `form.legacy.container` | No `Widget\Form\Container` in `content`, or it is not the declared class, or it changes the container template or its rendering methods | Stays on fallback |
+| `form.legacy.layout` | The page's layout has a node the translator does not read (a script in `head`, a changed block, an argument), or a page layout other than `admin-1column` / `admin-2columns-left` | Stays on fallback, or `ignoredBlocks` for a display-only block |
+| `form.legacy.layout_companions` | A block beside the container or tabs, such as a store switcher or a JavaScript block, named in `block`, that no `companions` or `pageCompanions` entry declares, or that its adapter does not recognise | `ignoredBlocks` if it only displays; `pageCompanions` with `ignore` if it is harmless on that page; otherwise a companion adapter |
+| `form.legacy.original_requested` | A `useOriginal` entry matched the action or container class | Remove the entry once translated |
+| `form.legacy.container_children` | The container has children other than its `form` block | Stays on fallback |
+| `form.legacy.container_script` | The container prints form scripts or init scripts | A `scripts` entry for the container class when a native behaviour replaces what the script does; otherwise stays on fallback |
+| `form.legacy.form` | The `form` block is not a stock `Widget\Form` with `widget/form.phtml`, or its form does not post to an action itself | Stays on fallback |
+| `form.legacy.form_children` / `form.legacy.dependence` | The form block has child blocks; `dependence` when the child shows and hides fields | `ignoredBlocks` for a display-only child; dependences stay on fallback |
+| `form.legacy.tabs` | The `left` block is not a stock `Widget\Tabs`, targets another form, or has a child that is not a tab | Stays on fallback |
+| `form.legacy.tab_ajax` / `tab_grid` | A visible tab loads its content by URL or AJAX and is not declared on `LegacyGridTabs`; `tab_grid` when a declared grid tab cannot be read (reason in `detail`) | A `LegacyGridTabs` entry when the tab only shows a grid; otherwise stays on fallback |
+| `form.legacy.tab_content` | A visible tab is not a stock form block, or its content cannot be matched to the form block that rendered it (such as rule conditions) | A `tabs` adapter for the tab class, or a `renderers` entry for a rendering method that only adds markup the native form does not need |
+| `form.legacy.tab_hidden` | A tab Magento hides still holds fields | Stays on fallback |
+| `form.legacy.element_type` / `element_renderer` | An element class or renderer that is not Magento's, named in `class` | `elements` entry with `as`, or an adapter |
+| `form.legacy.rule_conditions` / `element_chooser` | A rule condition tree, or a cart price rule chooser, in markup the reader does not know | Stays on fallback |
+| `form.legacy.element_upload` / `element_editor` / `element_date` | A file input, a read-only image, an enabled WYSIWYG editor, or a date with limits or an unknown format | Stays on fallback |
+| `form.legacy.element_html` / `element_script` / `element_style` | Markup before or after an element, markup other than plain links in its note, an inline script attribute no companion declares, or a style that hides it | A companion whose `scripts()` names the exact script, when its behaviour is native; otherwise stays on fallback |
+| `form.legacy.element_name` / `element_value` / `element_options` | A name the native form cannot post unchanged (also used for a duplicate), a value it cannot hold, or unreadable options | Stays on fallback |
+| `form.legacy.element_ignored` / `element_adapter` | An `ignore` declaration on an element that posts a value, or an adapter that returned unusable fields | Fix the declaration |
+| `form.legacy.validator` | A validation class with no native rule, named in `rule` | A `validators` entry in `FieldExtensions` for that one rule |
+| `form.legacy.fieldset` | A fieldset with its own renderer, header bar, comment or extra markup | Stays on fallback |
+| `form.legacy.button` | A container button other than back, reset, delete (posting), save, save and continue, or a link the user may open | Stays on fallback |
+| `form.legacy.controller` / `validation_url` | No ACL resource found for the form action or the container's validation URL, or the user lacks it | Read-only users get the original form |
+| `form.legacy.empty` | The form has no visible field | Stays on fallback |
+| `form.legacy.preparation_failed` | Preparing the blocks threw; the exception is in the debug log | Fix the error or stay on fallback |
+| `rma.layout` / `rma.container` / `rma.tabs` / `rma.general` / `rma.form` / `rma.shipping` / `rma.chooseorder.layout` | A Returns layout has a block, template, tab or form element the Returns pages do not read | Stays on fallback |
+| `rma.items` / `rma.items.columns` / `rma.new.columns` / `rma.new.order_columns` / `rma.new.fields` | A Returns item grid has a column or line field other than Magento's, or a field with validation the native page does not apply | Stays on fallback |
+| `rma.button` | A Returns toolbar button other than the stock location, confirmed Close and form submits, or one another block adds | Stays on fallback |
+| `rma.items.attributes` | Admin-defined Return item attributes, which Magento edits in its Details popup | Stays on fallback |
+| `rma.new.item` / `rma.items.cell` | An order item or Return item cell printed in a shape the translation does not read, such as a bundle shipped separately | Stays on fallback |
+| `rma.chooseorder.parameters` / `rma.chooseorder.grid` | The order picker has extra request parameters, or its grid cannot be translated | Stays on fallback |
+| `rma.preparation_failed` | Preparing the Returns blocks threw; the exception is in the debug log | Fix the error or stay on fallback |
+
+### Configuration
+
+| Code | Meaning | Usual fix |
+| --- | --- | --- |
+| `config-unsupported-frontend-model` | A field or group frontend model with no native renderer, named in `frontendModel` | Register a renderer on `RendererRegistry`, or declare `hyva_admin_renderer` in `system.xml` ([Adapt one control](../src/AdminShell/docs/compatibility-modules.md#adapt-one-control)) |
+| `config-unsupported-field-renderer` | A `hyva_admin_renderer` class that does not implement the config `FieldRendererInterface` | Fix the class |
+| `config-renderer-declined` | A registered renderer returned `null` for this field | Extend the renderer or accept the embedded section |
+| `config-unsupported-field-type` | A field `type` the shared controls do not render | A renderer registered by field type |
+| `config-unsupported-field-metadata` | A field declares `system.xml` metadata the translator does not read, named in `metadata` | A renderer that handles it |
+| `config-unsupported-validator` | A frontend validation class with no native rule, named in `validator` | A renderer, or stays embedded |
+| `config-unsupported-clone-model` | A group clones its fields through an unknown clone model | Stays embedded |
+| `config-missing-dependency` | A `depends` rule names a field that is not in the prepared form | Stays embedded |
+| `config-missing-control-block` | A renderer returned a `controlBlock` alias with no child block under `hyva.admin.config.field` | Declare the block in `hyva_admin_configuration.xml` |
+| `config-no-compatible-payment-groups` | Payment Methods has no group the native editor supports for the selected Merchant Country | Stays embedded |
+| `config-requested-field-unavailable` | A `group` and `field` link points to a field the native section does not show | Stays embedded |
+
+### Grids
+
+| Code | Meaning |
+| --- | --- |
+| `grid.layout.listing_missing` / `grid.discovery.controller_acl_missing` / `grid.discovery.request_parameters` | No listing in the page layout, no ACL resource the admin holds for the controller, or request parameters the grid cannot carry |
+| `grid.columns.configuration` / `grid.columns.cell_content` | A columns component the translator cannot read, or a cell whose content is not plain text or supported markup (named in `column`) |
+| `grid.controls.button_action` / `grid.controls.button_configuration` / `grid.controls.legacy_actions` | A toolbar button whose action or configuration cannot be translated, or a listing with old-style `actions` or `html_blocks` |
+| `grid.companions.block` / `grid.companions.structure` / `grid.companions.interactive_markup` / `grid.companions.toolbar_action` | A block beside the listing that is missing, out of place, interactive or an unreadable toolbar link |
+| `grid.legacy.wrapper` / `grid.legacy.layout_companions` / `grid.legacy.unsupported` | A PHP grid block with its own wrapper, extra blocks in `content`, or columns, filters or actions the translator rejects |
+
+Adapt the reported column, filter, action or button through `ListingColumns`, `ListingExtensions` or `DiscoveredListingControls` ([Extend other listing controls](../src/AdminShell/docs/compatibility-modules.md#extend-other-listing-controls)).
+
+### Route, theme and shell
+
+| Code | Meaning |
+| --- | --- |
+| `no-native-renderer` | Nothing more specific was recorded: no registered route, discovered component or Native Handles entry renders the page |
+| `theme-request-filter-declined` | A theme request filter, named in `filter`, keeps the page on the original admin theme |
+| `route-preparation-rejected` | A registered route's ACL check or capability, named in `adapter`, declined the request |
+| `native-theme-unavailable` | The configured admin theme is not `Hyva/admin` or one of its children |
+| `compatibility-page-requested` | A native page handed the request to Magento's page in the shell (`hyva_admin_compatibility=1`) |
+| `original-page-requested` | The admin chose **Original Magento page** |
+| `shell-document-handles-missing` / `shell-layout-handle-unsupported` / `shell-page-layout-unsupported` | The page cannot get the compatibility shell, so it stays on the original theme (`legacy-theme`) |
+| `ui.discovery.error` | Discovery threw; the exception is in the debug log |
+
+Dedicated workflows report their own codes, such as `product-editor-*`, `order-*`, `media-gallery-*` and `category-editor-unsupported-context`. Each names the item that stopped translation.
 
 ## Worked example: Linked Products
 
@@ -156,20 +225,14 @@ Before, the compatibility module rebuilt everything by hand. After, it is three 
 | Group form | dedicated route, view model and template | 4 `controls` entries |
 | Product page section | PHP section class and 2 templates | 1 `linkModes` entry |
 
-The four `controls` entries were found by probing: each probe named the next blocking component (`reachability-banner`, `linked-attribute-dynamic-rows`, `insert-linked-products-listing`, `linked-attribute-column`), and each got one entry.
+The four `controls` entries were found one at a time: each reload named the next blocking component (`reachability-banner`, `linked-attribute-dynamic-rows`, `insert-linked-products-listing`, `linked-attribute-column`), and each got one entry.
 
 ## Verifying a change
 
-1. `probe.php` on every route the module touches: list, edit, new.
-2. Unit tests for both packages from the Magento root:
-   ```bash
-   php vendor/bin/phpunit --no-configuration --bootstrap dev/tests/unit/framework/bootstrap.php --do-not-cache-result local-src/magento2-admin-theme/src/*/Test/Unit local-src/commerce-admin-theme-compat/src/*/Test/Unit
-   ```
-3. The scenario suite, run on the host, which builds a disposable Magento copy and dispatches real controllers:
-   ```bash
-   WARDEN_ENV_NAME=<warden env> local-src/magento2-admin-theme/dev/architecture-prototype/sections/run
-   ```
-4. A browser pass on the page: open it, use each control once, save, reopen. Compare with the original Magento page (the "Original Magento page" link in the footer) for fields, order and actions.
+1. Open every route the module touches (list, edit, new) in developer mode and check that no `[Hyvä Admin]` report remains.
+2. Use each control once, save, reopen. Compare with the original Magento page (the **Original Magento page** link in the footer) for fields, order and actions.
+3. Repeat with a role that can view but not save the record, and with a role that has no access.
+4. Run the theme's tests: the PHP unit tests with Magento's unit test bootstrap, and the Playwright suite against a developer-mode installation. Compatibility modules in `hyva-themes/commerce-admin-theme-compat` keep their unit tests in `src/module-*/Test/Unit` and run the same way. [Tests](../tests/README.md)
 
 A change is done when the page is native, nothing the original page offered is missing, a save round-trips, a user without save permission still gets a working page, and the tests pass.
 
@@ -180,4 +243,3 @@ A change is done when the page is native, nothing the original page offered is m
 - Template overrides in an admin theme are not detected. Only mixins and `map` replacements are.
 - A user who can view but not save a record gets the original Magento form.
 - The field-level extension points on `FieldExtensions` overlap and have not been merged into one contract.
-- Server time for a translated form is higher than for a hand-built page. On the Linked Products group form it measured 160 to 320 ms more in developer mode.

@@ -8,6 +8,7 @@ use Hyva\AdminCompatibility\Model\Grid\ListingFilterAdapterInterface;
 use Hyva\AdminCompatibility\Model\Grid\ListingInput;
 use Hyva\AdminCompatibility\Model\Grid\UiBookmarks;
 use Hyva\AdminCompatibility\Plugin\OriginalListingState;
+use Hyva\AdminFoundation\Service\CurrentTheme;
 use Magento\Backend\Model\UrlInterface;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Locale\ResolverInterface;
@@ -201,7 +202,9 @@ class BookmarkSelectionTest extends TestCase
 
     private function plugin(RequestInterface $request): OriginalListingState
     {
-        return new OriginalListingState($this->bookmarks, new ListingExtensions(), new ListingInput(), $request);
+        $currentTheme = $this->createStub(CurrentTheme::class);
+        $currentTheme->method('isSwitchedOn')->willReturn(true);
+        return new OriginalListingState($this->bookmarks, new ListingExtensions(), new ListingInput(), $request, $currentTheme);
     }
 
     private function request(array $params): RequestInterface

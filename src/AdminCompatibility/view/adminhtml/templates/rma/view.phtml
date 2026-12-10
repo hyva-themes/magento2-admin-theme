@@ -1,0 +1,264 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Ui\StatusPill;
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminFoundation\ViewModel\OriginalPage;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
+$original = $viewModels->require(OriginalPage::class);
+$page = $block->getData('view_model')->getPrepared();
+if (!$page || $page['type'] !== 'rma') {
+    return;
+}
+$formId = 'hyva-rma-form';
+$cell = $block->getChildBlock('cell');
+$renderCell = static fn (array $parts, string $label, string $item): string =>
+    $cell->setData('parts', $parts)->setData('label', $label)->setData('item', $item)->toHtml();
+$columns = $page['columns'];
+$panel = 'ha-card px-4.5 py-4';
+$link = 'font-medium text-accent underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-focus';
+$editable = array_filter($page['actions'], static fn (array $action): bool => in_array($action['kind'], ['submit', 'continue'], true));
+// Magento's toolbar order, with the form's submit actions last and Save as the closing primary action.
+$order = ['link' => 0, 'confirm' => 0, 'continue' => 1, 'submit' => 2];
+$actions = $page['actions'];
+usort($actions, static fn (array $a, array $b): int => $order[$a['kind']] <=> $order[$b['kind']]);
+?>
+<article class="grid min-w-0 gap-5 sm:gap-6" aria-labelledby="hyva-rma-title" data-rma-return
+         data-sales-document="rma" data-sales-document-id="<?= (int) $page['documentId'] ?>"
+         data-document-comment-marker="#rma-history-block">
+    <header class="flex min-w-0 flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
+        <div class="min-w-0">
+            <a class="inline-flex min-h-8 items-center gap-1.5 rounded-control text-sm font-medium text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-focus"
+               href="<?= $escaper->escapeUrl($page['back']['url']) ?>" data-admin-back>
+                <?= $icons->arrowLeftHtml('size-4 rtl:rotate-180') ?>
+                <?= $escaper->escapeHtml($page['back']['label']) ?>
+            </a>
+            <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
+                <h1 id="hyva-rma-title" class="wrap-anywhere text-3xl font-semibold tracking-tight text-ink">
+                    <?= $escaper->escapeHtml($page['title']) ?>
+                </h1>
+                <?= /* @noEscape */ StatusPill::render($block, $page['status'], $page['tone'], data: ['rma-status' => null]) ?>
+            </div>
+            <?php if ($page['date'] !== ''): ?>
+                <p class="mt-2 text-sm text-muted"><?= $escaper->escapeHtml(__('Requested %1', $page['date'])) ?></p>
+            <?php endif; ?>
+        </div>
+        <nav class="flex flex-wrap gap-2" aria-label="<?= $escaper->escapeHtmlAttr(__('Return actions')) ?>" data-admin-grid>
+            <?php foreach ($actions as $action): ?>
+                <?php if ($action['kind'] === 'confirm'): ?>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"
+                            data-grid-action-get="<?= $escaper->escapeUrl($action['url']) ?>"
+                            data-grid-action-title="<?= $escaper->escapeHtmlAttr($action['label']) ?>"
+                            data-grid-action-message="<?= $escaper->escapeHtmlAttr($action['message']) ?>">
+                        <?= $escaper->escapeHtml($action['label']) ?>
+                    </button>
+                <?php elseif ($action['kind'] === 'link'): ?>
+                    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" href="<?= $escaper->escapeUrl($action['url']) ?>">
+                        <?= $escaper->escapeHtml($action['label']) ?>
+                    </a>
+                <?php else: ?>
+                    <button type="submit" form="<?= /* @noEscape */ $formId ?>"
+                            class="<?= $escaper->escapeHtmlAttr($action['primary'] ? ControlClasses::PRIMARY_BUTTON : ControlClasses::BUTTON) ?>"
+                            <?php if ($action['kind'] === 'continue'): ?>
+                                formaction="<?= $escaper->escapeUrl(rtrim($page['form']['action'], '/') . '/back/edit/') ?>"
+                            <?php endif; ?>
+                            data-rma-submit>
+                        <?= $escaper->escapeHtml($action['label']) ?>
+                    </button>
+                <?php endif; ?>
+            <?php endforeach; ?>
+            <?= $block->getChildHtml('confirm') ?>
+        </nav>
+    </header>
+
+    <dl class="flex min-w-0 flex-wrap gap-x-7 gap-y-2 text-sm" data-rma-summary>
+        <div>
+            <dt class="text-xs font-medium text-muted"><?= $escaper->escapeHtml(__('Order')) ?></dt>
+            <dd class="mt-0.5"><a class="<?= /* @noEscape */ $link ?>" href="<?= $escaper->escapeUrl($page['orderUrl']) ?>"><?= $escaper->escapeHtml($page['orderLabel']) ?></a></dd>
+        </div>
+        <div class="min-w-0">
+            <dt class="text-xs font-medium text-muted"><?= $escaper->escapeHtml(__('Customer Name')) ?></dt>
+            <dd class="mt-0.5 wrap-anywhere">
+                <?php if ($page['customerUrl'] !== ''): ?>
+                    <a class="<?= /* @noEscape */ $link ?>" href="<?= $escaper->escapeUrl($page['customerUrl']) ?>"><?= $escaper->escapeHtml($page['customer']) ?></a>
+                <?php else: ?>
+                    <?= $escaper->escapeHtml($page['customer']) ?>
+                <?php endif; ?>
+            </dd>
+        </div>
+        <div class="min-w-0">
+            <dt class="text-xs font-medium text-muted"><?= $escaper->escapeHtml(__('Email Address')) ?></dt>
+            <dd class="mt-0.5 wrap-anywhere"><a class="<?= /* @noEscape */ $link ?>" href="mailto:<?= $escaper->escapeHtmlAttr($page['email']) ?>"><?= $escaper->escapeHtml($page['email']) ?></a></dd>
+        </div>
+        <?php if ($page['contactEmail'] !== ''): ?>
+            <div class="min-w-0">
+                <dt class="text-xs font-medium text-muted"><?= $escaper->escapeHtml(__('Contact Email Address')) ?></dt>
+                <dd class="mt-0.5 wrap-anywhere"><a class="<?= /* @noEscape */ $link ?>" href="mailto:<?= $escaper->escapeHtmlAttr($page['contactEmail']) ?>"><?= $escaper->escapeHtml($page['contactEmail']) ?></a></dd>
+            </div>
+        <?php endif; ?>
+    </dl>
+
+    <form id="<?= /* @noEscape */ $formId ?>" class="min-w-0" method="post" enctype="multipart/form-data" novalidate
+          action="<?= $escaper->escapeUrl($page['form']['action']) ?>" data-rma-form>
+        <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+        <?php foreach ($page['form']['hidden'] as $field): ?>
+            <input type="hidden" name="<?= $escaper->escapeHtmlAttr($field['name']) ?>" value="<?= $escaper->escapeHtmlAttr($field['value']) ?>">
+        <?php endforeach; ?>
+        <section class="min-w-0" aria-labelledby="hyva-rma-items">
+            <h2 id="hyva-rma-items" class="mb-3 text-base font-semibold text-ink"><?= $escaper->escapeHtml(__('Return Items')) ?></h2>
+            <p class="mb-3 text-sm text-danger" role="alert" data-rma-form-error hidden></p>
+            <div class="min-w-0 overflow-x-auto rounded-panel border border-line bg-surface shadow-panel" role="region"
+                 aria-labelledby="hyva-rma-items" tabindex="0">
+                <table class="w-full text-start text-sm text-ink">
+                    <thead class="border-b border-line bg-subtle text-[.78125rem] text-muted">
+                        <tr>
+                            <?php foreach ($columns as $label): ?>
+                                <th scope="col" class="h-9 px-3 text-start font-medium whitespace-nowrap first:ps-4.5 last:pe-4.5"><?= $escaper->escapeHtml($label) ?></th>
+                            <?php endforeach; ?>
+                        </tr>
+                    </thead>
+                    <tbody data-rma-items>
+                        <?php foreach ($page['items'] as $item): ?>
+                            <tr class="border-b border-line align-top last:border-b-0" data-rma-item="<?= $escaper->escapeHtmlAttr($item['id']) ?>">
+                                <?php foreach ($item['cells'] as $column => $parts): ?>
+                                    <td class="px-3 py-3 first:ps-4.5 last:pe-4.5 <?= $column === 'product_admin_name' ? 'min-w-40 font-medium' : 'whitespace-nowrap text-secondary' ?>">
+                                        <div class="flex flex-col items-start gap-1.5"><?= /* @noEscape */ $renderCell($parts, $columns[$column], $item['id']) ?></div>
+                                    </td>
+                                <?php endforeach; ?>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+            <?php foreach ($page['items'] as $item): ?>
+                <?php if ($item['split'] !== null): ?>
+                    <template data-rma-split-template="<?= $escaper->escapeHtmlAttr($item['id']) ?>">
+                        <?php foreach ($item['split'] as $column => $parts): ?>
+                            <td class="px-3 py-3 first:ps-4.5 last:pe-4.5 <?= $column === 'product_admin_name' ? 'min-w-40 font-medium' : 'whitespace-nowrap text-secondary' ?>">
+                                <div class="flex flex-col items-start gap-1.5"><?= /* @noEscape */ $renderCell($parts, $columns[$column], $item['id']) ?></div>
+                            </td>
+                        <?php endforeach; ?>
+                    </template>
+                <?php endif; ?>
+            <?php endforeach; ?>
+            <template data-rma-delete-line>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'secondary')) ?>" data-rma-delete-line>
+                    <?= $escaper->escapeHtml(__('Delete Line')) ?>
+                </button>
+            </template>
+        </section>
+    </form>
+
+    <div class="grid min-w-0 gap-5 md:grid-cols-2 xl:grid-cols-3">
+        <section class="<?= /* @noEscape */ $panel ?> xl:col-span-1" aria-labelledby="hyva-rma-shipping" data-rma-shipping>
+            <h2 id="hyva-rma-shipping" class="ha-card-title"><?= $escaper->escapeHtml(__('Shipping Method')) ?></h2>
+            <?php $shipping = $page['shipping']; ?>
+            <?php if ($shipping['label']): ?>
+                <p class="mt-2.5 text-[.84375rem] text-ink">
+                    <strong><?= $escaper->escapeHtml($shipping['label']['carrier']) ?></strong>
+                    <?= $escaper->escapeHtml($shipping['label']['method']) ?> — <?= $escaper->escapeHtml($shipping['label']['price']) ?>
+                </p>
+            <?php endif; ?>
+            <div class="mt-3 flex flex-wrap gap-2">
+                <?php if ($shipping['canCreateLabel']): ?>
+                    <?php /* Carrier rates and package forms are Magento's own popups: the original page creates the label. */ ?>
+                    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'secondary')) ?>" href="<?= $escaper->escapeUrl($original->getUrl()) ?>">
+                        <?= $escaper->escapeHtml(__('Create Shipping Label on the original page')) ?>
+                    </a>
+                <?php elseif ($shipping['labelDisabled']): ?>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'secondary')) ?>" disabled
+                            title="<?= $escaper->escapeHtmlAttr(__('Enabled when authorized items require a new shipment.')) ?>">
+                        <?= $escaper->escapeHtml(__('Create Shipping Label')) ?>
+                    </button>
+                    <p class="w-full text-xs text-muted"><?= $escaper->escapeHtml(__('Enabled when authorized items require a new shipment.')) ?></p>
+                <?php endif; ?>
+                <?php if ($shipping['printLabel'] !== ''): ?>
+                    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'secondary')) ?>" href="<?= $escaper->escapeUrl($shipping['printLabel']) ?>">
+                        <?= $escaper->escapeHtml(__('Print Shipping Label')) ?>
+                    </a>
+                <?php endif; ?>
+                <?php if ($shipping['hasPackages']): ?>
+                    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'secondary')) ?>" href="<?= $escaper->escapeUrl($original->getUrl()) ?>">
+                        <?= $escaper->escapeHtml(__('Show Packages on the original page')) ?>
+                    </a>
+                <?php endif; ?>
+            </div>
+            <div class="mt-4 grid gap-3" data-rma-tracking>
+                <h3 class="text-sm font-semibold text-ink"><?= $escaper->escapeHtml(__('Tracking Numbers')) ?></h3>
+                <?php if ($page['tracking']['tracks']): ?>
+                    <ul class="grid gap-1.5 text-[.84375rem]">
+                        <?php foreach ($page['tracking']['tracks'] as $track): ?>
+                            <li class="flex min-w-0 flex-wrap items-center justify-between gap-2" data-rma-track>
+                                <span class="min-w-0 wrap-anywhere">
+                                    <span class="font-medium text-ink"><?= $escaper->escapeHtml($track['carrier']) ?></span>
+                                    <?php if ($track['title'] !== ''): ?>
+                                        <span class="text-muted">· <?= $escaper->escapeHtml($track['title']) ?></span>
+                                    <?php endif; ?>
+                                    <?php if ($track['url'] !== ''): ?>
+                                        <a class="<?= /* @noEscape */ $link ?>" href="<?= $escaper->escapeUrl($track['url']) ?>" target="_blank" rel="noopener"><?= $escaper->escapeHtml($track['number']) ?></a>
+                                    <?php else: ?>
+                                        <span><?= $escaper->escapeHtml($track['number']) ?></span>
+                                    <?php endif; ?>
+                                </span>
+                                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?>"
+                                        data-rma-track-remove="<?= $escaper->escapeUrl($track['remove']) ?>"
+                                        data-rma-confirm="<?= $escaper->escapeHtmlAttr(__('Are you sure?')) ?>">
+                                    <?= $escaper->escapeHtml(__('Delete')) ?>
+                                </button>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php else: ?>
+                    <p class="text-sm text-muted"><?= $escaper->escapeHtml(__('No tracking numbers.')) ?></p>
+                <?php endif; ?>
+                <div class="grid gap-2" data-rma-track-add="<?= $escaper->escapeUrl($page['tracking']['add']) ?>">
+                    <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+                        <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Carrier')) ?></span>
+                        <select name="carrier" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" data-rma-carrier>
+                            <?php foreach ($page['tracking']['carriers'] as $code => $name): ?>
+                                <option value="<?= $escaper->escapeHtmlAttr($code) ?>"><?= $escaper->escapeHtml($name) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </label>
+                    <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+                        <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Title')) ?></span>
+                        <input type="text" name="title" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>">
+                    </label>
+                    <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+                        <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Number')) ?></span>
+                        <input type="text" name="number" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>">
+                    </label>
+                    <p class="text-sm text-danger" role="alert" data-rma-track-error hidden></p>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'secondary')) ?> justify-self-start"
+                            data-rma-track-submit><?= $escaper->escapeHtml(__('Add')) ?></button>
+                </div>
+            </div>
+        </section>
+        <?php foreach (['shippingAddress' => __('Order Shipping Address'), 'returnAddress' => __('Return Address')] as $key => $label): ?>
+            <section class="<?= /* @noEscape */ $panel ?>" aria-label="<?= $escaper->escapeHtmlAttr($label) ?>">
+                <h2 class="ha-card-title"><?= $escaper->escapeHtml($label) ?></h2>
+                <address class="mt-2.5 wrap-anywhere text-[.84375rem] whitespace-pre-line text-ink not-italic"
+                         data-rma-address="<?= $escaper->escapeHtmlAttr($key) ?>"><?= $escaper->escapeHtml($page[$key] ?: __('Unavailable')) ?></address>
+            </section>
+        <?php endforeach; ?>
+    </div>
+
+    <?= $block->getChildBlock('history')->setData('order', $page + [
+        'historyLabel' => __('RMA History'), 'historyEmpty' => __('No comments.'),
+    ])->toHtml() ?>
+    <?php if (!$editable && $page['items']): ?>
+        <p class="text-sm text-muted"><?= $escaper->escapeHtml(__('This return is closed: its items can no longer change.')) ?></p>
+    <?php endif; ?>
+</article>

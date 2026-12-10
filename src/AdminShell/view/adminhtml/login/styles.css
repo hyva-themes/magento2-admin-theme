@@ -145,6 +145,8 @@ a {
     display: grid;
     min-height: 100dvh;
     place-items: center;
+    align-content: center;
+    row-gap: 24px;
     padding: 24px 16px;
     background: var(--frame);
     color: var(--ink);
@@ -159,6 +161,14 @@ a {
     border-radius: 16px;
     background: var(--surface);
     box-shadow: var(--shadow);
+}
+
+/* Blocks other modules add beside the form keep their own markup, within the card's width. */
+.addition {
+    width: 100%;
+    max-width: 440px;
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 @media (max-width: 480px) {

@@ -17,7 +17,12 @@
         status.classList.toggle('text-muted', !error);
     }
 
-    function sync(form) {
+    function sync() {
+        for (const balance of root.querySelectorAll('[data-order-payment-balance] input[type="checkbox"]')) {
+            balance.disabled = pending;
+        }
+        const form = root.querySelector('[data-order-payment-form]');
+        if (!form) return;
         const method = form.querySelector('input[type="radio"]:checked')?.value;
         let field;
         for (const details of form.querySelectorAll('[data-payment-details]')) {
@@ -35,12 +40,17 @@
     }
 
     root.addEventListener('input', event => {
-        const form = event.target.closest('[data-order-payment-form]');
-        if (form) sync(form);
+        if (event.target.closest('[data-order-payment-form]')) sync();
+    });
+
+    // Magento saves store credit and reward points as soon as their checkbox changes.
+    root.addEventListener('change', event => {
+        const balance = event.target.closest('[data-order-payment-balance]');
+        if (balance && !pending) balance.requestSubmit();
     });
 
     root.addEventListener('submit', async event => {
-        const form = event.target.closest('[data-order-payment-form]');
+        const form = event.target.closest('[data-order-payment-form], [data-order-payment-balance]');
         if (!form) return;
         event.preventDefault();
         if (pending) return;
@@ -48,7 +58,7 @@
         const data = new URLSearchParams(new FormData(form));
         pending = true;
         root.setAttribute('aria-busy', 'true');
-        sync(form);
+        sync();
         announce(root.dataset.working);
         try {
             const response = await fetch(form.action, {
@@ -80,6 +90,10 @@
             panel.dispatchEvent(new CustomEvent('hyva:admin-picker:mounted', { bubbles: true }));
             const nextSelector = '[data-order-payment-next]';
             root.querySelector(nextSelector).replaceWith(next.querySelector(nextSelector));
+            if (form.matches('[data-order-payment-balance]')) {
+                announce(root.dataset.balanceSaved);
+                return;
+            }
             const saved = root.querySelector('[data-order-payment-next]:not([hidden])');
             announce(saved ? root.dataset.saved : root.dataset.error, !saved);
             saved?.focus({ preventScroll: true });
@@ -88,11 +102,9 @@
         } finally {
             pending = false;
             root.removeAttribute('aria-busy');
-            const current = root.querySelector('[data-order-payment-form]');
-            if (current) sync(current);
+            sync();
         }
     });
 
-    const form = root.querySelector('[data-order-payment-form]');
-    if (form) sync(form);
+    sync();
 })();

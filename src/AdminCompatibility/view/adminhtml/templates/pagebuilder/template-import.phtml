@@ -59,7 +59,8 @@ $id = 'hyva-pagebuilder-template-import';
                 </label>
                 <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" type="file" name="file_uploader" required
                        id="<?= $escaper->escapeHtmlAttr($id . '-file') ?>" accept=".zip,application/zip"
-                       aria-describedby="<?= $escaper->escapeHtmlAttr($id . '-file-help') ?>">
+                       aria-describedby="<?= $escaper->escapeHtmlAttr($id . '-file-help') ?>"
+                    <?= /* @noEscape */ \Hyva\AdminCompatibility\Ui\FileField::attribute($escaper) ?>>
                 <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-file-help') ?>">
                     <?= $escaper->escapeHtml(__('Use a zip archive previously exported from Templates.')) ?>
                 </p>
@@ -107,3 +108,4 @@ $id = 'hyva-pagebuilder-template-import';
         </footer>
     </form>
 </dialog>
+<script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminCompatibility::js/pagebuilder-template-import.js')) ?>"></script>

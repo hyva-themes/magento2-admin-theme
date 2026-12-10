@@ -156,7 +156,9 @@ class OrderSubmission
         $order['account'] = $this->review->accountPayload($review['account']);
         return ['form_key' => $raw['form_key'], 'order' => $order, 'payment' => $review['submissionPayment']]
             + ($review['pickup'] ? [OrderQuotePickup::PARAM => $review['pickup']['code']] : [])
-            + ($gifts ? ['giftmessage' => $gifts] : []);
+            + ($gifts ? ['giftmessage' => $gifts] : [])
+            // The original form posts the saved order gift wrapping with the order, and Magento saves it again.
+            + ($review['wrappingSubmission'] ?? []);
     }
 
     private function text(mixed $value, int $limit): bool

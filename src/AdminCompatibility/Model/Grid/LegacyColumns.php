@@ -15,6 +15,7 @@ use Hyva\AdminCompatibility\Model\Grid\Column\LegacyRendererInterface;
 use Hyva\AdminCompatibility\Model\Grid\Column\LegacyRowLinkRendererInterface;
 use Hyva\AdminCompatibility\Model\Grid\Column\LegacySelectFilterInterface;
 use Hyva\AdminCompatibility\Model\Grid\Column\LegacyTextFilterInterface;
+use Hyva\AdminCompatibility\Model\Grid\Column\PreparedHtmlColumn;
 use Hyva\AdminCompatibility\Model\Grid\Column\PreparedTextColumn;
 use Magento\Backend\Block\Dashboard\Searches\Renderer\Searchquery;
 use Magento\Backend\Block\Widget\Grid;
@@ -37,6 +38,7 @@ class LegacyColumns
         Renderer\Datetime::class => 'text',
         Renderer\Country::class => 'text',
         Renderer\Currency::class => 'text',
+        Renderer\Price::class => 'text',
         Renderer\Options::class => 'options',
         Renderer\Options\Extended::class => 'options',
         Renderer\Action::class => 'actions',
@@ -60,9 +62,13 @@ class LegacyColumns
         private readonly SystemStore $systemStore,
         private readonly CountryCollectionFactory $countries,
         PreparedTextColumn $preparedText,
-        array $renderers = []
+        PreparedHtmlColumn $preparedHtml,
+        private readonly LegacyFilterTypes $filterTypes,
+        array $renderers = [],
+        private readonly array $getters = []
     ) {
-        $this->renderers = $renderers + ['prepared_text' => $preparedText];
+        // Prepared HTML is the last resort for cells no dedicated adapter understands.
+        $this->renderers = $renderers + ['prepared_text' => $preparedText, 'prepared_html' => $preparedHtml];
     }
 
     public function translate(Grid $grid, bool $withMassAction = false, ?array $requested = null): ?array
@@ -97,21 +103,32 @@ class LegacyColumns
             }
             $filter = $column->getFilter();
             $rendererAdapter = $this->renderers[$adapter] ?? null;
-            if ($getter ? ($kind !== 'actions' || !is_string($getter) || !preg_match('/\Aget[A-Z][A-Za-z0-9]*\z/', $getter))
+            // A getter di.xml names for the grid column reads a display value, so it cannot sort or filter.
+            $knownGetter = $getter && ($kind === 'text' || $rendererAdapter !== null)
+                && ($this->getters[$this->className($grid)][$key] ?? null) === $getter
+                && !($showFilters && $filter) && !($column->getSortable() ?? true);
+            if ($getter ? !$knownGetter && ($kind !== 'actions' ||!is_string($getter) || !preg_match('/\Aget[A-Z][A-Za-z0-9]*\z/', $getter))
                 : !$column->getIndex() && ($rendererAdapter === null || ($showFilters && $filter) || ($column->getSortable() ?? true))
             ) {
                 return null;
             }
             $filterClass = $filter ? $this->className($filter) : null;
             $filterType = self::FILTERS[$filterClass] ?? null;
+            $filterOptions = null;
+            if ($filterType === null && $filter) {
+                [$filterType, $filterOptions] = $this->filterTypes->resolve($filter) ?? [null, null];
+            }
             if ($filterType === null && $filter && $rendererAdapter instanceof LegacyTextFilterInterface
                 && $rendererAdapter->supportsTextFilter($filter)
             ) {
                 $filterType = 'text';
             }
-            $customOptions = null;
+            $customOptions = $filterOptions;
             $rowLinkHandled = $rowLinkHandled || $rendererAdapter instanceof LegacyRowLinkRendererInterface;
-            if ($column->getFilterConditionCallback() && !$rendererAdapter instanceof LegacyFilterCallbackInterface) {
+            // Magento applies a condition callback to the value its own filter input submits.
+            if ($column->getFilterConditionCallback() && !$rendererAdapter instanceof LegacyFilterCallbackInterface
+                && ($filterType === null || !$showFilters)
+            ) {
                 return null;
             }
             if ($filter && $filterType === null) {
@@ -215,7 +232,9 @@ class LegacyColumns
             }
         }
         $value = $renderer->render($item);
-        if ($value === null) {
+        // Magento grids mark a missing value with a `--` default (the price rules' To date); show it as empty, like
+        // every other empty cell.
+        if ($value === null || ($column->getDefault() === '--' && trim((string) $value) === '--')) {
             return '';
         }
 

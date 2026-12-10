@@ -28,6 +28,15 @@
             <block name="hyva.admin.cache.status" as="status" template="Hyva_AdminCompatibility::grid/cell/status.phtml"/>
         </referenceBlock>
         <referenceContainer name="hyva.admin.grid.actions">
+            <!-- The primary action ends the row, as on every grid. -->
+            <block name="hyva.admin.cache.flush.storage" template="Hyva_AdminCompatibility::grid/get-action.phtml"
+                   aclResource="Magento_Backend::flush_cache_storage">
+                <arguments>
+                    <argument name="route" xsi:type="string">adminhtml/cache/flushAll</argument>
+                    <argument name="label" xsi:type="string">Flush Cache Storage</argument>
+                    <argument name="message" xsi:type="string">The cache storage may contain additional data. Are you sure that you want to flush it?</argument>
+                </arguments>
+            </block>
             <block name="hyva.admin.cache.flush.magento" template="Hyva_AdminCompatibility::grid/get-action.phtml"
                    aclResource="Magento_Backend::flush_magento_cache">
                 <arguments>
@@ -35,14 +44,6 @@
                     <argument name="label" xsi:type="string">Flush Magento Cache</argument>
                     <argument name="message" xsi:type="string">Flush Magento-generated cache?</argument>
                     <argument name="variant" xsi:type="string">primary</argument>
-                </arguments>
-            </block>
-            <block name="hyva.admin.cache.flush.storage" template="Hyva_AdminCompatibility::grid/get-action.phtml"
-                   aclResource="Magento_Backend::flush_cache_storage">
-                <arguments>
-                    <argument name="route" xsi:type="string">adminhtml/cache/flushAll</argument>
-                    <argument name="label" xsi:type="string">Flush Cache Storage</argument>
-                    <argument name="message" xsi:type="string">The cache storage may contain additional data. Are you sure that you want to flush it?</argument>
                 </arguments>
             </block>
         </referenceContainer>

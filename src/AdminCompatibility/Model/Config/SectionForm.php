@@ -178,6 +178,8 @@ class SectionForm
             'valueName' => str_ends_with($name, '[]') ? substr($name, 0, -2) : $name,
             'value' => $field->getValue(),
             'options' => (array) $field->getValues(),
+            // <attribute type="hyva_admin_steps">1</attribute> in system.xml: a select whose options are an ordered scale.
+            'steps' => ($config['type'] ?? '') === 'select' && !empty($config['hyva_admin_steps']),
             'inheritName' => $inheritName,
             'inherit' => $canInherit && (bool) $field->getInherit(),
             'canInherit' => $canInherit,

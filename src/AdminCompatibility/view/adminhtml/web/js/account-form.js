@@ -21,7 +21,8 @@
     }
 
     form.addEventListener('input', validate);
-    form.addEventListener('reset', () => queueMicrotask(validate));
+    // The fields hold their restored values only after the reset listeners (and their microtasks) have run.
+    form.addEventListener('reset', () => setTimeout(validate));
     form.addEventListener('submit', event => {
         validate();
         if (!form.reportValidity()) event.preventDefault();

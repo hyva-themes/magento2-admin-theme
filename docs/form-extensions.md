@@ -4,15 +4,9 @@ Contribute ordinary fields in the owning module’s Magento UI component XML. Hy
 
 A read-only template that simply displays the field value can use the shared text renderer. It escapes the displayed value and preserves the original input name on submission. A widget with formatting logic or interaction can register its own renderer.
 
-## How a page is chosen
+## When to write anything
 
-Hyvä decides in this order for every admin page.
-
-1. A compatibility module owns the route or the UI component. That page is used.
-2. Otherwise the translation layer builds the page from Magento's merged layout and UI component configuration.
-3. Otherwise the complete original Magento page renders in the compatibility shell.
-
-A module only writes something for step 2 when the translation layer stops at one of its controls. In developer mode the fallback report names that control and its JavaScript component, and `dev/architecture-prototype/probe.php` prints the report for any admin route. Describe that one control in `etc/adminhtml/di.xml` as shown below. Nothing else on the page has to be rebuilt.
+A module only writes something when the translation layer stops at one of its controls. In developer mode the fallback report (the `[Hyvä Admin]` console message) names that control and its JavaScript component. Describe that one control in `etc/adminhtml/di.xml` as shown below. Nothing else on the page has to be rebuilt. The [compatibility playbook](compatibility-playbook.md) explains how a page is chosen and lists the reason codes.
 
 To change how a translated page looks, add `view/adminhtml/layout/hyva_<ui_component_name>.xml`, for example `hyva_sales_order_grid.xml` or `hyva_vendor_item_form.xml`. The handle is only added when the component renders natively.
 
@@ -58,31 +52,33 @@ The PHTML receives the host’s field data and escaped input attributes. Use the
 
 Use `FieldRendererInterface::templateFor()` when a component has more than one configuration. Return a template only for configurations the adapter supports. A renderer owns its input behaviour, including dependent controls. The host owns field names, scope, inheritance and submit actions. Magento’s original save must still validate the input. A discovered form with an unsupported active field or validation rule uses the original form.
 
-A plain text input needs no registration for the stock rules the native control enforces itself: `required-entry`, `min_text_length`, `max_text_length`, `no-marginal-whitespace`, `validate-number`, `validate-digits`, `validate-integer`, `validate-zero-or-greater`, `validate-url` and `validate-trailing-hyphen`. Other rules, and these rules on any other element, still need a validator. A nested fieldset without its own data scope or behaviour adds its fields in place, and a nested data scope such as `store_labels.1` posts as `store_labels[1]`, as Magento's form serializer does. Provider values no field shows are posted back the same way.
+A plain text input needs no registration for the stock rules the native control enforces itself: `required-entry`, `min_text_length`, `max_text_length`, `no-marginal-whitespace`, `validate-number`, `validate-digits`, `validate-integer`, `validate-zero-or-greater`, `validate-url` and `validate-trailing-hyphen`. Other rules, and these rules on any other element, still need a validator. A nested fieldset without its own data scope or behaviour adds its fields in place, and a nested data scope such as `store_labels.1` posts as `store_labels[1]`, as Magento's form serializer does. Provider values no field shows are posted back the same way. A top-level fieldset with its own plain data scope, such as `general`, nests its fields the same way (`general[provider_id]`); this includes providers that return a plain item list, which Magento's form wraps as `general`. A toolbar button named `reset` with no handler of its own resets the form, as Magento's form button adapter does. The adapter also saves the form from a plain button named `save` (a label and a class, no handler), as Adobe Commerce's System Report page uses. A form with Magento's `tabs` layout gives each top-level fieldset its name as data scope (`general[report_groups]`); on such a form a fieldset that declares its own data scope keeps the original page, and a two-column page layout is accepted when its side column only holds the form's tab navigation. A select whose options have no empty caption starts on its first option when the record has no value, because Magento's select element selects and posts that option.
 
 `PatternValidation` maps a single additional enabled input rule to an HTML pattern and its message. Register the renderer and validator independently if a module uses just one. Supply any JavaScript and styles for the control from the module’s layout. A discovered form loads `hyva_<ui_component_name>` after successful preparation.
 
 ## Adapt a provider value for a discovered form
 
-Magento sometimes supplies a structured value to a display control. Magefan Blog's Comment provider returns a URL, a title and link text for the post, author and parent comment. One companion adapter handles all three uses of its JavaScript component.
+Magento sometimes supplies a structured value to a display control, for example a provider that returns a URL, a title and link text for a related record. Register a value adapter for the control's JavaScript component:
 
 ```xml
 <type name="Hyva\AdminCompatibility\Model\Form\FieldExtensions">
     <arguments>
         <argument name="valueAdapters" xsi:type="array">
-            <item name="Magefan_Blog/js/form/element/link" xsi:type="object">HyvaPrototype\MagefanBlog\Model\CommentLink</item>
+            <item name="Vendor_Items/js/form/element/link" xsi:type="object">Vendor\ItemsHyva\Model\Form\RecordLink</item>
         </argument>
     </arguments>
 </type>
 ```
 
-Implement `FieldValueAdapterInterface::prepare(array $configuration, mixed $value, bool $hasRecord): ?NativeFieldValue`. Check the merged configuration and actual value. Return the native field template, display or transport value, and any parameters the template needs. Returning `null` hands the complete form back to Magento. Key the registration by JavaScript component to cover all its uses, or by `<namespace>.<field>` for a narrower override. The field-specific registration takes precedence.
+Implement `FieldValueAdapterInterface::prepare(array $configuration, mixed $value, bool $hasRecord): ?NativeFieldValue`. Check the merged configuration and actual value. Return a `NativeFieldValue` with the native field template, the display or transport value, and any parameters the template needs. Returning `null` hands the complete form back to Magento.
 
-The Magefan adapter uses the shared link template. The original provider identifies the target and supplies the text. For an admin author, the adapter translates Magefan’s signed link into Magento’s canonical user-edit route. A permitted admin link and an email address render as links. A link outside the merchant's permissions renders as text. These display fields contribute no editable inputs. Magento’s normal text, status and supported date/time fields use the built-in controls.
+A registration is looked up by `<namespace>.<field>` first, then by JavaScript component, then by `<component>#<formElement>#<dataType>`. Key it by component to cover all uses of a control, or by field for a narrower override. The built-in date and time adapter is registered as `Magento_Ui/js/form/element/date#date#datetime`.
+
+For a link, return the shared `Hyva_AdminCompatibility::form/field/link.phtml` template with the link text as the value and `url` and `title` parameters. An empty `url` renders the text without a link, which suits targets outside the admin's permissions. Display fields like this contribute no editable inputs.
 
 ### JavaScript that changes a stock field
 
-A RequireJS mixin or a `map` replacement can change a known field without changing its merged XML. Hyvä reads every enabled module's `requirejs-config.js` and keeps a discovered form on Magento when a mixin or replacement targets a module that form uses. The author of the mixin does not have to know about Hyvä. In developer mode the fallback report names the mixin, for example `form-javascript-mixin` with `Prototype_FieldMixin/js/trim-on-change-mixin`.
+A RequireJS mixin or a `map` replacement can change a known field without changing its merged XML. Hyvä reads every enabled module's `requirejs-config.js` and keeps a discovered form on Magento when a mixin or replacement targets a module that form uses. The author of the mixin does not have to know about Hyvä. In developer mode the fallback report names the mixin, for example `form-javascript-mixin` with `Vendor_Items/js/form/trim-mixin`.
 
 Two cases need no declaration. A mixin on `Magento_Ui/js/lib/validation/validator` that only calls `addRule()` with new rule names is accepted, because a field has to name a rule before it runs and an unknown rule name already keeps the form on Magento. A mixin on a module the form does not use is ignored.
 
@@ -116,7 +112,144 @@ Remove the entry once a native adapter supports the behaviour.
 
 ### Controllers with dynamic ACLs
 
-Hyvä normally reads the controller's Magento `ADMIN_RESOURCE`. If a vendor calculates permissions in `_isAllowed()`, its companion can declare the equivalent concrete ACL by HTTP method and concrete controller class under `PreparedAdminAction::dynamicResources` in admin DI. Verify the mapping against the vendor's controller. For example, Magefan uses distinct resources for viewing, saving and deleting a comment. The original controller still receives and authorizes the request. A replacement controller needs its own matching declaration if it also calculates its ACL dynamically.
+Hyvä normally reads the controller's Magento `ADMIN_RESOURCE`. If a vendor calculates permissions in `_isAllowed()`, its companion can declare the equivalent concrete ACL by HTTP method and concrete controller class under `PreparedAdminAction::dynamicResources` in admin DI. Verify the mapping against the vendor's controller.
+
+```xml
+<type name="Hyva\AdminCompatibility\Model\Grid\PreparedAdminAction">
+    <arguments>
+        <argument name="dynamicResources" xsi:type="array">
+            <item name="POST" xsi:type="array">
+                <item name="Vendor\Items\Controller\Adminhtml\Item\Save" xsi:type="string">Vendor_Items::item_save</item>
+            </item>
+        </argument>
+    </arguments>
+</type>
+```
+
+Hyvä Admin's own registrations cover the Adobe Commerce customer segment and reminder rule forms this way. The original controller still receives and authorizes the request. A replacement controller needs its own matching declaration if it also calculates its ACL dynamically.
+
+## Discovered PHP forms
+
+A page built the stock Magento way from PHP blocks also gets the native form, with no page-specific code. The stock shape is a `Widget\Form\Container` in `content` whose `form` child is a `Widget\Form` that builds a `Magento\Framework\Data\Form` in `_prepareForm()`, optionally with a `Widget\Tabs` in `left` whose tabs are such form blocks too. Hyvä prepares those blocks once before the page renders, reads the elements Magento created and shows them as native sections.
+
+What stays Magento's:
+
+- The native form posts to the form's own action with the original field names and values and the form key. A disabled multiselect still posts Magento's `<name>_disabled` marker.
+- The save controller's ACL decides: if the user may not post to the form action, the original page is kept.
+- If the container names a validation URL, the native form posts to it first exactly as Magento does and only saves when the answer has no error. The error message Magento returns is shown above the form.
+- Draft recovery is the controller's own: after a rejected save, the controller's `setFormData()` values are what its form blocks read, so the native form shows them. If the form is rejected, the session data the blocks consumed is restored for the original page.
+
+Anything outside the stock shape keeps the original page with a `form.legacy.*` reason (see the [playbook](compatibility-playbook.md#fallback-reasons)). A module adjusts that through `LegacyFormExtensions` in its `etc/adminhtml/di.xml`.
+
+### Vendor elements and renderers
+
+An `elements` entry keyed by element class or renderer class says how to read it. Put a one-line comment above each entry saying what was checked.
+
+```xml
+<type name="Hyva\AdminCompatibility\Model\Form\LegacyFormExtensions">
+    <arguments>
+        <argument name="elements" xsi:type="array">
+            <!-- A text input with a different CSS hook; renders and posts like Magento's text element. -->
+            <item name="Vendor\Rates\Block\Element\Code" xsi:type="array">
+                <item name="as" xsi:type="string">text</item>
+            </item>
+            <!-- Only adds a wrapper class around Magento's own element markup. -->
+            <item name="Vendor\Rates\Block\Renderer\Wide" xsi:type="array">
+                <item name="as" xsi:type="string">default</item>
+            </item>
+            <!-- Prints a heading only; it posts nothing. -->
+            <item name="Vendor\Rates\Block\Element\Heading" xsi:type="array">
+                <item name="ignore" xsi:type="boolean">true</item>
+            </item>
+            <item name="Vendor\Rates\Block\Renderer\Range" xsi:type="object">Vendor\Rates\Model\Hyva\RangeElement</item>
+        </argument>
+    </arguments>
+</type>
+```
+
+- `as` on an element class names the stock element it behaves like: `text`, `textarea`, `select`, `multiselect`, `hidden`, `checkbox`, `checkboxes`, `radios`, `date`, `time`, `image`, `label`, `note` or `password`. An `image` shows the shared file field's drop zone and keeps Magento's preview, delete checkbox (`<name>[delete]`) and stored value (`<name>[value]`); the form then posts as `multipart/form-data`. Magento's `file` and `imagefile` elements, and a read-only image, keep the original page (`form.legacy.element_upload`). A `date` with a time format posts the date and time in the element's own format. A note may contain plain links.
+- `as` = `default` on a renderer class says it draws the element the way Magento's own renderer does.
+- `UseDefaultElementRenderer` reads a renderer that prints a "Use Default Value" checkbox beside the element on a store view scope. Declare it as a virtual type with the renderer's exact `template`, and the checkbox `name` and `value` as the template prints them (placeholders `{name}`, `{suffix}` and `{attribute_code}`). The renderer's own `canDisplayUseDefault()` and `usedDefault()` decide whether the checkbox shows and is checked; while it is checked the field is left out of the post, as Magento's `toggleValueElements()` does. The gift wrapping, catalog event and customer attribute renderers are declared this way.
+- `ignore` drops an element that only displays. An ignored element that has a name is rejected, because it would post a value.
+- An object implementing `LegacyElementAdapterInterface` returns the native fields for one element. It can call `LegacyFormElements::field()` for the stock parts and must return fields whose names are the ones Magento's renderer prints. `RewardRateElement` reads the Reward exchange rate renderer that prints two inputs (`rate[value]`, `rate[equal_value]`) for one element. `RuleConditionsElement` reads the condition trees of rules drawn by `Magento\Rule\Block\Conditions` and the target rule renderers; markup it does not know rejects the form with `form.legacy.rule_conditions`.
+- An element that a module dresses with its own markup (a script or chooser in its `after_element_html`) is recognised by that markup rather than by class: implement `LegacyElementRecogniserInterface` and register it under the `recognisers` argument of `LegacyElementRecognisers`. `CartPriceRuleChooserElement` reads Magento's cart price rule chooser this way and rejects other shapes with `form.legacy.element_chooser`.
+
+### Display-only blocks, style classes and opting out
+
+```xml
+<type name="Hyva\AdminCompatibility\Model\Form\LegacyFormExtensions">
+    <arguments>
+        <!-- Blocks beside the container or inside the form block that only print a notice. -->
+        <argument name="ignoredBlocks" xsi:type="array">
+            <item name="Vendor\Rates\Block\Adminhtml\Notice" xsi:type="boolean">true</item>
+        </argument>
+        <!-- CSS classes on elements that only style them, so they are not read as validation rules. -->
+        <argument name="classes" xsi:type="array">
+            <item name="vendor-wide" xsi:type="boolean">true</item>
+        </argument>
+        <!-- Keep these on Magento, by full action name or container class. -->
+        <argument name="useOriginal" xsi:type="array">
+            <item name="vendor_rates_rate_edit" xsi:type="boolean">true</item>
+        </argument>
+    </arguments>
+</type>
+```
+
+### Forms the controller adds itself
+
+Some controllers create the container with `_addContent()` and `_addLeft()` after the layout loads, so the layout names no container (`form.discovery.legacy_form`). Declare the blocks the controller adds by full action name:
+
+```xml
+<argument name="pages" xsi:type="array">
+    <item name="vendor_rates_rate_edit" xsi:type="array">
+        <item name="content" xsi:type="string">Vendor\Rates\Block\Adminhtml\Rate\Edit</item>
+        <item name="left" xsi:type="string">Vendor\Rates\Block\Adminhtml\Rate\Edit\Tabs</item>
+    </item>
+</argument>
+```
+
+The declaration only describes the controller. When the page renders, the blocks the controller added are removed; if the controller added anything else, Hyvä redirects to the original page instead of showing a partial form.
+
+### Blocks, scripts and tabs beside the form
+
+Each of these is declared, never guessed. Anything undeclared keeps the original page with its `form.legacy.*` reason.
+
+```xml
+<type name="Hyva\AdminCompatibility\Model\Form\LegacyFormExtensions">
+    <arguments>
+        <!-- A block of this class anywhere on the page. -->
+        <argument name="companions" xsi:type="array">
+            <item name="Magento\Backend\Block\Store\Switcher" xsi:type="object">Hyva\AdminCompatibility\Model\Form\StoreSwitcherCompanion</item>
+        </argument>
+        <!-- A block by page and layout name: an adapter, or `ignore` for a block that is harmless or has a native equivalent. -->
+        <argument name="pageCompanions" xsi:type="array">
+            <item name="adminhtml_rma_item_attribute_edit" xsi:type="array">
+                <item name="fieldset_element_renderer" xsi:type="string">ignore</item>
+                <item name="js.magento_rma_attributes" xsi:type="object">Hyva\AdminCompatibility\Model\Form\AttributeInputTypesCompanion\Rma</item>
+            </item>
+        </argument>
+        <!-- Container classes whose scripts only do what a native behaviour replaces (the gift wrapping image preview). -->
+        <argument name="scripts" xsi:type="array">
+            <item name="Magento\GiftWrapping\Block\Adminhtml\Giftwrapping\Edit" xsi:type="boolean">true</item>
+        </argument>
+        <!-- A tab block read by an adapter instead of as a plain form tab. -->
+        <argument name="tabs" xsi:type="array">
+            <item name="Magento\Rma\Block\Adminhtml\Rma\Item\Attribute\Edit\Tab\Options" xsi:type="object">Hyva\AdminCompatibility\Model\Form\AttributeOptionsTab</item>
+        </argument>
+        <!-- A rendering method that only adds markup the native form does not need. -->
+        <argument name="renderers" xsi:type="array">
+            <item name="Magento\Eav\Block\Adminhtml\Attribute\Edit\Main\AbstractMain::_afterToHtml" xsi:type="boolean">true</item>
+        </argument>
+    </arguments>
+</type>
+```
+
+- A companion implements `LegacyCompanionInterface`. `scripts()` returns the inline element scripts that only call the block's own script, as `[element ID => [attribute => exact script]]`; any other script still rejects with `form.legacy.element_script`. `apply()` returns the prepared form with the block's behaviour added, and throws `LegacyFormRejected` when the block is not in the shape the adapter knows.
+- Field dependencies are added with `LegacyPreparedFields::depend()` and applied by `legacy-form.js` after the page's other change handlers. A `fields` rule maps each value of a source field to target states: `show`, `hide` (hidden, still posted, as Magento hides a row), `on` and `off` (hidden and not posted). An `options` rule keeps only some options of a list, after its first (empty) option. A `required` rule makes a field required while other fields have given values. A field is named by its code, or by `#` and its HTML ID when several fields share a name.
+- `StoreSwitcherCompanion` shows the page's store or website switcher in the native toolbar and keeps the parameter the original switcher sets.
+- `AttributeInputTypesCompanion` reads the script block of the customer, customer address and RMA item attribute editors: per input type, the default value row, the line count, the file and date rows, and the listed input validations and filters. The editors' "Manage Label / Options" tab is `AttributeOptionsTab`, which shows the product attribute editor's own labels and option list.
+- An AJAX tab that only shows a grid is declared on `LegacyGridTabs` under `tabs`, keyed by the route the tab loads (front name/controller/action), with the grid's `block` class or its layout `handle` and block `name` (plus `wrappers`), and the route `params` the tab URL carries. The grid shows below the native form and reloads from the form's own page. Email Reminders' and Customer Segments' matched customers are declared this way. An undeclared AJAX tab keeps the original page (`form.legacy.tab_ajax`); a declared grid that cannot be read reports `form.legacy.tab_grid`.
+- `ImportBehaviourCompanion` and `ScheduledOperationAfterCompanion` read the scheduled import and export blocks: the import behaviour list of each entity type, and the server fields of each server type.
 
 ## Match an existing element template
 
@@ -146,12 +279,12 @@ The Commerce CMS companion uses this registration for the existing preview URL k
 
 ## Keep a vendor block in its Magento position
 
-A compatibility module can register an existing PHP block/template pair once under its original parent. The discovery prototype supports the main `content` area and the left side of the editor header. For example, this entry belongs under the `formBlocks` array argument of `Hyva\AdminCompatibility\Model\Ui\LayoutPresentation`.
+A compatibility module can register an existing PHP block/template pair once under its original parent. Discovery supports the main `content` area and the left side of the editor header (`header.inner.left`). For example, this entry belongs under the `formBlocks` array argument of `Hyva\AdminCompatibility\Model\Ui\LayoutPresentation`.
 
 ```xml
 <item name="header.inner.left" xsi:type="array">
     <item name="Magento\Backend\Block\Template" xsi:type="array">
-        <item name="magefan_blog_feedback" xsi:type="string">Magefan_Blog::feedback_button.phtml</item>
+        <item name="vendor_items_feedback" xsi:type="string">Vendor_Items::feedback_button.phtml</item>
     </item>
 </item>
 ```
@@ -273,6 +406,71 @@ The data comes from `hyva_admin_config/category/selector` (GET only; `mode=child
 </type>
 ```
 
+## Use the shared file field
+
+A custom control that renders its own `<input type="file">` gets the native drop zone by adding the attribute that [FileField](../src/AdminCompatibility/Ui/FileField.php) prints. The input stays in your form and is what posts; a dropped file is assigned to it, so the request does not change. Keep any stored-value markup (Magento's `[delete]` checkbox and `[value]` hidden input) after the input.
+
+```php
+<input type="file" name="<?= $escaper->escapeHtmlAttr($name) ?>" accept=".csv"
+    <?= /* @noEscape */ \Hyva\AdminCompatibility\Ui\FileField::attribute($escaper, ['maxSize' => 2097152]) ?>>
+```
+
+Options: `image` shows a thumbnail of a chosen image and offers **Choose from Media Gallery** (when `accept` admits an image type, the admin user may open the Media Gallery and the store's media URL is on the admin's own origin; the page then renders the shared picker once): the chosen asset is fetched from its media URL and assigned to the input like a dropped file, so your controller still receives an upload, `hint` replaces the accepted-types line built from `accept`, `maxSize` refuses larger files, and `list: false` leaves the chosen file to your own markup (for AJAX uploads). Files outside `accept` are refused with a message, and `multiple` controls whether several can be dropped. `file-field.js` loads on every native page. To show a stored file under the drop zone, print `FileField::current($escaper, $path, $url, $caption, $control)`: its thumbnail when there is a URL, its file name, the caption and `$control`, your delete control as HTML.
+
+## Show a stepped choice
+
+A select whose options are steps of one scale (a width, a size, a level) can show each step as a small meter: "N of M" steps, drawn as one filled block over N steps, then the empty ones. It is the shared select picker (`picker.js`) with two attributes, so it keeps the picker's keyboard use, screen reader names, dark mode, disabled and inherited states and closing animation, and the `<select>` still posts its value.
+
+- `data-picker-steps="M"` on the `<select>` (which also carries `data-config-picker` and an `id`): how many steps the meter has.
+- `data-picker-step="N"` on an `<option>`: how many steps it fills (0 to M). An option without it shows no meter.
+- `data-picker-meta="25%"` on an `<option>`, optional: a short value shown at the end of the option's row and, when the option is chosen, in the field in place of its name. The name stays in the field's accessible name ("Quarter, 25%").
+
+```php
+<label class="sr-only" for="vendor-width">Width of Email</label>
+<select id="vendor-width" name="item[width]" class="<?= $escaper->escapeHtmlAttr(\Hyva\AdminShell\Ui\ControlClasses::INPUT) ?>"
+        data-config-picker data-picker-steps="4">
+    <option value="0" data-picker-step="1" data-picker-meta="25%">Quarter</option>
+    <option value="1" data-picker-step="2" data-picker-meta="50%" selected>Half</option>
+    <option value="2" data-picker-step="3" data-picker-meta="75%">Three quarters</option>
+    <option value="3" data-picker-step="4" data-picker-meta="100%">Full width</option>
+</select>
+```
+
+The page must load `Hyva_AdminCompatibility::js/picker.js` (Configuration and the discovered, Product, Category and Customer forms do). Label the select with a `<label for>`: the picker uses it as the field's name and the list's title. A select added after the page loaded is enhanced when its container dispatches `hyva:admin-picker:mounted`. The picker opens with Enter or Space, the arrow keys, Home and End move in the list, Enter chooses and Escape closes.
+
+In Configuration, a plain `select` field in `system.xml` needs no template: `<attribute type="hyva_admin_steps">1</attribute>` makes its options a scale, where the n-th option with a value fills n of as many steps as there are such options. A field in a UI component form takes the attributes through its own field template ([Register a custom control](#register-a-custom-control)).
+
+## Reorder rows
+
+Rows the merchant puts in order, dragged by a grip or moved from the keyboard. [SortableList](../src/AdminCompatibility/Ui/SortableList.php) prints the list's attribute and holds the classes of the design's rows; `sortable-list.js` loads on every Hyvä Admin page.
+
+- The list carries `SortableList::attribute($escaper)`, the announcements as JSON. Pass `['handle' => …, 'lifted' => …]` to replace any of them (`%1` name, `%2` position, `%3` count).
+- Each row is a direct child with `data-sortable-item="<name>"`, the name the announcements use.
+- In each row, a `<button type="button" data-sortable-handle>` is the grip. Give it `aria-describedby` pointing at a visible or hidden instruction.
+- Optional: `[data-sortable-position]` shows the position, and an input with `data-sortable-order` posts it. Both are renumbered from 1 after every move, and the moved row's order input fires `input` and `change`, so the form knows it changed. The list also fires `hyva:admin-sortable:moved` with `detail: { item, from, to }`.
+
+Drag the grip: the row follows the pointer and the rows it passes slide aside (they jump with reduced motion), and Escape puts it back. From the keyboard: Space or Enter picks the row up, the arrow keys, Home and End move it, Space or Enter drops it, and Escape puts it back. A polite live region, added after the list, says what happened ("Postcode, position 9 of 18"). A row whose grip or order input is disabled does not move. The grip follows its order input, so a Configuration field that inherits its value cannot be reordered until it stops inheriting.
+
+```php
+<?php use Hyva\AdminCompatibility\Ui\SortableList; ?>
+<p id="vendor-order-help" class="sr-only">Drag a row by its grip, or press Space on it and use the arrow keys.</p>
+<ol class="<?= $escaper->escapeHtmlAttr(SortableList::LIST) ?>"<?= /* @noEscape */ SortableList::attribute($escaper) ?>>
+    <?php foreach ($items as $index => $item): ?>
+        <li class="<?= $escaper->escapeHtmlAttr(SortableList::ITEM) ?> flex items-center gap-3"
+            data-sortable-item="<?= $escaper->escapeHtmlAttr($item['name']) ?>">
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(SortableList::HANDLE) ?>" data-sortable-handle
+                    aria-label="<?= $escaper->escapeHtmlAttr(SortableList::handleLabel($item['name'], $index + 1)) ?>"
+                    aria-describedby="vendor-order-help">⋮⋮</button>
+            <span class="<?= $escaper->escapeHtmlAttr(SortableList::POSITION) ?>" data-sortable-position><?= (int) $index + 1 ?></span>
+            <input type="hidden" name="items[<?= (int) $item['id'] ?>][position]" value="<?= (int) $index + 1 ?>" data-sortable-order>
+            <?= $escaper->escapeHtml($item['name']) ?>
+        </li>
+    <?php endforeach; ?>
+</ol>
+```
+
+Wrap the list in `SortableList::FRAME` with a `SortableList::HEAD` row of column headings to get the data grid's frame. A list added after the page loaded works as soon as it is in the page; dispatch `hyva:admin-sortable:mount` on its container to number it and add its live region before the first use. Hyvä Checkout's address form fields in Configuration use both components.
+
 ## Own one fieldset of a discovered form
 
 A fieldset built from a picker, a modal listing or dynamic rows cannot be translated field by field. Register a section for that fieldset alone. Magento's merged configuration still renders every other fieldset, including fields other modules add to them.
@@ -281,7 +479,7 @@ A fieldset built from a picker, a modal listing or dynamic rows cannot be transl
 <type name="Hyva\AdminCompatibility\Model\Form\Compatibility">
     <arguments>
         <argument name="sections" xsi:type="array">
-            <item name="hyva_linked_group_form.linked" xsi:type="object">Hyva\AdminLinkedProductsCompatibility\Model\Form\LinkedProductGroupSection</item>
+            <item name="vendor_item_form.members" xsi:type="object">Vendor\ItemsHyva\Model\Form\MembersSection</item>
         </argument>
     </arguments>
 </type>
@@ -290,6 +488,8 @@ A fieldset built from a picker, a modal listing or dynamic rows cannot be transl
 Implement `FormSectionInterface::translate(UiComponentInterface $section, ?array $record, string $namespace): ?NativeSection`. The record is `null` while Hyvä checks the form's structure. Check the fieldset's children and return `null` for a structure the section does not recognise, which keeps the complete form on Magento. Return a `NativeSection` with the PHTML template, its data and the provider record keys whose inputs the template posts. Hyvä leaves those keys out of the values it carries for the provider, and rejects the form if a field elsewhere uses the same name.
 
 The template receives the data as `$block->getData('section')` and renders inside the form, so its inputs post to the original save action with every other field. Load its script from `hyva_<ui_component_name>.xml`. A section registered here takes precedence over the automatic picker for that fieldset.
+
+The category editor consults the same registry for **Products in Category** (`category_form.assign_products`) when the fieldset is not Magento's stock product grid. Adobe Commerce Visual Merchandiser is handled this way. Its template also receives the prepared editor as `$block->getData('form')`. To keep the posted values when Magento rejects a save, also implement `FormSectionDraftInterface::restore(NativeSection $section, array $values): ?NativeSection`. The values are the posted inputs of the section's record keys. Return the section with those values applied, or `null` to open the original editor. A section that posted values but does not implement the interface also opens the original editor.
 
 ## Add a panel to a discovered form
 

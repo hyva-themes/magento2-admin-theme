@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Sales;
 
+use Hyva\AdminCompatibility\Model\RedirectTarget;
 use Magento\Customer\Model\Metadata\FormFactory;
 use Magento\Framework\App\Request\DataPersistorInterface;
 use Magento\Framework\App\Request\Http;
@@ -45,7 +46,7 @@ class OrderAddressDraft
             return $result;
         }
         // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Validate the redirect’s route path independently of its query.
-        $path = (string) parse_url($result->getUrl(), PHP_URL_PATH);
+        $path = (string) parse_url(RedirectTarget::url($result), PHP_URL_PATH);
         $key = $this->key($id);
         if (preg_match('~/sales/order/view/order_id/[1-9][0-9]*(?:/|$)~i', $path)) {
             $this->data->clear($key);

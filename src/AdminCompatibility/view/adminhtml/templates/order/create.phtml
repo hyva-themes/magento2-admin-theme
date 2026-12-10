@@ -129,6 +129,15 @@ $requirePreview = !empty($draft['requirePreview']);
                     'preview' => true,
                 ])->toHtml() ?>
             <?php endif; ?>
+            <?php if (!empty($draft['controls'])): ?>
+                <div class="<?= $escaper->escapeHtmlAttr($panel) ?> grid gap-4">
+                    <?php foreach ($draft['controls'] as $name => $html): ?>
+                        <div data-draft-control="<?= $escaper->escapeHtmlAttr($name) ?>">
+                            <?= /* @noEscape */ $html ?>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
             <?php if ($fields = $block->getChildBlock('refund_fields')): ?>
                 <?= $fields->setData('draft', $draft)->toHtml() ?>
             <?php endif; ?>

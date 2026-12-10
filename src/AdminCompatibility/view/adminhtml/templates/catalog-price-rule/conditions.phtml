@@ -32,8 +32,10 @@ $sentences = [
     'operator' => __('Operator'),
     'amount' => __('Value'),
 ];
-$iconButton = $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true));
-$small = $escaper->escapeHtmlAttr(ControlClasses::button('small'));
+// Buttons match the fields' height; the small remove button is centred on the first line of its row.
+$remove = $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)
+    . ' mt-[calc((var(--size-field)-var(--size-control-sm))/2)] pointer-coarse:mt-0 text-muted hover:text-ink');
+$button = $escaper->escapeHtmlAttr(ControlClasses::BUTTON);
 ?>
 <div class="grid min-w-0 gap-3" data-catalog-rule-conditions
      data-rule-tree-prefix="<?= $escaper->escapeHtmlAttr($prefix) ?>"
@@ -52,49 +54,57 @@ $small = $escaper->escapeHtmlAttr(ControlClasses::button('small'));
     <p class="text-sm text-muted"><?= $escaper->escapeHtml($data['treeHelp'] ?? __('Leave conditions empty to match all products.')) ?></p>
     <div class="grid min-w-0" data-condition-root></div>
     <p class="text-sm text-danger" tabindex="-1" role="alert" data-condition-error hidden></p>
+    <?php /* A group: its sentence with the remove button on the first line, then one body that carries the tree line
+              down its conditions and the add row, so the line runs unbroken. */ ?>
     <template data-condition-group-template>
         <section class="grid min-w-0 gap-2" data-condition-group>
-            <div class="flex min-h-(--size-control) min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 text-body text-ink"
-                 data-condition-sentence>
-                <button class="<?= /* @noEscape */ $iconButton ?> ms-auto" type="button" data-condition-remove data-admin-tooltip
+            <div class="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 pe-3">
+                <div class="flex min-h-(--size-field) min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 text-body text-ink"
+                     data-condition-sentence></div>
+                <button class="<?= /* @noEscape */ $remove ?>" type="button" data-condition-remove data-admin-tooltip
                         aria-label="<?= $escaper->escapeHtmlAttr(__('Remove condition group')) ?>">
                     <?= $icons->xHtml('size-4', ['stroke-width' => '2']) ?>
                 </button>
             </div>
-            <div class="grid min-w-0 gap-2 ps-4 empty:hidden sm:ps-5" data-condition-children></div>
-            <div class="flex min-w-0 flex-wrap items-center gap-2 ps-4 sm:ps-5" data-condition-add>
-                <label class="min-w-0">
-                    <span class="sr-only"><?= $escaper->escapeHtml(__('New condition')) ?></span>
-                    <select data-condition-type data-config-picker class="<?= /* @noEscape */ $inline ?>">
-                        <option value=""><?= $escaper->escapeHtml(__('Choose a condition to add')) ?></option>
-                    </select>
-                </label>
-                <button class="<?= /* @noEscape */ $small ?> gap-1.5" type="button" data-condition-insert>
-                    <?= $icons->renderHtml('plus', 'size-3.5', ['width' => 14, 'height' => 14]) ?>
-                    <?= $escaper->escapeHtml(__('Add condition')) ?>
-                </button>
+            <div class="grid min-w-0 gap-2 ps-4 sm:ps-5" data-condition-body>
+                <div class="grid min-w-0 gap-2 empty:hidden" data-condition-children></div>
+                <div class="flex min-w-0 flex-wrap items-center gap-2" data-condition-add>
+                    <label class="min-w-0">
+                        <span class="sr-only"><?= $escaper->escapeHtml(__('New condition')) ?></span>
+                        <select data-condition-type data-config-picker class="<?= /* @noEscape */ $inline ?>">
+                            <option value=""><?= $escaper->escapeHtml(__('Choose a condition to add')) ?></option>
+                        </select>
+                    </label>
+                    <button class="<?= /* @noEscape */ $button ?>" type="button" data-condition-insert>
+                        <?= $icons->renderHtml('plus', 'size-4', ['width' => 16, 'height' => 16]) ?>
+                        <?= $escaper->escapeHtml(__('Add condition')) ?>
+                    </button>
+                </div>
             </div>
         </section>
     </template>
     <?php /* A condition reads as a sentence: attribute, operator, value. */ ?>
     <template data-condition-field-template>
-        <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 rounded-control border border-line bg-surface px-3 py-2"
-             role="group" data-condition-field>
-            <span class="min-w-0 font-semibold wrap-anywhere text-ink" data-condition-label></span>
-            <label class="min-w-0">
-                <span class="sr-only"><?= $escaper->escapeHtml(__('Operator')) ?></span>
-                <select data-condition-operator data-config-picker class="<?= /* @noEscape */ $inline ?>"></select>
-            </label>
-            <div class="flex min-w-[min(14rem,100%)] flex-1 flex-wrap items-center gap-2" data-condition-value>
-                <label class="sr-only" data-condition-value-label><?= $escaper->escapeHtml(__('Value')) ?></label>
-                <?php if ($data['skuSearch']): ?>
-                    <button class="<?= /* @noEscape */ $small ?> w-fit" type="button" data-catalog-rule-find-skus hidden
-                            aria-haspopup="dialog" aria-controls="<?= $escaper->escapeHtmlAttr($dialogId) ?>">
-                        <?= $escaper->escapeHtml(__('Find SKUs')) ?>
-                    </button>
-                <?php endif; ?>
+        <div class="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 rounded-control border border-line bg-surface
+                    py-2 ps-3 pe-3" role="group" data-condition-field>
+            <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
+                <span class="min-w-0 font-semibold wrap-anywhere text-ink" data-condition-label></span>
+                <label class="min-w-0">
+                    <span class="sr-only"><?= $escaper->escapeHtml(__('Operator')) ?></span>
+                    <select data-condition-operator data-config-picker class="<?= /* @noEscape */ $inline ?>"></select>
+                </label>
+                <div class="flex min-w-[min(14rem,100%)] flex-1 flex-wrap items-center gap-2 [&>.ha-picker]:min-w-[min(12rem,100%)]
+                            [&>.ha-picker]:flex-1" data-condition-value>
+                    <label class="sr-only" data-condition-value-label><?= $escaper->escapeHtml(__('Value')) ?></label>
+                    <?php if ($data['skuSearch']): ?>
+                        <button class="<?= /* @noEscape */ $button ?> w-fit" type="button" data-catalog-rule-find-skus hidden
+                                aria-haspopup="dialog" aria-controls="<?= $escaper->escapeHtmlAttr($dialogId) ?>">
+                            <?= $escaper->escapeHtml(__('Find SKUs')) ?>
+                        </button>
+                    <?php endif; ?>
+                </div>
             </div>
-            <button class="<?= /* @noEscape */ $iconButton ?> ms-auto self-start" type="button" data-condition-remove data-admin-tooltip
+            <button class="<?= /* @noEscape */ $remove ?>" type="button" data-condition-remove data-admin-tooltip
                     aria-label="<?= $escaper->escapeHtmlAttr(__('Remove condition')) ?>">
                 <?= $icons->xHtml('size-4', ['stroke-width' => '2']) ?>
             </button>

@@ -131,6 +131,64 @@ class StockUiFormTest extends TestCase
         self::assertNull($this->fields->translate($form, [], 'example'));
     }
 
+    public function testTopLevelFieldsetDataScopeNestsItsFieldsLikeMagentosSerializer(): void
+    {
+        // Modelled on Adobe Commerce's event_provider_form: the provider returns a plain item list, which Magento's
+        // form wraps as ['general' => item], and the fieldset's data scope "general" maps the fields into it.
+        $general = $this->fieldset('general', 'Event Provider configuration', 10, [
+            'provider_id' => ['validation' => ['required-entry' => true]],
+            'label' => [],
+        ], [], ['dataScope' => 'general', 'collapsible' => false, 'opened' => true]);
+        $form = new Fieldset($this->context, ['general' => $general]);
+        self::assertTrue($this->fields->supports($form, static function (UiComponentInterface $control, string $reason = ''): void {
+            self::fail('Unexpected rejection of ' . $control->getName() . ': ' . $reason);
+        }));
+
+        $translated = $this->fields->translate($form, ['general' => ['id' => '4', 'provider_id' => 'QA', 'label' => 'Label']], 'event');
+
+        self::assertSame(['general[provider_id]', 'general[label]'], array_column($translated['groups'][0]['fields'], 'name'));
+        self::assertSame(['QA', 'Label'], array_column($translated['groups'][0]['fields'], 'value'));
+
+        $invalid = $this->fieldset('general', 'General', 10, ['label' => []], [], ['dataScope' => 'general.nested']);
+        self::assertFalse($this->fields->supports(new Fieldset($this->context, ['general' => $invalid]), static fn () => null));
+        // A plain field elsewhere cannot use the scope's name.
+        $other = $this->fieldset('other', 'Other', 20, ['general' => []]);
+        self::assertNull($this->fields->translate(new Fieldset($this->context, ['general' => $general, 'other' => $other]), [], 'event'));
+    }
+
+    public function testTabsLayoutScopesEachTopLevelFieldsetByItsName(): void
+    {
+        // Modelled on Adobe Commerce's support_report_new_form: Magento's "tabs" layout gives each top-level
+        // fieldset the data scope data.<fieldset>, so its fields post as general[...].
+        $general = $this->fieldset('general', 'General', 10, ['report_title' => []]);
+        $tabs = ['layout' => ['type' => 'tabs', 'navContainerName' => 'left']];
+        $translated = $this->fields->translate(new Fieldset($this->context, ['general' => $general], $tabs), [], 'report');
+
+        self::assertSame(['general[report_title]'], array_column($translated['groups'][0]['fields'], 'name'));
+
+        // A fieldset that declares its own scope would need Magento's tab scoping rules; it keeps the original form.
+        $scoped = $this->fieldset('general', 'General', 10, ['report_title' => []], [], ['dataScope' => 'general']);
+        self::assertNull($this->fields->translate(new Fieldset($this->context, ['general' => $scoped], $tabs), [], 'report'));
+    }
+
+    public function testSelectWithoutACaptionStartsOnItsFirstOptionLikeMagento(): void
+    {
+        // Modelled on Adobe Commerce's invitation_form: Magento's select element picks the first option when the
+        // record has no value and the options have no empty caption, and the form posts that option.
+        $options = [['value' => '1', 'label' => 'General'], ['value' => '2', 'label' => 'Wholesale']];
+        $select = ['formElement' => 'select', 'component' => 'Magento_Ui/js/form/element/select', 'options' => $options];
+        $form = new Fieldset($this->context, ['general' => $this->fieldset('general', 'General', 10, ['group_id' => $select])]);
+
+        self::assertSame('1', $this->fields->translate($form, [], 'invitation')['groups'][0]['fields'][0]['value']);
+        self::assertSame('2', $this->fields->translate($form, ['group_id' => '2'], 'invitation')['groups'][0]['fields'][0]['value']);
+
+        $captioned = $this->fieldset('general', 'General', 10, ['group_id' => ['options' => [
+            ['value' => '', 'label' => 'Please select'], ...$options,
+        ]] + $select]);
+        $translated = $this->fields->translate(new Fieldset($this->context, ['general' => $captioned]), [], 'invitation');
+        self::assertSame('', $translated['groups'][0]['fields'][0]['value']);
+    }
+
     private function form(array $overrides = [], array $websiteConfig = []): Fieldset
     {
         $required = ['required-entry' => true];

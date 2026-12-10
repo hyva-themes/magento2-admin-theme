@@ -197,6 +197,14 @@
     }
 }
 
+/* Page not found renders in the compatibility shell, whose wrapper gives original Magento content a surface and padding
+   (compatibility-shell.css). The empty state sits on the page itself, so the wrapper stays out of sight; unlayered,
+   like the rule it overrides. */
+.hyva-admin-original-content:has([data-admin-not-found]) {
+    background: none;
+    padding: 0;
+}
+
 @keyframes ha-toast-in {
     from { opacity: 0; translate: 0 16px; scale: 0.96; }
 }

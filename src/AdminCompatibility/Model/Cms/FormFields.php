@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Cms;
 
+use Hyva\AdminCompatibility\Model\Form\BlockFieldInterface;
 use Hyva\AdminCompatibility\Model\Form\FieldExtensions;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
@@ -18,6 +19,9 @@ use Magento\Framework\View\Element\UiComponentInterface;
 use Magento\Ui\Component\DataSource;
 use Magento\Ui\Component\Form\Field;
 use Magento\Ui\Component\Form\Fieldset;
+use Magento\Ui\Component\Container;
+use Magento\Ui\Component\HtmlContent;
+use Magento\Ui\Config\DataFactory;
 
 class FormFields
 {
@@ -41,8 +45,10 @@ class FormFields
         private readonly ScopeConfigInterface $config,
         private readonly FallbackDiagnostics $diagnostics,
         private readonly FieldExtensions $extensions,
+        private readonly DataFactory $uiConfig,
         private readonly array $externalEditor = [],
-        private readonly array $legacyGroups = []
+        private readonly array $legacyGroups = [],
+        private readonly array $blockFields = []
     ) {
     }
 
@@ -155,6 +161,20 @@ class FormFields
                 if (in_array($child->getName(), [$idField, $previewField, ...$ignoredFields], true)) {
                     continue;
                 }
+                $blockField = $this->blockField($form, $group, $child, $record);
+                if ($blockField !== false) {
+                    if ($blockField === null || array_intersect_key($seen, array_flip($blockField['inputs']))) {
+                        $this->diagnostics->record('form-field-unsupported', [
+                            'component' => $namespace, 'group' => $group->getName(), 'field' => $child->getName(),
+                            'class' => $child::class,
+                        ]);
+                        return null;
+                    }
+                    $seen += array_fill_keys($blockField['inputs'], true);
+                    $fields[] = $blockField['field'];
+                    $inputCount += count($blockField['inputs']);
+                    continue;
+                }
                 if (!$child instanceof Field || !is_string($name) || !preg_match('/^[a-zA-Z][a-zA-Z0-9_]*$/D', $name)
                     || in_array($name, ['form_key', 'back', 'stores', 'page_id', 'block_id'], true)
                     || isset($seen[$name]) || $this->hasBehavior($configField)
@@ -250,6 +270,113 @@ class FormFields
             'savedLiveview' => $savedLiveview,
             'pageBuilder' => $pageBuilder,
         ];
+    }
+
+    /**
+     * A container whose only content is a PHP block registered on `blockFields`, such as Adobe Commerce's page hierarchy.
+     *
+     * @return array{field: array, inputs: list<string>}|false|null false when the child is not such a container
+     */
+    private function blockField(
+        UiComponentInterface $form,
+        UiComponentInterface $group,
+        UiComponentInterface $child,
+        array $record
+    ): array|false|null {
+        if (!$this->blockFields || $child instanceof Field || $child->getChildComponents() && !$this->singleHtmlContent($child)) {
+            return false;
+        }
+        $namespace = (string) $form->getContext()->getNamespace();
+        $declaration = $this->uiConfig->create(['componentName' => $namespace])->get($namespace);
+        $declared = (array) ($declaration['children'][$group->getName()]['children'][$child->getName()] ?? []);
+        $class = $this->declaredBlock($declared);
+        $adapter = null;
+        foreach ($this->blockFields as $type => $candidate) {
+            if ($class !== null && is_a($class, (string) $type, true) && $candidate instanceof BlockFieldInterface) {
+                $adapter = $candidate;
+            }
+        }
+        if ($adapter === null) {
+            return false;
+        }
+        // A form built outside the page layout never creates the htmlContent block, and Magento then drops the
+        // component, so the block comes from the declaration whenever the component itself is missing.
+        $content = $this->singleHtmlContent($child);
+        $block = $content?->getBlock() ?: $form->getContext()->getPageLayout()->createBlock($class);
+        if (!$block instanceof $class) {
+            return null;
+        }
+        $config = (array) $child->getData('config');
+        $contentConfig = (array) ($content
+            ? $content->getData('config')
+            : ($declared['children']['html_content']['arguments']['data']['config'] ?? []));
+        if ($this->hasBehavior($config) || $this->hasBehavior($contentConfig) || !empty($contentConfig['isAjaxLoaded'])
+            || !empty($config['dataScope'])
+        ) {
+            return null;
+        }
+        $native = $adapter->prepare($block, $config, $record);
+        $inputs = $native['inputs'] ?? null;
+        if (!is_array($native) || !is_string($native['template'] ?? null) || !is_array($inputs) || !$inputs
+            || array_filter($inputs, static fn ($input): bool => !is_string($input) || !preg_match('/^[a-zA-Z][a-zA-Z0-9_]*$/D', $input))
+        ) {
+            return null;
+        }
+        $name = (string) $child->getName();
+
+        return ['inputs' => array_values($inputs), 'field' => [
+            'type' => 'block',
+            'id' => 'hyva-admin-cms-field-' . $name,
+            'name' => $name,
+            'scope' => $name,
+            'scopeLabel' => '',
+            'label' => (string) ($native['label'] ?? $config['label'] ?? ''),
+            'notice' => '',
+            'value' => '',
+            'required' => false,
+            'disabled' => false,
+            'omitUntouched' => false,
+            'validation' => [],
+            'options' => [],
+            'optionValues' => [],
+            'valueMap' => [],
+            'nativeTemplate' => $native['template'],
+            'block' => (array) ($native['data'] ?? []),
+        ]];
+    }
+
+    private function singleHtmlContent(UiComponentInterface $child): ?HtmlContent
+    {
+        $contents = $child->getChildComponents();
+        $content = count($contents) === 1 ? reset($contents) : null;
+
+        return $content instanceof HtmlContent && !$content->getChildComponents() ? $content : null;
+    }
+
+    /**
+     * The block class of a container declared as exactly one htmlContent holding one plain block.
+     */
+    private function declaredBlock(array $container): ?string
+    {
+        $children = (array) ($container['children'] ?? []);
+        $content = (array) ($children['html_content'] ?? []);
+        $layout = $content['arguments']['block']['layout'] ?? null;
+        if (($container['attributes']['class'] ?? null) !== Container::class || array_keys($children) !== ['html_content']
+            || ($content['attributes']['class'] ?? null) !== HtmlContent::class || !empty($content['children'])
+            || !is_string($layout)
+        ) {
+            return null;
+        }
+        $xml = simplexml_load_string($layout, options: LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+        $block = $xml && $xml->getName() === 'layout' && count($xml->children()) === 1 ? $xml->block : null;
+        if (!$block || count($block->attributes()) !== 2 || count($block->children()) !== 0
+            || (string) $block['name'] !== ($content['arguments']['block']['name'] ?? null)
+        ) {
+            return null;
+        }
+        $class = ltrim((string) $block['class'], '\\');
+
+        return $class !== '' && class_exists($class) ? $class : null;
     }
 
     private function field(array $config, string $name, array $record, string $namespace): ?array

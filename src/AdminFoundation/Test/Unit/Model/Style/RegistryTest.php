@@ -110,6 +110,43 @@ class RegistryTest extends TestCase
         self::assertNotSame($third, $registry->fingerprint(ThemeSources::BASE, true), 'An edited input');
     }
 
+    public function testFingerprintSkipsExcludedFiles(): void
+    {
+        $this->manifest('Hyva_AdminShell', [
+            'source' => 'view/adminhtml/tailwind/host.css',
+            'scan' => ['view/adminhtml/web/js' => ['js'], 'view/adminhtml/web/js/alpine.min.js' => []],
+            'exclude' => ['view/adminhtml/web/js/alpine.min.js', 'view/adminhtml/web/js/vendor'],
+        ]);
+        $this->manifest('Vendor_Css', ['scan' => ['Hyva_AdminShell::view/adminhtml/web/js/lib' => ['js']], 'exclude' => ['Hyva_AdminShell::view/adminhtml/web/js/*/{x,y}.js']]);
+        $this->write('Hyva_AdminShell/view/adminhtml/web/js/alpine.min.js', 'a');
+        $this->write('Hyva_AdminShell/view/adminhtml/web/js/vendor/lib.js', 'b');
+        $this->write('Hyva_AdminShell/view/adminhtml/web/js/lib/y.js', 'c');
+        $registry = $this->registry();
+        $first = $registry->fingerprint();
+        self::assertNotNull($first);
+
+        foreach (['alpine.min.js', 'vendor/lib.js', 'lib/y.js', 'shell.js'] as $i => $file) {
+            $this->write('Hyva_AdminShell/view/adminhtml/web/js/' . $file, 'edited');
+            touch($this->root . '/Hyva_AdminShell/view/adminhtml/web/js/' . $file, time() + 10 + $i);
+            $fingerprint = $registry->fingerprint(ThemeSources::BASE, true);
+            if ($file !== 'shell.js') {
+                self::assertSame($first, $fingerprint, 'An excluded file is not an input: ' . $file);
+            }
+        }
+        self::assertNotSame($first, $fingerprint, 'A scanned file is');
+    }
+
+    public function testFingerprintFollowsASourceOutsideTheTailwindFolder(): void
+    {
+        $this->manifest('Vendor_Css', ['source' => 'view/adminhtml/css/module.css']);
+        $this->write('Vendor_Css/view/adminhtml/css/module.css', '');
+        $registry = $this->registry();
+        $first = $registry->fingerprint();
+
+        $this->write('Vendor_Css/view/adminhtml/css/module.css', '.a {}');
+        self::assertNotSame($first, $registry->fingerprint(ThemeSources::BASE, true));
+    }
+
     public function testNoFingerprintWithoutTheHost(): void
     {
         (new \Magento\Framework\Filesystem\Io\File())->rmdir($this->root . '/Hyva_AdminShell', true);

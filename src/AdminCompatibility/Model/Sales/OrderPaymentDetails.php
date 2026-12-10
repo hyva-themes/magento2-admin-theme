@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Sales;
 
+use Magento\Framework\View\Element\AbstractBlock;
 use Magento\Framework\View\LayoutInterface;
 use Magento\Payment\Block\Info;
 use Magento\Payment\Block\Info\Instructions;
@@ -40,6 +41,11 @@ class OrderPaymentDetails
         PaypalConfig::METHOD_WPP_BML => ExpressCredit::class,
         PaypalConfig::METHOD_WPP_PE_BML => PayflowCredit::class,
     ];
+
+    public function __construct(
+        private readonly StockSalesLayout $salesLayout
+    ) {
+    }
 
     public function supportsPaypal(Order $order): bool
     {
@@ -117,7 +123,7 @@ class OrderPaymentDetails
     {
         foreach ($layout->getChildNames('payment_additional_info') as $name) {
             $block = $layout->getBlock($name);
-            if (!$block || !$block->getTemplate() || $block->getData('hyva_admin_native_template') !== $block->getTemplate()) {
+            if (!$block instanceof AbstractBlock || !$this->salesLayout->isNativeBlock($block)) {
                 return true;
             }
         }

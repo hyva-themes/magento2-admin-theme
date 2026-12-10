@@ -34,7 +34,7 @@ unset($carry['paging']['current']);
         <summary class="<?= $escaper->escapeHtmlAttr($button) ?> list-none [&::-webkit-details-marker]:hidden">
             <?= $escaper->escapeHtml(__('%1 per page', $size)) ?>
         </summary>
-        <ul class="absolute end-0 z-40 grid w-max gap-0.5 rounded-panel border border-line bg-surface p-1.5 text-sm shadow-overlay<?= $top ? ' mt-2' : ' bottom-full mb-2' ?>"
+        <ul class="absolute end-0 z-40 grid w-max gap-0.5 rounded-panel border border-line bg-surface p-1.5 text-sm shadow-(--shadow-overlay)<?= $top ? ' mt-2' : ' bottom-full mb-2' ?>"
             aria-label="<?= $escaper->escapeHtmlAttr(__('Rows per page')) ?>">
             <?php foreach ($data['sizes'] as $pageSize): ?>
                 <li>
@@ -76,7 +76,7 @@ unset($carry['paging']['current']);
                     <?php /* Sized as the small buttons beside it, not as a form field, so the shared input classes
                              (which set their own height, padding and text size) are spelled out here. */ ?>
                     <input class="ha-input ha-input-inline h-(--size-control-sm) w-14 min-w-0 rounded-control-sm border border-line-strong
-                                  bg-surface py-0 ps-2 pe-0 text-small text-ink tabular-nums shadow-control hover:border-line-hover
+                                  bg-surface py-0 ps-2 pe-0 text-small text-ink tabular-nums shadow-(--shadow-control) hover:border-line-hover
                                   focus:border-focus focus:shadow-[0_0_0_1px_var(--color-focus),0_0_0_4px_var(--focus-halo)] focus:outline-none"
                            type="number" name="paging[current]" min="1" max="<?= (int) $pages ?>" inputmode="numeric"
                            data-grid-page-number required

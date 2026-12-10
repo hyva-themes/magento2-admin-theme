@@ -48,7 +48,8 @@ $preview = $fields['preview'];
             </label>
         <?php endif; ?>
         <input type="file" id="hyva-theme-preview" name="preview" accept="image/jpeg,image/png,image/gif"
-               aria-describedby="hyva-theme-preview-hint" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>">
+               aria-describedby="hyva-theme-preview-hint" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+            <?= /* @noEscape */ \Hyva\AdminCompatibility\Ui\FileField::attribute($escaper, ['image' => true]) ?>>
         <div id="hyva-theme-preview-hint" class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>">
             <?= $escaper->escapeHtml($preview['hint'], ['br']) ?>
             <?php if (!empty($preview['reselect'])): ?>

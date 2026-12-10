@@ -13,6 +13,7 @@ use Hyva\AdminCompatibility\Model\Routing\ConfigurationPage;
 use Hyva\AdminCompatibility\Model\Routing\LegacyFrame;
 use Hyva\AdminFoundation\Model\Layout\ResetTheme;
 use Hyva\AdminFoundation\Plugin\SelectTheme;
+use Hyva\AdminFoundation\Service\CurrentTheme;
 use Magento\Framework\Event\Observer;
 use Magento\Framework\Event\ObserverInterface;
 use Magento\Framework\App\RequestInterface;
@@ -23,7 +24,8 @@ class AddConfigurationLayout implements ObserverInterface
     public function __construct(
         private readonly DesignInterface $design,
         private readonly ResetTheme $resetTheme,
-        private readonly RequestInterface $request
+        private readonly RequestInterface $request,
+        private readonly CurrentTheme $currentTheme
     ) {
     }
 
@@ -36,7 +38,7 @@ class AddConfigurationLayout implements ObserverInterface
         $update = $observer->getData('layout')->getUpdate();
         if ($this->resetTheme->matches($this->design->getDesignTheme(), SelectTheme::SHELL_THEME)) {
             $update->addHandle('hyva_admin_configuration');
-        } elseif (LegacyFrame::isRequested($this->request)) {
+        } elseif (LegacyFrame::isRequested($this->request) && $this->currentTheme->isSwitchedOn()) {
             $update->addHandle('hyva_admin_configuration_frame');
         }
     }

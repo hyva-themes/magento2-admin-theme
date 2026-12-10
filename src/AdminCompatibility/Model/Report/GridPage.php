@@ -20,15 +20,18 @@ use Magento\Backend\Block\Widget\Grid;
 use Magento\Backend\Block\Widget\Grid\Container;
 use Magento\Customer\Controller\Adminhtml\Index\Cart;
 use Magento\Customer\Controller\Adminhtml\Index\Edit as CustomerEdit;
+use Magento\Framework\App\Area;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\App\Response\Http as Response;
 use Magento\Framework\App\ResponseInterface;
 use Magento\Framework\AuthorizationInterface;
+use Magento\Framework\Controller\ResultFactory;
 use Magento\Framework\DataObject;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\View\Design\ThemeInterface;
+use Magento\Framework\View\DesignInterface;
 use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\Framework\View\Result\Page;
 use Magento\InventoryLowQuantityNotificationAdminUi\Block\Adminhtml\Product\Lowstock\Grid as InventoryGrid;
@@ -40,8 +43,12 @@ use Magento\Reports\Block\Adminhtml\Shopcart;
 use Magento\Reports\Controller\Adminhtml\Report\Shopcart\Customer as CustomerCarts;
 use Psr\Log\LoggerInterface;
 
+/**
+ * Report grids with Magento's grid container: product, cart and review reports here, more declared in di.xml.
+ */
 class GridPage implements SourceInterface, ThemeRouteCapabilityInterface
 {
+    /** Full action name => [ACL resource, page path, container class, store switcher block or null]. */
     private const ROUTES = [
         'reports_report_product_lowstock' => [
             'Magento_Reports::lowstock', 'reports/report_product/lowstock', Lowstock::class,
@@ -66,7 +73,7 @@ class GridPage implements SourceInterface, ThemeRouteCapabilityInterface
         ],
     ];
 
-    private const SCOPE_KEYS = ['website', 'group', 'store'];
+    private const CONTAINER_TEMPLATES = ['Magento_Backend::widget/grid/container.phtml', 'Magento_Reports::report/grid/container.phtml'];
 
     private array $grid = [];
     private array $scope = [];
@@ -80,16 +87,77 @@ class GridPage implements SourceInterface, ThemeRouteCapabilityInterface
         private readonly LegacyGrid $translator,
         private readonly SalesReport $report,
         private readonly OriginalPage $originalPage,
-        private readonly LoggerInterface $logger
+        private readonly LoggerInterface $logger,
+        private readonly DesignInterface $design,
+        private readonly array $routes = []
     ) {
+    }
+
+    /**
+     * A report whose index action forwards to the report action chose its theme for the index action: choose again
+     * for the report once its controller creates the page.
+     */
+    public function beforeCreate(ResultFactory $factory, $type, array $arguments = []): ?array
+    {
+        $action = strtolower($this->request->getFullActionName());
+        if ($type !== ResultFactory::TYPE_PAGE || !$this->request->getBeforeForwardInfo() || !$this->route($action)) {
+            return null;
+        }
+
+        $this->design->setDesignTheme($this->design->getDesignTheme(), Area::AREA_ADMINHTML);
+
+        return $this->grid ? [$type, ['isIsolated' => true] + $arguments] : null;
+    }
+
+    /**
+     * The stock routes, then the declared ones. A declared route names its `resource`, `path`, `container` class and,
+     * optionally, the `scope` store switcher block, the switcher's `store_var` (default `store`) and the `block` the
+     * layout places the container as (a container the controller does not place is created like the cart reports).
+     *
+     * @return array{resource: string, path: string, container: string, scope: ?string, store_var: string, block: ?string}|null
+     */
+    private function route(string $action): ?array
+    {
+        if (isset(self::ROUTES[$action])) {
+            [$resource, $path, $container, $scope] = self::ROUTES[$action];
+            return [
+                'resource' => $resource, 'path' => $path, 'container' => $container, 'scope' => $scope,
+                'store_var' => 'store', 'block' => null,
+            ];
+        }
+        $route = $this->routes[$action] ?? null;
+        foreach (['resource', 'path', 'container'] as $key) {
+            if (!is_string($route[$key] ?? null) || $route[$key] === '') {
+                return null;
+            }
+        }
+        foreach (['scope', 'store_var', 'block'] as $key) {
+            if (isset($route[$key]) && (!is_string($route[$key]) || $route[$key] === '')) {
+                return null;
+            }
+        }
+
+        return [
+            'resource' => $route['resource'], 'path' => $route['path'], 'container' => $route['container'],
+            'scope' => $route['scope'] ?? null, 'store_var' => $route['store_var'] ?? 'store',
+            'block' => $route['block'] ?? null,
+        ];
+    }
+
+    /**
+     * Whether the controller's page holds a container created from the report's class (not placed by the layout).
+     */
+    private function isDynamic(array $route): bool
+    {
+        return $route['block'] === null && $route['container'] !== Lowstock::class;
     }
 
     public function prepareForTheme(RequestInterface $request, ThemeInterface $theme): bool
     {
         $action = strtolower($request->getFullActionName());
-        $route = self::ROUTES[$action] ?? null;
+        $route = $this->route($action);
         if (!$request instanceof Http || !$route || $request->getParam('ajax')
-            || !$this->authorization->isAllowed($route[0])
+            || !$this->authorization->isAllowed($route['resource'])
         ) {
             return false;
         }
@@ -97,14 +165,16 @@ class GridPage implements SourceInterface, ThemeRouteCapabilityInterface
             return true;
         }
 
-        [, $path, $containerClass, $scopeBlock] = $route;
-        $dynamic = $containerClass !== Lowstock::class;
+        ['path' => $path, 'container' => $containerClass, 'scope' => $scopeBlock] = $route;
+        $dynamic = $this->isDynamic($route);
         try {
             $update = $this->updates->create(['theme' => $theme, 'cacheSuffix' => 'hyva_admin_report_grid']);
             $update->load(['admin-1column', 'default', $action]);
             $layout = $this->layouts->create(['cacheable' => false]);
             $layout->prepare($update);
-            $scopeData = $scopeBlock ? $this->scopeFrom($request, $layout->getBlock($scopeBlock)) : [[], []];
+            $scopeData = $scopeBlock
+                ? $this->scopeFrom($request, $layout->getBlock($scopeBlock), $route['store_var'])
+                : [[], []];
             if ($scopeData === null) {
                 return false;
             }
@@ -119,10 +189,11 @@ class GridPage implements SourceInterface, ThemeRouteCapabilityInterface
             $request->setParams($routeParams);
 
             $content = $layout->getChildNames('content');
-            $gridClass = match ($content) {
-                [] => $dynamic ? $containerClass . '\\Grid' : null,
-                ['adminhtml.report.grid.container'] => $dynamic ? null : Lowstock\Grid::class,
-                ['adminhtml.report.grid.container.inventory'] => $dynamic ? null : InventoryGrid::class,
+            $gridClass = match (true) {
+                $route['block'] !== null => $content === [$route['block']] ? $containerClass . '\\Grid' : null,
+                $content === [] => $dynamic ? $containerClass . '\\Grid' : null,
+                $content === ['adminhtml.report.grid.container'] => $dynamic ? null : Lowstock\Grid::class,
+                $content === ['adminhtml.report.grid.container.inventory'] => $dynamic ? null : InventoryGrid::class,
                 default => null,
             };
             if ($gridClass === null) {
@@ -175,8 +246,9 @@ class GridPage implements SourceInterface, ThemeRouteCapabilityInterface
 
     public function aroundRenderResult(Page $page, callable $proceed, ResponseInterface $response): Page
     {
-        $containerClass = self::ROUTES[strtolower($this->request->getFullActionName())][2] ?? null;
-        if (!$containerClass || $containerClass === Lowstock::class || !$this->grid
+        $route = $this->route(strtolower($this->request->getFullActionName()));
+        $containerClass = $route['container'] ?? null;
+        if (!$containerClass || !$this->isDynamic($route) || !$this->grid
             || !$response instanceof Response
         ) {
             return $proceed($response);
@@ -227,17 +299,18 @@ class GridPage implements SourceInterface, ThemeRouteCapabilityInterface
         return $websiteId > 0 ? $url . '?website_id=' . $websiteId : null;
     }
 
-    private function scopeFrom(Http $request, mixed $switcher): ?array
+    private function scopeFrom(Http $request, mixed $switcher, string $storeVar): ?array
     {
         if (!$switcher instanceof Switcher || !$this->matches($switcher, Switcher::class)
             || $switcher->getTemplate() !== 'Magento_Backend::store/switcher.phtml'
-            || $switcher->getChildNames() || $switcher->getStoreVarName() !== 'store'
+            || $switcher->getChildNames() || $switcher->getStoreVarName() !== $storeVar
+            || $switcher->getWebsiteVarName() !== 'website' || $switcher->getStoreGroupVarName() !== 'group'
         ) {
             return null;
         }
         $pending = $request->getParam('report_scope');
         $selected = [];
-        foreach (self::SCOPE_KEYS as $name) {
+        foreach (['website', 'group', $storeVar] as $name) {
             $value = $request->getParam($name);
             if ($value === null || $value === '' || $value === 0 || $value === '0') {
                 continue;
@@ -269,7 +342,7 @@ class GridPage implements SourceInterface, ThemeRouteCapabilityInterface
         $grid = $container->getChildBlock('grid');
         $layout = $container->getLayout();
         if (!$grid instanceof Grid || !$this->matches($grid, $gridClass)
-            || $container->getTemplate() !== 'Magento_Backend::widget/grid/container.phtml'
+            || !in_array($container->getTemplate(), self::CONTAINER_TEMPLATES, true)
             || $layout->getChildNames($container->getNameInLayout()) !== [$grid->getNameInLayout()]
         ) {
             return null;

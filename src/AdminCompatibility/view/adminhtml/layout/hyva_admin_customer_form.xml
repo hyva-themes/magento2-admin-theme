@@ -67,6 +67,10 @@
                            template="Hyva_AdminCompatibility::customer/overview.phtml"/>
                     <block name="hyva.admin.customer.subscriptions" as="subscriptions"
                            template="Hyva_AdminCompatibility::customer/subscriptions.phtml"/>
+                    <block class="Magento\Backend\Block\Template" name="hyva.admin.customer.legacy.section" as="legacy_section"
+                           template="Hyva_AdminCompatibility::customer/legacy-section.phtml"/>
+                    <block class="Magento\Backend\Block\Template" name="hyva.admin.customer.legacy.table" as="legacy_table"
+                           template="Hyva_AdminCompatibility::customer/legacy-table.phtml"/>
                     <block name="hyva.admin.customer.item.configuration" as="item_configuration"
                            template="Hyva_AdminCompatibility::customer/item-configuration.phtml"/>
                     <block class="Magento\Backend\Block\Template" name="hyva.admin.customer.address.form" as="address_form"

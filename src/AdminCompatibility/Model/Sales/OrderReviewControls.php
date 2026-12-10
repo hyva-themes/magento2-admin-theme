@@ -12,6 +12,7 @@ namespace Hyva\AdminCompatibility\Model\Sales;
 use Hyva\AdminCompatibility\Model\Grid\LegacyLayout;
 use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\GiftMessage\Helper\Message;
@@ -30,11 +31,23 @@ class OrderReviewControls
         'comment' => [Comment::class, 'comment'],
         'giftmessage' => [Giftmessage::class, 'giftmessage'],
     ];
+    /**
+     * The gift areas of the order data and the stock blocks in them. Another module's gift option there keeps the
+     * original page unless the gift wrapping translation declares it.
+     */
+    private const GIFT_AREAS = [
+        'gift_options' => ['giftmessage'],
+        'order_item_extra_info' => ['gift_options_link'],
+        'gift_options_link' => ['gift_options_item_data'],
+        'popup_window' => ['gift_options_form'],
+    ];
 
     public function __construct(
         private readonly ProcessorFactory $updates,
         private readonly LegacyLayoutFactory $layouts,
-        private readonly CheckoutAccountFields $fields
+        private readonly CheckoutAccountFields $fields,
+        private readonly OrderQuoteGiftWrapping $wrapping,
+        private readonly FallbackDiagnostics $diagnostics
     ) {
     }
 
@@ -46,15 +59,24 @@ class OrderReviewControls
                 return null;
             }
         }
+        $data = $this->wrapping->layout($theme, OrderReviewPage::HANDLE . '_gifts');
+        foreach (self::GIFT_AREAS as $area => $children) {
+            foreach (array_diff($data->getChildNames($area), $children, $this->wrapping->names($area)) as $name) {
+                $this->diagnostics->record('order-gift-block-unsupported', ['block' => (string) $name]);
+                return null;
+            }
+        }
         $account = $this->account($layout->getBlock('form_account'), $quote);
         $gifts = $this->gifts($layout, $layout->getBlock('giftmessage')->getData('giftMessageHelper'), $quote);
-        if ($account === null || $gifts === null) {
+        $wrapping = $this->wrapping->prepare($data, $quote);
+        if ($account === null || $gifts === null || $wrapping === null) {
             return null;
         }
         $totals = $layout->getBlock('totals');
 
         return [
-            'account' => $account, 'gifts' => $gifts,
+            'account' => $account, 'gifts' => $gifts, 'wrapping' => $wrapping,
+            'wrappingSubmission' => $this->wrapping->submission($wrapping),
             'comment' => (string) $layout->getBlock('comment')->getCommentNote(),
             'emailEnabled' => (bool) $totals->canSendNewOrderConfirmationEmail(),
             'notify' => (bool) $totals->getNoteNotify(),

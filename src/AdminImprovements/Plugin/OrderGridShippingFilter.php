@@ -9,12 +9,33 @@ declare(strict_types=1);
 
 namespace Hyva\AdminImprovements\Plugin;
 
+use Hyva\AdminFoundation\Service\CurrentTheme;
 use Magento\Sales\Model\Order;
 use Magento\Sales\Model\ResourceModel\Order\Grid\Collection;
+use Magento\Ui\Component\Filters;
 
+/**
+ * The Orders listing XML declares the Shipping filter for every admin; outside Hyvä Admin it is hidden and ignored.
+ */
 class OrderGridShippingFilter
 {
     public const FIELD = 'hyva_to_ship';
+    private const LISTING = 'sales_order_grid';
+
+    public function __construct(private readonly CurrentTheme $currentTheme)
+    {
+    }
+
+    public function afterGetChildComponents(Filters $filters, array $children): array
+    {
+        if (isset($children[self::FIELD]) && $filters->getContext()->getNamespace() === self::LISTING
+            && !$this->currentTheme->isEnabled()
+        ) {
+            unset($children[self::FIELD]);
+        }
+
+        return $children;
+    }
 
     public function aroundAddFieldToFilter(
         Collection $collection,
@@ -25,7 +46,9 @@ class OrderGridShippingFilter
         if ($field !== self::FIELD) {
             return $proceed($field, $condition);
         }
-        if (!is_array($condition) || !in_array($condition['eq'] ?? null, ['1', 1], true)) {
+        if (!is_array($condition) || !in_array($condition['eq'] ?? null, ['1', 1], true)
+            || !$this->currentTheme->isEnabled()
+        ) {
             return $collection;
         }
 

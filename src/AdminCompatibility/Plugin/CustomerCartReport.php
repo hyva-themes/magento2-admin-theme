@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Plugin;
 
+use Hyva\AdminFoundation\Service\CurrentTheme;
 use Magento\Backend\App\Response\Http\FileFactory;
 use Magento\Framework\App\Filesystem\DirectoryList;
 use Magento\Framework\App\Request\Http;
@@ -34,7 +35,8 @@ class CustomerCartReport
         private readonly CartRepositoryInterface $carts,
         private readonly StoreManagerInterface $stores,
         private readonly Http $request,
-        private readonly File $fileIo
+        private readonly File $fileIo,
+        private readonly CurrentTheme $currentTheme
     ) {
     }
 
@@ -47,7 +49,7 @@ class CustomerCartReport
         mixed $contentLength = null
     ): ?array {
         $file = self::EXPORTS[strtolower($this->request->getFullActionName())] ?? null;
-        if ($file === null || $name !== $file || $baseDir !== DirectoryList::ROOT
+        if ($file === null || !$this->currentTheme->isSwitchedOn() || $name !== $file || $baseDir !== DirectoryList::ROOT
             || !is_array($content) || ($content['type'] ?? null) !== 'filename'
             || !is_string($content['value'] ?? null)
             || !preg_match('#\Aexport/[a-f0-9]{32}\.' . $this->fileIo->getPathInfo($file)['extension'] . '\z#', $content['value'])
@@ -61,7 +63,7 @@ class CustomerCartReport
 
     public function beforeSetCollection(Grid $grid, mixed $collection): void
     {
-        if (!$collection instanceof Collection || $collection->getFlag(self::FLAG)) {
+        if (!$collection instanceof Collection || $collection->getFlag(self::FLAG) || !$this->currentTheme->isSwitchedOn()) {
             return;
         }
 

@@ -19,6 +19,22 @@ $checked = $page['selected'] ?: $page['suggested'];
     <h2 id="hyva-order-payment-methods-title" class="m-0 px-4 py-3 text-base font-semibold">
         <?= $escaper->escapeHtml(__('Payment Methods')) ?>
     </h2>
+    <?php foreach ($page['balances'] ?? [] as $balance): ?>
+        <form class="border-t border-line px-4 py-3" method="post" action="<?= $escaper->escapeUrl($page['action']) ?>"
+              data-order-payment-balance>
+            <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($page['formKey']) ?>">
+            <input type="hidden" name="<?= $escaper->escapeHtmlAttr(OrderQuoteProducts::TOKEN) ?>"
+                   value="<?= $escaper->escapeHtmlAttr($page['token']) ?>">
+            <input type="hidden" name="operation" value="use_balance">
+            <?php $name = $escaper->escapeHtmlAttr('payment[' . $balance['field'] . ']'); ?>
+            <input type="hidden" name="<?= /* @noEscape */ $name ?>" value="0">
+            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?>">
+                <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" type="checkbox"
+                       name="<?= /* @noEscape */ $name ?>" value="1" <?= $balance['checked'] ? 'checked' : '' ?>>
+                <?= $escaper->escapeHtml($balance['label']) ?>
+            </label>
+        </form>
+    <?php endforeach; ?>
     <?php if (!$page['methods']): ?>
         <p class="m-0 border-t border-line p-4 text-sm text-muted">
             <?= $escaper->escapeHtml(__('No payment methods are available for this order.')) ?>

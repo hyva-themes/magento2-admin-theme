@@ -57,6 +57,7 @@ class AddHyvaHandlesTest extends TestCase
         ];
     }
 
+    /** @dataProvider pages */
     #[DataProvider('pages')]
     public function testPageHandles(array $handles, bool $native, bool $legacy, array $expected): void
     {

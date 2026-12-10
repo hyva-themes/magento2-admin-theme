@@ -22,6 +22,7 @@ use Magento\Backend\Model\Menu\Filter\IteratorFactory;
 use Magento\Backend\Model\Menu\Item;
 use Magento\Backend\Model\UrlInterface;
 use Magento\Framework\App\Cache\Type\Config as ConfigCache;
+use Magento\Framework\App\Request\Http;
 use Magento\Framework\App\Route\ConfigInterface;
 use Magento\Framework\Locale\ResolverInterface;
 use Magento\Framework\Translate\InlineInterface;
@@ -147,20 +148,75 @@ class Menu extends BackendMenu
 
     private function markCurrent(string $html): string
     {
+        $count = 0;
         $current = $this->getActiveItemModel();
-        if (!$current) {
-            return $html;
+        if ($current) {
+            $link = 'data-nav-item="' . $this->escapeHtmlAttr((string) $current->getId()) . '"';
+            $html = str_replace($link, $link . ' aria-current="page"', $html, $count);
         }
-
-        $link = 'data-nav-item="' . $this->escapeHtmlAttr((string) $current->getId()) . '"';
-        $html = str_replace($link, $link . ' aria-current="page"', $html, $count);
         if ($count === 0) {
+            // Some controllers mark a menu group, an item another module removed, or nothing at all as active
+            // (Customer Attributes, CMS pages in Commerce, Staging). The item that links to the same controller is
+            // then the page's place in the menu, as it is for its grid.
+            foreach ($this->routeItems() as $item) {
+                $link = 'data-nav-item="' . $this->escapeHtmlAttr((string) $item->getId()) . '"';
+                $html = str_replace($link, $link . ' aria-current="page"', $html, $count);
+                if ($count > 0) {
+                    $current = $item;
+                    break;
+                }
+            }
+        }
+        if ($count === 0 || !$current) {
             return $html;
         }
         $top = $this->getMenuModel()->getParentItems($current->getId())[0] ?? $current;
         $pane = 'data-nav-forward="' . $this->escapeHtmlAttr($this->getPaneId((string) $top->getId())) . '"';
 
         return str_replace($pane, $pane . ' data-current-ancestor', $html);
+    }
+
+    /**
+     * Menu items whose action is the current controller, the one naming the current action first.
+     *
+     * @return Item[]
+     */
+    private function routeItems(): array
+    {
+        $request = $this->getRequest();
+        if (!$request instanceof Http) {
+            return [];
+        }
+        $routes = array_unique(array_filter([(string) $request->getRouteName(), (string) $request->getModuleName()]));
+        $controller = strtolower((string) $request->getControllerName());
+        $action = strtolower((string) $request->getActionName());
+        if (!$routes || $controller === '') {
+            return [];
+        }
+        $exact = [];
+        $others = [];
+        $pending = [$this->getMenuModel()];
+        while ($pending) {
+            foreach (array_shift($pending) as $item) {
+                if (!$item instanceof Item) {
+                    continue;
+                }
+                if ($item->hasChildren()) {
+                    $pending[] = $item->getChildren();
+                }
+                $parts = explode('/', strtolower(trim((string) $item->getAction(), '/')));
+                if (count($parts) < 2 || !in_array($parts[0], $routes, true) || $parts[1] !== $controller) {
+                    continue;
+                }
+                if (($parts[2] ?? 'index') === $action) {
+                    $exact[] = $item;
+                } else {
+                    $others[] = $item;
+                }
+            }
+        }
+
+        return [...$exact, ...$others];
     }
 
     private function getPermissionKey(): ?string

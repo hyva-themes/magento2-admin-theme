@@ -27,6 +27,9 @@
     <type name="Magento\Framework\App\View">
         <plugin name="hyva_admin_account_activity_theme" type="Hyva\AdminShell\Model\AccountActivity"/>
     </type>
+    <type name="Magento\Csp\Model\CompositePolicyCollector">
+        <plugin name="hyva_admin_recaptcha_csp" type="Hyva\AdminShell\Plugin\RecaptchaCsp"/>
+    </type>
     <type name="Magento\Framework\View\Page\Config\Renderer">
         <plugin name="hyva_admin_layer_compatibility_styles" type="Hyva\AdminShell\Plugin\LayerCompatibilityStyles"/>
     </type>
@@ -79,6 +82,15 @@
     <type name="Hyva\AdminShell\Model\Attention\Dismissals">
         <arguments>
             <argument name="session" xsi:type="object">Magento\Backend\Model\Auth\Session\Proxy</argument>
+        </arguments>
+    </type>
+    <!-- Refused like an unknown URL while Hyvä Admin is switched off in configuration. No exceptions: nothing in the original admin calls these. -->
+    <type name="Hyva\AdminFoundation\Plugin\GuardRoutes">
+        <arguments>
+            <argument name="frontNames" xsi:type="array">
+                <item name="hyva_admin_attention" xsi:type="string">hyva_admin_attention</item>
+                <item name="hyva_admin_settings" xsi:type="string">hyva_admin_settings</item>
+            </argument>
         </arguments>
     </type>
 </config>

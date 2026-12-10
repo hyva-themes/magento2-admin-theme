@@ -69,6 +69,10 @@ class DocumentDetails
         if ($includeBundle) {
             $additionalTypes[] = 'bundle';
         }
+        // Magento declares the gift card name column, with the gift card details, for invoices and credit memos only.
+        if (!$entity instanceof Shipment) {
+            $additionalTypes[] = StockSalesItem::GIFT_CARD;
+        }
 
         return $order instanceof Order && $this->orders->supports($order, $additionalTypes, $includePickup);
     }
@@ -83,7 +87,7 @@ class DocumentDetails
         $shipment = $entity instanceof Shipment;
         if (!$info instanceof Info || !$items instanceof AbstractItems
             || !($view instanceof InvoiceView || $view instanceof ShipmentView || $view instanceof CreditmemoView)
-            || (!$shipment && !$totals instanceof Totals)
+            || (!$shipment && !$totals instanceof Totals) || $this->usesOptionalBlocks($layout, $order)
         ) {
             return null;
         }
@@ -158,6 +162,16 @@ class DocumentDetails
         ];
     }
 
+    public function readsItemExtra(mixed $block): bool
+    {
+        return $this->salesLayout->readsItemExtra($block);
+    }
+
+    public function usesOptionalBlocks(LayoutInterface $layout, Order $order): bool
+    {
+        return $this->salesLayout->usesOptionalBlocks($layout, $order);
+    }
+
     private function columns(bool $shipment): array
     {
         return $shipment ? ['product' => __('Product'), 'qty' => __('Qty shipped')] : [
@@ -209,9 +223,11 @@ class DocumentDetails
             }
             $column = $this->salesItem->name($renderer, $orderItem, $type);
             $options = $column ? $this->orders->options($column, $orderItem) : null;
-            if ($options === null) {
+            $extra = $this->salesLayout->itemExtraOptions($block->getLayout(), $orderItem);
+            if ($options === null || $extra === null) {
                 return null;
             }
+            $options = [...$options, ...$extra];
             $row = [
                 'name' => (string) $orderItem->getName(),
                 'sku' => (string) $column->getSku(),

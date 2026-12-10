@@ -18,6 +18,21 @@
     }
 }
 
+/* Style elements the original page's scripts add sit above Hyvä's layers, so they still win on the page's own
+   content as they do in Magento; the same rollback keeps them off Hyvä's chrome. */
+@layer magento-runtime {
+    .ha-compatibility-shell :is(.ha-sidebar, .ha-topbar, .ha-footer, .ha-skip-link, .ha-navigation-scrim,
+        .ha-appearance-dialog, .ha-menu-dialog, .ha-tooltip, [data-admin-composer],
+        [data-admin-critical-notification], [data-admin-session-warning]) {
+        all: revert-layer;
+    }
+
+    .ha-compatibility-shell :is(.ha-sidebar, .ha-topbar, .ha-footer, .ha-appearance-dialog, .ha-menu-dialog,
+        [data-admin-composer], [data-admin-critical-notification], [data-admin-session-warning]) :where(*) {
+        all: revert-layer;
+    }
+}
+
 @layer components {
     .ha-compatibility-shell {
         background-color: var(--color-frame);
@@ -55,13 +70,20 @@
         padding: 1.5rem;
     }
 
+    /* Page messages lay their icon out in the row (ha-alert); Magento's styles place it absolutely. */
+    .ha-compatibility-shell .ha-notices .message::before {
+        position: static;
+        transform: none;
+    }
+
     .ha-compatibility-shell .ha-main-content > .page-header:has(> script):not(:has(> :not(script, style, template, link))) {
         display: none;
     }
 
     /* A page without actions still renders the actions bar when it holds only hidden markup, such as Aligent PCI's
-       session modal, which would otherwise show as an empty bar. */
-    .ha-compatibility-shell .page-main-actions:not(:has(> :not(script, style, template, link, [hidden], #session-expire-warning-modal))) {
+       session modal, which would otherwise show as an empty bar. A bar with no element at all may hold text (the
+       Braintree settlement report's guidance), so it stays unless it is empty. */
+    .ha-compatibility-shell .page-main-actions:is(:empty, :has(> :is(script, style, template, link, [hidden], #session-expire-warning-modal))):not(:has(> :not(script, style, template, link, [hidden], #session-expire-warning-modal))) {
         display: none;
     }
 
@@ -109,6 +131,103 @@
                 margin-block: 1.6rem;
                 padding: 1.6rem 0 0;
             }
+
+            /* Tabbed forms nest a second form-inline panel for each tab inside the first: one panel is enough. */
+            .entry-edit.form-inline {
+                background: none;
+                border: 0;
+                border-radius: 0;
+                padding: 0;
+            }
+        }
+
+        /* Adobe Commerce's Scheduled Changes block holds its upcoming-updates list in a form of its own; the block is
+           already the panel, and with no updates the inner form is empty. */
+        .hyva-admin-original-content .block-schedule .entry-edit.form-inline {
+            background: none;
+            border: 0;
+            border-radius: 0;
+            padding: 0;
+        }
+
+        /* Magento sizes the label column of a legacy form as a percentage of the form with 30px of padding on each
+           side, and sizes the side column of a two-column page for its own full-width workspace. Beside the shell's
+           navigation a tabbed form is half as wide, so the label shrinks to a few characters and wraps inside words.
+           Size the label column from its text instead, and stack the label above its control when the form is too
+           narrow for both. Only the plain label + control rows are rearranged; hidden rows stay hidden. */
+        .hyva-admin-original-content .entry-edit.form-inline {
+            container: ha-legacy-form / inline-size;
+        }
+
+        .hyva-admin-original-content .page-columns:not(:has(.categories-side-col)) {
+            --page-layout-sidebar-size: clamp(20rem, 28%, 32rem);
+        }
+
+        /* Magento puts the side column beside the form from a 1024px window; beside the shell's navigation the
+           workspace can be far narrower than that, so the side column (tabs) goes above the form instead. The
+           repeated class outranks the admin theme's own two-column grid, which has the same specificity. The width is
+           in pixels: the Adobe Commerce admin theme sets the root font size to 10px, which would halve a rem width. */
+        @container (width < 1216px) {
+            .hyva-admin-original-content .page-columns.page-columns {
+                grid-template-columns: minmax(0, 1fr);
+            }
+        }
+
+        .hyva-admin-original-content .entry-edit.form-inline
+            :is(.admin__fieldset > .admin__field, .fieldset > .field):not(.hidden, ._hidden, .no-display, [hidden]):is(
+                :has(> .admin__field-label + .admin__field-control), :has(> .label + .control)) {
+            column-gap: 2.4rem;
+            display: grid;
+            grid-template-columns: minmax(13rem, 25%) minmax(0, 48rem);
+            margin-inline: 0;
+
+            /* A grid row beside a floated legacy legend would shrink to the space left of the float. */
+            &:not(.admin__field) {
+                clear: both;
+            }
+
+            > :is(.admin__field-label, .label) {
+                float: none;
+                grid-column: 1;
+                hyphens: manual;
+                margin-inline: 0;
+                min-width: 0;
+                overflow-wrap: normal;
+                padding-inline: 0;
+                white-space: normal;
+                width: auto;
+
+                > span {
+                    overflow-wrap: normal;
+                    word-break: normal;
+                }
+            }
+
+            > :not(.admin__field-label, .label) {
+                float: none;
+                grid-column: 2;
+                margin-inline: 0;
+                min-width: 0;
+                width: auto;
+            }
+        }
+
+        /* Same weight as the rule above, so the narrow layout wins. */
+        @container ha-legacy-form (width < 44rem) {
+            .hyva-admin-original-content .entry-edit.form-inline
+                :is(.admin__fieldset > .admin__field, .fieldset > .field):not(.hidden, ._hidden, .no-display, [hidden]):is(
+                :has(> .admin__field-label + .admin__field-control), :has(> .label + .control)) {
+                grid-template-columns: minmax(0, 1fr);
+                row-gap: .6rem;
+
+                > :is(.admin__field-label, .label) {
+                    text-align: start;
+                }
+
+                > :not(.admin__field-label, .label) {
+                    grid-column: 1;
+                }
+            }
         }
 
         .hyva-admin-original-content:has(.entry-edit.form-inline) > .page-main-actions {
@@ -144,7 +263,13 @@
                 color: var(--color-danger);
             }
 
-            :is(button, a):is(.primary, .action-primary) {
+            /* A split button sits in the bar's gap like the other buttons. */
+            .page-actions-buttons > .actions-split {
+                margin-inline: 0;
+            }
+
+            /* The halves of a split button keep their joined corners and divider from compatibility-controls.css. */
+            :is(button, a):is(.primary, .action-primary):not(.actions-split > *) {
                 background: var(--color-action);
                 border-color: transparent;
                 border-radius: var(--radius-control);
@@ -175,6 +300,12 @@
                     --ha-legacy-toolbar-surface: transparent;
                     margin: 0;
                     padding: 0;
+                }
+
+                /* A toolbar header without a title (Staging's Schedule Update) keeps its end clear of the close
+                   button, which Magento pins to the header's top corner. */
+                &:has(> .action-close):not(:has(> .modal-title)) > .page-main-actions {
+                    padding-inline-end: 6.5rem;
                 }
             }
 
@@ -234,5 +365,19 @@
 @layer utilities {
     .ha-compatibility-shell .ha-main-content {
         max-inline-size: none;
+    }
+
+    /* Admin usage tracking (Magento_AdminAnalytics) loads Adobe's in-product learning launcher with the original
+       page. It pins itself to the bottom-left corner of the window, over Magento's dark menu, which here is the
+       account menu. Keep its corner, measured from the workspace instead; it can still be dragged up and down. */
+    @supports (anchor-name: --ha-workspace) {
+        .ha-compatibility-shell .ha-workspace {
+            anchor-name: --ha-workspace;
+        }
+
+        .ha-compatibility-shell #apt-widget-controller {
+            position-anchor: --ha-workspace;
+            left: calc(anchor(left) + 16px) !important;
+        }
     }
 }

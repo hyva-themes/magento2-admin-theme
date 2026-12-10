@@ -136,7 +136,7 @@ class Builder
     /** @param array<string, Entry> $entries */
     private function createSource(array $entries): string
     {
-        $imports = $scan = [];
+        $imports = $scan = $exclude = $safelist = [];
         foreach ($entries as $entry) {
             if ($entry->source !== null) {
                 $imports[] = '@import ' . $this->quotePath($entry->root . '/' . $entry->source) . ';';
@@ -144,19 +144,40 @@ class Builder
             foreach ($entry->scan as $path => $extensions) {
                 $scan[] = '@source ' . $this->quotePath($this->pattern($path, $extensions)) . ';';
             }
+            foreach ($entry->exclude as $path) {
+                $exclude[] = '@source not ' . $this->quotePath($path) . ';';
+            }
+            if ($entry->safelist !== []) {
+                // Registry allows no spaces, quotes or backslashes in an entry; tw-php expands braces.
+                $safelist[] = '@source inline(' . $this->quotePath(implode(' ', $entry->safelist)) . ');';
+            }
         }
 
-        return implode("\n", [...$imports, ...$scan]) . "\n";
+        return implode("\n", [...$imports, ...$scan, ...$exclude, ...$safelist]) . "\n";
     }
 
     /** @param string[] $extensions */
     private function pattern(string $path, array $extensions): string
     {
+        if (Registry::isGlob($path)) {
+            // A glob with no extensions names files (`web/js/*.js`); with extensions it names folders.
+            return match (true) {
+                $extensions === [] => $path,
+                $extensions === ['*'] => $path . '/**/*',
+                default => $path . '/**/*.' . $this->extensionPattern($extensions),
+            };
+        }
         if ($extensions === [] || $this->file->isFile($path)) {
             return $path;
         }
 
-        return $path . '/**/*.' . (count($extensions) === 1 ? $extensions[0] : '{' . implode(',', $extensions) . '}');
+        return $path . '/**/*.' . $this->extensionPattern($extensions);
+    }
+
+    /** @param string[] $extensions */
+    private function extensionPattern(array $extensions): string
+    {
+        return count($extensions) === 1 ? $extensions[0] : '{' . implode(',', $extensions) . '}';
     }
 
     private function quotePath(string $path): string

@@ -34,9 +34,10 @@ $fields = $block->getData('fields');
     <?php endif; ?>
     <div class="grid gap-1.5">
         <label for="hyva-theme-css-file" class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml($fields['uploadLabel']) ?></label>
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2 [&>.ha-file-zone]:basis-full">
             <input type="file" id="hyva-theme-css-file" data-theme-css-file accept="text/css,.css"
-                   aria-describedby="hyva-theme-css-hint" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>">
+                   aria-describedby="hyva-theme-css-hint" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+                <?= /* @noEscape */ \Hyva\AdminCompatibility\Ui\FileField::attribute($escaper) ?>>
             <button type="button" data-theme-css-upload disabled class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>">
                 <?= $escaper->escapeHtml(__('Upload CSS File')) ?>
             </button>

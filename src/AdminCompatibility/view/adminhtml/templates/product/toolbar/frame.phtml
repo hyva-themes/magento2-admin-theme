@@ -69,7 +69,7 @@ $actions = $block->getChildBlock('actions');
      aria-label="<?= $escaper->escapeHtmlAttr($presentation['label']) ?>" data-editor-toolbar data-product-toolbar
      <?= !empty($presentation['hasContext']) ? 'data-has-context' : '' ?>>
     <?php if ($native): ?>
-        <div class="min-w-0 lg:hidden"><?= /* @noEscape */ $identity?->getChildHtml('navigation') ?></div>
+        <div class="min-w-0 page-lg:hidden"><?= /* @noEscape */ $identity?->getChildHtml('navigation') ?></div>
         <p class="ha-product-savebar-state" aria-hidden="true">
             <span class="ha-product-savebar-dot"></span>
             <span class="group-data-[product-dirty]/editor:hidden"><?= $escaper->escapeHtml(__('No unsaved changes')) ?></span>

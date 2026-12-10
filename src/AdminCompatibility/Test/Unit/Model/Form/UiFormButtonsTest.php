@@ -77,4 +77,65 @@ class UiFormButtonsTest extends TestCase
         self::assertNull($buttons->translate($toolbar + ['reply' => ['label' => 'Reply', 'on_click' => 'vendor.open()']], 'comment', '/save'));
         self::assertNull($buttons->translate($toolbar + ['reply' => ['label' => 'Reply', 'url' => '/unknown']], 'comment', '/save'));
     }
+
+    public function testButtonsDeclaredInFormXmlKeepTheirStockBehaviour(): void
+    {
+        $actions = $this->createStub(PreparedAdminAction::class);
+        $actions->method('getResource')->willReturnMap([['/index', 'GET', null, 'Vendor_Events::providers']]);
+        $acl = $this->createStub(AuthorizationInterface::class);
+        $acl->method('isAllowed')->willReturn(true);
+        $buttons = new UiFormButtons($this->createStub(ButtonProviderFactory::class), $acl, $actions);
+        $save = ['save' => ['label' => 'Save', 'data_attribute' => ['mage-init' => ['button' => ['event' => 'save']]]]];
+        $declared = [
+            'back' => ['url' => '/index', 'class' => 'back', 'label' => 'Back', 'name' => 'back'],
+            // Magento's form button adapter resets the form from the button with the id "reset".
+            'reset' => ['class' => 'reset', 'label' => 'Reset', 'name' => 'reset'],
+        ];
+
+        $prepared = $buttons->translate($declared + $save, 'event_provider_form', '/save');
+
+        self::assertSame('/index', $prepared['backUrl']);
+        self::assertTrue($prepared['reset']);
+        self::assertSame('Save', $prepared['saveLabel']);
+        self::assertNull($buttons->translate(
+            ['reset' => ['label' => 'Reset', 'name' => 'other']] + $save,
+            'event_provider_form',
+            '/save'
+        ));
+        self::assertNull($buttons->translate(
+            ['reset' => ['label' => 'Reset', 'on_click' => 'vendor.reset()']] + $save,
+            'event_provider_form',
+            '/save'
+        ));
+    }
+
+    public function testPlainButtonWithTheSaveIdSavesTheForm(): void
+    {
+        $acl = $this->createStub(AuthorizationInterface::class);
+        $acl->method('isAllowed')->willReturn(true);
+        $buttons = new UiFormButtons(
+            $this->createStub(ButtonProviderFactory::class),
+            $acl,
+            $this->createStub(PreparedAdminAction::class)
+        );
+
+        // Support > System Report: a button provider that returns only a label and a class.
+        $prepared = $buttons->translate(
+            ['save' => ['label' => 'Create', 'class' => 'save primary']],
+            'support_report_new_form',
+            '/save'
+        );
+
+        self::assertSame('Create', $prepared['saveLabel']);
+        self::assertNull($buttons->translate(
+            ['save' => ['label' => 'Create', 'on_click' => 'vendor.create()']],
+            'support_report_new_form',
+            '/save'
+        ));
+        self::assertNull($buttons->translate(
+            ['create' => ['label' => 'Create', 'class' => 'save primary', 'data_attribute' => ['role' => 'x']]],
+            'support_report_new_form',
+            '/save'
+        ));
+    }
 }

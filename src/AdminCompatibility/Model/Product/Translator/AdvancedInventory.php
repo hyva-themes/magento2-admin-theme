@@ -30,6 +30,14 @@ class AdvancedInventory implements SectionTranslatorInterface
         'Magento_CatalogInventory/js/components/qty-validator-changer',
     ];
 
+    /**
+     * @param array<string, string> $conditionalGroups group components that show their fields only while another
+     *     stock field is set, keyed by component, naming the configuration property that refers to that field
+     */
+    public function __construct(private readonly array $conditionalGroups = [])
+    {
+    }
+
     public function translate(?UiComponentInterface $section, array $source, Product $product): ?array
     {
         $stock = $section?->getComponent('stock_data');
@@ -68,6 +76,23 @@ class AdvancedInventory implements SectionTranslatorInterface
         foreach ($children as $child) {
             $config = $this->config($child);
             $component = $config['component'] ?? '';
+            if (isset($this->conditionalGroups[$component])) {
+                $controller = $this->controller($config, $this->conditionalGroups[$component]);
+                if ($controller === null || !$child->getChildComponents()) {
+                    return null;
+                }
+                if (!isset($data[$controller])) {
+                    // The product type hides the controlling field, so Magento never shows the group either.
+                    continue;
+                }
+                $conditions = array_values(array_unique([...$depends, ...$data[$controller]['depends'], $controller]));
+                $nested = $this->fields($child, $record, $readonly || !empty($config['disabled']), $conditions, $data);
+                if ($nested === null) {
+                    return null;
+                }
+                array_push($fields, ...$nested);
+                continue;
+            }
             if (in_array($component, self::USE_CONFIG, true)
                 || (!($config['visible'] ?? true) && $child->getName() !== 'min_sale_qty')
             ) {
@@ -191,7 +216,7 @@ class AdvancedInventory implements SectionTranslatorInterface
         $groups = [];
         if (!in_array($config['component'] ?? '', self::USE_CONFIG, true)
             || !preg_match('/\Ause_config_[a-z0-9_]+\z/', $flag)
-            || ($config['keyInConfiguration'] ?? '') !== $name
+            || !preg_match('/\A[a-z][a-z0-9_]*\z/', (string) ($config['keyInConfiguration'] ?? ''))
             || ($config['valueMap']['true'] ?? null) !== '1' || ($config['valueMap']['false'] ?? null) !== '0'
         ) {
             return false;
@@ -222,6 +247,26 @@ class AdvancedInventory implements SectionTranslatorInterface
             'configured' => $configured !== null ? (string) $configured : null,
             'groups' => $groups,
         ];
+    }
+
+    /**
+     * The stock field whose value shows the group, as Scalable Inventory's Deferred Stock Update follows Backorders:
+     * the group listens only to that field's value and visibility, and it shows while the field does with a value
+     * other than zero.
+     */
+    private function controller(array $config, string $property): ?string
+    {
+        $reference = (string) ($config[$property] ?? '');
+        $imports = array_diff_key((array) ($config['imports'] ?? []), ['__disableTmpl' => true]);
+        $expected = '${$.' . $property . '}:';
+        if (!preg_match('/\Ans\s*=\s*\$\{\s*\$\.ns\s*\},\s*index\s*=\s*([a-z][a-z0-9_]*)\z/', $reference, $match)
+            || ($config['dataScope'] ?? '') !== 'stock_data'
+            || !empty($config['exports']) || !empty($config['links']) || !empty($config['listens'])
+            || array_values(array_map(static fn ($link): string => (string) $link, $imports)) !== [$expected . 'value', $expected . 'visible']
+        ) {
+            return null;
+        }
+        return $match[1];
     }
 
     private function visibility(array $config): ?array

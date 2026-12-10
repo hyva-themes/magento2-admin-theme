@@ -292,6 +292,33 @@
         }));
     }
 
+    // A filter chip opens the Filters dialog (grid-filters.js) at its field, and focus comes back to the chip when it
+    // closes. The grids' one-at-a-time filter editor is not on this page.
+    function bindFilterChips(gallery) {
+        const dialog = gallery.querySelector('[data-grid-filters]');
+        gallery.querySelector('[data-grid-chips]')?.addEventListener('click', event => {
+            // Removing a filter (or all of them) takes its chip away: focus waits on the Filters button meanwhile.
+            if (event.target.closest('a[data-grid-request]')) {
+                gallery.querySelector('[data-grid-open-filters]')?.focus({ preventScroll: true });
+                return;
+            }
+            const chip = event.target.closest('[data-grid-edit-filter]');
+            if (!chip || !dialog || dialog.open) return;
+            gallery.querySelector('[data-grid-open-filters]')?.click();
+            if (!dialog.open) return;
+            const field = dialog.querySelector(`[data-grid-filter-key="${CSS.escape(chip.dataset.gridEditFilter)}"]`);
+            const control = field && [...field.querySelectorAll('input, select, button:not([data-grid-filter-clear])')]
+                .find(item => item.type !== 'hidden' && item.tabIndex !== -1 && !item.disabled && item.checkVisibility());
+            field?.scrollIntoView({ block: 'nearest' });
+            control?.focus();
+            chip.setAttribute('aria-expanded', 'true');
+            dialog.addEventListener('close', () => {
+                chip.setAttribute('aria-expanded', 'false');
+                if (chip.isConnected) chip.focus({ preventScroll: true });
+            }, { once: true });
+        });
+    }
+
     // After an upload, the images that were not there before rise in and stay highlighted for a moment.
     // Images that just arrived (an upload): they scale and fade in one after another, keep a highlight ring for
     // about two seconds, and the first is scrolled into view when it landed off-screen. Without motion they simply
@@ -324,6 +351,7 @@
         bindFolderTiles(gallery);
         bindScope(gallery);
         bindView(gallery);
+        bindFilterChips(gallery);
         const folders = gallery.querySelector(folderSelector);
         if (!folders) return;
         folders.open = desktop.matches || previous?.querySelector(folderSelector)?.open === true;

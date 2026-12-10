@@ -21,6 +21,7 @@ $avatar = $avatars->get();
 if ($avatar === null) {
     return;
 }
+$webp = $avatars->acceptsWebp();
 // Saved on its own request as soon as it is chosen: the picture needs neither Save Account nor the current password.
 ?>
 <fieldset class="<?= $escaper->escapeHtmlAttr(FormCard::CARD) ?>" aria-describedby="admin-avatar-help"
@@ -32,7 +33,7 @@ if ($avatar === null) {
           data-uploaded="<?= $escaper->escapeHtmlAttr(__('Your picture was updated.')) ?>"
           data-removed="<?= $escaper->escapeHtmlAttr(__('Your picture was removed.')) ?>"
           data-save-error="<?= $escaper->escapeHtmlAttr(__('The picture couldn’t be saved. Try again.')) ?>"
-          data-type-error="<?= $escaper->escapeHtmlAttr(__('Choose a JPEG, PNG or WebP image.')) ?>"
+          data-type-error="<?= $escaper->escapeHtmlAttr($webp ? __('Choose a JPEG, PNG or WebP image.') : __('Choose a JPEG or PNG image.')) ?>"
           data-size-error="<?= $escaper->escapeHtmlAttr(__('The picture is larger than 2 MB.')) ?>"
           data-count-error="<?= $escaper->escapeHtmlAttr(__('Drop one image at a time.')) ?>">
     <legend class="<?= $escaper->escapeHtmlAttr(FormCard::LEGEND) ?>"><?= $escaper->escapeHtml(__('Profile picture')) ?></legend>
@@ -40,7 +41,7 @@ if ($avatar === null) {
         <?= /* @noEscape */ $avatars->renderHtml(null, 'size-16 text-title-md') ?>
         <div class="grid min-w-0 gap-2">
             <div class="flex flex-wrap items-center gap-2">
-                <input type="file" accept="image/jpeg,image/png,image/webp" tabindex="-1" hidden data-admin-avatar-file>
+                <input type="file" accept="<?= $webp ? 'image/jpeg,image/png,image/webp' : 'image/jpeg,image/png' ?>" tabindex="-1" hidden data-admin-avatar-file>
                 <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-admin-avatar-choose>
                     <?= $escaper->escapeHtml(__('Upload picture')) ?>
                 </button>
@@ -50,7 +51,9 @@ if ($avatar === null) {
                 </button>
             </div>
             <p id="admin-avatar-help" class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?> m-0">
-                <?= $escaper->escapeHtml(__('JPEG, PNG or WebP up to 2 MB, cropped to a square. You can also drop an image here.')) ?>
+                <?= $escaper->escapeHtml($webp
+                    ? __('JPEG, PNG or WebP up to 2 MB, cropped to a square. You can also drop an image here.')
+                    : __('JPEG or PNG up to 2 MB, cropped to a square. You can also drop an image here.')) ?>
             </p>
         </div>
         <div class="pointer-events-none absolute inset-0 z-1 grid place-items-center rounded-panel border-2 border-dashed

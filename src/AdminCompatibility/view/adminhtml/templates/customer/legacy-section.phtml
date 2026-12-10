@@ -1,0 +1,85 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/**
+ * A customer tab a module declares in customer_form (Model\Customer\LegacySections): its tables and fields in order,
+ * the fields in a form that posts to the customer save, then its grid.
+ *
+ * @var Template $block
+ * @var Escaper $escaper
+ */
+$form = $block->getData('form');
+$section = $form['section'];
+$formId = (string) $block->getData('form_id');
+$sectionBlock = $block->getParentBlock();
+$fieldBlock = $sectionBlock->getChildBlock('field');
+$gridBlock = $sectionBlock->getChildBlock('grid');
+$tableBlock = $sectionBlock->getChildBlock('legacy_table');
+$prefix = 'hyva-customer-' . $section['view'];
+$panels = array_filter($section['parts'], static fn (array $part): bool => $part['type'] !== 'grid');
+$gridPart = array_values(array_filter($section['parts'], static fn (array $part): bool => $part['type'] === 'grid'))[0] ?? null;
+?>
+<?php if ($panels): ?>
+    <?php if ($section['editable']): ?>
+    <form id="<?= $escaper->escapeHtmlAttr($formId) ?>" class="grid min-w-0 max-w-4xl gap-4"
+          action="<?= $escaper->escapeUrl($form['saveUrl']) ?>" method="post" data-customer-form data-validate-url=""
+          data-date-locale="<?= $escaper->escapeHtmlAttr($form['locale']) ?>" data-dates="[]" data-omit-untouched="{}"
+          data-invalid-whitespace="<?= $escaper->escapeHtmlAttr(__('Remove spaces from the beginning and end of the value.')) ?>"
+          data-attachment-wait="<?= $escaper->escapeHtmlAttr(__('Wait until attachment uploads finish before saving.')) ?>"
+          data-validation-error="<?= $escaper->escapeHtmlAttr(__('Magento could not validate the customer. Try saving again.')) ?>"
+          data-changes-error="<?= $escaper->escapeHtmlAttr(__('The form changed during validation. Review your changes and save again.')) ?>">
+        <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+        <?php foreach ($form['hidden'] as $name => $value): ?>
+            <input type="hidden" name="<?= $escaper->escapeHtmlAttr($name) ?>" value="<?= $escaper->escapeHtmlAttr($value) ?>">
+        <?php endforeach; ?>
+        <input type="hidden" name="back" value="1" data-customer-continue-value disabled>
+        <div class="scroll-mt-24 rounded-control border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger"
+             role="alert" tabindex="-1" data-customer-errors hidden></div>
+    <?php else: ?>
+    <div class="grid min-w-0 max-w-4xl gap-4">
+    <?php endif; ?>
+        <?php foreach ($panels as $part): ?>
+            <?php if ($part['type'] === 'table'): ?>
+                <?= $tableBlock->addData(['part' => $part, 'table_id' => $prefix . '-' . $part['name']])->toHtml() ?>
+            <?php else: ?>
+                <?php foreach ($part['groups'] as $index => $group): ?>
+                    <?php $groupId = $prefix . '-' . $part['name'] . '-' . $index; ?>
+                    <section class="@container min-w-0 rounded-panel bg-subtle" aria-labelledby="<?= $escaper->escapeHtmlAttr($groupId) ?>"
+                        <?php if ($index === 0 && !empty($part['behavior'])): ?>
+                             data-customer-store-options="<?= $escaper->escapeHtmlAttr(json_encode($part['behavior'], JSON_THROW_ON_ERROR)) ?>"
+                        <?php endif; ?>>
+                        <h2 id="<?= $escaper->escapeHtmlAttr($groupId) ?>" class="px-4.5 pt-4 pb-1 text-[.9375rem] font-semibold">
+                            <?= $escaper->escapeHtml($group['label']) ?>
+                        </h2>
+                        <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_GROUP) ?> gap-x-4 px-4.5 pt-3 pb-4.5 ha-field-pairs">
+                            <?php foreach ($group['fields'] as $field): ?>
+                                <?= $fieldBlock->setData('field', $field)->toHtml() ?>
+                            <?php endforeach; ?>
+                        </div>
+                    </section>
+                <?php endforeach; ?>
+            <?php endif; ?>
+        <?php endforeach; ?>
+    <?php if ($section['editable']): ?>
+    </form>
+    <?php else: ?>
+    </div>
+    <?php endif; ?>
+<?php endif; ?>
+<?php if ($gridPart && $gridBlock): ?>
+    <section class="grid min-w-0 gap-3" aria-labelledby="<?= $escaper->escapeHtmlAttr($prefix . '-grid') ?>">
+        <h2 id="<?= $escaper->escapeHtmlAttr($prefix . '-grid') ?>" class="text-base font-semibold">
+            <?= $escaper->escapeHtml($gridPart['title']) ?>
+        </h2>
+        <?php $gridBlock->addData(['primary_column' => $form['grid']['primaryColumn'], 'compact_columns' => []]); ?>
+        <?= $sectionBlock->getChildHtml('grid') ?>
+    </section>
+<?php endif; ?>

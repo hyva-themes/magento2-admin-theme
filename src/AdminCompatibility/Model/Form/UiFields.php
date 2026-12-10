@@ -85,6 +85,7 @@ class UiFields
         $names = ['form_key' => true, 'back' => true];
         $roots = [];
         $namespace = (string) $form->getContext()->getNamespace();
+        $tabbed = (((array) $form->getData('layout'))['type'] ?? null) === 'tabs';
         foreach ($this->ordered($form) as $group) {
             if ($group instanceof DataSource) {
                 continue;
@@ -121,11 +122,23 @@ class UiFields
                 ];
                 continue;
             }
-            if (($label = $this->fieldsetLabel($group, $record)) === null) {
+            if (($label = $this->fieldsetLabel($group, $record, true)) === null) {
                 if ($unsupported !== null) {
                     $unsupported($group);
                 }
                 return null;
+            }
+            // A top-level fieldset's own data scope ("general") nests its fields' values, which post as general[field].
+            // Magento's "tabs" form layout gives each top-level fieldset its name as data scope.
+            $scope = (string) ($config['dataScope'] ?? '');
+            if ($tabbed) {
+                if ($scope !== '') {
+                    if ($unsupported !== null) {
+                        $unsupported($group);
+                    }
+                    return null;
+                }
+                $scope = (string) $group->getName();
             }
 
             $fields = [];
@@ -137,6 +150,9 @@ class UiFields
                 }
                 $isDynamicRows = $allowDynamicRows && ($config['componentType'] ?? null) === 'dynamicRows';
                 $name = $isDynamicRows ? $component->getName() : ($config['dataScope'] ?? $component->getName());
+                if ($scope !== '' && is_string($name)) {
+                    $name = $isDynamicRows ? null : $scope . '.' . $name;
+                }
                 $field = null;
                 $reason = 'form-controls-unsupported';
                 $detail = [];
@@ -321,6 +337,10 @@ class UiFields
                 return null;
             }
         }
+        if ($type === 'select' && (string) $value === '' && empty($config['caption']) && !$this->hasCaption($options)) {
+            // Magento's select element without a caption option selects its first option, which the form then posts.
+            $value = $this->firstOption($options) ?? '';
+        }
         if ($record !== null && in_array($type, ['select', 'multiselect'], true)) {
             foreach ((array) $value as $selected) {
                 if (!$this->hasOption($options, (string) $selected)) {
@@ -395,12 +415,13 @@ class UiFields
     /**
      * The fieldset label, or null when the fieldset carries behaviour or data scope the native form cannot reproduce.
      */
-    private function fieldsetLabel(UiComponentInterface $group, ?array $record): ?string
+    private function fieldsetLabel(UiComponentInterface $group, ?array $record, bool $ownScope = false): ?string
     {
         $config = (array) $group->getData('config');
         $label = $this->text($config['label'] ?? '');
+        $scope = $config['dataScope'] ?? '';
         if ($label === null || !$this->isCore($group, Fieldset::class) || $this->hasBehavior($config)
-            || !empty($config['dataScope'])
+            || (!empty($scope) && (!$ownScope || !is_string($scope) || !preg_match('/\A[a-zA-Z][a-zA-Z0-9_]*\z/', $scope)))
             || ($label === '' && array_diff(array_keys($config), ['label', 'sortOrder', 'visible']))
             || ($record === null && $group->getData('js_config/component') !== 'Magento_Ui/js/form/components/fieldset')
             || (isset($config['visible']) && !$config['visible'])
@@ -495,6 +516,31 @@ class UiFields
         }
         $values = array_map('strval', $value);
         return count(array_unique($values)) === count($values) ? $values : null;
+    }
+
+    private function hasCaption(array $options): bool
+    {
+        foreach (PickerConfig::optionGroups($options) as $group) {
+            foreach ($group as $option) {
+                if (!array_key_exists('value', $option) || $option['value'] === null || (string) $option['value'] === '') {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The value of the first option, nested groups included, as Magento's select element finds it.
+     */
+    private function firstOption(array $options): ?string
+    {
+        foreach (PickerConfig::optionGroups($options) as $group) {
+            foreach ($group as $option) {
+                return is_scalar($option['value'] ?? null) ? (string) $option['value'] : null;
+            }
+        }
+        return null;
     }
 
     private function hasOption(array $options, string $value): bool

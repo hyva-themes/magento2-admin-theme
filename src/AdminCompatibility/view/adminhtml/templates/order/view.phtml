@@ -38,7 +38,8 @@ foreach (['/order_shipment/', '/order_invoice/'] as $route) {
         }
     }
 }
-// "Placed 22 Nov 2026, 14:08 · Oakline NL · Test shopper · PostNL Evening": the store view, not its whole path.
+// "Placed <date> · <store view> · <customer> · <shipping method>": the store field lists website, store and store view
+// on separate lines; only the store view is shown.
 $storeLines = preg_split('/\s*\R\s*/', trim((string) ($order['store'] ?? ''))) ?: [];
 $meta = array_filter([
     (string) __('Placed %1', $order['placed'] ?? $order['date']),
@@ -129,7 +130,7 @@ $meta = array_filter([
                         <?= $icons->ellipsisHtml('size-4') ?>
                     </button>
                     <div id="hyva-order-more" popover="auto" data-grid-actions-menu
-                         class="fixed inset-auto m-0 max-h-[calc(100dvh-1rem)] w-56 max-w-[calc(100vw-1rem)] overflow-auto rounded-panel border border-line bg-surface p-1 text-ink shadow-overlay">
+                         class="fixed inset-auto m-0 max-h-[calc(100dvh-1rem)] w-56 max-w-[calc(100vw-1rem)] overflow-auto rounded-panel border border-line bg-surface p-1 text-ink shadow-(--shadow-overlay)">
                         <?php foreach ($more as $action): ?>
                             <?php if (isset($action['message'])): ?>
                                 <button type="button" class="<?= $escaper->escapeHtmlAttr($menuItem) ?><?= $action['post'] && empty($action['neutral']) ? ' text-danger!' : '' ?>"
@@ -281,6 +282,23 @@ $meta = array_filter([
 
                 <?php if ($order['gifts'] && ($gifts = $block->getChildBlock('gifts'))): ?>
                     <?= $gifts->setData('order', $order)->toHtml() ?>
+                <?php endif; ?>
+
+                <?php if (!empty($order['giftWrapping'])): ?>
+                    <section id="hyva-order-gift-wrapping" class="min-w-0 scroll-mt-18 rounded-panel border border-line bg-surface"
+                             aria-labelledby="hyva-order-gift-wrapping-title">
+                        <h2 id="hyva-order-gift-wrapping-title" class="m-0 px-4 py-3 text-base font-semibold text-ink">
+                            <?= $escaper->escapeHtml(__('Gift Wrapping for the Entire Order')) ?>
+                        </h2>
+                        <dl class="m-0 grid gap-2 border-t border-line p-4 text-sm">
+                            <?php foreach ($order['giftWrapping'] as $line): ?>
+                                <div class="flex flex-wrap justify-between gap-x-3">
+                                    <dt class="text-muted"><?= $escaper->escapeHtml($line['label']) ?></dt>
+                                    <dd class="m-0 wrap-anywhere tabular-nums"><?= $escaper->escapeHtml($line['value']) ?></dd>
+                                </div>
+                            <?php endforeach; ?>
+                        </dl>
+                    </section>
                 <?php endif; ?>
 
                 <?php if ($order['transactions']): ?>

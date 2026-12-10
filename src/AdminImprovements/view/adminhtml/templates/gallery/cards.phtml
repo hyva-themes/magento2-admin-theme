@@ -204,6 +204,9 @@ $sortHeader = static function (string $label, string $field, string $first) use 
                         data-gallery-asset-type="<?= $escaper->escapeHtmlAttr($item['content_type'] ?? '') ?>"
                         data-gallery-asset-path="<?= $escaper->escapeHtmlAttr($path) ?>"
                         data-gallery-asset-url="<?= $escaper->escapeUrl($item['media_url'] ?? '') ?>"
+                        <?php if ($width && $height): ?>
+                            data-gallery-asset-width="<?= (int) $width ?>" data-gallery-asset-height="<?= (int) $height ?>"
+                        <?php endif; ?>
                         <?php if ($canMove): ?>draggable="true" data-gallery-drag-asset<?php endif; ?>
                         aria-label="<?= $escaper->escapeHtmlAttr(__('View details for %1', $title)) ?>"
                         aria-haspopup="dialog" aria-controls="ha-media-gallery-details">
@@ -224,6 +227,11 @@ $sortHeader = static function (string $label, string $field, string $first) use 
                         <?php if ($filename !== $title): ?>
                             <span class="block truncate text-xs text-muted"><?= $escaper->escapeHtml($filename) ?></span>
                         <?php endif; ?>
+                        <?php // Labels of the listing's overlay columns, such as Adobe Stock's "Unlicensed". ?>
+                        <?php foreach ($item['overlays'] ?? [] as $overlay): ?>
+                            <span class="mt-1 me-1 inline-block max-w-full truncate rounded-pill bg-warning-subtle px-2 py-0.5 text-xs font-medium text-warning"
+                                  data-gallery-overlay><?= $escaper->escapeHtml($overlay) ?></span>
+                        <?php endforeach; ?>
                         <?php if ($relative !== ''): ?>
                             <span class="flex min-w-0 items-center gap-1 text-xs text-muted <?= $spansFolders ? '@3xl:group-data-[gallery-view=list]/gallery:hidden' : '' ?>"
                                   data-gallery-relative-folder>
@@ -255,7 +263,7 @@ $sortHeader = static function (string $label, string $field, string $first) use 
                 <?php endif; ?>
                 <?= $cardActions ? $cardActions->addData(['item' => $item, 'selectable' => $selectable, 'title' => $title])->toHtml() : '' ?>
                 <button class="absolute end-2 bottom-2 grid size-8 cursor-pointer place-items-center rounded-control
-                               border border-line bg-surface text-muted opacity-0 shadow-control transition-opacity duration-(--duration-fast)
+                               border border-line bg-surface text-muted opacity-0 shadow-(--shadow-control) transition-opacity duration-(--duration-fast)
                                hover:text-ink focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100
                                aria-expanded:opacity-100 pointer-coarse:size-11 pointer-coarse:opacity-100
                                group-data-[gallery-view=list]/gallery:bottom-auto group-data-[gallery-view=list]/gallery:opacity-100

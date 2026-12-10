@@ -61,6 +61,14 @@ class AdminAvatar implements ArgumentInterface
     }
 
     /**
+     * Whether a picture can be uploaded as WebP besides JPEG and PNG (it depends on Magento's image adapter).
+     */
+    public function acceptsWebp(): bool
+    {
+        return $this->storage->acceptsWebp();
+    }
+
+    /**
      * The avatar as a decorative circle (aria-hidden: put the admin's name beside it or in an aria-label). Pass the
      * size and text size, such as "size-6 text-micro" or "size-9 text-body".
      */

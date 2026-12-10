@@ -1,0 +1,312 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/**
+ * Adobe Commerce Visual Merchandiser's Products in Category (category-merchandiser.js).
+ *
+ * The named inputs are the ones Magento's merchandiser posts with the category form. Controls marked
+ * data-category-assignments only drive the list and the position cache, so they do not mark the category as changed.
+ */
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
+$section = $block->getData('section');
+$input = $escaper->escapeHtmlAttr(ControlClasses::INPUT);
+$button = $escaper->escapeHtmlAttr(ControlClasses::BUTTON);
+$iconButton = $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON);
+$existing = $section['existing'];
+$encode = static fn (mixed $value): string => json_encode($value, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
+$config = [
+    'cacheKey' => $section['cacheKey'],
+    'categoryId' => $section['categoryId'],
+    'store' => $section['store'],
+    'urls' => $section['urls'],
+    'canSearch' => $section['canSearch'],
+    'labels' => [
+        'loading' => __('Loading products…'),
+        'error' => __('Products could not be loaded. Try again or use the original Magento page.'),
+        'saveError' => __('The product order could not be saved. Try again.'),
+        'count' => __('%1 products'),
+        'empty' => __('No products in this category.'),
+        'position' => __('Position of %1'),
+        'remove' => __('Remove %1'),
+        'top' => __('Move %1 to the top'),
+        'bottom' => __('Move %1 to the bottom'),
+        'drag' => __('Drag %1 to reorder'),
+        'page' => __('Page %1 of %2'),
+        'outOfStock' => __('Stock'),
+        'disabled' => __('Disabled'),
+        'selectorTitle' => __('Add products to the category'),
+        'selectorConfirm' => __('Add products'),
+        'skuEmpty' => __('Enter at least one SKU.'),
+        'skuError' => __('The SKUs could not be processed. Try again.'),
+        'noImage' => __('No image'),
+    ],
+];
+?>
+<section id="category-section-assign_products" aria-labelledby="category-section-assign_products-title"
+         class="@container min-w-0 scroll-mt-18 rounded-panel bg-subtle" data-category-section data-editor-find-section
+         data-category-merchandiser="<?= $escaper->escapeHtmlAttr($encode($config)) ?>">
+    <h2 id="category-section-assign_products-title" class="px-4.5 pt-4 pb-1 text-[.9375rem] font-semibold"
+        data-category-section-title tabindex="-1">
+        <?= $escaper->escapeHtml($section['label']) ?>
+    </h2>
+    <div class="grid min-w-0 gap-4 px-4.5 pt-3 pb-4.5">
+        <input type="hidden" name="position_cache_key" value="<?= $escaper->escapeHtmlAttr($section['cacheKey']) ?>">
+        <?php /* Posted once the product order has been read (category-merchandiser.js). */ ?>
+        <input type="hidden" name="vm_category_products" value="{}" disabled data-merchandiser-positions>
+        <input type="hidden" name="smart_category_rules" value="<?= $escaper->escapeHtmlAttr($section['serializedRules']) ?>"
+               data-merchandiser-rules>
+
+        <?php if ($existing): ?>
+            <div class="flex flex-wrap items-center gap-3">
+                <span id="category-merchandiser-smart-label" class="text-sm font-medium"><?= $escaper->escapeHtml(__('Match products by rule')) ?></span>
+                <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::SWITCH_LABEL) ?>">
+                    <?php /* Magento's form posts the switch as 1 or 0, and its save observer keeps the rule only when it is posted. */ ?>
+                    <input type="hidden" name="is_smart_category" value="0">
+                    <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::SWITCH_INPUT) ?>" type="checkbox" role="switch"
+                           name="is_smart_category" value="1" aria-labelledby="category-merchandiser-smart-label"
+                           aria-controls="category-merchandiser-rules" data-merchandiser-smart
+                        <?= $section['smart'] ? 'checked' : '' ?>>
+                    <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::SWITCH_TRACK) ?>" aria-hidden="true"></span>
+                </label>
+            </div>
+            <div id="category-merchandiser-rules" class="grid min-w-0 gap-4" data-merchandiser-rule-panel
+                <?= $section['smart'] ? '' : 'hidden' ?>
+                 data-rule-attributes="<?= $escaper->escapeHtmlAttr($encode($section['attributes'])) ?>"
+                 data-rule-operators="<?= $escaper->escapeHtmlAttr($encode($section['operators'])) ?>"
+                 data-rule-logic="<?= $escaper->escapeHtmlAttr($encode($section['logic'])) ?>"
+                 data-rule-values="<?= $escaper->escapeHtmlAttr($encode($section['rules'])) ?>"
+                 data-rule-choose="<?= $escaper->escapeHtmlAttr(__('Choose a selection...')) ?>">
+                <p class="rounded-control border border-line bg-surface px-3 py-2 text-sm text-secondary">
+                    <?= $escaper->escapeHtml(__('Only products matched by rule will be present in the category after save. Unmatched products and manual sorting will be removed from the category.')) ?>
+                </p>
+                <label class="grid max-w-xs gap-1.5">
+                    <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Automatic Sorting')) ?></span>
+                    <select id="category-merchandiser-automatic-sorting" name="automatic_sorting" class="<?= /* @noEscape */ $input ?>" data-config-picker>
+                        <?php foreach ($section['sorting'] as $value => $label): ?>
+                            <option value="<?= $escaper->escapeHtmlAttr($value) ?>"
+                                <?= (string) $value === $section['automaticSorting'] ? 'selected' : '' ?>><?= $escaper->escapeHtml($label) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
+                <div class="overflow-x-auto" data-merchandiser-rule-table>
+                    <table class="w-full min-w-144 text-start text-sm">
+                        <thead class="border-b border-line text-muted">
+                            <tr>
+                                <th scope="col" class="p-2 text-start"><?= $escaper->escapeHtml(__('Attribute')) ?></th>
+                                <th scope="col" class="p-2 text-start"><?= $escaper->escapeHtml(__('Operator')) ?></th>
+                                <th scope="col" class="p-2 text-start"><?= $escaper->escapeHtml(__('Value')) ?></th>
+                                <th scope="col" class="p-2 text-start"><?= $escaper->escapeHtml(__('Logic')) ?></th>
+                                <th scope="col" class="p-2 text-start"><span class="sr-only"><?= $escaper->escapeHtml(__('Action')) ?></span></th>
+                            </tr>
+                        </thead>
+                        <tbody data-merchandiser-rule-rows></tbody>
+                    </table>
+                </div>
+                <div>
+                    <button type="button" class="<?= /* @noEscape */ $button ?>" data-merchandiser-rule-add>
+                        <?= $escaper->escapeHtml(__('Add Condition')) ?>
+                    </button>
+                </div>
+                <template data-merchandiser-rule-row>
+                    <tr class="border-b border-line align-top">
+                        <td class="p-2"><select class="<?= /* @noEscape */ $input ?>" data-rule="attribute"
+                                                aria-label="<?= $escaper->escapeHtmlAttr(__('Attribute')) ?>"></select></td>
+                        <td class="p-2"><select class="<?= /* @noEscape */ $input ?>" data-rule="operator"
+                                                aria-label="<?= $escaper->escapeHtmlAttr(__('Operator')) ?>"></select></td>
+                        <td class="p-2"><input type="text" class="<?= /* @noEscape */ $input ?>" data-rule="value"
+                                               aria-label="<?= $escaper->escapeHtmlAttr(__('Value')) ?>"></td>
+                        <td class="p-2"><select class="<?= /* @noEscape */ $input ?>" data-rule="logic"
+                                                aria-label="<?= $escaper->escapeHtmlAttr(__('Logic')) ?>"></select></td>
+                        <td class="p-2 text-end">
+                            <button type="button" class="<?= /* @noEscape */ $iconButton ?>" data-rule-remove data-admin-tooltip
+                                    aria-label="<?= $escaper->escapeHtmlAttr(__('Delete condition')) ?>">
+                                <?= $icons->renderHtml('compatibility/trash', 'size-4') ?>
+                            </button>
+                        </td>
+                    </tr>
+                </template>
+            </div>
+        <?php else: ?>
+            <p class="text-sm text-muted"><?= $escaper->escapeHtml(__('You can create a rule only to the existing categories.')) ?></p>
+        <?php endif; ?>
+
+        <div class="flex flex-wrap items-end gap-2" data-category-assignments data-merchandiser-manual
+            <?= $section['smart'] ? 'hidden' : '' ?>>
+            <?php if ($section['canSearch']): ?>
+                <button type="button" class="<?= /* @noEscape */ $button ?>" data-merchandiser-add>
+                    <?= $escaper->escapeHtml(__('Add Products')) ?>
+                </button>
+            <?php endif; ?>
+            <button type="button" class="<?= /* @noEscape */ $button ?>" data-merchandiser-sku-open>
+                <?= $escaper->escapeHtml(__('Assign by SKU')) ?>
+            </button>
+            <span class="grow"></span>
+            <label class="grid gap-1.5">
+                <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Sort order')) ?></span>
+                <select id="category-merchandiser-sort-order" name="sort_order" class="<?= /* @noEscape */ $input ?> min-w-48" data-merchandiser-sort-order data-config-picker>
+                    <?php foreach ($section['sorting'] as $value => $label): ?>
+                        <option value="<?= $escaper->escapeHtmlAttr($value) ?>"
+                            <?= (string) $value === $section['sortOrder'] ? 'selected' : '' ?>><?= $escaper->escapeHtml($label) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <button type="button" class="<?= /* @noEscape */ $button ?>" data-merchandiser-sort>
+                <?= $escaper->escapeHtml(__('Sort')) ?>
+            </button>
+        </div>
+
+        <div class="grid min-w-0 gap-3" data-category-assignments>
+            <div class="flex flex-wrap items-center gap-2">
+                <p class="text-sm text-muted" role="status" data-merchandiser-status></p>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'secondary')) ?>"
+                        data-merchandiser-retry hidden><?= $escaper->escapeHtml(__('Retry')) ?></button>
+                <span class="grow"></span>
+                <label class="flex items-center gap-2 text-sm">
+                    <span><?= $escaper->escapeHtml(__('Per page')) ?></span>
+                    <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INLINE_INPUT) ?>" data-merchandiser-limit>
+                        <?php foreach ($section['pageSizes'] as $size): ?>
+                            <option value="<?= (int) $size ?>"><?= (int) $size ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
+                <div class="ha-segmented" role="group" aria-label="<?= $escaper->escapeHtmlAttr(__('View')) ?>">
+                    <button type="button" class="px-2" aria-pressed="true" data-merchandiser-view="grid" data-admin-tooltip
+                            aria-label="<?= $escaper->escapeHtmlAttr(__('Grid')) ?>">
+                        <?= $icons->renderHtml('compatibility/list', 'size-4') ?>
+                    </button>
+                    <button type="button" class="px-2" aria-pressed="false" data-merchandiser-view="tile" data-admin-tooltip
+                            aria-label="<?= $escaper->escapeHtmlAttr(__('Tile')) ?>">
+                        <?= $icons->renderHtml('grid', 'size-4') ?>
+                    </button>
+                </div>
+                <div class="flex items-center gap-1" data-merchandiser-pagination hidden>
+                    <button type="button" class="<?= /* @noEscape */ $iconButton ?>" data-merchandiser-page="previous"
+                            aria-label="<?= $escaper->escapeHtmlAttr(__('Previous page')) ?>" data-admin-tooltip>
+                        <?= $icons->renderHtml('compatibility/chevron-left', 'size-4') ?>
+                    </button>
+                    <span class="text-sm text-muted" data-merchandiser-page-label></span>
+                    <button type="button" class="<?= /* @noEscape */ $iconButton ?>" data-merchandiser-page="next"
+                            aria-label="<?= $escaper->escapeHtmlAttr(__('Next page')) ?>" data-admin-tooltip>
+                        <?= $icons->renderHtml('compatibility/chevron-right', 'size-4') ?>
+                    </button>
+                </div>
+            </div>
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="<?= $escaper->escapeHtmlAttr($section['label']) ?>"
+                 data-merchandiser-grid>
+                <table class="w-full min-w-160 text-start text-sm">
+                    <thead class="border-b border-line text-muted">
+                        <tr>
+                            <th scope="col" class="w-8 p-2"><span class="sr-only"><?= $escaper->escapeHtml(__('Drag')) ?></span></th>
+                            <th scope="col" class="p-2 text-start"><?= $escaper->escapeHtml(__('Image')) ?></th>
+                            <th scope="col" class="p-2 text-start"><?= $escaper->escapeHtml(__('Name')) ?></th>
+                            <th scope="col" class="p-2 text-start"><?= $escaper->escapeHtml(__('SKU')) ?></th>
+                            <th scope="col" class="p-2 text-start"><?= $escaper->escapeHtml(__('Price')) ?></th>
+                            <th scope="col" class="p-2 text-start"><?= $escaper->escapeHtml(__('Stock')) ?></th>
+                            <th scope="col" class="p-2 text-start"><?= $escaper->escapeHtml(__('Position')) ?></th>
+                            <th scope="col" class="p-2 text-end"><span class="sr-only"><?= $escaper->escapeHtml(__('Action')) ?></span></th>
+                        </tr>
+                    </thead>
+                    <tbody data-merchandiser-rows></tbody>
+                </table>
+            </div>
+            <ul class="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-3" data-merchandiser-tiles hidden></ul>
+            <template data-merchandiser-row>
+                <tr class="border-b border-line even:bg-control-hover data-[dragging]:opacity-50 data-[drop]:outline-2 data-[drop]:outline-accent"
+                    data-merchandiser-item>
+                    <td class="p-2 text-muted"><span class="inline-flex cursor-grab" data-merchandiser-handle>
+                        <?= $icons->renderHtml('compatibility/grip-vertical', 'size-4') ?></span></td>
+                    <td class="p-2"><img class="size-12 rounded-control object-contain" alt="" loading="lazy" data-merchandiser-image></td>
+                    <th scope="row" class="max-w-56 p-2 text-start font-semibold">
+                        <span class="block truncate" data-merchandiser-value="name"></span>
+                        <span class="text-xs font-normal text-danger" data-merchandiser-disabled hidden><?= $escaper->escapeHtml(__('Disabled')) ?></span>
+                    </th>
+                    <td class="max-w-40 p-2"><span class="block truncate" data-merchandiser-value="sku"></span></td>
+                    <td class="p-2 whitespace-nowrap" data-merchandiser-value="price"></td>
+                    <td class="p-2" data-merchandiser-value="stock"></td>
+                    <td class="p-2"><input type="number" min="0" step="1" class="<?= /* @noEscape */ $input ?> w-22!" data-merchandiser-position></td>
+                    <td class="p-2">
+                        <div class="flex justify-end gap-1">
+                            <button type="button" class="<?= /* @noEscape */ $iconButton ?>" data-merchandiser-move="top" data-admin-tooltip>
+                                <?= $icons->renderHtml('compatibility/chevron-up-small', 'size-4') ?>
+                            </button>
+                            <button type="button" class="<?= /* @noEscape */ $iconButton ?>" data-merchandiser-move="bottom" data-admin-tooltip>
+                                <?= $icons->renderHtml('compatibility/chevron-down-small', 'size-4') ?>
+                            </button>
+                            <button type="button" class="<?= /* @noEscape */ $iconButton ?>" data-merchandiser-remove data-admin-tooltip>
+                                <?= $icons->renderHtml('compatibility/trash', 'size-4') ?>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            </template>
+            <template data-merchandiser-tile>
+                <li class="grid content-start gap-2 rounded-panel border border-line bg-surface p-3
+                           data-[dragging]:opacity-50 data-[drop]:outline-2 data-[drop]:outline-accent" data-merchandiser-item>
+                    <div class="flex items-center justify-between text-muted">
+                        <span class="inline-flex cursor-grab" data-merchandiser-handle>
+                            <?= $icons->renderHtml('compatibility/grip-grid-solid', 'size-4') ?></span>
+                        <button type="button" class="<?= /* @noEscape */ $iconButton ?>" data-merchandiser-remove data-admin-tooltip>
+                            <?= $icons->renderHtml('compatibility/trash', 'size-4') ?>
+                        </button>
+                    </div>
+                    <img class="aspect-square w-full rounded-control object-contain" alt="" loading="lazy" data-merchandiser-image>
+                    <span class="truncate text-sm font-semibold" data-merchandiser-value="name"></span>
+                    <span class="text-xs font-normal text-danger" data-merchandiser-disabled hidden><?= $escaper->escapeHtml(__('Disabled')) ?></span>
+                    <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 text-xs text-secondary">
+                        <dt><?= $escaper->escapeHtml(__('SKU')) ?></dt><dd class="truncate" data-merchandiser-value="sku"></dd>
+                        <dt><?= $escaper->escapeHtml(__('Price')) ?></dt><dd data-merchandiser-value="price"></dd>
+                        <dt><?= $escaper->escapeHtml(__('Stock')) ?></dt><dd data-merchandiser-value="stock"></dd>
+                    </dl>
+                    <label class="flex items-center gap-2 text-xs">
+                        <span><?= $escaper->escapeHtml(__('Position')) ?></span>
+                        <input type="number" min="0" step="1" class="<?= /* @noEscape */ $input ?> w-22!" data-merchandiser-position>
+                    </label>
+                </li>
+            </template>
+        </div>
+
+        <dialog class="ha-dialog m-auto max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100%-2rem))] overflow-auto
+                       rounded-dialog border border-line bg-surface p-4 text-ink shadow-(--shadow-modal) backdrop:bg-overlay sm:p-5"
+                aria-labelledby="category-merchandiser-sku-title" data-category-assignments data-merchandiser-sku>
+            <header class="flex items-center justify-between gap-2">
+                <h3 class="text-base font-semibold" id="category-merchandiser-sku-title"><?= $escaper->escapeHtml(__('Assign by SKU')) ?></h3>
+                <button class="<?= /* @noEscape */ $iconButton ?>" type="button" data-merchandiser-sku-close data-admin-tooltip
+                        aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
+                    <?= $icons->xHtml('size-4', ['stroke-width' => '2']) ?>
+                </button>
+            </header>
+            <label class="mt-3 grid gap-1.5">
+                <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Product SKUs, one per line')) ?></span>
+                <textarea class="<?= $escaper->escapeHtmlAttr(ControlClasses::TEXTAREA) ?>" rows="8" data-merchandiser-sku-input></textarea>
+            </label>
+            <p class="mt-2 text-sm text-muted" role="status" data-merchandiser-sku-status></p>
+            <footer class="mt-4 flex flex-wrap justify-end gap-2">
+                <button type="button" class="<?= /* @noEscape */ $button ?>" data-merchandiser-sku-action="remove">
+                    <?= $escaper->escapeHtml(__('Remove')) ?>
+                </button>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-merchandiser-sku-action="assign">
+                    <?= $escaper->escapeHtml(__('Assign')) ?>
+                </button>
+            </footer>
+        </dialog>
+    </div>
+</section>
+<?php if ($section['canSearch']): ?>
+    <?= $block->getLayout()->createBlock(Template::class)
+        ->setTemplate('Hyva_AdminCompatibility::product/selector.phtml')
+        ->toHtml() ?>
+<?php endif; ?>

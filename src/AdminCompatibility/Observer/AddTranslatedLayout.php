@@ -17,6 +17,7 @@ use Hyva\AdminCompatibility\Model\Routing\ProductFrame;
 use Hyva\AdminFoundation\Model\Layout\ResetTheme;
 use Hyva\AdminFoundation\Model\Routing\RouteRegistry;
 use Hyva\AdminFoundation\Plugin\SelectTheme;
+use Hyva\AdminFoundation\Service\CurrentTheme;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Event\Observer;
 use Magento\Framework\Event\ObserverInterface;
@@ -29,6 +30,7 @@ class AddTranslatedLayout implements ObserverInterface
         private readonly ResetTheme $resetTheme,
         private readonly RequestInterface $request,
         private readonly RouteRegistry $registry,
+        private readonly CurrentTheme $currentTheme,
         private readonly array $handles = []
     ) {
     }
@@ -37,7 +39,7 @@ class AddTranslatedLayout implements ObserverInterface
     {
         $action = strtolower((string) $observer->getData('full_action_name'));
         if (in_array($action, [ProductFormPage::EDIT_ACTION, ProductFormPage::CREATE_ACTION], true)
-            && ProductFrame::isRequested($this->request)
+            && ProductFrame::isRequested($this->request) && $this->currentTheme->isSwitchedOn()
         ) {
             $observer->getData('layout')->getUpdate()->addHandle('hyva_admin_product_frame');
             return;

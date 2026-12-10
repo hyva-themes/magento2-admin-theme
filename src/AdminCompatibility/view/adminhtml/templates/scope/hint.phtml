@@ -7,6 +7,7 @@
 
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
@@ -58,7 +59,7 @@ $kind = match (mb_strtoupper(trim($scopeText, '[] '))) {
           aria-label="<?= $escaper->escapeHtmlAttr(__('Undo changes to this field')) ?>"
           title="<?= $escaper->escapeHtmlAttr(__('Undo changes to this field')) ?>"><?= $icons->renderHtml('scope/rotate-ccw', 'size-3.5') ?></span>
     <span class="ha-cue fixed inset-auto z-100 m-0 grid content-start gap-3 overflow-y-auto overscroll-contain rounded-panel border-0
-                 bg-surface p-4 text-ink shadow-float motion-safe:open:animate-[ha-scope-enter_180ms_var(--ease-admin)]"
+                 bg-surface p-4 text-ink shadow-(--shadow-float) motion-safe:open:animate-[ha-scope-enter_180ms_var(--ease-admin)]"
           id="<?= $escaper->escapeHtmlAttr($id) ?>" popover="manual" role="dialog" hidden data-cue
           aria-label="<?= $escaper->escapeHtmlAttr(__('Where this value comes from')) ?>">
         <span class="flex items-start justify-between gap-3 text-large font-semibold tracking-[-.005em]">
@@ -77,7 +78,7 @@ $kind = match (mb_strtoupper(trim($scopeText, '[] '))) {
         <span class="grid gap-3 border-t border-line pt-3" data-cue-body></span>
         <?php if ($path !== ''): ?>
             <details class="border-t border-line pt-2.5 text-caption text-muted">
-                <summary class="cursor-pointer font-medium hover:text-ink"><?= $escaper->escapeHtml(__('Technical details')) ?></summary>
+                <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::DISCLOSURE) ?> font-medium hover:text-ink"><?= $icons->renderHtml('chevron-down', ControlClasses::DISCLOSURE_CHEVRON) ?><?= $escaper->escapeHtml(__('Technical details')) ?></summary>
                 <span class="mt-2 flex flex-wrap items-center gap-2">
                     <code class="min-w-0 rounded-check bg-subtle px-1.5 py-0.5 font-mono text-caption wrap-anywhere text-secondary" data-scope-path><?= $escaper->escapeHtml($path) ?></code>
                     <button type="button" class="inline-flex h-6 cursor-pointer items-center rounded-control-sm border border-line-strong bg-surface px-2

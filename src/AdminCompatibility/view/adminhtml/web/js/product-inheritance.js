@@ -47,9 +47,16 @@
             for (const { toggle, values, control, defaultValue, initial, inherited } of scoped) {
                 const current = value(control, values);
                 const name = control.multiple ? control.name.slice(0, -2) : control.name;
+                // A "Use Config Settings" choice submits its flag with the value, so both stay or go together.
+                const flag = control.dataset.productUseConfig;
                 if (defaultValue !== undefined && inherited === toggle.checked && (inherited || current === initial)) {
                     formData.delete(toggle.name);
                     formData.delete(name);
+                    if (flag) formData.delete(flag);
+                } else if (toggle.checked && flag) {
+                    formData.set(toggle.name, '1');
+                    formData.set(flag, current === '2' ? '1' : '0');
+                    formData.set(name, current === '2' ? control.dataset.productConfigValue : current);
                 } else if (toggle.checked) {
                     formData.set(toggle.name, '1');
                     formData.set(name, current);
@@ -57,6 +64,7 @@
                     formData.delete(toggle.name);
                     formData.delete(name);
                     formData.delete(control.name);
+                    if (flag) formData.delete(flag);
                 } else {
                     formData.set(toggle.name, '0');
                 }

@@ -94,7 +94,9 @@
                 error.hidden = false;
                 return;
             }
-            if (!parse(await response.text()).querySelector('#comments_block')) throw new Error();
+            // Magento answers with its refreshed comments block: sales documents print #comments_block.
+            const marker = documentView.dataset.documentCommentMarker || '#comments_block';
+            if (!parse(await response.text()).querySelector(marker)) throw new Error();
             await refreshList();
             form.reset();
             if (form === edit) dialog.close();

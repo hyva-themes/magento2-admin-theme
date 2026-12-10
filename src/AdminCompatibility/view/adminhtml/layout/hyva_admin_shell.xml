@@ -16,5 +16,28 @@
         <script src="Hyva_AdminCompatibility::js/leave-guard.js" defer="defer"/>
         <!-- Ctrl S / ⌘ S clicks the page's primary Save ([data-admin-save]). -->
         <script src="Hyva_AdminCompatibility::js/save-shortcut.js" defer="defer"/>
+        <!-- File inputs marked with Hyva\AdminCompatibility\Ui\FileField get the shared drop zone. -->
+        <script src="Hyva_AdminCompatibility::js/file-field.js" defer="defer"/>
+        <!-- Lists marked with Hyva\AdminCompatibility\Ui\SortableList reorder by dragging or from the keyboard. -->
+        <script src="Hyva_AdminCompatibility::js/sortable-list.js" defer="defer"/>
     </head>
+    <body>
+        <!-- The media picker image file fields share; it renders only on pages with one (form/file-field-media.phtml). -->
+        <referenceContainer name="before.body.end">
+            <block class="Magento\Backend\Block\Template" name="hyva.admin.file-field.media"
+                   template="Hyva_AdminCompatibility::form/file-field-media.phtml">
+                <block class="Magento\Backend\Block\Template" name="hyva.admin.file-field.media.picker" as="picker"
+                       template="Hyva_AdminCompatibility::gallery/image-picker.phtml">
+                    <arguments>
+                        <argument name="media_picker" xsi:type="object">Hyva\AdminCompatibility\ViewModel\MediaPicker</argument>
+                        <argument name="upload" xsi:type="object">Hyva\AdminCompatibility\ViewModel\MediaPickerUpload</argument>
+                    </arguments>
+                    <block name="hyva.admin.file-field.media.picker.upload" as="upload"
+                           template="Hyva_AdminCompatibility::gallery/picker-upload.phtml"/>
+                    <block class="Magento\Backend\Block\Template" name="hyva.admin.file-field.media.picker.details" as="details"
+                           template="Hyva_AdminCompatibility::gallery/details.phtml"/>
+                </block>
+            </block>
+        </referenceContainer>
+    </body>
 </page>

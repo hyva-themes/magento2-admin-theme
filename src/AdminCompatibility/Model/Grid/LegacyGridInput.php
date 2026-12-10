@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Grid;
 
 use Magento\Backend\Block\Widget\Grid;
+use Magento\Backend\Block\Widget\Grid\Column\Filter;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\Locale\ResolverInterface;
 use Magento\Framework\Url\EncoderInterface;
@@ -20,6 +21,7 @@ class LegacyGridInput
         private readonly ListingInput $input,
         private readonly ResolverInterface $locale,
         private readonly EncoderInterface $encoder,
+        private readonly LegacyFilterTypes $filterTypes,
         private readonly array $encodedFilterGrids = []
     ) {
     }
@@ -37,7 +39,7 @@ class LegacyGridInput
             $changes[$grid->getVarNamePage()] = 1;
         } elseif ($request->getParam('filters') !== null) {
             $values = $this->stockFilters($params['filters'], $filters);
-            if ($values === null) {
+            if ($values === null || !$this->convertsSameDates($grid, $values, $params['filters'], $filters)) {
                 return null;
             }
             $changes[$grid->getVarNameFilter()] = $values && in_array($grid->getNameInLayout(), $this->encodedFilterGrids, true)
@@ -55,6 +57,24 @@ class LegacyGridInput
         }
 
         return $changes;
+    }
+
+    /**
+     * A date filter with its own conversion receives the stock input; its conversion must read the chosen days.
+     */
+    private function convertsSameDates(Grid $grid, array $values, array $days, array $filters): bool
+    {
+        foreach ($values as $name => $value) {
+            $column = $filters[$name]['type'] === 'dateRange' ? $grid->getColumn($name) : null;
+            $filter = $column ? $column->getFilter() : null;
+            if ($filter instanceof Filter\AbstractFilter && $this->filterTypes->convertsOwnDates($filter)
+                && !$this->filterTypes->readsSameDates($filter, $value, $days[$name])
+            ) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     public function getState(Grid $grid, array $columns, array $filters): array

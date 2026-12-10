@@ -111,6 +111,22 @@ class Form
         return ['groups' => $groups, 'hidden' => $hidden, 'typeHidden' => $typeHidden];
     }
 
+    /**
+     * The option list and store view labels of another attribute editor that uses Magento's attribute option blocks
+     * (customer and RMA item attributes), as this editor shows them; null when the blocks are not in that shape.
+     *
+     * @return array{options: array, labels: array<int, array>}|null
+     */
+    public function optionFields(mixed $options, mixed $labels, string $type): ?array
+    {
+        if (!$this->isStock($options, Options::class) || !$this->isStock($labels, Labels::class)) {
+            return null;
+        }
+        $groups = [['label' => '', 'fields' => []]];
+        return $this->addOptionPanel($groups, $options, 'select', $type)
+            ? ['options' => $groups[0]['fields'][0], 'labels' => $this->storeLabels($labels)] : null;
+    }
+
     private function translate(DataForm $form, array &$groups, array &$hidden, array &$names, array $inputs): bool
     {
         foreach ($form->getElements() as $fieldset) {

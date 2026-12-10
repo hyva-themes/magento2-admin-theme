@@ -9,7 +9,9 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Plugin;
 
+use Hyva\AdminCompatibility\Model\Form\LegacyGridTabs;
 use Hyva\AdminCompatibility\Model\Form\DiscoveredForm;
+use Hyva\AdminCompatibility\Model\Form\DiscoveredLegacyForm;
 use Hyva\AdminCompatibility\Model\Form\UiForm;
 use Hyva\AdminCompatibility\Model\Grid\DiscoveredLegacyGrid;
 use Hyva\AdminCompatibility\Model\Grid\DiscoveredListing;
@@ -32,8 +34,10 @@ use Magento\Framework\View\DesignInterface;
 use Magento\Framework\View\Element\Text;
 use Magento\Framework\View\Element\UiComponent\Config\ManagerInterface;
 use Magento\Framework\View\Element\UiComponent\DataProvider\DataProviderInterface;
+use Magento\Framework\View\Layout;
 use Magento\Framework\View\Layout\ConfigCondition;
 use Magento\Framework\View\Layout\ProcessorFactory;
+use Magento\Framework\View\Model\Layout\Merge;
 use Magento\Framework\View\Result\Page;
 use Magento\Framework\View\Result\PageFactory;
 use Magento\Ui\Component\Form;
@@ -66,7 +70,8 @@ class DiscoverUiPage implements ResetAfterRequestInterface
         private readonly FallbackDiagnostics $diagnostics,
         private readonly LoggerInterface $logger,
         private readonly HyvaHandles $hyvaHandles,
-        private readonly LayoutPresentation $layoutPresentation
+        private readonly LayoutPresentation $layoutPresentation,
+        private readonly DiscoveredLegacyForm $legacyForms
     ) {
     }
 
@@ -91,6 +96,7 @@ class DiscoverUiPage implements ResetAfterRequestInterface
         $addActionHandles = true
     ): void {
         if (!$handles && $generateBlocks && $generateXml && $addActionHandles && $this->prepare()) {
+            $this->rebindUpdate($view);
             $this->bind($view->getPage());
         }
     }
@@ -113,7 +119,9 @@ class DiscoverUiPage implements ResetAfterRequestInterface
         }
         // Magento's "new" actions forward to "edit". Only a discovered form accepts that forward.
         $forwarded = (bool) $this->request->getBeforeForwardInfo();
-        if ($forwarded && !$this->isNewRecordForward()) {
+        // A grid page's index action may forward unchanged to another action of the same controller (same ACL).
+        $gridForward = $forwarded && !$this->isNewRecordForward() && $this->isSameControllerGridForward($action);
+        if ($forwarded && !$gridForward && !$this->isNewRecordForward()) {
             $this->diagnostics->record('grid.discovery.forwarded_request', ['handle' => $action]);
             return false;
         }
@@ -130,8 +138,25 @@ class DiscoverUiPage implements ResetAfterRequestInterface
             $xml = $updates->asSimplexml();
             $pageLayout = $updates->getPageLayout();
             $replacement = $xml->xpath('./update[@handle="' . HyvaHandles::REPLACEMENT_CONTENT . '"]');
+            if ($gridForward) {
+                // Only a legacy grid page: its addresses (paging, sorting, filters) name the target action itself.
+                if ($replacement || $xml->xpath('.//uiComponent') || $this->legacyForms->recognises($action, $xml)
+                    || ($pageLayout && $pageLayout !== 'admin-1column')
+                ) {
+                    $this->diagnostics->record('grid.discovery.forwarded_request', ['handle' => $action]);
+                    return false;
+                }
+                $forwarded = false;
+            }
+            if ($forwarded && !$replacement && !$xml->xpath('.//uiComponent') && $this->legacyForms->recognises($action, $xml)) {
+                return $this->prepareLegacyForm($action, $theme, $xml, $pageLayout);
+            }
             if ($forwarded && ($replacement || !$xml->xpath('.//uiComponent'))) {
-                $this->diagnostics->record('grid.discovery.forwarded_request', ['handle' => $action]);
+                // A "new" page whose edit layout has no UI component is a legacy PHP form, not a forwarding problem.
+                $this->diagnostics->record(
+                    $replacement ? 'grid.discovery.forwarded_request' : 'form.discovery.legacy_form',
+                    ['handle' => $action]
+                );
                 return false;
             }
             if ($replacement && $resource) {
@@ -147,6 +172,9 @@ class DiscoverUiPage implements ResetAfterRequestInterface
                 }
                 $elements = [$component, [$component => ''], [], null, []];
             } elseif (!$xml->xpath('.//uiComponent')) {
+                if ($this->legacyForms->recognises($action, $xml)) {
+                    return $this->prepareLegacyForm($action, $theme, $xml, $pageLayout);
+                }
                 if ($pageLayout && $pageLayout !== 'admin-1column') {
                     return false;
                 }
@@ -183,7 +211,9 @@ class DiscoverUiPage implements ResetAfterRequestInterface
             }
             $class = $definition[ManagerInterface::COMPONENT_ATTRIBUTES_KEY]['class'] ?? null;
             if (is_string($class) && is_a($class, Form::class, true)) {
-                if ($toolbar || ($pageLayout && $pageLayout !== 'admin-1column')) {
+                if ($toolbar || ($pageLayout && $pageLayout !== 'admin-1column'
+                    && !$this->onlyHoldsFormNavigation($pageLayout, $definition))
+                ) {
                     $this->diagnostics->record('form.discovery.page_layout', ['component' => $component, 'layout' => $pageLayout]);
                     return false;
                 }
@@ -241,6 +271,28 @@ class DiscoverUiPage implements ResetAfterRequestInterface
         return $result;
     }
 
+    /**
+     * A "new" action that adds its layout handles before forwarding to "edit" (the customer and RMA attribute editors)
+     * creates the page's layout update for the theme of that dispatch. Nothing is loaded into it yet, so it starts
+     * again for the discovered theme with the same handles. An update that already holds layout is left alone.
+     */
+    private function rebindUpdate(View $view): void
+    {
+        $layout = $view->getLayout();
+        $update = $layout->getUpdate();
+        $theme = $this->design->getDesignTheme();
+        if (!$layout instanceof Layout || !$update instanceof Merge || $update->getTheme()->getId() === $theme->getId()
+            || $update->asString() !== ''
+        ) {
+            return;
+        }
+        $fresh = $this->updates->create(['theme' => $theme]);
+        $fresh->addHandle($update->getHandles());
+        \Closure::bind(function () use ($fresh): void {
+            $this->_update = $fresh;
+        }, $layout, Layout::class)();
+    }
+
     private function bind(Page $page): void
     {
         $action = strtolower($this->request->getFullActionName());
@@ -251,13 +303,34 @@ class DiscoverUiPage implements ResetAfterRequestInterface
         $this->listing->bind($page, $action);
     }
 
+    /**
+     * A forward is the same grid request when it stays in the controller, adds no parameter and both actions
+     * require the same ACL resource (Magento already authorised both). The target action must answer GET itself,
+     * because the native grid's links address it directly.
+     */
+    private function isSameControllerGridForward(string $action): bool
+    {
+        $before = (array) $this->request->getBeforeForwardInfo();
+        $from = strtolower(implode('_', [
+            (string) ($before['route_name'] ?? ''), (string) ($before['controller_name'] ?? ''), (string) ($before['action_name'] ?? ''),
+        ]));
+        $resource = $this->listing->getResource($action);
+
+        return ($before['route_name'] ?? null) === $this->request->getRouteName()
+            && ($before['controller_name'] ?? null) === $this->request->getControllerName()
+            && ($before['action_name'] ?? null) !== $this->request->getActionName()
+            && ($before['params'] ?? null) === $this->request->getParams()
+            && $resource !== null && $this->listing->getForwardingResource($from) === $resource;
+    }
+
     private function isNewRecordForward(): bool
     {
         $before = $this->request->getBeforeForwardInfo();
         return ($before['action_name'] ?? null) === 'new' && $this->request->getActionName() === 'edit'
             && ($before['controller_name'] ?? null) === $this->request->getControllerName()
             && ($before['route_name'] ?? null) === $this->request->getRouteName()
-            && !array_diff_key((array) ($before['params'] ?? []), ['key' => true]);
+            // The forward keeps the address's own parameters (a catalog event's category); it adds none.
+            && (array) ($before['params'] ?? []) == $this->request->getParams();
     }
 
     private function isPage(PageFactory|ResultFactory $factory, mixed $type): bool
@@ -299,6 +372,35 @@ class DiscoverUiPage implements ResetAfterRequestInterface
 
         $this->themeSelector->selectDiscoveredTheme($this->design, $theme);
         $this->form->prepare($action, $component, $prepared, $hasSiblings, [...$layoutHandles, ...($prepared['handles'] ?? [])]);
+        return true;
+    }
+
+    /**
+     * A two-column page whose side column only receives the form's own tab navigation. The layout itself cannot add
+     * to that column: getPageElements() only accepts the content area, the toolbar and the editor header.
+     */
+    private function onlyHoldsFormNavigation(string $pageLayout, array $definition): bool
+    {
+        $layout = $definition[ManagerInterface::COMPONENT_ARGUMENTS_KEY]['data']['layout'] ?? null;
+        return $pageLayout === 'admin-2columns-left' && is_array($layout)
+            && ($layout['navContainerName'] ?? null) === 'left' && ($layout['type'] ?? null) === 'tabs'
+            && !array_diff(array_keys($layout), ['type', 'navContainerName']);
+    }
+
+    private function prepareLegacyForm(string $action, ThemeInterface $theme, \SimpleXMLElement $xml, ?string $pageLayout): bool
+    {
+        $prepared = $this->themeSelector->duringRoutePreparation(
+            fn () => $this->legacyForms->prepare($action, $theme, $this->request, $xml, $pageLayout)
+        );
+        // A grid request is answered only by a form that shows a grid below it (an ajax grid tab).
+        if ($prepared === null || ($this->request->getHeader('X-Hyva-Admin-Grid')
+            && !in_array(LegacyGridTabs::HANDLE, (array) ($prepared['handles'] ?? []), true))
+        ) {
+            return false;
+        }
+
+        $this->themeSelector->selectDiscoveredTheme($this->design, $theme);
+        $this->form->prepare($action, $action, $prepared, false, $prepared['handles']);
         return true;
     }
 

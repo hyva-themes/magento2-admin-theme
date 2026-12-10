@@ -6,12 +6,16 @@
  */
 
 use Hyva\AdminCompatibility\Model\Sales\OrderCustomerActivityReturn;
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $item = $block->getData('item');
 $action = $block->getData('action');
 $destinations = $item['returnDestination'] ?? [];
@@ -20,8 +24,9 @@ foreach ($item['moveDestinations'] as $group => $label) {
 }
 ?>
 <details class="w-full" data-order-move>
-    <summary class="w-fit cursor-pointer text-sm font-medium text-accent hover:underline"
+    <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::DISCLOSURE) ?> w-fit text-sm font-medium text-accent hover:underline"
              aria-label="<?= $escaper->escapeHtmlAttr(__('Move %1', $item['name'])) ?>">
+        <?= $icons->renderHtml('chevron-down', ControlClasses::DISCLOSURE_CHEVRON) ?>
         <?= $escaper->escapeHtml(__('Move')) ?>
     </summary>
     <div class="flex flex-wrap items-center gap-2 pt-2">

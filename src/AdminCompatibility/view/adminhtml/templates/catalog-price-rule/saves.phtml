@@ -27,7 +27,7 @@ $label = __('Save options');
             <?= $icons->renderHtml('compatibility/chevron-down', 'size-4') ?>
         </summary>
         <div class="absolute end-0 z-10 mt-1 grid w-max max-w-[calc(100vw-2rem)] gap-1 rounded-control border border-line
-                    bg-surface p-1 shadow-overlay">
+                    bg-surface p-1 shadow-(--shadow-overlay)">
             <?php if ($data['continueUrl']): ?>
                 <button type="submit" formaction="<?= $escaper->escapeUrl($data['continueUrl']) ?>"
                         class="<?= /* @noEscape */ $button ?> justify-start">

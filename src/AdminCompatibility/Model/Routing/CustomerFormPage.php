@@ -14,6 +14,7 @@ use Hyva\AdminCompatibility\Model\Customer\Addresses;
 use Hyva\AdminCompatibility\Model\Customer\Form;
 use Hyva\AdminCompatibility\Model\Customer\FormDraft;
 use Hyva\AdminCompatibility\Model\Customer\ItemConfiguration;
+use Hyva\AdminCompatibility\Model\Customer\LegacySections;
 use Hyva\AdminCompatibility\Model\Grid\SourceInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
 use Magento\Backend\Model\Session;
@@ -35,6 +36,7 @@ class CustomerFormPage implements ThemeRouteCapabilityInterface, SourceInterface
         private readonly Form $form,
         private readonly Activity $activity,
         private readonly Addresses $addresses,
+        private readonly LegacySections $sections,
         private readonly ItemConfiguration $items,
         private readonly FormDraft $drafts,
         private readonly AuthorizationInterface $authorization,
@@ -81,7 +83,7 @@ class CustomerFormPage implements ThemeRouteCapabilityInterface, SourceInterface
                 $values = $draft !== null && $draft['id'] === (int) $id && $view === 'account'
                     ? $draft['customer'] : [];
                 $scopeProof = $draft['data'][FormDraft::SCOPE_PROOF] ?? null;
-                $form = $this->form->prepare((int) $id, $view, $values, $scopeProof);
+                $form = $this->form->prepare((int) $id, $view, $values, $scopeProof, $theme);
                 if ($form !== null) {
                     $activity = $this->prepareView($request, $theme, $form, $view);
                     $this->prepared = $activity === null ? null : $form + $activity;
@@ -116,11 +118,23 @@ class CustomerFormPage implements ThemeRouteCapabilityInterface, SourceInterface
             )];
         }
         return match ($view) {
-            'account', Form::OVERVIEW => [],
+            'account' => [],
+            Form::OVERVIEW => $this->overview($request, $theme, $id),
             Addresses::VIEW => $this->addresses->prepare($request, $id),
-            default => empty($form['tabs'][$view]['nativeSection'])
-                ? $this->activity->prepare($request, $theme, $id, $view, $form['newsletterBlock']) : [],
+            default => match (true) {
+                !empty($form['tabs'][$view]['nativeSection']) => [],
+                !empty($form['tabs'][$view]['legacySection'])
+                    => $this->sections->prepare($request, $theme, $this->form->declaration(), $id, $view),
+                default => $this->activity->prepare($request, $theme, $id, $view, $form['newsletterBlock']),
+            },
         };
+    }
+
+    private function overview(Http $request, ThemeInterface $theme, int $id): ?array
+    {
+        $tables = $this->sections->overview($request, $theme, $this->form->declaration(), $id);
+
+        return $tables === null ? null : ['overview' => $tables];
     }
 
     public function getPrepared(): ?array

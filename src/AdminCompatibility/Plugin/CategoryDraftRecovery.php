@@ -11,6 +11,7 @@ namespace Hyva\AdminCompatibility\Plugin;
 
 use Hyva\AdminCompatibility\Model\Category\DraftContext;
 use Hyva\AdminCompatibility\Model\Category\ImageDraft;
+use Hyva\AdminCompatibility\Model\RedirectTarget;
 use Magento\Backend\Model\Session;
 use Magento\Catalog\Controller\Adminhtml\Category\Save;
 use Magento\Catalog\Model\Category;
@@ -49,7 +50,7 @@ class CategoryDraftRecovery
             return $result;
         }
         // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Keep the original encoded URI components for the redirect check.
-        $path = (string) parse_url($result->getUrl(), PHP_URL_PATH);
+        $path = (string) parse_url(RedirectTarget::url($result), PHP_URL_PATH);
         $route = DraftContext::route($target);
         $key = DraftContext::key($target);
         $draft = $this->session->getCategoryData();

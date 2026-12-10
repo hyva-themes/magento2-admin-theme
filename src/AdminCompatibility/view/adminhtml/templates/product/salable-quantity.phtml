@@ -5,11 +5,16 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 ?>
 <div class="min-w-0 col-span-full" data-product-field data-product-field-code="salable_quantity">
     <dl class="grid divide-y divide-line tabular-nums" data-product-readout tabindex="-1">
@@ -22,7 +27,7 @@ use Magento\Framework\View\Element\Template;
                 <?php if (!empty($row['sources'])): ?>
                     <dd class="basis-full">
                         <details class="text-sm text-muted">
-                            <summary class="cursor-pointer"><?= $escaper->escapeHtml(__('Source breakdown')) ?></summary>
+                            <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::DISCLOSURE) ?>"><?= $icons->renderHtml('chevron-down', ControlClasses::DISCLOSURE_CHEVRON) ?><?= $escaper->escapeHtml(__('Source breakdown')) ?></summary>
                             <div class="overflow-x-auto">
                                 <table class="w-full text-left text-xs tabular-nums">
                                     <thead class="border-b border-line">
