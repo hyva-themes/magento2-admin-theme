@@ -1128,6 +1128,11 @@ class FormFields
             return null;
         }
         $options = (array) ($config['options'] ?? []);
+        if ($element === 'multiselect') {
+            // Magento's multiselect takes the source's empty option as its caption, which it never lists.
+            $options = array_values(array_filter($options, static fn (mixed $option): bool =>
+                !is_array($option) || !array_key_exists('value', $option) || !in_array($option['value'], [null, ''], true)));
+        }
         if (in_array($element, ['select', 'multiselect'], true)) {
             $optionValues = $this->optionValues($options);
             $selected = $element === 'multiselect' && !is_array($value)

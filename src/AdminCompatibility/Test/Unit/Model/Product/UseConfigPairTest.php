@@ -166,6 +166,25 @@ class UseConfigPairTest extends TestCase
         self::assertFalse($fields->scopedUseConfigField($plain, []));
     }
 
+    public function testMultiselectDropsTheSourcesEmptyOptionWhileASelectKeepsIt(): void
+    {
+        $extensions = $this->createStub(FieldExtensions::class);
+        $extensions->method('prepareField')->willReturnArgument(0);
+        $extensions->method('validation')->willReturn([]);
+        $fields = $this->fields($extensions);
+        $field = $this->createStub(Field::class);
+        $field->method('getName')->willReturn('material');
+        $options = [['value' => '', 'label' => ' '], ['value' => '0', 'label' => 'None'], ['value' => '12', 'label' => 'Leather']];
+
+        foreach (['multiselect' => ['0', '12'], 'select' => ['', '0', '12']] as $element => $expected) {
+            $translated = $this->invoke($fields, 'field', $field, [
+                'formElement' => $element, 'dataScope' => 'material', 'options' => $options,
+            ], ['material' => '12'], false, '', false);
+
+            self::assertSame($expected, array_column($translated['options'], 'value'), $element);
+        }
+    }
+
     private function pair(string $code, array $value, array $flag): array
     {
         $configs = [
