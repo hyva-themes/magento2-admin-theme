@@ -108,7 +108,7 @@ class OrderCustomerActivityReturn
     {
         $before = null;
         try {
-            $before = $this->beforeAdd($payload);
+            $before = $this->snapshotSidebarAdd($payload);
         } catch (\Throwable $error) {
             $this->logger->debug('Cannot observe the customer activity source before adding it.', ['exception' => $error]);
         }
@@ -448,7 +448,7 @@ class OrderCustomerActivityReturn
         $this->saveBindings($quote, $pending);
     }
 
-    private function beforeAdd(array $payload): ?array
+    private function snapshotSidebarAdd(array $payload): ?array
     {
         $sidebar = $payload['sidebar'] ?? [];
         $action = array_key_first($sidebar);
