@@ -417,6 +417,29 @@ A custom control that renders its own `<input type="file">` gets the native drop
 
 Options: `image` shows a thumbnail of a chosen image and offers **Choose from Media Gallery** (when `accept` admits an image type, the admin user may open the Media Gallery and the store's media URL is on the admin's own origin; the page then renders the shared picker once): the chosen asset is fetched from its media URL and assigned to the input like a dropped file, so your controller still receives an upload, `hint` replaces the accepted-types line built from `accept`, `maxSize` refuses larger files, and `list: false` leaves the chosen file to your own markup (for AJAX uploads). Files outside `accept` are refused with a message, and `multiple` controls whether several can be dropped. `file-field.js` loads on every native page. To show a stored file under the drop zone, print `FileField::current($escaper, $path, $url, $caption, $control)`: its thumbnail when there is a URL, its file name, the caption and `$control`, your delete control as HTML.
 
+## Show a stepped choice
+
+A select whose options are steps of one scale (a width, a size, a level) can show each step as a small meter: "N of M" steps, drawn as one filled block over N steps, then the empty ones. It is the shared select picker (`picker.js`) with two attributes, so it keeps the picker's keyboard use, screen reader names, dark mode, disabled and inherited states and closing animation, and the `<select>` still posts its value.
+
+- `data-picker-steps="M"` on the `<select>` (which also carries `data-config-picker` and an `id`): how many steps the meter has.
+- `data-picker-step="N"` on an `<option>`: how many steps it fills (0 to M). An option without it shows no meter.
+- `data-picker-meta="25%"` on an `<option>`, optional: a short value shown at the end of the option's row and, when the option is chosen, in the field in place of its name. The name stays in the field's accessible name ("Quarter, 25%").
+
+```php
+<label class="sr-only" for="vendor-width">Width of Email</label>
+<select id="vendor-width" name="item[width]" class="<?= $escaper->escapeHtmlAttr(\Hyva\AdminShell\Ui\ControlClasses::INPUT) ?>"
+        data-config-picker data-picker-steps="4">
+    <option value="0" data-picker-step="1" data-picker-meta="25%">Quarter</option>
+    <option value="1" data-picker-step="2" data-picker-meta="50%" selected>Half</option>
+    <option value="2" data-picker-step="3" data-picker-meta="75%">Three quarters</option>
+    <option value="3" data-picker-step="4" data-picker-meta="100%">Full width</option>
+</select>
+```
+
+The page must load `Hyva_AdminCompatibility::js/picker.js` (Configuration and the discovered, Product, Category and Customer forms do). Label the select with a `<label for>`: the picker uses it as the field's name and the list's title. A select added after the page loaded is enhanced when its container dispatches `hyva:admin-picker:mounted`. The picker opens with Enter or Space, the arrow keys, Home and End move in the list, Enter chooses and Escape closes.
+
+In Configuration, a plain `select` field in `system.xml` needs no template: `<attribute type="hyva_admin_steps">1</attribute>` makes its options a scale, where the n-th option with a value fills n of as many steps as there are such options. A field in a UI component form takes the attributes through its own field template ([Register a custom control](#register-a-custom-control)).
+
 ## Own one fieldset of a discovered form
 
 A fieldset built from a picker, a modal listing or dynamic rows cannot be translated field by field. Register a section for that fieldset alone. Magento's merged configuration still renders every other fieldset, including fields other modules add to them.

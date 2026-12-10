@@ -67,7 +67,19 @@ if ($type === 'select' && count($options) === 2) {
         $selected = [$value ? '1' : '0'];
     }
 }
-$renderOption = static function (array $option) use ($escaper, $selected, $unsetSelect, $isOptionDisabled): void {
+// A stepped select (hyva_admin_steps): the n-th option with a value fills n of as many steps as there are such options.
+$steps = [];
+if (!empty($field['steps'])) {
+    foreach (PickerConfig::optionGroups($options) as $group) {
+        foreach ($group as $option) {
+            if (array_key_exists('value', $option) && is_scalar($option['value']) && (string) $option['value'] !== '') {
+                $steps[(string) $option['value']] = count($steps) + 1;
+            }
+        }
+    }
+    $isYesNo = false;
+}
+$renderOption = static function (array $option) use ($escaper, $selected, $unsetSelect, $isOptionDisabled, $steps): void {
     $value = (string) ($option['value'] ?? '');
     $disabled = $isOptionDisabled($option);
     // Match Magento's raw option comparison for an unset select.
@@ -76,6 +88,7 @@ $renderOption = static function (array $option) use ($escaper, $selected, $unset
     echo '<option value="' . $escaper->escapeHtmlAttr($value) . '"'
         . ($chosen ? ' selected' : '')
         . ($disabled ? ' disabled' : '')
+        . (isset($steps[$value]) ? ' data-picker-step="' . (int) $steps[$value] . '"' : '')
         . (isset($option['title']) ? ' title="' . $escaper->escapeHtmlAttr($option['title']) . '"' : '')
         . '>' . $escaper->escapeHtml($option['label'] ?? '') . '</option>';
 };
@@ -131,6 +144,7 @@ $renderOption = static function (array $option) use ($escaper, $selected, $unset
                 <select class="<?= $escaper->escapeHtmlAttr($isMultiselect ? Classes::MULTISELECT : Classes::INPUT) ?>"
                         data-config-picker <?= /* @noEscape */ $control . $multiple ?>
                         <?= $isYesNo ? 'data-config-yesno' : (!$isMultiselect ? 'data-config-choices' : '') ?>
+                        <?php if ($steps): ?>data-picker-steps="<?= (int) count($steps) ?>"<?php endif; ?>
                         <?php if ($isMultiselect): ?>size="<?= (int) max(3, min(8, count($options))) ?>"<?php endif; ?>>
                     <?php foreach (PickerConfig::optionGroups($options) as $heading => $group): ?>
                         <?php if ($heading !== ''): ?><optgroup label="<?= $escaper->escapeHtmlAttr($heading) ?>"><?php endif; ?>

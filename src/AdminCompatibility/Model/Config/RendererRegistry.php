@@ -25,6 +25,7 @@ class RendererRegistry
         'showInStore', 'canRestore', 'advanced', 'extends', 'label', 'comment', 'tooltip', 'hint',
         'frontend_class', 'frontend_model', 'backend_model', 'source_model', 'config_path', 'validate',
         'can_be_empty', 'if_module_enabled', 'hide_in_single_store_mode', 'options', 'depends', 'path_hint',
+        'hyva_admin_steps',
     ];
 
     private const VALIDATORS = [

@@ -29,6 +29,28 @@
         return !option.disabled && !(option.parentElement?.tagName === 'OPTGROUP' && option.parentElement.disabled);
     }
 
+    // A stepped select (data-picker-steps="M" on the select, data-picker-step="N" on an option) shows N of M steps
+    // as one filled block over N small steps, then the empty ones.
+    function stepMeter(steps, option, fill) {
+        if (!steps || !option || option.dataset.pickerStep === undefined) {
+            return null;
+        }
+        const meter = element('span', 'inline-grid shrink-0 gap-0.5');
+        meter.style.gridTemplateColumns = 'repeat(' + steps + ', 0.25rem)';
+        meter.setAttribute('aria-hidden', 'true');
+        meter.dataset.pickerMeter = '';
+        const filled = Math.max(0, Math.min(steps, parseInt(option.dataset.pickerStep, 10) || 0));
+        if (filled) {
+            const block = element('span', 'h-2 rounded-[1px] ' + fill);
+            block.style.gridColumn = 'span ' + filled;
+            meter.append(block);
+        }
+        for (let step = filled; step < steps; step++) {
+            meter.append(element('span', 'h-2 rounded-[1px] bg-muted-surface shadow-[inset_0_0_0_1px_var(--color-line)]'));
+        }
+        return meter;
+    }
+
     class OptionsDialog {
         constructor(labels, classes) {
             this.classes = classes;
@@ -159,6 +181,19 @@
                 + ' gap-2.5 rounded-control px-3 py-2 text-start wrap-anywhere focus-visible:-outline-offset-2'
                 + ' enabled:hover:bg-control-hover disabled:cursor-default disabled:text-muted'
                 + ' aria-selected:bg-accent-subtle aria-selected:font-semibold', option.label);
+            const meter = stepMeter(this.control.steps, option, 'bg-muted group-aria-selected:bg-accent');
+            if (meter) {
+                // The name, then the short value and the meter at the end, before the tick.
+                const name = element('span', 'min-w-0 flex-1', option.label);
+                const meta = option.dataset.pickerMeta;
+                button.classList.add('group');
+                button.replaceChildren(name);
+                if (meta) {
+                    button.append(element('span', 'sr-only', ', '),
+                        element('span', 'shrink-0 text-small font-normal text-muted tabular-nums', meta));
+                }
+                button.append(meter);
+            }
             const icon = this.icon('selected');
             if (icon) button.append(icon);
             button.setAttribute('role', 'option');
@@ -278,9 +313,10 @@
             this.switch = select.hasAttribute('data-config-yesno');
             // A multiselect can show its choices as chips (product categories, as in the design).
             this.chips = select.multiple && select.hasAttribute('data-config-chips');
+            this.steps = !select.multiple && !this.switch ? Math.max(0, parseInt(select.dataset.pickerSteps, 10) || 0) : 0;
             const options = [...select.options];
             // Two or three choices show as buttons: one of them for a select, any of them (toggles) for a multiselect.
-            const inlineChoices = !this.switch && select.hasAttribute('data-config-choices')
+            const inlineChoices = !this.switch && !this.steps && select.hasAttribute('data-config-choices')
                 && options.length >= 2 && options.length <= 3
                 && options.every(option => option.parentElement === select && option.value && isSelectable(option));
             const inline = select.classList.contains('ha-input-inline');
@@ -424,7 +460,9 @@
 
         refresh() {
             const labels = [...this.select.selectedOptions].map(option => option.label);
-            if (this.chips && labels.length) {
+            if (this.steps) {
+                this.refreshSteps();
+            } else if (this.chips && labels.length) {
                 this.value.replaceChildren(...labels.map(label => element('span',
                     'max-w-full truncate rounded-pill border border-line-strong bg-surface px-2 py-0.5 text-caption font-medium'
                         + ' text-ink', label)));
@@ -457,6 +495,25 @@
             this.trigger.setAttribute('aria-describedby', invalid ? (description + ' ' + this.error.id).trim() : description);
             this.error.hidden = !invalid;
             this.error.textContent = invalid ? this.select.validationMessage : '';
+        }
+
+        // The field shows the option's short value (data-picker-meta) and its meter before the chevron; the name
+        // stays in the accessible value.
+        refreshSteps() {
+            const option = this.select.selectedOptions[0];
+            const meta = option?.dataset.pickerMeta;
+            if (meta) {
+                this.value.replaceChildren(element('span', 'sr-only', option.label + ', '),
+                    element('span', 'tabular-nums', meta));
+            } else {
+                this.value.textContent = option?.label ?? this.labels.choose;
+            }
+            this.trigger.querySelector(':scope > [data-picker-meter]')?.remove();
+            const meter = stepMeter(this.steps, option, 'bg-hint');
+            if (meter) {
+                meter.classList.add('ms-auto');
+                this.value.after(meter);
+            }
         }
     }
 
