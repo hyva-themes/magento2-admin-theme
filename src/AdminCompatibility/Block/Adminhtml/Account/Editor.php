@@ -9,18 +9,17 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Block\Adminhtml\Account;
 
+use Hyva\AdminCompatibility\Model\Form\AdminPasswordLength;
 use Hyva\AdminCompatibility\Model\Routing\AccountPage;
 use Magento\Backend\Block\Template;
-use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\Data\Form;
-use Magento\User\Model\UserValidationRules;
 
 class Editor extends Template
 {
     public function __construct(
         Template\Context $context,
         private readonly AccountPage $page,
-        private readonly ScopeConfigInterface $scopeConfig,
+        private readonly AdminPasswordLength $passwordLength,
         array $data = []
     ) {
         parent::__construct($context, $data);
@@ -43,7 +42,6 @@ class Editor extends Template
 
     public function getMinimumPasswordLength(): int
     {
-        return (int) $this->scopeConfig->getValue('admin/security/minimum_password_length')
-            ?: UserValidationRules::MIN_PASSWORD_LENGTH;
+        return $this->passwordLength->getMinimum();
     }
 }

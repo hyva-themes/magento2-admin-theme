@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Routing;
 
+use Hyva\AdminCompatibility\Model\Form\AdminPasswordLength;
 use Hyva\AdminCompatibility\Model\Form\AdminUserDraft;
 use Hyva\AdminCompatibility\Model\Form\AdminUserFields;
 use Hyva\AdminCompatibility\Model\Form\AdminUserMfa;
@@ -65,6 +66,7 @@ class AdminUserPage implements ThemeRouteCapabilityInterface, ArgumentInterface
         private readonly PermissionScope $scope,
         private readonly ResolverInterface $locale,
         private readonly AdminUserDraft $drafts,
+        private readonly AdminPasswordLength $passwordLength,
         private readonly array $roleScriptTemplates = [],
         private readonly array $scopeProvider = []
     ) {
@@ -191,7 +193,7 @@ class AdminUserPage implements ThemeRouteCapabilityInterface, ArgumentInterface
             'validationUrl' => $validation,
             'reset' => $editor->getUrl('adminhtml/user/edit', $reset),
             'id' => $id,
-            'minimum' => $main->getMinimumPasswordLength(),
+            'minimum' => $this->passwordLength->getMinimum(),
             'dateLocale' => str_replace('_', '-', $locale),
             'dateSamples' => $this->dateSamples($locale),
             'dateFallback' => (string) $form->getElement('expires_at')?->getValue(),
