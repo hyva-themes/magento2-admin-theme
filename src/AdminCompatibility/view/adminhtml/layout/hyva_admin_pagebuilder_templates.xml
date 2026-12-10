@@ -9,9 +9,6 @@
 
 <page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
       xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
-    <head>
-        <script src="Hyva_AdminCompatibility::js/pagebuilder-template-import.js" defer="defer"/>
-    </head>
     <body>
         <!-- Mage-OS Page Builder Template Import/Export: a native Import Template control replaces its modal. -->
         <referenceBlock name="pagebuilder.template.import" remove="true"/>
