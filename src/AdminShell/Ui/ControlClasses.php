@@ -40,11 +40,12 @@ class ControlClasses
         'xl' => ['min-h-13 rounded-control-lg text-large', 'px-5 py-2.5', 'w-13'],
     ];
 
-    // Fields: an edge in border-control with shadow-xs; on every focus a 2px accent edge and a 3px halo;
+    // Fields: an edge in border-control with shadow-xs; on every focus a 2px accent edge and a 3px halo that ease in;
     // read-only is a quiet grey fill; invalid is the same focus shape in red. 16px text under 768px for iOS.
     private const INPUT_BASE = 'ha-input min-w-0 rounded-control border border-line-strong bg-surface px-3 py-1.5'
         . ' text-body text-ink shadow-(--shadow-control) placeholder:text-hint hover:border-line-hover max-md:text-large'
         . ' focus:border-focus focus:shadow-[0_0_0_1px_var(--color-focus),0_0_0_4px_var(--focus-halo)] focus:outline-none'
+        . ' motion-safe:transition-[border-color,box-shadow] motion-safe:duration-(--duration-fast) motion-safe:ease-(--ease-out)'
         . ' [&[readonly]]:border-line [&[readonly]]:bg-subtle [&[readonly]]:text-secondary [&[readonly]]:shadow-none'
         . ' aria-invalid:border-danger'
         . ' aria-invalid:focus:shadow-[0_0_0_1px_var(--color-danger),0_0_0_4px_var(--focus-halo-error)]'
