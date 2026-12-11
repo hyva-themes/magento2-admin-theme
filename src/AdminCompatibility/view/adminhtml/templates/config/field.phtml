@@ -6,6 +6,7 @@
  */
 
 use Hyva\AdminCompatibility\Block\Adminhtml\Config\Editor;
+use Hyva\AdminCompatibility\Ui\ColourField;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminCompatibility\ViewModel\SharedTemplates;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
@@ -171,7 +172,8 @@ $renderOption = static function (array $option) use ($escaper, $selected, $unset
                        type="<?= /* @noEscape */ in_array($type, ['hidden', 'password'], true) ? $type : 'text' ?>"
                        value="<?= $escaper->escapeHtmlAttr((string) $value) ?>"
                        <?php if ($type === 'password'): ?>autocomplete="new-password"<?php endif; ?>
-                       <?php if (in_array('validate-digits', $field['validation'], true)): ?>inputmode="numeric"<?php endif; ?>>
+                       <?php if (in_array('validate-digits', $field['validation'], true)): ?>inputmode="numeric"<?php endif; ?>
+                       <?php if ($type === 'text' && ($colourFormat = ColourField::configFormat($field)) !== null): ?>data-colour-field data-colour-field-format="<?= $escaper->escapeHtmlAttr($colourFormat) ?>"<?php endif; ?>>
             <?php endif; ?>
             <?php if ($type !== 'action' && $field['canInherit']): ?>
                 <label class="<?= $escaper->escapeHtmlAttr(Classes::CHOICE) ?> ha-config-inherit ha-scope-inherit min-h-(--size-control) items-center text-[.8125rem] text-muted">

@@ -26,12 +26,16 @@
         <!-- Native date fields become typable date pickers with a calendar (Hyva\AdminCompatibility\Ui\DatePicker); after
              ui-fields.js, which joins from/to pairs first. -->
         <script src="Hyva_AdminCompatibility::js/ui-date-picker.js" defer="defer"/>
+        <!-- Colour inputs become colour fields with a swatch, the hex code and a picker (Hyva\AdminCompatibility\Ui\ColourField). -->
+        <script src="Hyva_AdminCompatibility::js/ui-colour-field.js" defer="defer"/>
     </head>
     <body>
         <!-- The media picker image file fields share; it renders only on pages with one (form/file-field-media.phtml). -->
         <referenceContainer name="before.body.end">
             <block class="Magento\Backend\Block\Template" name="hyva.admin.date-picker"
                    template="Hyva_AdminCompatibility::ui/date-picker.phtml"/>
+            <block class="Magento\Backend\Block\Template" name="hyva.admin.colour-field"
+                   template="Hyva_AdminCompatibility::ui/colour-field.phtml"/>
             <block class="Magento\Backend\Block\Template" name="hyva.admin.file-field.media"
                    template="Hyva_AdminCompatibility::form/file-field-media.phtml">
                 <block class="Magento\Backend\Block\Template" name="hyva.admin.file-field.media.picker" as="picker"

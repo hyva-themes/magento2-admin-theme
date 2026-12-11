@@ -628,3 +628,31 @@ its icon (its label is the tooltip) and moves from inside the control to the end
 two-line label keeps its second line full width. Without a visible label the icon stays inside the control, or, beside
 chips, at the end of their row. A tag without an icon (an inherited "Default" or "Settings", "Overridden") keeps its
 word, and the label line or control makes room for it.
+
+## Colour field
+
+`Hyva\AdminCompatibility\Ui\ColourField` and `ui-colour-field.js` (I-22), loaded on every page with
+`ui/colour-field.phtml`. Every `<input type="color">`, and any input marked `data-colour-field`, becomes one field: the
+swatch inside it (6px in, the field's radius minus that inset), the hex code (typable: "#abc", "abc", "#aabbcc"; checked
+when left or on Enter, "Type a hex code like #1A1A1A." under the field, written out as #RRGGBB), the colour's name
+quietly after it (`data-colour-field-name`) and a chevron. The swatch or the chevron (or ↓ in the hex code) opens the
+picker: a saturation and brightness square (drag, or arrows with Shift for 10, Page Up/Down, Home/End), a hue slider,
+the hex code, a pipette where the browser has the EyeDropper API, and swatches: the input's `datalist` and the other
+inputs with the same `data-colour-field-group` (label from `data-colour-field-swatches`). Escape closes it and the focus
+goes back to whatever opened it. Under 40rem the picker is a sheet at the bottom. Read-only keeps the swatch and loses
+the chevron. The native input stays in the form, visually hidden, keeps its name and posts; the field writes it in the
+input's own format (lower case for a colour input, the case the text had, `data-colour-field-format="bare"` for
+RRGGBB) with input and change events, and follows a script setting `.value`, a reset and `disabled`/`readonly`.
+`data-colour-field="inline"` draws the picker in place without the field (the Appearance accent colour), with
+`data-colour-field-hex="off"` when the page has its own hex input; `data-colour-field="off"` or
+`[data-colour-field-skip]` leaves an input alone.
+
+A value that may also be an image (a visual swatch): `data-colour-field-image='{"upload":…,"media":…,"template":…}'`.
+The picker then has Colour and Image (`ha-segmented`); Image shows the image as an Image row (48px thumbnail, name,
+Replace, Remove neutral then red) or, with none, the shared upload zone cloned from the `<template>` with that id (an
+`<input type="file">` with `FileField::attribute()`, so drag and drop, paste and From the gallery come with it). The file
+goes to `upload` (form key and `datafile`), and the `file_path` it answers is the value; while it uploads the native
+input carries `data-colour-field-uploading`. Used by the swatch options of visual swatch attributes
+(`product-attribute/visual-swatch.phtml`, Magento's `swatches/iframe/show`), the Appearance colours (`COLOR_INPUT`),
+and configuration text fields holding one colour (`ColourField::configFormat()`: `single-hex-color-validator`, Google
+Ads' conversion colour).

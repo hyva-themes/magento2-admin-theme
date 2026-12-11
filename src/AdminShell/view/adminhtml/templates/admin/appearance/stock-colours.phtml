@@ -26,14 +26,17 @@ $colours = [
     <p class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::HINT) ?>"><?= $escaper->escapeHtml($block->getHint()) ?></p>
     <div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-2">
         <?php foreach ($colours as $value => [$label, $help]): ?>
-            <label class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::ROW) ?>">
-                <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::COLOR_INPUT) ?>" type="color"
-                       name="<?= $escaper->escapeHtmlAttr($value) ?>" data-appearance-colour>
+            <?php $rowId = $id . '-' . $value; ?>
+            <div class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::COLOUR_ROW) ?>">
                 <span class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::ROW_TEXT) ?>">
-                    <span class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::ROW_LABEL) ?>"><?= $escaper->escapeHtml($label) ?></span>
-                    <span class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::ROW_HELP) ?>"><?= $escaper->escapeHtml($help) ?></span>
+                    <span class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::ROW_LABEL) ?>" id="<?= $escaper->escapeHtmlAttr($rowId . '-label') ?>"><?= $escaper->escapeHtml($label) ?></span>
+                    <span class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::ROW_HELP) ?>" id="<?= $escaper->escapeHtmlAttr($rowId . '-help') ?>"><?= $escaper->escapeHtml($help) ?></span>
                 </span>
-            </label>
+                <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::COLOR_INPUT) ?>" type="color"
+                       name="<?= $escaper->escapeHtmlAttr($value) ?>" data-appearance-colour
+                       aria-labelledby="<?= $escaper->escapeHtmlAttr($rowId . '-label') ?>"
+                       aria-describedby="<?= $escaper->escapeHtmlAttr($rowId . '-help') ?>">
+            </div>
         <?php endforeach; ?>
     </div>
 </section>

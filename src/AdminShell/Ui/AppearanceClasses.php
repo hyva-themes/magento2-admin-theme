@@ -42,6 +42,8 @@ class AppearanceClasses
         . ' transition-[background-color,box-shadow] duration-(--duration-fast) hover:bg-accent-subtle'
         . ' hover:shadow-[inset_0_0_0_1px_var(--color-accent-muted)] has-disabled:cursor-not-allowed'
         . ' has-disabled:opacity-55 has-disabled:hover:bg-subtle has-disabled:hover:shadow-none';
+    /** A colour setting: its name and help over a colour field (AdminCompatibility's ui-colour-field.js). */
+    public const COLOUR_ROW = 'grid min-w-0 content-start gap-2.5 rounded-panel bg-subtle p-3 text-ink';
     public const ROW_TEXT = 'grid min-w-0 flex-1 gap-0.5';
     public const ROW_LABEL = 'text-body font-medium text-ink';
     public const ROW_HELP = 'text-small text-hint';
