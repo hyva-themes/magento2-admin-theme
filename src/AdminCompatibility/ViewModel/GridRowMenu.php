@@ -96,14 +96,15 @@ class GridRowMenu implements ArgumentInterface
     }
 
     /**
-     * The listing's bulk delete (keyed "delete" or labelled Delete), when it is a plain confirmed POST.
+     * The listing's bulk delete (keyed "delete" or labelled Delete), when it is a plain POST. One the module posts
+     * without asking (direct) is offered too: the row's Delete always asks first (deleteFromBulk()).
      */
     public function bulkDelete(?array $bulk): ?array
     {
         $actions = is_array($bulk['actions'] ?? null) ? $bulk['actions'] : [];
         foreach ($actions as $key => $action) {
             if (!is_array($action) || !is_string($action['url'] ?? null) || $action['url'] === ''
-                || !empty($action['option']) || !empty($action['direct']) || !empty($action['download'])
+                || !empty($action['option']) || !empty($action['download'])
             ) {
                 continue;
             }

@@ -98,8 +98,13 @@ class GridRowMenuTest extends TestCase
             ['search' => '12', 'massaction_prepare_key' => 'search'],
             $menu->deleteFromBulk($bulkDelete, '12', '')['data']
         );
-        self::assertNull($menu->bulkDelete(['actions' => [
+        $direct = $menu->bulkDelete(['actions' => [
             'delete' => ['url' => '/admin/x', 'label' => 'Delete', 'direct' => true],
+        ]]);
+        self::assertSame('/admin/x', $direct['url']);
+        self::assertNotEmpty($menu->deleteFromBulk($direct, '3', 'Feed')['confirm']);
+        self::assertNull($menu->bulkDelete(['actions' => [
+            'delete' => ['url' => '/admin/x', 'label' => 'Delete', 'download' => true],
         ]]));
         self::assertNull($menu->bulkDelete(null));
     }
