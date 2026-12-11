@@ -148,6 +148,12 @@ Magento or a module declares, in their order (Quick edit follows the first), the
 cancel, void…) in red after a rule. Icons come from each action's key and label. When a listing has no row delete
 but a plain bulk delete, the menu offers Delete for the row: it posts the bulk action's own URL, fields and
 confirmation with this record as the whole selection, so the ACL stays Magento's. Clicking the row still opens it.
+It is not offered when other rows of the listing have their own Delete (a row without one cannot be deleted), and it
+always asks first, even when the bulk action posts without asking. A listing with no row actions at all still gets the
+"⋯" when it has such a bulk delete (newsletter subscribers). A legacy grid whose rows only link to an edit page with a
+Delete can declare it in `LegacyGrid`'s `rowDeletes` (di.xml, keyed by the grid's layout name: route, request param,
+row id field, row name field, optionally `when` row field values); the route also needs its ACL in `RowActions`'
+`postResources`. Catalog and cart price rules, tax rules, ratings, attribute sets and user roles use it.
 
 ## Grid icon columns
 
