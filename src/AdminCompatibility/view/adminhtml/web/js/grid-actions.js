@@ -114,7 +114,10 @@
         });
         toolbar.hidden = false;
         toolbar.removeAttribute('data-grid-pending');
+        // Rows a refresh restores as selected show their ticks at once instead of drawing them in (choice.css).
+        grid.setAttribute('data-checks-settling', '');
         update();
+        requestAnimationFrame(() => requestAnimationFrame(() => grid.removeAttribute('data-checks-settling')));
     }
 
     function selectionFields(grid) {

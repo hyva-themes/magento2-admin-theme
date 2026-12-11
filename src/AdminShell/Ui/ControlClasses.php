@@ -68,8 +68,8 @@ class ControlClasses
     public const TEXTAREA = self::INPUT_BASE . ' min-h-24 w-full resize-y';
     public const MULTISELECT = self::INPUT_BASE . ' min-h-24 w-full';
     public const COLOR_INPUT = 'ha-input h-8 w-9.5 flex-none cursor-pointer rounded-control border border-line-strong bg-surface p-0.75';
-    public const CHECK = 'ha-check mt-[.15em] size-4 flex-none rounded-check accent-action'
-        . ' disabled:cursor-not-allowed disabled:opacity-65';
+    // Checkboxes and radios (choice.css draws every state): the same classes for both, so a script may flip the type.
+    public const CHECK = 'ha-check mt-[.15em] size-4 flex-none';
     public const CHOICE = 'ha-choice inline-flex min-h-7 cursor-pointer items-start gap-2';
     // Switches (switch.css draws every state, Switch icons included): an <input type="checkbox" role="switch"> with
     // SWITCH on its own, or a SWITCH_LABEL wrapping a SWITCH_INPUT followed by <span class="SWITCH_TRACK">.

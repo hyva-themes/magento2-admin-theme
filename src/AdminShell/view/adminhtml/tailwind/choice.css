@@ -1,0 +1,148 @@
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+/* Checkboxes and radios (ControlClasses::CHECK): drawn on the input itself, so templates and scripts need no
+   wrapper. The box fills with the action colour and its tick draws in along its stroke (a mask revealed from the
+   start of the stroke to its end); a radio's dot grows from the centre. Everything keys on the input's own state
+   and type, so a script may flip a checkbox into a radio and set indeterminate.
+   Only transitions move them: an input that arrives already checked (a grid's rows, a rebuilt list) shows its tick
+   at once, and only a change to a shown input draws. */
+@layer components {
+    .ha-check {
+        --ha-check-tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.75 8.25l2.75 2.75 5.75-6.5'/%3E%3C/svg%3E");
+        --ha-check-dash: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.25' stroke-linecap='round'%3E%3Cpath d='M4.5 8h7'/%3E%3C/svg%3E");
+        display: inline-grid;
+        grid-template: 1fr / 1fr;
+        place-items: stretch;
+        flex: none;
+        margin: 0;
+        padding: 0;
+        appearance: none;
+        border: 1px solid var(--color-line-strong);
+        border-radius: var(--radius-check);
+        background-color: var(--color-surface);
+        box-shadow: var(--shadow-control);
+        color: var(--color-accent-ink);
+        cursor: pointer;
+        vertical-align: middle;
+        print-color-adjust: exact;
+        transition: background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out),
+            scale var(--duration-fast) var(--ease-out);
+    }
+
+    /* The glyph covers the whole box, border included, so the 16-unit drawing lands on the 16px box. Hidden, the
+       mask is clipped to the left of the stroke's start; checked, the clip opens to the right in stroke order. */
+    .ha-check::before {
+        margin: -1px;
+        background-color: currentColor;
+        content: "";
+        -webkit-mask: var(--ha-check-tick) center / 100% 100% no-repeat;
+        mask: var(--ha-check-tick) center / 100% 100% no-repeat;
+        clip-path: inset(0 84% 0 0);
+        print-color-adjust: exact;
+        transition: clip-path var(--duration-fast) var(--ease-exit);
+    }
+
+    .ha-check:hover:not(:disabled, :checked, :not([type="radio"]):indeterminate) {
+        border-color: var(--color-line-hover);
+    }
+
+    .ha-check:is(:checked, :not([type="radio"]):indeterminate) {
+        border-color: var(--color-action);
+        background-color: var(--color-action);
+    }
+
+    .ha-check:is(:checked, :not([type="radio"]):indeterminate):hover:not(:disabled) {
+        border-color: var(--color-action-highlight);
+        background-color: var(--color-action-highlight);
+    }
+
+    .ha-check:checked::before {
+        clip-path: inset(0);
+        transition: clip-path var(--duration-base) var(--ease-out);
+    }
+
+    /* Indeterminate (set by scripts, such as a select-all whose rows are partly selected): a dash, drawn the same way. */
+    .ha-check:not([type="radio"]):indeterminate::before {
+        -webkit-mask-image: var(--ha-check-dash);
+        mask-image: var(--ha-check-dash);
+        clip-path: inset(0);
+        transition: clip-path var(--duration-base) var(--ease-out);
+    }
+
+    /* Radios: round, with a dot that grows from the centre and settles with a slight overshoot. */
+    .ha-check[type="radio"] {
+        border-radius: 50%;
+    }
+
+    /* The dot is a round mask on the same full-size glyph, so a radio lines up exactly like a checkbox. */
+    .ha-check[type="radio"]::before {
+        -webkit-mask: radial-gradient(circle, #000 0.1875rem, transparent calc(0.1875rem + 0.5px));
+        mask: radial-gradient(circle, #000 0.1875rem, transparent calc(0.1875rem + 0.5px));
+        clip-path: none;
+        scale: 0;
+        transition: scale var(--duration-fast) var(--ease-exit);
+    }
+
+    .ha-check[type="radio"]:checked::before {
+        scale: 1;
+        transition: scale var(--duration-base) var(--ease-spring);
+    }
+
+    .ha-check:active:not(:disabled) {
+        scale: 0.9;
+    }
+
+    .ha-check:is(:user-invalid, [aria-invalid="true"]):not(:checked) {
+        border-color: var(--color-danger);
+    }
+
+    .ha-check:disabled {
+        border-color: var(--color-line);
+        background-color: var(--color-muted-surface);
+        box-shadow: none;
+        cursor: not-allowed;
+    }
+
+    .ha-check:disabled:is(:checked, :not([type="radio"]):indeterminate) {
+        border-color: transparent;
+        background-color: color-mix(in oklab, var(--color-action) 35%, var(--color-surface));
+    }
+
+    /* A script that rebuilds a list and then restores its checked rows marks the list for a frame (grid-actions.js),
+       so the restored ticks are simply there. */
+    [data-checks-settling] .ha-check,
+    [data-checks-settling] .ha-check::before {
+        transition: none;
+    }
+
+    /* Reduced motion (the system setting unless Appearance says Full, or Appearance says Reduced): states change at once. */
+    @media (prefers-reduced-motion: reduce) {
+        :root:not([data-motion="full"]) .ha-check,
+        :root:not([data-motion="full"]) .ha-check::before {
+            transition: none;
+        }
+    }
+
+    :root[data-motion="reduced"] .ha-check,
+    :root[data-motion="reduced"] .ha-check::before {
+        transition: none;
+    }
+
+    /* High contrast: the browser's own control, in the system colours. */
+    @media (forced-colors: active) {
+        .ha-check {
+            appearance: auto;
+            border: 0;
+            background: none;
+            box-shadow: none;
+        }
+
+        .ha-check::before {
+            content: none;
+        }
+    }
+}
