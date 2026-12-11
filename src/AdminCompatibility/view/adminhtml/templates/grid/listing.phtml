@@ -151,7 +151,7 @@ $pagination->setData('grid_pagination', [
     'sizes' => $grid['pageSizes'],
     'top' => true,
 ]);
-$sortField = $query['sorting']['field'] ?? null;
+$sortField = $query['sorting']['field'] ?? '';
 $sortAscending = ($query['sorting']['direction'] ?? null) === 'asc';
 $sortable = array_filter($visible, static fn (array $column): bool => $column['sortable']);
 $inputClass = $escaper->escapeHtmlAttr(ControlClasses::INPUT);
