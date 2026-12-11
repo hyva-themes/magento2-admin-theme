@@ -5,7 +5,264 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\ChoiceCards;
+use Hyva\AdminCompatibility\Ui\DataTable;
+use Hyva\AdminCompatibility\Ui\ProductList;
+use Hyva\AdminCompatibility\Ui\SectionFrame;
+use Hyva\AdminCompatibility\ViewModel\ProductCollectionKinds;
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+
 /*
- * Bundle items (bundle_options[bundle_options]): option cards, each with its list of selections. Drawn by the generic
- * product collection rendering for now; see list.phtml for what a kind's partial may print.
+ * Bundle items (bundle_options[bundle_options]): the section's cards. "Ship the items" as choice cards (they drive
+ * Magento's shipment type select, which stays the posted field), then an Options card with the count, what shoppers pay
+ * and Add option; product-collection-bundle.js adds a card per option (its name, how shoppers pick, Add products, edit
+ * and remove, and its items in the same columns) and the Edit option dialog (product/bundle-option-dialog.phtml).
+ * The posted rows are the generic ones; see product-collections.js.
  */
+$icons = $viewModels->require(Icons::class);
+$kinds = $viewModels->require(ProductCollectionKinds::class);
+$section = $block->getData('section');
+$collection = $section['data']['collections'][0] ?? null;
+if (!is_array($collection)) {
+    return;
+}
+$id = 'product-collection-' . $section['id'] . '-bundle';
+$shipment = null;
+foreach ($section['data']['fields'] ?? [] as $field) {
+    if (($field['name'] ?? '') === 'product[shipment_type]' && ($field['type'] ?? '') === 'select') {
+        $shipment = $field;
+    }
+}
+$shipmentDescriptions = [
+    '0' => ['description' => __('In one parcel, as one product'), 'icon' => 'catalog/package'],
+    '1' => ['description' => __('Each item ships on its own, from its own stock'), 'icon' => 'catalog/boxes'],
+];
+$shipmentOptions = [];
+foreach ((array) ($shipment['options'] ?? []) as $option) {
+    $value = (string) ($option['value'] ?? '');
+    $shipmentOptions[] = ['value' => $value, 'label' => (string) ($option['label'] ?? '')]
+        + ($shipmentDescriptions[$value] ?? []);
+}
+// Only Magento's two shipment types get cards; anything else keeps the select.
+$shipmentCards = $shipment !== null && array_column($shipmentOptions, 'value') === ['0', '1'];
+$count = count($collection['rows'] ?? []);
+$encode = static fn (array $value): string => json_encode($value, JSON_THROW_ON_ERROR);
+$cell = 'col-start-2 flex min-w-0 items-center gap-2 @min-[38rem]/card:col-start-auto';
+$columns = 'grid-cols-[1.75rem_minmax(0,1fr)]';
+$classes = [
+    // Each option is a card; the cards and the options' list are separated by a line, as the frame's cards are.
+    'cardRule' => 'border-t border-line',
+    'options' => 'grid min-w-0 divide-y divide-line border-t border-line empty:hidden',
+    'option' => SectionFrame::CARD . ' relative bg-surface pb-1 motion-safe:transition-[background-color,opacity]'
+        . ' motion-safe:duration-150 data-[collection-dragging]:opacity-60 data-[collection-lifted]:bg-accent-subtle'
+        . ' data-[collection-drop=before]:shadow-[inset_0_2px_0_var(--color-accent)]'
+        . ' data-[collection-drop=after]:shadow-[inset_0_-2px_0_var(--color-accent)]',
+    'optionHead' => 'flex min-w-0 flex-wrap items-start gap-x-2 gap-y-2 ps-3 pe-5 pt-4 pb-3',
+    // The grips of options and items (product-collections.js draws them).
+    'rowHandle' => ProductList::GRIP,
+    'optionGripSpacer' => 'size-7 flex-none',
+    'optionText' => 'grid min-w-0 flex-1 basis-56 justify-items-start gap-1',
+    'optionTitle' => SectionFrame::CARD_TITLE . ' wrap-anywhere',
+    'optionUntitled' => 'italic text-muted',
+    'optionMeta' => 'inline-flex min-w-0 cursor-pointer items-center gap-1.5 rounded-[2px] border-0 bg-transparent p-0'
+        . ' text-start text-small text-secondary underline-offset-3 hover:text-ink hover:underline'
+        . ' focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus [&>svg]:size-3.5'
+        . ' [&>svg]:flex-none [&>svg]:text-muted',
+    'optionActions' => 'ms-auto flex flex-none items-center gap-1',
+    'addProducts' => ControlClasses::button('small', 'menu') . ' gap-1.5',
+    'icon' => ControlClasses::button('small', 'quiet', true),
+    'removeOption' => ControlClasses::button('small', 'quiet', true) . ' ' . ProductList::REMOVE,
+    // Items: grip, item (default star, thumbnail, name and SKU), price (or what it adds), default quantity, can
+    // change, remove. Under 38rem of card width the columns wrap under the item and their labels show.
+    'items' => 'm-0 grid min-w-0 list-none p-0',
+    'itemsHead' => 'hidden min-h-10 items-center gap-x-3 border-t border-line px-3 py-1.5 text-small/4 font-medium'
+        . ' text-secondary @min-[38rem]/card:grid',
+    'columnsDynamic' => $columns . ' @min-[38rem]/card:grid-cols-[1.75rem_minmax(0,1fr)_6rem_5rem_6rem_2.5rem]',
+    'columnsFixed' => $columns . ' @min-[38rem]/card:grid-cols-[1.75rem_minmax(0,1fr)_8.5rem_5rem_6rem_2.5rem]',
+    'item' => 'group/row relative grid min-h-13 items-center gap-x-3 gap-y-1.5 border-t border-line bg-surface px-3 py-2'
+        . ' hover:bg-subtle focus-within:bg-subtle data-off:[&_[data-row-text]]:text-muted data-off:[&_img]:opacity-55'
+        . ' motion-safe:transition-[background-color,opacity] motion-safe:duration-150'
+        . ' data-[collection-dragging]:bg-subtle data-[collection-dragging]:opacity-60'
+        . ' data-[collection-lifted]:bg-accent-subtle data-[collection-drop=before]:shadow-[inset_0_2px_0_var(--color-accent)]'
+        . ' data-[collection-drop=after]:shadow-[inset_0_-2px_0_var(--color-accent)]',
+    'cell' => $cell,
+    'number' => 'col-start-2 flex min-w-0 items-center gap-2 text-body text-ink tabular-nums'
+        . ' @min-[38rem]/card:col-start-auto @min-[38rem]/card:justify-end',
+    'headEnd' => 'text-end',
+    'headCell' => 'flex min-w-0 items-center gap-1 whitespace-nowrap',
+    'identity' => ProductList::IDENTITY . ' gap-2',
+    'identityText' => ProductList::IDENTITY_TEXT,
+    'thumbnail' => ProductList::THUMB_SM,
+    'nameLink' => DataTable::NAME_LINK,
+    'name' => DataTable::NAME,
+    'sub' => ProductList::SUB,
+    'badge' => ProductList::BADGE,
+    'badgeWarning' => ProductList::BADGE_WARNING,
+    // The default star leads the item: filled and in the accent while the item is a default.
+    'star' => ControlClasses::button('small', 'quiet', true) . ' -mx-1 text-hint hover:text-secondary'
+        . ' aria-pressed:text-accent aria-pressed:hover:text-accent-strong aria-pressed:[&>svg]:fill-current',
+    'cellLabel' => 'text-small text-muted @min-[38rem]/card:sr-only',
+    'rowField' => 'flex min-w-0 items-center gap-2 [&>.ha-input]:w-16 [&>.ha-input]:tabular-nums'
+        . ' @min-[38rem]/card:justify-end',
+    'rowLabel' => ControlClasses::LABEL . ' whitespace-nowrap @min-[38rem]/card:sr-only',
+    'switchField' => 'flex min-w-0 items-center gap-2',
+    'priceGroup' => ControlClasses::INPUT_GROUP . ' w-full max-w-36 [&_.ha-input]:min-w-0 [&_.ha-input]:tabular-nums'
+        . ' @min-[38rem]/card:ms-auto',
+    'priceType' => 'ha-input relative z-1 w-auto flex-none cursor-pointer rounded-e-none border border-line-strong'
+        . ' bg-subtle ps-2 pe-6 text-small text-secondary',
+    'priceInput' => 'rounded-s-none! -ms-px',
+    'none' => 'cursor-help rounded-[2px] text-hint focus-visible:outline-2 focus-visible:outline-offset-2'
+        . ' focus-visible:outline-focus',
+    'tip' => ProductList::TIP,
+    'remove' => ControlClasses::button('small', 'quiet', true) . ' ' . ProductList::REMOVE
+        . ' absolute end-2 top-2 opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100'
+        . ' focus-visible:opacity-100 pointer-coarse:opacity-100 @min-[38rem]/card:static'
+        . ' motion-safe:transition-opacity motion-safe:duration-(--duration-fast)',
+    'emptyItems' => 'm-0 flex flex-wrap items-center gap-x-1.5 gap-y-1 border-t border-line px-5 py-4 text-small'
+        . ' text-secondary',
+    'link' => 'cursor-pointer rounded-[2px] border-0 bg-transparent p-0 font-medium text-accent-strong underline'
+        . ' underline-offset-3 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2'
+        . ' focus-visible:outline-focus',
+    'foot' => 'flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-line px-5 py-4',
+    'footText' => 'm-0 text-small text-secondary',
+    'addOption' => ControlClasses::button('small') . ' gap-1.5',
+    'addIcon' => 'size-4 shrink-0',
+    'error' => 'm-0 px-5 pb-4 text-sm font-medium text-danger',
+];
+$labels = [
+    'options' => __('%1 options'),
+    'option' => __('1 option'),
+    'noOptions' => __('No options yet'),
+    'pay' => __('shoppers pay %1'),
+    'payRange' => __('shoppers pay %1 – %2'),
+    'addOption' => __('Add option'),
+    'addProducts' => __('Add products'),
+    'editOption' => __('Edit option'),
+    'editOptionFor' => __('Edit %1'),
+    'removeOption' => __('Remove option'),
+    'removeOptionFor' => __('Remove %1'),
+    'optionRemoved' => __('Removed %1. Its products stay in the catalogue.'),
+    'untitled' => __('Untitled option'),
+    'reorderOption' => __('Move %1'),
+    'howOne' => __('Shoppers pick one item'),
+    'howSeveral' => __('Shoppers pick several items'),
+    'howRadio' => __('Shoppers pick one item, as radio buttons'),
+    'howSelect' => __('Shoppers pick one item, as a drop-down'),
+    'howCheckbox' => __('Shoppers pick several items, as checkboxes'),
+    'howMulti' => __('Shoppers pick several items, as a multi-select'),
+    'howOther' => __('Shoppers pick from %1'),
+    'required' => __('Required'),
+    'optional' => __('Optional'),
+    'editHow' => __('Edit %1: %2 · %3'),
+    'itemsIn' => __('Items in %1'),
+    'itemColumn' => __('Item'),
+    'priceColumn' => __('Price'),
+    'addsColumn' => __('Adds to the price'),
+    'quantityColumn' => __('Default quantity'),
+    'canChangeColumn' => __('Can change'),
+    'removeColumn' => __('Remove'),
+    'canChangeTipButton' => __('About Can change'),
+    'canChangeTip' => __('Shoppers can change the quantity. Only in options where they pick one item; with several items, each quantity is fixed.'),
+    'canChangeFor' => __('Shoppers can change the quantity of %1'),
+    'canChangeNone' => __('Fixed: shoppers pick several items here'),
+    'quantityFor' => __('Default quantity of %1'),
+    'addsFor' => __('What %1 adds'),
+    'priceTypeFor' => __('Adds a fixed amount or a percentage, for %1'),
+    'percent' => __('%'),
+    'defaultFor' => __('Default: %1'),
+    'defaultOne' => __('Default: pre-picked for shoppers'),
+    'defaultSeveral' => __('Default: pre-picked. Click to leave out'),
+    'makeDefault' => __('Make default'),
+    'isDefault' => __('%1 is the default'),
+    'isADefault' => __('%1 is a default'),
+    'notDefault' => __('%1 is left out by default'),
+    'outOfStock' => __('Out of stock'),
+    'disabled' => __('Disabled'),
+    'removeFrom' => __('Remove %1 from %2'),
+    'removedFrom' => __('Removed %1 from %2.'),
+    'noItems' => __('No products in this option yet.'),
+    'emptyTitle' => __('No options yet'),
+    'emptyText' => __('An option is one choice the shopper makes, such as the bed frame. Add one, then the products to choose from.'),
+    'manageTitle' => __('Items in %1'),
+    'added' => __('%1 added.'),
+    'updated' => __('%1 updated.'),
+];
+$iconNames = [
+    'info' => 'records/information',
+    'edit' => 'compatibility/pencil',
+    'trash' => 'menu/trash-2',
+    'star' => 'search/star',
+    'one' => 'collections/circle-dot',
+    'several' => 'collections/list-checks',
+    'empty' => 'collections/package-plus',
+];
+?>
+<template data-collection-kind-config data-classes="<?= $escaper->escapeHtmlAttr($encode($classes)) ?>"
+          data-labels="<?= $escaper->escapeHtmlAttr($encode(array_map('strval', $labels))) ?>"></template>
+<?php foreach ($iconNames as $name => $icon): ?>
+    <template data-collection-icon="<?= $escaper->escapeHtmlAttr($name) ?>">
+        <?= $icons->renderHtml($icon, '', ['width' => 16, 'height' => 16]) ?>
+    </template>
+<?php endforeach; ?>
+<?php if ($shipmentCards): ?>
+    <section class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD) ?>" data-section-card data-bundle-shipment
+             aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-ship-title') ?>">
+        <header class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD_HEAD) ?>">
+            <h3 class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD_TITLE) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-ship-title') ?>">
+                <?= $escaper->escapeHtml(__('Ship the items')) ?>
+            </h3>
+        </header>
+        <div class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD_BODY) ?>">
+            <?php // The cards drive the shipment type select, which the script renders in a hidden container. ?>
+            <?= /* @noEscape */ ChoiceCards::render($block, [
+                'id' => $id . '-ship',
+                'label' => __('Ship the items'),
+                'labelHidden' => true,
+                'select' => $id . '-shipment-type',
+                'value' => $shipment['value'] ?? null,
+                'columns' => 2,
+                'disabled' => !empty($shipment['disabled']),
+                'options' => $shipmentOptions,
+            ]) ?>
+        </div>
+    </section>
+<?php endif; ?>
+<section class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD . ($shipmentCards ? ' border-t border-line' : '')) ?>"
+         data-section-card data-collection-card="<?= $escaper->escapeHtmlAttr($collection['name']) ?>"
+         data-bundle-shipment-select="<?= $escaper->escapeHtmlAttr($shipmentCards ? $id . '-shipment-type' : '') ?>"
+         aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-title') ?>">
+    <header class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD_HEAD . ' pb-4') ?>">
+        <div class="grid min-w-0 gap-0.5">
+            <h3 class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD_TITLE) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>">
+                <?= $escaper->escapeHtml(__('Options')) ?>
+            </h3>
+            <p class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD_DESC) ?>" data-collection-card-desc>
+                <?= $escaper->escapeHtml($count === 1 ? $labels['option'] : ($count ? __('%1 options', $count) : $labels['noOptions'])) ?>
+            </p>
+        </div>
+        <span class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD_ACTIONS) ?>" data-collection-card-actions></span>
+    </header>
+    <div class="min-w-0" data-collection-card-body></div>
+</section>
+<?php if ($kinds->claim('bundle:option-dialog')): ?>
+    <?= $block->getLayout()->createBlock(Template::class)
+        ->setTemplate('Hyva_AdminCompatibility::product/bundle-option-dialog.phtml')
+        ->toHtml() ?>
+<?php endif; ?>
+<?php if (!empty($collection['fields']) && $kinds->claim('ui:manage-products')): ?>
+    <?= $block->getLayout()->createBlock(Template::class)
+        ->setTemplate('Hyva_AdminCompatibility::ui/manage-products.phtml')
+        ->toHtml() ?>
+    <script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminCompatibility::js/ui-manage-products.js')) ?>"></script>
+<?php endif; ?>
+<?php if ($kinds->claim('script:bundle')): ?>
+    <script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminCompatibility::js/product-collection-bundle.js')) ?>"></script>
+<?php endif; ?>

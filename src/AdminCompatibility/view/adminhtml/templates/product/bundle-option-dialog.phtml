@@ -1,0 +1,156 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Ui\ChoiceCards;
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+
+/*
+ * Edit option / Add an option for bundle items (js/product-collection-bundle.js): the option's name, how shoppers pick
+ * (four tiles in two pairs: one item as radio buttons or a drop-down, several items as checkboxes or a multi-select)
+ * and Required. Printed once per page as a template; the script moves the dialog out of the product form, so nothing
+ * in it is posted or marks the form as changed until Apply writes the option's row.
+ */
+$icons = $viewModels->require(Icons::class);
+$id = 'hyva-bundle-option';
+$groups = [
+    'one' => [__('One item'), [
+        ['radio', 'collections/circle-dot', __('Radio buttons'), __('For a short list')],
+        ['select', 'collections/chevrons-up-down', __('Drop-down'), __('For a long list')],
+    ]],
+    'several' => [__('Several items'), [
+        ['checkbox', 'collections/list-checks', __('Checkboxes'), __('For a short list')],
+        ['multi', 'collections/list-todo', __('Multi-select'), __('For a long list')],
+    ]],
+];
+$labels = [
+    'edit' => __('Edit option'),
+    'add' => __('Add an option'),
+    'apply' => __('Apply'),
+    'addApply' => __('Add option'),
+    'other' => __('Other'),
+];
+$tile = static function (string $value, string $icon, string $title, string $description, string $group) use (
+    $escaper,
+    $icons,
+    $id
+): string {
+    $tileId = $id . '-type-' . $value;
+    ob_start(); ?>
+    <label class="<?= $escaper->escapeHtmlAttr(ChoiceCards::CARD) ?>" for="<?= $escaper->escapeHtmlAttr($tileId) ?>">
+        <input type="radio" class="<?= $escaper->escapeHtmlAttr(ChoiceCards::INPUT) ?>" name="hyva_bundle_option_type"
+               id="<?= $escaper->escapeHtmlAttr($tileId) ?>" value="<?= $escaper->escapeHtmlAttr($value) ?>"
+               aria-describedby="<?= $escaper->escapeHtmlAttr($tileId . '-desc') ?>"
+               aria-label="<?= $escaper->escapeHtmlAttr($group . ', ' . $title) ?>">
+        <?= $icons->renderHtml($icon, ChoiceCards::ICON) ?>
+        <span class="<?= $escaper->escapeHtmlAttr(ChoiceCards::TEXT) ?>">
+            <span class="<?= $escaper->escapeHtmlAttr(ChoiceCards::TITLE) ?>"><?= $escaper->escapeHtml($title) ?></span>
+            <span class="<?= $escaper->escapeHtmlAttr(ChoiceCards::DESC) ?>" id="<?= $escaper->escapeHtmlAttr($tileId . '-desc') ?>"><?= $escaper->escapeHtml($description) ?></span>
+        </span>
+        <span class="<?= $escaper->escapeHtmlAttr(ChoiceCards::MARK) ?>" aria-hidden="true">
+            <?= $icons->renderHtml('compatibility/check', ChoiceCards::MARK_ICON, ['stroke-width' => 3]) ?>
+        </span>
+    </label>
+    <?php return (string) ob_get_clean();
+};
+?>
+<template data-bundle-option-dialog-template
+          data-labels="<?= $escaper->escapeHtmlAttr(json_encode(array_map('strval', $labels), JSON_THROW_ON_ERROR)) ?>"
+          data-classes="<?= $escaper->escapeHtmlAttr(json_encode([
+              'card' => ChoiceCards::CARD,
+              'input' => ChoiceCards::INPUT,
+              'text' => ChoiceCards::TEXT,
+              'title' => ChoiceCards::TITLE,
+              'mark' => ChoiceCards::MARK,
+              'group' => 'grid min-w-0 gap-1.5',
+              'groupLabel' => 'm-0 text-small text-secondary',
+              'cards' => ChoiceCards::CARDS_2,
+          ], JSON_THROW_ON_ERROR)) ?>">
+    <dialog class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> w-[min(30rem,calc(100vw-2rem))]"
+            data-bundle-option-dialog aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-title') ?>"
+            aria-describedby="<?= $escaper->escapeHtmlAttr($id . '-desc') ?>">
+        <form method="dialog" class="contents" data-bundle-option-form novalidate>
+            <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
+                <div class="min-w-0 flex-1">
+                    <h2 class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>"
+                        data-bundle-option-title><?= $escaper->escapeHtml($labels['edit']) ?></h2>
+                    <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_DESC) ?> m-0" id="<?= $escaper->escapeHtmlAttr($id . '-desc') ?>">
+                        <?= $escaper->escapeHtml(__('An option is one choice the shopper makes, such as the bed frame.')) ?>
+                    </p>
+                </div>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>" data-bundle-option-cancel
+                        aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
+                    <?= $icons->renderHtml('x', 'size-4') ?>
+                </button>
+            </header>
+            <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_BODY) ?> gap-5">
+                <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+                    <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_LABEL) ?>" for="<?= $escaper->escapeHtmlAttr($id . '-name') ?>">
+                        <?= $escaper->escapeHtml(__('Name')) ?>
+                    </label>
+                    <input type="text" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-name') ?>"
+                           autocomplete="off" required data-bundle-option-name
+                           placeholder="<?= $escaper->escapeHtmlAttr(__('For example: Mattress')) ?>"
+                           aria-describedby="<?= $escaper->escapeHtmlAttr($id . '-name-hint ' . $id . '-name-error') ?>">
+                    <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?> m-0" id="<?= $escaper->escapeHtmlAttr($id . '-name-hint') ?>">
+                        <?= $escaper->escapeHtml(__('Shoppers see it above the items.')) ?>
+                    </p>
+                    <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP_ERROR) ?> m-0" id="<?= $escaper->escapeHtmlAttr($id . '-name-error') ?>"
+                       data-bundle-option-name-error hidden>
+                        <?= $escaper->escapeHtml(__('Enter a name for the option.')) ?>
+                    </p>
+                </div>
+                <fieldset class="<?= $escaper->escapeHtmlAttr(ChoiceCards::GROUP) ?> gap-3" data-bundle-option-types>
+                    <legend class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_LABEL) ?> mb-1.5 p-0">
+                        <?= $escaper->escapeHtml(__('Shoppers pick')) ?>
+                    </legend>
+                    <?php foreach ($groups as $key => [$groupLabel, $tiles]): ?>
+                        <div class="grid min-w-0 gap-1.5" role="group" aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-' . $key) ?>">
+                            <p class="m-0 text-small text-secondary" id="<?= $escaper->escapeHtmlAttr($id . '-' . $key) ?>">
+                                <?= $escaper->escapeHtml($groupLabel) ?>
+                            </p>
+                            <div class="<?= $escaper->escapeHtmlAttr(ChoiceCards::CARDS_2) ?>">
+                                <?php foreach ($tiles as [$value, $icon, $title, $description]): ?>
+                                    <?= /* @noEscape */ $tile($value, $icon, (string) $title, (string) $description, (string) $groupLabel) ?>
+                                <?php endforeach; ?>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                </fieldset>
+                <div class="flex items-start justify-between gap-4 border-t border-line pt-4">
+                    <label class="grid min-w-0 cursor-pointer gap-0.5" for="<?= $escaper->escapeHtmlAttr($id . '-required') ?>">
+                        <span class="text-body font-medium text-ink"><?= $escaper->escapeHtml(__('Required')) ?></span>
+                        <span class="text-small text-secondary" id="<?= $escaper->escapeHtmlAttr($id . '-required-desc') ?>">
+                            <?= $escaper->escapeHtml(__('Shoppers can’t add the bundle to the cart without it')) ?>
+                        </span>
+                    </label>
+                    <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::SWITCH_LABEL) ?> mt-0.5 flex-none">
+                        <input type="checkbox" role="switch" class="<?= $escaper->escapeHtmlAttr(ControlClasses::SWITCH_INPUT) ?>"
+                               id="<?= $escaper->escapeHtmlAttr($id . '-required') ?>" data-bundle-option-required
+                               aria-describedby="<?= $escaper->escapeHtmlAttr($id . '-required-desc') ?>">
+                        <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::SWITCH_TRACK) ?>" aria-hidden="true"></span>
+                    </span>
+                </div>
+            </div>
+            <footer class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-bundle-option-cancel>
+                    <?= $escaper->escapeHtml(__('Cancel')) ?>
+                </button>
+                <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-bundle-option-apply>
+                    <?= $escaper->escapeHtml($labels['apply']) ?>
+                </button>
+            </footer>
+        </form>
+    </dialog>
+</template>

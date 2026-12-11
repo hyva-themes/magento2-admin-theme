@@ -9,12 +9,15 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Product\Translator;
 
+use Hyva\AdminCompatibility\Model\Product\BundleSelectionDetails;
 use Hyva\AdminCompatibility\Model\Product\CollectionTranslator;
 use Hyva\AdminCompatibility\Model\Product\SectionTranslatorInterface;
 use Magento\Bundle\Ui\DataProvider\Product\Form\Modifier\BundlePanel;
 use Magento\Catalog\Helper\Image;
 use Magento\Catalog\Model\Product;
 use Magento\Catalog\Model\ResourceModel\Product\CollectionFactory;
+use Magento\Framework\Locale\FormatInterface;
+use Magento\Framework\Stdlib\DateTime\TimezoneInterface;
 use Magento\Framework\View\Element\UiComponentInterface;
 use Magento\Store\Model\Store;
 
@@ -27,7 +30,10 @@ class BundleItems implements SectionTranslatorInterface
     public function __construct(
         private readonly CollectionTranslator $collections,
         private readonly CollectionFactory $products,
-        private readonly Image $images
+        private readonly Image $images,
+        private readonly BundleSelectionDetails $details,
+        private readonly FormatInterface $format,
+        private readonly TimezoneInterface $timezone
     ) {
     }
 
@@ -92,6 +98,13 @@ class BundleItems implements SectionTranslatorInterface
         Product $product
     ): ?array {
         $collection = $this->collections->collection($node, [], self::SELECTIONS);
+        // The listing's prices are formatted: the section reads them back, and writes its price range, with these.
+        $priceFormat = $this->format->getPriceFormat();
+        $collection['priceFormat'] = [
+            'pattern' => (string) ($priceFormat['pattern'] ?? '%s'),
+            'decimal' => (string) ($priceFormat['decimalSymbol'] ?? '.'),
+            'group' => (string) ($priceFormat['groupSymbol'] ?? ','),
+        ];
         $fields = array_column($collection['fields'], null, 'path');
         $config = $this->config($listing);
         $map = $this->config($node)['map'] ?? [];
@@ -168,10 +181,19 @@ class BundleItems implements SectionTranslatorInterface
             return $rows;
         }
         $images = [];
-        $products = $this->products->create()->setStoreId(Store::DEFAULT_STORE_ID);
-        foreach ($products->addIdFilter(array_unique($ids))->addAttributeToSelect('image') as $product) {
+        $specials = [];
+        $today = $this->timezone->date()->format('Y-m-d');
+        $products = $this->products->create()->setStoreId(Store::DEFAULT_STORE_ID)->addIdFilter(array_unique($ids))
+            ->addAttributeToSelect(['image', 'special_price', 'special_from_date', 'special_to_date']);
+        foreach ($products as $product) {
             $images[$product->getId()] = $this->images->init($product, 'product_listing_thumbnail')
                 ->setImageFile($product->getImage())->getUrl();
+            $specials[(int) $product->getId()] = BundleSelectionDetails::specialPriceApplies(
+                $product->getData('special_price'),
+                $product->getData('special_from_date'),
+                $product->getData('special_to_date'),
+                $today
+            );
         }
         foreach ($rows as &$row) {
             foreach ($row[self::SELECTIONS] as &$selection) {
@@ -180,7 +202,8 @@ class BundleItems implements SectionTranslatorInterface
             unset($selection);
         }
         unset($row);
-        return $rows;
+        // Link, status, stock and price for each item (read only; the selections post their own keys).
+        return $this->details->apply($rows, $specials);
     }
 
     private function config(UiComponentInterface $component): array

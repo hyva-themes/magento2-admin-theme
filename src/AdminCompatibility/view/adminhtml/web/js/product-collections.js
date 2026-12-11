@@ -430,9 +430,10 @@
          * on it to pick the row up, move it with the arrow keys, Home and End, and press Space again to drop it or
          * Escape to put it back. Every child of `cards` is one row ([data-collection-product]), in the order of `rows`.
          * `status` announces each move (role=status); `help` describes the keys. Returns handle(card, row, name), which
-         * makes a row's grab handle, and reset(), for before the rows are drawn again.
+         * makes a row's grab handle, and reset(), for before the rows are drawn again. `nameOf(row)` names a row in the
+         * announcements of a pointer drop (default: its name, SKU or id).
          */
-        function reorderer({ cards, rows, collection, status: listStatus, help: reorderHelp }) {
+        function reorderer({ cards, rows, collection, status: listStatus, help: reorderHelp, nameOf }) {
             const identityKey = collection.identityKey ?? 'id';
             const scroller = root.closest('main');
             const toolbar = root.closest('[data-product-editor]')?.querySelector('[data-product-toolbar]');
@@ -488,7 +489,8 @@
                 resetDrag();
                 if (source < 0 || destination < 0) return;
                 const row = rows[source];
-                moveCard(source, destination, row.name || row.sku || ('#' + row[identityKey]), { preventScroll: true });
+                moveCard(source, destination, nameOf?.(row) || row.name || row.sku || ('#' + row[identityKey]),
+                    { preventScroll: true });
             }
 
             function moveCard(source, destination, name, { focus = '[data-collection-handle]', preventScroll = false } = {}) {
