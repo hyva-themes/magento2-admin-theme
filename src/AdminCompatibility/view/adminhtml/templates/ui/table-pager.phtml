@@ -1,0 +1,65 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Ui\DataTable;
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/**
+ * The footer of a DataTable whose rows are all on the page: the count, rows per page and the pager. The script
+ * (js/ui-table-pager.js) pages the rows of the [data-pager-rows] body inside the closest [data-pager-scope]; rows
+ * with the hidden attribute are left out of the count. Data: `pager` = [
+ *     'one' => '1 variant', 'many' => '%1 variants', 'sizes' => [20, 30, 50, 100], 'size' => 20,
+ *     'label' => accessible name of the table, 'count' => rows shown on load,
+ * ].
+ *
+ * @var Template $block
+ * @var Escaper $escaper
+ * @var ViewModelRegistry $viewModels
+ */
+$icons = $viewModels->require(Icons::class);
+$pager = (array) $block->getData('pager');
+$sizes = array_values(array_filter(array_map('intval', $pager['sizes'] ?? [20, 30, 50, 100]), static fn (int $size): bool => $size > 0));
+$size = in_array((int) ($pager['size'] ?? 0), $sizes, true) ? (int) $pager['size'] : $sizes[0];
+$count = (int) ($pager['count'] ?? 0);
+$pages = max(1, (int) ceil($count / $size));
+$one = (string) ($pager['one'] ?? __('1 row'));
+$many = (string) ($pager['many'] ?? __('%1 rows'));
+$iconButton = ControlClasses::button('small', 'quiet', true) . ' disabled:pointer-events-none disabled:opacity-45';
+?>
+<div class="<?= $escaper->escapeHtmlAttr(DataTable::FOOT) ?>" data-pager
+     data-one="<?= $escaper->escapeHtmlAttr($one) ?>" data-many="<?= $escaper->escapeHtmlAttr($many) ?>"
+     data-of="<?= $escaper->escapeHtmlAttr(__('%1 of %2')) ?>">
+    <p class="m-0 tabular-nums" data-pager-count role="status">
+        <?= $escaper->escapeHtml($count === 1 ? $one : str_replace('%1', (string) $count, $many)) ?>
+    </p>
+    <label class="ms-auto flex items-center gap-2 whitespace-nowrap">
+        <?= $escaper->escapeHtml(__('Per page')) ?>
+        <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INLINE_INPUT) ?> min-h-(--size-control-sm)! py-0! ps-2.5 text-small!"
+                data-pager-size>
+            <?php foreach ($sizes as $option): ?>
+                <option value="<?= (int) $option ?>"<?= $option === $size ? ' selected' : '' ?>><?= (int) $option ?></option>
+            <?php endforeach; ?>
+        </select>
+    </label>
+    <nav class="flex items-center gap-1" aria-label="<?= $escaper->escapeHtmlAttr(__('Pages of %1', $pager['label'] ?? '')) ?>">
+        <button type="button" class="<?= $escaper->escapeHtmlAttr($iconButton) ?>" data-pager-previous disabled
+                aria-label="<?= $escaper->escapeHtmlAttr(__('Previous page')) ?>" data-admin-tooltip>
+            <?= $icons->renderHtml('compatibility/chevron-left', 'size-4 rtl:rotate-180') ?>
+        </button>
+        <span class="min-w-12 text-center whitespace-nowrap tabular-nums" data-pager-status>
+            <?= $escaper->escapeHtml(__('%1 of %2', 1, $pages)) ?>
+        </span>
+        <button type="button" class="<?= $escaper->escapeHtmlAttr($iconButton) ?>" data-pager-next<?= $pages > 1 ? '' : ' disabled' ?>
+                aria-label="<?= $escaper->escapeHtmlAttr(__('Next page')) ?>" data-admin-tooltip>
+            <?= $icons->renderHtml('compatibility/chevron-right', 'size-4 rtl:rotate-180') ?>
+        </button>
+    </nav>
+</div>
