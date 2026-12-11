@@ -362,6 +362,8 @@ $asideCards = array_filter($asideCards, static fn (array $card): bool => $card['
                     src="<?= $escaper->escapeUrl($block->getWorkspaceUrl($form, true)) ?>"
                     title="<?= $escaper->escapeHtmlAttr(__('Magento product editing workspace')) ?>"
                     data-product-frame></iframe>
+            <?php // Only this page, framing the original product form, needs the script that connects the two. ?>
+            <script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminCompatibility::js/product-frame.js')) ?>"></script>
         <?php endif; ?>
     </div>
     <?php if ($native): ?>
