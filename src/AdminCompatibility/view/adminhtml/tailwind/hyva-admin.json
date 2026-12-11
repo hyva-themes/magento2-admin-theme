@@ -6,5 +6,6 @@
         "Block": ["php"],
         "Ui": ["php"],
         "ViewModel": ["php"]
-    }
+    },
+    "exclude": ["view/adminhtml/web/js/tiptap.js"]
 }
