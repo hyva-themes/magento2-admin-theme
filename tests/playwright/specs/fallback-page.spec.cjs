@@ -23,8 +23,10 @@ test('Reservations keeps the original Magento listing, and it works inside the H
     const rows = grid.getByRole('row').filter({ has: page.getByRole('cell') });
     await expect(rows.first(), 'The installation needs at least one inventory reservation (place an order)').toBeVisible();
     const keyword = page.getByRole('textbox', { name: 'Search by keyword' });
-    const sku = (await rows.first().getByRole('cell').nth(3).innerText()).trim();
-    expect(sku).not.toBe('');
+    // Magento's listing draws placeholder rows first and fills their cells when its data arrives.
+    const skuCell = rows.first().getByRole('cell').nth(3);
+    await expect(skuCell).toHaveText(/\S/);
+    const sku = (await skuCell.innerText()).trim();
     try {
         await keyword.fill(sku);
         await keyword.press('Enter');
