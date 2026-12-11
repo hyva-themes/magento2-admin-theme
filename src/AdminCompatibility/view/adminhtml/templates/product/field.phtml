@@ -136,6 +136,12 @@ if ($aside !== '' && empty($field['displayText']) && !isset($field['nativeTempla
             $plain,
             static fn ($option): bool => !is_array($option) || (string) ($option['value'] ?? '') === '' || !empty($option['disabled'])
         );
+        if (isset($field['emptyChoice']) && empty($field['dropdown'])) {
+            // Choice chips with an empty option (emptyChoice): up to five chips, the empty one counted only as a chip.
+            $chips = array_filter($plain, static fn ($option): bool => is_array($option)
+                && ((string) ($option['value'] ?? '') !== '' || $field['emptyChoice'] === ''));
+            $inline = count($chips) >= 2 && count($chips) <= 5;
+        }
         $asideIn = $inline ? false : 'select';
     } elseif (!in_array($type, ['checkbox', 'wysiwyg', 'multiselect', 'password'], true)) {
         $asideIn = 'input';
@@ -331,6 +337,10 @@ $wide = in_array($type, ['textarea', 'wysiwyg', 'multiselect'], true) || isset($
                     ]) ?>
                 <?php else: ?>
                     data-config-picker<?= $switch ? ' data-config-yesno' : ($choices ? ' data-config-choices' : '') ?><?= !empty($field['chips']) ? ' data-config-chips' : '' ?>
+                    <?php if ($choices && isset($field['emptyChoice'])): ?>
+                        <?php // Choice chips and the empty option: a chip of its own (''), or shown as this value's chip. ?>
+                        data-picker-empty-choice="<?= $escaper->escapeHtmlAttr($field['emptyChoice']) ?>"
+                    <?php endif; ?>
                     <?php if (!empty($field['toggles'])): ?>
                         <?php // A presentation hint (FieldPresentationInterface): picker.js shows the Default choice. ?>
                         data-picker-toggles="<?= $escaper->escapeHtmlAttr(json_encode($field['toggles'], JSON_THROW_ON_ERROR)) ?>"
