@@ -46,8 +46,17 @@ $page = $placement->arrange($form['groups'], ['parent' => $parentName]);
 $assignments = trim((string) $block->getChildHtml('assignments'));
 $cmsSlot = trim((string) $block->getChildHtml('sections'));
 $cmsPrinted = false;
-// Switches take a whole row in a card, with their sentence beside them; other fields pair up.
-$fieldGrid = SectionFrame::FIELD_GRID . ' ha-field-pairs [&>*:has(.ha-picker-switch)]:col-span-full [&>*:has([role=switch])]:col-span-full';
+// Switches take a whole row in a card, with their sentence beside them and the switch on the title's line; the name
+// spans the card; other fields pair up. A field hidden inside its "Use Config Settings" wrapper (the default sort
+// option) leaves no empty cell behind.
+$fieldGrid = SectionFrame::FIELD_GRID . ' ha-field-pairs [&>*:has(.ha-picker-switch)]:col-span-full [&>*:has([role=switch])]:col-span-full'
+    . ' [&>[data-product-field-code=name]]:col-span-full [&>*:has([data-product-field-code=name])]:col-span-full'
+    . ' [&>[data-scope-field]:has(>fieldset>[data-product-field][hidden])]:hidden'
+    . ' [&>.ha-field]:content-start'
+    . ' [&_.ha-field:has(>.ha-picker-switch)]:items-start [&_.ha-field:has(>.ha-picker>.ha-picker-switch)]:items-start';
+// Rows of switches (Visibility): one hairline between rows, the same space above and below it.
+$stackGrid = 'grid min-w-0 gap-4 [&>*+*]:border-t [&>*+*]:border-line [&>*+*]:pt-4'
+    . ' [&_.ha-field:has(>.ha-picker-switch)]:items-start [&_.ha-field:has(>.ha-picker>.ha-picker-switch)]:items-start';
 $scheduleRenderer = $block->getChildBlock('scheduleDate');
 $hasWidgetField = false;
 // One field, with its "Use Default Value" or "Use Config Settings" box (scope.js shows it as the field's tag) and the
@@ -190,8 +199,18 @@ foreach ($form['groups'] as $group) {
                                 continue;
                             }
                             $cardId = $sectionId . '-' . $card['id'];
+                            // The image's scope tag sits on the card title's line, at its end, like a field's.
+                            // So does the description's, whose label the card title already gives.
+                            $cardClass = match ($card['id']) {
+                                'image' => ' [&_div:has(>#category-image-label)]:absolute [&_div:has(>#category-image-label)]:end-0'
+                                    . ' [&_div:has(>#category-image-label)]:-top-8',
+                                'description' => ' [&_[data-product-field-code=description]>div:first-child:not(:has(>label:not(.sr-only)))]:absolute'
+                                    . ' [&_[data-product-field-code=description]>div:first-child:not(:has(>label:not(.sr-only)))]:end-0'
+                                    . ' [&_[data-product-field-code=description]>div:first-child:not(:has(>label:not(.sr-only)))]:-top-8',
+                                default => '',
+                            };
                             ?>
-                            <div id="<?= $escaper->escapeHtmlAttr($cardId) ?>" class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD) ?>
+                            <div id="<?= $escaper->escapeHtmlAttr($cardId) ?>" class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD . $cardClass) ?>
                                  scroll-mt-[calc(var(--ha-category-toolbar-height,7rem)+1rem)]"
                                  data-editor-find-section <?= $card['label'] !== '' ? 'data-category-subsection' : '' ?>>
                                 <?php if ($card['label'] !== ''): ?>
@@ -208,6 +227,7 @@ foreach ($form['groups'] as $group) {
                                             <div class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD_ACTIONS) ?>">
                                                 <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'secondary')) ?>"
                                                         aria-haspopup="dialog" aria-controls="hyva-category-products" data-category-products-open>
+                                                    <?= $icons->renderHtml('catalog/layout-grid', 'size-4') ?>
                                                     <?= $escaper->escapeHtml(__('Manage products')) ?>
                                                 </button>
                                             </div>
@@ -225,7 +245,7 @@ foreach ($form['groups'] as $group) {
                                     <?php if ($card['fields']): ?>
                                         <div class="<?= $escaper->escapeHtmlAttr(empty($card['stack'])
                                             ? $fieldGrid
-                                            : 'grid min-w-0 gap-4 divide-y divide-line [&>*:not(:first-child)]:pt-4') ?>" data-editor-find-fields>
+                                            : $stackGrid) ?>" data-editor-find-fields>
                                             <?php foreach ($card['fields'] as $field): ?>
                                                 <?= /* @noEscape */ $renderField($field) ?>
                                             <?php endforeach; ?>
@@ -244,15 +264,19 @@ foreach ($form['groups'] as $group) {
                             <details class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD) ?> group/advanced" data-editor-find-section
                                      data-category-advanced>
                                 <summary class="flex min-h-12 cursor-pointer list-none items-center gap-2 px-5 py-3 text-body font-semibold text-ink
-                                                hover:bg-control-hover focus-visible:outline-2 focus-visible:-outline-offset-2
-                                                focus-visible:outline-focus [&::-webkit-details-marker]:hidden">
-                                    <?= $icons->renderHtml(
-                                        'compatibility/chevron-right',
-                                        'size-3.5 shrink-0 text-muted group-open/advanced:rotate-90 motion-safe:transition-transform rtl:rotate-180'
-                                    ) ?>
+                                                focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus
+                                                [&::-webkit-details-marker]:hidden">
                                     <span><?= $escaper->escapeHtml(__('Advanced')) ?></span>
-                                    <span class="ms-auto text-small font-normal text-secondary group-open/advanced:hidden">
-                                        <?= $escaper->escapeHtml($count === 1 ? __('Show 1 field') : __('Show %1 fields', $count)) ?>
+                                    <span class="ms-auto inline-flex items-center gap-1.5 rounded-control px-2 py-1 text-small font-medium
+                                                 text-secondary in-[summary:hover]:text-ink">
+                                        <span class="group-open/advanced:hidden">
+                                            <?= $escaper->escapeHtml($count === 1 ? __('Show 1 field') : __('Show %1 fields', $count)) ?>
+                                        </span>
+                                        <span class="hidden group-open/advanced:inline"><?= $escaper->escapeHtml(__('Hide')) ?></span>
+                                        <?= $icons->renderHtml(
+                                            'compatibility/chevron-down',
+                                            'size-3.5 shrink-0 group-open/advanced:rotate-180 motion-safe:transition-transform'
+                                        ) ?>
                                     </span>
                                 </summary>
                                 <div class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD_BODY) ?> pt-1!">

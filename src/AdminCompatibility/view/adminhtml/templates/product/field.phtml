@@ -164,10 +164,11 @@ if ($asideIn) {
         : ($asideIn === 'select' ? ' @max-[20rem]/field:end-8' : ''));
 }
 // Labels carry no asterisk: a field that may stay empty says "(optional)" after its label instead. Switches and
-// short choices always hold a value, so they get no marker; nor do read-only values and the category selector.
+// short choices always hold a value, so they get no marker; nor do read-only values, the category selector and the
+// URL key, which Magento fills from the name when it is left empty.
 $optional = empty($field['required']) && empty($field['labelHidden']) && empty($field['displayText'])
     && empty($field['readOnly']) && empty($field['categorySelector']) && empty($field['hideOptional'])
-    && !in_array($type, ['checkbox', 'password'], true);
+    && !in_array($type, ['checkbox', 'password'], true) && ($field['scope'] ?? '') !== 'url_key';
 if ($optional && $type === 'select') {
     $optional = (bool) array_filter(
         array_merge(...array_values(PickerConfig::optionGroups($field['options']) ?: [[]])),
