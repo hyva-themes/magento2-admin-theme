@@ -25,6 +25,12 @@
             <argument name="initialConfig" xsi:type="object">Magento\Framework\App\Config\Initial\Proxy</argument>
         </arguments>
     </type>
+    <!-- JS merging is left to the merchant everywhere except native Hyvä Admin pages. CSS merging, bundling and
+         moving scripts to the bottom need nothing: native styles and shell scripts are printed by templates, the
+         RequireJS block that adds bundles is removed on native pages, and the move is a storefront-only plugin. -->
+    <type name="Magento\Framework\View\Asset\ConfigInterface">
+        <plugin name="hyva_admin_native_scripts_unmerged" type="Hyva\AdminFoundation\Plugin\KeepNativeScriptsSeparate"/>
+    </type>
     <type name="Magento\Config\Model\Config\Structure\Element\Field">
         <plugin name="hyva_admin_theme_options" type="Hyva\AdminFoundation\Plugin\FilterAdminThemes"/>
     </type>
