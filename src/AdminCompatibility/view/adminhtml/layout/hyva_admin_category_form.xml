@@ -57,6 +57,9 @@
         <referenceContainer name="content">
             <block class="Hyva\AdminCompatibility\Block\Adminhtml\Category\Editor" name="hyva.admin.category.editor"
                    template="Hyva_AdminCompatibility::category/editor.phtml">
+                <arguments>
+                    <argument name="placement" xsi:type="object">Hyva\AdminCompatibility\Model\Category\Placement</argument>
+                </arguments>
                 <block class="Hyva\AdminCompatibility\Block\Adminhtml\Form\Toolbar" name="hyva.admin.category.toolbar" as="toolbar"
                        template="Hyva_AdminCompatibility::category/toolbar/header.phtml">
                     <arguments>

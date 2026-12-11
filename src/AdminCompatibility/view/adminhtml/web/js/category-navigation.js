@@ -4,6 +4,12 @@
  * See COPYING.txt for license details.
  */
 
+/*
+ * "On this page" (category/navigation.phtml): a link for each of the form's sections and, under the section in view,
+ * a link for each of its cards. The links follow the scroll of the page pane; a link scrolls its section or card to
+ * just under the header. Below 64rem the list folds into a picker above the form (its summary names the section in
+ * view); the summary's display tells which layout is on.
+ */
 (() => {
     const editor = document.querySelector('[data-category-editor]');
     const form = editor?.querySelector('[data-category-form]');
@@ -11,79 +17,110 @@
     const sectionMenu = editor?.querySelector('[data-category-section-menu]');
     const sectionSummary = sectionMenu?.querySelector('summary');
     const navigation = sectionMenu?.querySelector('[data-category-section-nav]');
-    const template = sectionMenu?.querySelector('template')?.content.firstElementChild;
-    const treeMenu = editor?.querySelector('[data-category-navigation]');
+    const sectionTemplate = sectionMenu?.querySelector('template[data-category-index-section]')?.content.firstElementChild;
+    const cardTemplate = sectionMenu?.querySelector('template[data-category-index-card]')?.content.firstElementChild;
+    const findToggle = sectionMenu?.querySelector('[data-category-find-toggle]');
+    const find = sectionMenu?.querySelector('[data-category-find]');
     const pane = editor?.closest('.ha-main');
-    if (!form || !toolbar || !navigation || !sectionSummary || !template || !pane) return;
+    if (!form || !toolbar || !navigation || !sectionSummary || !sectionTemplate || !cardTemplate || !pane) return;
 
-    const sections = new Map();
-    for (const element of form.querySelectorAll('[data-category-section][id]')) {
+    // Targets in page order: each section, then its cards (only cards with a title are listed).
+    const targets = new Map();
+    const sections = [];
+    for (const element of form.querySelectorAll(':scope > [data-category-section][id]')) {
         const title = element.querySelector('[data-category-section-title]');
         if (!title) continue;
-        const link = template.cloneNode(true);
+        const group = sectionTemplate.cloneNode(true);
+        const link = group.querySelector('[data-category-section-link]');
+        const list = group.querySelector('[data-category-index-cards]');
         link.href = '#' + encodeURIComponent(element.id);
         link.textContent = title.textContent.trim();
-        sections.set(link.hash, { element, title, link });
-        navigation.append(link);
+        const section = { element, title, link, group, list, cards: [] };
+        targets.set(link.hash, section);
+        for (const cardElement of element.querySelectorAll('[data-category-subsection][id]')) {
+            if (cardElement.parentElement.closest('[data-category-subsection]')) continue;
+            const cardTitle = cardElement.querySelector('[data-category-subsection-title]');
+            if (!cardTitle) continue;
+            const cardLink = cardTemplate.cloneNode(true);
+            cardLink.href = '#' + encodeURIComponent(cardElement.id);
+            cardLink.textContent = cardTitle.textContent.trim();
+            const card = { element: cardElement, title: cardTitle, link: cardLink, section };
+            section.cards.push(card);
+            targets.set(cardLink.hash, card);
+            list.append(cardLink);
+        }
+        if (section.cards.length < 2) list.replaceChildren();
+        sections.push(section);
+        navigation.append(group);
     }
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const scrollKeys = new Set(['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' ']);
-    const menus = [sectionMenu, treeMenu].filter(Boolean);
-    const activeLabels = editor.querySelectorAll('[data-category-active-section], [data-category-toolbar-section]');
+    const activeLabels = editor.querySelectorAll('[data-category-active-section]');
     let active;
+    let activeCard;
     let followed;
     let scrollFrame;
     let layoutFrame;
     let compact;
 
+    const shown = element => element.getClientRects().length > 0;
     const scrollBoundary = () => pane.getBoundingClientRect().top + toolbar.offsetHeight + 12
         + (compact ? sectionSummary.offsetHeight + 8 : 0);
 
-    function syncMenus() {
+    function syncMenu() {
         const next = getComputedStyle(sectionSummary).display !== 'none';
         if (next === compact) return;
         compact = next;
-        for (const menu of menus) menu.open = !compact;
+        sectionMenu.open = !compact;
     }
 
-    function keepActiveInView() {
-        if (!active || !sectionMenu.open) return;
-        const bounds = navigation.getBoundingClientRect();
-        const target = active.link.getBoundingClientRect();
-        const shift = target.top < bounds.top ? target.top - bounds.top : Math.max(0, target.bottom - bounds.bottom);
-        if (shift) navigation.scrollBy({ top: shift, behavior: 'instant' });
-    }
-
-    function setActive(section) {
-        if (active === section) return;
-        active?.link.removeAttribute('aria-current');
-        active = section;
-        if (!active) return;
-
-        active.link.setAttribute('aria-current', 'location');
-        for (const label of activeLabels) label.textContent = active.link.textContent;
-        keepActiveInView();
+    function setActive(section, card) {
+        if (active !== section) {
+            active?.link.removeAttribute('aria-current');
+            if (active) active.list.hidden = true;
+            active = section;
+            if (active) {
+                active.link.setAttribute('aria-current', 'location');
+                active.list.hidden = active.list.childElementCount === 0;
+                for (const label of activeLabels) label.textContent = active.link.textContent;
+            }
+        }
+        if (activeCard !== card) {
+            activeCard?.link.removeAttribute('aria-current');
+            activeCard = card;
+            activeCard?.link.setAttribute('aria-current', 'location');
+        }
     }
 
     function syncActive() {
         scrollFrame = 0;
-        const visible = [...sections.values()].filter(({ element, link }) => {
-            link.hidden = !element.getClientRects().length;
+        const visible = sections.filter(section => {
+            section.group.hidden = !shown(section.element);
             // The link's own display utility would beat the hidden attribute.
-            link.classList.toggle('ha-find-miss', link.hidden);
-            return !link.hidden;
+            section.group.classList.toggle('ha-find-miss', section.group.hidden);
+            for (const card of section.cards) {
+                card.link.hidden = !shown(card.element);
+                card.link.classList.toggle('ha-find-miss', card.link.hidden);
+            }
+            return !section.group.hidden;
         });
         sectionMenu.hidden = visible.length === 0;
-        if (visible.includes(followed)) {
-            setActive(followed);
+        if (followed && shown(followed.element)) {
+            const section = followed.section ?? followed;
+            setActive(section, followed.section ? followed : undefined);
             return;
         }
+        let section;
         if (pane.scrollTop > 0 && pane.scrollHeight - pane.clientHeight - pane.scrollTop <= 2) {
-            setActive(visible.at(-1));
-            return;
+            section = visible.at(-1);
+        } else {
+            const cutoff = scrollBoundary() + 2;
+            section = visible.findLast(({ element }) => element.getBoundingClientRect().top <= cutoff) ?? visible[0];
         }
-        const cutoff = scrollBoundary() + 2;
-        setActive(visible.findLast(({ element }) => element.getBoundingClientRect().top <= cutoff) ?? visible[0]);
+        const cutoff = scrollBoundary() + 24;
+        const card = section?.cards.filter(({ element }) => shown(element))
+            .findLast(({ element }) => element.getBoundingClientRect().top <= cutoff);
+        setActive(section, card);
     }
 
     function scheduleActive() {
@@ -95,21 +132,20 @@
         if (Math.abs(offset) > 1) pane.scrollTo({ top: pane.scrollTop + offset, behavior });
     }
 
-    function goTo(section, focus = false) {
-        if (!section.element.getClientRects().length) return;
+    function goTo(target, focus = false) {
+        if (!shown(target.element)) return;
         history.scrollRestoration = 'manual';
-        followed = section;
-        if (section.element instanceof HTMLDetailsElement) section.element.open = true;
+        followed = target;
         if (window.scrollX || window.scrollY) window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-        if (focus) section.title.focus({ preventScroll: true });
-        align(section.element, focus && !reduceMotion.matches ? 'smooth' : 'instant');
+        if (focus) target.title.focus({ preventScroll: true });
+        align(target.element, focus && !reduceMotion.matches ? 'smooth' : 'instant');
         scheduleActive();
     }
 
     function restoreAnchor() {
-        const section = sections.get(window.location.hash);
-        if (section) {
-            goTo(section);
+        const target = targets.get(window.location.hash);
+        if (target) {
+            goTo(target);
             return;
         }
         followed = undefined;
@@ -120,10 +156,10 @@
     }
 
     navigation.addEventListener('click', event => {
-        const link = event.target.closest('[data-category-section-link]');
+        const link = event.target.closest('[data-category-section-link], [data-category-card-link]');
         if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-        const section = sections.get(link.hash);
-        if (!section) return;
+        const target = targets.get(link.hash);
+        if (!target) return;
         event.preventDefault();
         if (link.hash !== window.location.hash) {
             if (!window.location.hash) {
@@ -132,7 +168,21 @@
             history.pushState(null, '', link.hash);
         }
         if (compact) sectionMenu.open = false;
-        goTo(section, true);
+        goTo(target, true);
+    });
+
+    findToggle?.addEventListener('click', () => {
+        const open = !find.hasAttribute('data-open');
+        find.toggleAttribute('data-open', open);
+        findToggle.setAttribute('aria-expanded', String(open));
+        if (open) find.querySelector('input')?.focus();
+    });
+    find?.querySelector('input')?.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && event.target.value === '' && find.hasAttribute('data-open') && !compact) {
+            find.removeAttribute('data-open');
+            findToggle?.setAttribute('aria-expanded', 'false');
+            findToggle?.focus();
+        }
     });
 
     function releaseAnchor() {
@@ -145,27 +195,21 @@
     }
     pane.addEventListener('pointerdown', ({ target }) => {
         if (!navigation.contains(target)) releaseAnchor();
-        if (compact) {
-            for (const menu of menus) {
-                if (!menu.contains(target)) menu.open = false;
-            }
-        }
+        if (compact && !sectionMenu.contains(target)) sectionMenu.open = false;
     }, { passive: true });
     pane.addEventListener('keydown', event => {
         const { key, target } = event;
         if (scrollKeys.has(key) && !target.closest('input, textarea, select, [contenteditable]')) releaseAnchor();
-        if (compact && key === 'Escape') {
-            const openMenu = menus.find(menu => menu.open && menu.contains(target));
-            if (openMenu) {
-                openMenu.open = false;
-                openMenu.querySelector('summary').focus({ preventScroll: true });
-                event.preventDefault();
-            }
+        if (compact && key === 'Escape' && sectionMenu.open && sectionMenu.contains(target)) {
+            sectionMenu.open = false;
+            sectionSummary.focus({ preventScroll: true });
+            event.preventDefault();
         }
     });
     form.addEventListener('focusin', ({ target }) => {
-        if (!target.matches('[data-category-section-title]')) releaseAnchor();
+        if (!target.matches('[data-category-section-title], [data-category-subsection-title]')) releaseAnchor();
     });
+    form.addEventListener('hyva:editor-find', scheduleActive);
     pane.addEventListener('scroll', scheduleActive, { passive: true });
     window.addEventListener('hashchange', restoreAnchor);
     window.addEventListener('pageshow', restoreAnchor);
@@ -175,24 +219,14 @@
         layoutFrame = requestAnimationFrame(() => {
             layoutFrame = 0;
             editor.style.setProperty('--ha-category-toolbar-height', toolbar.offsetHeight + 'px');
-            syncMenus();
-            if (followed && followed.element.getClientRects().length) align(followed.element);
+            syncMenu();
+            if (followed && shown(followed.element)) align(followed.element);
             scheduleActive();
         });
     });
     for (const element of [form, toolbar, pane]) observer.observe(element);
-    for (const menu of menus) {
-        menu.addEventListener('toggle', () => {
-            if (menu.open && compact) {
-                for (const sibling of menus) {
-                    if (sibling !== menu) sibling.open = false;
-                }
-            }
-            if (menu === sectionMenu) keepActiveInView();
-        });
-    }
 
     syncActive();
-    syncMenus();
+    syncMenu();
     restoreAnchor();
 })();

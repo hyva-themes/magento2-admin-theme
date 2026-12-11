@@ -10,44 +10,72 @@ use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 
-/** @var Escaper $escaper */
-/** @var ViewModelRegistry $viewModels */
+/**
+ * "On this page": the form's sections, and the cards of the one in view, beside the form; above it as a picker on
+ * narrow pages. category-navigation.js fills the list from the sections and cards and follows the scroll. The search
+ * (editor-find.js) narrows the sections to the fields that match.
+ *
+ * @var Escaper $escaper
+ * @var ViewModelRegistry $viewModels
+ */
 $icons = $viewModels->require(Icons::class);
 ?>
-<div class="sticky top-[calc(var(--ha-category-toolbar-height,4rem)+1rem)] z-3 row-start-1 grid min-w-0 gap-2 @min-[64rem]/category:col-start-2">
-    <?php // Find a field: hides the fields and sections that do not match; the section list follows. ?>
-    <label class="relative block text-sm max-[56rem]:hidden">
-        <span class="sr-only"><?= $escaper->escapeHtml(__('Find a field or value')) ?></span>
-        <?= $icons->renderHtml('records/search', 'pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted') ?>
-        <input type="search" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> ps-9!"
-               placeholder="<?= $escaper->escapeHtmlAttr(__('Find a field or value')) ?>" autocomplete="off"
-               data-editor-find="[data-category-form]" data-editor-find-sections="[data-category-section]" aria-describedby="hyva-admin-category-find-status">
-    </label>
-    <p id="hyva-admin-category-find-status" class="px-2 text-xs text-muted empty:sr-only" role="status"
-       data-matches="<?= $escaper->escapeHtmlAttr(__('%1 matches')) ?>" data-one="<?= $escaper->escapeHtmlAttr(__('1 match')) ?>"></p>
-<details class="group/category-sections min-w-0 bg-canvas" data-category-section-menu open hidden>
-    <summary class="flex min-h-(--size-control) cursor-pointer items-center justify-between gap-2 rounded-control
-                    border border-line bg-accent-subtle px-2.5 text-start text-[.8125rem] font-semibold text-ink
-                    hover:text-accent pointer-coarse:min-h-11 @min-[64rem]/category:hidden [&::-webkit-details-marker]:hidden">
-        <span class="sr-only"><?= $escaper->escapeHtml(__('Category sections')) ?></span>
-        <span class="min-w-0 flex-1 truncate" data-category-active-section></span>
-        <?= $icons->renderHtml(
-            'compatibility/chevron-down',
-            'size-3.5 shrink-0 text-accent group-open/category-sections:rotate-180 motion-safe:transition-transform'
-        ) ?>
-    </summary>
-    <nav class="absolute start-0 top-full mt-1 grid max-h-[min(52dvh,24rem)] w-[min(18rem,calc(100vw-2rem))] gap-0.5
-                overflow-y-auto overscroll-contain rounded-control border border-line bg-surface p-2 shadow-(--shadow-overlay)
-                @min-[64rem]/category:static @min-[64rem]/category:mt-0
-                @min-[64rem]/category:max-h-[calc(100dvh-var(--size-topbar)-var(--ha-category-toolbar-height,4rem)-1.5rem)]
-                @min-[64rem]/category:w-full @min-[64rem]/category:border-0 @min-[64rem]/category:bg-transparent
-                @min-[64rem]/category:p-1 @min-[64rem]/category:shadow-none"
-         aria-label="<?= $escaper->escapeHtmlAttr(__('Category sections')) ?>" data-category-section-nav></nav>
-    <template>
-        <a class="flex items-center rounded-control px-2.5 py-1.5 text-[.8125rem] font-medium wrap-anywhere text-muted
-                  hover:bg-control-hover hover:text-ink pointer-coarse:min-h-11
-                  aria-[current=location]:bg-accent-subtle aria-[current=location]:font-semibold
-                  aria-[current=location]:text-ink aria-[current=location]:shadow-navigation-selected" data-category-section-link></a>
-    </template>
-</details>
+<div class="sticky top-[calc(var(--ha-category-toolbar-height,7rem)+.75rem)] z-3 row-start-1 grid min-w-0 gap-2
+            @min-[64rem]/category:col-start-2 @min-[64rem]/category:pt-1" data-category-index>
+    <details class="group/category-sections relative min-w-0" data-category-section-menu open hidden>
+        <summary class="flex min-h-(--size-control) cursor-pointer list-none items-center justify-between gap-2 rounded-control
+                        border border-line-strong bg-surface px-3 text-start text-small font-medium text-ink shadow-(--shadow-control)
+                        hover:border-line-hover pointer-coarse:min-h-11 @min-[64rem]/category:hidden [&::-webkit-details-marker]:hidden">
+            <span class="text-secondary"><?= $escaper->escapeHtml(__('On this page:')) ?></span>
+            <span class="min-w-0 flex-1 truncate" data-category-active-section></span>
+            <?= $icons->renderHtml(
+                'compatibility/chevron-down',
+                'size-3.5 shrink-0 text-muted group-open/category-sections:rotate-180 motion-safe:transition-transform'
+            ) ?>
+        </summary>
+        <div class="absolute inset-x-0 top-full z-4 mt-1 grid max-h-[min(60dvh,28rem)] gap-2 overflow-y-auto overscroll-contain
+                    rounded-panel border border-line bg-surface p-2 shadow-(--shadow-overlay)
+                    @min-[64rem]/category:static @min-[64rem]/category:mt-0 @min-[64rem]/category:max-h-none
+                    @min-[64rem]/category:overflow-visible @min-[64rem]/category:border-0 @min-[64rem]/category:bg-transparent
+                    @min-[64rem]/category:p-0 @min-[64rem]/category:shadow-none" data-category-index-panel>
+            <div class="hidden min-w-0 items-center justify-between gap-2 ps-3 @min-[64rem]/category:flex">
+                <h2 id="hyva-admin-category-index-title" class="m-0 text-small font-medium text-secondary">
+                    <?= $escaper->escapeHtml(__('On this page')) ?>
+                </h2>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?> size-7! min-h-7!"
+                        aria-label="<?= $escaper->escapeHtmlAttr(__('Find a field or value')) ?>" aria-expanded="false"
+                        aria-controls="hyva-admin-category-find" data-admin-tooltip data-category-find-toggle>
+                    <?= $icons->renderHtml('records/search', 'size-3.5') ?>
+                </button>
+            </div>
+            <div id="hyva-admin-category-find" class="grid min-w-0 gap-1" data-category-find>
+                <label class="relative block">
+                    <span class="sr-only"><?= $escaper->escapeHtml(__('Find a field or value')) ?></span>
+                    <?= $icons->renderHtml('records/search', 'pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted') ?>
+                    <input type="search" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> min-h-8! ps-9!"
+                           placeholder="<?= $escaper->escapeHtmlAttr(__('Find a field or value')) ?>" autocomplete="off"
+                           data-editor-find="[data-category-form]"
+                           aria-describedby="hyva-admin-category-find-status">
+                </label>
+                <p id="hyva-admin-category-find-status" class="m-0 px-1 text-caption text-muted empty:sr-only" role="status"
+                   data-matches="<?= $escaper->escapeHtmlAttr(__('%1 matches')) ?>" data-one="<?= $escaper->escapeHtmlAttr(__('1 match')) ?>"></p>
+            </div>
+            <nav class="grid min-w-0 gap-px" aria-labelledby="hyva-admin-category-index-title" data-category-section-nav></nav>
+        </div>
+        <template data-category-index-section>
+            <div class="grid min-w-0 gap-px" data-category-index-group>
+                <a class="relative flex min-h-8 items-center rounded-tile py-1 ps-3 pe-2 text-small wrap-anywhere text-secondary
+                          no-underline hover:bg-control-hover hover:text-ink hover:no-underline pointer-coarse:min-h-11
+                          before:absolute before:inset-y-1.5 before:start-0 before:w-0.5 before:rounded-full before:content-['']
+                          aria-[current=location]:font-medium aria-[current=location]:text-accent-strong
+                          aria-[current=location]:before:bg-accent" data-category-section-link></a>
+                <div class="grid min-w-0 gap-px" data-category-index-cards hidden></div>
+            </div>
+        </template>
+        <template data-category-index-card>
+            <a class="flex min-h-7 items-center rounded-tile py-0.5 ps-6 pe-2 text-caption wrap-anywhere text-secondary no-underline
+                      hover:bg-control-hover hover:text-ink hover:no-underline pointer-coarse:min-h-11
+                      aria-[current=location]:font-medium aria-[current=location]:text-ink" data-category-card-link></a>
+        </template>
+    </details>
 </div>
