@@ -10,6 +10,9 @@
  * A control saves itself when it carries data-appearance-setting and is named for a setting: a checkbox for a
  * switch, radios for a choice, a range for a range. A block with data-appearance-depends="<setting>" greys out
  * (its controls disabled) while that switch is off. Modules need no script of their own for either.
+ *
+ * shell.js (openAppearance) loads this script the first time the dialog opens; openDialog() syncs every control
+ * with the saved settings before it shows the dialog.
  */
 (() => {
     const appearance = window.hyvaAdminAppearance;
