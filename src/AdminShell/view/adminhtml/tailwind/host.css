@@ -85,6 +85,18 @@
     }
 
     /* Card: tone, not borders. bg-subtle on the white Stage, radius 14, inset-card 20 (16 on phones). */
+    /* Buttons answer a press by settling 2% smaller; every variant eases its colours (ha-accent-fill and
+       ha-accent-hover in theme.css carry the same list for theirs). */
+    .ha-button {
+        transition: background-color var(--duration-fast) var(--ease-admin), border-color var(--duration-fast) var(--ease-admin),
+            color var(--duration-fast) var(--ease-admin), text-decoration-color var(--duration-fast) var(--ease-admin),
+            scale var(--duration-fast) var(--ease-out);
+    }
+
+    .ha-button:active:not(:disabled, [aria-disabled="true"]) {
+        scale: 0.98;
+    }
+
     .ha-card {
         @apply min-w-0 rounded-panel bg-subtle text-ink;
     }
@@ -179,6 +191,18 @@
         }
     }
 
+}
+
+/* Reduced motion (the system setting unless Appearance says Full, or Appearance says Reduced): buttons change at
+   once. Unlayered, so it also beats the transitions of the button utilities. */
+@media (prefers-reduced-motion: reduce) {
+    :root:not([data-motion="full"]) :is(.ha-button, .ha-accent-fill, .ha-accent-hover) {
+        transition: none;
+    }
+}
+
+:root[data-motion="reduced"] :is(.ha-button, .ha-accent-fill, .ha-accent-hover) {
+    transition: none;
 }
 
 /* Dialogs sit at the Modal height over a tinted scrim with a 3px blur. From 640px they are a modal in the middle
