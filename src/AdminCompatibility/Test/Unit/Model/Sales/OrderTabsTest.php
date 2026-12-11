@@ -48,6 +48,23 @@ class OrderTabsTest extends TestCase
         self::assertSame(['information'], array_column($tabs, 'slug'));
     }
 
+    public function testTransactionsComeLastOfTheStockTabsOnlyWhenThePaymentHasSome(): void
+    {
+        $registered = [
+            'order_transactions' => $this->tab(['label' => 'Transactions', 'can_show' => true]),
+            'order_invoices' => new DataObject(['label' => 'Invoices']),
+        ];
+
+        $tabs = $this->prepare($registered, ['order_invoices' => 1, 'order_transactions' => 2]);
+        self::assertSame(['information', 'invoices', 'transactions'], array_column($tabs, 'slug'));
+        self::assertSame(['transactions', 'Transactions', 2], [$tabs[2]['kind'], $tabs[2]['label'], $tabs[2]['count']]);
+
+        self::assertSame(
+            ['information', 'invoices'],
+            array_column($this->prepare($registered, ['order_invoices' => 1, 'order_transactions' => 0]), 'slug')
+        );
+    }
+
     public function testCommentsCountsWrittenCommentsAndShowsMagentosHistory(): void
     {
         $history = $this->createPartialMock(History::class, ['getFullHistory', 'getTemplate', 'canShowTab', 'isHidden', 'toHtml']);

@@ -12,8 +12,8 @@
  * - arrow keys, Home and End move between tabs and open them (roving tabindex);
  * - a module's tab whose content Magento loads by URL ([data-order-tab-url]) is loaded the first time it is opened,
  *   with Magento's form key, as Magento's own tabs do;
- * - after a note is added, order-view.js replaces the header; the tabs are set up again, and the Comments panel is
- *   reloaded with the page the next time it is opened.
+ * - after a note is added, order-view.js replaces the header and the Comments panel (adding it for the order's first
+ *   note); the tabs are set up again with the open tab kept.
  */
 (() => {
     'use strict';
@@ -22,9 +22,9 @@
     const container = order?.querySelector('[data-order-panels]');
     if (!order || !container) return;
 
-    const panels = new Map([...container.querySelectorAll(':scope > [data-order-panel]')]
+    const scan = () => new Map([...container.querySelectorAll(':scope > [data-order-panel]')]
         .map(panel => [panel.dataset.orderPanel, panel]));
-    const stale = new Set();
+    let panels = scan();
     let tablist = null;
     let current = null;
 
@@ -61,7 +61,7 @@
         }
     }
 
-    // Opens the tab on a fresh copy of the page: a tab the page has no panel for, or whose panel is out of date.
+    // Opens the tab on a fresh copy of the page: a tab the page has no panel for.
     function reloadAt(slug) {
         history.replaceState(history.state, '', '#' + slug);
         location.reload();
@@ -81,10 +81,6 @@
 
     function select(slug, { focus = false, push = false } = {}) {
         if (!panels.has(slug)) slug = 'information';
-        if (stale.has(slug)) {
-            reloadAt(slug);
-            return;
-        }
         current = slug;
         mark(slug, focus);
         for (const [key, panel] of panels) panel.hidden = key !== slug;
@@ -175,10 +171,10 @@
     addEventListener('hashchange', () => select(fromHash() ?? 'information'));
 
     order.addEventListener('hyva:admin-order:toolbar-updated', () => {
-        // A note was added: Magento's comments list in the Comments panel no longer has it.
-        if (panels.has('comments')) stale.add('comments');
+        panels = scan();
         setup();
         mark(current);
+        for (const [key, panel] of panels) panel.hidden = key !== current;
     });
 
     setup();

@@ -101,6 +101,16 @@
             throw new Error();
         }
 
+        // The Comments tab's panel (order-tabs.js) lists the new note too; an order's first note brings the panel.
+        const panels = order.querySelector('[data-order-panels]');
+        const comments = updated.querySelector('[data-order-panels] > [data-order-panel="comments"]');
+        if (panels && comments && !comments.querySelector('script, iframe, object, embed')) {
+            const previous = panels.querySelector(':scope > [data-order-panel="comments"]');
+            const after = comments.nextElementSibling?.dataset.orderPanel;
+            if (previous) previous.replaceWith(comments);
+            else panels.insertBefore(comments, after ? panels.querySelector(`:scope > [data-order-panel="${CSS.escape(after)}"]`) : null);
+        }
+
         const newTimeline = newSidebar.querySelector(timelineSelector);
         if (newTimeline) newTimeline.open = sidebar.querySelector(timelineSelector)?.open === true;
         for (const [previous, next] of [[toolbar, newToolbar], [sidebar, newSidebar]]) {
