@@ -27,7 +27,7 @@
     // Targets in page order: each section, then its cards (only cards with a title are listed).
     const targets = new Map();
     const sections = [];
-    for (const element of form.querySelectorAll(':scope > [data-category-section][id]')) {
+    for (const element of form.querySelectorAll(':scope > [data-category-section][id]:not([hidden])')) {
         const title = element.querySelector('[data-category-section-title]');
         if (!title) continue;
         const group = sectionTemplate.cloneNode(true);
@@ -218,7 +218,9 @@
         if (layoutFrame) return;
         layoutFrame = requestAnimationFrame(() => {
             layoutFrame = 0;
-            editor.style.setProperty('--ha-category-toolbar-height', toolbar.offsetHeight + 'px');
+            // The header scrolls away; what stays at the top is the slim bar (when the page has one).
+            const top = editor.querySelector('[data-category-slim]') ?? toolbar;
+            editor.style.setProperty('--ha-category-toolbar-height', top.offsetHeight + 'px');
             syncMenu();
             if (followed && shown(followed.element)) align(followed.element);
             scheduleActive();

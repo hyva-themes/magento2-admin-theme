@@ -252,6 +252,45 @@
     });
 
     // The row "⋯": one menu for every row, filled from the row it opens from.
+    // "Move to…": the category picker (Move into), then the move as the tree's own Move dialog would make it, as the
+    // new parent's last subcategory. Without the picker the tree's Move dialog opens instead.
+    async function moveTo(node, opener = null) {
+        const handle = node?.querySelector(':scope > [data-category-row] [data-category-move-handle]');
+        const selector = window.hyvaAdminCategorySelector;
+        if (!handle) return;
+        if (!selector?.children || !panel.dataset.categoryMoveTitle) {
+            handle.dispatchEvent(new CustomEvent('hyva:category-move-open', {bubbles: true}));
+            return;
+        }
+        const id = node.dataset.categoryNode;
+        const parentNode = node.parentElement.closest('[data-category-node]');
+        const parentId = parentNode?.dataset.categoryNode ?? '1';
+        const path = [];
+        for (let entry = parentNode; entry; entry = entry.parentElement.closest('[data-category-node]')) {
+            path.unshift(entry.dataset.categoryNodeName);
+        }
+        const chosen = await selector.open({
+            multiple: false,
+            store: 0,
+            title: format(panel.dataset.categoryMoveTitle, node.dataset.categoryNodeName),
+            description: path.length ? format(panel.dataset.categoryMoveNow, path.join(' › ')) : '',
+            confirmLabel: panel.dataset.categoryMoveConfirm,
+            isDisabled: category => category.id === id || category.parents.includes(id) || category.id === parentId,
+            opener: opener ?? handle.closest('[data-category-row]')?.querySelector('[role="treeitem"]') ?? undefined,
+        });
+        const target = chosen?.[0];
+        if (!target) return;
+        let aid = '0';
+        try {
+            aid = (await selector.children(target.id, 0)).filter(child => child.id !== id).at(-1)?.id ?? '0';
+        } catch {
+            // Without its subcategories the category goes first in its new parent.
+        }
+        tree?.dispatchEvent(new CustomEvent('hyva:category-move-apply', {
+            detail: {id, pid: target.id, paid: parentId, aid},
+        }));
+    }
+
     const menu = panel?.querySelector('[data-category-row-menu-panel]');
     const deleteRowDialog = editor.querySelector('[data-category-row-delete]');
     let menuRow;
@@ -350,9 +389,9 @@
             menu.hidePopover();
         });
         menu.querySelector('[data-category-menu-move]').addEventListener('click', () => {
-            const handle = menuRow?.querySelector(rowSelector + ' [data-category-move-handle]');
+            const node = menuRow;
             menu.hidePopover();
-            handle?.dispatchEvent(new CustomEvent('hyva:category-move-open', {bubbles: true}));
+            moveTo(node);
         });
         menu.querySelector('[data-category-menu-delete]').addEventListener('click', () => {
             const node = menuRow;
@@ -397,6 +436,7 @@
     function syncNotice() {
         const saving = preparing || submitting;
         dirtyNotice.hidden = !dirty && !saving;
+        editor.toggleAttribute('data-product-dirty', dirty);
         dirtyLabel.textContent = saving ? dirtyNotice.dataset.saving : dirtyNotice.dataset.unsaved;
         if (save && !saving) save.disabled = !dirty && !save.hasAttribute('data-category-save-always');
     }
@@ -501,6 +541,78 @@
             if (productsDialog.contains(event.target) && !productsDialog.open) productsDialog.showModal();
         }, true);
         if (changed && payloadField) changed.hidden = payloadField.disabled;
+    }
+
+    // The slim bar: once the header has scrolled out of the pane, the actions move into the bar that slides in.
+    const header = editor.querySelector('[data-category-toolbar]');
+    const actions = editor.querySelector('[data-category-actions]');
+    const actionSlots = {
+        header: editor.querySelector('[data-category-actions-slot="header"]'),
+        slim: editor.querySelector('[data-category-actions-slot="slim"]'),
+    };
+    const scroller = editor.closest('.ha-main');
+    if (header && actions && actionSlots.header && actionSlots.slim && scroller) {
+        let slim = false;
+        const busy = () => actions.querySelector(':popover-open, dialog[open]');
+        const place = () => {
+            const target = slim ? actionSlots.slim : actionSlots.header;
+            if (actions.parentElement === target || busy()) return;
+            const focused = actions.contains(document.activeElement) ? document.activeElement : null;
+            target.append(actions);
+            focused?.focus({preventScroll: true});
+        };
+        new IntersectionObserver(([entry]) => {
+            slim = !entry.isIntersecting && entry.boundingClientRect.top < (entry.rootBounds?.top ?? 0) + 1;
+            editor.toggleAttribute('data-product-slim', slim);
+            place();
+        }, {root: scroller, threshold: 0}).observe(header);
+        actions.addEventListener('toggle', () => setTimeout(place, 0), true);
+    }
+
+    // "Move to…" in the header's ⋯ menu opens the tree's Move dialog for this category, when the tree can move it.
+    const headerMove = editor.querySelector('[data-category-header-move]');
+    if (headerMove) {
+        const handle = () => tree?.querySelector(`[data-category-node="${headerMove.dataset.categoryHeaderMove}"]`
+            + ` > [data-category-row] [data-category-move-handle]`);
+        headerMove.hidden = !handle();
+        headerMove.addEventListener('click', () => {
+            headerMove.closest('[popover]')?.hidePopover();
+            moveTo(handle()?.closest('[data-category-node]'), editor.querySelector('[popovertarget="hyva-category-more"]'));
+        });
+    }
+
+    // The CMS block field shows only while a block is part of the page (What the page shows). Hidden, it still posts.
+    const displayMode = form.elements.namedItem('display_mode');
+    const landingField = form.querySelector('[data-product-field-code="landing_page"]');
+    if (displayMode instanceof HTMLSelectElement && landingField) {
+        const landing = landingField.closest('[data-scope-field]') ?? landingField;
+        const syncLanding = () => {
+            landing.hidden = !['PAGE', 'PRODUCTS_AND_PAGE'].includes(displayMode.value);
+        };
+        displayMode.addEventListener('change', syncLanding);
+        form.addEventListener('reset', () => setTimeout(syncLanding));
+        syncLanding();
+    }
+    // "Empty uses the name": the meta title's hint quotes the name as it is typed.
+    const nameInput = form.elements.namedItem('name');
+    const titleHint = form.querySelector('[data-product-field-code="meta_title"] [id$="-help"] > span:first-child');
+    if (nameInput instanceof HTMLInputElement && titleHint && form.dataset.metaTitleEmpty) {
+        const syncHint = () => {
+            if (nameInput.value.trim() !== '') {
+                titleHint.textContent = form.dataset.metaTitleEmpty.replace('%1', nameInput.value.trim());
+            }
+        };
+        nameInput.addEventListener('input', syncHint);
+    }
+    // A new category's title is "Untitled category" until it has a name.
+    const titles = editor.querySelectorAll('[data-category-title][data-untitled]');
+    if (nameInput instanceof HTMLInputElement && titles.length) {
+        const syncTitle = () => titles.forEach(title => {
+            title.textContent = nameInput.value.trim() || title.dataset.untitled;
+        });
+        nameInput.addEventListener('input', syncTitle);
+        form.addEventListener('reset', () => setTimeout(syncTitle));
+        syncTitle();
     }
 
     // The header's status line follows Enabled and Show in the menu as they are edited.

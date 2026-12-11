@@ -657,3 +657,40 @@ input carries `data-colour-field-uploading`. Used by the swatch options of visua
 (`product-attribute/visual-swatch.phtml`, Magento's `swatches/iframe/show`), the Appearance colours (`COLOR_INPUT`),
 and configuration text fields holding one colour (`ColourField::configFormat()`: `single-hex-color-validator`, Google
 Ads' conversion colour).
+
+## Choice chips with an empty option, and the inherited Default choice
+
+A select field with `emptyChoice` (placement hint) shows its empty option as a choice chip too: `'emptyChoice' => ''`
+makes the empty option a chip of its own (the category theme's "No change"); any other value leaves the empty option
+out and shows that value's chip as chosen while the select is empty (the category's display mode: empty reads as
+`PRODUCTS`). `field.phtml` prints it as `data-picker-empty-choice` and counts the chips when it places the scope tag;
+`picker.js` (`SelectControl.isChosen()`) does the rest. Nothing changes in what posts: the select keeps its value.
+
+The Default choice (`data-picker-toggles`) takes `inherited: {on: [keys], default: key}`: while the field's fieldset is
+off (Use Config Settings), the rows show what the configuration gives instead of the select's own empty value.
+`Model\Category\FormFields` fills it from `Model\Category\InheritedSettings` for the category sort options; the price
+step's placeholder shows the configured step the same way.
+
+## Category picker for one choice: disabled rows
+
+`window.hyvaAdminCategorySelector.open()` (`category-selector.js`) also takes `isDisabled(category)`: rows it returns
+true for show dimmed and can't be chosen. `hyvaAdminCategorySelector.children(parent, store)` resolves with a
+category's subcategories in their order. The category page's "Move to…" (tree row menu and the header's ⋯ menu) uses
+both: the picker titled "Move <name>", "Now in <path>", the category itself, its subcategories and its current
+parent disabled, Move as the confirm label; the category then goes last inside the one chosen, through the tree's
+own move request (`hyva:category-move-apply` on the tree, handled by `category-tree-move.js`). Without the picker
+the tree's Move dialog opens as before; dragging in the tree still uses it.
+
+## Category page header: slim bar and new categories
+
+The category header scrolls away like the product page's; `RecordHeader::SLIMBAR`/`SLIM`/`SLIM_BACK`/`SLIM_TITLE`
+give the bar that slides in (back to the parent category, the name, the unsaved note), and `category.js` moves the
+actions (`[data-category-actions]`) between `[data-category-actions-slot="header"]` and `"slim"`, as
+`product-savebar.js` does. The editor root carries `group/editor`, `data-product-slim` and `data-product-dirty`, so
+the same `group-data-[…]/editor` variants work on both pages. "On this page" sticks under whichever is at the top
+(`--ha-category-toolbar-height`).
+
+A category that is not created yet is titled "Untitled category" (it follows the name as it is typed) with a "Not
+created yet" `StatusPill`, "Goes inside <parent>, last" below, and Create as the save label. Only General shows,
+with an info `ha-alert` saying more settings come once it exists: the other sections stay in the form, `hidden`, and
+post exactly what they posted before (a section with an empty required field that is switched on stays visible).

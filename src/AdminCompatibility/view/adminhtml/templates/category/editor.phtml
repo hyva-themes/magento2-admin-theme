@@ -35,14 +35,34 @@ $stores = $switcher instanceof Switcher ? $block->getStoreOptions($switcher, $fo
 $fieldBlock = $block->getChildBlock('field');
 $parent = $form['parent'];
 $isSubcategory = $parent && $parent['id'] !== Category::TREE_ROOT_ID;
-$name = !$parent ? $form['name'] : ($isSubcategory ? __('New Subcategory') : __('New Root Category'));
+// A new category is "Untitled" until it has a name (D-050); category.js follows the name as it is typed.
+$name = !$parent ? $form['name'] : ($isSubcategory ? __('Untitled category') : __('Untitled catalogue'));
 /** @var Placement $placement */
 $placement = $block->getData('placement');
 $toolbar = $block->getChildBlock('toolbar');
 $facts = $toolbar ? $toolbar->getData('header')->describe($form) : ['crumbs' => []];
 $crumbs = $facts['crumbs'];
 $parentName = $crumbs ? (string) end($crumbs)['name'] : '';
-$page = $placement->arrange($form['groups'], ['parent' => $parentName]);
+$page = $placement->arrange($form['groups'], [
+    'parent' => $parentName,
+    'leaf' => !$parent && empty($form['childrenCount']),
+    'name' => $parent ? '' : (string) $form['name'],
+    'isNew' => (bool) $parent,
+]);
+// A new category shows General only (D-050): the other sections stay in the form, hidden, and post their defaults.
+// A section with a required field that is still empty stays visible, so the browser can point at it.
+$deferred = static function (array $section) use ($parent): bool {
+    if (!$parent || $section['id'] === 'general') {
+        return false;
+    }
+    foreach ([...array_merge(...array_column($section['cards'], 'fields')), ...$section['advanced']] as $field) {
+        if (!empty($field['required']) && empty($field['disabled']) && empty($field['inherit']['checked']) && (string) (is_array($field['value'] ?? '') ? implode('', $field['value']) : ($field['value'] ?? '')) === '') {
+            return false;
+        }
+    }
+    return true;
+};
+$hasDeferred = (bool) array_filter($page, $deferred);
 $assignments = trim((string) $block->getChildHtml('assignments'));
 $cmsSlot = trim((string) $block->getChildHtml('sections'));
 $cmsPrinted = false;
@@ -51,6 +71,12 @@ $cmsPrinted = false;
 // option) leaves no empty cell behind.
 $fieldGrid = $styles->get('section-frame.field-grid') . ' ha-field-pairs [&>*:has(.ha-picker-switch)]:col-span-full [&>*:has([role=switch])]:col-span-full'
     . ' [&>[data-product-field-code=name]]:col-span-full [&>*:has([data-product-field-code=name])]:col-span-full'
+    // Choice chips and the block, theme and layout read down the card, one per row, as designed.
+    // (\_ keeps the underscore: the style build reads _ in an arbitrary variant as a space.)
+    . ' [&>[data-product-field-code=display\_mode]]:col-span-full [&>*:has([data-product-field-code=display\_mode])]:col-span-full'
+    . ' [&>[data-product-field-code=landing\_page]]:col-span-full [&>*:has([data-product-field-code=landing\_page])]:col-span-full'
+    . ' [&>[data-product-field-code=custom\_design]]:col-span-full [&>*:has([data-product-field-code=custom\_design])]:col-span-full'
+    . ' [&>[data-product-field-code=page\_layout]]:col-span-full [&>*:has([data-product-field-code=page\_layout])]:col-span-full'
     . ' [&>[data-scope-field]:has(>fieldset>[data-product-field][hidden])]:hidden'
     . ' [&>.ha-field]:content-start'
     . ' [&_.ha-field:has(>.ha-picker-switch)]:items-start [&_.ha-field:has(>.ha-picker>.ha-picker-switch)]:items-start';
@@ -116,7 +142,7 @@ foreach ($form['groups'] as $group) {
 }
 ?>
 <?php // The Categories panel runs down the page's left edge (a drawer below 64rem); the editor fills the rest. ?>
-<div class="grid min-w-0 @min-[64rem]/category:min-h-full @min-[64rem]/category:grid-cols-[minmax(15rem,18rem)_minmax(0,1fr)]
+<div class="group/editor grid min-w-0 @min-[64rem]/category:min-h-full @min-[64rem]/category:grid-cols-[minmax(15rem,18rem)_minmax(0,1fr)]
             @min-[80rem]/category:grid-cols-[19rem_minmax(0,1fr)]" data-category-editor
      data-confirm-leave="<?= $escaper->escapeHtmlAttr(__('Switch store views and discard unsaved changes?')) ?>"
      data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
@@ -164,6 +190,7 @@ foreach ($form['groups'] as $group) {
                         <?= $form['contentDraft'] ? 'data-content-draft="1"' : '' ?>
                         <?= $form['stylesCleared'] ? 'data-category-styles-cleared' : '' ?>
                   <?php endif; ?>
+                  data-meta-title-empty="<?= $escaper->escapeHtmlAttr(__('Empty uses the name: “%1”')) ?>"
                   data-input-limit="<?= (int) ini_get('max_input_vars') ?>"
                   data-input-limit-error="<?= $escaper->escapeHtmlAttr(__('This category has too many fields to save. Ask an administrator to increase the PHP max_input_vars limit.')) ?>"
               data-invalid-whitespace="<?= $escaper->escapeHtmlAttr(__('Remove spaces from the beginning and end of the value.')) ?>">
@@ -173,6 +200,11 @@ foreach ($form['groups'] as $group) {
             <?php foreach ($form['hidden'] as $name => $value): ?>
                 <input type="hidden" name="<?= $escaper->escapeHtmlAttr($name) ?>" value="<?= $escaper->escapeHtmlAttr($value) ?>">
             <?php endforeach; ?>
+            <?php if ($hasDeferred): ?>
+                <p class="ha-alert ha-alert-info m-0" role="note">
+                    <?= $escaper->escapeHtml(__('More settings become available once you create the category.')) ?>
+                </p>
+            <?php endif; ?>
             <?php foreach ($page as $section): ?>
                 <?php
                 $sectionId = 'category-section-' . $section['id'];
@@ -186,7 +218,7 @@ foreach ($form['groups'] as $group) {
                 ?>
                 <section id="<?= $escaper->escapeHtmlAttr($sectionId) ?>" aria-labelledby="<?= $escaper->escapeHtmlAttr($sectionId . '-title') ?>"
                          class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.frame')) ?> scroll-mt-[calc(var(--ha-category-toolbar-height,7rem)+1rem)]"
-                         data-category-section>
+                         data-category-section<?= $deferred($section) ? ' hidden' : '' ?>>
                     <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.band')) ?>">
                         <h2 id="<?= $escaper->escapeHtmlAttr($sectionId . '-title') ?>" class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.title')) ?>"
                             data-category-section-title tabindex="-1"><?= $escaper->escapeHtml($section['label']) ?></h2>
@@ -209,7 +241,9 @@ foreach ($form['groups'] as $group) {
                                     . ' [&_div:has(>#category-image-label)]:-top-8',
                                 'description' => ' [&_[data-product-field-code=description]>div:first-child:not(:has(>label:not(.sr-only)))]:absolute'
                                     . ' [&_[data-product-field-code=description]>div:first-child:not(:has(>label:not(.sr-only)))]:end-0'
-                                    . ' [&_[data-product-field-code=description]>div:first-child:not(:has(>label:not(.sr-only)))]:-top-8',
+                                    . ' [&_[data-product-field-code=description]>div:first-child:not(:has(>label:not(.sr-only)))]:-top-8'
+                                    // With the tag up there, the row takes the card's full width.
+                                    . ' [&_[data-product-field-code=description]:not(:has(>div:first-child>label:not(.sr-only)))]:pe-0',
                                 default => '',
                             };
                             ?>
