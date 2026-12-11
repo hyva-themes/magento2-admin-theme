@@ -252,43 +252,10 @@
     });
 
     // The row "⋯": one menu for every row, filled from the row it opens from.
-    // "Move to…": the category picker (Move into), then the move as the tree's own Move dialog would make it, as the
-    // new parent's last subcategory. Without the picker the tree's Move dialog opens instead.
-    async function moveTo(node, opener = null) {
-        const handle = node?.querySelector(':scope > [data-category-row] [data-category-move-handle]');
-        const selector = window.hyvaAdminCategorySelector;
-        if (!handle) return;
-        if (!selector?.children || !panel.dataset.categoryMoveTitle) {
-            handle.dispatchEvent(new CustomEvent('hyva:category-move-open', {bubbles: true}));
-            return;
-        }
-        const id = node.dataset.categoryNode;
-        const parentNode = node.parentElement.closest('[data-category-node]');
-        const parentId = parentNode?.dataset.categoryNode ?? '1';
-        const path = [];
-        for (let entry = parentNode; entry; entry = entry.parentElement.closest('[data-category-node]')) {
-            path.unshift(entry.dataset.categoryNodeName);
-        }
-        const chosen = await selector.open({
-            multiple: false,
-            store: 0,
-            title: format(panel.dataset.categoryMoveTitle, node.dataset.categoryNodeName),
-            description: path.length ? format(panel.dataset.categoryMoveNow, path.join(' › ')) : '',
-            confirmLabel: panel.dataset.categoryMoveConfirm,
-            isDisabled: category => category.id === id || category.parents.includes(id) || category.id === parentId,
-            opener: opener ?? handle.closest('[data-category-row]')?.querySelector('[role="treeitem"]') ?? undefined,
-        });
-        const target = chosen?.[0];
-        if (!target) return;
-        let aid = '0';
-        try {
-            aid = (await selector.children(target.id, 0)).filter(child => child.id !== id).at(-1)?.id ?? '0';
-        } catch {
-            // Without its subcategories the category goes first in its new parent.
-        }
-        tree?.dispatchEvent(new CustomEvent('hyva:category-move-apply', {
-            detail: {id, pid: target.id, paid: parentId, aid},
-        }));
+    // "Move to…": the tree's Move dialog (category-tree-move.js) for the category of that row.
+    function moveTo(node) {
+        node?.querySelector(':scope > [data-category-row] [data-category-move-handle]')
+            ?.dispatchEvent(new CustomEvent('hyva:category-move-open', {bubbles: true}));
     }
 
     const menu = panel?.querySelector('[data-category-row-menu-panel]');
@@ -435,10 +402,14 @@
     // Save waits for a change (a new category can always be saved); the unsaved note says what is going on.
     function syncNotice() {
         const saving = preparing || submitting;
-        dirtyNotice.hidden = !dirty && !saving;
-        editor.toggleAttribute('data-product-dirty', dirty);
+        // Everything on a category not created yet is new: no "Unsaved changes" there, only "Saving…".
+        dirtyNotice.hidden = (!dirty || save?.hasAttribute('data-category-save-always')) && !saving;
+        editor.toggleAttribute('data-product-dirty', dirty && !save?.hasAttribute('data-category-save-always'));
         dirtyLabel.textContent = saving ? dirtyNotice.dataset.saving : dirtyNotice.dataset.unsaved;
-        if (save && !saving) save.disabled = !dirty && !save.hasAttribute('data-category-save-always');
+        // A category not created yet can be created once it has a name (D-050).
+        const unnamed = save?.hasAttribute('data-category-needs-name')
+            && form.elements.namedItem('name')?.value.trim() === '';
+        if (save && !saving) save.disabled = (!dirty && !save.hasAttribute('data-category-save-always')) || unnamed;
     }
 
     function setPreparing(value) {
@@ -577,7 +548,7 @@
         headerMove.hidden = !handle();
         headerMove.addEventListener('click', () => {
             headerMove.closest('[popover]')?.hidePopover();
-            moveTo(handle()?.closest('[data-category-node]'), editor.querySelector('[popovertarget="hyva-category-more"]'));
+            moveTo(handle()?.closest('[data-category-node]'));
         });
     }
 
@@ -605,11 +576,20 @@
         nameInput.addEventListener('input', syncHint);
     }
     // A new category's title is "Untitled category" until it has a name.
-    const titles = editor.querySelectorAll('[data-category-title][data-untitled]');
+    const titles = document.querySelectorAll('[data-category-title][data-untitled]');
     if (nameInput instanceof HTMLInputElement && titles.length) {
-        const syncTitle = () => titles.forEach(title => {
-            title.textContent = nameInput.value.trim() || title.dataset.untitled;
-        });
+        // The URL key's placeholder shows the key Magento makes from the name when it stays empty.
+        const urlKey = form.elements.namedItem('url_key');
+        const slug = text => text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+        const syncTitle = () => {
+            titles.forEach(title => {
+                title.textContent = nameInput.value.trim() || title.dataset.untitled;
+            });
+            if (urlKey instanceof HTMLInputElement) urlKey.placeholder = slug(nameInput.value) || '';
+            syncNotice();
+        };
+        if (!nameInput.value) nameInput.focus({preventScroll: true});
         nameInput.addEventListener('input', syncTitle);
         form.addEventListener('reset', () => setTimeout(syncTitle));
         syncTitle();
@@ -630,7 +610,14 @@
         const button = event.currentTarget;
         try {
             await navigator.clipboard.writeText(button.dataset.categoryCopyId);
-            button.setAttribute('aria-label', button.dataset.copied);
+            // data-copied is the state (the icon turns green for a moment); data-copied-label what is announced.
+            const label = button.getAttribute('aria-label');
+            button.setAttribute('aria-label', button.dataset.copiedLabel || label);
+            button.toggleAttribute('data-copied', true);
+            setTimeout(() => {
+                button.setAttribute('aria-label', label);
+                button.removeAttribute('data-copied');
+            }, 1600);
         } catch {
             // Copying needs a secure context; the ID stays in the line.
         }

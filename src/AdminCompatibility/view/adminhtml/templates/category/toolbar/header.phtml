@@ -111,6 +111,14 @@ $hasMenu = $links || $canDelete || !empty($form['recoveryToken']) || $canMove ||
                                        href="<?= $escaper->escapeUrl($crumb['url']) ?>"><?= $escaper->escapeHtml($crumb['name']) ?></a>
                                 </li>
                             <?php endforeach; ?>
+                            <?php if ($isNew): ?>
+                                <?php // The category being added ends the trail, unlinked, and follows its name as it is typed. ?>
+                                <li class="flex min-w-0 items-center gap-1">
+                                    <?= $icons->renderHtml('compatibility/chevron-right', 'size-3 shrink-0 text-hint rtl:rotate-180') ?>
+                                    <span class="min-w-0 truncate font-medium text-ink" aria-current="page" data-category-title
+                                          data-untitled="<?= $escaper->escapeHtmlAttr($presentation['title']) ?>"><?= $escaper->escapeHtml($presentation['title']) ?></span>
+                                </li>
+                            <?php endif; ?>
                         </ol>
                     </nav>
                 <?php endif; ?>
@@ -143,16 +151,16 @@ $hasMenu = $links || $canDelete || !empty($form['recoveryToken']) || $canMove ||
                     <?php endif; ?>
                     <span class="inline-flex items-center gap-0.5">
                         <?= $escaper->escapeHtml(__('ID %1', $form['id'])) ?>
-                        <button type="button" class="<?= $escaper->escapeHtmlAttr($iconButton) ?> size-6! min-h-6! w-6!"
+                        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.copy')) ?>"
                                 aria-label="<?= $escaper->escapeHtmlAttr(__('Copy ID')) ?>" data-admin-tooltip
                                 data-category-copy-id="<?= $escaper->escapeHtmlAttr($form['id']) ?>"
-                                data-copied="<?= $escaper->escapeHtmlAttr(__('Copied')) ?>">
+                                data-copied-label="<?= $escaper->escapeHtmlAttr(__('ID copied')) ?>">
                             <?= $icons->renderHtml('tree/copy', 'size-3.5') ?>
                         </button>
                     </span>
                 <?php elseif ($isNew): ?>
                     <span><?= $escaper->escapeHtml($presentation['isSubcategory']
-                        ? __('Goes inside %1, last', $form['parent']['name'])
+                        ? __('Goes inside %1, last, number %2', $form['parent']['name'], (int) ($form['parent']['children'] ?? 0) + 1)
                         : __('New catalogue for a store')) ?></span>
                 <?php endif; ?>
                 <span role="status" class="inline-flex">
@@ -196,7 +204,8 @@ $hasMenu = $links || $canDelete || !empty($form['recoveryToken']) || $canMove ||
             <?php endif; ?>
             <?php if ($options): ?>
                 <span class="inline-flex h-(--size-control) min-w-0 shrink items-center overflow-hidden rounded-control border border-line-strong bg-surface ps-2.5
-                             text-[.8125rem] shadow-(--shadow-control) has-[[data-sv-trigger][aria-expanded=true]]:border-focus">
+                             text-[.8125rem] shadow-(--shadow-control) has-[[data-sv-trigger][aria-expanded=true]]:border-focus
+                             group-data-[product-slim]/editor:[&_[data-sv-label]]:sr-only">
                     <span class="shrink-0 text-secondary @max-[36rem]/category:sr-only group-data-[product-slim]/editor:sr-only"><?= $escaper->escapeHtml(__('Scope:')) ?></span>
                     <?= $block->getLayout()->createBlock(ScopeSwitcher::class)->setData([
                         'id' => $storeId . '-menu',
@@ -268,11 +277,17 @@ $hasMenu = $links || $canDelete || !empty($form['recoveryToken']) || $canMove ||
                     <?php endif; ?>
                 </div>
             <?php endif; ?>
+            <?php if ($form['groups'] && !$isNew): ?>
+                <?php // Discard while there are changes, as on the product page: the page again, as saved. ?>
+                <span class="hidden group-data-[product-dirty]/editor:contents">
+                    <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" href="" data-discard-changes><?= $escaper->escapeHtml(__('Discard')) ?></a>
+                </span>
+            <?php endif; ?>
             <?php if ($form['groups']): ?>
                 <button type="submit" form="hyva-admin-category-edit"
                         class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>" data-category-save
                         data-admin-save aria-keyshortcuts="Meta+S Control+S"
-                        <?= $isNew ? 'data-category-save-always' : '' ?> <?= $isNew || $form['draft'] ? '' : 'disabled' ?>>
+                        <?= $isNew ? 'data-category-save-always data-category-needs-name' : '' ?> <?= $isNew || $form['draft'] ? '' : 'disabled' ?>>
                     <?= $escaper->escapeHtml($isNew ? __('Create') : __('Save')) ?>
                 </button>
             <?php endif; ?>
