@@ -64,6 +64,11 @@
                 <!-- Magento's rule fails a value with an opening or closing tag (</?\w). -->
                 <item name="validate-no-html-tags" xsi:type="object">Hyva\AdminCompatibility\Model\Form\PatternValidation\NoHtmlTags</item>
             </argument>
+            <!-- Stock fields shown with another shared control; each posts exactly what the stock field posts. -->
+            <argument name="presentations" xsi:type="array">
+                <item name="visibility" xsi:type="object">Hyva\AdminCompatibility\Model\Form\Presentation\VisibilityToggles</item>
+                <item name="sortBy" xsi:type="object">Hyva\AdminCompatibility\Model\Form\Presentation\SortByDefaultChoice</item>
+            </argument>
         </arguments>
     </type>
     <virtualType name="Hyva\AdminCompatibility\Model\Form\PatternValidation\NoHtmlTags" type="Hyva\AdminCompatibility\Model\Form\PatternValidation">

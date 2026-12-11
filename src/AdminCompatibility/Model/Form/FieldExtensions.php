@@ -34,7 +34,8 @@ class FieldExtensions
         private readonly array $validators = [],
         private readonly array $elementTemplates = [],
         private readonly array $fieldValidators = [],
-        private readonly array $valueAdapters = []
+        private readonly array $valueAdapters = [],
+        private readonly array $presentations = []
     ) {
     }
 
@@ -84,6 +85,7 @@ class FieldExtensions
             $config['nativePresentation'] = ['nativeTemplate' => $template];
             return $config;
         }
+        $config = $this->present($config);
         if (!in_array($element, ['input', 'textarea', 'text'], true) || !is_string($component)
             || isset($this->renderers[$component])
             || !in_array($component, [
@@ -132,6 +134,21 @@ class FieldExtensions
         $config['formElement'] = 'input';
         $config['component'] = 'Magento_Ui/js/form/element/abstract';
         unset($config['elementTmpl']);
+        return $config;
+    }
+
+    /**
+     * Add the hints of the first registered presentation that recognises the field (FieldPresentationInterface).
+     */
+    private function present(array $config): array
+    {
+        foreach ($this->presentations as $presentation) {
+            $hints = $presentation instanceof FieldPresentationInterface ? $presentation->present($config) : null;
+            if ($hints) {
+                $config['nativePresentation'] = ($config['nativePresentation'] ?? []) + $hints;
+                break;
+            }
+        }
         return $config;
     }
 

@@ -23,6 +23,9 @@ class PickerConfig
             'done' => (string) __('Done'),
             'choose' => (string) __('Choose an option'),
             'none' => (string) __('None selected'),
+            'makeDefault' => (string) __('Make default'),
+            'isDefault' => (string) __('Default: shown first'),
+            'count' => (string) __('%1 of %2'),
         ];
     }
 
@@ -37,6 +40,7 @@ class PickerConfig
             'inline' => Classes::INLINE_INPUT,
             'help' => Classes::HELP,
             'error' => Classes::HELP_ERROR,
+            'switch' => Classes::SWITCH,
         ];
     }
 

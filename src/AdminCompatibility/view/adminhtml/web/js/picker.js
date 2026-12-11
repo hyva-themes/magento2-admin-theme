@@ -27,6 +27,13 @@
         selected: 'mb-[.15rem] h-[.65rem] w-[.35rem] shrink-0 rotate-45',
     };
 
+    function icon(name) {
+        const icon = document.querySelector('template[data-hyva-admin-picker-icons]')?.content
+            .querySelector('[data-picker-icon="' + name + '"]')?.cloneNode(true);
+        if (icon && iconClasses[name]) icon.classList.add(...iconClasses[name].split(' '));
+        return icon ?? null;
+    }
+
     function isSelectable(option) {
         return !option.disabled && !(option.parentElement?.tagName === 'OPTGROUP' && option.parentElement.disabled);
     }
@@ -541,6 +548,332 @@
         }
     }
 
+    // Default choice (design system DefaultChoice, record inputs I-09): a field-like button that opens a popover
+    // with a toggle per option. A select carries data-picker-toggles (FieldPresentationInterface) in one of two shapes:
+    // - `values`: a single select whose options are combinations of the `rows` (product Visibility: Catalog, Search);
+    //   the toggles pick the option with exactly the switched-on rows.
+    // - `default`: a multiselect whose options are the rows, plus the name of a select in the same form that holds the
+    //   default (a star per row; the default stays on and at least one row stays on). The default's field is hidden
+    //   and its "Use Config Settings" follows the multiselect's; without that select, or when the two inherit
+    //   differently, both fields keep their own controls.
+    // The selects stay the posted fields; the toggles have no names and live outside the form.
+    let togglesId = 0;
+    class TogglesControl {
+        static prepare(select) {
+            let config;
+            try {
+                config = JSON.parse(select.dataset.pickerToggles);
+            } catch (error) {
+                return null;
+            }
+            const options = [...select.options];
+            if (config.values && !select.multiple) {
+                const known = Object.keys(config.values);
+                const keys = new Set((config.rows || []).map(row => row.key));
+                return options.length === known.length && options.every(option => known.includes(option.value))
+                    && known.every(value => config.values[value].every(key => keys.has(key))) ? { config } : null;
+            }
+            if (!config.default || !select.multiple || !select.form) {
+                return null;
+            }
+            const preferred = select.form.elements.namedItem(config.default);
+            const values = new Set(options.map(option => option.value));
+            if (!(preferred instanceof HTMLSelectElement) || preferred.multiple
+                || ![...preferred.options].every(option => option.value === '' || values.has(option.value))) {
+                return null;
+            }
+            const flag = name => [...select.form.querySelectorAll('input[type="checkbox"]')]
+                .find(input => input.name === 'use_config[' + name + ']') ?? null;
+            const flags = [flag(select.name.replace(/\[\]$/, '')), flag(preferred.name)];
+            return Boolean(flags[0]) === Boolean(flags[1]) && flags[0]?.checked === flags[1]?.checked
+                ? { config, preferred, flags } : null;
+        }
+
+        constructor(select, labels, classes, prepared) {
+            this.select = select;
+            this.labels = labels;
+            this.config = prepared.config;
+            this.preferred = prepared.preferred ?? null;
+            this.flags = prepared.flags ?? [];
+            this.events = new AbortController();
+            const signal = this.events.signal;
+            const id = 'hyva-admin-toggles-' + (++togglesId);
+
+            this.wrapper = element('div', 'ha-picker relative grid min-w-0');
+            this.trigger = element('button', 'flex cursor-pointer items-center justify-between gap-2.5 text-start'
+                + ' aria-expanded:border-focus aria-expanded:shadow-[0_0_0_1px_var(--color-focus),0_0_0_4px_var(--focus-halo)] '
+                + classes.input);
+            this.trigger.id = (select.id || id) + '-trigger';
+            this.value = element('span', 'min-w-0 flex-1 truncate');
+            this.value.id = this.trigger.id + '-value';
+            this.first = element('span', 'shrink-0 text-small text-muted');
+            this.trigger.append(this.value, this.first);
+            const chevron = icon('chevron');
+            if (chevron) this.trigger.append(chevron);
+            this.fieldLabels = [...select.labels];
+            for (const [index, label] of this.fieldLabels.entries()) {
+                label.id ||= this.trigger.id + '-label-' + index;
+                label.htmlFor = this.trigger.id;
+            }
+            const references = this.fieldLabels.map(label => label.id);
+            this.trigger.setAttribute('aria-labelledby', [...references, this.value.id].join(' '));
+            this.trigger.setAttribute('aria-haspopup', 'dialog');
+            this.trigger.setAttribute('aria-expanded', 'false');
+
+            this.panel = element('div', 'ha-pop fixed inset-auto m-0 w-90 max-w-[calc(100vw-1.5rem)]'
+                + ' max-h-[calc(100dvh-1.5rem)] overflow-auto overscroll-contain rounded-panel bg-surface p-1.5 text-ink'
+                + ' shadow-(--shadow-float)');
+            this.panel.id = id;
+            this.panel.popover = 'auto';
+            this.panel.setAttribute('role', 'dialog');
+            this.trigger.setAttribute('aria-controls', id);
+            this.trigger.popoverTargetElement = this.panel;
+            const head = element('div', 'mb-1.5 -mx-1.5 -mt-1.5 flex min-h-12 items-center justify-between gap-3'
+                + ' border-b border-line ps-4 pe-3');
+            const title = element('b', 'text-body font-semibold', this.config.heading || select.labels[0]?.textContent.trim()
+                || labels.choose);
+            title.id = id + '-title';
+            this.panel.setAttribute('aria-labelledby', title.id);
+            this.count = element('span', 'text-small text-muted tabular-nums');
+            head.append(title, this.count);
+            const rows = element('div', 'grid');
+            this.rows = this.rowData().map((data, index) => {
+                const row = element('div', this.preferred
+                    ? 'grid grid-cols-[minmax(0,1fr)_auto_auto] items-start gap-3 p-2.5 [&+&]:border-t [&+&]:border-line'
+                    : 'grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 p-2.5 [&+&]:border-t [&+&]:border-line');
+                // A locked toggle (the default, the last one on) stays focusable and says so (aria-readonly).
+                const toggle = element('input', classes.switch + ' mt-0.5 aria-readonly:cursor-not-allowed'
+                    + ' aria-readonly:opacity-55');
+                toggle.type = 'checkbox';
+                toggle.setAttribute('role', 'switch');
+                toggle.id = id + '-' + index;
+                const text = element('label', 'grid min-w-0 cursor-pointer gap-0.5 text-start');
+                text.htmlFor = toggle.id;
+                const name = element('span', 'text-body font-medium wrap-anywhere text-ink', data.label);
+                text.append(name);
+                if (data.description) {
+                    text.append(element('span', 'text-caption text-muted', data.description));
+                }
+                row.append(text);
+                let star = null;
+                if (this.preferred) {
+                    star = element('button', 'grid size-6 cursor-pointer place-items-center rounded-control-sm text-hint'
+                        + ' hover:bg-control-hover hover:text-secondary aria-pressed:cursor-default aria-pressed:text-accent-strong'
+                        + ' aria-pressed:hover:bg-transparent');
+                    star.setAttribute('data-admin-tooltip', '');
+                    const glyph = icon('star');
+                    if (glyph) {
+                        glyph.classList.add('size-4', '[[aria-pressed=true]>&]:fill-current');
+                        star.append(glyph);
+                    }
+                    star.addEventListener('click', () => this.choosePreferred(data.key), { signal });
+                    row.append(star);
+                }
+                row.append(toggle);
+                toggle.addEventListener('click', event => {
+                    if (toggle.getAttribute('aria-readonly') === 'true') event.preventDefault();
+                }, { signal });
+                toggle.addEventListener('change', () => this.toggle(data.key, toggle.checked), { signal });
+                rows.append(row);
+                return { ...data, toggle, name, star };
+            });
+            const note = element('p', 'mt-1 mb-0 flex items-center gap-1.5 border-t border-line px-2.5 pt-2 pb-1 text-caption'
+                + ' text-muted', '');
+            const noteIcon = icon(this.preferred ? 'star' : 'info');
+            if (noteIcon) {
+                noteIcon.classList.add('size-3.5', 'flex-none');
+                if (this.preferred) noteIcon.classList.add('fill-current', 'text-accent-strong');
+                note.append(noteIcon);
+            }
+            note.append(document.createTextNode(this.config.note || ''));
+            this.panel.append(head, rows);
+            if (this.config.note) this.panel.append(note);
+            document.body.append(this.panel);
+
+            select.before(this.wrapper);
+            this.wrapper.append(select, this.trigger);
+            select.classList.add('ha-picker-source');
+            select.tabIndex = -1;
+            select.setAttribute('aria-hidden', 'true');
+            if (this.preferred) {
+                this.preferredField = this.preferred.closest('[data-scope-field]');
+                if (this.preferredField) this.preferredField.hidden = true;
+                this.preferred.addEventListener('change', () => this.refresh(), { signal });
+                // One "Use Config Settings" for both: the default's follows the list's.
+                this.flags[0]?.addEventListener('change', () => {
+                    if (this.flags[1] && this.flags[1].checked !== this.flags[0].checked) this.flags[1].click();
+                }, { signal });
+            }
+
+            // Closing from inside (Escape, a click on the field) puts focus back on the field.
+            this.panel.addEventListener('beforetoggle', event => {
+                this.refocus = event.newState === 'closed' && this.panel.contains(document.activeElement);
+            }, { signal });
+            this.panel.addEventListener('toggle', event => {
+                const open = event.newState === 'open';
+                this.trigger.setAttribute('aria-expanded', String(open));
+                const focus = document.activeElement;
+                if (!open && this.refocus && (!focus || focus === document.body || this.panel.contains(focus))) {
+                    this.trigger.focus({ preventScroll: true });
+                }
+                if (open) {
+                    this.refresh();
+                    this.position();
+                    this.rows.find(row => !row.toggle.disabled)?.toggle.focus({ preventScroll: true });
+                }
+            }, { signal });
+            this.panel.addEventListener('keydown', event => this.navigate(event), { signal });
+            const reposition = () => this.panel.matches(':popover-open') && this.position();
+            window.addEventListener('resize', reposition, { signal });
+            window.addEventListener('scroll', reposition, { signal, capture: true, passive: true });
+            select.addEventListener('change', () => this.refresh(), { signal });
+            select.form?.addEventListener('reset', () => requestAnimationFrame(() => this.refresh()), { signal });
+            this.observer = new MutationObserver(() => this.refresh());
+            this.observer.observe(select, { attributes: true, attributeFilter: ['disabled'] });
+            this.refresh();
+        }
+
+        rowData() {
+            if (!this.preferred) {
+                return this.config.rows.map(row => ({ key: row.key, label: row.label, description: row.description || '' }));
+            }
+            const descriptions = this.config.descriptions || {};
+            return [...this.select.options].filter(option => option.value !== '').map(option => ({
+                key: option.value, label: option.label, description: descriptions[option.value] || '',
+            }));
+        }
+
+        isOn(key) {
+            if (!this.preferred) {
+                return (this.config.values[this.select.value] || []).includes(key);
+            }
+            return [...this.select.options].some(option => option.value === key && option.selected);
+        }
+
+        toggle(key, on) {
+            if (this.select.disabled) return this.refresh();
+            if (!this.preferred) {
+                const wanted = this.rows.filter(row => (row.key === key ? on : this.isOn(row.key))).map(row => row.key);
+                const value = Object.keys(this.config.values).find(candidate => {
+                    const keys = this.config.values[candidate];
+                    return keys.length === wanted.length && wanted.every(item => keys.includes(item));
+                });
+                if (value !== undefined && value !== this.select.value) {
+                    this.select.value = value;
+                    this.changed(this.select);
+                }
+                return this.refresh();
+            }
+            const option = [...this.select.options].find(candidate => candidate.value === key);
+            const onCount = this.rows.filter(row => this.isOn(row.key)).length;
+            if (option && !(!on && (key === this.preferred.value || onCount <= 1))) {
+                option.selected = on;
+                this.changed(this.select);
+            }
+            this.refresh();
+        }
+
+        choosePreferred(key) {
+            if (this.preferred.disabled || this.preferred.value === key) return;
+            const option = [...this.select.options].find(candidate => candidate.value === key);
+            if (option && !option.selected) {
+                option.selected = true;
+                this.changed(this.select);
+            }
+            this.preferred.value = key;
+            this.changed(this.preferred);
+            this.refresh();
+        }
+
+        changed(select) {
+            select.dispatchEvent(new Event('input', { bubbles: true }));
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+
+        refresh() {
+            const on = this.rows.filter(row => this.isOn(row.key));
+            const preferred = this.preferred ? this.rows.find(row => row.key === this.preferred.value) : null;
+            this.value.textContent = on.map(row => row.label).join(', ')
+                || (this.preferred ? this.labels.none : this.config.none || this.labels.none);
+            this.first.textContent = preferred && this.config.first ? this.config.first.replace('%1', preferred.label) : '';
+            this.first.hidden = !this.first.textContent;
+            this.count.textContent = this.labels.count.replace('%1', on.length).replace('%2', this.rows.length);
+            const locked = this.select.disabled || Boolean(this.select.closest('fieldset:disabled'));
+            this.trigger.disabled = this.select.disabled;
+            for (const row of this.rows) {
+                const active = this.isOn(row.key);
+                const isPreferred = row === preferred;
+                row.toggle.checked = active;
+                // The default and the last option on stay on.
+                row.toggle.disabled = locked;
+                row.toggle.setAttribute('aria-readonly',
+                    String(Boolean(this.preferred && (isPreferred || (active && on.length <= 1)))));
+                row.name.classList.toggle('text-ink', active);
+                row.name.classList.toggle('text-secondary', !active);
+                if (row.star) {
+                    row.star.setAttribute('aria-pressed', String(isPreferred));
+                    row.star.setAttribute('aria-label', isPreferred ? this.labels.isDefault : this.labels.makeDefault);
+                    row.star.disabled = locked || this.preferred.disabled;
+                }
+            }
+        }
+
+        position() {
+            const rect = this.trigger.getBoundingClientRect();
+            const margin = 12;
+            const gap = 6;
+            const viewport = document.documentElement;
+            const width = this.panel.offsetWidth;
+            const height = this.panel.offsetHeight;
+            const rtl = getComputedStyle(this.trigger).direction === 'rtl';
+            const start = rtl ? rect.right - width : rect.left;
+            const left = Math.min(viewport.clientWidth - width - margin, Math.max(margin, start));
+            const below = viewport.clientHeight - rect.bottom - gap - margin;
+            const top = height <= below || below >= rect.top - gap - margin
+                ? rect.bottom + gap
+                : Math.max(margin, rect.top - gap - height);
+            this.panel.style.left = left + 'px';
+            this.panel.style.top = top + 'px';
+        }
+
+        navigate(event) {
+            // Page shortcuts may cancel Escape before the popover's own close request sees it.
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                event.stopPropagation();
+                this.panel.hidePopover();
+                return;
+            }
+            if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+            const items = [...this.panel.querySelectorAll('input, button')].filter(item => !item.disabled
+                && item.getAttribute('aria-pressed') !== 'true');
+            const index = items.indexOf(document.activeElement);
+            if (!items.length) return;
+            event.preventDefault();
+            const next = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: items.length - 1 }[event.key];
+            items[(next + items.length) % items.length].focus();
+        }
+
+        destroy() {
+            this.events.abort();
+            this.observer.disconnect();
+            if (this.panel.matches(':popover-open')) this.panel.hidePopover();
+            this.panel.remove();
+            if (this.preferredField) this.preferredField.hidden = false;
+        }
+
+        replace(replacement) {
+            this.destroy();
+            for (const label of this.fieldLabels) {
+                label.htmlFor = replacement.id;
+            }
+            if (this.wrapper.contains(replacement)) {
+                this.wrapper.before(replacement);
+            }
+            this.wrapper.remove();
+        }
+    }
+
     // Choice cards that drive a select (ui/choice-cards.phtml with `select`): a picked card sets the select, and a
     // select changed elsewhere (a reset, a restored draft, "Use default value") moves and locks the cards.
     const choiceCards = {
@@ -603,6 +936,11 @@
         let dialog;
         const enhance = select => {
             if (select.matches('select[data-config-picker]') && select.options.length && !controls.has(select)) {
+                const toggles = select.dataset.pickerToggles ? TogglesControl.prepare(select) : null;
+                if (toggles) {
+                    controls.set(select, new TogglesControl(select, labels, classes, toggles));
+                    return;
+                }
                 dialog ||= new OptionsDialog(labels, classes);
                 controls.set(select, new SelectControl(select, dialog, labels));
             }
