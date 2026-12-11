@@ -473,6 +473,23 @@
         for (const opener of editor.querySelectorAll('[data-category-products-open]')) {
             opener.addEventListener('click', openProducts);
         }
+        // The Order figure follows Default Product Listing Sort By (and its Use Config Settings box) before saving.
+        const orderFigure = editor.querySelector('[data-category-products-order]');
+        const sortBy = form.elements.namedItem('default_sort_by');
+        if (orderFigure && sortBy instanceof HTMLSelectElement) {
+            const labels = JSON.parse(orderFigure.dataset.categoryProductsOrder);
+            const useConfig = form.elements.namedItem('use_config[default_sort_by]');
+            const showOrder = () => {
+                const value = useConfig instanceof HTMLInputElement && useConfig.checked ? '' : sortBy.value;
+                const label = value === '' ? labels.config
+                    : (value === 'position' ? labels.manual : labels.options[value] ?? value);
+                orderFigure.textContent = label;
+                orderFigure.setAttribute('aria-label', labels.aria.replace('%1', label));
+            };
+            sortBy.addEventListener('change', showOrder);
+            useConfig?.addEventListener('change', showOrder);
+            form.addEventListener('reset', () => setTimeout(showOrder));
+        }
         for (const close of productsDialog.querySelectorAll('[data-category-products-close]')) {
             close.addEventListener('click', () => productsDialog.close());
         }

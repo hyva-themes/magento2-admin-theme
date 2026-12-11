@@ -48,7 +48,8 @@ $thumb = 'grid size-12 shrink-0 place-items-center overflow-hidden rounded-[.625
             ['label' => __('Shown'), 'value' => (int) $summary['shown'], 'aria' => __('%1 shown in the list. Open Manage products', (int) $summary['shown'])],
             ['label' => __('Hidden'), 'value' => (int) $summary['hidden'], 'aria' => __('%1 hidden. Open Manage products', (int) $summary['hidden']),
              'tip' => $summary['hidden'] > 0 ? __('Hidden products are disabled or not visible in the catalog, so shoppers don’t see them here.') : ''],
-            ['label' => __('Order'), 'value' => (string) $summary['order'], 'aria' => __('%1 order. Open Manage products', $summary['order'])],
+            ['label' => __('Order'), 'value' => (string) $summary['order'], 'aria' => __('%1 order. Open Manage products', $summary['order']),
+             'order' => $summary['orderLabels']],
         ];
         $more = max(0, $summary['total'] - count($summary['thumbnails']));
         ?>
@@ -70,7 +71,8 @@ $thumb = 'grid size-12 shrink-0 place-items-center overflow-hidden rounded-[.625
                         <dd class="m-0 min-w-0 text-title-md">
                             <button type="button" class="<?= $escaper->escapeHtmlAttr($statValue) ?>" data-category-products-open
                                     aria-haspopup="dialog" aria-controls="<?= $escaper->escapeHtmlAttr($dialogId) ?>"
-                                    aria-label="<?= $escaper->escapeHtmlAttr($stat['aria']) ?>"><?= $escaper->escapeHtml($stat['value']) ?></button>
+                                    aria-label="<?= $escaper->escapeHtmlAttr($stat['aria']) ?>"
+                                    <?php if (!empty($stat['order'])): ?>data-category-products-order="<?= $escaper->escapeHtmlAttr(json_encode($stat['order'], JSON_THROW_ON_ERROR)) ?>"<?php endif; ?>><?= $escaper->escapeHtml($stat['value']) ?></button>
                         </dd>
                     </div>
                 <?php endforeach; ?>

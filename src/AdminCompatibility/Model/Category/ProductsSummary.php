@@ -86,6 +86,7 @@ class ProductsSummary implements ArgumentInterface
             'shown' => $shown,
             'hidden' => max(0, $total - $shown),
             'order' => $this->order($form, $store),
+            'orderLabels' => $this->orderLabels($store),
             'thumbnails' => $thumbnails,
         ];
     }
@@ -164,13 +165,38 @@ class ProductsSummary implements ArgumentInterface
                 }
             }
         }
-        if ($value === '') {
-            $value = (string) $this->config->getValue(
-                CatalogConfig::XML_PATH_LIST_DEFAULT_SORT_BY,
-                $store > 0 ? ScopeInterface::SCOPE_STORE : 'default',
-                $store > 0 ? $store : null
-            );
+
+        return $value === '' ? $this->orderLabels($store)['config'] : $this->sortLabel($value);
+    }
+
+    /**
+     * What category.js needs to keep the Order figure in step with the Default Product Listing Sort By field before
+     * the category is saved: the label of each sort, of manual order and of the configured default.
+     *
+     * @return array{options: array<string, string>, manual: string, config: string, aria: string}
+     */
+    private function orderLabels(int $store): array
+    {
+        $config = (string) $this->config->getValue(
+            CatalogConfig::XML_PATH_LIST_DEFAULT_SORT_BY,
+            $store > 0 ? ScopeInterface::SCOPE_STORE : 'default',
+            $store > 0 ? $store : null
+        );
+        $options = [];
+        foreach ($this->catalogConfig->getAttributeUsedForSortByArray() as $code => $label) {
+            $options[(string) $code] = (string) $label;
         }
+
+        return [
+            'options' => $options,
+            'manual' => (string) __('Manual'),
+            'config' => $this->sortLabel($config),
+            'aria' => (string) __('%1 order. Open Manage products', '%1'),
+        ];
+    }
+
+    private function sortLabel(string $value): string
+    {
         if ($value === '' || $value === 'position') {
             return (string) __('Manual');
         }
