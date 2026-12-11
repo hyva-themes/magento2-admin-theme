@@ -130,7 +130,7 @@ $meta = array_filter([
                         <?= $icons->ellipsisHtml('size-4') ?>
                     </button>
                     <div id="hyva-order-more" popover="auto" data-grid-actions-menu
-                         class="fixed inset-auto m-0 max-h-[calc(100dvh-1rem)] w-56 max-w-[calc(100vw-1rem)] overflow-auto rounded-panel border border-line bg-surface p-1 text-ink shadow-(--shadow-overlay)">
+                         class="ha-pop fixed inset-auto m-0 max-h-[calc(100dvh-1rem)] w-56 max-w-[calc(100vw-1rem)] overflow-auto rounded-panel border border-line bg-surface p-1 text-ink shadow-(--shadow-overlay)">
                         <?php foreach ($more as $action): ?>
                             <?php if (isset($action['message'])): ?>
                                 <button type="button" class="<?= $escaper->escapeHtmlAttr($menuItem) ?><?= $action['post'] && empty($action['neutral']) ? ' text-danger!' : '' ?>"

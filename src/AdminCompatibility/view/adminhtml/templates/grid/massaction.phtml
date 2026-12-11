@@ -98,7 +98,7 @@ $iconFor = static function (string $label) use ($iconNames, $icons): string {
                 </button>
                 <div id="<?= $escaper->escapeHtmlAttr($exportMenu) ?>" popover="auto" role="menu" data-grid-actions-menu
                      data-menu-align="start" aria-label="<?= $escaper->escapeHtmlAttr(__('Export format')) ?>"
-                     class="fixed inset-auto m-0 w-max min-w-40 max-w-[calc(100vw-1rem)] rounded-panel border border-line bg-surface p-1 text-ink shadow-(--shadow-overlay)">
+                     class="ha-pop fixed inset-auto m-0 w-max min-w-40 max-w-[calc(100vw-1rem)] rounded-panel border border-line bg-surface p-1 text-ink shadow-(--shadow-overlay)">
                     <?php foreach ($exports as $index => $link): ?>
                         <button type="submit" form="<?= $escaper->escapeHtmlAttr($exportPrefix . $index) ?>" role="menuitem"
                                 class="flex min-h-8 w-full items-center rounded-control px-2.5 py-1.5 text-start text-sm text-ink hover:bg-control-hover

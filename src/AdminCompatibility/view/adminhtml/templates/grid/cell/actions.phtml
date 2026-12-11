@@ -63,7 +63,7 @@ $inline = $block->getChildBlock('inline_edit_button');
             <?= $icons->ellipsisHtml('size-4') ?>
         </button>
         <div id="<?= $escaper->escapeHtmlAttr($menu) ?>" popover="auto" data-grid-actions-menu
-             class="fixed inset-auto m-0 max-h-[calc(100dvh-1rem)] w-48 max-w-[calc(100vw-1rem)]
+             class="ha-pop fixed inset-auto m-0 max-h-[calc(100dvh-1rem)] w-48 max-w-[calc(100vw-1rem)]
                     overflow-auto rounded-control border border-line bg-surface p-1 text-ink shadow-(--shadow-overlay)">
             <?php foreach ($actions as $choice): ?>
                 <?php $label = $choice['label'] ?? __('Open'); ?>

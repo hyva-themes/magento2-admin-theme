@@ -297,6 +297,31 @@ dialog[open]::backdrop {
     --ha-dialog-out: var(--duration-slow);
 }
 
+/* Menus and popovers that opt in with ha-pop (row actions, Add filter, export, views, the gallery's context menu)
+   drop 4px into place as they fade in and fade out a little quicker, like the sidebar panels (.ha-side-pop). Only
+   opacity and translate move, so the scripts that place a menu measure its resting size. A menu its script hides
+   with the hidden attribute goes at once. */
+.ha-pop[popover] {
+    opacity: 0;
+    translate: 0 -0.25rem;
+    transition: opacity var(--duration-fast) var(--ease-exit), translate var(--duration-fast) var(--ease-exit),
+        overlay var(--duration-fast) allow-discrete, display var(--duration-fast) allow-discrete;
+}
+
+.ha-pop[popover]:popover-open {
+    opacity: 1;
+    translate: none;
+    transition-duration: var(--duration-base);
+    transition-timing-function: var(--ease-out);
+}
+
+@starting-style {
+    .ha-pop[popover]:popover-open {
+        opacity: 0;
+        translate: 0 -0.25rem;
+    }
+}
+
 /* Without the overlay property (Safari, Firefox) a closing dialog leaves the top layer at once, so it would drop
    into the page for the length of the fade: there it closes at once and only opening animates. */
 @supports not (overlay: auto) {
@@ -306,22 +331,25 @@ dialog[open]::backdrop {
     }
 
     dialog:not([open]),
-    dialog:not([open])::backdrop {
+    dialog:not([open])::backdrop,
+    .ha-pop[popover]:not(:popover-open) {
         transition: none;
     }
 }
 
-/* Reduced motion (the system setting unless Appearance says Full, or Appearance says Reduced): dialogs appear and
-   go at once. */
+/* Reduced motion (the system setting unless Appearance says Full, or Appearance says Reduced): dialogs and ha-pop
+   menus appear and go at once. */
 @media (prefers-reduced-motion: reduce) {
     :root:not([data-motion="full"]) dialog,
-    :root:not([data-motion="full"]) dialog::backdrop {
+    :root:not([data-motion="full"]) dialog::backdrop,
+    :root:not([data-motion="full"]) .ha-pop[popover] {
         transition: none;
     }
 }
 
 :root[data-motion="reduced"] dialog,
-:root[data-motion="reduced"] dialog::backdrop {
+:root[data-motion="reduced"] dialog::backdrop,
+:root[data-motion="reduced"] .ha-pop[popover] {
     transition: none;
 }
 
