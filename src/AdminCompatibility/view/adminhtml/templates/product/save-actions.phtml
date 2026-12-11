@@ -19,17 +19,23 @@ use Magento\Framework\View\Element\Template;
 $icons = $viewModels->require(Icons::class);
 $editor = $block->getParentBlock();
 $form = $block->getData('form');
-$options = $form['saveOptions'];
+// Duplicate sits in the header's More menu, as in the design.
+$options = array_values(array_filter(
+    (array) $form['saveOptions'],
+    static fn (array $option): bool => ($option['back'] ?? null) !== 'duplicate'
+));
+// Clean, an existing product has nothing to save: Save looks disabled (product-savebar.js keeps it focusable and
+// explains instead of submitting).
+$quiet = ' aria-disabled:cursor-default aria-disabled:opacity-50';
 ?>
 <div class="flex items-center">
     <button type="submit" form="hyva-admin-product-edit" aria-describedby="hyva-admin-product-status"
-            class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?> relative shrink-0 focus-visible:z-2 <?= $options ? 'rounded-e-none' : '' ?>"
+            class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON . $quiet) ?> relative shrink-0 focus-visible:z-2 <?= $options ? 'rounded-e-none' : '' ?>"
             aria-label="<?= $escaper->escapeHtmlAttr(__('Save Product')) ?>" data-product-save
             data-admin-save aria-keyshortcuts="Meta+S Control+S">
         <span class="grid place-items-center" aria-hidden="true">
             <span class="col-start-1 row-start-1 group-data-[product-saving]/editor:invisible">
-                <span data-product-save-short><?= $escaper->escapeHtml(__('Save')) ?></span>
-                <span data-product-save-long><?= $escaper->escapeHtml(__('Save Product')) ?></span>
+                <?= $escaper->escapeHtml(__('Save')) ?>
             </span>
             <span class="invisible col-start-1 row-start-1 group-data-[product-saving]/editor:visible">
                 <?= $escaper->escapeHtml(__('Saving…')) ?>
@@ -38,7 +44,7 @@ $options = $form['saveOptions'];
     </button>
     <?php if ($options): ?>
         <details class="group/save relative" data-product-save-options>
-            <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'primary', true)) ?>
+            <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'primary', true) . $quiet) ?>
                             relative list-none rounded-s-none border-s-accent-ink/25 focus-visible:z-2
                             group-open/save:brightness-110 [&::-webkit-details-marker]:hidden"
                      aria-label="<?= $escaper->escapeHtmlAttr(__('Save options')) ?>"

@@ -8,55 +8,125 @@
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Block\Adminhtml\Form\Toolbar;
+use Hyva\AdminCompatibility\Ui\RecordHeader;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 
-/** @var Escaper $escaper */
-/** @var Toolbar $toolbar */
-/** @var ViewModelRegistry $viewModels */
+/**
+ * The product header's actions, in the design's order: view on storefront, the store view, More (go to a section on
+ * narrow screens, Add attribute, Duplicate, Delete product), Discard while there are changes, and the Save split
+ * button. One set: product-navigation.js moves it into the slim bar once the header has scrolled away.
+ *
+ * @var Escaper $escaper
+ * @var Toolbar $toolbar
+ * @var ViewModelRegistry $viewModels
+ */
 $icons = $viewModels->require(Icons::class);
 $toolbar = $block->getParentBlock();
 $presentation = $toolbar->getPresentation();
-if (!$presentation['native']) {
-    return;
-}
+$native = !empty($presentation['native']);
 $editor = $toolbar->getEditor();
 $form = $presentation['form'];
-$attributeAssignment = $presentation['attributeAssignment'];
+$attributeAssignment = $presentation['attributeAssignment'] ?? null;
+$sections = (array) ($presentation['sections'] ?? []);
+$storefront = $native ? $block->getData('header')?->getStorefrontUrl() : null;
+$context = $native && !empty($presentation['hasContext']) ? $toolbar->getChildBlock('context')?->setData('toolbar', $toolbar)->toHtml() : '';
+$duplicate = null;
+foreach ($native ? (array) ($form['saveOptions'] ?? []) : [] as $option) {
+    if (($option['back'] ?? null) === 'duplicate') {
+        $duplicate = $option;
+    }
+}
+$canDelete = $native && !empty($form['id']) && $editor->getAuthorization()->isAllowed('Magento_Catalog::products');
+$item = ControlClasses::VIEW_MENU_ITEM . ' group/item';
+$menuId = 'hyva-admin-product-more';
+if (!$native) {
+    return;
+}
 ?>
-<?php $part = (string) $block->getData('part'); ?>
-<?php if ($part !== 'bar'): ?>
-    <?php $storefront = $block->getData('header')?->getStorefrontUrl(); ?>
-    <?php if ($attributeAssignment): ?>
-        <details class="relative" data-product-more>
-            <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'secondary', true)) ?> list-none [&::-webkit-details-marker]:hidden"
-                     aria-label="<?= $escaper->escapeHtmlAttr(__('More product actions')) ?>" data-admin-tooltip>
-                <?= $icons->ellipsisHtml('size-4') ?>
-            </summary>
-            <div class="absolute end-0 top-full z-5 mt-1.5 grid w-max min-w-56 max-w-80 gap-px rounded-panel bg-surface p-1.5 shadow-(--shadow-float)" role="menu">
-                <button type="button" class="flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-control border-0 bg-transparent px-2 text-start text-body font-normal whitespace-nowrap
-                     text-ink hover:bg-muted-surface focus-visible:bg-muted-surface focus-visible:outline-none" role="menuitem"
-                        aria-haspopup="dialog" aria-controls="hyva-admin-product-attributes" data-product-attributes-open>
-                    <?= $icons->renderHtml('plus', 'size-4 flex-none text-muted') ?>
-                    <span class="min-w-0 flex-1 truncate"><?= $escaper->escapeHtml(__('Add attribute')) ?></span>
-                </button>
-            </div>
-        </details>
-    <?php endif; ?>
+<div class="<?= $escaper->escapeHtmlAttr(RecordHeader::ACTIONS) ?>" role="group" data-product-actions data-grid-action-scope
+     aria-label="<?= $escaper->escapeHtmlAttr($presentation['label'] ?? __('Product editor controls')) ?>">
     <?php if ($storefront): ?>
-        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> max-[43rem]:hidden" href="<?= $escaper->escapeUrl($storefront) ?>"
-           target="_blank" rel="noopener noreferrer">
-            <?= $escaper->escapeHtml(__('View on storefront')) ?>
-            <?= $icons->renderHtml('shell/external-link', 'size-3.5 text-muted') ?>
-            <span class="sr-only"><?= $escaper->escapeHtml(__('(opens in a new tab)')) ?></span>
+        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?> text-secondary @max-[35rem]/header:hidden group-data-[product-slim]/editor:hidden"
+           href="<?= $escaper->escapeUrl($storefront) ?>" target="_blank" rel="noopener noreferrer"
+           aria-label="<?= $escaper->escapeHtmlAttr(__('View on storefront (opens in a new tab)')) ?>" data-admin-tooltip>
+            <?= $icons->renderHtml('records/square-arrow-out-up-right', 'size-4') ?>
         </a>
     <?php endif; ?>
-<?php endif; ?>
-<?php if ($part !== 'header'): ?>
+    <?= /* @noEscape */ $context ?>
+    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'secondary', true)) ?>"
+            popovertarget="<?= $escaper->escapeHtmlAttr($menuId) ?>" aria-haspopup="menu" data-grid-actions-trigger
+            aria-label="<?= $escaper->escapeHtmlAttr(__('More product actions')) ?>" data-admin-tooltip data-product-more>
+        <?= $icons->ellipsisHtml('size-4') ?>
+    </button>
+    <div id="<?= $escaper->escapeHtmlAttr($menuId) ?>" popover="auto" role="menu" data-grid-actions-menu
+         class="<?= $escaper->escapeHtmlAttr(ControlClasses::VIEW_MENU) ?> max-h-[min(70dvh,34rem)] overflow-y-auto"
+         aria-label="<?= $escaper->escapeHtmlAttr(__('More product actions')) ?>">
+        <?php if ($sections): ?>
+            <div class="grid gap-px page-lg:hidden" role="group" aria-labelledby="hyva-admin-product-goto" data-product-goto>
+                <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::VIEW_MENU_LABEL) ?> m-0" id="hyva-admin-product-goto">
+                    <?= $escaper->escapeHtml(__('Go to section')) ?>
+                </p>
+                <?php foreach ($sections as $section): ?>
+                    <a class="<?= $escaper->escapeHtmlAttr($item) ?>" role="menuitem"
+                       href="#<?= $escaper->escapeHtmlAttr('product-section-' . $section['id']) ?>" data-product-toolbar-link>
+                        <span class="min-w-0 flex-1 truncate"><?= $escaper->escapeHtml($section['label']) ?></span>
+                    </a>
+                <?php endforeach; ?>
+                <hr class="<?= $escaper->escapeHtmlAttr(ControlClasses::VIEW_MENU_SEPARATOR) ?>">
+            </div>
+        <?php endif; ?>
+        <?php if ($storefront): ?>
+            <a class="<?= $escaper->escapeHtmlAttr($item) ?> @min-[35rem]/header:hidden" role="menuitem"
+               href="<?= $escaper->escapeUrl($storefront) ?>" target="_blank" rel="noopener noreferrer">
+                <?= $icons->renderHtml('records/square-arrow-out-up-right', ControlClasses::MENU_ICON) ?>
+                <span class="min-w-0 flex-1 truncate"><?= $escaper->escapeHtml(__('View on storefront')) ?></span>
+            </a>
+        <?php endif; ?>
+        <?php if ($attributeAssignment): ?>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr($item) ?>" role="menuitem"
+                    aria-haspopup="dialog" aria-controls="hyva-admin-product-attributes" data-product-attributes-open>
+                <?= $icons->renderHtml('plus', ControlClasses::MENU_ICON) ?>
+                <span class="min-w-0 flex-1 truncate"><?= $escaper->escapeHtml(__('Add attribute')) ?></span>
+            </button>
+        <?php endif; ?>
+        <?php if ($duplicate): ?>
+            <button type="submit" form="hyva-admin-product-edit" class="<?= $escaper->escapeHtmlAttr($item) ?>" role="menuitem"
+                    formaction="<?= $escaper->escapeUrl($editor->getSaveUrl($form, 'duplicate')) ?>"
+                    data-product-save-option data-product-duplicate>
+                <?= $icons->renderHtml('records/copy', ControlClasses::MENU_ICON) ?>
+                <span class="min-w-0 flex-1 truncate"><?= $escaper->escapeHtml(__('Duplicate')) ?></span>
+            </button>
+        <?php endif; ?>
+        <?php if ($canDelete): ?>
+            <hr class="<?= $escaper->escapeHtmlAttr(ControlClasses::VIEW_MENU_SEPARATOR) ?>">
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::VIEW_MENU_ITEM_DESTRUCTIVE) ?>" role="menuitem"
+                    data-grid-action-post="<?= $escaper->escapeUrl($editor->getUrl('catalog/product/massDelete')) ?>"
+                    data-grid-action-data="<?= $escaper->escapeHtmlAttr(json_encode(
+                        ['selected[]' => (string) (int) $form['id'], 'namespace' => 'product_listing'],
+                        JSON_THROW_ON_ERROR
+                    )) ?>"
+                    data-grid-action-title="<?= $escaper->escapeHtmlAttr(__('Delete %1?', $presentation['title'])) ?>"
+                    data-grid-action-message="<?= $escaper->escapeHtmlAttr(__('The product is removed from the catalogue, its categories and every store view. This cannot be undone.')) ?>">
+                <?= $icons->renderHtml('compatibility/trash-outline', ControlClasses::MENU_ICON_DESTRUCTIVE) ?>
+                <span class="min-w-0 flex-1 truncate"><?= $escaper->escapeHtml(__('Delete product')) ?></span>
+            </button>
+        <?php endif; ?>
+    </div>
+    <?php if ($canDelete): ?>
+        <?= $toolbar->getLayout()->createBlock(\Magento\Backend\Block\Template::class)
+            ->setTemplate('Hyva_AdminCompatibility::grid/action-confirm.phtml')
+            ->setData('grid_id', 'hyva-admin-product')->toHtml() ?>
+    <?php endif; ?>
+    <?php // A wrapper shows and hides Discard: the button's own display would win over hidden. ?>
+    <span class="hidden group-data-[product-dirty]/editor:contents group-data-[product-saving]/editor:hidden">
+        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" href="" data-discard-changes><?= $escaper->escapeHtml(__('Discard')) ?></a>
+    </span>
     <span class="sr-only" role="status" id="hyva-admin-product-status" data-product-status
           data-unsaved="<?= $escaper->escapeHtmlAttr(__('Unsaved changes')) ?>"
           data-saving="<?= $escaper->escapeHtmlAttr(__('Saving product')) ?>">
         <?= !empty($form['restoredDraft']) ? $escaper->escapeHtml(__('Unsaved changes')) : '' ?>
     </span>
+    <span class="hidden" id="hyva-admin-product-save-hint" data-product-save-hint><?= $escaper->escapeHtml(__('No changes to save yet.')) ?></span>
     <?= $editor->getChildBlock('saveActions')->setData('form', $form)->toHtml() ?>
-<?php endif; ?>
+</div>

@@ -10,6 +10,8 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\ViewModel;
 
 use Magento\Catalog\Helper\Image;
+use Magento\Framework\Pricing\PriceCurrencyInterface;
+use Magento\Framework\Stdlib\DateTime\TimezoneInterface;
 use Magento\Catalog\Model\Product;
 use Magento\Catalog\Model\Product\Attribute\Source\Status;
 use Magento\Catalog\Model\Product\Visibility;
@@ -18,15 +20,75 @@ use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\Store\Model\StoreManagerInterface;
 
 /**
- * What the product page header shows besides the form: the product's thumbnail and its storefront page.
+ * What the product page header shows besides the form: the product's thumbnail and storefront page, and the words
+ * for its facts (price, dates, the store views a website sells in).
  */
 class ProductHeader implements ArgumentInterface
 {
     public function __construct(
         private readonly Registry $registry,
         private readonly Image $images,
-        private readonly StoreManagerInterface $stores
+        private readonly StoreManagerInterface $stores,
+        private readonly PriceCurrencyInterface $prices,
+        private readonly TimezoneInterface $timezone
     ) {
+    }
+
+    /**
+     * An amount in the scope's currency, without decimals when it is a whole amount (€ 549, € 8,50).
+     */
+    public function formatPrice(mixed $amount, int $storeId = 0): string
+    {
+        if (!is_numeric($amount)) {
+            return '';
+        }
+        $amount = (float) $amount;
+        $precision = abs($amount - round($amount)) < 0.005 ? 0 : 2;
+        try {
+            return (string) $this->prices->format($amount, false, $precision, $storeId ?: null);
+        } catch (\Throwable) {
+            return (string) round($amount, $precision);
+        }
+    }
+
+    /**
+     * A date as a short day and month (31 Dec), with the year when it is not this year.
+     */
+    public function formatShortDate(mixed $date): string
+    {
+        if (!is_string($date) || !preg_match('/\A\d{4}-\d{2}-\d{2}/', $date)) {
+            return '';
+        }
+        try {
+            $value = new \DateTimeImmutable(substr($date, 0, 10));
+            $pattern = $value->format('Y') === date('Y') ? 'd MMM' : 'd MMM y';
+
+            return (string) $this->timezone->formatDateTime($value, \IntlDateFormatter::MEDIUM, \IntlDateFormatter::NONE, null, 'UTC', $pattern);
+        } catch (\Throwable) {
+            return substr($date, 0, 10);
+        }
+    }
+
+    /**
+     * The names of the active store views a website sells in.
+     *
+     * @return string[]
+     */
+    public function getStoreViewNames(int $websiteId): array
+    {
+        try {
+            $website = $this->stores->getWebsite($websiteId);
+        } catch (\Throwable) {
+            return [];
+        }
+        $names = [];
+        foreach ($website->getStores() as $store) {
+            if ($store->isActive()) {
+                $names[] = (string) $store->getName();
+            }
+        }
+
+        return $names;
     }
 
     public function getThumbnailUrl(): ?string

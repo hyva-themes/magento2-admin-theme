@@ -10,10 +10,17 @@ use Magento\Theme\Block\Html\Title;
 
 /** @var Title $block */
 /** @var Escaper $escaper */
+// The product header (product/toolbar/frame.phtml) names the product in its own h1; this one stands in when it
+// does not show, such as while reviewing an edit conflict.
+$editor = $block->getLayout()->getBlock('hyva.admin.product.editor');
+$form = $editor && method_exists($editor, 'getFormData') ? $editor->getFormData() : null;
+$headed = $form !== null && !isset($form['conflictReview']) && $editor->getChildBlock('toolbar');
 ?>
-<h1 class="sr-only"<?php if ($block->getTitleId()): ?> id="<?= $escaper->escapeHtmlAttr($block->getTitleId()) ?>"<?php endif; ?>>
-    <?= $escaper->escapeHtml($block->getPageHeading()) ?>
-</h1>
+<?php if (!$headed): ?>
+    <h1 class="sr-only"<?php if ($block->getTitleId()): ?> id="<?= $escaper->escapeHtmlAttr($block->getTitleId()) ?>"<?php endif; ?>>
+        <?= $escaper->escapeHtml($block->getPageHeading()) ?>
+    </h1>
+<?php endif; ?>
 <div class="flex items-center gap-2 text-xs sm:text-sm">
     <span class="hidden text-muted sm:inline"><?= $escaper->escapeHtml(__('Catalog')) ?></span>
     <span class="hidden text-muted sm:inline" aria-hidden="true">/</span>
