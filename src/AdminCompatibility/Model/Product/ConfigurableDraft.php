@@ -14,6 +14,9 @@ use Magento\Catalog\Model\Product;
 class ConfigurableDraft
 {
     public const ADDITIONS = 'hyva_admin_configurable_additions';
+    // Only Edit configurations (native or Magento's wizard) posts the attribute set of new variations.
+    private const WIZARD_SET = 'new-variations-attribute-set-id';
+    private const WIZARD_DATA = 'product[configurable_attributes_data]';
 
     public function __construct(
         private readonly RelationshipDraft $relationships,
@@ -33,6 +36,10 @@ class ConfigurableDraft
             || (array_key_exists($matrixKey, $posted) && !is_string($posted[$matrixKey]))
         ) {
             return null;
+        }
+
+        if (isset($posted[self::WIZARD_SET])) {
+            return $this->restoreWizard($product, $group, $posted);
         }
 
         $saved = json_decode($expected[$associated], true);
@@ -99,6 +106,98 @@ class ConfigurableDraft
         $group['data']['addedRows'] = $additions;
         $group['data']['draftRows'] = $rows;
         $group['data']['preserved'] = $expected;
+        return $group;
+    }
+
+    /**
+     * A configurations change from Edit configurations: the page shows it staged again, as after Apply, and posts the
+     * same fields. Variants it keeps must be linked now and listed first; new ones are not saved yet.
+     */
+    private function restoreWizard(Product $product, array $group, array $posted): ?array
+    {
+        $fields = [];
+        foreach ($posted as $name => $value) {
+            $name = (string) $name;
+            if (in_array($name, ['affect_configurable_product_attributes', self::WIZARD_SET, Configurations::ASSOCIATED, Configurations::MATRIX], true)
+                || str_starts_with($name, 'attributes[') || str_starts_with($name, self::WIZARD_DATA . '[')
+            ) {
+                if (!is_string($value)) {
+                    return null;
+                }
+                $fields[$name] = $value;
+            }
+        }
+        if ((int) $product->getStoreId() !== 0 || ($fields['affect_configurable_product_attributes'] ?? null) !== '1'
+            || $fields[self::WIZARD_SET] !== (string) $product->getAttributeSetId()
+            || isset($posted[self::ADDITIONS]) || isset($posted[ConfigurableVariantValues::PROOF])
+            || isset($posted[ConfigurableSourceQuantities::FIELD]) || isset($posted[VariationMediaStage::FIELD])
+            || isset($posted[GeneratedVariationSources::PROOF])
+        ) {
+            return null;
+        }
+
+        $options = [];
+        foreach ($fields as $name => $value) {
+            if (preg_match('/^attributes\[(\d+)]$/', $name, $match)) {
+                $options[(int) $match[1]] = $value;
+            }
+        }
+        ksort($options);
+        if (!$options || array_keys($options) !== range(0, count($options) - 1)
+            || array_filter($options, static fn (string $id): bool => !ctype_digit($id)) || count(array_unique($options)) !== count($options)
+        ) {
+            return null;
+        }
+        $described = [];
+        foreach ($fields as $name => $value) {
+            if (!str_starts_with($name, self::WIZARD_DATA . '[')) {
+                continue;
+            }
+            if (!preg_match('/^product\[configurable_attributes_data]\[(\d+)]\[(?:attribute_id|code|label|position|values]\[\d+]\[(?:include|value_index))]$/', $name, $match)
+                || !in_array($match[1], $options, true)
+            ) {
+                return null;
+            }
+            $described[$match[1]] = true;
+        }
+        if (count($described) !== count($options)) {
+            return null;
+        }
+
+        $linked = array_map('intval', array_column($group['data']['rows'] ?? [], 'id'));
+        $kept = json_decode($fields[Configurations::ASSOCIATED] ?? '', true);
+        $matrix = json_decode($fields[Configurations::MATRIX] ?? '', true);
+        if (!is_array($kept) || !array_is_list($kept) || !is_array($matrix) || !array_is_list($matrix) || !$matrix
+            || count(array_unique($kept)) !== count($kept) || count($kept) > count($matrix)
+        ) {
+            return null;
+        }
+        foreach ($matrix as $index => $row) {
+            if (!is_array($row) || !is_string($row['configurable_attribute'] ?? null)) {
+                return null;
+            }
+            $id = $kept[$index] ?? null;
+            $valid = $id !== null
+                // A variant kept: linked now, listed in the order of the associated IDs.
+                ? (is_int($id) || (is_string($id) && ctype_digit($id))) && in_array((int) $id, $linked, true)
+                    && (string) ($row['id'] ?? '') === (string) $id && ($row['newProduct'] ?? null) === 0
+                // A new variant: Magento's save creates it.
+                : ($row['id'] ?? null) === null && ($row['newProduct'] ?? null) === 1
+                    && is_string($row['sku'] ?? null) && $row['sku'] !== '' && is_string($row['name'] ?? null);
+            if (!$valid) {
+                return null;
+            }
+        }
+
+        $preserved = $fields;
+        if (isset($group['data']['inputs'][ConfigurableLinks::PROOF])) {
+            $preserved[ConfigurableLinks::PROOF] = $group['data']['inputs'][ConfigurableLinks::PROOF];
+        }
+        $group['data']['wizardDraft'] = [
+            'fields' => array_map(null, array_keys($fields), array_values($fields)),
+            'count' => count($matrix),
+        ];
+        $group['data']['preserved'] = $preserved;
         return $group;
     }
 

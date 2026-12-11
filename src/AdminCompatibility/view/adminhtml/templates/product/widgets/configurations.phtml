@@ -39,7 +39,7 @@ $sourceEditors = $rowActions ? ($data['sourceEditors'] ?? []) : [];
 $sourcePicker = $sourceEditors && !empty($data['sourcePicker']) ? $block->getChildBlock('sourcePicker') : null;
 $manual = $data['manualPicker'] ?? null;
 $generator = $block->getChildBlock('variationGenerator');
-$generation = !empty($data['generationSet']) && $generator && !isset($data['draftRows'])
+$generation = !empty($data['generationSet']) && $generator
     ? $generator->getData('view_model')->getConfig(
         $data['generationSet'],
         $data['conversionId'] ?? 0,
@@ -49,6 +49,10 @@ $generation = !empty($data['generationSet']) && $generator && !isset($data['draf
     )
     : [];
 if (!empty($data['conversionId']) && empty($generation['conversionProof'])) {
+    $generation = [];
+}
+// A restored draft keeps Edit configurations (it starts from the table as shown); creating or adding variants waits.
+if ((isset($data['draftRows']) || isset($data['wizardDraft'])) && empty($generation['edit'])) {
     $generation = [];
 }
 // Edit configurations is the native four-step wizard; Magento's own wizard stays one click away in "⋯".
@@ -303,6 +307,9 @@ foreach ($columns as $code => $column) {
              static fn (array $row): array => array_diff_key($row, ['url' => true, 'variant' => true]),
              array_values($data['rows'] ?? [])
          ), JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE)) ?>"
+     <?php endif; ?>
+     <?php if (!empty($data['wizardDraft'])): ?>
+         data-configurations-draft="<?= $escaper->escapeHtmlAttr(json_encode($data['wizardDraft'], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE)) ?>"
      <?php endif; ?>
      <?php if ($addedRows): ?>
          data-added-variations="<?= $escaper->escapeHtmlAttr(json_encode($addedRows, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE)) ?>"

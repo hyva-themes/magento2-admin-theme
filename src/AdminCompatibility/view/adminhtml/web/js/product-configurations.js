@@ -787,6 +787,11 @@
                 status(widget.dataset.limitMessage);
                 return false;
             }
+            return applyFields(fields, matrix, count, expansion);
+        }
+
+        // Stages a configurations change: its fields replace the hidden inputs and its variations the table's rows.
+        function applyFields(fields, matrix, count, expansion = false) {
             const hidden = fields.map(([name, value]) => {
                 const input = document.createElement('input');
                 input.type = 'hidden';
@@ -829,6 +834,18 @@
             summary.textContent = widget.dataset.selectedMessage.replace('%1', count);
         }
 
+        // A configurations change the server rejected comes back staged, as it was when the product was saved.
+        if (widget.dataset.configurationsDraft) {
+            try {
+                const { fields, count } = JSON.parse(widget.dataset.configurationsDraft);
+                const pair = fields.find(([name]) => name === 'configurable-matrix-serialized');
+                const matrix = JSON.parse(pair?.[1] ?? '[]');
+                if (Array.isArray(matrix) && Array.isArray(fields)) applyFields(fields, matrix, count);
+            } catch {
+                status(message.dataset.error);
+            }
+        }
+
         widget.addEventListener('hyva:admin-product:generate-configurations', event => {
             const { data, count, expansion } = event.detail;
             if (!accept(data, count, expansion)) event.preventDefault();
@@ -843,8 +860,8 @@
                 const variation = variationData.get(row);
                 if (!variation) return null;
                 const id = row.dataset.variationId;
-                const status = statuses.get(id);
-                return { ...variation, ...valueEdits.get(id), ...(status === undefined ? {} : { status }) };
+                const status = currentStatus(row);
+                return { ...variation, ...valueEdits.get(id), ...(Number.isFinite(status) ? { status } : {}) };
             });
             detail.rows = matrix.includes(null) ? null : matrix;
             detail.attributes = [...inputs.querySelectorAll('input')].filter(input => /^attributes\[[0-9]+\]$/.test(input.name))
