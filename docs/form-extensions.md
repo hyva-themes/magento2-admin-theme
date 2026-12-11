@@ -580,8 +580,8 @@ the posted hidden inputs (`[data-collection-payload]`) in step. The section's **
 | `related` | every `links[…]` list with no settings per row (related, up-sell, cross-sell, Linked Products, a module's link mode) | `related.phtml` (prints a card per list) | `product-collection-related.js` (count, Related list, Add field, Manage products past 10; Linked Products keeps the generic rows, restyled) |
 | `bundle` | `bundle_options[bundle_options]` | `bundle.phtml` (the Ship the items cards, the Options card, the Edit option dialog) | `product-collection-bundle.js` (options as cards with their items in columns, the price range, Edit option, Manage products; the generic rows when the option or item fields differ) |
 | `downloadable` | a section with `data.downloadable` | `downloadable.phtml` | `product-collection-downloadable.js` (the "downloadable product" switch) |
-| `options` | `product[options]` | `options.phtml` | — (generic) |
-| `list` | anything else (tier prices, listing pickers, unknown) | `list.phtml` | — (generic) |
+| `options` | `product[options]` | `options.phtml` | `product-collection-options.js` (option blocks: head with grip, title, type as a sentence and Required; price, SKU and limits; values as Repeating rows; empty state, Import from a product) |
+| `list` | anything else (tier prices, listing pickers, unknown) | `list.phtml` | `product-collection-rows.js` for a row editor with `layout` `table` and `columns` (tier prices): Repeating rows with addons, count and empty state (`emptyTitle`, `empty`); every other list stays generic |
 
 `Hyva\AdminCompatibility\ViewModel\ProductCollectionKinds` resolves the kind (`kind($data)`; a translator may set
 `data.kind` itself) and its template. Add a kind, or restyle one from a child theme or module, with its `templates`
