@@ -602,3 +602,27 @@ year), Home and End, Enter, Escape. Under 40rem the panel is a sheet at the bott
 inputs stay in the form, visually hidden, with their names, values, min and max, required, disabled and read-only
 state, and the picker writes them with input and change events. `datetime-local` fields stay native. Opt a field
 out with `data-date-picker="off"` or `[data-date-picker-skip]` around it.
+
+## Advanced card
+
+`Hyva\AdminCompatibility\Ui\AdvancedCard` – the last card of a section holding settings few people change, folded
+behind a disclosure (category and product page designs: Content, Stock and shipping, SEO, Design): a native `<details>`
+with `SectionFrame::CARD . ' ' . DETAILS`, a `SUMMARY` with the `CHEVRON` (`compatibility/chevron-right`), the title
+"Advanced" and `COUNT` ("Show 9 fields", hidden while open), then `SectionFrame::CARD_BODY . ' ' . BODY`. Open it from
+the server while one of its fields holds something other than the default (a setting that no longer uses the
+configuration or the default scope, text someone wrote). On the product page a placement map card with `advanced`
+prints it (`ProductSections`), and `product-navigation.js` opens it for a field that is invalid, matches a search or
+is the target of a link.
+
+## Product placement map labels and narrow fields
+
+`ViewModel\ProductSections` field entries may be arrays: `place` ("section/card") and `label`, the design's words for
+a stock field ("Product name", "Tax class", "Meta keywords"). The label goes through `__()`; Magento's own stays on
+the field as `labelOriginal`, printed as `data-product-field-alias`, so the page's search finds either. Unmapped and
+third-party fields keep Magento's labels. A card holding one field named like the card shows the name once, in its
+title.
+
+Every field of `product/field.phtml` is a size container (`@container/field`). Under 20rem the scope tag shrinks to
+its icon (its label is the tooltip) and moves from inside the control to the end of the label's line; a switch's
+two-line label keeps its second line full width. Without a visible label the icon stays inside the control, or, beside
+chips, at the end of their row.

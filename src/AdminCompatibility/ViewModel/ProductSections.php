@@ -34,6 +34,18 @@ use Magento\Framework\View\Element\Block\ArgumentInterface;
  * Field keys are the field's data scope (`news_from_date`, `quantity_and_stock_status.qty`), optionally prefixed with
  * its group (`product-details/weight`) to place one copy only. An empty value keeps the field with its group. New
  * sections and cards are declared the same way through `sections` (see SECTIONS for the shape).
+ *
+ * A field entry may also be an array: `place` (the "section/card" above, optional) and `label`, the design's words for
+ * a stock field ("Product name" for Magento's "Product Name"). The label is translated; the field keeps Magento's
+ * label as `labelOriginal`, so a search finds it by either. Fields the map does not name keep Magento's labels.
+ *
+ *     <item name="my_attribute" xsi:type="array">
+ *         <item name="place" xsi:type="string">details/attributes</item>
+ *         <item name="label" xsi:type="string">Fabric care</item>
+ *     </item>
+ *
+ * A card with `advanced` folds behind an "Advanced" disclosure ("Show 9 fields"): settings few people change. It
+ * opens by itself while one of its fields holds a value other than the default or has an error.
  */
 class ProductSections implements ArgumentInterface
 {
@@ -49,7 +61,8 @@ class ProductSections implements ArgumentInterface
     /**
      * Sections in page order. `typeSortOrder` moves a section for a product type (variants come right after General on
      * a configurable product, and later on a simple one that could become configurable). `join` names the main
-     * section whose cards a side section joins when there is no room for the side column. `with` names a section
+     * section whose cards a side section joins when there is no room for the side column: after its first card, or
+     * before all of them with `joinAt` `start`. `with` names a section
      * whose template fills this one: the section is printed without cards whenever that section shows a group's
      * template (downloadable files fill Free previews), and left out otherwise.
      */
@@ -70,15 +83,17 @@ class ProductSections implements ArgumentInterface
             'tier' => ['label' => 'Tier prices', 'sortOrder' => 20],
         ]],
         'stock' => ['label' => 'Stock and shipping', 'sortOrder' => 300, 'cards' => [
+            'quantity' => ['label' => 'Quantity', 'sortOrder' => 5],
             'sources' => ['label' => 'Quantity per source', 'sortOrder' => 10],
-            'inventory' => ['label' => 'Advanced inventory', 'sortOrder' => 20],
             'shipping' => ['label' => 'Shipping', 'sortOrder' => 30],
+            'inventory' => ['label' => 'Advanced', 'sortOrder' => 90, 'advanced' => true],
         ]],
         'images' => ['label' => 'Images and videos', 'sortOrder' => 400, 'cards' => [
             'gallery' => ['label' => 'Gallery', 'sortOrder' => 10],
         ]],
         'content' => ['label' => 'Content', 'sortOrder' => 500, 'cards' => [
             'descriptions' => ['label' => 'Descriptions', 'sortOrder' => 10],
+            'advanced' => ['label' => 'Advanced', 'sortOrder' => 90, 'advanced' => true],
         ]],
         'details' => ['label' => 'Details', 'sortOrder' => 600, 'cards' => [
             'attributes' => ['label' => 'From the attribute set %1', 'sortOrder' => 10],
@@ -86,6 +101,7 @@ class ProductSections implements ArgumentInterface
         'related' => ['label' => 'Related products', 'sortOrder' => 700],
         'seo' => ['label' => 'SEO', 'sortOrder' => 800, 'cards' => [
             'search' => ['label' => 'Search engines', 'sortOrder' => 10],
+            'advanced' => ['label' => 'Advanced', 'sortOrder' => 90, 'advanced' => true],
         ]],
         'shopper' => ['label' => 'Shopper options', 'sortOrder' => 900, 'cards' => [
             'options' => ['label' => 'Customisable options', 'sortOrder' => 10],
@@ -102,6 +118,7 @@ class ProductSections implements ArgumentInterface
                 'visibility' => ['label' => 'Visibility', 'sortOrder' => 30],
             ]],
         'stock-status' => ['label' => 'Stock', 'sortOrder' => 200, 'column' => self::ASIDE, 'join' => 'stock',
+            'joinAt' => 'start',
             'cards' => [
                 'status' => ['label' => 'Stock status', 'sortOrder' => 10],
             ]],
@@ -128,33 +145,59 @@ class ProductSections implements ArgumentInterface
         'downloadable' => 'downloads',
     ];
 
-    /** Single fields that leave their fieldset for the design's place. */
+    /**
+     * Single fields that leave their fieldset for the design's place, and the design's sentence-case labels of stock
+     * fields (as `__()` keys).
+     */
     private const FIELDS = [
-        'name' => 'general/basics',
+        'name' => ['place' => 'general/basics', 'label' => 'Product name'],
         'sku' => 'general/basics',
-        'sku_type' => 'general/basics',
+        'sku_type' => ['place' => 'general/basics', 'label' => 'Dynamic SKU'],
         self::ATTRIBUTE_SET => 'general/basics',
         'category_ids' => 'general/basics',
         'news_from_date' => 'general/new',
         'news_to_date' => 'general/new',
         'price' => 'price/selling',
-        'price_type' => 'price/selling',
-        'tax_class_id' => 'price/selling',
-        'special_price' => 'price/selling',
+        'price_type' => ['place' => 'price/selling', 'label' => 'Dynamic price'],
+        'tax_class_id' => ['place' => 'price/selling', 'label' => 'Tax class'],
+        'special_price' => ['place' => 'price/selling', 'label' => 'Special price'],
         'special_from_date' => 'price/selling',
         'special_to_date' => 'price/selling',
         'cost' => 'price/selling',
-        'msrp' => 'price/selling',
-        'msrp_display_actual_price_type' => 'price/selling',
-        'price_view' => 'price/selling',
+        'msrp' => ['place' => 'price/selling', 'label' => 'Minimum advertised price'],
+        'msrp_display_actual_price_type' => ['place' => 'price/selling', 'label' => 'Display actual price'],
+        'price_view' => ['place' => 'price/selling', 'label' => 'Price view'],
         'weight' => 'stock/shipping',
-        'weight_type' => 'stock/shipping',
-        'product_has_weight' => 'stock/shipping',
-        'country_of_manufacture' => 'stock/shipping',
+        'weight_type' => ['place' => 'stock/shipping', 'label' => 'Dynamic weight'],
+        'product_has_weight' => ['place' => 'stock/shipping', 'label' => 'Physical product'],
+        'country_of_manufacture' => ['place' => 'stock/shipping', 'label' => 'Country of manufacture'],
         'status' => 'availability/status',
         'visibility' => 'availability/visibility',
-        'product-details/quantity_and_stock_status.qty' => 'stock-status/status',
-        'product-details/quantity_and_stock_status.is_in_stock' => 'stock-status/status',
+        'product-details/quantity_and_stock_status.qty' => ['place' => 'stock/quantity', 'label' => 'Quantity'],
+        'product-details/quantity_and_stock_status.is_in_stock' => [
+            'place' => 'stock-status/status', 'label' => 'Stock status',
+        ],
+        'gift_message_available' => ['label' => 'Allow gift message'],
+        'short_description' => ['label' => 'Short description'],
+        'is_tailwindcss_jit_enabled' => ['place' => 'content/advanced', 'label' => 'Generate Hyvä styles'],
+        'url_key' => ['label' => 'URL key'],
+        'meta_title' => ['label' => 'Meta title'],
+        'meta_keyword' => ['place' => 'seo/advanced', 'label' => 'Meta keywords'],
+        'meta_description' => ['label' => 'Meta description'],
+        'page_layout' => ['label' => 'Layout'],
+        'options_container' => ['label' => 'Display product options in'],
+        'custom_layout_update_file' => ['label' => 'Custom layout update'],
+        'custom_design' => ['label' => 'New theme'],
+        'custom_layout' => ['label' => 'New layout'],
+        'advanced_inventory_modal/stock_data.manage_stock' => ['label' => 'Manage stock'],
+        'advanced_inventory_modal/stock_data.min_qty' => ['label' => 'Out-of-stock threshold'],
+        'advanced_inventory_modal/stock_data.min_sale_qty' => ['label' => 'Minimum quantity in the cart'],
+        'advanced_inventory_modal/stock_data.max_sale_qty' => ['label' => 'Maximum quantity in the cart'],
+        'advanced_inventory_modal/stock_data.is_qty_decimal' => ['label' => 'Quantity uses decimals'],
+        'advanced_inventory_modal/stock_data.is_decimal_divided' => ['label' => 'Allow multiple boxes for shipping'],
+        'advanced_inventory_modal/stock_data.notify_stock_qty' => ['label' => 'Notify for quantity below'],
+        'advanced_inventory_modal/stock_data.enable_qty_increments' => ['label' => 'Enable quantity increments'],
+        'advanced_inventory_modal/stock_data.qty_increments' => ['label' => 'Quantity increments'],
     ];
 
     /** The data scope of the attribute set picker the editor adds to the product's details. */
@@ -162,7 +205,8 @@ class ProductSections implements ArgumentInterface
 
     /**
      * @param array<string, array> $sections extra or changed sections, merged over SECTIONS
-     * @param array<string, string> $fields field placements, merged over FIELDS
+     * @param array<string, string|array{place?: string, label?: string}> $fields field placements and labels,
+     *     merged over FIELDS
      * @param array<string, string> $groups group placements, merged over GROUPS
      */
     public function __construct(
@@ -204,8 +248,14 @@ class ProductSections implements ArgumentInterface
             }
             foreach ($group['fields'] ?? [] as $field) {
                 $scope = (string) ($field['scope'] ?? '');
-                $target = $this->target($fieldMap[$groupId . '/' . $scope] ?? $fieldMap[$scope] ?? null, $definitions)
-                    ?? $home;
+                $entry = $fieldMap[$groupId . '/' . $scope] ?? $fieldMap[$scope] ?? null;
+                $place = is_array($entry) ? ($entry['place'] ?? null) : $entry;
+                $target = $this->target($place, $definitions) ?? $home;
+                $label = is_array($entry) ? trim((string) ($entry['label'] ?? '')) : '';
+                if ($label !== '' && trim((string) ($field['label'] ?? '')) !== '') {
+                    $field['labelOriginal'] = (string) $field['label'];
+                    $field['label'] = (string) __($label);
+                }
                 $placed[$target[0]][$target[1]]['fields'][] = $field;
             }
             if (isset($group['template'])) {
@@ -236,6 +286,7 @@ class ProductSections implements ArgumentInterface
                     'id' => (string) $cardId,
                     'label' => (string) ($card['label'] ?? ''),
                     'description' => (string) ($card['description'] ?? ''),
+                    'advanced' => !empty($card['advanced']),
                     'sortOrder' => (int) ($card['sortOrder'] ?? 0),
                     'fields' => $content['fields'] ?? [],
                     'groups' => $content['groups'] ?? [],
@@ -251,6 +302,7 @@ class ProductSections implements ArgumentInterface
                 'label' => (string) ($definition['label'] ?? ''),
                 'description' => (string) ($definition['description'] ?? ''),
                 'join' => (string) ($definition['join'] ?? ''),
+                'joinAt' => (string) ($definition['joinAt'] ?? ''),
                 'placed' => !isset($definition['group']),
                 'sortOrder' => (int) ($definition['typeSortOrder'][$type] ?? $definition['sortOrder'] ?? 0),
                 'cards' => $cards,

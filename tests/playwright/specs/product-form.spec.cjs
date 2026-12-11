@@ -23,12 +23,19 @@ test('a product saves a changed field natively and keeps it after a reload', asy
     const saveButton = page.getByRole('group', { name: 'Product editor controls' }).getByRole('button', { name: 'Save Product' });
     await expect(saveButton).toHaveAttribute('aria-disabled', 'true');
 
-    // Meta Keywords is a plain store-view text field that nothing else in the admin depends on.
-    const field = page.getByRole('region', { name: 'SEO', exact: true }).getByRole('textbox', { name: /^Meta Keywords\b/ });
+    // Meta keywords is a plain store-view text field that nothing else in the admin depends on. It sits under SEO's
+    // Advanced disclosure, which opens by itself once the field holds a value.
+    const seo = page.getByRole('region', { name: 'SEO', exact: true });
+    const field = seo.getByRole('textbox', { name: /^Meta keywords\b/ });
+    const showField = async () => {
+        if (!(await field.isVisible())) await seo.locator('summary', { hasText: 'Advanced' }).click();
+        await expect(field).toBeVisible();
+    };
+    await showField();
     const original = await field.inputValue();
     // Saving one field must not change the others the form posts with it.
     const general = page.getByRole('region', { name: 'General', exact: true });
-    const untouched = ['Product Name', 'SKU'].map((label) => general.getByRole('textbox', { name: label, exact: true }))
+    const untouched = ['Product name', 'SKU'].map((label) => general.getByRole('textbox', { name: label, exact: true }))
         .concat(page.getByRole('region', { name: 'Price', exact: true }).getByRole('spinbutton', { name: 'Price', exact: true }));
     const before = await Promise.all(untouched.map((control) => control.inputValue()));
     const changed = uniqueValue('playwright-keywords');
@@ -41,9 +48,11 @@ test('a product saves a changed field natively and keeps it after a reload', asy
             await expect(control).toHaveValue(before[index]);
         }
     } finally {
+        await showField();
         await field.fill(original);
         await save(page);
     }
     await page.reload({ waitUntil: 'domcontentloaded' });
+    await showField();
     await expect(field).toHaveValue(original);
 });

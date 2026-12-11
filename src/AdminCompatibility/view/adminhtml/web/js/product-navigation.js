@@ -11,7 +11,7 @@
  * - links in the index and in the header's More menu ("Go to section") scroll the section under the slim bar;
  * - the search narrows the sections to the fields whose label, help, code or value match;
  * - without room for the side column, its frames' cards join the section named by data-product-join (Availability
- *   after General's first card, Stock after Stock and shipping's), and go back once there is room.
+ *   after General's first card, Stock before Stock and shipping's cards), and go back once there is room.
  */
 (() => {
     const editor = document.querySelector('[data-product-editor]');
@@ -19,7 +19,8 @@
     const search = editor?.querySelector('[data-product-search]');
     if (!form || !search) return;
 
-    const linkSelector = '[data-product-section-link], [data-product-toolbar-link], [data-product-card-link]';
+    // data-product-jump: a link inside the page (a card's "Edit in …") to a section or a card.
+    const linkSelector = '[data-product-section-link], [data-product-toolbar-link], [data-product-card-link], [data-product-jump]';
     const getLinks = () => [...editor.querySelectorAll(linkSelector)];
     const getSections = () => [...form.querySelectorAll('[data-product-section]')].map(element => ({
         element,
@@ -67,7 +68,7 @@
         if (section === active) return;
         active = section;
         for (const link of links) {
-            if (link.matches('[data-product-card-link]')) continue;
+            if (link.matches('[data-product-card-link], [data-product-jump]')) continue;
             if (link.hash === '#' + active?.element.id) {
                 link.setAttribute('aria-current', 'location');
             } else {
@@ -161,6 +162,7 @@
             title,
             card,
             field.querySelector('label')?.textContent,
+            field.dataset.productFieldAlias,
             field.querySelector('p')?.textContent,
             field.dataset.productFieldCode,
             field.querySelector('[data-product-readout]')?.textContent,
@@ -186,10 +188,12 @@
                 for (const field of fields) {
                     field.hidden = field.dataset.productConditionMet === 'false'
                         || (query !== '' && !matchesField(field, title, words));
-                    if (!field.hidden) cardMatches++;
+                    if (!field.hidden && !field.closest('[data-product-fields][hidden]')) cardMatches++;
                 }
                 // A card is never hidden by its own fields' conditions alone, only by a search.
                 card.hidden = words.length > 0 && cardMatches === 0;
+                // An Advanced card opens to show what the search found in it.
+                if (words.length > 0 && cardMatches > 0 && card.matches('details:not([open])')) card.open = true;
                 sectionMatches += cardMatches;
             }
             section.element.hidden = words.length > 0 && sectionMatches === 0
@@ -293,6 +297,7 @@
             search.value = '';
             render();
         }
+        if (card?.matches('details:not([open])')) card.open = true;
         if (focus) {
             const menu = editor.querySelector('[data-product-toolbar-link]')?.closest('[popover]');
             if (menu?.matches(':popover-open')) menu.hidePopover();
@@ -313,7 +318,7 @@
     editor.addEventListener('click', event => {
         const link = event.target.closest(linkSelector);
         if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-        const card = link.matches('[data-product-card-link]') ? cardForHash(link.hash) : null;
+        const card = link.matches('[data-product-card-link], [data-product-jump]') ? cardForHash(link.hash) : null;
         const section = card ? sectionOf(card) : sectionForHash(link.hash);
         if (!section) return;
         event.preventDefault();
@@ -360,10 +365,12 @@
                 const cards = target.querySelector('[data-product-cards]');
                 const moving = [...own.children];
                 if (!moving.length) continue;
+                const first = side.dataset.productJoinAt === 'start';
                 const after = cards.firstElementChild;
                 for (const card of moving.reverse()) {
                     card.dataset.productJoined = side.id;
-                    (after ? after.after(card) : cards.append(card));
+                    if (first) cards.prepend(card);
+                    else (after ? after.after(card) : cards.append(card));
                 }
                 side.setAttribute('data-product-joined-away', '');
                 side.hidden = true;
@@ -415,6 +422,9 @@
 
     let revealPending = false;
     form.addEventListener('invalid', ({ target }) => {
+        // A field folded under Advanced opens, so the browser can show and focus it.
+        const folded = target.closest('details[data-product-advanced]:not([open])');
+        if (folded) folded.open = true;
         mark(target, 'data-error', true);
         if (revealPending) return;
         const section = sectionOf(target);

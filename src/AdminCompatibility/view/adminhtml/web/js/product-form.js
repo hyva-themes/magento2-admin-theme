@@ -518,4 +518,14 @@
     });
     window.addEventListener('pageshow', () => setSaving(false));
 
+    // The stock card's big number follows the Quantity field it reads out (stock-summary.phtml).
+    for (const type of ['input', 'change']) {
+        form.addEventListener(type, ({ target }) => {
+            if (!target.id) return;
+            for (const number of form.querySelectorAll(`[data-product-stock-number="${CSS.escape(target.id)}"]`)) {
+                const quantity = Number.parseFloat(target.value);
+                number.textContent = Number.isFinite(quantity) ? String(quantity) : '–';
+            }
+        });
+    }
 })();

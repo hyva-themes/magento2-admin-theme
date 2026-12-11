@@ -10,6 +10,7 @@ use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Block\Adminhtml\Product\Editor;
 use Hyva\AdminCompatibility\Model\Product\EditRevision;
 use Hyva\AdminCompatibility\Model\Product\Translator\FixedProductTax;
+use Hyva\AdminCompatibility\Ui\AdvancedCard;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminCompatibility\Ui\SectionFrame;
 use Hyva\AdminCompatibility\Ui\SectionIndex;
@@ -167,12 +168,65 @@ foreach ($mainSections as $sectionIndex => $section) {
         } else {
             $mainSections[$sectionIndex]['cards'][$cardIndex]['label'] = $card['label'] !== '' ? __($card['label']) : '';
         }
+        // A card that holds one field named like the card (Quantity) says it once, in its title.
+        $shown = array_filter($card['fields'], static fn (array $field): bool => ($field['type'] ?? '') !== 'hidden');
+        $only = count($shown) === 1 ? array_key_first($shown) : null;
+        if ($only !== null && empty($card['groups']) && (string) $card['label'] !== ''
+            && mb_strtolower(trim((string) ($shown[$only]['label'] ?? '')))
+                === mb_strtolower(trim((string) $mainSections[$sectionIndex]['cards'][$cardIndex]['label']))
+        ) {
+            $mainSections[$sectionIndex]['cards'][$cardIndex]['fields'][$only]['labelHidden'] = true;
+        }
     }
     $mainSections[$sectionIndex]['label'] = $section['placed'] ? __($section['label']) : $section['label'];
 }
+// The stock card (design: Stock status) reads out the quantity in big numbers with what is salable and from how many
+// sources; the quantity itself is edited in Stock and shipping, so the card links there instead of posting it twice.
+$mainIds = array_column($mainSections, 'id');
+$cardIds = [];
+foreach ($mainSections as $section) {
+    foreach ($section['cards'] as $card) {
+        $cardIds[$section['id'] . '/' . $card['id']] = true;
+    }
+}
+$stockEdit = match (true) {
+    $type === 'configurable' && in_array('variants', $mainIds, true)
+        => ['#product-section-variants', __('Edit in Variants'), 'catalog/boxes'],
+    $type === 'bundle' && in_array('bundle', $mainIds, true)
+        => ['#product-section-bundle', __('Edit in Bundle items'), 'catalog/package-open'],
+    $type === 'grouped' && in_array('grouped', $mainIds, true)
+        => ['#product-section-grouped', __('Edit in Products in the group'), 'catalog/package-open'],
+    isset($cardIds['stock/sources']) => ['#product-card-stock-sources', __('Edit per source'), 'catalog/warehouse'],
+    isset($cardIds['stock/quantity']) => ['#product-card-stock-quantity', __('Edit the quantity'), 'catalog/warehouse'],
+    default => null,
+};
+$stockNote = match ($type) {
+    'bundle' => __('A bundle has no stock of its own: shoppers can buy it while each required option has an item in stock.'),
+    'grouped' => __('A group has no stock of its own: shoppers can buy the products in it that are in stock.'),
+    default => '',
+};
 foreach ($asideSections as $sectionIndex => $section) {
     foreach ($section['cards'] as $cardIndex => $card) {
         $asideSections[$sectionIndex]['cards'][$cardIndex]['label'] = $card['label'] !== '' ? __($card['label']) : '';
+        if ($section['id'] !== 'stock-status' || $card['id'] !== 'status') {
+            continue;
+        }
+        $qtyField = $fieldsByName['product[quantity_and_stock_status][qty]'] ?? null;
+        $asideSections[$sectionIndex]['cards'][$cardIndex]['stock'] = [
+            'rows' => (array) ($card['salable'] ?? []),
+            'quantity' => in_array($type, ['configurable', 'bundle', 'grouped'], true) ? '' : $qty,
+            'quantityFor' => (string) ($qtyField['id'] ?? ''),
+        ];
+        $asideSections[$sectionIndex]['cards'][$cardIndex]['link'] = $stockEdit;
+        // The card's title already names the stock status, so the chips need no label of their own.
+        foreach ($card['fields'] as $fieldIndex => $field) {
+            if (($field['scope'] ?? '') === 'quantity_and_stock_status.is_in_stock') {
+                $asideSections[$sectionIndex]['cards'][$cardIndex]['fields'][$fieldIndex]['labelHidden'] = true;
+                if ($stockNote !== '' && trim((string) ($field['notice'] ?? '')) === '') {
+                    $asideSections[$sectionIndex]['cards'][$cardIndex]['fields'][$fieldIndex]['notice'] = (string) $stockNote;
+                }
+            }
+        }
     }
     $asideSections[$sectionIndex]['label'] = $section['placed'] ? __($section['label']) : $section['label'];
 }
@@ -186,11 +240,76 @@ $cardDomId = static fn (array $section, array $card): string => 'product-card-' 
 $content = $block->getChildBlock('section');
 
 /**
+ * Whether a field of an Advanced card holds something other than its default, so the card opens by itself: a setting
+ * that no longer follows the configuration or the default scope, or text someone wrote.
+ */
+$changedFromDefault = static function (array $field): bool {
+    if (($field['type'] ?? '') === 'hidden' || !empty($field['hidden'])) {
+        return false;
+    }
+    if (isset($field['configFlag'])) {
+        return empty($field['configFlag']['checked']);
+    }
+    if (!empty($field['inherit'])) {
+        return empty($field['inherit']['checked']);
+    }
+    return in_array($field['type'] ?? '', ['input', 'text', 'textarea'], true)
+        && is_scalar($field['value'] ?? null) && trim((string) $field['value']) !== '';
+};
+
+/**
+ * An "Advanced" card: a disclosure ("Show 9 fields") around the fields few people change. The stock status and
+ * quantity copies of the advanced inventory settings stay in the page, out of sight: their own fields are above.
+ */
+$renderAdvanced = static function (array $section, array $card, string $key, array $templates) use (
+    $escaper, $icons, $cardDomId, $changedFromDefault, $fieldBlock, $block
+): string {
+    $id = $cardDomId($section, $card);
+    $count = 0;
+    $open = false;
+    $mirrorsHtml = '';
+    $fieldsHtml = '';
+    foreach ($card['fields'] as $field) {
+        if (!empty($field['inventory']) && str_starts_with((string) $field['scope'], 'quantity_and_stock_status.')) {
+            $fieldBlock->setData('field', $field);
+            $mirrorsHtml .= $block->getChildHtml('field', false);
+            continue;
+        }
+        $count += ($field['type'] ?? '') !== 'hidden' && empty($field['hidden']) ? 1 : 0;
+        $open = $open || $changedFromDefault($field);
+        $fieldBlock->setData('field', $field);
+        $fieldsHtml .= $block->getChildHtml('field', false);
+    }
+    ob_start(); ?>
+    <details class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD . ' ' . AdvancedCard::DETAILS) ?>" id="<?= $escaper->escapeHtmlAttr($id) ?>"
+             data-product-card data-product-advanced data-product-node="<?= $escaper->escapeHtmlAttr($key) ?>"<?= $open ? ' open' : '' ?>>
+        <summary class="<?= $escaper->escapeHtmlAttr(AdvancedCard::SUMMARY) ?>" data-product-card-title>
+            <?= $icons->renderHtml('compatibility/chevron-right', AdvancedCard::CHEVRON) ?>
+            <span id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>"><?= $escaper->escapeHtml($card['label'] !== '' ? $card['label'] : __('Advanced')) ?></span>
+            <span class="<?= $escaper->escapeHtmlAttr(AdvancedCard::COUNT) ?>">
+                <?= $escaper->escapeHtml($count === 1 ? __('Show 1 field') : __('Show %1 fields', $count)) ?>
+            </span>
+        </summary>
+        <div class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD_BODY . ' ' . AdvancedCard::BODY) ?>">
+            <div class="<?= $escaper->escapeHtmlAttr(SectionFrame::FIELD_GRID . ' items-start empty:hidden') ?>"
+                 data-product-section-fields data-product-fields="<?= $escaper->escapeHtmlAttr($key) ?>"><?= /* @noEscape */ $fieldsHtml ?></div>
+            <?php foreach ($templates as $template): ?>
+                <div class="min-w-0" data-product-template><?= /* @noEscape */ $template ?></div>
+            <?php endforeach; ?>
+            <?php if ($mirrorsHtml !== ''): ?>
+                <div hidden data-product-fields="<?= $escaper->escapeHtmlAttr($key . '#copies') ?>"><?= /* @noEscape */ $mirrorsHtml ?></div>
+            <?php endif; ?>
+        </div>
+    </details>
+    <?php return (string) ob_get_clean();
+};
+
+/**
  * One card of a section frame: its head, then its fields (all in one container, the attribute-set refresh's unit)
  * and the templates of the groups it holds (in form order; fields first when the first group asks for it).
  */
 $renderCard = static function (array $section, array $card) use (
-    $block, $escaper, $icons, $fieldBlock, $content, $form, $cardDomId, $attributeSets, $setLabel
+    $block, $escaper, $icons, $fieldBlock, $content, $form, $cardDomId, $attributeSets, $setLabel, $renderAdvanced
 ): string {
     $templates = [];
     foreach ($card['groups'] as $group) {
@@ -198,6 +317,9 @@ $renderCard = static function (array $section, array $card) use (
             $templates[] = $content->setTemplate($group['template'])
                 ->addData(['section' => $group, 'form' => $form])->toHtml();
         }
+    }
+    if (!empty($card['advanced'])) {
+        return $renderAdvanced($section, $card, $section['id'] . '/' . $card['id'], $templates);
     }
     $fieldsFirst = !empty($card['groups'][0]['fieldsFirst']) || !$card['groups'];
     $fieldsHtml = '';
@@ -229,6 +351,16 @@ $renderCard = static function (array $section, array $card) use (
             <header class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD_HEAD) ?>">
                 <h3 class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD_TITLE) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>"
                     data-product-card-title tabindex="-1"><?= $escaper->escapeHtml($card['label']) ?></h3>
+                <?php if (!empty($card['link'])): ?>
+                    <?php [$linkHref, $linkLabel, $linkIcon] = $card['link']; ?>
+                    <span class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD_ACTIONS) ?>">
+                        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?> -my-1.5 size-7! text-muted"
+                           href="<?= $escaper->escapeHtmlAttr($linkHref) ?>" data-product-jump data-admin-tooltip
+                           aria-label="<?= $escaper->escapeHtmlAttr($linkLabel) ?>">
+                            <?= $icons->renderHtml($linkIcon, 'size-4') ?>
+                        </a>
+                    </span>
+                <?php endif; ?>
                 <?php if (!empty($card['addAttribute'])): ?>
                     <span class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD_ACTIONS) ?>">
                         <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?> -my-1"
@@ -241,10 +373,10 @@ $renderCard = static function (array $section, array $card) use (
             </header>
         <?php endif; ?>
         <div class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD_BODY) ?>">
-            <?php if (!empty($card['salable'])): ?>
+            <?php if (!empty($card['salable']) || !empty($card['stock'])): ?>
                 <?= $block->getLayout()->createBlock(\Magento\Framework\View\Element\Template::class)
                     ->setTemplate('Hyva_AdminCompatibility::product/stock-summary.phtml')
-                    ->setData(['rows' => $card['salable']])->toHtml() ?>
+                    ->setData($card['stock'] ?? ['rows' => $card['salable']])->toHtml() ?>
             <?php endif; ?>
             <?php if (!$fieldsFirst): ?>
                 <?php foreach ($templates as $template): ?>
@@ -271,7 +403,8 @@ $renderSection = static function (array $section, string $column) use ($escaper,
              aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-title') ?>" data-product-section
              data-product-node="<?= $escaper->escapeHtmlAttr($section['id']) ?>"
              <?= $column === ProductSections::ASIDE && $section['join'] !== ''
-                 ? 'data-product-join="' . $escaper->escapeHtmlAttr($section['join']) . '"' : '' ?>>
+                 ? 'data-product-join="' . $escaper->escapeHtmlAttr($section['join']) . '"' : '' ?>
+             <?= $column === ProductSections::ASIDE && ($section['joinAt'] ?? '') === 'start' ? 'data-product-join-at="start"' : '' ?>>
         <div class="<?= $escaper->escapeHtmlAttr(SectionFrame::BAND) ?>">
             <h2 id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>" class="<?= $escaper->escapeHtmlAttr(SectionFrame::TITLE) ?>"
                 data-product-section-title tabindex="-1"><?= $escaper->escapeHtml($section['label']) ?></h2>
