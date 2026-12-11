@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\RepeatingRows;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
@@ -12,7 +13,9 @@ use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /**
- * Rows of an amount list such as Adobe Commerce gift card amounts, posted as Magento's dynamic rows post them.
+ * Rows of an amount list such as Adobe Commerce gift card amounts, posted as Magento's dynamic rows post them, in the
+ * Repeating rows design (Hyva\AdminCompatibility\Ui\RepeatingRows): column headings, one row per amount with the
+ * currency joined to it, a remove button that turns red on hover, and the add button under the rows.
  *
  * @var Template $block
  * @var Escaper $escaper
@@ -22,42 +25,30 @@ $icons = $viewModels->require(Icons::class);
 $field = $block->getData('field');
 $addon = (string) $field['addBefore'];
 $websites = $field['websites'];
-// With a single website the field's own label names the amounts, so the row label is for assistive technology only.
-$rowLabel = $field['showWebsite'] ? ' text-xs' : ' sr-only';
-$row = static function (array $value, ?int $index) use ($field, $websites, $addon, $escaper, $icons, $rowLabel): void {
+$columns = $field['showWebsite']
+    ? '@min-[35rem]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]'
+    : '@min-[35rem]:grid-cols-[minmax(0,1fr)]';
+$rowText = (string) __('%1, row %2');
+$row = static function (array $value, ?int $index) use ($field, $websites, $addon, $escaper, $icons, $columns, $rowText): void {
     $id = static fn (string $key): string => $field['id'] . '-' . $index . '-' . $key;
     $attributes = static fn (string $key): string => $index === null ? '' : ' id="' . $escaper->escapeHtmlAttr($id($key))
         . '" name="' . $escaper->escapeHtmlAttr($field['name'] . '[' . $index . '][' . $key . ']') . '"';
+    $number = $index === null ? '' : (string) ($index + 1);
+    $label = static fn (string $text): string => $escaper->escapeHtml(str_replace(['%1', '%2'], [$text, $number], $rowText));
     ?>
-    <div class="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-end gap-3 border-b border-line py-3 last:border-0"
-         data-amount-row>
-        <div class="grid min-w-0 items-end gap-3 sm:grid-cols-2">
-            <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
-                <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL . $rowLabel) ?>" data-amount-label="value"
-                    <?= /* @noEscape */ $index === null ? '' : ' for="' . $escaper->escapeHtmlAttr($id('value')) . '"' ?>>
-                    <?= $escaper->escapeHtml($field['amountLabel']) ?>
-                </label>
-                <div class="flex min-w-0">
-                    <?php if ($addon !== ''): ?>
-                        <span class="grid shrink-0 place-items-center rounded-s-control border border-e-0 border-line-strong bg-subtle px-3 text-body text-secondary"
-                              aria-hidden="true"><?= $escaper->escapeHtml($addon) ?></span>
-                    <?php endif; ?>
-                    <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT . ($addon !== '' ? ' rounded-s-none tabular-nums' : '')) ?>"
-                           type="number" step="any" inputmode="decimal" required<?= /* @noEscape */ $attributes('value') ?>
-                           value="<?= $escaper->escapeHtmlAttr($value['value']) ?>" data-amount-input="value">
-                </div>
-            </div>
+    <div class="<?= $escaper->escapeHtmlAttr(RepeatingRows::ROW) ?>" data-amount-row>
+        <div class="<?= $escaper->escapeHtmlAttr(RepeatingRows::CELLS . ' col-span-1 grid-cols-1 ' . $columns) ?>">
             <?php if ($field['showWebsite']): ?>
-                <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
-                    <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?> text-xs" data-amount-label="website_id"
+                <div class="<?= $escaper->escapeHtmlAttr('min-w-0 ' . RepeatingRows::FIRST) ?>">
+                    <label class="sr-only" data-amount-label="website_id" data-amount-label-text="<?= $escaper->escapeHtmlAttr(__('Website')) ?>"
                         <?= /* @noEscape */ $index === null ? '' : ' for="' . $escaper->escapeHtmlAttr($id('website_id')) . '"' ?>>
-                        <?= $escaper->escapeHtml(__('Website')) ?>
+                        <?= /* @noEscape */ $label((string) __('Website')) ?>
                     </label>
                     <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" data-config-picker
                         <?= /* @noEscape */ $attributes('website_id') ?> data-amount-input="website_id">
-                        <?php foreach ($websites as $website => $label): ?>
+                        <?php foreach ($websites as $website => $websiteLabel): ?>
                             <option value="<?= $escaper->escapeHtmlAttr($website) ?>"<?= (string) $website === $value['website_id'] ? ' selected' : '' ?>>
-                                <?= $escaper->escapeHtml($label) ?>
+                                <?= $escaper->escapeHtml($websiteLabel) ?>
                             </option>
                         <?php endforeach; ?>
                     </select>
@@ -66,6 +57,22 @@ $row = static function (array $value, ?int $index) use ($field, $websites, $addo
                 <input type="hidden"<?= /* @noEscape */ $attributes('website_id') ?>
                        value="<?= $escaper->escapeHtmlAttr($value['website_id']) ?>" data-amount-input="website_id">
             <?php endif; ?>
+            <div class="min-w-0">
+                <label class="sr-only" data-amount-label="value" data-amount-label-text="<?= $escaper->escapeHtmlAttr($field['amountLabel']) ?>"
+                    <?= /* @noEscape */ $index === null ? '' : ' for="' . $escaper->escapeHtmlAttr($id('value')) . '"' ?>>
+                    <?= /* @noEscape */ $label((string) $field['amountLabel']) ?>
+                </label>
+                <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT_GROUP) ?>">
+                    <?php if ($addon !== ''): ?>
+                        <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::ADDON_BEFORE) ?>" data-input-addon><span><?= $escaper->escapeHtml($addon) ?></span></span>
+                    <?php endif; ?>
+                    <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT_IN_GROUP) ?>">
+                        <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT . ' tabular-nums' . ($addon !== '' ? ' rounded-s-none' : '')) ?>"
+                               type="number" step="any" inputmode="decimal" required<?= /* @noEscape */ $attributes('value') ?>
+                               value="<?= $escaper->escapeHtmlAttr($value['value']) ?>" data-amount-input="value">
+                    </span>
+                </div>
+            </div>
             <?php foreach ($value['saved'] as $key => $saved): ?>
                 <input type="hidden"<?= /* @noEscape */ $attributes($key) ?> value="<?= $escaper->escapeHtmlAttr($saved) ?>">
             <?php endforeach; ?>
@@ -74,28 +81,33 @@ $row = static function (array $value, ?int $index) use ($field, $websites, $addo
                 <input type="hidden"<?= /* @noEscape */ $attributes('initialize') ?> value="true">
             <?php endif; ?>
         </div>
-        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'quiet', true)) ?>"
-                aria-label="<?= $escaper->escapeHtmlAttr(__('Remove amount')) ?>" data-amount-remove data-admin-tooltip>
-            <?= $icons->xHtml('size-4') ?>
+        <button type="button" class="<?= $escaper->escapeHtmlAttr(RepeatingRows::REMOVE) ?>"
+                aria-label="<?= $escaper->escapeHtmlAttr(__('Remove row %1', $number)) ?>"
+                data-amount-remove data-amount-remove-text="<?= $escaper->escapeHtmlAttr(__('Remove row %1')) ?>" data-admin-tooltip>
+            <?= $icons->renderHtml('menu/trash-2', 'size-4', ['width' => 16, 'height' => 16]) ?>
         </button>
     </div>
     <?php
 };
 ?>
-<div class="grid min-w-0 gap-2" data-amount-rows-field
+<div class="<?= $escaper->escapeHtmlAttr(RepeatingRows::FRAME) ?>" data-amount-rows-field
      data-amount-name="<?= $escaper->escapeHtmlAttr($field['name']) ?>"
      data-amount-id="<?= $escaper->escapeHtmlAttr($field['id']) ?>"
+     data-amount-row-text="<?= $escaper->escapeHtmlAttr($rowText) ?>"
      data-amount-positive="<?= $escaper->escapeHtmlAttr(__('Please enter a number greater than 0, without comma in this field.')) ?>">
-    <div id="<?= $escaper->escapeHtmlAttr($field['id']) ?>" data-amount-rows role="group"
-         aria-labelledby="<?= $escaper->escapeHtmlAttr($field['id'] . '-label') ?>">
-        <?php foreach ($field['value'] as $index => $value): ?>
-            <?php $row($value, $index); ?>
-        <?php endforeach; ?>
+    <div class="<?= $escaper->escapeHtmlAttr(RepeatingRows::HEAD . ' ' . $columns) ?>" aria-hidden="true"<?= $field['value'] ? '' : ' hidden' ?> data-amount-head>
+        <?php if ($field['showWebsite']): ?>
+            <span><?= $escaper->escapeHtml(__('Website')) ?></span>
+        <?php endif; ?>
+        <span><?= $escaper->escapeHtml($field['amountLabel']) ?></span>
     </div>
-    <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>" data-amount-empty<?= $field['value'] ? ' hidden' : '' ?>>
+    <div class="<?= $escaper->escapeHtmlAttr(RepeatingRows::ROWS) ?>" id="<?= $escaper->escapeHtmlAttr($field['id']) ?>" data-amount-rows role="group"
+         aria-labelledby="<?= $escaper->escapeHtmlAttr($field['id'] . '-label') ?>"><?php foreach ($field['value'] as $index => $value): ?><?php $row($value, $index); ?><?php endforeach; ?></div>
+    <p class="<?= $escaper->escapeHtmlAttr(RepeatingRows::EMPTY) ?>" data-amount-empty<?= $field['value'] ? ' hidden' : '' ?>>
         <?= $escaper->escapeHtml(__('No amounts added.')) ?>
     </p>
-    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small')) ?> w-fit" data-amount-add>
+    <button type="button" class="<?= $escaper->escapeHtmlAttr(RepeatingRows::ADD) ?>" data-amount-add>
+        <?= $icons->plusHtml('size-4 text-muted') ?>
         <?= $escaper->escapeHtml($field['addLabel']) ?>
     </button>
     <template data-amount-template>

@@ -17,7 +17,22 @@
         const empty = field.querySelector('[data-amount-empty]');
         const add = field.querySelector('[data-amount-add]');
         const template = field.querySelector('[data-amount-template]');
+        const head = field.querySelector('[data-amount-head]');
         let index = rows.children.length;
+        // Each input and remove button names its row ("Amount, row 2"), counted as the rows stand now.
+        const number = () => {
+            const text = field.dataset.amountRowText || '%1, row %2';
+            [...rows.children].forEach((row, position) => {
+                for (const label of row.querySelectorAll('[data-amount-label-text]')) {
+                    label.textContent = text.replace('%1', label.dataset.amountLabelText).replace('%2', String(position + 1));
+                }
+                const remove = row.querySelector('[data-amount-remove]');
+                if (remove?.dataset.amountRemoveText) {
+                    remove.setAttribute('aria-label', remove.dataset.amountRemoveText.replace('%1', String(position + 1)));
+                }
+            });
+            if (head) head.hidden = rows.children.length === 0;
+        };
 
         // Magento's validate-greater-than-zero: an amount above zero.
         const validate = input => {
@@ -41,6 +56,7 @@
             index += 1;
             rows.append(row);
             empty.hidden = true;
+            number();
             row.dispatchEvent(new Event('hyva:admin-picker:mounted', { bubbles: true }));
             row.querySelector('[data-amount-input="value"]').focus();
             row.dispatchEvent(new Event('input', { bubbles: true }));
@@ -54,6 +70,7 @@
             row.dispatchEvent(new Event('hyva:admin-picker:unmounting', { bubbles: true }));
             row.remove();
             empty.hidden = !!rows.children.length;
+            number();
             (next?.querySelector('[data-amount-remove]') || add).focus();
             rows.dispatchEvent(new Event('input', { bubbles: true }));
         });
