@@ -11,7 +11,6 @@ use Hyva\AdminCompatibility\Block\Adminhtml\Product\Editor;
 use Hyva\AdminCompatibility\Model\Product\EditRevision;
 use Hyva\AdminCompatibility\Model\Product\Translator\FixedProductTax;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
-use Hyva\AdminCompatibility\Ui\SectionIndex;
 use Hyva\AdminCompatibility\ViewModel\ProductHeader;
 use Hyva\AdminCompatibility\ViewModel\ProductSections;
 use Hyva\AdminShell\Ui\Styles;
@@ -107,6 +106,64 @@ if ($priceText !== '' && !in_array($type, ['configurable', 'grouped', 'bundle'],
 }
 $qty = $value('product[quantity_and_stock_status][qty]');
 $inStock = $value('product[quantity_and_stock_status][is_in_stock]');
+$groupData = static function (string $id) use ($formGroups): array {
+    foreach ($formGroups as $group) {
+        if (($group['id'] ?? '') === $id && isset($group['template'])) {
+            return (array) ($group['data'] ?? []);
+        }
+    }
+    return [];
+};
+// A configurable product has no price or stock of its own: "6 variants · $549 – $629 · 34 in stock", from its enabled
+// variants. A grouped product: "3 products · From $55", the cheapest product shoppers can buy.
+$variantRows = $type === 'configurable' ? array_filter((array) ($groupData('configurable')['rows'] ?? []), 'is_array') : [];
+if ($variantRows) {
+    $facts[] = (string) __(count($variantRows) === 1 ? '1 variant' : '%1 variants', count($variantRows));
+    $prices = $stock = [];
+    foreach ($variantRows as $row) {
+        if ((string) ($row['status'] ?? '1') !== '1') {
+            continue;
+        }
+        if (is_numeric($row['price'] ?? null)) {
+            $prices[] = (float) $row['price'];
+        }
+        if (is_numeric($row['qty'] ?? null)) {
+            $stock[] = (float) $row['qty'];
+        }
+    }
+    if ($prices) {
+        $low = $header->formatPrice((string) min($prices), $storeId);
+        $high = $header->formatPrice((string) max($prices), $storeId);
+        $facts[] = $low === $high ? $low : $low . ' – ' . $high;
+    }
+    if ($stock) {
+        $facts[] = (string) __('%1 in stock', 0 + array_sum($stock));
+    }
+}
+$groupedRows = [];
+if ($type === 'grouped') {
+    foreach ((array) ($groupData('grouped')['collections'] ?? []) as $collection) {
+        $groupedRows = array_merge($groupedRows, array_filter((array) ($collection['rows'] ?? []), 'is_array'));
+    }
+}
+if ($groupedRows) {
+    $facts[] = (string) __(count($groupedRows) === 1 ? '1 product' : '%1 products', count($groupedRows));
+    $cheapest = null;
+    foreach ($groupedRows as $row) {
+        $rowPrice = $row['priceValue'] ?? null;
+        if (($row['enabled'] ?? true) !== false && ($row['inStock'] ?? true) !== false && is_numeric($rowPrice)) {
+            $cheapest = $cheapest === null ? (float) $rowPrice : min($cheapest, (float) $rowPrice);
+        }
+    }
+    if ($cheapest !== null) {
+        $facts[] = (string) __('From %1', $header->formatPrice((string) $cheapest, $storeId));
+    }
+}
+// A configurable or grouped product has no quantity of its own; its variants' stock is said above, a group's not.
+if (in_array($type, ['configurable', 'grouped'], true)) {
+    $qty = '';
+    $inStock = $variantRows || $groupedRows ? '' : $inStock;
+}
 if ($inStock === '0') {
     $facts[] = (string) __('Out of stock');
 } elseif ($qty !== '' && is_numeric($qty)) {
@@ -131,15 +188,65 @@ if ($special !== '' && is_numeric($special) && ($specialTo === '' || substr($spe
         'target' => 'product[special_price]'];
 }
 
+// On or off (record inputs I-06) is a choice row across the card: the label on the left, the switch at the card's
+// edge. That is a checkbox, or a select of just Yes and No (picker.js shows it as a switch).
+$isSwitch = static function (array $field): bool {
+    if (($field['type'] ?? '') === 'checkbox') {
+        return true;
+    }
+    if (($field['type'] ?? '') !== 'select' || !is_array($field['options'] ?? null) || count($field['options']) !== 2) {
+        return false;
+    }
+    $values = array_map(static fn ($option): string => is_array($option) ? (string) ($option['value'] ?? '') : '', $field['options']);
+    sort($values);
+    return $values === ['0', '1'];
+};
+// The design's words for what Magento shows as a stock option or a hint.
+$stockLabels = ['In Stock' => __('In stock'), 'Out of Stock' => __('Out of stock')];
 // Field presentation in the design's cards: short labels where the card's title already says what it is.
 foreach ($formGroups as $index => $group) {
     foreach ($group['fields'] ?? [] as $fieldIndex => $field) {
         $scope = (string) ($field['scope'] ?? '');
+        if ($isSwitch($field) && empty($field['inherit'])) {
+            $field['wide'] = true;
+        }
         if ($scope === 'status') {
             $field['label'] = __('Enabled');
             $field['sublabel'] = __('Shoppers can find and buy it');
         } elseif ($scope === 'visibility') {
             $field['labelHidden'] = true;
+            $field['wide'] = true;
+        } elseif ($scope === 'product_has_weight' && in_array($type, ['simple', 'virtual'], true)
+            && ($field['type'] ?? '') === 'select'
+        ) {
+            // Magento's weight select is what makes a product simple or virtual: asked as a shipping question
+            // (design D-023). The select stays and posts what it did; the cards drive it.
+            $field['label'] = __('Is something shipped?');
+            $field['labelHidden'] = true;
+            $field['wide'] = true;
+            $field['choiceCards'] = [
+                '1' => ['label' => __('Shipped'), 'description' => __('It has a weight; shoppers pick a delivery method'),
+                    'icon' => 'catalog/package'],
+                '0' => ['label' => __('Nothing to ship'),
+                    'description' => __('A service or something online: no weight, no shipping costs'),
+                    'icon' => 'catalog/calendar-check'],
+            ];
+            $field['notice'] = $type === 'virtual'
+                ? __('Saved as a virtual product, as in Magento. Shipped makes it a simple product with a weight.')
+                : __('Nothing to ship makes it a virtual product, as in Magento.');
+        } elseif ($scope === 'tax_class_id') {
+            // One of many (I-08): a store adds tax classes, so it is a dropdown however few there are today.
+            $field['dropdown'] = true;
+        } elseif ($scope === 'quantity_and_stock_status.is_in_stock' && is_array($field['options'] ?? null)) {
+            foreach ($field['options'] as $optionIndex => $option) {
+                if (is_array($option) && isset($stockLabels[(string) ($option['label'] ?? '')])) {
+                    $field['options'][$optionIndex]['label'] = (string) $stockLabels[(string) $option['label']];
+                }
+            }
+        } elseif ($scope === 'meta_description' && empty($field['recommendedHint'])) {
+            $field['recommendedHint'] = __('About 160 characters show');
+        } elseif ($scope === 'short_description' && trim((string) ($field['notice'] ?? '')) === '') {
+            $field['notice'] = __('A summary of the product. Where it shows depends on the theme.');
         } elseif ($group['id'] === 'websites' && ($field['type'] ?? '') === 'checkbox'
             && preg_match('/\Awebsite_ids\.(\d+)\z/', $scope, $match)) {
             $views = $header->getStoreViewNames((int) $match[1]);
@@ -167,6 +274,16 @@ foreach ($mainSections as $sectionIndex => $section) {
         } else {
             $mainSections[$sectionIndex]['cards'][$cardIndex]['label'] = $card['label'] !== '' ? __($card['label']) : '';
         }
+        // The description comes first: it is what shoppers read; the short description is the summary under it.
+        // Shipping asks whether anything is shipped before it asks for the weight.
+        $leading = ['content/descriptions' => 'description', 'stock/shipping' => 'product_has_weight'];
+        $first = $leading[$section['id'] . '/' . $card['id']] ?? null;
+        if ($first !== null) {
+            $order = static fn (array $field): int => ($field['scope'] ?? '') === $first ? 0 : 1;
+            $fields = $card['fields'];
+            uksort($fields, static fn ($a, $b): int => [$order($fields[$a]), $a] <=> [$order($fields[$b]), $b]);
+            $mainSections[$sectionIndex]['cards'][$cardIndex]['fields'] = array_values($fields);
+        }
         // A card that holds one field named like the card (Quantity) says it once, in its title.
         $shown = array_filter($card['fields'], static fn (array $field): bool => ($field['type'] ?? '') !== 'hidden');
         $only = count($shown) === 1 ? array_key_first($shown) : null;
@@ -178,6 +295,38 @@ foreach ($mainSections as $sectionIndex => $section) {
         }
     }
     $mainSections[$sectionIndex]['label'] = $section['placed'] ? __($section['label']) : $section['label'];
+}
+// Magento sends the variants and the files of every type that may still gain them (a simple product becoming
+// configurable or downloadable). The design shows only the sections that apply to the type, so while such a section
+// holds nothing it stays in the form (still posted) but out of sight and out of the index; More offers it ("Add
+// variants"), which brings it in. Free previews follow Files' own switch (product-collection-downloadable.js).
+$dormantOffers = [
+    'variants' => ['type' => 'configurable', 'label' => __('Add variants'), 'icon' => 'catalog/boxes'],
+    'downloads' => ['type' => 'downloadable', 'label' => __('Add downloadable files'), 'icon' => 'files/file-plus'],
+];
+$sectionData = static function (array $section): array {
+    $data = [];
+    foreach ($section['cards'] as $card) {
+        foreach ($card['groups'] as $group) {
+            $data += (array) ($group['data'] ?? []);
+        }
+    }
+    return $data;
+};
+$dormant = [];
+foreach ($mainSections as $sectionIndex => $section) {
+    $offer = $dormantOffers[$section['id']] ?? null;
+    if ($offer === null || $type === $offer['type']) {
+        continue;
+    }
+    $data = $sectionData($section);
+    $inUse = $section['id'] === 'variants'
+        ? array_filter(array_intersect_key($data, array_flip(['rows', 'draftRows', 'addedRows', 'wizardDraft'])))
+        : (string) ($data['downloadable']['control']['value'] ?? '0') === '1';
+    if (!$inUse) {
+        $mainSections[$sectionIndex]['dormant'] = true;
+        $dormant[$section['id']] = $offer + ['section' => $section['id']];
+    }
 }
 // The stock card (design: Stock status) reads out the quantity in big numbers with what is salable and from how many
 // sources; the quantity itself is edited in Stock and shipping, so the card links there instead of posting it twice.
@@ -403,7 +552,8 @@ $renderSection = static function (array $section, string $column) use ($styles, 
              data-product-node="<?= $escaper->escapeHtmlAttr($section['id']) ?>"
              <?= $column === ProductSections::ASIDE && $section['join'] !== ''
                  ? 'data-product-join="' . $escaper->escapeHtmlAttr($section['join']) . '"' : '' ?>
-             <?= $column === ProductSections::ASIDE && ($section['joinAt'] ?? '') === 'start' ? 'data-product-join-at="start"' : '' ?>>
+             <?= $column === ProductSections::ASIDE && ($section['joinAt'] ?? '') === 'start' ? 'data-product-join-at="start"' : '' ?>
+             <?= !empty($section['dormant']) ? 'data-product-dormant hidden' : '' ?>>
         <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.band')) ?>">
             <h2 id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>" class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.title')) ?>"
                 data-product-section-title tabindex="-1"><?= $escaper->escapeHtml($section['label']) ?></h2>
@@ -443,6 +593,7 @@ $renderSection = static function (array $section, string $column) use ($styles, 
             'sku' => $value('product[sku]'),
             'facts' => $facts,
             'status' => $status,
+            'dormant' => array_values($dormant),
         ]); ?>
         <?= $block->getChildHtml('toolbar') ?>
     <?php endif; ?>
@@ -494,23 +645,46 @@ $renderSection = static function (array $section, string $column) use ($styles, 
                                data-matches="<?= $escaper->escapeHtmlAttr(__('%1 matches')) ?>"></p>
                         </div>
                     </div>
-                    <nav class="<?= $escaper->escapeHtmlAttr(SectionIndex::LIST) ?>" aria-labelledby="hyva-admin-product-index-title"
+                    <nav class="<?= $escaper->escapeHtmlAttr($styles->get('section-index.list')) ?>" aria-labelledby="hyva-admin-product-index-title"
                          data-product-navigation>
                         <?php foreach ($mainSections as $section): ?>
                             <a class="<?= $escaper->escapeHtmlAttr($styles->get('section-index.item')) ?>"
-                               href="#<?= $escaper->escapeHtmlAttr($sectionDomId($section)) ?>" data-product-section-link>
+                               href="#<?= $escaper->escapeHtmlAttr($sectionDomId($section)) ?>" data-product-section-link
+                               <?= !empty($section['dormant']) ? 'hidden' : '' ?>>
                                 <span class="min-w-0 flex-1"><?= $escaper->escapeHtml($section['label']) ?></span>
                                 <span class="<?= $escaper->escapeHtmlAttr($styles->get('section-index.dot')) ?>" data-product-index-dot></span>
                                 <span class="sr-only hidden group-data-dirty/index-item:inline"><?= $escaper->escapeHtml(__('(unsaved changes)')) ?></span>
                             </a>
-                            <?php $cards = array_filter($section['cards'], static fn (array $card): bool => (string) $card['label'] !== ''); ?>
-                            <?php if (count($cards) > 1): ?>
+                            <?php
+                            // The side column's cards that join this section when there is no room for the column
+                            // (Status, Websites and Visibility under General) are listed too, shown only while joined.
+                            $entries = [];
+                            foreach ($section['cards'] as $card) {
+                                if ((string) $card['label'] !== '') {
+                                    $entries[] = ['section' => $section, 'card' => $card, 'joins' => ''];
+                                }
+                            }
+                            foreach ($asideSections as $side) {
+                                if (($side['join'] ?? '') !== $section['id']) {
+                                    continue;
+                                }
+                                $joining = [];
+                                foreach ($side['cards'] as $card) {
+                                    if ((string) $card['label'] !== '') {
+                                        $joining[] = ['section' => $side, 'card' => $card, 'joins' => $sectionDomId($side)];
+                                    }
+                                }
+                                array_splice($entries, ($side['joinAt'] ?? '') === 'start' ? 0 : min(1, count($entries)), 0, $joining);
+                            }
+                            ?>
+                            <?php if (count($entries) > 1): ?>
                                 <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-index.sub-list')) ?>" data-product-index-cards
                                      data-for="<?= $escaper->escapeHtmlAttr($sectionDomId($section)) ?>" hidden>
-                                    <?php foreach ($cards as $card): ?>
+                                    <?php foreach ($entries as $entry): ?>
                                         <a class="<?= $escaper->escapeHtmlAttr($styles->get('section-index.sub-item')) ?>"
-                                           href="#<?= $escaper->escapeHtmlAttr($cardDomId($section, $card)) ?>" data-product-card-link>
-                                            <span class="min-w-0 flex-1"><?= $escaper->escapeHtml($card['label']) ?></span>
+                                           href="#<?= $escaper->escapeHtmlAttr($cardDomId($entry['section'], $entry['card'])) ?>" data-product-card-link
+                                           <?= $entry['joins'] !== '' ? 'data-product-join-entry="' . $escaper->escapeHtmlAttr($entry['joins']) . '" hidden' : '' ?>>
+                                            <span class="min-w-0 flex-1"><?= $escaper->escapeHtml($entry['card']['label']) ?></span>
                                             <span class="<?= $escaper->escapeHtmlAttr($styles->get('section-index.dot')) ?>"></span>
                                         </a>
                                     <?php endforeach; ?>

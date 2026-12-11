@@ -80,7 +80,13 @@
     const hasWeight = form.elements.namedItem('product[product_has_weight]');
     const weight = form.elements.namedItem('product[weight]');
     if (hasWeight && weight && hasWeight.tagName === 'SELECT' && !weight.disabled) {
-        const syncWeight = () => { weight.disabled = hasWeight.value === '0'; };
+        // Asked as Shipped or Nothing to ship (choice cards), nothing to ship leaves the weight out of sight too.
+        const asked = hasWeight.parentElement?.querySelector('[data-choice-cards-select]');
+        const weightField = asked ? weight.closest('[data-product-field]') : null;
+        const syncWeight = () => {
+            weight.disabled = hasWeight.value === '0';
+            if (weightField) weightField.hidden = weight.disabled;
+        };
         hasWeight.addEventListener('change', syncWeight);
         syncWeight();
     }

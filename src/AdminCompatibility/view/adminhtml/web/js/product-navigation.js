@@ -76,7 +76,9 @@
             }
         }
         for (const cards of editor.querySelectorAll('[data-product-index-cards]')) {
-            cards.hidden = cards.dataset.for !== active?.element.id;
+            // A list of one (a section whose other cards are in the side column) says nothing the entry doesn't.
+            const shown = [...cards.querySelectorAll('[data-product-card-link]')].filter(link => !link.hidden);
+            cards.hidden = cards.dataset.for !== active?.element.id || shown.length < 2;
         }
         const current = index?.querySelector('[data-product-section-link][aria-current]');
         if (current && index.scrollHeight > index.clientHeight) {
@@ -196,8 +198,18 @@
                 if (words.length > 0 && cardMatches > 0 && card.matches('details:not([open])')) card.open = true;
                 sectionMatches += cardMatches;
             }
-            section.element.hidden = words.length > 0 && sectionMatches === 0
-                || section.element.hasAttribute('data-product-joined-away');
+            // A section joined into another one, or one the product's type does not use yet (data-product-dormant),
+            // stays hidden. The search hides and shows only what it hid itself: other scripts hide sections too
+            // (Free previews while the product has no files).
+            const away = section.element.hasAttribute('data-product-joined-away')
+                || section.element.hasAttribute('data-product-dormant');
+            if (away || (words.length > 0 && sectionMatches === 0)) {
+                if (!away && !section.element.hidden) section.element.dataset.productSearchHidden = '';
+                section.element.hidden = true;
+            } else if ('productSearchHidden' in section.element.dataset) {
+                delete section.element.dataset.productSearchHidden;
+                section.element.hidden = false;
+            }
             matches += sectionMatches;
         }
         status.textContent = words.length > 0 ? status.dataset.matches.replace('%1', matches) : '';
@@ -315,6 +327,24 @@
         }, { passive: true });
     }
 
+    // More › Add variants (or files): the section of a type the product can still become comes into the page and
+    // the index, and the page goes to it.
+    editor.addEventListener('click', event => {
+        const wake = event.target.closest('[data-product-wake]');
+        const section = wake && sections.find(({ element }) => element.id === wake.dataset.productWake);
+        if (!section) return;
+        section.element.removeAttribute('data-product-dormant');
+        section.element.hidden = false;
+        for (const link of links) {
+            if (link.hash === '#' + section.element.id) link.hidden = false;
+        }
+        wake.hidden = true;
+        wake.closest('[popover]')?.hidePopover?.();
+        render();
+        history.pushState(null, '', '#' + section.element.id);
+        goTo(section, true);
+    });
+
     editor.addEventListener('click', event => {
         const link = event.target.closest(linkSelector);
         if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -374,6 +404,7 @@
                 }
                 side.setAttribute('data-product-joined-away', '');
                 side.hidden = true;
+                for (const entry of editor.querySelectorAll(`[data-product-join-entry="${CSS.escape(side.id)}"]`)) entry.hidden = false;
             } else if (!together && side.hasAttribute('data-product-joined-away')) {
                 const joined = [...form.querySelectorAll(`[data-product-joined="${CSS.escape(side.id)}"]`)];
                 for (const card of joined) {
@@ -382,6 +413,7 @@
                 }
                 side.removeAttribute('data-product-joined-away');
                 side.hidden = false;
+                for (const entry of editor.querySelectorAll(`[data-product-join-entry="${CSS.escape(side.id)}"]`)) entry.hidden = true;
             }
         }
         aside.toggleAttribute('data-product-aside-empty',

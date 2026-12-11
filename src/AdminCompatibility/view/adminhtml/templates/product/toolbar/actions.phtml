@@ -13,8 +13,8 @@ use Magento\Framework\Escaper;
 
 /**
  * The product header's actions, in the design's order: view on storefront, the store view, More (go to a section on
- * narrow screens, Add attribute, Duplicate, Delete product), Discard while there are changes, and the Save split
- * button. One set: product-navigation.js moves it into the slim bar once the header has scrolled away.
+ * narrow screens, Add attribute, the sections of a type the product can still become, Duplicate, Delete product),
+ * Discard while there are changes, and the Save split button. One set: product-navigation.js moves it into the slim bar once the header has scrolled away.
  *
  * @var Escaper $escaper
  * @var Toolbar $toolbar
@@ -29,6 +29,7 @@ $editor = $toolbar->getEditor();
 $form = $presentation['form'];
 $attributeAssignment = $presentation['attributeAssignment'] ?? null;
 $sections = (array) ($presentation['sections'] ?? []);
+$dormant = (array) ($presentation['dormant'] ?? []);
 $storefront = $native ? $block->getData('header')?->getStorefrontUrl() : null;
 $context = $native && !empty($presentation['hasContext']) ? $toolbar->getChildBlock('context')?->setData('toolbar', $toolbar)->toHtml() : '';
 $duplicate = null;
@@ -69,7 +70,8 @@ if (!$native) {
                 </p>
                 <?php foreach ($sections as $section): ?>
                     <a class="<?= $escaper->escapeHtmlAttr($item) ?>" role="menuitem"
-                       href="#<?= $escaper->escapeHtmlAttr('product-section-' . $section['id']) ?>" data-product-toolbar-link>
+                       href="#<?= $escaper->escapeHtmlAttr('product-section-' . $section['id']) ?>" data-product-toolbar-link
+                       <?= !empty($section['dormant']) ? 'hidden' : '' ?>>
                         <span class="min-w-0 flex-1 truncate"><?= $escaper->escapeHtml($section['label']) ?></span>
                     </a>
                 <?php endforeach; ?>
@@ -90,6 +92,15 @@ if (!$native) {
                 <span class="min-w-0 flex-1 truncate"><?= $escaper->escapeHtml(__('Add attribute')) ?></span>
             </button>
         <?php endif; ?>
+        <?php // Sections of another type the product can still become (variants, files): out of the page until asked for. ?>
+        <?php foreach ($dormant as $offer): ?>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr($item) ?>" role="menuitem"
+                    aria-controls="<?= $escaper->escapeHtmlAttr('product-section-' . $offer['section']) ?>"
+                    data-product-wake="<?= $escaper->escapeHtmlAttr('product-section-' . $offer['section']) ?>">
+                <?= $icons->renderHtml($offer['icon'], $styles->get('control.menu-icon')) ?>
+                <span class="min-w-0 flex-1 truncate"><?= $escaper->escapeHtml($offer['label']) ?></span>
+            </button>
+        <?php endforeach; ?>
         <?php if ($duplicate): ?>
             <button type="submit" form="hyva-admin-product-edit" class="<?= $escaper->escapeHtmlAttr($item) ?>" role="menuitem"
                     formaction="<?= $escaper->escapeUrl($editor->getSaveUrl($form, 'duplicate')) ?>"
