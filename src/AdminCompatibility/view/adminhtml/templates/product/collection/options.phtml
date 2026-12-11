@@ -5,7 +5,154 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\CardEmpty;
+use Hyva\AdminCompatibility\Ui\ProductList;
+use Hyva\AdminCompatibility\Ui\RepeatingRows;
+use Hyva\AdminCompatibility\ViewModel\ProductCollectionKinds;
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
 /*
- * Customisable options (product[options]). Drawn by the generic product collection rendering for now; see list.phtml
- * for what a kind's partial may print.
+ * Customisable options (product[options]), drawn by product-collection-options.js: one block per option with a head
+ * (grip, its title, how shoppers fill it in as a sentence and whether it is required, remove), its title, type and
+ * Required, then the price, SKU and limits of a text, file or date option, or the values of a select option as
+ * Repeating rows (title, price with its currency or %, price type, SKU, remove) with "Add a value". Options and values
+ * reorder by their grips, by dragging or from the keyboard. With no options the card shows an empty state with
+ * "Add an option" and "Import from a product". Without the script the generic rendering is used. See list.phtml for
+ * what a kind's partial may print.
  */
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$kinds = $viewModels->require(ProductCollectionKinds::class);
+$icons = $viewModels->require(Icons::class);
+$encode = static fn (array $value): string => json_encode($value, JSON_THROW_ON_ERROR);
+// Drag states of an option or a value, as in the other ordered lists.
+$dragStates = ' motion-safe:transition-[background-color,opacity] motion-safe:duration-150'
+    . ' data-[collection-dragging]:bg-subtle data-[collection-dragging]:opacity-60'
+    . ' data-[collection-lifted]:bg-accent-subtle data-[collection-drop=before]:shadow-[inset_0_2px_0_var(--color-accent)]'
+    . ' data-[collection-drop=after]:shadow-[inset_0_-2px_0_var(--color-accent)]';
+$classes = [
+    'rowHandle' => ProductList::GRIP,
+    'optionsFrame' => '@container/options grid min-w-0 gap-3',
+    'options' => 'm-0 grid min-w-0 list-none gap-3 p-0 empty:hidden',
+    'option' => 'group/row relative grid min-w-0 rounded-panel border border-line bg-surface' . $dragStates,
+    'optionHead' => 'flex min-w-0 items-start gap-2 px-3 pt-3',
+    'optionHeadText' => 'grid min-w-0 flex-1 gap-0.5 pt-0.5',
+    'optionTitle' => 'm-0 truncate text-body font-semibold text-ink',
+    'optionSummary' => 'm-0 text-small text-secondary',
+    'optionBody' => 'm-0 grid min-w-0 gap-4 border-0 px-3 pt-3 pb-4 @min-[35rem]/options:px-4',
+    'optionMain' => 'grid min-w-0 items-start gap-x-4 gap-y-3'
+        . ' @min-[35rem]/options:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_auto]',
+    'optionDetails' => 'grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,10rem),1fr))] items-start gap-x-4'
+        . ' gap-y-3 empty:hidden',
+    'spacer' => 'size-7 flex-none',
+    'field' => 'grid min-w-0 gap-1.5',
+    'fieldLabel' => ControlClasses::FIELD_LABEL,
+    'optional' => ControlClasses::OPTIONAL_MARK,
+    'input' => ControlClasses::INPUT,
+    'numberInput' => ControlClasses::INPUT . ' tabular-nums',
+    'help' => ControlClasses::HELP,
+    'inputGroup' => ControlClasses::INPUT_GROUP,
+    'inGroup' => ControlClasses::INPUT_IN_GROUP,
+    'addonBefore' => ControlClasses::ADDON_BEFORE,
+    'remove' => RepeatingRows::REMOVE,
+    'add' => RepeatingRows::ADD,
+    'actions' => 'flex flex-wrap items-center gap-1',
+    'count' => ProductList::COUNT . ' ms-2 align-[1px]',
+    // The values of a select option: Repeating rows with a grip before each row.
+    'values' => '@container grid min-w-0 gap-2',
+    'valuesHead' => 'hidden min-w-0 items-end gap-x-2 text-small font-medium text-muted @min-[32rem]:grid'
+        . ' grid-cols-[1.75rem_minmax(0,1fr)_var(--size-control)]',
+    'valuesHeadCells' => 'grid min-w-0 gap-x-3',
+    'valuesList' => 'm-0 grid min-w-0 list-none gap-2 p-0 empty:hidden',
+    'valueRow' => 'grid min-w-0 grid-cols-[1.75rem_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 rounded-control'
+        . ' @max-[32rem]:items-start @max-[32rem]:border-b @max-[32rem]:border-line @max-[32rem]:pb-3'
+        . ' @max-[32rem]:last:border-0 @max-[32rem]:last:pb-0' . $dragStates,
+    // Under 32rem the title takes a line and the rest wrap, at least 8.5rem each.
+    'valueCells' => 'grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,8.5rem),1fr))] items-start gap-x-3 gap-y-2'
+        . ' @min-[32rem]:items-center',
+    'valueWide' => 'col-span-full @min-[32rem]:col-span-1',
+    'valueCaption' => 'hidden text-caption font-medium text-muted @max-[32rem]:block',
+    'valueRemove' => RepeatingRows::REMOVE . ' @max-[32rem]:mt-5',
+    'valueGrip' => '@max-[32rem]:mt-6',
+    'valuesEmpty' => 'm-0 text-small text-muted',
+    // Value columns from 32rem (an option's body is narrower than its card): title, price, price type, SKU; more
+    // columns share the rest of the width evenly.
+    'valueColumns1' => '@min-[32rem]:grid-cols-1',
+    'valueColumns2' => '@min-[32rem]:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]',
+    'valueColumns3' => '@min-[32rem]:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)]',
+    'valueColumns4' => '@min-[32rem]:grid-cols-[minmax(0,1.3fr)_minmax(6.5rem,1.1fr)_minmax(0,1fr)_minmax(0,1fr)]',
+    'valueColumns5' => '@min-[32rem]:grid-cols-[minmax(0,1.4fr)_repeat(4,minmax(0,1fr))]',
+    'valueColumns6' => '@min-[32rem]:grid-cols-[minmax(0,1.4fr)_repeat(5,minmax(0,1fr))]',
+    'empty' => CardEmpty::ROOT,
+    'emptyIcon' => CardEmpty::ICON,
+    'emptyText' => CardEmpty::TEXT,
+    'emptyTitle' => CardEmpty::TITLE,
+    'emptyDesc' => CardEmpty::DESC,
+    'emptyActions' => CardEmpty::ACTIONS,
+    'emptyButton' => ControlClasses::button('small'),
+    'emptyQuiet' => RepeatingRows::ADD,
+];
+$labels = [
+    'addOption' => __('Add an option'),
+    'importOptions' => __('Import from a product'),
+    'emptyTitle' => __('No customisable options'),
+    'emptyText' => __('Let shoppers add something when they buy: engraving, a cushion, a longer warranty.'),
+    'untitled' => __('Untitled option'),
+    'untitledValue' => __('Untitled value'),
+    'removeOption' => __('Remove %1'),
+    'optionRemoved' => __('%1 removed.'),
+    'addValue' => __('Add a value'),
+    'noValues' => __('No values yet. Add the first one shoppers can pick.'),
+    'removeValue' => __('Remove value %1'),
+    'removeValueTip' => __('Remove value'),
+    'valueRemoved' => __('Value %1 removed.'),
+    'valueLabel' => __('%1, value %2'),
+    'optionalMark' => __('(optional)'),
+    'required' => __('Required'),
+    'optionalOption' => __('Optional'),
+    'chooseType' => __('Choose how shoppers fill it in'),
+    'otherType' => __('Shoppers fill it in as: %1'),
+    'reorderOption' => __('Reorder %1'),
+    'fields' => [
+        'title' => __('Title'),
+        'type' => __('Shoppers fill it in as'),
+        'is_require' => __('Required'),
+        'price' => __('Price'),
+        'price_type' => __('Price type'),
+        'sku' => __('SKU'),
+        'max_characters' => __('Maximum characters'),
+        'file_extension' => __('File extensions'),
+        'image_size_x' => __('Maximum image width (px)'),
+        'image_size_y' => __('Maximum image height (px)'),
+    ],
+    // How shoppers fill in each type of option, in plain words.
+    'types' => [
+        'field' => __('Shoppers type a line of text'),
+        'area' => __('Shoppers type a longer text'),
+        'file' => __('Shoppers upload a file'),
+        'drop_down' => __('Shoppers pick one value from a drop-down'),
+        'radio' => __('Shoppers pick one value, as radio buttons'),
+        'checkbox' => __('Shoppers pick any values, as checkboxes'),
+        'multiple' => __('Shoppers pick any values from a list'),
+        'date' => __('Shoppers pick a date'),
+        'date_time' => __('Shoppers pick a date and a time'),
+        'time' => __('Shoppers pick a time'),
+    ],
+];
+$stringify = static function (array $value) use (&$stringify): array {
+    return array_map(static fn ($item) => is_array($item) ? $stringify($item) : (string) $item, $value);
+};
+?>
+<template data-collection-kind-config data-classes="<?= $escaper->escapeHtmlAttr($encode($classes)) ?>"
+          data-labels="<?= $escaper->escapeHtmlAttr($encode($stringify($labels))) ?>"></template>
+<template data-collection-icon="options-remove"><?= $icons->renderHtml('menu/trash-2', '', ['width' => 16, 'height' => 16]) ?></template>
+<template data-collection-icon="options-empty"><?= $icons->renderHtml('collections/list-plus', '', ['width' => 20, 'height' => 20]) ?></template>
+<?php if ($kinds->claim('script:options')): ?>
+    <script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminCompatibility::js/product-collection-options.js')) ?>"></script>
+<?php endif; ?>

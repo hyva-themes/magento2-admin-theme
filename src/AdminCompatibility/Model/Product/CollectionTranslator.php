@@ -48,6 +48,11 @@ class CollectionTranslator implements SectionTranslatorInterface
         $readonly = $product->getOptionsReadonly();
         $collection = $this->collection($component, (array) ($record['options'] ?? []), 'product[options]');
         $collection['readonly'] = $readonly;
+        // An option's or a value's price wears the currency Magento puts before it (a percentage shows %).
+        $symbol = $this->priceSymbol($component);
+        if ($symbol !== '') {
+            $collection['fields'] = $this->withPricePrefix($collection['fields'], $symbol);
+        }
         $config = $this->config($section->getChildComponents()['container_header'] ?? $section);
         $collection['description'] = (string) ($config['content'] ?? '');
         $message = $section->getComponent('message');
@@ -69,6 +74,47 @@ class CollectionTranslator implements SectionTranslatorInterface
         return $this->section([$collection], [], $readonly ? [] : ['product[affect_product_custom_options]' => 1], [
             'product[options]', 'product[affect_product_custom_options]',
         ]);
+    }
+
+    /**
+     * The currency symbol Magento's custom options put before a price (its addbefore), or ''.
+     *
+     * @param UiComponentInterface $node
+     * @return string
+     */
+    private function priceSymbol(UiComponentInterface $node): string
+    {
+        foreach ($node->getChildComponents() as $name => $child) {
+            $before = $name === 'price' ? ($this->config($child)['addbefore'] ?? null) : null;
+            if (is_string($before) && trim($before) !== '' && !str_contains($before, '${')) {
+                return trim($before);
+            }
+            $found = $this->priceSymbol($child);
+            if ($found !== '') {
+                return $found;
+            }
+        }
+        return '';
+    }
+
+    /**
+     * The fields, with the symbol before every price, in nested lists (an option's values) too.
+     *
+     * @param array $fields
+     * @param string $symbol
+     * @return array
+     */
+    private function withPricePrefix(array $fields, string $symbol): array
+    {
+        foreach ($fields as &$field) {
+            if ($field['type'] === 'collection') {
+                $field['collection']['fields'] = $this->withPricePrefix($field['collection']['fields'], $symbol);
+            } elseif ($field['path'] === 'price' && $field['type'] === 'input') {
+                $field['prefix'] = $symbol;
+            }
+        }
+        unset($field);
+        return $fields;
     }
 
     private function links(UiComponentInterface $section, array $source, Product $product): ?array
