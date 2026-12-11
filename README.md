@@ -99,6 +99,7 @@ The `tests` folder is left out of package archives, so run the browser suite fro
 | Check what the translation layer covers and its registries | [Hyvä Admin Compatibility](src/AdminCompatibility/README.md) |
 | Add module styles and build the admin stylesheet | [Admin styles](src/AdminShell/view/adminhtml/tailwind/README.md) |
 | Extend Quick Search or the Media Gallery | [Admin Improvements](src/AdminImprovements/README.md) |
+| Add Quick Search providers and actions, or call its JSON endpoints | [Quick Search](docs/quick-search.md) |
 
 ## Security
 

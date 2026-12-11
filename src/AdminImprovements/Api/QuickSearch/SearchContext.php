@@ -9,6 +9,11 @@ declare(strict_types=1);
 
 namespace Hyva\AdminImprovements\Api\QuickSearch;
 
+/**
+ * What a provider is asked to find, and the store scope it must respect.
+ *
+ * @api
+ */
 class SearchContext
 {
     /**

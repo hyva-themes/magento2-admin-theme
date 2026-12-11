@@ -9,6 +9,11 @@ declare(strict_types=1);
 
 namespace Hyva\AdminImprovements\Api\QuickSearch;
 
+/**
+ * One Quick Search result: a destination (link) or a registered action (action).
+ *
+ * @api
+ */
 class SearchResult
 {
     /** @param list<string> $context */
