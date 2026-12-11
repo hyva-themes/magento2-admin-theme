@@ -109,3 +109,47 @@ test('Catalog > Products shows each row\'s actions in one menu and the type as a
     await expect(dialog).toBeHidden();
     await expect(trigger).toBeFocused();
 });
+
+// Nothing is sent: the test cancels each confirmation, and any request to an order action fails the test.
+test('Sales > Orders rows offer the order actions in their menu, Cancel order last and asking first', async ({ adminPage: page }) => {
+    const sent = [];
+    await page.route(/\/sales\/order\/(massCancel|email|pdfshipments)\//, (route) => {
+        sent.push(route.request().url());
+        return route.abort();
+    });
+    await openFromMenu(page, 'sales/order/');
+    await expectNative(page);
+    const region = page.getByRole('region', { name: 'Orders', exact: true });
+    await expect(region.getByText(/^1–\d+ of [\d,]+ orders$/)).toBeVisible();
+
+    // The first order that can still be cancelled.
+    const row = region.locator('tbody tr').filter({ has: page.locator('[role="menuitem"]', { hasText: 'Cancel order…' }) }).first();
+    const order = (await row.getByRole('rowheader').innerText()).trim();
+    await row.hover();
+    const trigger = row.getByRole('button', { name: `Actions for ${order}` });
+    await trigger.click();
+    const menu = page.getByRole('menu', { name: `Actions for ${order}` });
+    await expect(menu).toContainText(`Order #${order}`);
+    const items = menu.getByRole('menuitem');
+    await expect(items.first()).toHaveText('View order');
+    await expect(menu.getByRole('menuitem', { name: 'Resend confirmation' })).toBeVisible();
+    await expect(items.last()).toHaveText('Cancel order…');
+
+    // Resend confirmation asks first, then goes to Magento's own order email action.
+    await menu.getByRole('menuitem', { name: 'Resend confirmation' }).click();
+    const dialog = page.getByRole('alertdialog');
+    await expect(dialog).toContainText(`Resend the confirmation of order #${order}?`);
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+
+    // Cancel order… asks with the order's number; cancelling the dialog leaves the order alone.
+    await trigger.click();
+    await items.last().click();
+    await expect(dialog).toContainText(`Cancel order #${order}?`);
+    await expect(dialog.getByRole('button', { name: 'Cancel order', exact: true })).toBeVisible();
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+    expect(sent).toEqual([]);
+});

@@ -63,6 +63,8 @@ $htmlLabel = static function (array $nodes) use (&$htmlLabel): string {
 // has row deletes of its own: then a row without one is a record that cannot be deleted.
 $bulkDelete = $actions && !$rowMenu->rowsHaveDelete($grid['items'] ?? [], array_keys($actions))
     ? $rowMenu->bulkDelete($grid['bulk'] ?? null) : null;
+// What the row "⋯" adds to the row actions: promoted bulk actions, links, clearer labels (GridRowExtras).
+$rowMenuConfig = (array) ($listing->getData('row_menu') ?? $grid['presentation']['row_menu'] ?? []);
 // Per-column icons for option values: column => [value => icon name, or [icon, 'muted' => true]] (cell/text.phtml).
 $iconColumns = (array) ($listing->getData('icon_columns') ?? $grid['presentation']['icon_columns'] ?? []);
 // The record's own page (the pencil's Edit or View link), so the ID and primary cells can open it directly.
@@ -213,6 +215,9 @@ foreach ($ordered as $key => $column) {
                                 ->setData('status_tones', $statuses[$key] ?? [])
                                 ->setData('value_icons', (array) ($iconColumns[$key] ?? []))
                                 ->setData('bulk_delete', $bulkDelete)
+                                ->setData('row_menu', $rowMenuConfig)
+                                ->setData('rows', $rowMenuConfig ? $grid['items'] : [])
+                                ->setData('bulk', $rowMenuConfig ? ($grid['bulk'] ?? null) : null)
                                 ->setData('inline_edit', $inlineEdit)
                                 ->setData('row_label', $rowLabel)
                                 ->setData('row_href', $key === $primary || in_array($key, $identifiers, true)

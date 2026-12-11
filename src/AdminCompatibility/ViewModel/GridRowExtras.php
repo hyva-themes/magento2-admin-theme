@@ -1,0 +1,148 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+declare(strict_types=1);
+
+namespace Hyva\AdminCompatibility\ViewModel;
+
+use Hyva\AdminCompatibility\Model\Grid\RowMenu\RowGuardInterface;
+use Magento\Backend\Model\UrlInterface;
+use Magento\Framework\AuthorizationInterface;
+use Magento\Framework\View\Element\Block\ArgumentInterface;
+
+/**
+ * A listing's `row_menu` presentation option (beside `icon_columns`): what its row "⋯" menu adds to the row actions
+ * Magento or the module declared.
+ *
+ * - `label`: the menu's first line, with %1 for the record ("Order #%1").
+ * - `labels`: row action key => a clearer label for it ("view" => "View order").
+ * - `actions`: key => an item, in menu order (destructive ones still go last, after the rule):
+ *   - `bulk`: the key of one of the listing's bulk actions, posted for this row alone with the bulk action's own URL,
+ *     fields and ACL; a download posts straight away, others ask with `confirm` or the bulk action's own message.
+ *   - or `route` and `params` (request parameter => row field): a link to that admin route, shown only when the user
+ *     has `resource`; with `confirm` it asks first.
+ *   - `label`, optional `confirm` (`title`, `message`; %1 is the record), optional `guard` (a RowGuardInterface that
+ *     decides per row).
+ */
+class GridRowExtras implements ArgumentInterface
+{
+    public function __construct(
+        private readonly AuthorizationInterface $authorization,
+        private readonly UrlInterface $urls
+    ) {
+    }
+
+    public function label(array $config, string $rowLabel): string
+    {
+        $label = $config['label'] ?? null;
+
+        return is_string($label) && $label !== '' && $rowLabel !== '' ? (string) __($label, $rowLabel) : $rowLabel;
+    }
+
+    /**
+     * The row's own actions with the clearer labels the listing declares.
+     */
+    public function relabel(array $config, array $actions): array
+    {
+        foreach ((array) ($config['labels'] ?? []) as $key => $label) {
+            if (is_array($actions[$key] ?? null) && is_string($label) && $label !== '') {
+                $actions[$key]['label'] = (string) __($label);
+                unset($actions[$key]['ariaLabel']);
+            }
+        }
+
+        return $actions;
+    }
+
+    /**
+     * The items the listing adds for this row, as row actions (href, label, post, data, confirm, direct, download).
+     *
+     * @return array<string, array>
+     */
+    public function actions(array $config, array $row, array $rows, ?array $bulk, string $rowLabel): array
+    {
+        $items = [];
+        foreach ((array) ($config['actions'] ?? []) as $key => $item) {
+            if (!is_array($item) || !is_string($item['label'] ?? null)
+                || (($item['guard'] ?? null) instanceof RowGuardInterface && !$item['guard']->allows($row, $rows))
+            ) {
+                continue;
+            }
+            $action = isset($item['bulk']) ? $this->fromBulk($item, $row, $bulk) : $this->link($item, $row);
+            if ($action === null) {
+                continue;
+            }
+            $confirm = $this->confirm($item['confirm'] ?? null, $rowLabel);
+            if ($confirm !== null) {
+                $action['confirm'] = $confirm;
+                unset($action['direct']);
+            }
+            $items['row_menu_' . $key] = ['label' => (string) __($item['label'])] + $action;
+        }
+
+        return $items;
+    }
+
+    private function fromBulk(array $item, array $row, ?array $bulk): ?array
+    {
+        $source = $bulk['actions'][$item['bulk']] ?? null;
+        $id = $row['massaction_id'] ?? null;
+        if (!is_array($source) || !is_string($source['url'] ?? null) || $source['url'] === '' || !empty($source['option'])
+            || !is_scalar($id) || (string) $id === ''
+        ) {
+            return null;
+        }
+        $field = (string) ($bulk['field'] ?? 'selected');
+        $data = array_map('strval', (array) ($source['fields'] ?? []));
+        if (($bulk['selectionFormat'] ?? '') === 'array') {
+            $data[$field . '[]'] = (string) $id;
+        } else {
+            $data[$field] = (string) $id;
+            $data['massaction_prepare_key'] = $field;
+        }
+        $action = ['href' => $source['url'], 'post' => true, 'data' => $data];
+        if (!empty($source['download'])) {
+            return $action + ['direct' => true, 'download' => true];
+        }
+        $message = (string) ($source['message'] ?? '');
+
+        return $action + ($message === '' ? ['direct' => true]
+            : ['confirm' => ['title' => (string) ($source['label'] ?? ''), 'message' => $message]]);
+    }
+
+    private function link(array $item, array $row): ?array
+    {
+        $route = $item['route'] ?? null;
+        $resource = $item['resource'] ?? null;
+        if (!is_string($route) || $route === '' || !is_string($resource) || !$this->authorization->isAllowed($resource)) {
+            return null;
+        }
+        $params = [];
+        foreach ((array) ($item['params'] ?? []) as $param => $field) {
+            $value = $field === 'massaction_id' ? ($row['massaction_id'] ?? null) : ($row[$field] ?? null);
+            $value = is_array($value) ? ($value['value'] ?? null) : $value;
+            if (!is_scalar($value) || (string) $value === '') {
+                return null;
+            }
+            $params[(string) $param] = (string) $value;
+        }
+
+        return ['href' => $this->urls->getUrl($route, $params)];
+    }
+
+    private function confirm(mixed $confirm, string $rowLabel): ?array
+    {
+        if (!is_array($confirm) || !is_string($confirm['title'] ?? null)) {
+            return null;
+        }
+
+        return [
+            'title' => (string) __($confirm['title'], $rowLabel),
+            'message' => (string) __((string) ($confirm['message'] ?? ''), $rowLabel),
+        ];
+    }
+}

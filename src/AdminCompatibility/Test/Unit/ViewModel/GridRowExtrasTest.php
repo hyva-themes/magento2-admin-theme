@@ -1,0 +1,89 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+declare(strict_types=1);
+
+namespace Hyva\AdminCompatibility\Test\Unit\ViewModel;
+
+use Hyva\AdminCompatibility\Model\Grid\RowMenu\RowGuardInterface;
+use Hyva\AdminCompatibility\ViewModel\GridRowExtras;
+use Magento\Backend\Model\UrlInterface;
+use Magento\Framework\AuthorizationInterface;
+use PHPUnit\Framework\TestCase;
+
+class GridRowExtrasTest extends TestCase
+{
+    private const BULK = [
+        'field' => 'selected',
+        'selectionFormat' => 'array',
+        'actions' => [
+            'cancel' => ['url' => '/cancel', 'label' => 'Cancel', 'message' => 'Cancel the selected orders?', 'option' => [],
+                'fields' => ['namespace' => 'sales_order_grid']],
+            'pdf' => ['url' => '/pdf', 'label' => 'Print', 'message' => '', 'option' => [], 'download' => true,
+                'fields' => ['namespace' => 'sales_order_grid']],
+        ],
+    ];
+
+    public function testBulkActionsAndLinksBecomeItemsForTheRow(): void
+    {
+        $extras = $this->extras(true);
+        $config = [
+            'label' => 'Order #%1',
+            'labels' => ['view' => 'View order'],
+            'actions' => [
+                'print' => ['bulk' => 'pdf', 'label' => 'Print packing slip'],
+                'email' => ['route' => 'sales/order/email', 'params' => ['order_id' => 'massaction_id'],
+                    'resource' => 'Magento_Sales::email', 'label' => 'Resend confirmation',
+                    'confirm' => ['title' => 'Resend #%1?', 'message' => 'Again.']],
+                'cancel' => ['bulk' => 'cancel', 'label' => 'Cancel order…',
+                    'confirm' => ['title' => 'Cancel order #%1?', 'message' => 'This can’t be undone.']],
+            ],
+        ];
+        $row = ['massaction_id' => '7'];
+
+        self::assertSame('Order #100', $extras->label($config, '100'));
+        self::assertSame('View order', $extras->relabel($config, ['view' => ['label' => 'View']])['view']['label']);
+        $items = $extras->actions($config, $row, [$row], self::BULK, '100');
+        self::assertSame(['row_menu_print', 'row_menu_email', 'row_menu_cancel'], array_keys($items));
+        self::assertSame(['namespace' => 'sales_order_grid', 'selected[]' => '7'], $items['row_menu_print']['data']);
+        self::assertTrue($items['row_menu_print']['direct'] && $items['row_menu_print']['download']);
+        self::assertSame('/sales/order/email?order_id=7', $items['row_menu_email']['href']);
+        self::assertSame('Resend #100?', $items['row_menu_email']['confirm']['title']);
+        self::assertTrue($items['row_menu_cancel']['post']);
+        self::assertSame('Cancel order #100?', $items['row_menu_cancel']['confirm']['title']);
+    }
+
+    public function testGuardsAclAndMissingBulkActionsLeaveItemsOut(): void
+    {
+        $refuse = new class implements RowGuardInterface {
+            public function allows(array $row, array $rows): bool
+            {
+                return false;
+            }
+        };
+        $config = ['actions' => [
+            'cancel' => ['bulk' => 'cancel', 'label' => 'Cancel order…', 'guard' => $refuse],
+            'hold' => ['bulk' => 'hold', 'label' => 'Hold'],
+            'email' => ['route' => 'sales/order/email', 'params' => ['order_id' => 'massaction_id'],
+                'resource' => 'Magento_Sales::email', 'label' => 'Resend confirmation'],
+        ]];
+
+        self::assertSame([], $this->extras(false)->actions($config, ['massaction_id' => '7'], [], self::BULK, '100'));
+    }
+
+    private function extras(bool $allowed): GridRowExtras
+    {
+        $authorization = $this->createStub(AuthorizationInterface::class);
+        $authorization->method('isAllowed')->willReturn($allowed);
+        $urls = $this->createStub(UrlInterface::class);
+        $urls->method('getUrl')->willReturnCallback(
+            static fn (string $route, array $params): string => '/' . $route . '?' . http_build_query($params)
+        );
+
+        return new GridRowExtras($authorization, $urls);
+    }
+}

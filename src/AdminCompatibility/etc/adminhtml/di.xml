@@ -4155,6 +4155,18 @@
                 </item>
                 <item name="sales_order_creditmemo_grid" xsi:type="array">
                     <item name="primary_column" xsi:type="string">increment_id</item>
+                    <item name="row_menu" xsi:type="array">
+                        <item name="label" xsi:type="string">Credit memo #%1</item>
+                        <item name="labels" xsi:type="array">
+                            <item name="view" xsi:type="string">View credit memo</item>
+                        </item>
+                        <item name="actions" xsi:type="array">
+                            <item name="print" xsi:type="array">
+                                <item name="bulk" xsi:type="string">pdfcreditmemos_order</item>
+                                <item name="label" xsi:type="string">Print credit memo</item>
+                            </item>
+                        </item>
+                    </item>
                     <item name="compact_columns" xsi:type="array">
                         <item name="order_increment_id" xsi:type="string">order_increment_id</item>
                         <item name="state" xsi:type="string">state</item>
@@ -4226,6 +4238,18 @@
                 </item>
                 <item name="sales_order_invoice_grid" xsi:type="array">
                     <item name="primary_column" xsi:type="string">increment_id</item>
+                    <item name="row_menu" xsi:type="array">
+                        <item name="label" xsi:type="string">Invoice #%1</item>
+                        <item name="labels" xsi:type="array">
+                            <item name="view" xsi:type="string">View invoice</item>
+                        </item>
+                        <item name="actions" xsi:type="array">
+                            <item name="print" xsi:type="array">
+                                <item name="bulk" xsi:type="string">pdfinvoices_order</item>
+                                <item name="label" xsi:type="string">Print invoice</item>
+                            </item>
+                        </item>
+                    </item>
                     <item name="compact_columns" xsi:type="array">
                         <item name="order_increment_id" xsi:type="string">order_increment_id</item>
                         <item name="state" xsi:type="string">state</item>
@@ -4246,6 +4270,41 @@
                 </item>
                 <item name="sales_order_grid" xsi:type="array">
                     <item name="primary_column" xsi:type="string">increment_id</item>
+                    <!-- The row menu as designed: View order, Print packing slip, Resend confirmation, Cancel order… -->
+                    <item name="row_menu" xsi:type="array">
+                        <item name="label" xsi:type="string">Order #%1</item>
+                        <item name="labels" xsi:type="array">
+                            <item name="view" xsi:type="string">View order</item>
+                        </item>
+                        <item name="actions" xsi:type="array">
+                            <item name="packing_slip" xsi:type="array">
+                                <item name="bulk" xsi:type="string">pdfshipments_order</item>
+                                <item name="label" xsi:type="string">Print packing slip</item>
+                                <item name="guard" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\RowGuard\OrderHasShipment</item>
+                            </item>
+                            <item name="email" xsi:type="array">
+                                <item name="route" xsi:type="string">sales/order/email</item>
+                                <item name="params" xsi:type="array">
+                                    <item name="order_id" xsi:type="string">massaction_id</item>
+                                </item>
+                                <item name="resource" xsi:type="string">Magento_Sales::email</item>
+                                <item name="label" xsi:type="string">Resend confirmation</item>
+                                <item name="confirm" xsi:type="array">
+                                    <item name="title" xsi:type="string">Resend the confirmation of order #%1?</item>
+                                    <item name="message" xsi:type="string">The customer gets the order confirmation email again.</item>
+                                </item>
+                            </item>
+                            <item name="cancel" xsi:type="array">
+                                <item name="bulk" xsi:type="string">cancel</item>
+                                <item name="label" xsi:type="string">Cancel order…</item>
+                                <item name="guard" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\RowGuard\OrderCancellable</item>
+                                <item name="confirm" xsi:type="array">
+                                    <item name="title" xsi:type="string">Cancel order #%1?</item>
+                                    <item name="message" xsi:type="string">This can’t be undone.</item>
+                                </item>
+                            </item>
+                        </item>
+                    </item>
                 </item>
                 <item name="search_synonyms_grid" xsi:type="array">
                     <item name="primary_column" xsi:type="string">synonyms</item>
@@ -4263,6 +4322,18 @@
                 </item>
                 <item name="sales_order_shipment_grid" xsi:type="array">
                     <item name="primary_column" xsi:type="string">increment_id</item>
+                    <item name="row_menu" xsi:type="array">
+                        <item name="label" xsi:type="string">Shipment #%1</item>
+                        <item name="labels" xsi:type="array">
+                            <item name="view" xsi:type="string">View shipment</item>
+                        </item>
+                        <item name="actions" xsi:type="array">
+                            <item name="print" xsi:type="array">
+                                <item name="bulk" xsi:type="string">pdfshipments_order</item>
+                                <item name="label" xsi:type="string">Print packing slip</item>
+                            </item>
+                        </item>
+                    </item>
                     <item name="compact_columns" xsi:type="array">
                         <item name="order_increment_id" xsi:type="string">order_increment_id</item>
                         <item name="total_qty" xsi:type="string">total_qty</item>

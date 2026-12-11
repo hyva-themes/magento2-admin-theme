@@ -154,6 +154,20 @@ always asks first, even when the bulk action posts without asking. A listing wit
 Delete can declare it in `LegacyGrid`'s `rowDeletes` (di.xml, keyed by the grid's layout name: route, request param,
 row id field, row name field, optionally `when` row field values); the route also needs its ACL in `RowActions`'
 `postResources`. Catalog and cart price rules, tax rules, ratings, attribute sets, user roles and (merchant-added) product attributes use it.
+An optional `guard` (`Model\Grid\RowDelete\GuardInterface`) leaves Delete out for records Magento always refuses:
+the entity type's default attribute set, and a role the signed-in administrator has.
+
+A listing can add to its row menu with the `row_menu` presentation option, next to `icon_columns`
+(`GridRowExtras`): `label` heads the menu (`Order #%1`, %1 is the row's primary value), `labels` renames its own row
+actions (`view` → View order), and `actions` adds items in order. An item with `bulk` posts one of the listing's bulk
+actions (its key) for this row alone, with the bulk action's URL, fields and ACL; a download (PDF) runs at once, others
+ask with the item's `confirm` (`title`, `message`, %1 is the record) or the bulk action's own message. An item with
+`route`, `params` (request param → row field, `massaction_id` for the row's id) and `resource` (ACL) links there; with
+`confirm` it asks first and then opens the URL (Magento's own `confirmSetLocation`). Either can take a `guard`
+(`Model\Grid\RowMenu\RowGuardInterface`, given the row and the page's rows) that decides per row. An item missing its
+bulk action, its ACL or a param value is left out. Orders use it for View order, Print packing slip (orders with a
+shipment), Resend confirmation (`sales/order/email`, `Magento_Sales::email`) and Cancel order… (states Magento can
+cancel); invoices, shipments and credit memos for View and Print.
 
 ## Grid icon columns
 

@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\ViewModel\GridRowExtras;
 use Hyva\AdminCompatibility\ViewModel\GridRowMenu;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
@@ -26,7 +27,20 @@ $rowLabel = (string) $block->getData('row_label');
 $bulkDelete = $block->getData('bulk_delete');
 $rowDelete = $bulkDelete && isset($row['massaction_id']) && is_scalar($row['massaction_id'])
     ? $rowMenu->deleteFromBulk($bulkDelete, $row['massaction_id'], $rowLabel) : null;
-$items = $rowMenu->items(is_array($row[$key] ?? null) ? $row[$key] : [], $rowDelete);
+// The listing's row_menu presentation option adds items (bulk actions for this row, links) and clearer labels.
+$extras = $viewModels->require(GridRowExtras::class);
+$menuConfig = (array) $block->getData('row_menu');
+$own = is_array($row[$key] ?? null) ? $row[$key] : [];
+if ($menuConfig) {
+    $own = $extras->relabel($menuConfig, $own) + $extras->actions(
+        $menuConfig,
+        $row,
+        (array) $block->getData('rows'),
+        $block->getData('bulk'),
+        $rowLabel
+    );
+}
+$items = $rowMenu->items($own, $rowDelete);
 $inline = $block->getChildBlock('inline_edit_button');
 $inlineHtml = $inline && $block->getData('inline_edit') ? $inline->addData([
     'inline_edit' => $block->getData('inline_edit'), 'row' => $row, 'row_label' => $rowLabel, 'menu_item' => true,
@@ -56,7 +70,7 @@ if (trim($inlineHtml) !== '') {
          class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu')) ?> max-h-[calc(100dvh-1rem)] w-max overflow-auto">
         <?php if ($rowLabel !== ''): ?>
             <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu-label')) ?> m-0 max-w-72" aria-hidden="true">
-                <?= $escaper->escapeHtml($rowLabel) ?>
+                <?= $escaper->escapeHtml($menuConfig ? $extras->label($menuConfig, $rowLabel) : $rowLabel) ?>
             </p>
         <?php endif; ?>
         <?php foreach ($items as $index => $choice): ?>
@@ -89,6 +103,17 @@ if (trim($inlineHtml) !== '') {
                         <?php endif; ?>
                         data-grid-action-title="<?= $escaper->escapeHtmlAttr($title) ?>"
                         data-grid-action-message="<?= $escaper->escapeHtmlAttr($message) ?>">
+                    <?= /* @noEscape */ $icon ?>
+                    <span class="min-w-0 flex-1 truncate"><?= $escaper->escapeHtml($label) ?></span>
+                </button>
+            <?php elseif (!empty($action['post'])): ?>
+                <?php // A promoted bulk action that runs at once (a PDF download): posted straight away. ?>
+                <button type="button" role="menuitem" class="<?= $escaper->escapeHtmlAttr($destructive ? $danger : $item) ?>"
+                        data-grid-action-post="<?= $escaper->escapeUrl($action['href']) ?>" data-grid-action-direct
+                        <?php if (!empty($action['download'])): ?>data-grid-action-download<?php endif; ?>
+                        <?php if (!empty($action['data'])): ?>
+                            data-grid-action-data="<?= $escaper->escapeHtmlAttr(json_encode($action['data'], JSON_THROW_ON_ERROR)) ?>"
+                        <?php endif; ?>>
                     <?= /* @noEscape */ $icon ?>
                     <span class="min-w-0 flex-1 truncate"><?= $escaper->escapeHtml($label) ?></span>
                 </button>

@@ -365,6 +365,11 @@
         const massMenu = button.closest('[data-grid-mass-options]');
         form.action = url.href;
         if (button.hasAttribute('data-grid-action-direct')) {
+            // A row menu item that runs at once (a PDF download) closes its menu and gives the focus back to the "⋯".
+            if (menu?.matches(':popover-open')) {
+                menu.hidePopover();
+                menu.previousElementSibling?.focus({ preventScroll: true });
+            }
             massMenu?.removeAttribute('open');
             massMenu?.querySelector('summary')?.focus({ preventScroll: true });
             HTMLFormElement.prototype.submit.call(form);
@@ -376,7 +381,8 @@
         dialog.querySelector('[data-grid-confirm-message]').textContent = selectionCount
             ? `${button.dataset.gridActionMessage} ${selectionCount.textContent}.` : button.dataset.gridActionMessage;
         const submit = dialog.querySelector('[data-grid-confirm-submit]');
-        submit.textContent = button.textContent.trim();
+        // "Cancel order…" opens this dialog; its own button just says what it does.
+        submit.textContent = button.textContent.trim().replace(/…$/, '');
         submit.disabled = false;
         const download = button.hasAttribute('data-grid-action-download');
         submit.toggleAttribute('data-download', download);
