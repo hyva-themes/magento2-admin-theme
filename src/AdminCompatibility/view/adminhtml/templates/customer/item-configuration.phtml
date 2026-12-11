@@ -6,12 +6,13 @@
  */
 
 use Hyva\AdminCompatibility\Model\Customer\ItemConfiguration;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $page = $block->getData('configuration');
 ?>
 <section class="grid w-full max-w-3xl min-w-0 gap-4" aria-labelledby="hyva-customer-configuration-title">
@@ -20,7 +21,7 @@ $page = $block->getData('configuration');
     </h2>
     <?php if (isset($page['error'])): ?>
         <p class="text-sm text-muted" role="status"><?= $escaper->escapeHtml($page['error']) ?></p>
-        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> justify-self-start"
+        <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?> justify-self-start"
            href="<?= $escaper->escapeUrl($page['back']) ?>"><?= $escaper->escapeHtml(__('Back to Items')) ?></a>
     <?php else: ?>
         <form class="grid min-w-0 gap-4 rounded-panel p-4 sm:p-5 bg-subtle"
@@ -37,10 +38,10 @@ $page = $block->getData('configuration');
             <?php endif; ?>
             <?= $block->getChildBlock('fields')->setData('configuration', $page)->toHtml() ?>
             <div class="flex flex-wrap items-center gap-3 border-t border-line pt-4">
-                <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" disabled>
+                <button type="submit" class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>" disabled>
                     <?= $escaper->escapeHtml(__('Save Configuration')) ?>
                 </button>
-                <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>"
+                <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?>"
                    href="<?= $escaper->escapeUrl($page['back']) ?>"><?= $escaper->escapeHtml(__('Cancel')) ?></a>
             </div>
             <p class="m-0 text-sm text-muted empty:sr-only" role="status" data-order-configuration-status></p>

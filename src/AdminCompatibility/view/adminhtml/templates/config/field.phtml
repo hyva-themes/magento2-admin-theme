@@ -10,7 +10,7 @@ use Hyva\AdminCompatibility\Ui\ColourField;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminCompatibility\ViewModel\SharedTemplates;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
-use Hyva\AdminShell\Ui\ControlClasses as Classes;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
@@ -18,6 +18,7 @@ use Magento\Framework\View\Element\Template;
 /** @var Escaper $escaper */
 /** @var Editor $editor */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $editor = $block->getParentBlock();
 $field = $block->getData('field');
 $id = $field['id'];
@@ -105,7 +106,7 @@ $renderOption = static function (array $option) use ($escaper, $selected, $unset
         . '>' . $escaper->escapeHtml($option['label'] ?? '') . '</option>';
 };
 ?>
-<div class="<?= $escaper->escapeHtmlAttr(Classes::FIELD) ?> ha-config-field gap-x-[1.375rem] gap-y-2 py-3.5" data-config-field data-scope-field
+<div class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?> ha-config-field gap-x-[1.375rem] gap-y-2 py-3.5" data-config-field data-scope-field
     <?php if ($dependencyData !== ''): ?>data-config-depends="<?= $escaper->escapeHtmlAttr($dependencyData) ?>"<?php endif; ?>
     <?php if ($widgetData !== ''): ?>data-config-widget="<?= $escaper->escapeHtmlAttr($widgetData) ?>"<?php endif; ?>
     <?= !empty($field['optionalForActivation']) ? ' data-config-activation-optional' : '' ?>
@@ -115,11 +116,11 @@ $renderOption = static function (array $option) use ($escaper, $selected, $unset
     <?php if (!in_array($type, ['hidden', 'action'], true)): ?>
         <div class="ha-config-field-label flex min-w-0 flex-wrap items-center gap-x-1.5">
             <?php if (in_array($type, ['rows', 'display', 'label'], true)): ?>
-                <span class="<?= $escaper->escapeHtmlAttr(Classes::LABEL) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-label') ?>">
+                <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-label') ?>">
                     <?= $escaper->escapeHtml($field['label']) ?>
                 </span>
             <?php else: ?>
-                <label class="<?= $escaper->escapeHtmlAttr(Classes::LABEL) ?>" for="<?= $escaper->escapeHtmlAttr($id) ?>">
+                <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>" for="<?= $escaper->escapeHtmlAttr($id) ?>">
                     <span data-config-label><?= $escaper->escapeHtml($field['label']) ?></span>
                     <?php if ($field['required']): ?><span aria-hidden="true">*</span><?php endif; ?>
                 </label>
@@ -145,7 +146,7 @@ $renderOption = static function (array $option) use ($escaper, $selected, $unset
                 <?php $controlBlock->setData('field', $field)->setData('control_attributes', $control); ?>
                 <?= $block->getChildHtml($controlAlias, false) ?>
             <?php elseif ($type === 'action'): ?>
-                <p class="<?= $escaper->escapeHtmlAttr(Classes::HELP) ?>" role="status"><?= $escaper->escapeHtml(__('This action is unavailable.')) ?></p>
+                <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.help')) ?>" role="status"><?= $escaper->escapeHtml(__('This action is unavailable.')) ?></p>
             <?php elseif ($type === 'label'): ?>
                 <?php if ($value !== ''): ?>
                     <span class="wrap-anywhere text-sm<?= !empty($field['bold']) ? ' font-semibold' : '' ?>" id="<?= $escaper->escapeHtmlAttr($id) ?>">
@@ -154,7 +155,7 @@ $renderOption = static function (array $option) use ($escaper, $selected, $unset
                 <?php endif; ?>
             <?php elseif ($type === 'select' || $isMultiselect): ?>
                 <?php /* picker.js turns a multiselect into a one-line trigger: take its height before then, not eight rows. */ ?>
-                <select class="<?= $escaper->escapeHtmlAttr($isMultiselect ? Classes::MULTISELECT . ' h-(--size-field)! min-h-(--size-field)!' : Classes::INPUT) ?>"
+                <select class="<?= $escaper->escapeHtmlAttr($isMultiselect ? $styles->get('control.multiselect') . ' h-(--size-field)! min-h-(--size-field)!' : $styles->get('control.input')) ?>"
                         data-config-picker <?= /* @noEscape */ $control . $multiple ?>
                         <?= $isYesNo ? 'data-config-yesno' : (!$isMultiselect ? 'data-config-choices' : '') ?>
                         <?php if ($steps): ?>data-picker-steps="<?= (int) count($steps) ?>"<?php endif; ?>
@@ -166,9 +167,9 @@ $renderOption = static function (array $option) use ($escaper, $selected, $unset
                     <?php endforeach; ?>
                 </select>
             <?php elseif ($type === 'textarea'): ?>
-                <textarea class="<?= $escaper->escapeHtmlAttr(Classes::TEXTAREA) ?>" <?= /* @noEscape */ $control ?> rows="4"><?= $escaper->escapeHtml((string) $value) ?></textarea>
+                <textarea class="<?= $escaper->escapeHtmlAttr($styles->get('control.textarea')) ?>" <?= /* @noEscape */ $control ?> rows="4"><?= $escaper->escapeHtml((string) $value) ?></textarea>
             <?php else: ?>
-                <input class="<?= $escaper->escapeHtmlAttr(Classes::INPUT) ?>" <?= /* @noEscape */ $control ?>
+                <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>" <?= /* @noEscape */ $control ?>
                        type="<?= /* @noEscape */ in_array($type, ['hidden', 'password'], true) ? $type : 'text' ?>"
                        value="<?= $escaper->escapeHtmlAttr((string) $value) ?>"
                        <?php if ($type === 'password'): ?>autocomplete="new-password"<?php endif; ?>
@@ -176,8 +177,8 @@ $renderOption = static function (array $option) use ($escaper, $selected, $unset
                        <?php if ($type === 'text' && ($colourFormat = ColourField::configFormat($field)) !== null): ?>data-colour-field data-colour-field-format="<?= $escaper->escapeHtmlAttr($colourFormat) ?>"<?php endif; ?>>
             <?php endif; ?>
             <?php if ($type !== 'action' && $field['canInherit']): ?>
-                <label class="<?= $escaper->escapeHtmlAttr(Classes::CHOICE) ?> ha-config-inherit ha-scope-inherit min-h-(--size-control) items-center text-[.8125rem] text-muted">
-                    <input class="<?= $escaper->escapeHtmlAttr(Classes::CHECK) ?>" type="checkbox" data-config-inherit value="1"
+                <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?> ha-config-inherit ha-scope-inherit min-h-(--size-control) items-center text-[.8125rem] text-muted">
+                    <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?>" type="checkbox" data-config-inherit value="1"
                            name="<?= $escaper->escapeHtmlAttr($field['inheritName']) ?>"
                         <?= $field['inherit'] ? 'checked' : '' ?><?= $field['inheritDisabled'] ? ' disabled data-config-locked' : '' ?>>
                     <?= $escaper->escapeHtml($field['inheritLabel']) ?>
@@ -185,17 +186,17 @@ $renderOption = static function (array $option) use ($escaper, $selected, $unset
             <?php endif; ?>
         </div>
         <?php if ($description !== ''): ?>
-            <div class="<?= $escaper->escapeHtmlAttr(Classes::HELP) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-help') ?>">
+            <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.help')) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-help') ?>">
                 <?= /* @noEscape */ $editor->getHelpHtml($description) ?>
             </div>
         <?php endif; ?>
         <?php if (!empty($field['paypalActivation'])): ?>
-            <p class="<?= $escaper->escapeHtmlAttr(Classes::HELP) ?>" data-config-activation-notice role="status" hidden>
+            <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.help')) ?>" data-config-activation-notice role="status" hidden>
                 <?= $escaper->escapeHtml(__('Complete the required PayPal credentials to enable this solution.')) ?>
             </p>
         <?php endif; ?>
         <?php if (!empty($field['paypalSwitchLabel']) || !empty($field['paypalDisablesStandalone'])): ?>
-            <div class="<?= $escaper->escapeHtmlAttr(Classes::HELP) ?>" data-config-paypal-switch hidden>
+            <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.help')) ?>" data-config-paypal-switch hidden>
                 <span role="status">
                     <?php if (!empty($field['paypalSwitchLabel'])): ?>
                         <?= $escaper->escapeHtml(__('%1 will be disabled when you save.', $field['paypalSwitchLabel'])) ?>

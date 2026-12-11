@@ -5,14 +5,14 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminCompatibility\Ui\FormCard;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $data = $block->getData('view_model')->getPrepared();
 if ($data === null) {
     return;
@@ -31,8 +31,8 @@ $field = $block->getChildBlock('field');
         <?= $field->setData('field', $setting)->toHtml() ?>
     <?php endforeach; ?>
     <?php foreach ($data['groups'] as $group): ?>
-        <fieldset class="<?= $escaper->escapeHtmlAttr(FormCard::CARD) ?>">
-            <legend class="<?= $escaper->escapeHtmlAttr(FormCard::LEGEND) ?>"><?= $escaper->escapeHtml($group['label']) ?></legend>
+        <fieldset class="<?= $escaper->escapeHtmlAttr($styles->get('form-card.card')) ?>">
+            <legend class="<?= $escaper->escapeHtmlAttr($styles->get('form-card.legend')) ?>"><?= $escaper->escapeHtml($group['label']) ?></legend>
             <div class="grid min-w-0 gap-4 pt-2 sm:grid-cols-2 lg:grid-cols-3">
                 <?php foreach ($group['fields'] as $setting): ?>
                     <?= $field->setData('field', $setting)->toHtml() ?>
@@ -42,7 +42,7 @@ $field = $block->getChildBlock('field');
     <?php endforeach; ?>
     <p class="text-sm text-muted" role="status" data-export-status hidden></p>
     <div data-export-attributes></div>
-    <button type="submit" data-legacy-save class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?> justify-self-end"
+    <button type="submit" data-legacy-save class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?> justify-self-end"
             data-export-submit hidden>
         <?= $escaper->escapeHtml(__('Continue')) ?>
     </button>

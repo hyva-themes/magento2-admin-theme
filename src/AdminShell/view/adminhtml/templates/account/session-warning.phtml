@@ -7,12 +7,13 @@
 
 use Aligent\Pci4Compatibility\ViewModel\Modal;
 use Hyva\AdminShell\Model\SessionDeadline;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $source = $block->getViewModel();
 if (!$source instanceof Modal) {
     return;
@@ -33,31 +34,31 @@ if (!$deadline) {
         data-recovery-message="<?= $escaper->escapeHtmlAttr(__('Your session has expired. Sign in and reopen this record in this tab to recover your text edits.')) ?>"
         data-recovery-error="<?= $escaper->escapeHtmlAttr(__('Browser storage is unavailable. Open Go to Login in a new tab, then return to this draft to copy your edits.')) ?>"
         data-extension-error="<?= $escaper->escapeHtmlAttr(__('Could not extend your session. Please try again.')) ?>"
-        class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-confirm">
-    <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
+        class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-confirm">
+    <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
         <div class="min-w-0 flex-1">
-            <h2 id="ha-session-warning-title" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>" data-session-title>
+            <h2 id="ha-session-warning-title" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>" data-session-title>
                 <?= $escaper->escapeHtml(__('Session Expiring Soon')) ?>
             </h2>
-            <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_DESC) ?> tabular-nums" data-session-countdown></p>
+            <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-desc')) ?> tabular-nums" data-session-countdown></p>
         </div>
     </header>
-    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_BODY) ?> text-danger" data-session-status role="alert" hidden></div>
-    <form class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>" data-session-extend method="post"
+    <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-body')) ?> text-danger" data-session-status role="alert" hidden></div>
+    <form class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>" data-session-extend method="post"
           action="<?= $escaper->escapeUrl($source->getExtendSessionUrl()) ?>">
         <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
-        <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" type="button" data-session-close autofocus>
+        <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" type="button" data-session-close autofocus>
             <?= $escaper->escapeHtml(__('Close')) ?>
         </button>
-        <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" type="submit">
+        <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>" type="submit">
             <?= $escaper->escapeHtml(__('Extend Session')) ?>
         </button>
     </form>
-    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>" data-session-expired hidden>
-        <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" type="button" data-session-view-draft hidden>
+    <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>" data-session-expired hidden>
+        <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" type="button" data-session-view-draft hidden>
             <?= $escaper->escapeHtml(__('Return to draft')) ?>
         </button>
-        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"
+        <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>"
            href="<?= $escaper->escapeUrl($source->getLoginUrl()) ?>"><?= $escaper->escapeHtml(__('Go to Login')) ?></a>
     </div>
 </dialog>

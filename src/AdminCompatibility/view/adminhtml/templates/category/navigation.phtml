@@ -7,7 +7,7 @@
 
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 
 /**
@@ -18,6 +18,7 @@ use Magento\Framework\Escaper;
  * @var Escaper $escaper
  * @var ViewModelRegistry $viewModels
  */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 ?>
 <?php // Below 64rem the picker sits on a strip of page background, so the content doesn't show between it and the header. ?>
@@ -45,7 +46,7 @@ $icons = $viewModels->require(Icons::class);
                 <h2 id="hyva-admin-category-index-title" class="m-0 text-small font-medium text-secondary">
                     <?= $escaper->escapeHtml(__('On this page')) ?>
                 </h2>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?> size-7! min-h-7!"
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet', true)) ?> size-7! min-h-7!"
                         aria-label="<?= $escaper->escapeHtmlAttr(__('Find a field or value')) ?>" aria-expanded="false"
                         aria-controls="hyva-admin-category-find" data-admin-tooltip data-category-find-toggle>
                     <?= $icons->renderHtml('records/search', 'size-3.5') ?>
@@ -55,7 +56,7 @@ $icons = $viewModels->require(Icons::class);
                 <label class="relative block">
                     <span class="sr-only"><?= $escaper->escapeHtml(__('Find a field or value')) ?></span>
                     <?= $icons->renderHtml('records/search', 'pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted') ?>
-                    <input type="search" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> min-h-8! ps-9!"
+                    <input type="search" class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?> min-h-8! ps-9!"
                            placeholder="<?= $escaper->escapeHtmlAttr(__('Find a field or value')) ?>" autocomplete="off"
                            data-editor-find="[data-category-form]"
                            aria-describedby="hyva-admin-category-find-status">

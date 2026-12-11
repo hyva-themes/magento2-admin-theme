@@ -8,13 +8,14 @@
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $page = $block->getData('view_model')->getPrepared();
 if (($page['stage'] ?? null) !== 'shipping') {
@@ -44,7 +45,7 @@ if (($page['stage'] ?? null) !== 'shipping') {
             <h1 class="m-0 text-3xl font-semibold tracking-tight text-ink"><?= $escaper->escapeHtml(__('Order Shipping')) ?></h1>
             <?= $block->getChildHtml('source') ?>
         </div>
-        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"
+        <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>"
            href="<?= $escaper->escapeUrl($page['payment']) ?>" data-order-shipping-continue
            <?= $page['selected'] ? '' : 'hidden' ?>>
             <?= $escaper->escapeHtml(__('Continue to Payment')) ?>

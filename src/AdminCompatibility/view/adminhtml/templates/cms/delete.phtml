@@ -8,12 +8,13 @@
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Block\Adminhtml\Cms\Editor;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 
 /** @var Editor $editor */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $editor = $block->getParentBlock();
 $form = $editor->getFormData();
@@ -22,34 +23,34 @@ if (!$action) {
     return;
 }
 ?>
-<button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?> text-danger hover:bg-danger-subtle hover:text-danger"
+<button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.icon-button')) ?> text-danger hover:bg-danger-subtle hover:text-danger"
         aria-label="<?= $escaper->escapeHtmlAttr($action['label']) ?>"
         aria-haspopup="dialog" aria-controls="hyva-admin-cms-delete" data-admin-tooltip data-cms-delete>
     <?= $icons->renderHtml('compatibility/trash', 'size-4') ?>
 </button>
-<dialog id="hyva-admin-cms-delete" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-confirm"
+<dialog id="hyva-admin-cms-delete" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-confirm"
         role="alertdialog" aria-labelledby="hyva-admin-cms-delete-title" aria-describedby="hyva-admin-cms-delete-message">
     <form action="<?= $escaper->escapeUrl($action['url']) ?>" method="post" class="flex min-h-0 flex-1 flex-col">
         <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
-        <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
+        <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
             <div class="min-w-0 flex-1">
-                <h2 id="hyva-admin-cms-delete-title" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>">
+                <h2 id="hyva-admin-cms-delete-title" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>">
                     <?= $escaper->escapeHtml(__('Delete %1?', $form['title'])) ?>
                 </h2>
-                <p id="hyva-admin-cms-delete-message" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_DESC) ?>">
+                <p id="hyva-admin-cms-delete-message" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-desc')) ?>">
                     <?= $escaper->escapeHtml($action['message']) ?>
                 </p>
             </div>
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>"
+            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>"
                     aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-cms-delete-cancel>
                 <?= $icons->xHtml('size-4') ?>
             </button>
         </header>
-        <footer class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-cms-delete-cancel autofocus>
+        <footer class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
+            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" data-cms-delete-cancel autofocus>
                 <?= $escaper->escapeHtml(__('Cancel')) ?>
             </button>
-            <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'destructive')) ?>">
+            <button type="submit" class="<?= $escaper->escapeHtmlAttr($styles->button('default', 'destructive')) ?>">
                 <?= $escaper->escapeHtml($action['label']) ?>
             </button>
         </footer>

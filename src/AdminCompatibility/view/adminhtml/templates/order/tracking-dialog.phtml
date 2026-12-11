@@ -7,32 +7,33 @@
 
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 ?>
-<dialog class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-picker"
+<dialog class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-picker"
         aria-labelledby="hyva-tracking-details-title" data-tracking-dialog
         data-loading="<?= $escaper->escapeHtmlAttr(__('Loading tracking information…')) ?>"
         data-error="<?= $escaper->escapeHtmlAttr(__('Could not load tracking information. Try again or open the original tracking page.')) ?>">
-    <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
-        <h2 id="hyva-tracking-details-title" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>"><?= $escaper->escapeHtml(__('Tracking details')) ?></h2>
+    <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
+        <h2 id="hyva-tracking-details-title" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>"><?= $escaper->escapeHtml(__('Tracking details')) ?></h2>
         <form method="dialog">
-            <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>"
+            <button type="submit" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>"
                     aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip autofocus>
                 <?= $icons->xHtml('size-4') ?>
             </button>
         </form>
     </header>
-    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_BODY) ?> min-w-0 gap-3 text-ink">
+    <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-body')) ?> min-w-0 gap-3 text-ink">
         <p class="text-sm text-muted empty:hidden data-[error]:text-danger" role="status" data-tracking-status></p>
         <div class="min-w-0 empty:hidden" data-tracking-result></div>
     </div>
-    <footer class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
-        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" target="_blank" rel="noopener" data-tracking-original>
+    <footer class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
+        <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" target="_blank" rel="noopener" data-tracking-original>
             <?= $escaper->escapeHtml(__('Open original tracking page')) ?>
         </a>
     </footer>

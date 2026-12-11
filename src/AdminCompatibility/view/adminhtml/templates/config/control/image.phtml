@@ -6,12 +6,13 @@
  */
 
 use Hyva\AdminCompatibility\Ui\FileField;
-use Hyva\AdminShell\Ui\ControlClasses as Classes;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 // The file to upload in the shared drop zone, then the stored image with Magento's Delete Image checkbox and the
 // stored value; the file input stays first, as config.js reads a field's first input.
 $field = $block->getData('field');
@@ -19,12 +20,12 @@ $locked = $field['disabled'] || $field['readonly'];
 $disabled = $locked || $field['inherit'];
 ?>
 <div class="grid min-w-0 flex-1 gap-2">
-    <input type="file" class="<?= $escaper->escapeHtmlAttr(Classes::INPUT) ?>"
+    <input type="file" class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>"
         <?php if (($field['accept'] ?? '') !== ''): ?>accept="<?= $escaper->escapeHtmlAttr($field['accept']) ?>"<?php endif; ?>
         <?= /* @noEscape */ $block->getData('control_attributes') . FileField::attribute($escaper, ['image' => true]) ?>>
     <?php if ($field['imageUrl'] !== ''): ?>
-        <?php $delete = '<label class="' . $escaper->escapeHtmlAttr(Classes::CHOICE . ' items-center text-small text-secondary') . '">'
-            . '<input type="checkbox" class="' . $escaper->escapeHtmlAttr(Classes::CHECK) . '" name="'
+        <?php $delete = '<label class="' . $escaper->escapeHtmlAttr($styles->get('control.choice') . ' items-center text-small text-secondary') . '">'
+            . '<input type="checkbox" class="' . $escaper->escapeHtmlAttr($styles->get('control.check')) . '" name="'
             . $escaper->escapeHtmlAttr($field['name'] . '[delete]') . '" value="1" data-config-input data-validation=""'
             . ($locked ? ' data-config-locked' : '') . ($disabled ? ' disabled' : '') . '> '
             . $escaper->escapeHtml(__('Delete Image')) . '</label>'; ?>

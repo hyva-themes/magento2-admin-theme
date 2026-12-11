@@ -7,22 +7,23 @@
 
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $data = $block->getData('listing');
 $reviews = !empty($data['reviews']);
 $prefix = $reviews ? 'reviews' : 'listing';
-$button = $escaper->escapeHtmlAttr(ControlClasses::button('small'));
+$button = $escaper->escapeHtmlAttr($styles->button('small'));
 ?>
 <div class="col-span-full grid min-w-0 gap-3" <?= $reviews ? 'data-product-reviews' : 'data-product-alert-grid' ?> data-product-field
      data-url="<?= $escaper->escapeUrl($data['url']) ?>"
-     data-input-class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+     data-input-class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>"
      data-loading="<?= $escaper->escapeHtmlAttr($data['loading']) ?>"
      data-error="<?= $escaper->escapeHtmlAttr($data['error']) ?>"
      data-empty="<?= $escaper->escapeHtmlAttr($data['empty']) ?>"
@@ -31,8 +32,8 @@ $button = $escaper->escapeHtmlAttr(ControlClasses::button('small'));
      data-to="<?= $escaper->escapeHtmlAttr(__('To')) ?>"
      data-page="<?= $escaper->escapeHtmlAttr(__('Page %1 of %2')) ?>">
     <details data-<?= /* @noEscape */ $prefix ?>-controls hidden class="rounded-control border border-line">
-        <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::DISCLOSURE) ?> px-3 py-2 text-sm hover:bg-control-hover">
-            <?= $icons->renderHtml('chevron-down', ControlClasses::DISCLOSURE_CHEVRON) ?>
+        <summary class="<?= $escaper->escapeHtmlAttr($styles->get('control.disclosure')) ?> px-3 py-2 text-sm hover:bg-control-hover">
+            <?= $icons->renderHtml('chevron-down', $styles->get('control.disclosure-chevron')) ?>
             <?= $escaper->escapeHtml($data['filter']) ?>
         </summary>
         <div class="grid gap-2 border-t border-line px-3 py-3 sm:grid-cols-2" data-<?= /* @noEscape */ $prefix ?>-filters></div>

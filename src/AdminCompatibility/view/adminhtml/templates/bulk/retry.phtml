@@ -5,12 +5,13 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $retry = $block->getData('retry');
 ?>
 <form class="grid gap-3" action="<?= $escaper->escapeUrl($retry['url']) ?>" method="post" data-bulk-retry
@@ -19,7 +20,7 @@ $retry = $block->getData('retry');
     <input type="hidden" name="uuid" value="<?= $escaper->escapeHtmlAttr($retry['uuid']) ?>">
     <div class="flex flex-wrap items-center justify-between gap-2">
         <p class="text-sm text-muted"><?= $escaper->escapeHtml(__('Select error groups to retry.')) ?></p>
-        <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" type="submit" data-legacy-save
+        <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>" type="submit" data-legacy-save
             <?= $retry['codes'] ? '' : 'disabled' ?>><?= $escaper->escapeHtml($retry['label']) ?></button>
     </div>
     <fieldset class="divide-y divide-line border-y border-line">
@@ -27,7 +28,7 @@ $retry = $block->getData('retry');
         <?php foreach ($retry['rows'] as $index => $row): ?>
             <?php $retryable = isset($row['error_code']) && in_array((int) $row['error_code'], $retry['codes'], true); ?>
             <label class="flex min-h-(--size-control) min-w-0 items-start gap-3 px-2 py-3 text-sm hover:bg-control-hover">
-                <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" type="checkbox" data-bulk-error-group
+                <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?>" type="checkbox" data-bulk-error-group
                        name="operations_to_retry[<?= (int) $index ?>][error_code]"
                        value="<?= $escaper->escapeHtmlAttr($row['error_code'] ?? '') ?>"<?= $retryable ? '' : ' disabled' ?>>
                 <span class="min-w-0 grow wrap-anywhere">

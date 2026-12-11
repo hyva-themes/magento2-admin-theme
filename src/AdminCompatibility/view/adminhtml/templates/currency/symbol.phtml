@@ -5,12 +5,13 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $code = $block->getData('code');
 $symbol = $block->getData('symbol');
 $id = 'currency-symbol-' . $code;
@@ -18,20 +19,20 @@ $id = 'currency-symbol-' . $code;
 <div class="grid min-w-0 gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_minmax(12rem,1fr)] sm:items-center sm:px-6" data-currency-symbol-row>
     <label class="grid gap-1.5 text-sm" for="<?= $escaper->escapeHtmlAttr($id) ?>">
         <span class="font-medium"><?= $escaper->escapeHtml($code . ' (' . $symbol['displayName'] . ')') ?></span>
-        <input type="text" id="<?= $escaper->escapeHtmlAttr($id) ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+        <input type="text" id="<?= $escaper->escapeHtmlAttr($id) ?>" class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>"
                name="custom_currency_symbol[<?= $escaper->escapeHtmlAttr($code) ?>]"
                value="<?= $escaper->escapeHtmlAttr($symbol['displaySymbol']) ?>"
                data-currency-symbol-default="<?= $escaper->escapeHtmlAttr($symbol['parentSymbol']) ?>"
                required <?= $symbol['inherited'] ? 'disabled' : '' ?>>
     </label>
     <label class="flex w-fit cursor-pointer items-center gap-2 text-sm text-muted sm:self-end sm:pb-2">
-        <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::SWITCH_LABEL) ?>">
-            <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::SWITCH_INPUT) ?>"
+        <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.switch-label')) ?>">
+            <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.switch-input')) ?>"
                    type="checkbox" role="switch" data-currency-symbol-inherit
                    aria-controls="<?= $escaper->escapeHtmlAttr($id) ?>"
                    name="inherit_custom_currency_symbol[<?= $escaper->escapeHtmlAttr($code) ?>]" value="1"
                    <?= $symbol['inherited'] ? 'checked' : '' ?>>
-            <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::SWITCH_TRACK) ?>"
+            <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.switch-track')) ?>"
                   aria-hidden="true"></span>
         </span>
         <?= $escaper->escapeHtml($block->getData('inherit_label')) ?>

@@ -5,7 +5,7 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
@@ -16,6 +16,7 @@ use Magento\Framework\Escaper;
  * @var Template $block
  * @var Escaper $escaper
  */
+$styles = $viewModels->require(Styles::class);
 $form = $block->getData('form');
 $section = $form['section'];
 $formId = (string) $block->getData('form_id');
@@ -59,7 +60,7 @@ $gridPart = array_values(array_filter($section['parts'], static fn (array $part)
                         <h2 id="<?= $escaper->escapeHtmlAttr($groupId) ?>" class="px-4.5 pt-4 pb-1 text-[.9375rem] font-semibold">
                             <?= $escaper->escapeHtml($group['label']) ?>
                         </h2>
-                        <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_GROUP) ?> gap-x-4 px-4.5 pt-3 pb-4.5 ha-field-pairs">
+                        <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.field-group')) ?> gap-x-4 px-4.5 pt-3 pb-4.5 ha-field-pairs">
                             <?php foreach ($group['fields'] as $field): ?>
                                 <?= $fieldBlock->setData('field', $field)->toHtml() ?>
                             <?php endforeach; ?>

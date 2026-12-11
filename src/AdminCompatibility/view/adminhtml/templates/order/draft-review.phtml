@@ -8,13 +8,14 @@
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Model\Sales\OrderReviewPage;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $page = $block->getData('view_model')->getPrepared();
 if (($page['stage'] ?? null) !== 'review') {
@@ -48,7 +49,7 @@ $heading = 'm-0 text-base font-semibold text-ink';
                 </p>
             <?php endif; ?>
         </div>
-        <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" type="submit"
+        <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>" type="submit"
                 form="hyva-order-submit" data-order-submit disabled>
             <?= $escaper->escapeHtml($replacing ? __('Replace Order') : __('Submit Order')) ?>
         </button>
@@ -152,19 +153,19 @@ $heading = 'm-0 text-base font-semibold text-ink';
                 <section class="grid gap-3 rounded-panel border border-line bg-surface p-4" aria-label="<?= $escaper->escapeHtmlAttr(__('Order Notes')) ?>">
                     <label class="grid gap-1.5 text-sm font-semibold">
                         <?= $escaper->escapeHtml(__('Order Comments')) ?>
-                        <textarea name="order[comment][customer_note]" class="<?= $escaper->escapeHtmlAttr(ControlClasses::TEXTAREA) ?>"
+                        <textarea name="order[comment][customer_note]" class="<?= $escaper->escapeHtmlAttr($styles->get('control.textarea')) ?>"
                                   rows="3" maxlength="65535"><?= $escaper->escapeHtml($page['comment']) ?></textarea>
                     </label>
                     <?php if ($page['emailEnabled']): ?>
-                        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?>">
-                            <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" type="checkbox"
+                        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?>">
+                            <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?>" type="checkbox"
                                    name="order[send_confirmation]" value="1" data-order-send-confirmation
                                    <?= ($page['sendConfirmation'] ?? true) ? 'checked' : '' ?>>
                             <?= $escaper->escapeHtml(__('Email Order Confirmation')) ?>
                         </label>
                     <?php endif; ?>
-                    <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?>">
-                        <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" type="checkbox"
+                    <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?>">
+                        <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?>" type="checkbox"
                                name="order[comment][customer_note_notify]" value="1" data-order-notify <?= $page['notify'] ? 'checked' : '' ?>>
                         <?= $escaper->escapeHtml(__('Include comments in the confirmation')) ?>
                     </label>

@@ -5,17 +5,18 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\ControlClasses as Classes;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $field = $block->getData('field');
 $id = $field['id'];
 ?>
 <div class="grid gap-2">
-    <button type="button" class="<?= $escaper->escapeHtmlAttr(Classes::BUTTON) ?> justify-self-start"
+    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?> justify-self-start"
             id="<?= $escaper->escapeHtmlAttr($id) ?>" data-config-media-sync disabled
             aria-describedby="<?= $escaper->escapeHtmlAttr($id . '-help') ?>">
         <?= $escaper->escapeHtml(__('Synchronize')) ?>

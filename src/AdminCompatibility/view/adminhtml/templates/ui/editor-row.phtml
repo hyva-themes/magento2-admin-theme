@@ -9,7 +9,7 @@ use Hyva\AdminCompatibility\Ui\EditorRow;
 use Hyva\AdminCompatibility\Ui\StatusPill;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
@@ -17,6 +17,7 @@ use Magento\Framework\View\Element\Template;
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
 /** @var array $hyvaAdminEditorRow */
+$styles = $viewModels->require(Styles::class);
 $row = $hyvaAdminEditorRow;
 $icons = $viewModels->require(Icons::class);
 $id = (string) $row['id'];
@@ -59,35 +60,35 @@ $label = static function (array $item) use ($escaper, $icons): string {
     return $html;
 };
 ?>
-<div class="<?= $escaper->escapeHtmlAttr(EditorRow::ROOT) ?>" id="<?= $escaper->escapeHtmlAttr($id) ?>"<?= /* @noEscape */ $data($row) ?>
+<div class="<?= $escaper->escapeHtmlAttr($styles->get('editor-row.root')) ?>" id="<?= $escaper->escapeHtmlAttr($id) ?>"<?= /* @noEscape */ $data($row) ?>
      <?= !empty($row['hidden']) ? 'hidden' : '' ?>>
-    <div class="<?= $escaper->escapeHtmlAttr(EditorRow::MAIN . (!empty($row['pending']) ? ' ' . EditorRow::MAIN_PENDING : '')) ?>">
-        <span class="<?= $escaper->escapeHtmlAttr($brand ? EditorRow::TILE_BRAND : EditorRow::TILE) ?>">
-            <?= $icons->renderHtml($row['icon'] ?? 'content/blocks', EditorRow::TILE_ICON) ?>
+    <div class="<?= $escaper->escapeHtmlAttr($styles->get('editor-row.main') . (!empty($row['pending']) ? ' ' . $styles->get('editor-row.main-pending') : '')) ?>">
+        <span class="<?= $escaper->escapeHtmlAttr($brand ? $styles->get('editor-row.tile-brand') : $styles->get('editor-row.tile')) ?>">
+            <?= $icons->renderHtml($row['icon'] ?? 'content/blocks', $styles->get('editor-row.tile-icon')) ?>
         </span>
-        <span class="<?= $escaper->escapeHtmlAttr(EditorRow::TEXT) ?>">
-            <span class="<?= $escaper->escapeHtmlAttr(EditorRow::NAME) ?>"><?= $escaper->escapeHtml($row['name']) ?></span>
+        <span class="<?= $escaper->escapeHtmlAttr($styles->get('editor-row.text')) ?>">
+            <span class="<?= $escaper->escapeHtmlAttr($styles->get('editor-row.name')) ?>"><?= $escaper->escapeHtml($row['name']) ?></span>
             <?php if (!empty($row['badge'])): ?>
                 <?= /* @noEscape */ StatusPill::render(
                     $block,
                     $row['badge']['label'],
                     (string) ($row['badge']['tone'] ?? 'neutral'),
-                    EditorRow::BADGE . (!empty($row['badge']['hidden']) ? ' hidden' : ''),
+                    $styles->get('editor-row.badge') . (!empty($row['badge']['hidden']) ? ' hidden' : ''),
                     ['editor-row-badge' => null]
                 ) ?>
             <?php endif; ?>
             <?php if ((string) ($row['meta'] ?? '') !== ''): ?>
-                <span class="<?= $escaper->escapeHtmlAttr(EditorRow::META) ?>" data-editor-row-meta><?= $escaper->escapeHtml($row['meta']) ?></span>
+                <span class="<?= $escaper->escapeHtmlAttr($styles->get('editor-row.meta')) ?>" data-editor-row-meta><?= $escaper->escapeHtml($row['meta']) ?></span>
             <?php endif; ?>
         </span>
         <?php if ($action || $menu): ?>
-            <span class="<?= $escaper->escapeHtmlAttr(EditorRow::ACTIONS) ?>">
+            <span class="<?= $escaper->escapeHtmlAttr($styles->get('editor-row.actions')) ?>">
                 <?php if ($action): ?>
-                    <?= /* @noEscape */ $control($action, ControlClasses::button('small') . ' gap-1.5', $label($action)) ?>
+                    <?= /* @noEscape */ $control($action, $styles->button('small') . ' gap-1.5', $label($action)) ?>
                 <?php endif; ?>
                 <?php if ($menu): ?>
                     <?php $menuId = $id . '-menu'; ?>
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet', true)) ?>"
                             aria-haspopup="menu" aria-expanded="false" popovertarget="<?= $escaper->escapeHtmlAttr($menuId) ?>"
                             aria-label="<?= $escaper->escapeHtmlAttr($row['menuLabel'] ?? __('More for %1', $row['name'])) ?>"
                             data-grid-actions-trigger data-admin-tooltip>
@@ -95,27 +96,27 @@ $label = static function (array $item) use ($escaper, $icons): string {
                     </button>
                     <div id="<?= $escaper->escapeHtmlAttr($menuId) ?>" popover="auto" role="menu" data-grid-actions-menu
                          aria-label="<?= $escaper->escapeHtmlAttr($row['menuLabel'] ?? __('More for %1', $row['name'])) ?>"
-                         class="<?= $escaper->escapeHtmlAttr(ControlClasses::VIEW_MENU . ' max-w-[min(20rem,calc(100vw-1rem))]') ?>">
+                         class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu') . ' max-w-[min(20rem,calc(100vw-1rem))]') ?>">
                         <?php foreach ($menu as $index => $item): ?>
                             <?php $destructive = !empty($item['destructive']); ?>
                             <?php if (!empty($item['separator']) || ($destructive && $index > 0 && empty($menu[$index - 1]['destructive']))): ?>
-                                <hr class="<?= $escaper->escapeHtmlAttr(ControlClasses::VIEW_MENU_SEPARATOR) ?>"
+                                <hr class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu-separator')) ?>"
                                     <?= !empty($item['hidden']) ? 'hidden' : '' ?>>
                             <?php endif; ?>
                             <?php
                             $note = (string) ($item['note'] ?? '');
                             $inner = (!empty($item['icon']) ? $icons->renderHtml(
                                 $item['icon'],
-                                $destructive ? ControlClasses::MENU_ICON_DESTRUCTIVE : ControlClasses::MENU_ICON
+                                $destructive ? $styles->get('control.menu-icon-destructive') : $styles->get('control.menu-icon')
                                     . ($note !== '' ? ' mt-0.5' : '')
                             ) : '')
                                 . ($note !== ''
-                                    ? '<span class="' . $escaper->escapeHtmlAttr(EditorRow::MENU_ITEM_TEXT) . '"><span>'
-                                        . $label($item) . '</span><span class="' . $escaper->escapeHtmlAttr(EditorRow::MENU_ITEM_NOTE)
+                                    ? '<span class="' . $escaper->escapeHtmlAttr($styles->get('editor-row.menu-item-text')) . '"><span>'
+                                        . $label($item) . '</span><span class="' . $escaper->escapeHtmlAttr($styles->get('editor-row.menu-item-note'))
                                         . '">' . $escaper->escapeHtml($note) . '</span></span>'
                                     : $label($item));
-                            $classes = ($destructive ? ControlClasses::VIEW_MENU_ITEM_DESTRUCTIVE : ControlClasses::VIEW_MENU_ITEM)
-                                . ' group/item' . ($note !== '' ? ' ' . EditorRow::MENU_ITEM_TWO_LINES : '');
+                            $classes = ($destructive ? $styles->get('control.view-menu-item-destructive') : $styles->get('control.view-menu-item'))
+                                . ' group/item' . ($note !== '' ? ' ' . $styles->get('editor-row.menu-item-two-lines') : '');
                             ?>
                             <?= /* @noEscape */ $control($item, $classes, $inner, ['role' => 'menuitem']) ?>
                         <?php endforeach; ?>
@@ -126,15 +127,15 @@ $label = static function (array $item) use ($escaper, $icons): string {
     </div>
     <?php if ($strip): ?>
         <?php $brandStrip = ($strip['kind'] ?? 'info') === 'brand'; ?>
-        <div class="<?= $escaper->escapeHtmlAttr(EditorRow::STRIP . ' ' . ($brandStrip ? EditorRow::STRIP_BRAND : EditorRow::STRIP_INFO)) ?>"
+        <div class="<?= $escaper->escapeHtmlAttr($styles->get('editor-row.strip') . ' ' . ($brandStrip ? $styles->get('editor-row.strip-brand') : $styles->get('editor-row.strip-info'))) ?>"
              <?= /* @noEscape */ $data($strip) ?> <?= !empty($strip['hidden']) ? 'hidden' : '' ?>>
             <?= $icons->renderHtml(
                 $strip['icon'] ?? ($brandStrip ? 'content/layout-template' : 'content/info'),
-                $brandStrip ? EditorRow::STRIP_ICON_BRAND : EditorRow::STRIP_ICON
+                $brandStrip ? $styles->get('editor-row.strip-icon-brand') : $styles->get('editor-row.strip-icon')
             ) ?>
-            <span class="<?= $escaper->escapeHtmlAttr(EditorRow::STRIP_TEXT) ?>">
+            <span class="<?= $escaper->escapeHtmlAttr($styles->get('editor-row.strip-text')) ?>">
                 <?php if ((string) ($strip['title'] ?? '') !== ''): ?>
-                    <span class="<?= $escaper->escapeHtmlAttr(EditorRow::STRIP_TITLE) ?>"><?= $escaper->escapeHtml($strip['title']) ?></span>
+                    <span class="<?= $escaper->escapeHtmlAttr($styles->get('editor-row.strip-title')) ?>"><?= $escaper->escapeHtml($strip['title']) ?></span>
                 <?php endif; ?>
                 <?php if ((string) ($strip['text'] ?? '') !== ''): ?>
                     <span data-editor-row-strip-text><?= $escaper->escapeHtml($strip['text']) ?></span>
@@ -142,11 +143,11 @@ $label = static function (array $item) use ($escaper, $icons): string {
             </span>
             <?php $stripActions = array_values(array_filter($strip['actions'] ?? [], static fn ($item): bool => is_array($item))); ?>
             <?php if ($stripActions): ?>
-                <span class="<?= $escaper->escapeHtmlAttr(EditorRow::STRIP_ACTION) ?>">
+                <span class="<?= $escaper->escapeHtmlAttr($styles->get('editor-row.strip-action')) ?>">
                     <?php foreach ($stripActions as $item): ?>
                         <?= /* @noEscape */ $control(
                             $item,
-                            ControlClasses::button('small', empty($item['quiet']) ? 'secondary' : 'quiet'),
+                            $styles->button('small', empty($item['quiet']) ? 'secondary' : 'quiet'),
                             $label($item),
                             isset($item['expanded']) ? ['aria-expanded' => $item['expanded'] ? 'true' : 'false',
                                 'aria-controls' => (string) ($item['controls'] ?? '')] : []

@@ -5,12 +5,13 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $options = $block->getData('configuration');
 if (!$options) {
     return;
@@ -35,7 +36,7 @@ if (!$options) {
                     <?= $escaper->escapeHtml($option['label']) ?>
                 </label>
                 <select id="<?= $escaper->escapeHtmlAttr($inputId) ?>"
-                        class="<?= $escaper->escapeHtmlAttr($option['multiple'] ? ControlClasses::MULTISELECT : ControlClasses::INPUT) ?>"
+                        class="<?= $escaper->escapeHtmlAttr($option['multiple'] ? $styles->get('control.multiselect') : $styles->get('control.input')) ?>"
                         name="<?= $escaper->escapeHtmlAttr($name . ($option['multiple'] ? '[]' : '')) ?>"
                         data-config-picker <?= $option['multiple'] ? 'multiple' : 'data-order-bundle-choice' ?>
                         <?= $option['required'] ? 'required' : '' ?>>
@@ -54,7 +55,7 @@ if (!$options) {
             <?php if (!$option['multiple']): ?>
                 <label class="grid max-w-40 gap-1.5 text-sm text-muted" <?= $selected ? '' : 'hidden' ?> data-order-bundle-quantity>
                     <?= $escaper->escapeHtml(__('Units per Bundle')) ?>
-                    <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INLINE_INPUT) ?>" type="number"
+                    <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.inline-input')) ?>" type="number"
                            min="0.0001" step="any" name="bundle_option_qty[<?= (int) $id ?>]"
                            aria-label="<?= $escaper->escapeHtmlAttr(__('Units per Bundle for %1', $option['label'])) ?>"
                            value="<?= $escaper->escapeHtmlAttr($selected['qty'] ?? '') ?>"

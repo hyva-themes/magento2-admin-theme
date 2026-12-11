@@ -5,34 +5,33 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminCompatibility\Ui\ImageGallery;
-use Hyva\AdminCompatibility\Ui\ImageUpload;
 use Hyva\AdminCompatibility\ViewModel\ProductImageTypes;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $data = $block->getData('section')['data'];
-$input = $escaper->escapeHtmlAttr(ControlClasses::INPUT);
+$input = $escaper->escapeHtmlAttr($styles->get('control.input'));
 $labelClass = 'grid min-w-0 gap-1.5';
-$labelText = $escaper->escapeHtmlAttr(ControlClasses::FIELD_LABEL);
-$button = $escaper->escapeHtmlAttr(ControlClasses::BUTTON);
-$small = $escaper->escapeHtmlAttr(ControlClasses::button('small', 'menu'));
-$menuItem = $escaper->escapeHtmlAttr(ControlClasses::VIEW_MENU_ITEM . ' group/item');
-$menuIcon = ControlClasses::MENU_ICON;
+$labelText = $escaper->escapeHtmlAttr($styles->get('control.field-label'));
+$button = $escaper->escapeHtmlAttr($styles->get('control.button'));
+$small = $escaper->escapeHtmlAttr($styles->button('small', 'menu'));
+$menuItem = $escaper->escapeHtmlAttr($styles->get('control.view-menu-item') . ' group/item');
+$menuIcon = $styles->get('control.menu-icon');
 $fileAccept = $viewModels->require(ProductImageTypes::class)->getAccept();
 $canAdd = $data['canEdit'] && !$data['scoped'];
 $picker = $canAdd ? $block->getChildBlock('galleryPicker') : false;
 $mediaPicker = $picker ? $picker->getData('media_picker') : null;
 $mediaConfig = $mediaPicker?->getConfig();
 $pickerId = 'hyva-product-gallery-picker';
-$checkbox = $escaper->escapeHtmlAttr(ControlClasses::CHECK . ' mt-0!');
+$checkbox = $escaper->escapeHtmlAttr($styles->get('control.check') . ' mt-0!');
 $useDefault = 'flex w-fit items-center gap-2 text-small text-muted';
 ?>
 <div class="col-span-full grid min-w-0 gap-2" data-product-gallery data-product-field
@@ -61,15 +60,15 @@ $useDefault = 'flex w-fit items-center gap-2 text-small text-muted';
      <?php endif; ?>
      data-save-upload-error="<?= $escaper->escapeHtmlAttr(__('Wait until image uploads finish before saving.')) ?>">
     <noscript>
-        <ul class="<?= $escaper->escapeHtmlAttr(ImageGallery::GRID) ?>">
+        <ul class="<?= $escaper->escapeHtmlAttr($styles->get('image-gallery.grid')) ?>">
             <?php foreach ($data['images'] as $image): ?>
-                <li class="<?= $escaper->escapeHtmlAttr(ImageGallery::ITEM) ?>">
-                    <span class="<?= $escaper->escapeHtmlAttr(ImageGallery::THUMB) ?>">
-                        <img class="<?= $escaper->escapeHtmlAttr(ImageGallery::IMAGE) ?>" src="<?= $escaper->escapeUrl($image['thumbnailUrl'] ?? $image['url']) ?>"
+                <li class="<?= $escaper->escapeHtmlAttr($styles->get('image-gallery.item')) ?>">
+                    <span class="<?= $escaper->escapeHtmlAttr($styles->get('image-gallery.thumb')) ?>">
+                        <img class="<?= $escaper->escapeHtmlAttr($styles->get('image-gallery.image')) ?>" src="<?= $escaper->escapeUrl($image['thumbnailUrl'] ?? $image['url']) ?>"
                              alt="<?= $escaper->escapeHtmlAttr($image['fields']['label'] ?? '') ?>" loading="lazy">
                     </span>
                     <?php $segments = explode('/', rtrim($image['fields']['file'], '/')); ?>
-                    <span class="<?= $escaper->escapeHtmlAttr(ImageGallery::LABEL) ?>"><?= $escaper->escapeHtml(($image['fields']['label'] ?? '') ?: end($segments)) ?></span>
+                    <span class="<?= $escaper->escapeHtmlAttr($styles->get('image-gallery.label')) ?>"><?= $escaper->escapeHtml(($image['fields']['label'] ?? '') ?: end($segments)) ?></span>
                 </li>
             <?php endforeach; ?>
         </ul>
@@ -85,18 +84,18 @@ $useDefault = 'flex w-fit items-center gap-2 text-small text-muted';
         <?= $escaper->escapeHtml(__('Drag the image, or press Space on it and use the arrow keys, then Space to drop it.')) ?>
     </p>
     <p class="sr-only" role="status" data-gallery-order-status></p>
-    <ol class="<?= $escaper->escapeHtmlAttr(ImageGallery::GRID) ?>" data-gallery-items
+    <ol class="<?= $escaper->escapeHtmlAttr($styles->get('image-gallery.grid')) ?>" data-gallery-items
         aria-label="<?= $escaper->escapeHtmlAttr(__('Images, in order')) ?>">
         <?php if ($canAdd): ?>
             <li class="relative grid min-w-0 content-start" data-gallery-add-item>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ImageGallery::ADD) ?>" data-gallery-add
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('image-gallery.add')) ?>" data-gallery-add
                         aria-haspopup="menu" aria-expanded="false" popovertarget="hyva-gallery-add-menu" data-grid-actions-trigger>
                     <?= $icons->renderHtml('media/image-plus', '') ?>
                     <span><?= $escaper->escapeHtml(__('Add images')) ?></span>
                 </button>
                 <div id="hyva-gallery-add-menu" popover="auto" role="menu" data-grid-actions-menu data-menu-align="start"
                      aria-label="<?= $escaper->escapeHtmlAttr(__('Add images')) ?>"
-                     class="<?= $escaper->escapeHtmlAttr(ControlClasses::VIEW_MENU) ?>">
+                     class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu')) ?>">
                     <button type="button" role="menuitem" class="<?= /* @noEscape */ $menuItem ?>" data-gallery-choose>
                         <?= $icons->renderHtml('media/upload', $menuIcon) ?>
                         <?= $escaper->escapeHtml(__('Upload')) ?>
@@ -119,7 +118,7 @@ $useDefault = 'flex w-fit items-center gap-2 text-small text-muted';
         <?php endif; ?>
     </ol>
     <?php if ($data['canEdit']): ?>
-        <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>">
+        <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.help')) ?>">
             <?= $escaper->escapeHtml($data['scoped']
                 ? __('Drag to reorder. The text under each image is its label, Magento’s alt text.')
                 : __('Drag to reorder; the main image has the Main badge. The text under each image is its label, Magento’s alt text.')) ?>
@@ -144,16 +143,16 @@ $useDefault = 'flex w-fit items-center gap-2 text-small text-muted';
         </div>
     <?php endif; ?>
     <?php if ($canAdd && $data['videos']): ?>
-        <dialog class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> w-[min(34rem,calc(100vw-2rem))]" data-gallery-add-video
+        <dialog class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> w-[min(34rem,calc(100vw-2rem))]" data-gallery-add-video
                 aria-labelledby="hyva-gallery-video-title">
-            <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
-                <h2 class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>" id="hyva-gallery-video-title">
+            <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
+                <h2 class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>" id="hyva-gallery-video-title">
                     <?= $escaper->escapeHtml(__('Add a video')) ?>
                 </h2>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>" data-gallery-dialog-close
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>" data-gallery-dialog-close
                         aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>"><?= $icons->xHtml('size-4') ?></button>
             </header>
-            <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_BODY) ?>">
+            <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-body')) ?>">
                 <label class="<?= $escaper->escapeHtmlAttr($labelClass) ?>">
                     <span class="<?= /* @noEscape */ $labelText ?>"><?= $escaper->escapeHtml(__('Video URL')) ?></span>
                     <input type="text" inputmode="url" class="<?= /* @noEscape */ $input ?>" data-video-new="video_url"
@@ -166,9 +165,9 @@ $useDefault = 'flex w-fit items-center gap-2 text-small text-muted';
                 <label class="<?= $escaper->escapeHtmlAttr($labelClass) ?>">
                     <span class="<?= /* @noEscape */ $labelText ?>">
                         <?= $escaper->escapeHtml(__('Video description')) ?>
-                        <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::OPTIONAL_MARK) ?>"><?= $escaper->escapeHtml(__('(optional)')) ?></span>
+                        <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.optional-mark')) ?>"><?= $escaper->escapeHtml(__('(optional)')) ?></span>
                     </span>
-                    <textarea class="<?= $escaper->escapeHtmlAttr(ControlClasses::TEXTAREA) ?>" rows="2" data-video-new="video_description"></textarea>
+                    <textarea class="<?= $escaper->escapeHtmlAttr($styles->get('control.textarea')) ?>" rows="2" data-video-new="video_description"></textarea>
                 </label>
                 <label class="<?= $escaper->escapeHtmlAttr($labelClass) ?>">
                     <span class="<?= /* @noEscape */ $labelText ?>"><?= $escaper->escapeHtml(__('Preview image')) ?></span>
@@ -177,22 +176,22 @@ $useDefault = 'flex w-fit items-center gap-2 text-small text-muted';
                 </label>
                 <p class="text-small text-danger empty:hidden" role="alert" data-gallery-video-status></p>
             </div>
-            <footer class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
+            <footer class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
                 <button type="button" class="<?= /* @noEscape */ $button ?>" data-gallery-dialog-close>
                     <?= $escaper->escapeHtml(__('Cancel')) ?>
                 </button>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-gallery-video-submit>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>" data-gallery-video-submit>
                     <?= $escaper->escapeHtml(__('Add video')) ?>
                 </button>
             </footer>
         </dialog>
     <?php endif; ?>
     <template data-gallery-uploading>
-        <li class="<?= $escaper->escapeHtmlAttr(ImageGallery::ITEM) ?>" data-gallery-upload-item>
-            <div class="<?= $escaper->escapeHtmlAttr(ImageGallery::UPLOADING) ?>">
+        <li class="<?= $escaper->escapeHtmlAttr($styles->get('image-gallery.item')) ?>" data-gallery-upload-item>
+            <div class="<?= $escaper->escapeHtmlAttr($styles->get('image-gallery.uploading')) ?>">
                 <span class="truncate font-medium text-ink" data-gallery-upload-name></span>
-                <span class="<?= $escaper->escapeHtmlAttr(ImageUpload::PROGRESS_BAR) ?>">
-                    <span class="<?= $escaper->escapeHtmlAttr(ImageUpload::PROGRESS_FILL) ?>" data-gallery-upload-bar></span>
+                <span class="<?= $escaper->escapeHtmlAttr($styles->get('image-upload.progress-bar')) ?>">
+                    <span class="<?= $escaper->escapeHtmlAttr($styles->get('image-upload.progress-fill')) ?>" data-gallery-upload-bar></span>
                 </span>
                 <span class="flex items-center justify-between gap-1">
                     <span class="tabular-nums" data-gallery-upload-percent>0%</span>
@@ -204,33 +203,33 @@ $useDefault = 'flex w-fit items-center gap-2 text-small text-muted';
         </li>
     </template>
     <template data-gallery-card>
-        <li data-gallery-item class="<?= $escaper->escapeHtmlAttr(ImageGallery::ITEM) ?>">
+        <li data-gallery-item class="<?= $escaper->escapeHtmlAttr($styles->get('image-gallery.item')) ?>">
             <div class="grid min-w-0 gap-1" data-gallery-present>
                 <div class="relative min-w-0">
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ImageGallery::THUMB) ?>" data-gallery-move data-gallery-preview
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('image-gallery.thumb')) ?>" data-gallery-move data-gallery-preview
                             aria-describedby="hyva-gallery-order-help">
                         <?= $icons->renderHtml('media/image', '') ?>
-                        <img class="<?= $escaper->escapeHtmlAttr(ImageGallery::IMAGE) ?>" alt="" loading="lazy" decoding="async" draggable="false">
+                        <img class="<?= $escaper->escapeHtmlAttr($styles->get('image-gallery.image')) ?>" alt="" loading="lazy" decoding="async" draggable="false">
                     </button>
-                    <span class="<?= $escaper->escapeHtmlAttr(ImageGallery::MAIN) ?>" data-gallery-main hidden><?= $escaper->escapeHtml(__('Main')) ?></span>
-                    <span class="<?= $escaper->escapeHtmlAttr(ImageGallery::MARKS) ?>">
-                        <span class="<?= $escaper->escapeHtmlAttr(ImageGallery::MARK) ?>" data-gallery-video-badge hidden>
+                    <span class="<?= $escaper->escapeHtmlAttr($styles->get('image-gallery.main')) ?>" data-gallery-main hidden><?= $escaper->escapeHtml(__('Main')) ?></span>
+                    <span class="<?= $escaper->escapeHtmlAttr($styles->get('image-gallery.marks')) ?>">
+                        <span class="<?= $escaper->escapeHtmlAttr($styles->get('image-gallery.mark')) ?>" data-gallery-video-badge hidden>
                             <?= $icons->renderHtml('media/play', '') ?>
                             <?= $escaper->escapeHtml(__('Video')) ?>
                         </span>
-                        <span class="<?= $escaper->escapeHtmlAttr(ImageGallery::MARK) ?>" data-gallery-visibility-badge hidden>
+                        <span class="<?= $escaper->escapeHtmlAttr($styles->get('image-gallery.mark')) ?>" data-gallery-visibility-badge hidden>
                             <?= $icons->renderHtml('catalog/eye-off', '') ?>
                             <?= $escaper->escapeHtml(__('Hidden')) ?>
                         </span>
                     </span>
                     <?php if ($data['canEdit']): ?>
-                        <span class="<?= $escaper->escapeHtmlAttr(ImageGallery::MORE) ?>">
-                            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::ROW_MORE) ?>" aria-haspopup="menu"
+                        <span class="<?= $escaper->escapeHtmlAttr($styles->get('image-gallery.more')) ?>">
+                            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.row-more')) ?>" aria-haspopup="menu"
                                     aria-expanded="false" data-grid-actions-trigger data-gallery-more data-admin-tooltip>
                                 <?= $icons->ellipsisHtml('size-4') ?>
                             </button>
                             <div popover="auto" role="menu" data-grid-actions-menu data-gallery-menu
-                                 class="<?= $escaper->escapeHtmlAttr(ControlClasses::VIEW_MENU) ?>">
+                                 class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu')) ?>">
                                 <?php if ($canAdd && isset($data['roles']['image'])): ?>
                                     <button type="button" role="menuitem" class="<?= /* @noEscape */ $menuItem ?>" data-gallery-make-main>
                                         <?= $icons->renderHtml('media/star', $menuIcon) ?>
@@ -253,8 +252,8 @@ $useDefault = 'flex w-fit items-center gap-2 text-small text-muted';
                                     </span>
                                 </button>
                                 <?php if ($data['roles']): ?>
-                                    <hr class="<?= $escaper->escapeHtmlAttr(ControlClasses::VIEW_MENU_SEPARATOR) ?>">
-                                    <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::VIEW_MENU_LABEL) ?>" aria-hidden="true">
+                                    <hr class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu-separator')) ?>">
+                                    <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu-label')) ?>" aria-hidden="true">
                                         <?= $escaper->escapeHtml(__('Roles')) ?>
                                     </p>
                                     <?php foreach ($data['roles'] as $code => $role): ?>
@@ -267,9 +266,9 @@ $useDefault = 'flex w-fit items-center gap-2 text-small text-muted';
                                     <?php endforeach; ?>
                                 <?php endif; ?>
                                 <?php if ($canAdd): ?>
-                                    <hr class="<?= $escaper->escapeHtmlAttr(ControlClasses::VIEW_MENU_SEPARATOR) ?>">
-                                    <button type="button" role="menuitem" class="<?= $escaper->escapeHtmlAttr(ControlClasses::VIEW_MENU_ITEM_DESTRUCTIVE) ?>" data-gallery-remove>
-                                        <?= $icons->renderHtml('menu/trash-2', ControlClasses::MENU_ICON_DESTRUCTIVE) ?>
+                                    <hr class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu-separator')) ?>">
+                                    <button type="button" role="menuitem" class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu-item-destructive')) ?>" data-gallery-remove>
+                                        <?= $icons->renderHtml('menu/trash-2', $styles->get('control.menu-icon-destructive')) ?>
                                         <?= $escaper->escapeHtml(__('Remove')) ?>
                                     </button>
                                 <?php endif; ?>
@@ -277,39 +276,39 @@ $useDefault = 'flex w-fit items-center gap-2 text-small text-muted';
                         </span>
                     <?php endif; ?>
                 </div>
-                <span class="<?= $escaper->escapeHtmlAttr(ImageGallery::LABEL) ?>" data-gallery-label></span>
+                <span class="<?= $escaper->escapeHtmlAttr($styles->get('image-gallery.label')) ?>" data-gallery-label></span>
             </div>
-            <div class="<?= $escaper->escapeHtmlAttr(ImageGallery::REMOVED) ?>" data-gallery-removed hidden>
+            <div class="<?= $escaper->escapeHtmlAttr($styles->get('image-gallery.removed')) ?>" data-gallery-removed hidden>
                 <span class="max-w-full truncate" data-gallery-removed-label></span>
                 <button type="button" class="<?= /* @noEscape */ $small ?> px-2" data-gallery-undo>
                     <?= $escaper->escapeHtml(__('Undo')) ?>
                 </button>
             </div>
-            <dialog class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> w-[min(32rem,calc(100vw-2rem))]" data-gallery-details>
-                <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
+            <dialog class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> w-[min(32rem,calc(100vw-2rem))]" data-gallery-details>
+                <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
                     <div class="flex min-w-0 flex-1 items-center gap-3">
                         <span class="relative grid size-12 flex-none place-items-center overflow-hidden rounded-tile bg-muted-surface">
                             <img class="absolute inset-0 size-full object-cover" alt="" data-gallery-details-image>
                         </span>
                         <div class="grid min-w-0">
-                            <h2 class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>" data-gallery-details-title>
+                            <h2 class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>" data-gallery-details-title>
                                 <span data-gallery-edit-image><?= $escaper->escapeHtml(__('Edit label')) ?></span>
                                 <span data-gallery-edit-video hidden><?= $escaper->escapeHtml(__('Edit video')) ?></span>
                             </h2>
                             <p class="truncate text-small text-muted" data-gallery-filename></p>
                         </div>
                     </div>
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>" data-gallery-dialog-close
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>" data-gallery-dialog-close
                             aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>"><?= $icons->xHtml('size-4') ?></button>
                 </header>
-                <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_BODY) ?>">
+                <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-body')) ?>">
                     <label class="<?= $escaper->escapeHtmlAttr($labelClass) ?>">
                         <span class="<?= /* @noEscape */ $labelText ?>">
                             <?= $escaper->escapeHtml(__('Label')) ?>
-                            <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::OPTIONAL_MARK) ?>"><?= $escaper->escapeHtml(__('(optional)')) ?></span>
+                            <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.optional-mark')) ?>"><?= $escaper->escapeHtml(__('(optional)')) ?></span>
                         </span>
                         <input type="text" class="<?= /* @noEscape */ $input ?>" maxlength="255" data-gallery-field="label">
-                        <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>">
+                        <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.help')) ?>">
                             <?= $escaper->escapeHtml(__('The alt text: describes the image to people who can’t see it.')) ?>
                         </span>
                     </label>
@@ -322,10 +321,10 @@ $useDefault = 'flex w-fit items-center gap-2 text-small text-muted';
                     <?php endif; ?>
                     <div class="flex min-w-0 items-center justify-between gap-4">
                         <span class="text-body text-ink" data-gallery-hide-label><?= $escaper->escapeHtml(__('Hide on the product page')) ?></span>
-                        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::SWITCH_LABEL) ?>">
-                            <input type="checkbox" role="switch" class="<?= $escaper->escapeHtmlAttr(ControlClasses::SWITCH_INPUT) ?>"
+                        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.switch-label')) ?>">
+                            <input type="checkbox" role="switch" class="<?= $escaper->escapeHtmlAttr($styles->get('control.switch-input')) ?>"
                                    data-gallery-field="disabled">
-                            <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::SWITCH_TRACK) ?>" aria-hidden="true"></span>
+                            <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.switch-track')) ?>" aria-hidden="true"></span>
                         </label>
                     </div>
                     <?php if ($data['scoped'] && $data['canEdit']): ?>
@@ -356,9 +355,9 @@ $useDefault = 'flex w-fit items-center gap-2 text-small text-muted';
                         <label class="<?= $escaper->escapeHtmlAttr($labelClass) ?>">
                             <span class="<?= /* @noEscape */ $labelText ?>">
                                 <?= $escaper->escapeHtml(__('Video description')) ?>
-                                <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::OPTIONAL_MARK) ?>"><?= $escaper->escapeHtml(__('(optional)')) ?></span>
+                                <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.optional-mark')) ?>"><?= $escaper->escapeHtml(__('(optional)')) ?></span>
                             </span>
-                            <textarea class="<?= $escaper->escapeHtmlAttr(ControlClasses::TEXTAREA) ?>" rows="2"
+                            <textarea class="<?= $escaper->escapeHtmlAttr($styles->get('control.textarea')) ?>" rows="2"
                                       maxlength="65535" data-gallery-field="video_description" <?= $data['scoped'] ? 'readonly' : '' ?>></textarea>
                         </label>
                         <?php if ($data['scoped'] && $data['canEdit']): ?>
@@ -370,8 +369,8 @@ $useDefault = 'flex w-fit items-center gap-2 text-small text-muted';
                         <?php endif; ?>
                     </div>
                 </div>
-                <footer class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-gallery-dialog-close>
+                <footer class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>" data-gallery-dialog-close>
                         <?= $escaper->escapeHtml(__('Done')) ?>
                     </button>
                 </footer>

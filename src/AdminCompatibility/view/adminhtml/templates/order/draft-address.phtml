@@ -5,12 +5,13 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $form = $block->getData('form');
 $hidden = $block->getData('hidden');
 $name = 'order[' . $form['key'] . ']';
@@ -24,11 +25,11 @@ $id = 'hyva-draft-' . $form['key'];
     <legend class="px-2 text-base font-semibold"><?= $escaper->escapeHtml($form['title']) ?></legend>
     <div class="grid min-w-0 gap-4 pt-4">
         <?php if ($form['saved']): ?>
-            <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
-                <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>" for="<?= $escaper->escapeHtmlAttr($id) ?>">
+            <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?>">
+                <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>" for="<?= $escaper->escapeHtmlAttr($id) ?>">
                     <?= $escaper->escapeHtml(__('Customer Address')) ?>
                 </label>
-                <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" id="<?= $escaper->escapeHtmlAttr($id) ?>"
+                <select class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>" id="<?= $escaper->escapeHtmlAttr($id) ?>"
                         name="<?= $escaper->escapeHtmlAttr($name . '[customer_address_id]') ?>" data-order-saved-address data-config-picker>
                     <option value=""><?= $escaper->escapeHtml(__('New Address')) ?></option>
                     <?php foreach ($form['saved'] as $choice): ?>
@@ -47,16 +48,16 @@ $id = 'hyva-draft-' . $form['key'];
             <?php if ($block->getData('vatEnabled') && $form['vatId'] === $data['id']): ?>
                 <div class="grid min-w-0 gap-2" data-order-vat-control="<?= $escaper->escapeHtmlAttr($form['vatId']) ?>">
                     <div class="flex flex-wrap items-center gap-2">
-                        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small')) ?>"
+                        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small')) ?>"
                                 data-order-vat-check disabled>
                             <?= $escaper->escapeHtml(__('Validate VAT Number')) ?>
                         </button>
                         <div class="flex flex-wrap gap-2" data-order-vat-offer hidden>
-                            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small')) ?>"
+                            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small')) ?>"
                                     data-order-vat-apply>
                                 <?= $escaper->escapeHtml(__('Use suggested group')) ?>
                             </button>
-                            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?>"
+                            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet')) ?>"
                                     data-order-vat-dismiss>
                                 <?= $escaper->escapeHtml(__('Dismiss suggestion')) ?>
                             </button>
@@ -66,8 +67,8 @@ $id = 'hyva-draft-' . $form['key'];
                 </div>
             <?php endif; ?>
         <?php endforeach; ?>
-        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?> font-medium">
-            <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" type="checkbox"
+        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?> font-medium">
+            <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?>" type="checkbox"
                    name="<?= $escaper->escapeHtmlAttr($name . '[save_in_address_book]') ?>" value="1"
                    <?= $form['saveInAddressBook'] ? 'checked' : '' ?>>
             <?= $escaper->escapeHtml(__('Save to the address book when the order is placed')) ?>

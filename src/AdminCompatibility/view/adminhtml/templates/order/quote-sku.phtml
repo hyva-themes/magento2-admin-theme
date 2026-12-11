@@ -8,13 +8,14 @@
 use Hyva\AdminCompatibility\Model\Sales\OrderQuoteSku;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $page = $block->getParentBlock()->getData('view_model')->getPrepared();
 $sku = $page['sku'] ?? [];
@@ -24,8 +25,8 @@ if (!$sku) {
 $rows = 5;
 ?>
 <details class="group rounded-panel border border-line bg-surface px-4 py-3" data-order-sku>
-    <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::DISCLOSURE) ?> text-base font-semibold text-ink">
-        <?= $icons->renderHtml('chevron-down', ControlClasses::DISCLOSURE_CHEVRON) ?>
+    <summary class="<?= $escaper->escapeHtmlAttr($styles->get('control.disclosure')) ?> text-base font-semibold text-ink">
+        <?= $icons->renderHtml('chevron-down', $styles->get('control.disclosure-chevron')) ?>
         <?= $escaper->escapeHtml($sku['title']) ?>
     </summary>
     <form class="mt-3 grid gap-3" method="post" data-order-product-operation action="<?= $escaper->escapeUrl($page['action']) ?>">
@@ -41,13 +42,13 @@ $rows = 5;
             <?php for ($row = 0; $row < $rows; $row++): ?>
                 <tr>
                     <td class="py-1 pr-3">
-                        <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INLINE_INPUT) ?> w-full" type="text"
+                        <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.inline-input')) ?> w-full" type="text"
                                name="<?= /* @noEscape */ OrderQuoteSku::ROWS ?>[<?= (int) $row ?>][sku]"
                                maxlength="<?= (int) $sku['maxLength'] ?>" autocomplete="off" spellcheck="false"
                                aria-label="<?= $escaper->escapeHtmlAttr(__('SKU number, row %1', $row + 1)) ?>">
                     </td>
                     <td class="py-1">
-                        <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INLINE_INPUT) ?> max-w-28" type="number"
+                        <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.inline-input')) ?> max-w-28" type="number"
                                name="<?= /* @noEscape */ OrderQuoteSku::ROWS ?>[<?= (int) $row ?>][qty]"
                                min="0.0001" step="any"
                                aria-label="<?= $escaper->escapeHtmlAttr(__('Qty, row %1', $row + 1)) ?>">
@@ -57,7 +58,7 @@ $rows = 5;
             </tbody>
         </table>
         <div class="flex flex-wrap items-center gap-3">
-            <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" type="submit" disabled>
+            <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" type="submit" disabled>
                 <?= $escaper->escapeHtml(__('Add Products to Order')) ?>
             </button>
             <a class="text-sm text-accent underline-offset-4 hover:underline" href="<?= $escaper->escapeUrl($page['original']) ?>">

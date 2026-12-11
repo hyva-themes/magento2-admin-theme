@@ -7,7 +7,7 @@
 
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
@@ -21,6 +21,7 @@ use Magento\Framework\View\Element\Template;
  * @var Escaper $escaper
  * @var ViewModelRegistry $viewModels
  */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $gridId = (string) $block->getData('grid_id');
 $id = $gridId . '-add-filter';
@@ -31,7 +32,7 @@ $searchable = count($filters) > 6;
 $menuItem = 'group/item flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-control px-2.5 py-1.5 text-start text-sm'
     . ' text-ink hover:bg-control-hover focus-visible:bg-control-hover focus-visible:outline-none';
 ?>
-<button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'menu')) ?> gap-1.5 text-secondary"
+<button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'menu')) ?> gap-1.5 text-secondary"
         id="<?= $escaper->escapeHtmlAttr($id) ?>" popovertarget="<?= $escaper->escapeHtmlAttr($id . '-menu') ?>"
         aria-haspopup="menu" data-grid-add-filter>
     <?= $icons->renderHtml('compatibility/list-filter-plus', 'size-4') ?>
@@ -44,7 +45,7 @@ $menuItem = 'group/item flex min-h-8 w-full cursor-pointer items-center gap-2 ro
             <span class="sr-only"><?= $escaper->escapeHtml(__('Find a filter')) ?></span>
             <?= $icons->renderHtml('compatibility/search', 'pointer-events-none absolute start-2.5 size-4 text-hint') ?>
             <?php /* No name: it only narrows the menu and is never sent with the grid request. */ ?>
-            <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> h-8 min-h-8 ps-8.5! text-[.84375rem]" type="search"
+            <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?> h-8 min-h-8 ps-8.5! text-[.84375rem]" type="search"
                    autocomplete="off" placeholder="<?= $escaper->escapeHtmlAttr(__('Find a filter (%1)', count($filters))) ?>"
                    data-grid-add-filter-search>
         </label>
@@ -83,10 +84,10 @@ $menuItem = 'group/item flex min-h-8 w-full cursor-pointer items-center gap-2 ro
     </div>
     <div class="grid min-h-0 flex-1 content-start gap-2 overflow-y-auto overscroll-contain px-3.5 pb-3.5" data-grid-filter-editor-body></div>
     <div class="flex shrink-0 items-center justify-end gap-2 border-t border-line bg-subtle px-3.5 py-2.5">
-        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small')) ?>" data-grid-filter-editor-cancel>
+        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small')) ?>" data-grid-filter-editor-cancel>
             <?= $escaper->escapeHtml(__('Cancel')) ?>
         </button>
-        <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'primary')) ?>"
+        <button type="submit" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'primary')) ?>"
                 data-grid-apply data-grid-filter-editor-apply>
             <?= $escaper->escapeHtml(__('Apply')) ?>
         </button>
@@ -109,7 +110,7 @@ $menuItem = 'group/item flex min-h-8 w-full cursor-pointer items-center gap-2 ro
 <template data-grid-filter-option>
     <label class="flex min-h-8 cursor-pointer items-center gap-2.5 rounded-tile px-2 text-body text-ink hover:bg-control-hover
                   has-disabled:cursor-not-allowed has-disabled:opacity-65">
-        <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0!" type="checkbox">
+        <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?> mt-0!" type="checkbox">
         <span class="min-w-0 flex-1 truncate"></span>
     </label>
 </template>
@@ -120,7 +121,7 @@ $menuItem = 'group/item flex min-h-8 w-full cursor-pointer items-center gap-2 ro
     <label class="relative flex min-w-0 shrink-0 items-center">
         <span class="sr-only"><?= $escaper->escapeHtml(__('Find an option')) ?></span>
         <?= $icons->renderHtml('compatibility/search', 'pointer-events-none absolute start-2.5 size-4 text-hint') ?>
-        <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> h-8 min-h-8 ps-8.5! text-[.84375rem]" type="search"
+        <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?> h-8 min-h-8 ps-8.5! text-[.84375rem]" type="search"
                autocomplete="off" placeholder="<?= $escaper->escapeHtmlAttr(__('Find an option')) ?>">
     </label>
 </template>

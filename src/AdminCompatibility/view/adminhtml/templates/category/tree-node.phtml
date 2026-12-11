@@ -8,7 +8,7 @@
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Block\Adminhtml\Category\Tree;
-use Hyva\AdminCompatibility\Ui\Tree as TreeUi;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
@@ -22,6 +22,7 @@ use Magento\Framework\Escaper;
  * @var Tree $tree
  * @var ViewModelRegistry $viewModels
  */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $tree = $block->getParentBlock();
 $node = $block->getData('node');
@@ -42,7 +43,7 @@ $usedBy = $node['usedBy'] ?? [];
 $description = $catalogue ? ($usedBy
     ? __('Catalogue · used by %1', implode(', ', $usedBy))
     : __('Catalogue · not used by a store')) : '';
-$rowClass = TreeUi::ROW
+$rowClass = $styles->get('tree.row')
     . ' data-[category-drop-active=before]:inset-shadow-[0_2px_var(--color-accent)]'
     . ' data-[category-drop-active=after]:inset-shadow-[0_-2px_var(--color-accent)]'
     . ' data-[category-drop-active=inside]:bg-accent-subtle';
@@ -58,7 +59,7 @@ $rowClass = TreeUi::ROW
     <div class="<?= $escaper->escapeHtmlAttr($rowClass . ($catalogue ? ' items-start py-1 ps-1' : '')) ?>" data-category-row
          <?= $current ? 'data-current' : '' ?>>
         <?php if ($canMove): ?>
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(TreeUi::GRIP) ?>" tabindex="-1"
+            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('tree.grip')) ?>" tabindex="-1"
                     aria-label="<?= $escaper->escapeHtmlAttr(__('Move %1', $name)) ?>"
                     aria-haspopup="dialog" data-category-move-handle data-admin-tooltip>
                 <?= $icons->renderHtml('compatibility/grip-vertical', 'size-3.5') ?>
@@ -67,7 +68,7 @@ $rowClass = TreeUi::ROW
         <?php if ($catalogue): ?>
             <?= $icons->renderHtml('store', 'relative mt-0.5 size-3.5 shrink-0 text-muted') ?>
         <?php elseif ($hasBranch): ?>
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(TreeUi::TWISTY) ?> group/twisty" tabindex="-1"
+            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('tree.twisty')) ?> group/twisty" tabindex="-1"
                     aria-label="<?= $escaper->escapeHtmlAttr(__('Show or hide subcategories of %1', $name)) ?>"
                     aria-expanded="<?= $open ? 'true' : 'false' ?>" aria-controls="<?= $escaper->escapeHtmlAttr($branchId) ?>"
                     <?php if ($childrenUrl): ?>data-category-branch-url="<?= $escaper->escapeUrl($childrenUrl) ?>"<?php endif; ?>
@@ -78,11 +79,11 @@ $rowClass = TreeUi::ROW
                 ) ?>
             </button>
         <?php else: ?>
-            <span class="<?= $escaper->escapeHtmlAttr(TreeUi::SPACER) ?>" aria-hidden="true"></span>
+            <span class="<?= $escaper->escapeHtmlAttr($styles->get('tree.spacer')) ?>" aria-hidden="true"></span>
         <?php endif; ?>
         <?php if ($catalogue): ?>
             <a href="<?= $escaper->escapeUrl($tree->getNodeUrl($id)) ?>" role="treeitem" tabindex="-1"
-               class="<?= $escaper->escapeHtmlAttr(TreeUi::NAME) ?> grid gap-px py-0! ps-1.5"
+               class="<?= $escaper->escapeHtmlAttr($styles->get('tree.name')) ?> grid gap-px py-0! ps-1.5"
                aria-level="<?= $escaper->escapeHtmlAttr($level) ?>"
                <?= $hasBranch ? 'aria-expanded="' . ($open ? 'true' : 'false') . '"' : '' ?>
                <?= $current ? 'aria-current="page" aria-selected="true"' : '' ?> data-category-link>
@@ -90,7 +91,7 @@ $rowClass = TreeUi::ROW
                 <span class="truncate text-caption text-muted"><?= $escaper->escapeHtml($description) ?></span>
             </a>
             <?php if ($hasBranch): ?>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(TreeUi::TWISTY) ?> group/twisty mt-0.5 opacity-0 group-hover/row:opacity-100
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('tree.twisty')) ?> group/twisty mt-0.5 opacity-0 group-hover/row:opacity-100
                                              group-focus-within/row:opacity-100 aria-[expanded=false]:opacity-100 pointer-coarse:opacity-100"
                         tabindex="-1"
                         aria-label="<?= $escaper->escapeHtmlAttr(__('Show or hide the categories of %1', $name)) ?>"
@@ -105,7 +106,7 @@ $rowClass = TreeUi::ROW
             <?php endif; ?>
         <?php else: ?>
             <a href="<?= $escaper->escapeUrl($tree->getNodeUrl($id)) ?>" role="treeitem" tabindex="-1"
-               class="<?= $escaper->escapeHtmlAttr(TreeUi::NAME . ($active ? '' : ' ' . TreeUi::NAME_DISABLED)) ?>"
+               class="<?= $escaper->escapeHtmlAttr($styles->get('tree.name') . ($active ? '' : ' ' . $styles->get('tree.name-disabled'))) ?>"
                aria-level="<?= $escaper->escapeHtmlAttr($level) ?>"
                <?= $hasBranch ? 'aria-expanded="' . ($open ? 'true' : 'false') . '"' : '' ?>
                <?= $current ? 'aria-current="page" aria-selected="true"' : '' ?>
@@ -114,19 +115,19 @@ $rowClass = TreeUi::ROW
             </a>
             <span id="<?= $escaper->escapeHtmlAttr('hyva-category-row-' . $id . '-facts') ?>" class="contents">
                 <?php if (!$active): ?>
-                    <span class="<?= $escaper->escapeHtmlAttr(TreeUi::STATUS) ?>" data-admin-tooltip
+                    <span class="<?= $escaper->escapeHtmlAttr($styles->get('tree.status')) ?>" data-admin-tooltip
                           aria-label="<?= $escaper->escapeHtmlAttr(__('Disabled')) ?>" role="img">
                         <?= $icons->renderHtml('tree/eye-off', 'size-3.5') ?>
                     </span>
                 <?php endif; ?>
                 <?php if ($count > 0): ?>
-                    <span class="<?= $escaper->escapeHtmlAttr(TreeUi::COUNT) ?>">
+                    <span class="<?= $escaper->escapeHtmlAttr($styles->get('tree.count')) ?>">
                         <span class="sr-only"><?= $escaper->escapeHtml(__('Products:')) ?></span> <?= (int) $count ?>
                     </span>
                 <?php endif; ?>
             </span>
         <?php endif; ?>
-        <button type="button" class="<?= $escaper->escapeHtmlAttr(TreeUi::MORE . ($catalogue ? ' mt-0.5' : '')) ?>" tabindex="-1"
+        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('tree.more') . ($catalogue ? ' mt-0.5' : '')) ?>" tabindex="-1"
                 aria-label="<?= $escaper->escapeHtmlAttr(__('More for %1', $name)) ?>"
                 aria-haspopup="menu" aria-expanded="false" data-ui-tree-more data-category-row-menu>
             <?= $icons->ellipsisHtml('size-4') ?>
@@ -134,7 +135,7 @@ $rowClass = TreeUi::ROW
     </div>
     <?php if ($hasBranch): ?>
         <ul role="group" id="<?= $escaper->escapeHtmlAttr($branchId) ?>"
-            class="<?= $escaper->escapeHtmlAttr($catalogue ? TreeUi::TREE . ' mt-1' : TreeUi::GROUP) ?>"
+            class="<?= $escaper->escapeHtmlAttr($catalogue ? $styles->get('tree.tree') . ' mt-1' : $styles->get('tree.group')) ?>"
             <?= $open ? '' : 'hidden' ?>>
             <?php foreach ($children as $child): ?>
                 <?= $block->setData('node', $child)->toHtml() ?>

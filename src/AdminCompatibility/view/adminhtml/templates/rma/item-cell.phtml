@@ -5,7 +5,7 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
@@ -15,6 +15,7 @@ use Magento\Framework\Escaper;
  * @var Template $block
  * @var Escaper $escaper
  */
+$styles = $viewModels->require(Styles::class);
 $parts = (array) $block->getData('parts');
 $label = (string) $block->getData('label');
 $item = (string) $block->getData('item');
@@ -34,14 +35,14 @@ $attributes = static function (array $part) use ($escaper, $label): string {
         <input type="hidden" name="<?= $escaper->escapeHtmlAttr($part['name']) ?>" value="<?= $escaper->escapeHtmlAttr($part['value']) ?>"
             <?= $part['id'] !== '' ? 'data-rma-row-id' : '' ?>>
     <?php elseif ($part['type'] === 'input'): ?>
-        <input type="text" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INLINE_INPUT) ?>"
+        <input type="text" class="<?= $escaper->escapeHtmlAttr($styles->get('control.inline-input')) ?>"
                size="<?= $part['concealed'] ? 16 : 4 ?>"
                value="<?= $escaper->escapeHtmlAttr($part['value']) ?>"
                <?= $part['maxlength'] ? 'maxlength="' . (int) $part['maxlength'] . '"' : '' ?>
                <?= $part['concealed'] ? 'data-rma-reason-other hidden' : 'inputmode="decimal"' ?>
                <?= /* @noEscape */ $attributes($part) ?>>
     <?php elseif ($part['type'] === 'select'): ?>
-        <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INLINE_INPUT) ?> min-w-28"
+        <select class="<?= $escaper->escapeHtmlAttr($styles->get('control.inline-input')) ?> min-w-28"
                 <?= str_ends_with($part['name'], '[reason]') ? 'data-rma-reason' : '' ?>
                 <?= /* @noEscape */ $attributes($part) ?>>
             <?php foreach ($part['options'] as $option): ?>
@@ -50,7 +51,7 @@ $attributes = static function (array $part) use ($escaper, $label): string {
             <?php endforeach; ?>
         </select>
     <?php elseif ($part['type'] === 'link' && $part['action'] === 'split' && !$part['disabled']): ?>
-        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'secondary')) ?>"
+        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'secondary')) ?>"
                 data-rma-split="<?= $escaper->escapeHtmlAttr($item) ?>"><?= $escaper->escapeHtml($part['label']) ?></button>
     <?php elseif ($part['type'] === 'link' && $part['action'] === 'reasonOther'): ?>
         <?php /* Magento shortens a long "other" reason here; its full text is the hidden field that follows. */ ?>

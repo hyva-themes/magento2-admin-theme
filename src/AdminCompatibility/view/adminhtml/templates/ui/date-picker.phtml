@@ -8,6 +8,7 @@
 use Hyva\AdminCompatibility\Ui\DatePicker;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
@@ -18,6 +19,7 @@ use Magento\Framework\View\Element\Template;
  * @var Escaper $escaper
  * @var ViewModelRegistry $viewModels
  */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $config = DatePicker::config();
 $config['icons'] = [
@@ -25,7 +27,7 @@ $config['icons'] = [
     'range' => $icons->renderHtml('media/calendar-range', 'size-4'),
     'previous' => $icons->renderHtml('compatibility/chevron-left', 'size-4 rtl:-scale-x-100'),
     'next' => $icons->renderHtml('compatibility/chevron-right', 'size-4 rtl:-scale-x-100'),
-    'check' => $icons->renderHtml('compatibility/check', DatePicker::PRESET_CHECK),
+    'check' => $icons->renderHtml('compatibility/check', $styles->get('date-picker.preset-check')),
 ];
 ?>
 <div hidden data-date-picker-config="<?= $escaper->escapeHtmlAttr(json_encode($config, JSON_THROW_ON_ERROR)) ?>"></div>

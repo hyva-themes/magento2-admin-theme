@@ -5,16 +5,16 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminCompatibility\Ui\FormCard;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Catalog\Block\Adminhtml\Product\Attribute\Set\Main;
 use Magento\Framework\Escaper;
 
 /** @var Main $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $data = $block->getData('view_model')->getPrepared();
 if ($data === null) {
@@ -50,22 +50,22 @@ $labels = [
           class="grid min-w-0 gap-5">
         <div class="sticky top-0 z-4 flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-line
                     bg-surface/95 px-2 py-2 backdrop-blur-sm sm:px-3">
-            <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" href="<?= $escaper->escapeUrl($data['backUrl']) ?>" data-admin-back>
+            <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?>" href="<?= $escaper->escapeUrl($data['backUrl']) ?>" data-admin-back>
                 <?= $icons->arrowLeftHtml('size-4 rtl:rotate-180') ?>
                 <?= $escaper->escapeHtml(__('Attribute Sets')) ?>
             </a>
             <?php if (!$readOnly): ?>
                 <div class="flex flex-wrap items-center gap-2">
-                    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" href="<?= $escaper->escapeUrl($data['reset']) ?>">
+                    <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?>" href="<?= $escaper->escapeUrl($data['reset']) ?>">
                         <?= $escaper->escapeHtml(__('Reset')) ?>
                     </a>
                     <?php if ($data['deleteUrl']): ?>
-                        <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> text-danger" type="button"
+                        <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?> text-danger" type="button"
                                 aria-haspopup="dialog" aria-controls="hyva-attribute-set-delete" data-set-delete>
                             <?= $escaper->escapeHtml(__('Delete')) ?>
                         </button>
                     <?php endif; ?>
-                    <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" type="submit" data-set-save disabled
+                    <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>" type="submit" data-set-save disabled
                             data-admin-save aria-keyshortcuts="Meta+S Control+S">
                         <?= $escaper->escapeHtml(__('Save Attribute Set')) ?>
                     </button>
@@ -75,8 +75,8 @@ $labels = [
         <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
         <p class="scroll-mt-20 rounded-control border border-danger/30 bg-danger/10 p-3 text-sm text-danger"
            role="alert" tabindex="-1" hidden data-set-error></p>
-        <fieldset class="<?= $escaper->escapeHtmlAttr(FormCard::CARD) ?> grid">
-            <legend class="<?= $escaper->escapeHtmlAttr(FormCard::LEGEND) ?>"><?= $escaper->escapeHtml($data['groups'][0]['label']) ?></legend>
+        <fieldset class="<?= $escaper->escapeHtmlAttr($styles->get('form-card.card')) ?> grid">
+            <legend class="<?= $escaper->escapeHtmlAttr($styles->get('form-card.legend')) ?>"><?= $escaper->escapeHtml($data['groups'][0]['label']) ?></legend>
             <div class="grid min-w-0 max-w-xl gap-2 pt-2">
                 <?= $block->getChildBlock('field')->setData('field', $field)->toHtml() ?>
             </div>

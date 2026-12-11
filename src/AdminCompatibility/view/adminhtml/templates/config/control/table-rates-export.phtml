@@ -5,15 +5,16 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\ControlClasses as Classes;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $field = $block->getData('field');
 ?>
-<a class="<?= $escaper->escapeHtmlAttr(Classes::BUTTON) ?>"
+<a class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>"
    href="<?= $escaper->escapeUrl($field['url']) ?>" data-config-table-rates-export>
     <?= $escaper->escapeHtml(__('Export CSV')) ?>
 </a>

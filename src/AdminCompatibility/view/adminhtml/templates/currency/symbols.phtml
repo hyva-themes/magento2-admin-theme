@@ -5,12 +5,13 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $data = $block->getData('currency');
 if (!$data) {
     return;
@@ -21,10 +22,10 @@ if (!$data) {
       data-currency-symbols="<?= $escaper->escapeHtmlAttr(__('Enter a currency symbol.')) ?>">
     <div class="sticky top-0 z-4 flex flex-wrap justify-end gap-2 border-b border-line bg-surface/95 py-2 backdrop-blur-sm">
         <?php if ($data['options']): ?>
-            <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> mr-auto"
+            <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?> mr-auto"
                href="<?= $escaper->escapeUrl($data['options']) ?>"><?= $escaper->escapeHtml(__('Currency Setup')) ?></a>
         <?php endif; ?>
-        <button type="submit" data-legacy-save data-admin-save aria-keyshortcuts="Meta+S Control+S" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>">
+        <button type="submit" data-legacy-save data-admin-save aria-keyshortcuts="Meta+S Control+S" class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>">
             <?= $escaper->escapeHtml(__('Save Currency Symbols')) ?>
         </button>
     </div>

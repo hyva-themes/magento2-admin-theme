@@ -7,11 +7,12 @@
 
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 ?>
 <dialog data-order-activity-dialog role="alertdialog" aria-labelledby="hyva-activity-confirm-title"
@@ -22,27 +23,27 @@ $icons = $viewModels->require(Icons::class);
         data-move-label="<?= $escaper->escapeHtmlAttr(__('Move')) ?>"
         data-return-title="<?= $escaper->escapeHtmlAttr(__('Confirm Return')) ?>"
         data-return-label="<?= $escaper->escapeHtmlAttr(__('Return')) ?>"
-        class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-confirm">
+        class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-confirm">
     <form class="flex min-h-0 flex-1 flex-col" method="dialog">
-        <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
+        <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
             <div class="min-w-0 flex-1">
-                <h2 class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>" id="hyva-activity-confirm-title"></h2>
-                <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_DESC) ?> wrap-anywhere" id="hyva-activity-confirm-message"></p>
+                <h2 class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>" id="hyva-activity-confirm-title"></h2>
+                <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-desc')) ?> wrap-anywhere" id="hyva-activity-confirm-message"></p>
             </div>
-            <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>" value="cancel"
+            <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>" value="cancel"
                     aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip>
                 <?= $icons->xHtml('size-4') ?>
             </button>
         </header>
-        <footer class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
-            <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" value="cancel" autofocus>
+        <footer class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
+            <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" value="cancel" autofocus>
                 <?= $escaper->escapeHtml(__('Cancel')) ?>
             </button>
             <?php /* order-products.js swaps in the destructive style for Remove; Move and Return stay primary. */ ?>
-            <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"
+            <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>"
                     value="confirm" data-order-activity-confirm-submit
-                    data-destructive-class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'destructive')) ?>"
-                    data-neutral-class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"></button>
+                    data-destructive-class="<?= $escaper->escapeHtmlAttr($styles->button('default', 'destructive')) ?>"
+                    data-neutral-class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>"></button>
         </footer>
     </form>
 </dialog>

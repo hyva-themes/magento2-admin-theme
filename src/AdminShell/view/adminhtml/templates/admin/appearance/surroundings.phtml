@@ -6,21 +6,22 @@
  */
 
 use Hyva\AdminShell\Block\Appearance\Section;
-use Hyva\AdminShell\Ui\AppearanceClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 
 /** @var Section $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $id = $block->getSectionId();
 $stops = [0 => __('Light'), 50 => __('Soft'), 100 => __('Deep')];
 $stopClasses = 'cursor-pointer rounded-control border-0 bg-transparent px-1 py-0.5 text-small font-medium text-hint hover:text-ink'
     . ' data-[current]:text-accent-strong';
 ?>
-<section class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::SECTION) ?>" aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-title') ?>">
-    <h3 class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::TITLE) ?> px-3" id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>">
+<section class="<?= $escaper->escapeHtmlAttr($styles->get('appearance.section')) ?>" aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-title') ?>">
+    <h3 class="<?= $escaper->escapeHtmlAttr($styles->get('appearance.title')) ?> px-3" id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>">
         <?= $escaper->escapeHtml($block->getTitle()) ?>
     </h3>
-    <p class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::HINT) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-hint') ?>">
+    <p class="<?= $escaper->escapeHtmlAttr($styles->get('appearance.hint')) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-hint') ?>">
         <?= $escaper->escapeHtml($block->getHint()) ?>
     </p>
     <div class="grid gap-2 px-3 pt-1 pb-3">

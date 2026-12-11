@@ -7,13 +7,14 @@
 
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 // Previous/next review: chevrons in the toolbar, like order pages. With "save", the Save and Previous/Next
 // entries for the toolbar's More menu instead.
@@ -23,7 +24,7 @@ $navigation = array_column($data['navigation'] ?? [], null, 'direction');
 ?>
 <?php if ($submit): ?>
     <?php foreach ($navigation as $action): ?>
-        <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::MENU_ITEM) ?> w-full justify-start px-2.5 font-medium"
+        <button type="submit" class="<?= $escaper->escapeHtmlAttr($styles->get('control.menu-item')) ?> w-full justify-start px-2.5 font-medium"
                 name="next_item" value="<?= (int) $action['id'] ?>" role="menuitem">
             <?= $escaper->escapeHtml($action['saveLabel']) ?>
         </button>
@@ -32,13 +33,13 @@ $navigation = array_column($data['navigation'] ?? [], null, 'direction');
     <span class="flex items-center gap-0.5">
         <?php foreach (['previous' => 'records/chevron-left', 'next' => 'records/chevron-right'] as $direction => $icon): ?>
             <?php if (isset($navigation[$direction])): ?>
-                <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
+                <a class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet', true)) ?>"
                    href="<?= $escaper->escapeUrl($navigation[$direction]['url']) ?>"
                    aria-label="<?= $escaper->escapeHtmlAttr($navigation[$direction]['label']) ?>" data-admin-tooltip>
                     <?= $icons->renderHtml($icon, 'size-4 rtl:rotate-180') ?>
                 </a>
             <?php else: ?>
-                <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?> opacity-40" aria-hidden="true">
+                <span class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet', true)) ?> opacity-40" aria-hidden="true">
                     <?= $icons->renderHtml($icon, 'size-4 rtl:rotate-180') ?>
                 </span>
             <?php endif; ?>

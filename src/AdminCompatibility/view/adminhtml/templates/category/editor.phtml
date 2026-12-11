@@ -8,10 +8,9 @@
 use Hyva\AdminCompatibility\Block\Adminhtml\Category\Editor;
 use Hyva\AdminCompatibility\Model\Category\Placement;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
-use Hyva\AdminCompatibility\Ui\SectionFrame;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Store\Switcher;
 use Magento\Catalog\Model\Category;
 use Magento\Framework\Escaper;
@@ -25,6 +24,7 @@ use Magento\Framework\Escaper;
  * @var Escaper $escaper
  * @var ViewModelRegistry $viewModels
  */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $form = $block->getFormData();
 if ($form === null) {
@@ -49,7 +49,7 @@ $cmsPrinted = false;
 // Switches take a whole row in a card, with their sentence beside them and the switch on the title's line; the name
 // spans the card; other fields pair up. A field hidden inside its "Use Config Settings" wrapper (the default sort
 // option) leaves no empty cell behind.
-$fieldGrid = SectionFrame::FIELD_GRID . ' ha-field-pairs [&>*:has(.ha-picker-switch)]:col-span-full [&>*:has([role=switch])]:col-span-full'
+$fieldGrid = $styles->get('section-frame.field-grid') . ' ha-field-pairs [&>*:has(.ha-picker-switch)]:col-span-full [&>*:has([role=switch])]:col-span-full'
     . ' [&>[data-product-field-code=name]]:col-span-full [&>*:has([data-product-field-code=name])]:col-span-full'
     . ' [&>[data-scope-field]:has(>fieldset>[data-product-field][hidden])]:hidden'
     . ' [&>.ha-field]:content-start'
@@ -61,7 +61,7 @@ $scheduleRenderer = $block->getChildBlock('scheduleDate');
 $hasWidgetField = false;
 // One field, with its "Use Default Value" or "Use Config Settings" box (scope.js shows it as the field's tag) and the
 // URL key's redirect switch, which stays off until the URL key changes.
-$renderField = static function (array $field) use ($fieldBlock, $scheduleRenderer, $escaper, &$hasWidgetField): string {
+$renderField = static function (array $field) use ($styles, $fieldBlock, $scheduleRenderer, $escaper, &$hasWidgetField): string {
     $hasWidgetField = $hasWidgetField || !empty($field['pageBuilder'])
         || (!empty($field['visualMode']) && !empty($field['allowWidgets']));
     $inherit = $field['inherit'] ?? null;
@@ -84,8 +84,8 @@ $renderField = static function (array $field) use ($fieldBlock, $scheduleRendere
             <?= $renderer->setData('field', $field)->toHtml() ?>
         </fieldset>
         <?php if ($inherit): ?>
-            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?> text-[.8125rem] text-muted ha-scope-inherit">
-                <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>"
+            <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?> text-[.8125rem] text-muted ha-scope-inherit">
+                <input type="checkbox" class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?>"
                        name="<?= $escaper->escapeHtmlAttr($inherit['name']) ?>"
                        value="<?= $escaper->escapeHtmlAttr($inherit['value'] ?? '1') ?>"
                        aria-describedby="<?= $escaper->escapeHtmlAttr($field['id'] . '-label') ?>"
@@ -185,13 +185,13 @@ foreach ($form['groups'] as $group) {
                 }
                 ?>
                 <section id="<?= $escaper->escapeHtmlAttr($sectionId) ?>" aria-labelledby="<?= $escaper->escapeHtmlAttr($sectionId . '-title') ?>"
-                         class="<?= $escaper->escapeHtmlAttr(SectionFrame::FRAME) ?> scroll-mt-[calc(var(--ha-category-toolbar-height,7rem)+1rem)]"
+                         class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.frame')) ?> scroll-mt-[calc(var(--ha-category-toolbar-height,7rem)+1rem)]"
                          data-category-section>
-                    <div class="<?= $escaper->escapeHtmlAttr(SectionFrame::BAND) ?>">
-                        <h2 id="<?= $escaper->escapeHtmlAttr($sectionId . '-title') ?>" class="<?= $escaper->escapeHtmlAttr(SectionFrame::TITLE) ?>"
+                    <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.band')) ?>">
+                        <h2 id="<?= $escaper->escapeHtmlAttr($sectionId . '-title') ?>" class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.title')) ?>"
                             data-category-section-title tabindex="-1"><?= $escaper->escapeHtml($section['label']) ?></h2>
                     </div>
-                    <div class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARDS) ?>">
+                    <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.cards')) ?>">
                         <?php foreach ($cards as $card): ?>
                             <?php
                             $visible = array_filter($card['fields'], static fn (array $field): bool => $field['type'] !== 'hidden');
@@ -213,22 +213,22 @@ foreach ($form['groups'] as $group) {
                                 default => '',
                             };
                             ?>
-                            <div id="<?= $escaper->escapeHtmlAttr($cardId) ?>" class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD . $cardClass) ?>
+                            <div id="<?= $escaper->escapeHtmlAttr($cardId) ?>" class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card') . $cardClass) ?>
                                  scroll-mt-[calc(var(--ha-category-toolbar-height,7rem)+1rem)]"
                                  data-editor-find-section <?= $card['label'] !== '' ? 'data-category-subsection' : '' ?>>
                                 <?php if ($card['label'] !== ''): ?>
-                                    <div class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD_HEAD) ?>">
+                                    <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card-head')) ?>">
                                         <div class="min-w-0">
-                                            <h3 class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD_TITLE) ?>" data-category-subsection-title tabindex="-1">
+                                            <h3 class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card-title')) ?>" data-category-subsection-title tabindex="-1">
                                                 <?= $escaper->escapeHtml($card['label']) ?>
                                             </h3>
                                             <?php if ($card['description'] !== ''): ?>
-                                                <p class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD_DESC) ?>"><?= $escaper->escapeHtml($card['description']) ?></p>
+                                                <p class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card-desc')) ?>"><?= $escaper->escapeHtml($card['description']) ?></p>
                                             <?php endif; ?>
                                         </div>
                                         <?php if ($card['id'] === 'in_category' && $assignments !== ''): ?>
-                                            <div class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD_ACTIONS) ?>">
-                                                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'secondary')) ?>"
+                                            <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card-actions')) ?>">
+                                                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'secondary')) ?>"
                                                         aria-haspopup="dialog" aria-controls="hyva-category-products" data-category-products-open>
                                                     <?= $icons->renderHtml('catalog/layout-grid', 'size-4') ?>
                                                     <?= $escaper->escapeHtml(__('Manage products')) ?>
@@ -237,7 +237,7 @@ foreach ($form['groups'] as $group) {
                                         <?php endif; ?>
                                     </div>
                                 <?php endif; ?>
-                                <div class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD_BODY) ?>">
+                                <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card-body')) ?>">
                                     <?php if ($card['id'] === 'image' && $form['imageField']): ?>
                                         <?= $block->getChildBlock('image')->addData(['field' => $form['imageField'], 'form' => $form])->toHtml() ?>
                                     <?php endif; ?>
@@ -264,7 +264,7 @@ foreach ($form['groups'] as $group) {
                         <?php endforeach; ?>
                         <?php if ($section['advanced']): ?>
                             <?php $count = count(array_filter($section['advanced'], static fn (array $field): bool => $field['type'] !== 'hidden')); ?>
-                            <details class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD) ?> group/advanced" data-editor-find-section
+                            <details class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card')) ?> group/advanced" data-editor-find-section
                                      data-category-advanced>
                                 <summary class="flex min-h-12 cursor-pointer list-none items-center gap-2 px-5 py-3 text-body font-semibold text-ink
                                                 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus
@@ -282,7 +282,7 @@ foreach ($form['groups'] as $group) {
                                         ) ?>
                                     </span>
                                 </summary>
-                                <div class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD_BODY) ?> pt-1!">
+                                <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card-body')) ?> pt-1!">
                                     <div class="<?= $escaper->escapeHtmlAttr($fieldGrid) ?>" data-editor-find-fields>
                                         <?php foreach ($section['advanced'] as $field): ?>
                                             <?= /* @noEscape */ $renderField($field) ?>

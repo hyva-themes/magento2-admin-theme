@@ -7,21 +7,22 @@
 
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $data = $block->getData('editor');
 $types = $data['conditions'];
 $prefix = $data['treePrefix'] ?? 'conditions';
 $componentId = $data['treeId'] ?? 'ha-catalog-rule';
 $dialogId = $componentId . '-sku-dialog';
-$input = $escaper->escapeHtmlAttr(ControlClasses::INPUT);
-$inline = $escaper->escapeHtmlAttr(ControlClasses::INLINE_INPUT);
+$input = $escaper->escapeHtmlAttr($styles->get('control.input'));
+$inline = $escaper->escapeHtmlAttr($styles->get('control.inline-input'));
 // Each group reads as a sentence; %1 is the aggregator (ALL/ANY) and %2 the result (TRUE/FALSE). A group type may
 // bring its own (the cart's "If an item is FOUND…" and subselection groups).
 $sentences = [
@@ -33,9 +34,9 @@ $sentences = [
     'amount' => __('Value'),
 ];
 // Buttons match the fields' height; the small remove button is centred on the first line of its row.
-$remove = $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)
+$remove = $escaper->escapeHtmlAttr($styles->button('small', 'quiet', true)
     . ' mt-[calc((var(--size-field)-var(--size-control-sm))/2)] pointer-coarse:mt-0 text-muted hover:text-ink');
-$button = $escaper->escapeHtmlAttr(ControlClasses::BUTTON);
+$button = $escaper->escapeHtmlAttr($styles->get('control.button'));
 ?>
 <div class="grid min-w-0 gap-3" data-catalog-rule-conditions
      data-rule-tree-prefix="<?= $escaper->escapeHtmlAttr($prefix) ?>"

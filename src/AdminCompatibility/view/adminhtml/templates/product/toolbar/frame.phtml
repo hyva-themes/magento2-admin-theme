@@ -6,10 +6,10 @@
  */
 
 use Hyva\AdminCompatibility\Block\Adminhtml\Form\Toolbar;
-use Hyva\AdminCompatibility\Ui\RecordHeader;
 use Hyva\AdminCompatibility\Ui\StatusPill;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 
 /**
@@ -24,6 +24,7 @@ use Magento\Framework\Escaper;
  * @var Escaper $escaper
  * @var ViewModelRegistry $viewModels
  */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $presentation = $block->getPresentation();
 $native = !empty($presentation['native']);
@@ -34,22 +35,22 @@ $sku = (string) ($presentation['sku'] ?? '');
 $facts = (array) ($presentation['facts'] ?? []);
 $status = $presentation['status'] ?? null;
 $actions = $block->getChildBlock('actions')?->setData('part', 'header')->toHtml() ?? '';
-$dirtyNote = static fn (string $extra = ''): string => '<span class="' . $escaper->escapeHtmlAttr(RecordHeader::DIRTY . $extra)
+$dirtyNote = static fn (string $extra = ''): string => '<span class="' . $escaper->escapeHtmlAttr($styles->get('record-header.dirty') . $extra)
     . '" data-product-dirty-note>'
     . $icons->renderHtml('compatibility/circle-alert', 'size-3.5 flex-none')
     . $escaper->escapeHtml(__('Unsaved changes')) . '</span>';
 ?>
 <?php if ($native): ?>
-    <div class="<?= $escaper->escapeHtmlAttr(RecordHeader::SLIMBAR) ?>" data-product-slimbar>
-        <div class="<?= $escaper->escapeHtmlAttr(RecordHeader::SLIM) ?>" data-product-slim data-product-toolbar>
+    <div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.slimbar')) ?>" data-product-slimbar>
+        <div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.slim')) ?>" data-product-slim data-product-toolbar>
             <?php if ($back): ?>
-                <a class="<?= $escaper->escapeHtmlAttr(RecordHeader::SLIM_BACK) ?>" href="<?= $escaper->escapeUrl($back['url']) ?>"
+                <a class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.slim-back')) ?>" href="<?= $escaper->escapeUrl($back['url']) ?>"
                    data-admin-back data-admin-back-label="<?= $escaper->escapeHtmlAttr(__('Back to %1')) ?>"
                    aria-label="<?= $escaper->escapeHtmlAttr($back['label']) ?>" data-admin-tooltip>
                     <?= $icons->arrowLeftHtml('size-4 rtl:rotate-180') ?>
                 </a>
             <?php endif; ?>
-            <p class="<?= $escaper->escapeHtmlAttr(RecordHeader::SLIM_TITLE) ?>" data-admin-tooltip-overflow><?= $escaper->escapeHtml($title) ?></p>
+            <p class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.slim-title')) ?>" data-admin-tooltip-overflow><?= $escaper->escapeHtml($title) ?></p>
             <span class="hidden min-w-0 group-data-[product-dirty]/editor:contents max-[40rem]:sr-only">
                 <?= /* @noEscape */ $dirtyNote() ?>
             </span>
@@ -57,28 +58,28 @@ $dirtyNote = static fn (string $extra = ''): string => '<span class="' . $escape
         </div>
     </div>
 <?php endif; ?>
-<header class="<?= $escaper->escapeHtmlAttr(RecordHeader::HEADER) ?>" data-product-header>
-    <div class="<?= $escaper->escapeHtmlAttr(RecordHeader::TOP) ?>">
-        <div class="<?= $escaper->escapeHtmlAttr(RecordHeader::LEFT) ?>">
+<header class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.header')) ?>" data-product-header>
+    <div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.top')) ?>">
+        <div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.left')) ?>">
             <?php if ($back): ?>
-                <div class="<?= $escaper->escapeHtmlAttr(RecordHeader::LEAD) ?>">
-                    <a class="<?= $escaper->escapeHtmlAttr(RecordHeader::BACK) ?>" href="<?= $escaper->escapeUrl($back['url']) ?>"
+                <div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.lead')) ?>">
+                    <a class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.back')) ?>" href="<?= $escaper->escapeUrl($back['url']) ?>"
                        data-admin-back data-admin-back-label="<?= $escaper->escapeHtmlAttr(__('Back to %1')) ?>">
                         <?= $icons->arrowLeftHtml('size-3.5 flex-none rtl:rotate-180') ?>
                         <span data-admin-back-text><?= $escaper->escapeHtml(__('Products')) ?></span>
-                        <span class="<?= $escaper->escapeHtmlAttr(RecordHeader::BACK_VIEW) ?>" data-admin-back-view hidden></span>
+                        <span class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.back-view')) ?>" data-admin-back-view hidden></span>
                     </a>
                     <?php if ($native && !empty($presentation['form']['id'])): ?>
-                        <nav class="<?= $escaper->escapeHtmlAttr(RecordHeader::RECORD_NAV) ?>" data-admin-record-nav hidden
+                        <nav class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.record-nav')) ?>" data-admin-record-nav hidden
                              data-record-id="<?= (int) $presentation['form']['id'] ?>"
                              data-label="<?= $escaper->escapeHtmlAttr(__('Product %1 of %2')) ?>"
                              data-count="<?= $escaper->escapeHtmlAttr(__('%1 of %2')) ?>">
-                            <a class="<?= $escaper->escapeHtmlAttr(RecordHeader::RECORD_STEP) ?>" data-admin-record-step="-1"
+                            <a class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.record-step')) ?>" data-admin-record-step="-1"
                                aria-label="<?= $escaper->escapeHtmlAttr(__('Previous product')) ?>" data-admin-tooltip>
                                 <?= $icons->renderHtml('records/chevron-left', 'size-4 rtl:rotate-180') ?>
                             </a>
-                            <span class="<?= $escaper->escapeHtmlAttr(RecordHeader::RECORD_COUNT) ?>" data-admin-record-count></span>
-                            <a class="<?= $escaper->escapeHtmlAttr(RecordHeader::RECORD_STEP) ?>" data-admin-record-step="1"
+                            <span class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.record-count')) ?>" data-admin-record-count></span>
+                            <a class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.record-step')) ?>" data-admin-record-step="1"
                                aria-label="<?= $escaper->escapeHtmlAttr(__('Next product')) ?>" data-admin-tooltip>
                                 <?= $icons->renderHtml('records/chevron-right', 'size-4 rtl:rotate-180') ?>
                             </a>
@@ -86,19 +87,19 @@ $dirtyNote = static fn (string $extra = ''): string => '<span class="' . $escape
                     <?php endif; ?>
                 </div>
             <?php endif; ?>
-            <div class="<?= $escaper->escapeHtmlAttr(RecordHeader::TITLE_ROW) ?>">
-                <h1 class="<?= $escaper->escapeHtmlAttr(RecordHeader::TITLE) ?>"><?= $escaper->escapeHtml($title) ?></h1>
+            <div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.title-row')) ?>">
+                <h1 class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.title')) ?>"><?= $escaper->escapeHtml($title) ?></h1>
                 <?php if ($typeLabel !== ''): ?>
                     <?= /* @noEscape */ StatusPill::render($block, $typeLabel, 'neutral', '', ['product-type' => null]) ?>
                 <?php endif; ?>
             </div>
             <?php if ($native): ?>
-                <p class="<?= $escaper->escapeHtmlAttr(RecordHeader::META) ?>" data-product-meta>
+                <p class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.meta')) ?>" data-product-meta>
                     <?php if ($sku !== ''): ?>
-                        <span class="<?= $escaper->escapeHtmlAttr(RecordHeader::ID) ?>">
+                        <span class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.id')) ?>">
                             <?= $escaper->escapeHtml(__('SKU')) ?>
-                            <b class="<?= $escaper->escapeHtmlAttr(RecordHeader::ID_VALUE) ?>" data-product-sku><?= $escaper->escapeHtml($sku) ?></b>
-                            <button type="button" class="<?= $escaper->escapeHtmlAttr(RecordHeader::COPY) ?>"
+                            <b class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.id-value')) ?>" data-product-sku><?= $escaper->escapeHtml($sku) ?></b>
+                            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.copy')) ?>"
                                     aria-label="<?= $escaper->escapeHtmlAttr(__('Copy SKU')) ?>" data-admin-tooltip
                                     data-product-copy="<?= $escaper->escapeHtmlAttr($sku) ?>"
                                     data-copied="<?= $escaper->escapeHtmlAttr(__('SKU copied')) ?>">
@@ -108,7 +109,7 @@ $dirtyNote = static fn (string $extra = ''): string => '<span class="' . $escape
                     <?php endif; ?>
                     <?php foreach ($facts as $index => $fact): ?>
                         <?php if ($sku !== '' || $index > 0): ?>
-                            <span class="<?= $escaper->escapeHtmlAttr(RecordHeader::SEPARATOR) ?>" aria-hidden="true">·</span>
+                            <span class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.separator')) ?>" aria-hidden="true">·</span>
                         <?php endif; ?>
                         <span><?= $escaper->escapeHtml($fact) ?></span>
                     <?php endforeach; ?>
@@ -116,23 +117,23 @@ $dirtyNote = static fn (string $extra = ''): string => '<span class="' . $escape
                           data-one="<?= $escaper->escapeHtmlAttr(__('1 field overridden')) ?>"
                           data-many="<?= $escaper->escapeHtmlAttr(__('%1 fields overridden')) ?>"></span>
                     <span class="hidden items-center gap-1.5 group-data-[product-dirty]/editor:inline-flex">
-                        <span class="<?= $escaper->escapeHtmlAttr(RecordHeader::SEPARATOR) ?>" aria-hidden="true">·</span>
+                        <span class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.separator')) ?>" aria-hidden="true">·</span>
                         <?= /* @noEscape */ $dirtyNote() ?>
                     </span>
                 </p>
                 <?php if ($status): ?>
-                    <p class="<?= $escaper->escapeHtmlAttr(RecordHeader::STATUS) ?>" data-product-status-line>
+                    <p class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.status')) ?>" data-product-status-line>
                         <?= $icons->renderHtml($status['icon'], 'size-3.5 flex-none text-accent-strong') ?>
                         <span><b class="font-semibold text-ink"><?= $escaper->escapeHtml($status['label']) ?></b>
                             · <?= $escaper->escapeHtml($status['text']) ?></span>
-                        <a class="<?= $escaper->escapeHtmlAttr(RecordHeader::STATUS_LINK) ?>" href="#"
+                        <a class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.status-link')) ?>" href="#"
                            data-product-reveal="<?= $escaper->escapeHtmlAttr($status['target']) ?>"><?= $escaper->escapeHtml(__('View')) ?></a>
                     </p>
                 <?php endif; ?>
             <?php endif; ?>
         </div>
         <?php if ($actions !== ''): ?>
-            <div class="<?= $escaper->escapeHtmlAttr(RecordHeader::ACTIONS_SLOT) ?>" data-product-actions-slot="header">
+            <div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.actions-slot')) ?>" data-product-actions-slot="header">
                 <?= /* @noEscape */ $actions ?>
             </div>
         <?php endif; ?>

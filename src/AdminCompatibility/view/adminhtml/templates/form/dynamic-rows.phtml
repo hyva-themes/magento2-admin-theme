@@ -7,25 +7,26 @@
 
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $field = $block->getData('field');
 $name = $field['name'];
 $id = $field['id'];
-$button = ControlClasses::button('small', 'quiet', true);
+$button = $styles->button('small', 'quiet', true);
 $up = __('Move row up');
 $down = __('Move row down');
 $renderRow = static function (
     int|string $index,
     array $values,
     bool $removed
-) use (
+) use ($styles, 
     $escaper,
     $field,
     $name,
@@ -47,11 +48,11 @@ $renderRow = static function (
             <?php foreach ($field['columns'] as $column): ?>
                 <?php $controlId = $id . '-' . $index . '-' . $column['name']; ?>
                 <div class="grid min-w-32 flex-1 gap-1">
-                    <label for="<?= $escaper->escapeHtmlAttr($controlId) ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>">
+                    <label for="<?= $escaper->escapeHtmlAttr($controlId) ?>" class="<?= $escaper->escapeHtmlAttr($styles->get('control.help')) ?>">
                         <?= $escaper->escapeHtml($column['label']) ?>
                     </label>
                     <input type="text" id="<?= $escaper->escapeHtmlAttr($controlId) ?>"
-                           class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+                           class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>"
                            name="<?= $escaper->escapeHtmlAttr($inputName($column['name'])) ?>"
                            value="<?= $escaper->escapeHtmlAttr($values[$column['name']] ?? $column['default']) ?>"
                            data-ui-row-name="<?= $escaper->escapeHtmlAttr($column['name']) ?>"
@@ -82,11 +83,11 @@ $renderRow = static function (
          data-ui-rows="<?= $escaper->escapeHtmlAttr($name) ?>"
          data-ui-rows-input-limit="<?= (int) $field['inputLimit'] ?>"
          data-ui-rows-url-error="<?= $escaper->escapeHtmlAttr(__('Please enter a valid URL. Protocol is required (http://, https:// or ftp://).')) ?>">
-    <h3 id="<?= $escaper->escapeHtmlAttr($id) ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>">
+    <h3 id="<?= $escaper->escapeHtmlAttr($id) ?>" class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>">
         <?= $escaper->escapeHtml($field['label']) ?>
     </h3>
     <?php if ($field['notice'] !== ''): ?>
-        <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>"><?= $escaper->escapeHtml($field['notice']) ?></p>
+        <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.help')) ?>"><?= $escaper->escapeHtml($field['notice']) ?></p>
     <?php endif; ?>
     <div data-ui-row-list>
         <?php foreach ($field['rows'] as $index => $row): ?>
@@ -96,10 +97,10 @@ $renderRow = static function (
     <template data-ui-row-template>
         <?php $renderRow('__row__', ['record_id' => '__row__'], false); ?>
     </template>
-    <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP_ERROR) ?>" role="alert" tabindex="-1" data-ui-rows-limit-error hidden>
+    <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.help-error')) ?>" role="alert" tabindex="-1" data-ui-rows-limit-error hidden>
         <?= $escaper->escapeHtml(__('This form exceeds the server’s input limit. Remove some rows before saving.')) ?>
     </p>
-    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> justify-self-start"
+    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?> justify-self-start"
             data-ui-row-action="add" hidden>
         <?= $escaper->escapeHtml($field['add']) ?>
     </button>

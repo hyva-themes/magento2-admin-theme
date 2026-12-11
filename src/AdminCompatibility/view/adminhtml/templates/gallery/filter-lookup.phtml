@@ -5,17 +5,18 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $filter = $block->getData('filter');
 $values = array_filter((array) $block->getData('value'), 'strlen');
 $encoded = $block->hasData('encoded_value');
 $id = ($encoded ? 'hyva-grid-filter-' : 'hyva-gallery-filter-') . $filter['key'];
-$control = $escaper->escapeHtmlAttr(ControlClasses::INPUT);
+$control = $escaper->escapeHtmlAttr($styles->get('control.input'));
 $selected = array_column($filter['options'], 'label', 'value');
 ?>
 <div class="grid min-w-0 content-start gap-1" data-gallery-lookup
@@ -50,7 +51,7 @@ $selected = array_column($filter['options'], 'label', 'value');
     </select>
     <div class="flex flex-wrap items-center justify-between gap-1">
         <span class="text-xs text-muted" role="status" data-lookup-status></span>
-        <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small')) ?>"
+        <button class="<?= $escaper->escapeHtmlAttr($styles->button('small')) ?>"
                 type="button" data-lookup-more hidden><?= $escaper->escapeHtml(__('Load more options')) ?></button>
     </div>
 </div>

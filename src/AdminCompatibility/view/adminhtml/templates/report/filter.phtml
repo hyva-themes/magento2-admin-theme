@@ -6,15 +6,16 @@
  */
 
 use Hyva\AdminCompatibility\Block\Adminhtml\Scope\Switcher as ScopeSwitcher;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $fields = $block->getData('fields');
 $scope = $block->getData('scope');
-$input = ControlClasses::INPUT;
+$input = $styles->get('control.input');
 ?>
 <form method="get" action="<?= $escaper->escapeUrl($block->getData('action')) ?>" aria-label="<?= $escaper->escapeHtmlAttr(__('Report filters')) ?>"
       class="grid min-w-0 items-end gap-4 sm:grid-cols-2 xl:grid-cols-4" data-report-filter>
@@ -76,7 +77,7 @@ $input = ControlClasses::INPUT;
         <?= $escaper->escapeHtml(__('The end date must be on or after the start date.')) ?>
     </p>
     <div class="flex min-w-0 justify-end sm:col-span-2 xl:col-span-4">
-        <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>">
+        <button type="submit" class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>">
             <?= $escaper->escapeHtml(__('Show Report')) ?>
         </button>
     </div>

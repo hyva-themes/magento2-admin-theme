@@ -8,7 +8,7 @@
 use Hyva\AdminCompatibility\ViewModel\SharedTemplates;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
@@ -27,6 +27,7 @@ use Magento\Framework\View\Element\Template;
  * @var Escaper $escaper
  * @var ViewModelRegistry $viewModels
  */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $label = (string) $block->getData('scope_label');
 $path = (string) $block->getData('path');
@@ -85,8 +86,8 @@ $kind = match (mb_strtoupper(trim($scopeText, '[] '))) {
         </span>
         <span class="grid gap-3 border-t border-line pt-3" data-cue-body></span>
         <details class="border-t border-line pt-2.5 text-caption text-muted">
-            <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::DISCLOSURE) ?> font-medium hover:text-ink">
-                <?= $icons->renderHtml('chevron-down', ControlClasses::DISCLOSURE_CHEVRON) ?>
+            <summary class="<?= $escaper->escapeHtmlAttr($styles->get('control.disclosure')) ?> font-medium hover:text-ink">
+                <?= $icons->renderHtml('chevron-down', $styles->get('control.disclosure-chevron')) ?>
                 <?= $escaper->escapeHtml(__('Technical details')) ?>
             </summary>
             <span class="mt-2 flex flex-wrap items-center gap-2">

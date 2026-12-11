@@ -7,7 +7,8 @@
 
 use Hyva\AdminCompatibility\Model\Product\SelectorFields;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
+$styles = $viewModels->require(Styles::class);
 
 $icons = $viewModels->require(Icons::class);
 $field = $block->getData('field');
@@ -33,7 +34,7 @@ $summary = $selection ? implode(' · ', array_filter([
      data-widget-entity-enabled="<?= $escaper->escapeHtmlAttr(__('Enabled')) ?>"
      data-widget-entity-disabled="<?= $escaper->escapeHtmlAttr(__('Disabled')) ?>"
      data-widget-entity-page-label="<?= $escaper->escapeHtmlAttr(__('Page %1 of %2')) ?>">
-    <span id="<?= $escaper->escapeHtmlAttr($id . '-label') ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>">
+    <span id="<?= $escaper->escapeHtmlAttr($id . '-label') ?>" class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>">
         <?= $escaper->escapeHtml($field['label']) ?>
     </span>
     <input type="hidden" value="<?= $escaper->escapeHtmlAttr($selection['value'] ?? $selection['id'] ?? '') ?>"
@@ -42,7 +43,7 @@ $summary = $selection ? implode(' · ', array_filter([
         <?php elseif (isset($field['name'])): ?>name="<?= $escaper->escapeHtmlAttr($field['name']) ?>"<?php endif; ?>
         <?= $field['required'] ? ' data-widget-value-required' : '' ?><?= $field['disabled'] ? ' disabled' : '' ?>>
     <div class="flex min-w-0 flex-wrap items-center gap-2">
-        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" aria-haspopup="dialog"
+        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" aria-haspopup="dialog"
                 aria-describedby="<?= $escaper->escapeHtmlAttr($id . '-value') ?>" data-widget-entity-open<?= $field['disabled'] ? ' disabled' : '' ?>>
             <?= $escaper->escapeHtml($field['openLabel']) ?>
         </button>
@@ -50,7 +51,7 @@ $summary = $selection ? implode(' · ', array_filter([
             <?= $escaper->escapeHtml($summary) ?>
         </span>
         <?php if ($filter): ?>
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" data-widget-entity-clear hidden>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?>" data-widget-entity-clear hidden>
                 <?= $escaper->escapeHtml(__('Clear category')) ?>
             </button>
         <?php endif; ?>
@@ -74,33 +75,33 @@ $summary = $selection ? implode(' · ', array_filter([
         <?= $block->getLayout()->createBlock(\Magento\Framework\View\Element\Template::class)
             ->setTemplate('Hyva_AdminCompatibility::product/selector.phtml')->toHtml() ?>
     <?php endif; ?>
-    <dialog class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-picker"
+    <dialog class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-picker"
             aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-heading') ?>">
-        <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
-            <h2 id="<?= $escaper->escapeHtmlAttr($id . '-heading') ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>">
+        <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
+            <h2 id="<?= $escaper->escapeHtmlAttr($id . '-heading') ?>" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>">
                 <?= $escaper->escapeHtml($field['openLabel']) ?>
             </h2>
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>" data-widget-entity-close
+            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>" data-widget-entity-close
                     data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
                 <?= $icons->xHtml('size-4') ?>
             </button>
         </header>
         <div class="grid min-w-0 shrink-0 items-end gap-3 border-b border-line px-6 pb-4 text-ink max-sm:px-5 sm:grid-cols-2">
-            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
-                <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml($field['titleLabel']) ?></span>
-                <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" type="search" maxlength="120"
+            <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?>">
+                <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>"><?= $escaper->escapeHtml($field['titleLabel']) ?></span>
+                <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>" type="search" maxlength="120"
                        data-widget-entity-filter="title" autofocus>
             </label>
             <?php if ($field['identifierLabel']): ?>
-                <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
-                    <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml($field['identifierLabel']) ?></span>
-                    <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" type="search" maxlength="120" data-widget-entity-filter="identifier">
+                <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?>">
+                    <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>"><?= $escaper->escapeHtml($field['identifierLabel']) ?></span>
+                    <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>" type="search" maxlength="120" data-widget-entity-filter="identifier">
                 </label>
             <?php endif; ?>
             <?php if ($field['statusFilter']): ?>
-                <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
-                    <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Status')) ?></span>
-                    <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" data-widget-entity-filter="status">
+                <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?>">
+                    <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>"><?= $escaper->escapeHtml(__('Status')) ?></span>
+                    <select class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>" data-widget-entity-filter="status">
                         <option value="1"><?= $escaper->escapeHtml(__('Enabled')) ?></option>
                         <option value="0"><?= $escaper->escapeHtml(__('Disabled')) ?></option>
                         <option value=""><?= $escaper->escapeHtml(__('Any status')) ?></option>
@@ -110,11 +111,11 @@ $summary = $selection ? implode(' · ', array_filter([
             <?php if (isset($field['categoryFilter']) && ($categoryFilter = $block->getChildBlock('categoryFilter'))): ?>
                 <?= $categoryFilter->setData('field', $field['categoryFilter'])->toHtml() ?>
             <?php endif; ?>
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> justify-self-start" data-widget-entity-search>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?> justify-self-start" data-widget-entity-search>
                 <?= $escaper->escapeHtml(__('Search')) ?>
             </button>
         </div>
-        <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_BODY) ?> gap-2 pt-4">
+        <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-body')) ?> gap-2 pt-4">
             <p class="m-0 text-sm text-muted empty:hidden" role="status" data-widget-entity-status></p>
             <div class="grid min-w-0 gap-1" data-widget-entity-list></div>
         </div>
@@ -128,21 +129,21 @@ $summary = $selection ? implode(' · ', array_filter([
         </template>
         <div class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-line px-6 py-3 max-sm:px-5"
              data-widget-entity-pagination hidden>
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-widget-entity-prev>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" data-widget-entity-prev>
                 <?= $escaper->escapeHtml(__('Previous')) ?>
             </button>
             <span class="text-sm text-muted" data-widget-entity-index></span>
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-widget-entity-next>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" data-widget-entity-next>
                 <?= $escaper->escapeHtml(__('Next')) ?>
             </button>
         </div>
         <?php if ($multiple): ?>
-            <footer class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
+            <footer class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
                 <p class="me-auto text-sm text-muted" role="status" data-widget-entity-count></p>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" data-widget-entity-reset>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?>" data-widget-entity-reset>
                     <?= $escaper->escapeHtml(__('Clear selection')) ?>
                 </button>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-widget-entity-apply>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>" data-widget-entity-apply>
                     <?= $escaper->escapeHtml(__('Apply Selection')) ?>
                 </button>
             </footer>

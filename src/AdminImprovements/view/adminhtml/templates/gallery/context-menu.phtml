@@ -5,7 +5,7 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
@@ -18,9 +18,10 @@ use Magento\Framework\View\Element\Template;
  */
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $deleteLabel = $block->getData('delete_label') ?: __('Delete');
 $recoverable = (bool) $block->getData('recoverable');
-$item = ControlClasses::MENU_ITEM . ' w-full justify-start px-2.5 text-start font-normal';
+$item = $styles->get('control.menu-item') . ' w-full justify-start px-2.5 text-start font-normal';
 $danger = $item . ' text-danger hover:text-danger';
 $entries = [
     ['details', 'asset', __('Open details'), $item],

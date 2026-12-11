@@ -6,11 +6,11 @@
  */
 
 use Hyva\AdminCompatibility\Ui\FileField;
-use Hyva\AdminCompatibility\Ui\FileTile;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
+$styles = $viewModels->require(Styles::class);
 
 /*
  * The Edit file dialog of downloadable products (product-collection-downloadable.js), also Add file, Add a preview and
@@ -39,33 +39,33 @@ $segment = static fn (string $name, string $value, string $label): string => '<l
     . $escaper->escapeHtmlAttr($name) . '">' . $escaper->escapeHtml($label) . '</label>';
 ?>
 <template data-downloadable-dialog>
-    <dialog class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-form"
+    <dialog class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-form"
             aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-heading') ?>"
             aria-describedby="<?= $escaper->escapeHtmlAttr($id . '-intro') ?>" data-dl-dialog>
         <form class="flex min-h-0 flex-1 flex-col" method="dialog" novalidate data-dl-form>
-            <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
+            <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
                 <div class="min-w-0 flex-1">
-                    <h2 class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>"
+                    <h2 class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>"
                         id="<?= $escaper->escapeHtmlAttr($id . '-heading') ?>" data-dl-heading></h2>
-                    <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_DESC) ?>"
+                    <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-desc')) ?>"
                        id="<?= $escaper->escapeHtmlAttr($id . '-intro') ?>" data-dl-intro></p>
                 </div>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>"
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>"
                         aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-dl-cancel>
                     <?= $icons->xHtml('size-4') ?>
                 </button>
             </header>
-            <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_BODY) ?> gap-6">
+            <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-body')) ?> gap-6">
                 <div class="<?= $escaper->escapeHtmlAttr($setting) ?>">
-                    <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_LABEL) ?>"
+                    <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field-label')) ?>"
                            for="<?= $escaper->escapeHtmlAttr($id . '-title') ?>"><?= $escaper->escapeHtml(__('Title')) ?></label>
-                    <input type="text" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" maxlength="255"
+                    <input type="text" class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>" maxlength="255"
                            id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>" autocomplete="off" required
                            aria-describedby="<?= $escaper->escapeHtmlAttr($id . '-title-hint ' . $id . '-title-error') ?>"
                            data-dl-input="title">
-                    <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>"
+                    <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.help')) ?>"
                        id="<?= $escaper->escapeHtmlAttr($id . '-title-hint') ?>" data-dl-title-hint></p>
-                    <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP_ERROR) ?>"
+                    <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.help-error')) ?>"
                        id="<?= $escaper->escapeHtmlAttr($id . '-title-error') ?>" data-dl-error="title" hidden></p>
                 </div>
 
@@ -73,11 +73,11 @@ $segment = static fn (string $name, string $value, string $label): string => '<l
                     <?php $partId = $id . '-' . $part; ?>
                     <div class="<?= $escaper->escapeHtmlAttr($setting) ?>" data-dl-setting="<?= $escaper->escapeHtmlAttr($part) ?>">
                         <div class="<?= $escaper->escapeHtmlAttr($settingHead) ?>">
-                            <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_LABEL) ?>"
+                            <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.field-label')) ?>"
                                   id="<?= $escaper->escapeHtmlAttr($partId . '-label') ?>">
                                 <?php if ($part === 'sample'): ?>
                                     <?= $escaper->escapeHtml(__('Free sample')) ?>
-                                    <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::OPTIONAL_MARK) ?>"><?= $escaper->escapeHtml(__('(optional)')) ?></span>
+                                    <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.optional-mark')) ?>"><?= $escaper->escapeHtml(__('(optional)')) ?></span>
                                 <?php else: ?>
                                     <span data-dl-source-label></span>
                                 <?php endif; ?>
@@ -90,15 +90,15 @@ $segment = static fn (string $name, string $value, string $label): string => '<l
                         </div>
                         <div class="grid min-w-0 gap-2" data-dl-pane="<?= $escaper->escapeHtmlAttr($part) ?>-file">
                             <div class="<?= $escaper->escapeHtmlAttr($current) ?>" data-dl-current="<?= $escaper->escapeHtmlAttr($part) ?>" hidden>
-                                <span class="<?= $escaper->escapeHtmlAttr(FileTile::TILE) ?>" data-dl-tile></span>
+                                <span class="<?= $escaper->escapeHtmlAttr($styles->get('file-tile.tile')) ?>" data-dl-tile></span>
                                 <span class="<?= $escaper->escapeHtmlAttr($currentText) ?>">
                                     <span class="<?= $escaper->escapeHtmlAttr($currentName) ?>" data-dl-name></span>
                                     <span class="<?= $escaper->escapeHtmlAttr($currentSize) ?>" data-dl-size></span>
                                 </span>
-                                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?>"
+                                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet')) ?>"
                                         data-dl-replace="<?= $escaper->escapeHtmlAttr($part) ?>"><?= $escaper->escapeHtml(__('Replace')) ?></button>
                                 <?php if ($part === 'sample'): ?>
-                                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true) . ' text-muted hover:text-danger focus-visible:text-danger') ?>"
+                                    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet', true) . ' text-muted hover:text-danger focus-visible:text-danger') ?>"
                                             aria-label="<?= $escaper->escapeHtmlAttr(__('Remove the sample')) ?>" data-admin-tooltip
                                             data-dl-remove-sample>
                                         <?= $icons->renderHtml('menu/trash-2', 'size-4') ?>
@@ -115,43 +115,43 @@ $segment = static fn (string $name, string $value, string $label): string => '<l
                             </div>
                             <p class="<?= $escaper->escapeHtmlAttr($status) ?>" role="status" data-dl-status="<?= $escaper->escapeHtmlAttr($part) ?>"></p>
                             <?php if ($part === 'source'): ?>
-                                <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>"><?= $escaper->escapeHtml($fileHint) ?></p>
+                                <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.help')) ?>"><?= $escaper->escapeHtml($fileHint) ?></p>
                             <?php endif; ?>
                         </div>
                         <div class="grid min-w-0 gap-2" data-dl-pane="<?= $escaper->escapeHtmlAttr($part) ?>-url" hidden>
-                            <input type="url" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" placeholder="https://"
+                            <input type="url" class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>" placeholder="https://"
                                    autocomplete="off" pattern="(?:[Hh][Tt][Tt][Pp][Ss]?|[Ff][Tt][Pp])://.+"
                                    aria-describedby="<?= $escaper->escapeHtmlAttr($partId . '-url-hint ' . $partId . '-error') ?>"
                                    data-dl-input="<?= $escaper->escapeHtmlAttr($part) ?>-url">
-                            <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>" id="<?= $escaper->escapeHtmlAttr($partId . '-url-hint') ?>">
+                            <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.help')) ?>" id="<?= $escaper->escapeHtmlAttr($partId . '-url-hint') ?>">
                                 <?= $escaper->escapeHtml($part === 'sample'
                                     ? __('Shoppers can open it before buying.')
                                     : __('Shoppers get it through your shop; the address stays hidden.')) ?>
                             </p>
                         </div>
-                        <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP_ERROR) ?>" id="<?= $escaper->escapeHtmlAttr($partId . '-error') ?>"
+                        <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.help-error')) ?>" id="<?= $escaper->escapeHtmlAttr($partId . '-error') ?>"
                            data-dl-error="<?= $escaper->escapeHtmlAttr($part) ?>" hidden></p>
                     </div>
                 <?php endforeach; ?>
 
                 <div class="<?= $escaper->escapeHtmlAttr($setting) ?>" data-dl-setting="price">
-                    <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_LABEL) ?>"
+                    <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field-label')) ?>"
                            for="<?= $escaper->escapeHtmlAttr($id . '-price') ?>"><?= $escaper->escapeHtml(__('Price')) ?></label>
-                    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT_GROUP) ?> w-44 max-w-full">
-                        <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::ADDON_BEFORE) ?>"
+                    <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.input-group')) ?> w-44 max-w-full">
+                        <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.addon-before')) ?>"
                               id="<?= $escaper->escapeHtmlAttr($id . '-currency') ?>" data-input-addon data-dl-currency></span>
-                        <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT_IN_GROUP) ?>">
+                        <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.input-in-group')) ?>">
                             <input type="number" min="0" step="any" inputmode="decimal"
-                                   class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT . ' rounded-s-none tabular-nums') ?>"
+                                   class="<?= $escaper->escapeHtmlAttr($styles->get('control.input') . ' rounded-s-none tabular-nums') ?>"
                                    id="<?= $escaper->escapeHtmlAttr($id . '-price') ?>"
                                    aria-describedby="<?= $escaper->escapeHtmlAttr($id . '-currency ' . $id . '-price-hint ' . $id . '-price-error') ?>"
                                    data-dl-input="price">
                         </span>
                     </div>
-                    <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-price-hint') ?>">
+                    <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.help')) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-price-hint') ?>">
                         <?= $escaper->escapeHtml(__('Added to the product’s price when a shopper picks this file.')) ?>
                     </p>
-                    <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP_ERROR) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-price-error') ?>"
+                    <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.help-error')) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-price-error') ?>"
                        data-dl-error="price" hidden></p>
                 </div>
 
@@ -162,7 +162,7 @@ $segment = static fn (string $name, string $value, string $label): string => '<l
                     </h3>
                     <div class="<?= $escaper->escapeHtmlAttr($setting) ?>">
                         <div class="<?= $escaper->escapeHtmlAttr($settingHead) ?>">
-                            <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_LABEL) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-downloads-label') ?>">
+                            <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.field-label')) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-downloads-label') ?>">
                                 <?= $escaper->escapeHtml(__('Downloads per purchase')) ?>
                             </span>
                             <div class="ha-segmented" role="radiogroup" aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-downloads-label') ?>">
@@ -170,23 +170,23 @@ $segment = static fn (string $name, string $value, string $label): string => '<l
                                 <?= /* @noEscape */ $segment('downloads', '0', (string) __('Limited')) ?>
                             </div>
                         </div>
-                        <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT_GROUP) ?> w-36 max-w-full">
-                            <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT_IN_GROUP) ?>">
+                        <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.input-group')) ?> w-36 max-w-full">
+                            <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.input-in-group')) ?>">
                                 <input type="text" inputmode="numeric" pattern="[0-9]+" autocomplete="off"
-                                       class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT . ' rounded-e-none tabular-nums') ?>"
+                                       class="<?= $escaper->escapeHtmlAttr($styles->get('control.input') . ' rounded-e-none tabular-nums') ?>"
                                        aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-downloads-label') ?>"
                                        aria-describedby="<?= $escaper->escapeHtmlAttr($id . '-times ' . $id . '-downloads-error') ?>"
                                        data-dl-input="downloads">
                             </span>
-                            <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::ADDON_AFTER) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-times') ?>"
+                            <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.addon-after')) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-times') ?>"
                                   data-input-addon><?= $escaper->escapeHtml(__('times')) ?></span>
                         </div>
-                        <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP_ERROR) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-downloads-error') ?>"
+                        <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.help-error')) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-downloads-error') ?>"
                            data-dl-error="downloads" hidden></p>
                     </div>
                     <div class="<?= $escaper->escapeHtmlAttr($setting) ?>">
                         <div class="<?= $escaper->escapeHtmlAttr($settingHead) ?>">
-                            <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_LABEL) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-sharing-label') ?>">
+                            <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.field-label')) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-sharing-label') ?>">
                                 <?= $escaper->escapeHtml(__('Sharing the download link')) ?>
                             </span>
                             <div class="ha-segmented" role="radiogroup" aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-sharing-label') ?>">
@@ -202,11 +202,11 @@ $segment = static fn (string $name, string $value, string $label): string => '<l
                     </div>
                 </section>
             </div>
-            <footer class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button()) ?>" data-dl-cancel>
+            <footer class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button()) ?>" data-dl-cancel>
                     <?= $escaper->escapeHtml(__('Cancel')) ?>
                 </button>
-                <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'primary')) ?>" data-dl-apply></button>
+                <button type="submit" class="<?= $escaper->escapeHtmlAttr($styles->button('default', 'primary')) ?>" data-dl-apply></button>
             </footer>
         </form>
     </dialog>

@@ -6,35 +6,35 @@
  */
 
 use Hyva\AdminCompatibility\Ui\FileField;
-use Hyva\AdminCompatibility\Ui\FormCard;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $group = $block->getData('group');
 $role = $block->getData('role');
 $fieldBlock = $block->getChildBlock('field');
 ?>
-<fieldset class="<?= $escaper->escapeHtmlAttr(FormCard::CARD) ?>"
+<fieldset class="<?= $escaper->escapeHtmlAttr($styles->get('form-card.card')) ?>"
           <?php if ($role === 'behavior'): ?>data-import-behavior="<?= $escaper->escapeHtmlAttr($block->getData('code')) ?>"<?php endif; ?>
           <?php if ($role === 'upload'): ?>data-import-upload<?php endif; ?>
           <?= $role !== 'settings' ? 'hidden disabled' : '' ?>>
-    <legend class="<?= $escaper->escapeHtmlAttr(FormCard::LEGEND) ?>"><?= $escaper->escapeHtml($group['label']) ?></legend>
+    <legend class="<?= $escaper->escapeHtmlAttr($styles->get('form-card.legend')) ?>"><?= $escaper->escapeHtml($group['label']) ?></legend>
     <div class="grid min-w-0 gap-4 pt-2 sm:grid-cols-2">
         <?php foreach ($group['fields'] as $field): ?>
             <?php if ($field['type'] === 'file'): ?>
                 <?php $fileId = 'ha-import-' . preg_replace('/[^a-z0-9_-]+/i', '-', $field['name']); ?>
-                <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?> col-span-full">
-                    <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>" for="<?= $escaper->escapeHtmlAttr($fileId) ?>"><?= $escaper->escapeHtml($field['label']) ?></label>
-                    <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" id="<?= $escaper->escapeHtmlAttr($fileId) ?>"
+                <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?> col-span-full">
+                    <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>" for="<?= $escaper->escapeHtmlAttr($fileId) ?>"><?= $escaper->escapeHtml($field['label']) ?></label>
+                    <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>" id="<?= $escaper->escapeHtmlAttr($fileId) ?>"
                            type="file" name="<?= $escaper->escapeHtmlAttr($field['name']) ?>"
                            <?= $field['required'] ? 'required' : '' ?> <?= $field['disabled'] ? 'disabled' : '' ?>
                            <?php if ($field['notice'] !== ''): ?>aria-describedby="<?= $escaper->escapeHtmlAttr($fileId . '-notice') ?>"<?php endif; ?>
                         <?= /* @noEscape */ FileField::attribute($escaper) ?>>
                     <?php if ($field['notice'] !== ''): ?>
-                        <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>"
+                        <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.help')) ?>"
                               id="<?= $escaper->escapeHtmlAttr($fileId . '-notice') ?>">
                             <?= $escaper->escapeHtml($field['notice']) ?>
                         </span>

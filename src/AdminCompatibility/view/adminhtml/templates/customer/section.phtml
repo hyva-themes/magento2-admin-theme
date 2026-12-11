@@ -9,13 +9,14 @@ use Hyva\AdminCompatibility\Block\Adminhtml\Customer\Editor;
 use Hyva\AdminCompatibility\Model\Customer\Activity;
 use Hyva\AdminCompatibility\Model\Customer\AttachmentField;
 use Hyva\AdminCompatibility\Model\Customer\Form;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var Editor $editor */
+$styles = $viewModels->require(Styles::class);
 $editor = $block->getParentBlock();
 $form = $editor->getFormData();
 if ($form === null) {
@@ -59,28 +60,28 @@ $listing = $activityTitle !== null && $form['view'] !== Form::OVERVIEW && !$item
      <?php endif; ?>>
     <div class="contents" data-customer-section-actions>
         <?php if ($creating): ?>
-            <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>"
+            <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?>"
                href="<?= $escaper->escapeUrl($form['resetUrl']) ?>"><?= $escaper->escapeHtml(__('Reset')) ?></a>
         <?php endif; ?>
         <?php if ($form['createOrderUrl']): ?>
             <?php // Secondary where the tab has its own Save or Add Address, so that stays the one primary action. ?>
-            <a class="<?= $escaper->escapeHtmlAttr($editable || !empty($form['addAddressUrl']) ? ControlClasses::BUTTON : ControlClasses::PRIMARY_BUTTON) ?>"
+            <a class="<?= $escaper->escapeHtmlAttr($editable || !empty($form['addAddressUrl']) ? $styles->get('control.button') : $styles->get('control.primary-button')) ?>"
                href="<?= $escaper->escapeUrl($form['createOrderUrl']) ?>"><?= $escaper->escapeHtml(__('Create Order')) ?></a>
         <?php endif; ?>
         <?php if (!empty($form['addAddressUrl'])): ?>
-            <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"
+            <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>"
                href="<?= $escaper->escapeUrl($form['addAddressUrl']) ?>"><?= $escaper->escapeHtml(__('Add Address')) ?></a>
         <?php endif; ?>
         <?php if ($editable): ?>
             <?php if ($continue && !$newsletter && !$sectionForm): ?>
-                <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"
+                <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>"
                         type="submit" form="<?= $escaper->escapeHtmlAttr($formId) ?>" data-customer-save-option
                     <?= $creating ? 'data-customer-continue' : '' ?> disabled>
                     <?= $escaper->escapeHtml($creating ? $form['actions']['save_and_continue'] : __('Save and Close')) ?>
                 </button>
             <?php endif; ?>
             <?php // Save comes last, as in every save bar. ?>
-            <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"
+            <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>"
                     type="submit" form="<?= $escaper->escapeHtmlAttr($formId) ?>" data-customer-save <?= $saveHere ? 'data-customer-continue' : '' ?> disabled
                     data-admin-save aria-keyshortcuts="Meta+S Control+S">
                 <?= $escaper->escapeHtml($creating ? $form['actions']['save'] : __('Save')) ?>
@@ -115,7 +116,7 @@ $listing = $activityTitle !== null && $form['view'] !== Form::OVERVIEW && !$item
             <?php else: ?>
                 <section class="@container min-w-0 rounded-panel bg-subtle" aria-labelledby="hyva-admin-customer-account">
                     <h2 id="hyva-admin-customer-account" class="px-4.5 pt-4 pb-1 text-[.9375rem] font-semibold"><?= $escaper->escapeHtml(__('Account Information')) ?></h2>
-                    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_GROUP) ?> gap-x-4 px-4.5 pt-3 pb-4.5 ha-field-pairs">
+                    <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.field-group')) ?> gap-x-4 px-4.5 pt-3 pb-4.5 ha-field-pairs">
                         <?php foreach ($form['fields'] as $field): ?>
                             <?= ($field['type'] === AttachmentField::TYPE ? $attachmentBlock : $fieldBlock)->setData('field', $field)->toHtml() ?>
                         <?php endforeach; ?>
@@ -143,7 +144,7 @@ $listing = $activityTitle !== null && $form['view'] !== Form::OVERVIEW && !$item
                 </section>
             <?php endforeach; ?>
             <?php if (isset($form['tabs']['addresses'])): ?>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> justify-self-start"
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?> justify-self-start"
                         data-customer-section-target="addresses">
                     <?= $escaper->escapeHtml(__('Manage Addresses')) ?>
                 </button>

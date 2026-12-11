@@ -8,13 +8,14 @@
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Ui\StatusPill;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $document = $block->getData('view_model')->getPrepared();
 if (!$document) {
@@ -51,14 +52,14 @@ $tone = match ($document['state']) {
                     <?php if (isset($action['assistance'])): ?>
                         <?= $block->getChildBlock('assistance')->setData('assistance', $action['assistance'])->toHtml() ?>
                     <?php elseif (isset($action['message'])): ?>
-                        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"
+                        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>"
                                 <?= $action['post'] ? 'data-grid-action-post' : 'data-grid-action-get' ?>="<?= $escaper->escapeUrl($action['url']) ?>"
                                 data-grid-action-title="<?= $escaper->escapeHtmlAttr($action['label']) ?>"
                                 data-grid-action-message="<?= $escaper->escapeHtmlAttr($action['message']) ?>">
                             <?= $escaper->escapeHtml($action['label']) ?>
                         </button>
                     <?php else: ?>
-                        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" href="<?= $escaper->escapeUrl($action['url']) ?>">
+                        <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" href="<?= $escaper->escapeUrl($action['url']) ?>">
                             <?= $escaper->escapeHtml($action['label']) ?>
                         </a>
                     <?php endif; ?>

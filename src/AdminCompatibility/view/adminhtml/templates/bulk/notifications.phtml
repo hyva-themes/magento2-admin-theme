@@ -6,19 +6,20 @@
  */
 
 use Hyva\AdminCompatibility\Model\Bulk\NotificationTasks;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var NotificationTasks $tasks */
+$styles = $viewModels->require(Styles::class);
 $tasks = $block->getData('tasks');
 $rows = $tasks->rows();
 $completed = $tasks->dismissibleIds($rows);
 $action = $tasks->dismissUrl();
 $formKey = $block->getFormKey();
-$button = ControlClasses::button('small');
+$button = $styles->button('small');
 ?>
 <div data-bulk-notifications data-success="<?= $escaper->escapeHtmlAttr(__('Task notifications dismissed.')) ?>"
      data-error="<?= $escaper->escapeHtmlAttr(__('Could not dismiss task notifications. Refresh the page and try again.')) ?>">

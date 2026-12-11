@@ -7,13 +7,14 @@
 
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $comment = $block->getData('comment');
 ?>
@@ -21,24 +22,24 @@ $comment = $block->getData('comment');
     <form class="mt-4 grid min-w-0 gap-3 border-b border-line pb-4" method="post"
           action="<?= $escaper->escapeUrl($comment['url']) ?>" data-document-comment-form hidden>
         <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
-        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
-            <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Comment Text')) ?></span>
-            <textarea name="comment[comment]" class="<?= $escaper->escapeHtmlAttr(ControlClasses::TEXTAREA) ?>" required></textarea>
+        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?>">
+            <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>"><?= $escaper->escapeHtml(__('Comment Text')) ?></span>
+            <textarea name="comment[comment]" class="<?= $escaper->escapeHtmlAttr($styles->get('control.textarea')) ?>" required></textarea>
         </label>
         <div class="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
             <?php if ($comment['canNotify']): ?>
-                <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?>">
-                    <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" name="comment[is_customer_notified]" value="1">
+                <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?>">
+                    <input type="checkbox" class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?>" name="comment[is_customer_notified]" value="1">
                     <span><?= $escaper->escapeHtml(__('Notify Customer by Email')) ?></span>
                 </label>
             <?php endif; ?>
-            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?>">
-                <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" name="comment[is_visible_on_front]" value="1">
+            <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?>">
+                <input type="checkbox" class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?>" name="comment[is_visible_on_front]" value="1">
                 <span><?= $escaper->escapeHtml(__('Visible on Storefront')) ?></span>
             </label>
         </div>
-        <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP_ERROR) ?>" role="alert" data-document-comment-error hidden></p>
-        <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> justify-self-start">
+        <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.help-error')) ?>" role="alert" data-document-comment-error hidden></p>
+        <button type="submit" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?> justify-self-start">
             <?= $escaper->escapeHtml(__('Submit Comment')) ?>
         </button>
     </form>
@@ -47,33 +48,33 @@ $comment = $block->getData('comment');
    data-saved="<?= $escaper->escapeHtmlAttr(__('Comment saved.')) ?>"
    data-uncertain="<?= $escaper->escapeHtmlAttr(__('Could not confirm the update. Reload the page to check the comments before trying again.')) ?>"></p>
 <?php if ($comment['edit']): ?>
-    <dialog class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-confirm"
+    <dialog class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-confirm"
             aria-labelledby="hyva-document-comment-edit-name" data-document-comment-dialog>
         <form class="flex min-h-0 flex-1 flex-col" method="post" action="<?= $escaper->escapeUrl($comment['edit']) ?>" data-document-comment-edit-form>
             <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
             <input type="hidden" name="comment[comment_id]">
-            <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
-                <h2 class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>" id="hyva-document-comment-edit-name"><?= $escaper->escapeHtml(__('Edit comment')) ?></h2>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>"
+            <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
+                <h2 class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>" id="hyva-document-comment-edit-name"><?= $escaper->escapeHtml(__('Edit comment')) ?></h2>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>"
                         aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-document-comment-cancel>
                     <?= $icons->xHtml('size-4') ?>
                 </button>
             </header>
-            <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_BODY) ?> text-ink">
-                <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
-                    <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Comment Text')) ?></span>
-                    <textarea name="comment[comment]" class="<?= $escaper->escapeHtmlAttr(ControlClasses::TEXTAREA) ?>" rows="5" autofocus required></textarea>
+            <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-body')) ?> text-ink">
+                <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?>">
+                    <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>"><?= $escaper->escapeHtml(__('Comment Text')) ?></span>
+                    <textarea name="comment[comment]" class="<?= $escaper->escapeHtmlAttr($styles->get('control.textarea')) ?>" rows="5" autofocus required></textarea>
                 </label>
                 <?php /* A line is kept for the error, so a failed save doesn't make the dialog taller. */ ?>
                 <div class="-mt-2 min-h-5">
-                    <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP_ERROR) ?>" role="alert" data-document-comment-error hidden></p>
+                    <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.help-error')) ?>" role="alert" data-document-comment-error hidden></p>
                 </div>
             </div>
-            <footer class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-document-comment-cancel>
+            <footer class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" data-document-comment-cancel>
                     <?= $escaper->escapeHtml(__('Cancel')) ?>
                 </button>
-                <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>">
+                <button type="submit" class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>">
                     <?= $escaper->escapeHtml(__('Update Comment')) ?>
                 </button>
             </footer>

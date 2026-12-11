@@ -9,12 +9,13 @@ use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminCompatibility\Block\Adminhtml\Config\Editor;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses as Classes;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 
 /** @var Editor $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $section = $block->getSectionForm();
 $tabs = $block->getSections();
@@ -55,7 +56,7 @@ $messages = [
     'validate-google-map-style' => (string) __('Google Maps Style JSON is invalid. Please paste the valid JSON style.'),
     'validate-default-grid-size' => (string) __('Default grid size must be less than the maximum grid size.'),
 ];
-$renderGroup = static function (array $group) use (
+$renderGroup = static function (array $group) use ($styles, 
     &$renderGroup,
     $block,
     $fieldBlock,
@@ -80,7 +81,7 @@ $renderGroup = static function (array $group) use (
                value="<?= $isOpen ? '1' : '0' ?>">
         <div class="ha-config-fields px-4 pb-3.5">
             <?php if ($group['comment'] !== ''): ?>
-                <div class="<?= $escaper->escapeHtmlAttr(Classes::HELP) ?> ha-config-group-help"><?= /* @noEscape */ $block->getHelpHtml($group['comment']) ?></div>
+                <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.help')) ?> ha-config-group-help"><?= /* @noEscape */ $block->getHelpHtml($group['comment']) ?></div>
             <?php endif; ?>
             <?php foreach ($group['items'] as $item): ?>
                 <?php if ($item['kind'] === 'group'): ?>
@@ -91,7 +92,7 @@ $renderGroup = static function (array $group) use (
                 <?php endif; ?>
             <?php endforeach; ?>
             <?php if (isset($activationLinks[$id])): ?>
-                <p class="<?= $escaper->escapeHtmlAttr(Classes::HELP) ?>">
+                <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.help')) ?>">
                     <a class="text-accent underline"
                        href="<?= $escaper->escapeUrl($block->getPayflowActivationUrl($activationLinks[$id])) ?>">
                         <?= $escaper->escapeHtml(__('Configure gateway activation')) ?>
@@ -147,17 +148,17 @@ $renderGroup = static function (array $group) use (
                 <div class="ms-auto flex items-center gap-x-[.8125rem]">
                     <?php if ($hasNativeForm): ?>
                         <?php if (isset($section['discardQuery'])): ?>
-                            <a class="<?= $escaper->escapeHtmlAttr(Classes::BUTTON) ?>"
+                            <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>"
                                href="<?= $escaper->escapeUrl($block->getDraftDiscardUrl($section['discardQuery'])) ?>" data-discard-changes>
                                 <?= $escaper->escapeHtml(__('Discard draft')) ?>
                             </a>
                         <?php endif; ?>
-                        <button type="submit" form="config-edit-form" class="<?= $escaper->escapeHtmlAttr(Classes::PRIMARY_BUTTON) ?>"
+                        <button type="submit" form="config-edit-form" class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>"
                                 id="save" x-bind:disabled="saving" data-admin-save aria-keyshortcuts="Meta+S Control+S">
                             <?= $escaper->escapeHtml(__('Save Config')) ?>
                         </button>
                     <?php elseif ($frameUrl !== ''): ?>
-                        <button type="button" class="<?= $escaper->escapeHtmlAttr(Classes::PRIMARY_BUTTON) ?>" data-config-frame-save disabled
+                        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>" data-config-frame-save disabled
                                 data-admin-save aria-keyshortcuts="Meta+S Control+S">
                             <?= $escaper->escapeHtml(__('Save Config')) ?>
                         </button>

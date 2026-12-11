@@ -5,18 +5,21 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\ControlClasses;
 
 /** @var \Magento\Framework\View\Element\Template $block */
 /** @var \Magento\Framework\Escaper $escaper */
+
+use Hyva\AdminShell\Ui\Styles;
+
+$styles = $viewModels->require(Styles::class);
 $field = $block->getData('field');
 ?>
-<input type="datetime-local" step="1" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+<input type="datetime-local" step="1" class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>"
        id="<?= $escaper->escapeHtmlAttr($field['id']) ?>" value="<?= $escaper->escapeHtmlAttr($field['parameters']['local']) ?>"
        aria-describedby="<?= $escaper->escapeHtmlAttr($field['id'] . '-timezone' . ($field['notice'] !== '' ? ' ' . $field['id'] . '-help' : '')) ?>"
        data-ui-datetime="<?= $escaper->escapeHtmlAttr($field['parameters']['zone']) ?>"
        <?= $field['required'] ? 'required' : '' ?> disabled>
 <input type="hidden" name="<?= $escaper->escapeHtmlAttr($field['name']) ?>"
        value="<?= $escaper->escapeHtmlAttr($field['value']) ?>" <?= $field['disabled'] ? 'disabled' : '' ?>>
-<small class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>" id="<?= $escaper->escapeHtmlAttr($field['id'] . '-timezone') ?>"
+<small class="<?= $escaper->escapeHtmlAttr($styles->get('control.help')) ?>" id="<?= $escaper->escapeHtmlAttr($field['id'] . '-timezone') ?>"
        data-ui-timezone-label><?= $escaper->escapeHtml($field['parameters']['zone']) ?></small>

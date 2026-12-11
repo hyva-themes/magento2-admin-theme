@@ -5,12 +5,13 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $notice = $block->getData('notice');
 ?>
 <dialog data-dashboard-usage aria-labelledby="hyva-dashboard-usage-title"
@@ -27,11 +28,11 @@ $notice = $block->getData('notice');
     </p>
     <form class="mt-5 flex flex-wrap justify-end gap-2" method="post">
         <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
-        <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" type="submit"
+        <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" type="submit"
                 formaction="<?= $escaper->escapeUrl($notice['decline']['url']) ?>">
             <?= $escaper->escapeHtml($notice['decline']['label']) ?>
         </button>
-        <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" type="submit"
+        <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>" type="submit"
                 formaction="<?= $escaper->escapeUrl($notice['allow']['url']) ?>">
             <?= $escaper->escapeHtml($notice['allow']['label']) ?>
         </button>

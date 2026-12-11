@@ -5,16 +5,16 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminCompatibility\Ui\ProductList;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 
 /*
  * The Add field (js/ui-add-product-field.js): find products by name or SKU and add them, one at a time, from a
@@ -33,41 +33,41 @@ $labels = [
     'results' => __('Products to add'),
 ];
 $classes = [
-    'option' => ProductList::ADD_OPTION,
-    'optionText' => ProductList::ADD_OPTION_TEXT,
-    'optionName' => ProductList::ADD_OPTION_NAME,
-    'optionSub' => ProductList::ADD_OPTION_SUB,
-    'optionAdd' => ProductList::ADD_OPTION_ADD,
+    'option' => $styles->get('product-list.add-option'),
+    'optionText' => $styles->get('product-list.add-option-text'),
+    'optionName' => $styles->get('product-list.add-option-name'),
+    'optionSub' => $styles->get('product-list.add-option-sub'),
+    'optionAdd' => $styles->get('product-list.add-option-add'),
     'optionAdded' => 'flex-none text-small text-muted',
-    'thumb' => ProductList::THUMB,
-    'image' => ProductList::IMAGE,
+    'thumb' => $styles->get('product-list.thumb'),
+    'image' => $styles->get('product-list.image'),
 ];
 $encode = static fn (array $value): string => json_encode(array_map('strval', $value), JSON_THROW_ON_ERROR);
 ?>
 <template data-add-product-field data-labels="<?= $escaper->escapeHtmlAttr($encode($labels)) ?>"
           data-classes="<?= $escaper->escapeHtmlAttr($encode($classes)) ?>">
-    <div class="<?= $escaper->escapeHtmlAttr(ProductList::ADD_FIELD) ?>">
+    <div class="<?= $escaper->escapeHtmlAttr($styles->get('product-list.add-field')) ?>">
         <label class="sr-only" data-add-label></label>
-        <?= $icons->renderHtml('search/search', ProductList::ADD_ICON) ?>
+        <?= $icons->renderHtml('search/search', $styles->get('product-list.add-icon')) ?>
         <input type="search" autocomplete="off" spellcheck="false" data-add-input
-               class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> ps-9"
+               class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?> ps-9"
                role="combobox" aria-expanded="false" aria-autocomplete="list">
-        <div class="<?= $escaper->escapeHtmlAttr(ProductList::ADD_RESULTS) ?>" data-add-results hidden>
-            <ul class="<?= $escaper->escapeHtmlAttr(ProductList::ADD_LIST) ?>" role="listbox" data-add-options
+        <div class="<?= $escaper->escapeHtmlAttr($styles->get('product-list.add-results')) ?>" data-add-results hidden>
+            <ul class="<?= $escaper->escapeHtmlAttr($styles->get('product-list.add-list')) ?>" role="listbox" data-add-options
                 aria-label="<?= $escaper->escapeHtmlAttr($labels['results']) ?>"></ul>
-            <p class="<?= $escaper->escapeHtmlAttr(ProductList::ADD_EMPTY) ?>" data-add-state hidden></p>
-            <p class="<?= $escaper->escapeHtmlAttr(ProductList::ADD_FOOT) ?>">
+            <p class="<?= $escaper->escapeHtmlAttr($styles->get('product-list.add-empty')) ?>" data-add-state hidden></p>
+            <p class="<?= $escaper->escapeHtmlAttr($styles->get('product-list.add-foot')) ?>">
                 <span data-add-count role="status"></span>
                 <span class="flex items-center gap-1 max-sm:hidden" aria-hidden="true">
-                    <kbd class="<?= $escaper->escapeHtmlAttr(ProductList::KEY) ?>">↑</kbd>
-                    <kbd class="<?= $escaper->escapeHtmlAttr(ProductList::KEY) ?>">↓</kbd>
+                    <kbd class="<?= $escaper->escapeHtmlAttr($styles->get('product-list.key')) ?>">↑</kbd>
+                    <kbd class="<?= $escaper->escapeHtmlAttr($styles->get('product-list.key')) ?>">↓</kbd>
                     <?= $escaper->escapeHtml(__('to move')) ?>
-                    <kbd class="<?= $escaper->escapeHtmlAttr(ProductList::KEY) ?> ms-1.5">↵</kbd>
+                    <kbd class="<?= $escaper->escapeHtmlAttr($styles->get('product-list.key')) ?> ms-1.5">↵</kbd>
                     <?= $escaper->escapeHtml(__('to add')) ?>
                 </span>
             </p>
             <button type="button" data-add-more hidden
-                    class="<?= $escaper->escapeHtmlAttr(ProductList::ADD_FOOT) ?> w-full cursor-pointer border-x-0 border-b-0 text-start hover:text-ink"></button>
+                    class="<?= $escaper->escapeHtmlAttr($styles->get('product-list.add-foot')) ?> w-full cursor-pointer border-x-0 border-b-0 text-start hover:text-ink"></button>
         </div>
     </div>
     <template data-add-icon="image"><?= $icons->renderHtml('collections/image', '') ?></template>

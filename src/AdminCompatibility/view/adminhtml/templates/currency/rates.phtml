@@ -6,12 +6,13 @@
  */
 
 use Hyva\AdminCompatibility\Ui\PickerConfig;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $data = $block->getData('currency');
 if (!$data) {
     return;
@@ -29,7 +30,7 @@ if (!$data) {
                     <?= $escaper->escapeHtml(__('Import Service')) ?>
                 </label>
                 <select id="currency-import-service" name="rate_services" data-config-picker required
-                        class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>">
+                        class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>">
                     <?php foreach ($data['services'] as $service): ?>
                         <option value="<?= $escaper->escapeHtmlAttr($service['value']) ?>"
                                 <?= $data['selectedService'] === (string) $service['value'] ? 'selected' : '' ?>>
@@ -38,7 +39,7 @@ if (!$data) {
                     <?php endforeach; ?>
                 </select>
             </div>
-            <button type="submit" data-legacy-save class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>">
+            <button type="submit" data-legacy-save class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>">
                 <?= $escaper->escapeHtml(__('Import')) ?>
             </button>
         </form>
@@ -47,7 +48,7 @@ if (!$data) {
         <div class="grid gap-3 rounded-control border border-line bg-surface p-4" role="status">
             <p><?= $escaper->escapeHtml(__('You must first configure currency options before being able to see currency rates.')) ?></p>
             <?php if ($data['options']): ?>
-                <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> justify-self-start"
+                <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?> justify-self-start"
                    href="<?= $escaper->escapeUrl($data['options']) ?>"><?= $escaper->escapeHtml(__('Currency Setup')) ?></a>
             <?php endif; ?>
         </div>
@@ -56,12 +57,12 @@ if (!$data) {
               class="grid min-w-0 gap-5" data-legacy-form>
             <div class="sticky top-0 z-4 flex flex-wrap justify-end gap-2 border-b border-line bg-surface/95 py-2 backdrop-blur-sm">
                 <?php if ($data['options']): ?>
-                    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> mr-auto"
+                    <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?> mr-auto"
                        href="<?= $escaper->escapeUrl($data['options']) ?>"><?= $escaper->escapeHtml(__('Currency Setup')) ?></a>
                 <?php endif; ?>
-                <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>"
+                <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?>"
                    href="<?= $escaper->escapeUrl($data['reset']) ?>"><?= $escaper->escapeHtml(__('Reset')) ?></a>
-                <button type="submit" data-legacy-save data-admin-save aria-keyshortcuts="Meta+S Control+S" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>">
+                <button type="submit" data-legacy-save data-admin-save aria-keyshortcuts="Meta+S Control+S" class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>">
                     <?= $escaper->escapeHtml(__('Save Currency Rates')) ?>
                 </button>
             </div>

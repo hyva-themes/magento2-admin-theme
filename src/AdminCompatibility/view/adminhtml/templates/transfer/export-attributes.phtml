@@ -5,18 +5,18 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminCompatibility\Ui\FormCard;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
-$input = $escaper->escapeHtmlAttr(ControlClasses::INPUT);
+$styles = $viewModels->require(Styles::class);
+$input = $escaper->escapeHtmlAttr($styles->get('control.input'));
 ?>
-<fieldset class="<?= $escaper->escapeHtmlAttr(FormCard::CARD) ?>" data-export-attribute-list>
-    <legend class="<?= $escaper->escapeHtmlAttr(FormCard::LEGEND) ?>"><?= $escaper->escapeHtml(__('Entity Attributes')) ?></legend>
+<fieldset class="<?= $escaper->escapeHtmlAttr($styles->get('form-card.card')) ?>" data-export-attribute-list>
+    <legend class="<?= $escaper->escapeHtmlAttr($styles->get('form-card.legend')) ?>"><?= $escaper->escapeHtml(__('Entity Attributes')) ?></legend>
     <label class="mb-3 block text-sm">
         <span class="sr-only"><?= $escaper->escapeHtml(__('Find an attribute')) ?></span>
         <input type="search" class="<?= /* @noEscape */ $input ?> max-w-sm" data-export-attribute-search
@@ -36,7 +36,7 @@ $input = $escaper->escapeHtmlAttr(ControlClasses::INPUT);
                 <div class="flex min-w-0 items-start gap-2">
                     <?php if ($attribute['exclude']): ?>
                         <input type="checkbox" value="<?= $escaper->escapeHtmlAttr((string) $attribute['exclude']) ?>" name="skip_attr[]"
-                               class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>"
+                               class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?>"
                                aria-label="<?= $escaper->escapeHtmlAttr(__('Exclude %1', $attribute['label'])) ?>"
                                title="<?= $escaper->escapeHtmlAttr(__('Exclude')) ?>">
                     <?php endif; ?>

@@ -5,19 +5,20 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $data = $block->getParentBlock()->getData('view_model')->getPrepared();
 ?>
-<a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" href="<?= $escaper->escapeUrl($data['resetUrl']) ?>">
+<a class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?>" href="<?= $escaper->escapeUrl($data['resetUrl']) ?>">
     <?= $escaper->escapeHtml(__('Reset')) ?>
 </a>
 <?php if ($data['delete']): ?>
-    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> text-danger"
+    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?> text-danger"
             data-tax-rate-delete aria-haspopup="dialog">
         <?= $escaper->escapeHtml(__('Delete Rate')) ?>
     </button>

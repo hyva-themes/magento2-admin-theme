@@ -7,17 +7,18 @@
 
 use Hyva\AdminCompatibility\Model\Sales\OrderQuoteGiftWrapping;
 use Hyva\AdminCompatibility\Model\Sales\OrderQuoteProducts;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $page = $block->getData('page');
 $wrapping = $page['wrapping'];
 $order = $wrapping['order'] ?? null;
 $items = $wrapping['items'] ?? [];
-$input = $escaper->escapeHtmlAttr(ControlClasses::INPUT);
+$input = $escaper->escapeHtmlAttr($styles->get('control.input'));
 $hidden = static fn (): string => '<input type="hidden" name="form_key" value="' . $escaper->escapeHtmlAttr($page['formKey']) . '">'
     . '<input type="hidden" name="' . $escaper->escapeHtmlAttr(OrderQuoteProducts::TOKEN) . '" value="'
     . $escaper->escapeHtmlAttr($page['token']) . '">'
@@ -59,16 +60,16 @@ $options = static function (array $designs) use ($escaper): string {
                     </label>
                 <?php endif; ?>
                 <?php if ($order['receipt'] !== null): ?>
-                    <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?>">
-                        <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" type="checkbox" value="1"
+                    <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?>">
+                        <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?>" type="checkbox" value="1"
                                name="<?= $escaper->escapeHtmlAttr($order['prefix'] . '[allow_gift_receipt]') ?>"
                                <?= $order['receipt'] ? 'checked' : '' ?>>
                         <?= $escaper->escapeHtml(__('Send Gift Receipt')) ?>
                     </label>
                 <?php endif; ?>
                 <?php if ($order['card'] !== null): ?>
-                    <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?>">
-                        <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" type="checkbox" value="1"
+                    <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?>">
+                        <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?>" type="checkbox" value="1"
                                name="<?= $escaper->escapeHtmlAttr($order['prefix'] . '[add_printed_card]') ?>"
                                <?= $order['card']['checked'] ? 'checked' : '' ?>>
                         <?= $escaper->escapeHtml($order['card']['price'] !== ''

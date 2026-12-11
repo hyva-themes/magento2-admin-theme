@@ -8,7 +8,7 @@
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminImprovements\ViewModel\QuickSearch;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
@@ -16,6 +16,7 @@ use Magento\Framework\Escaper;
 /** @var Escaper $escaper */
 /** @var QuickSearch $search */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $search = $block->getData('view_model');
 $categories = $search->getCategories();
@@ -40,9 +41,9 @@ $kbd = static fn (string $text): string => '<kbd>' . $text . '</kbd>';
         aria-label="<?= $escaper->escapeHtmlAttr(__('Search or jump to')) ?>"
         aria-haspopup="dialog" aria-keyshortcuts="Control+K" data-admin-shortcut="global.search"
         data-quick-search-palette="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminImprovements::js/quick-search-palette.js')) ?>">
-    <?= $icons->renderHtml('search/search', ControlClasses::SIDE_ICON) ?>
-    <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::SIDE_LABEL) ?>"><?= $escaper->escapeHtml(__('Search…')) ?></span>
-    <kbd class="<?= $escaper->escapeHtmlAttr(ControlClasses::SIDE_KBD) ?>" data-admin-menu-find-key data-admin-shortcut-keys="global.search" aria-hidden="true">Ctrl K</kbd>
+    <?= $icons->renderHtml('search/search', $styles->get('control.side-icon')) ?>
+    <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.side-label')) ?>"><?= $escaper->escapeHtml(__('Search…')) ?></span>
+    <kbd class="<?= $escaper->escapeHtmlAttr($styles->get('control.side-kbd')) ?>" data-admin-menu-find-key data-admin-shortcut-keys="global.search" aria-hidden="true">Ctrl K</kbd>
 </button>
 <template data-quick-search-template>
     <dialog class="ha-menu-dialog ha-quick-search" data-quick-search
@@ -144,10 +145,10 @@ $kbd = static fn (string $text): string => '<kbd>' . $text . '</kbd>';
                 </div>
                 <form class="ha-quick-search-review-actions" method="dialog">
                     <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-quick-search-review-back>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" data-quick-search-review-back>
                         <?= $escaper->escapeHtml(__('Back')) ?>
                     </button>
-                    <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-quick-search-review-run>
+                    <button type="submit" class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>" data-quick-search-review-run>
                         <?= $escaper->escapeHtml(__('Run action')) ?>
                     </button>
                 </form>

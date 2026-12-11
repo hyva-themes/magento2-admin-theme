@@ -5,12 +5,13 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $filter = $block->getData('filter');
 $value = $block->getData('value');
 $name = 'filters[' . $filter['key'] . ']';
@@ -18,7 +19,7 @@ $id = 'hyva-grid-filter-' . $filter['key'];
 $label = $filter['label'];
 $type = $filter['type'];
 $multiple = !empty($filter['multiple']);
-$controlClass = $escaper->escapeHtmlAttr(ControlClasses::INPUT);
+$controlClass = $escaper->escapeHtmlAttr($styles->get('control.input'));
 ?>
 <?php if ($type === 'remoteSelect'): ?>
     <?php if ($lookup = $block->getChildBlock('lookup')): ?>

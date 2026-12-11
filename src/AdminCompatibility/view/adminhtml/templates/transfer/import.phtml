@@ -6,12 +6,13 @@
  */
 
 use Hyva\AdminCompatibility\Ui\PickerConfig;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $data = $block->getData('view_model')->getPrepared();
 if ($data === null) {
     return;
@@ -36,8 +37,8 @@ $group = $block->getChildBlock('group');
     <?php endforeach; ?>
     <?= $group->addData(['group' => $data['upload'], 'role' => 'upload'])->toHtml() ?>
     <div class="flex flex-wrap items-center justify-end gap-2">
-        <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-import-check hidden><?= $escaper->escapeHtml(__('Check Data')) ?></button>
-        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-import-commit hidden><?= $escaper->escapeHtml(__('Import')) ?></button>
+        <button type="submit" class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>" data-import-check hidden><?= $escaper->escapeHtml(__('Check Data')) ?></button>
+        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>" data-import-commit hidden><?= $escaper->escapeHtml(__('Import')) ?></button>
     </div>
     <div class="grid min-w-0 gap-2 text-sm" role="status" aria-live="polite" data-import-result>
         <p class="m-0" data-import-status hidden></p>

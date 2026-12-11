@@ -6,23 +6,24 @@
  */
 
 use Hyva\AdminCompatibility\Ui\FileField;
-use Hyva\AdminShell\Ui\ControlClasses as Classes;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $field = $block->getData('field');
 $locked = $field['disabled'] || $field['readonly'];
 $disabled = $locked || $field['inherit'];
 $filename = (string) $field['value'];
 ?>
 <div class="grid min-w-0 flex-1 gap-2">
-    <input type="file" class="<?= $escaper->escapeHtmlAttr(Classes::INPUT) ?>"
+    <input type="file" class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>"
         <?= /* @noEscape */ $block->getData('control_attributes') . FileField::attribute($escaper) ?>>
     <?php if ($filename !== ''): ?>
-        <?php $delete = '<label class="' . $escaper->escapeHtmlAttr(Classes::CHOICE . ' items-center text-small text-secondary') . '">'
-            . '<input type="checkbox" class="' . $escaper->escapeHtmlAttr(Classes::CHECK) . '" name="'
+        <?php $delete = '<label class="' . $escaper->escapeHtmlAttr($styles->get('control.choice') . ' items-center text-small text-secondary') . '">'
+            . '<input type="checkbox" class="' . $escaper->escapeHtmlAttr($styles->get('control.check')) . '" name="'
             . $escaper->escapeHtmlAttr($field['name'] . '[delete]') . '" value="1" data-config-input data-validation=""'
             . ($locked ? ' data-config-locked' : '') . ($disabled ? ' disabled' : '') . '> '
             . $escaper->escapeHtml(__('Delete File')) . '</label>'; ?>

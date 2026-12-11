@@ -7,19 +7,20 @@
 
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $field = $block->getData('field');
 $row = $block->getData('row');
 $editable = !$field['readOnly'] && !$field['defaultOnly'];
 $text = $field['mode'] === 'swatch_text';
-$buttonClass = $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true));
+$buttonClass = $escaper->escapeHtmlAttr($styles->button('small', 'quiet', true));
 ?>
 <div class="grid min-w-0 gap-2 py-2.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end"
      data-option-row data-key="<?= $escaper->escapeHtmlAttr($row['key']) ?>" data-order="<?= (int) $row['order'] ?>">
@@ -40,7 +41,7 @@ $buttonClass = $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet',
                     <?php if ($text): ?>
                         <label class="grid min-w-0 gap-1 text-xs font-medium text-muted">
                             <?= $escaper->escapeHtml($id === 0 ? __('Admin swatch') : __('%1 swatch', $name)) ?>
-                            <input type="text" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+                            <input type="text" class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>"
                                    value="<?= $escaper->escapeHtmlAttr($row['swatches'][$id] ?? '') ?>"
                                    data-swatch-store="<?= (int) $id ?>" <?= $id === 0 ? 'required' : '' ?>
                                    <?= !$editable ? 'disabled' : '' ?>>
@@ -49,7 +50,7 @@ $buttonClass = $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet',
                     <label class="grid min-w-0 gap-1 text-xs font-medium text-muted">
                         <?= $escaper->escapeHtml($id === 0 ? __('Admin label') : ($text ? __('%1 label', $name) : $name)) ?>
                         <?php if ($editable): ?>
-                            <input type="text" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+                            <input type="text" class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>"
                                    value="<?= $escaper->escapeHtmlAttr($row['values'][$id] ?? '') ?>"
                                    data-option-store="<?= (int) $id ?>" <?= $id === 0 ? 'required' : '' ?>>
                         <?php else: ?>
@@ -64,7 +65,7 @@ $buttonClass = $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet',
         <label class="inline-flex min-h-8 cursor-pointer items-center gap-1.5 pe-1 text-xs text-ink">
             <input type="<?= $field['multiple'] ? 'checkbox' : 'radio' ?>"
                    name="hyva_attribute_default_<?= $escaper->escapeHtmlAttr($field['mode']) ?>"
-                   class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0!" data-option-default
+                   class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?> mt-0!" data-option-default
                    <?= $row['selected'] ? 'checked' : '' ?> <?= $field['readOnly'] ? 'disabled' : '' ?>>
             <?= $escaper->escapeHtml(__('Default')) ?>
         </label>

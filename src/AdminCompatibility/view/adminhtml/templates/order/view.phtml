@@ -8,13 +8,14 @@
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Ui\StatusPill;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $order = $block->getData('view_model')->getPrepared();
 if (!$order) {
@@ -52,13 +53,13 @@ $meta = array_filter([
          data-order-detail data-order-id="<?= (int) $order['id'] ?>"
          data-admin-store-scope="<?= (int) ($order['storeId'] ?? 0) ?: '' ?>">
     <header class="grid min-w-0 gap-2" data-order-toolbar>
-        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BACK_LINK) ?>" href="<?= $escaper->escapeUrl($block->getUrl('sales/order/index')) ?>" data-admin-back>
+        <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.back-link')) ?>" href="<?= $escaper->escapeUrl($block->getUrl('sales/order/index')) ?>" data-admin-back>
             <?= $icons->arrowLeftHtml('size-4 rtl:rotate-180') ?>
             <?= $escaper->escapeHtml(__('Orders')) ?>
         </a>
         <div class="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-3">
             <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
-                <h1 id="hyva-order-title" class="<?= $escaper->escapeHtmlAttr(ControlClasses::HEADING) ?>">
+                <h1 id="hyva-order-title" class="<?= $escaper->escapeHtmlAttr($styles->get('control.heading')) ?>">
                     <span class="sr-only"><?= $escaper->escapeHtml(__('Order')) ?></span>
                     #<?= $escaper->escapeHtml($order['number']) ?>
                 </h1>
@@ -107,12 +108,12 @@ $meta = array_filter([
                             'next' => [__('Next order'), 'records/chevron-right'],
                         ] as $key => [$label, $icon]): ?>
                             <?php if ($neighbours[$key]): ?>
-                                <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
+                                <a class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet', true)) ?>"
                                    href="<?= $escaper->escapeUrl($neighbours[$key]) ?>" aria-label="<?= $escaper->escapeHtmlAttr($label) ?>" data-admin-tooltip>
                                     <?= $icons->renderHtml($icon, 'size-4 rtl:rotate-180') ?>
                                 </a>
                             <?php else: ?>
-                                <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?> opacity-40" aria-hidden="true">
+                                <span class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet', true)) ?> opacity-40" aria-hidden="true">
                                     <?= $icons->renderHtml($icon, 'size-4 rtl:rotate-180') ?>
                                 </span>
                             <?php endif; ?>
@@ -124,7 +125,7 @@ $meta = array_filter([
                     <?= $block->getChildBlock('assistance')->setData('assistance', $action['assistance'])->setData('standalone', false)->toHtml() ?>
                 <?php endforeach; ?>
                 <?php if ($more || $order['transactions']): ?>
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'secondary', true)) ?>"
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('default', 'secondary', true)) ?>"
                             aria-label="<?= $escaper->escapeHtmlAttr(__('More order actions')) ?>"
                             popovertarget="hyva-order-more" data-grid-actions-trigger data-admin-tooltip>
                         <?= $icons->ellipsisHtml('size-4') ?>
@@ -162,7 +163,7 @@ $meta = array_filter([
                     </div>
                 <?php endif; ?>
                 <?php if ($secondaryUrl !== '' && ($secondary = $byUrl($secondaryUrl))): ?>
-                    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" href="<?= $escaper->escapeUrl($secondary['url']) ?>">
+                    <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" href="<?= $escaper->escapeUrl($secondary['url']) ?>">
                         <?= $escaper->escapeHtml(str_contains((string) $secondaryUrl, '/order_creditmemo/') ? __('Refund') : $secondary['label']) ?>
                     </a>
                 <?php endif; ?>
@@ -175,7 +176,7 @@ $meta = array_filter([
                         $shipping => __('Ship'),
                         default => __('Create invoice'),
                     }; ?>
-                    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?> gap-2" href="<?= $escaper->escapeUrl($primary['url']) ?>">
+                    <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?> gap-2" href="<?= $escaper->escapeUrl($primary['url']) ?>">
                         <?= $icons->renderHtml($shipping ? 'records/truck' : 'records/file-text', 'size-4') ?>
                         <?= $escaper->escapeHtml($primaryLabel) ?>
                     </a>
@@ -198,13 +199,13 @@ $meta = array_filter([
 
     <?php // The overview lists its documents in the side column; the tabs only lead back from a document list. ?>
     <?php if ($order['documentTabs'] && $order['documentTab'] !== ''): ?>
-                <nav class="<?= $escaper->escapeHtmlAttr(ControlClasses::TABS) ?> px-0" data-order-sections
+                <nav class="<?= $escaper->escapeHtmlAttr($styles->get('control.tabs')) ?> px-0" data-order-sections
              aria-label="<?= $escaper->escapeHtmlAttr(__('Order sections')) ?>">
-            <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::TAB) ?>"
+            <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.tab')) ?>"
                href="<?= $escaper->escapeUrl($block->getUrl('sales/order/view', ['order_id' => $order['id']])) ?>"
                 <?= $order['documentTab'] === '' ? 'aria-current="page"' : '' ?>><?= $escaper->escapeHtml(__('Overview')) ?></a>
             <?php foreach ($order['documentTabs'] as $key => $tab): ?>
-                <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::TAB) ?>" href="<?= $escaper->escapeUrl($tab['url']) ?>"
+                <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.tab')) ?>" href="<?= $escaper->escapeUrl($tab['url']) ?>"
                     <?= $key === $order['documentTab'] ? 'aria-current="page"' : '' ?>><?= $escaper->escapeHtml($tab['label']) ?></a>
             <?php endforeach; ?>
         </nav>

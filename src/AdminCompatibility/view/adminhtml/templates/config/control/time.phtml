@@ -5,12 +5,13 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\ControlClasses as Classes;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Escaper $escaper */
 /** @var Template $block */
+$styles = $viewModels->require(Styles::class);
 $field = $block->getData('field');
 $disabled = $field['disabled'] || $field['readonly'];
 $units = [__('Hour'), __('Minute'), __('Second')];
@@ -21,7 +22,7 @@ $units = [__('Hour'), __('Minute'), __('Second')];
         <label class="sr-only" for="<?= $escaper->escapeHtmlAttr($id) ?>">
             <?= $escaper->escapeHtml(__('%1 (%2)', $field['label'], $label)) ?>
         </label>
-        <select class="<?= $escaper->escapeHtmlAttr(Classes::INPUT) ?>" id="<?= $escaper->escapeHtmlAttr($id) ?>"
+        <select class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>" id="<?= $escaper->escapeHtmlAttr($id) ?>"
                 name="<?= $escaper->escapeHtmlAttr($field['name']) ?>"
                 data-config-input data-config-picker data-validation=""
                 <?= $disabled ? ' data-config-locked' : '' ?>

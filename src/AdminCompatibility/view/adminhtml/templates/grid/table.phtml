@@ -8,13 +8,14 @@
 use Hyva\AdminCompatibility\ViewModel\GridRowMenu;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $grid = $block->getData('grid');
 $id = $block->getData('grid_id');
@@ -125,7 +126,7 @@ foreach ($ordered as $key => $column) {
                         <div class="flex min-w-0 items-center gap-1.5" data-admin-tooltip-overflow>
                             <?php if ($key === $primary && !empty($grid['bulk']) && $grid['items']): ?>
                                 <label class="me-0.5 grid size-7 shrink-0 place-items-center">
-                                    <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0!" data-grid-select-page hidden
+                                    <input type="checkbox" class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?> mt-0!" data-grid-select-page hidden
                                            aria-label="<?= $escaper->escapeHtmlAttr(__('Select all on this page')) ?>">
                                 </label>
                             <?php endif; ?>
@@ -216,13 +217,13 @@ foreach ($ordered as $key => $column) {
                                     <?php if (isset($row['massaction_id'])): ?>
                                         <label class="grid size-7 shrink-0 place-items-center pointer-coarse:size-11"
                                                data-grid-row-selection data-grid-pending>
-                                            <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0!" data-grid-select-row
+                                            <input type="checkbox" class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?> mt-0!" data-grid-select-row
                                                    aria-label="<?= $escaper->escapeHtmlAttr(__('Select %1', $rowLabel === '' ? $row['massaction_id'] : $rowLabel)) ?>"
                                                    value="<?= $escaper->escapeHtmlAttr($row['massaction_id']) ?>">
                                         </label>
                                     <?php endif; ?>
                                     <div class="min-w-0 grow wrap-anywhere"><?= $cell ? $block->getChildHtml($column['cell'], false) : '' ?></div>
-                                    <?php if ($extra): ?><button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> shrink-0 lg:hidden"
+                                    <?php if ($extra): ?><button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?> shrink-0 lg:hidden"
                                             data-grid-row-toggle aria-expanded="false"
                                             aria-controls="<?= $escaper->escapeHtmlAttr(implode(' ', $detailIds)) ?>"
                                             data-grid-pending>
@@ -265,7 +266,7 @@ foreach ($ordered as $key => $column) {
                 </p>
                 <?php if ($filtered && $clearUrl): ?>
                     <div class="ha-empty-actions">
-                        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" href="<?= $escaper->escapeUrl($clearUrl) ?>" data-grid-request>
+                        <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" href="<?= $escaper->escapeUrl($clearUrl) ?>" data-grid-request>
                             <?= $escaper->escapeHtml(__('Reset view')) ?>
                         </a>
                     </div>

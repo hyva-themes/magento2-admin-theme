@@ -5,17 +5,18 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $data = $block->getParentBlock()->getData('view_model')->getPrepared();
 ?>
 <?php if (!empty($data['continueUrl'])): ?>
 <button type="submit" formaction="<?= $escaper->escapeUrl($data['continueUrl']) ?>"
-        class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>">
+        class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>">
     <?= $escaper->escapeHtml($data['continueLabel'] ?? __('Save and Continue')) ?>
 </button>
 <?php endif; ?>

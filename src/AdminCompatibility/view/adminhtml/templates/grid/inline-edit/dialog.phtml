@@ -8,20 +8,21 @@
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $editor = $block->getData('inline_edit');
 $id = $block->getData('grid_id') . '-inline-edit';
 ?>
 <dialog id="<?= $escaper->escapeHtmlAttr($id) ?>" aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-title') ?>"
         aria-describedby="<?= $escaper->escapeHtmlAttr($id . '-record') ?>"
-        class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-form"
+        class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-form"
         data-grid-inline-dialog
         data-discard="<?= $escaper->escapeHtmlAttr(__('Discard your unsaved changes?')) ?>"
         data-rejected="<?= $escaper->escapeHtmlAttr(__('Magento could not save these changes.')) ?>"
@@ -42,29 +43,29 @@ $id = $block->getData('grid_id') . '-inline-edit';
     <form action="<?= $escaper->escapeUrl($editor['saveUrl']) ?>" method="post" autocomplete="off" class="flex min-h-0 flex-1 flex-col"
           data-grid-inline-form>
         <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
-        <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
+        <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
             <div class="min-w-0 flex-1">
-                <h2 class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>" data-grid-inline-title>
+                <h2 class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>" data-grid-inline-title>
                     <?= $escaper->escapeHtml(__('Quick edit')) ?>
                 </h2>
                 <p id="<?= $escaper->escapeHtmlAttr($id . '-record') ?>"
-                   class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_DESC) ?> wrap-anywhere" data-grid-inline-record></p>
+                   class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-desc')) ?> wrap-anywhere" data-grid-inline-record></p>
             </div>
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>"
+            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>"
                     aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-grid-inline-cancel>
                 <?= $icons->xHtml('size-4') ?>
             </button>
         </header>
-        <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_BODY) ?> gap-0 text-ink">
+        <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-body')) ?> gap-0 text-ink">
             <fieldset class="m-0 min-w-0 border-0 p-0" data-grid-inline-fields>
                 <details class="mb-4 border-b border-line pb-3" data-grid-inline-shared hidden>
-                    <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::DISCLOSURE) ?> text-sm font-medium">
-                        <?= $icons->renderHtml('chevron-down', ControlClasses::DISCLOSURE_CHEVRON) ?>
+                    <summary class="<?= $escaper->escapeHtmlAttr($styles->get('control.disclosure')) ?> text-sm font-medium">
+                        <?= $icons->renderHtml('chevron-down', $styles->get('control.disclosure-chevron')) ?>
                         <?= $escaper->escapeHtml(__('Change a field for all selected rows')) ?>
                     </summary>
                     <div data-grid-inline-shared-fields></div>
                     <div class="pb-1 text-end">
-                        <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" type="button" data-grid-inline-apply disabled>
+                        <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" type="button" data-grid-inline-apply disabled>
                             <?= $escaper->escapeHtml(__('Apply to selected rows')) ?>
                         </button>
                     </div>
@@ -88,12 +89,12 @@ $id = $block->getData('grid_id') . '-inline-edit';
                         $options = $field['type'] === 'select' ? PickerConfig::optionGroups($field['options']) : [];
                         $rules = $field['validation'];
                         ?>
-                        <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
-                            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?> text-sm"
+                        <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?>">
+                            <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?> text-sm"
                                    for="<?= $escaper->escapeHtmlAttr($fieldId) ?>"><?= $escaper->escapeHtml($field['label']) ?></label>
                             <?php if ($field['type'] === 'select'): ?>
                                 <select id="<?= $escaper->escapeHtmlAttr($fieldId) ?>" name="<?= $escaper->escapeHtmlAttr($field['key']) ?>"
-                                        class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" data-grid-inline-field data-config-picker
+                                        class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>" data-grid-inline-field data-config-picker
                                     <?= $field['required'] ? ' required' : '' ?>>
                                     <?php foreach ($options as $group => $choices): ?>
                                         <?php if ($group !== ''): ?><optgroup label="<?= $escaper->escapeHtmlAttr($group) ?>"><?php endif; ?>
@@ -107,7 +108,7 @@ $id = $block->getData('grid_id') . '-inline-edit';
                                 </select>
                             <?php else: ?>
                                 <input type="text" id="<?= $escaper->escapeHtmlAttr($fieldId) ?>" name="<?= $escaper->escapeHtmlAttr($field['key']) ?>"
-                                       class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" data-grid-inline-field
+                                       class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>" data-grid-inline-field
                                     <?= $field['required'] ? ' required' : '' ?>
                                     <?= !empty($rules['no-marginal-whitespace']) ? ' data-grid-inline-trim' : '' ?>
                                     <?= !empty($rules['validate-email']) ? ' inputmode="email" data-grid-inline-email' : '' ?>
@@ -122,14 +123,14 @@ $id = $block->getData('grid_id') . '-inline-edit';
                 </div>
             </fieldset>
         </template>
-        <footer class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
+        <footer class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
             <?php /* The error shares the foot's row with the buttons, so a failed save doesn't make the dialog taller. */ ?>
-            <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP_ERROR) ?> me-auto min-w-0 flex-1 leading-4 whitespace-pre-line"
+            <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.help-error')) ?> me-auto min-w-0 flex-1 leading-4 whitespace-pre-line"
                role="alert" tabindex="-1" data-grid-inline-error hidden></p>
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-grid-inline-cancel>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" data-grid-inline-cancel>
                 <?= $escaper->escapeHtml(__('Cancel')) ?>
             </button>
-            <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-grid-inline-save>
+            <button type="submit" class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>" data-grid-inline-save>
                 <?= $escaper->escapeHtml(__('Save')) ?>
             </button>
         </footer>

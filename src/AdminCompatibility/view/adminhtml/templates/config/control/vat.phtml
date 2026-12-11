@@ -5,17 +5,18 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\ControlClasses as Classes;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $field = $block->getData('field');
 $disabled = $field['disabled'] || $field['readonly'];
 ?>
-<button class="<?= $escaper->escapeHtmlAttr(Classes::BUTTON) ?>" type="button" data-config-vat-action
+<button class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" type="button" data-config-vat-action
         id="<?= $escaper->escapeHtmlAttr($field['id']) ?>"<?= $disabled ? ' disabled data-config-locked' : '' ?>>
     <?= $escaper->escapeHtml($field['label']) ?>
 </button>
-<p class="<?= $escaper->escapeHtmlAttr(Classes::HELP . ' basis-full empty:hidden') ?>" data-config-vat-status role="status"></p>
+<p class="<?= $escaper->escapeHtmlAttr($styles->get('control.help') . ' basis-full empty:hidden') ?>" data-config-vat-status role="status"></p>

@@ -8,12 +8,13 @@
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Block\Adminhtml\Form\Toolbar;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 
 /** @var Escaper $escaper */
 /** @var Toolbar $toolbar */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $toolbar = $block->getParentBlock();
 $editor = $toolbar->getEditor();
@@ -21,7 +22,7 @@ $form = $toolbar->getPresentation()['form'];
 $save = $form['saveActions'];
 ?>
 <?php if (!empty($form['resetUrl'])): ?>
-    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
+    <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.icon-button')) ?>"
        href="<?= $escaper->escapeUrl($form['resetUrl']) ?>" aria-label="<?= $escaper->escapeHtmlAttr(__('Reset')) ?>"
        data-admin-tooltip data-cms-reset data-discard-changes>
         <?= $icons->renderHtml('compatibility/undo', 'size-4 rtl:-scale-x-100') ?>
@@ -29,7 +30,7 @@ $save = $form['saveActions'];
 <?php endif; ?>
 <?= $editor->getChildHtml('delete') ?>
 <div class="flex items-center">
-    <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?> relative shrink-0 focus-visible:z-2
+    <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?> relative shrink-0 focus-visible:z-2
                    <?= $save['options'] ? 'rounded-e-none' : '' ?>"
             type="submit" name="back" value="continue" form="hyva-admin-cms-form"
             aria-describedby="hyva-admin-cms-status" aria-label="<?= $escaper->escapeHtmlAttr($save['label']) ?>" data-cms-save
@@ -45,7 +46,7 @@ $save = $form['saveActions'];
     </button>
     <?php if ($save['options']): ?>
         <details class="group/save relative" data-cms-save-options>
-            <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'primary', true)) ?>
+            <summary class="<?= $escaper->escapeHtmlAttr($styles->button('default', 'primary', true)) ?>
                             relative list-none rounded-s-none border-s-accent-ink/25 focus-visible:z-2
                             group-open/save:brightness-110 [&::-webkit-details-marker]:hidden"
                      aria-label="<?= $escaper->escapeHtmlAttr($save['optionsLabel']) ?>"

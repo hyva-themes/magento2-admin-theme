@@ -6,12 +6,13 @@
  */
 
 use Hyva\AdminCompatibility\Block\Adminhtml\Scope\Switcher as ScopeSwitcher;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $data = $block->getParentBlock()->getData('view_model')->getPrepared();
 $scope = $data['scope'];
 ?>
@@ -52,24 +53,24 @@ $scope = $data['scope'];
             <?php endforeach; ?>
         </select>
         <?php if ($scope['confirm']): ?>
-            <dialog class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-confirm"
+            <dialog class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-confirm"
                     aria-labelledby="hyva-variable-scope-title" aria-describedby="hyva-variable-scope-desc" data-variable-scope-dialog>
-                <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
+                <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
                     <div class="min-w-0 flex-1">
-                        <h2 class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>" id="hyva-variable-scope-title"><?= $escaper->escapeHtml(__('Change scope?')) ?></h2>
-                        <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_DESC) ?>" id="hyva-variable-scope-desc"><?= $escaper->escapeHtml(__('Unsaved changes will be lost.')) ?></p>
+                        <h2 class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>" id="hyva-variable-scope-title"><?= $escaper->escapeHtml(__('Change scope?')) ?></h2>
+                        <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-desc')) ?>" id="hyva-variable-scope-desc"><?= $escaper->escapeHtml(__('Unsaved changes will be lost.')) ?></p>
                     </div>
                     <?php /* No form here: the settings render inside the variable's edit form, so buttons only close. */ ?>
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>"
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>"
                             aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-variable-scope-cancel>
                         <?= $viewModels->require(\Hyva\AdminFoundation\ViewModel\Icons::class)->xHtml('size-4') ?>
                     </button>
                 </header>
-                <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-variable-scope-cancel autofocus>
+                <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" data-variable-scope-cancel autofocus>
                         <?= $escaper->escapeHtml(__('Cancel')) ?>
                     </button>
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-variable-scope-accept>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>" data-variable-scope-accept>
                         <?= $escaper->escapeHtml(__('Continue')) ?>
                     </button>
                 </div>

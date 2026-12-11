@@ -7,7 +7,7 @@
 
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
@@ -21,6 +21,7 @@ use Magento\Framework\View\Element\Template;
  * @var Escaper $escaper
  * @var ViewModelRegistry $viewModels
  */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $id = $block->getData('grid_id') . '-filters';
 $filters = (array) $block->getData('filters');
@@ -34,20 +35,20 @@ $groups = array_filter([
 // A long list gets a search, the wide tier and two columns; a short one stays a compact single column.
 $long = count($filters) > 5;
 $gridClass = $long ? 'grid gap-x-6 gap-y-4 @min-[44rem]:grid-cols-2' : 'grid gap-y-4';
-$clearClass = ControlClasses::button('small', 'quiet', true) . ' size-8 text-hint hover:text-ink';
+$clearClass = $styles->button('small', 'quiet', true) . ' size-8 text-hint hover:text-ink';
 ?>
 <dialog id="<?= $escaper->escapeHtmlAttr($id) ?>" data-grid-filters aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-title') ?>"
-        class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> <?= $long ? 'ha-dialog-wide' : 'ha-dialog-form' ?>">
-    <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
+        class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> <?= $long ? 'ha-dialog-wide' : 'ha-dialog-form' ?>">
+    <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
         <div class="min-w-0 flex-1">
-            <h2 id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>">
+            <h2 id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>">
                 <?= $escaper->escapeHtml(__('Filters')) ?>
             </h2>
-            <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_DESC) ?>">
+            <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-desc')) ?>">
                 <?= $escaper->escapeHtml(__('Changes apply to the list when you choose Apply filters.')) ?>
             </p>
         </div>
-        <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>" type="button"
+        <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>" type="button"
                 data-grid-filters-close data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
             <?= $icons->xHtml('size-4') ?>
         </button>
@@ -58,12 +59,12 @@ $clearClass = ControlClasses::button('small', 'quiet', true) . ' size-8 text-hin
                 <span class="sr-only"><?= $escaper->escapeHtml(__('Find a filter')) ?></span>
                 <?= $icons->renderHtml('compatibility/search', 'pointer-events-none absolute start-2.5 size-4 text-hint') ?>
                 <?php /* No name: the search only narrows the list and is never sent with the grid request. */ ?>
-                <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> ps-8" type="search" autocomplete="off"
+                <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?> ps-8" type="search" autocomplete="off"
                        placeholder="<?= $escaper->escapeHtmlAttr(__('Find a filter')) ?>" data-grid-filter-search-input>
             </label>
         </div>
     <?php endif; ?>
-    <div class="@container <?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_BODY) ?> border-t border-line pt-5" data-grid-filters-body>
+    <div class="@container <?= $escaper->escapeHtmlAttr($styles->get('control.dialog-body')) ?> border-t border-line pt-5" data-grid-filters-body>
         <?php foreach ($groups as $group => [$heading, $members]): ?>
             <section class="grid min-w-0 gap-3" data-grid-filter-group
                      <?php if ($heading !== null): ?>aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-' . $group) ?>"<?php endif; ?>>
@@ -71,7 +72,7 @@ $clearClass = ControlClasses::button('small', 'quiet', true) . ' size-8 text-hin
                     <h3 class="flex items-center gap-2 text-body font-semibold text-ink" id="<?= $escaper->escapeHtmlAttr($id . '-' . $group) ?>">
                         <?= $escaper->escapeHtml($heading) ?>
                         <?php if ($group === 'active'): ?>
-                            <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::TAB_COUNT) ?> tabular-nums"><?= count($members) ?></span>
+                            <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.tab-count')) ?> tabular-nums"><?= count($members) ?></span>
                         <?php endif; ?>
                     </h3>
                 <?php endif; ?>
@@ -97,15 +98,15 @@ $clearClass = ControlClasses::button('small', 'quiet', true) . ' size-8 text-hin
         <?php endforeach; ?>
         <p class="text-sm text-muted" role="status" data-grid-filter-empty hidden><?= $escaper->escapeHtml(__('No matching filters.')) ?></p>
     </div>
-    <footer class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
-        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'menu')) ?> me-auto" data-grid-filters-clear>
+    <footer class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
+        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('default', 'menu')) ?> me-auto" data-grid-filters-clear>
             <?= $escaper->escapeHtml(__('Clear all')) ?>
         </button>
-        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-grid-filters-cancel>
+        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" data-grid-filters-cancel>
             <?= $escaper->escapeHtml(__('Cancel')) ?>
         </button>
         <?php /* Enter in any field submits the form, which applies the filters. */ ?>
-        <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-grid-apply
+        <button type="submit" class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>" data-grid-apply
                 data-none="<?= $escaper->escapeHtmlAttr(__('Apply filters')) ?>"
                 data-one="<?= $escaper->escapeHtmlAttr(__('Apply 1 filter')) ?>"
                 data-many="<?= $escaper->escapeHtmlAttr(__('Apply %1 filters')) ?>">

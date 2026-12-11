@@ -7,38 +7,39 @@
 
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 ?>
-<dialog id="hyva-email-template-variables" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-confirm"
+<dialog id="hyva-email-template-variables" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-confirm"
         aria-labelledby="hyva-email-template-variables-title">
     <form method="dialog" class="flex min-h-0 flex-1 flex-col">
-        <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
-            <h2 id="hyva-email-template-variables-title" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>">
+        <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
+            <h2 id="hyva-email-template-variables-title" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>">
                 <?= $escaper->escapeHtml(__('Insert Variable')) ?>
             </h2>
-            <button type="submit" form="hyva-email-template-variables-dismiss" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>"
+            <button type="submit" form="hyva-email-template-variables-dismiss" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>"
                     data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
                 <?= $icons->xHtml('size-4') ?>
             </button>
         </header>
-        <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_BODY) ?> text-ink">
-            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
-                <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Variable')) ?></span>
-                <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" data-email-variable-options required></select>
+        <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-body')) ?> text-ink">
+            <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?>">
+                <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>"><?= $escaper->escapeHtml(__('Variable')) ?></span>
+                <select class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>" data-email-variable-options required></select>
             </label>
         </div>
-        <footer class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
-            <button type="submit" value="cancel" formnovalidate class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>">
+        <footer class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
+            <button type="submit" value="cancel" formnovalidate class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>">
                 <?= $escaper->escapeHtml(__('Cancel')) ?>
             </button>
-            <button type="submit" value="insert" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>">
+            <button type="submit" value="insert" class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>">
                 <?= $escaper->escapeHtml(__('Insert')) ?>
             </button>
         </footer>

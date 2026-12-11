@@ -5,18 +5,19 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $scheduled = $block->getData('scheduled_changes');
 $updates = is_array($scheduled) ? $scheduled['updates'] : null;
 $original = (string) $block->getData('original_url');
 $id = 'hyva-admin-scheduled-changes-' . substr(hash('sha256', (string) $block->getNameInLayout()), 0, 8);
 ?>
-<section class="<?= $escaper->escapeHtmlAttr(ControlClasses::PANEL) ?> mb-6 grid gap-3" aria-labelledby="<?= $escaper->escapeHtmlAttr($id) ?>"
+<section class="<?= $escaper->escapeHtmlAttr($styles->get('control.panel')) ?> mb-6 grid gap-3" aria-labelledby="<?= $escaper->escapeHtmlAttr($id) ?>"
          data-staging-scheduled-changes>
     <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
         <h2 class="m-0 text-title-sm font-semibold text-ink" id="<?= $escaper->escapeHtmlAttr($id) ?>">
@@ -27,17 +28,17 @@ $id = 'hyva-admin-scheduled-changes-' . substr(hash('sha256', (string) $block->g
                 <?= $escaper->escapeHtml(__('%1 upcoming', count($updates))) ?>
             </span>
         <?php endif; ?>
-        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small')) ?> ms-auto"
+        <a class="<?= $escaper->escapeHtmlAttr($styles->button('small')) ?> ms-auto"
            href="<?= $escaper->escapeUrl($original) ?>" data-admin-original-page>
             <?= $escaper->escapeHtml(__('Schedule New Update')) ?>
         </a>
     </div>
     <?php if ($updates === null): ?>
-        <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?> m-0">
+        <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.help')) ?> m-0">
             <?= $escaper->escapeHtml(__('Open the original Magento page to see and edit the scheduled changes.')) ?>
         </p>
     <?php elseif (!$updates): ?>
-        <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?> m-0">
+        <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.help')) ?> m-0">
             <?= $escaper->escapeHtml(__('No changes are scheduled. New updates are scheduled in the original Magento page.')) ?>
         </p>
     <?php else: ?>
@@ -62,12 +63,12 @@ $id = 'hyva-admin-scheduled-changes-' . substr(hash('sha256', (string) $block->g
                     </div>
                     <div class="flex shrink-0 items-center gap-2">
                         <?php if ($update['preview'] !== ''): ?>
-                            <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?>"
+                            <a class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet')) ?>"
                                href="<?= $escaper->escapeUrl($update['preview']) ?>" target="_blank" rel="noopener">
                                 <?= $escaper->escapeHtml(__('Preview')) ?>
                             </a>
                         <?php endif; ?>
-                        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small')) ?>"
+                        <a class="<?= $escaper->escapeHtmlAttr($styles->button('small')) ?>"
                            href="<?= $escaper->escapeUrl($original) ?>" data-admin-original-page
                            aria-label="<?= $escaper->escapeHtmlAttr(__('View or edit %1 in the original Magento page', $update['name'])) ?>">
                             <?= $escaper->escapeHtml(__('View/Edit')) ?>
@@ -76,7 +77,7 @@ $id = 'hyva-admin-scheduled-changes-' . substr(hash('sha256', (string) $block->g
                 </li>
             <?php endforeach; ?>
         </ol>
-        <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?> m-0">
+        <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.help')) ?> m-0">
             <?= $escaper->escapeHtml(__('Scheduled updates open in the original Magento page.')) ?>
         </p>
     <?php endif; ?>

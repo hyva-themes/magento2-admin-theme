@@ -5,12 +5,13 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $field = $block->getData('field');
 $texts = [
     'add' => __('Add condition'),
@@ -25,8 +26,8 @@ $texts = [
      data-rule-tree="<?= $escaper->escapeHtmlAttr(json_encode($field['ruleTree'], JSON_THROW_ON_ERROR)) ?>"
      data-rule-new-child-url="<?= $escaper->escapeHtmlAttr($field['newChildUrl']) ?>"
      data-rule-texts="<?= $escaper->escapeHtmlAttr(json_encode($texts, JSON_THROW_ON_ERROR)) ?>"
-     data-rule-input-class="<?= $escaper->escapeHtmlAttr(ControlClasses::INLINE_INPUT) ?>"
-     data-rule-button-class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small')) ?>"
-     data-rule-remove-class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?>">
+     data-rule-input-class="<?= $escaper->escapeHtmlAttr($styles->get('control.inline-input')) ?>"
+     data-rule-button-class="<?= $escaper->escapeHtmlAttr($styles->button('small')) ?>"
+     data-rule-remove-class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet')) ?>">
     <p class="text-sm text-danger" role="alert" data-rule-error hidden></p>
 </div>

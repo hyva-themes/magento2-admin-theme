@@ -7,10 +7,9 @@
 
 use Hyva\AdminCompatibility\Model\Category\ProductsSummary;
 use Hyva\AdminCompatibility\Ui\ImageRow;
-use Hyva\AdminCompatibility\Ui\ImageUpload;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
@@ -26,6 +25,7 @@ use Magento\Framework\View\Element\Template;
  * @var Escaper $escaper
  * @var ViewModelRegistry $viewModels
  */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $field = $block->getData('field');
 $form = $block->getData('form') ?? [];
@@ -61,7 +61,7 @@ $zone = 'group/zone relative grid min-h-40 w-full min-w-0 cursor-pointer content
     . ' hover:border-line-hover hover:bg-muted-surface focus-visible:outline-2 focus-visible:outline-offset-2'
     . ' focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60'
     . ' in-data-dragging:border-solid in-data-dragging:border-accent in-data-dragging:bg-accent-subtle';
-$zoneIcon = ImageUpload::ICON . ' group-hover/zone:text-ink in-data-dragging:-translate-y-0.5 in-data-dragging:text-accent-strong';
+$zoneIcon = $styles->get('image-upload.icon') . ' group-hover/zone:text-ink in-data-dragging:-translate-y-0.5 in-data-dragging:text-accent-strong';
 $thumbButton = 'grid aspect-square w-full max-w-20 cursor-pointer place-items-center overflow-hidden rounded-control border border-line bg-subtle p-0'
     . ' hover:border-control-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
     . ' disabled:cursor-not-allowed disabled:opacity-60';
@@ -91,34 +91,34 @@ $thumbButton = 'grid aspect-square w-full max-w-20 cursor-pointer place-items-ce
               class="m-0 grid min-w-0 gap-3 border-0 p-0"
               <?= $field['inherited'] || $field['readOnly'] ? 'disabled' : '' ?>>
         <input type="file" accept="<?= $escaper->escapeHtmlAttr($accept) ?>" data-category-image-file hidden>
-        <div class="<?= $escaper->escapeHtmlAttr(ImageRow::ROW) ?> in-data-dragging:bg-accent-subtle in-data-dragging:shadow-[inset_0_0_0_1px_var(--color-accent)]"
+        <div class="<?= $escaper->escapeHtmlAttr($styles->get('image-row.row')) ?> in-data-dragging:bg-accent-subtle in-data-dragging:shadow-[inset_0_0_0_1px_var(--color-accent)]"
              data-category-image-preview <?= $preview ? '' : 'hidden' ?>>
-            <div class="<?= $escaper->escapeHtmlAttr(ImageRow::THUMB) ?>">
-                <img class="<?= $escaper->escapeHtmlAttr(ImageRow::IMAGE) ?>" alt="" data-category-image-thumbnail
+            <div class="<?= $escaper->escapeHtmlAttr($styles->get('image-row.thumb')) ?>">
+                <img class="<?= $escaper->escapeHtmlAttr($styles->get('image-row.image')) ?>" alt="" data-category-image-thumbnail
                     <?php if ($preview): ?>src="<?= $escaper->escapeUrl($preview['url']) ?>"<?php endif; ?>>
             </div>
-            <p class="<?= $escaper->escapeHtmlAttr(ImageRow::TEXT) ?> m-0 text-body">
-                <b class="<?= $escaper->escapeHtmlAttr(ImageRow::NAME) ?>" data-category-image-filename><?= $escaper->escapeHtml($preview['name'] ?? '') ?></b>
-                <small class="<?= $escaper->escapeHtmlAttr(ImageRow::META) ?>" data-category-image-path><?= $escaper->escapeHtml($preview['mediaPath'] ?? '') ?></small>
+            <p class="<?= $escaper->escapeHtmlAttr($styles->get('image-row.text')) ?> m-0 text-body">
+                <b class="<?= $escaper->escapeHtmlAttr($styles->get('image-row.name')) ?>" data-category-image-filename><?= $escaper->escapeHtml($preview['name'] ?? '') ?></b>
+                <small class="<?= $escaper->escapeHtmlAttr($styles->get('image-row.meta')) ?>" data-category-image-path><?= $escaper->escapeHtml($preview['mediaPath'] ?? '') ?></small>
             </p>
-            <div class="<?= $escaper->escapeHtmlAttr(ImageRow::ACTIONS) ?>">
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'secondary')) ?> gap-1.5"
+            <div class="<?= $escaper->escapeHtmlAttr($styles->get('image-row.actions')) ?>">
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'secondary')) ?> gap-1.5"
                         popovertarget="<?= $escaper->escapeHtmlAttr($menuId) ?>" aria-haspopup="menu"
                         data-grid-actions-trigger data-category-image-replace>
                     <?= $escaper->escapeHtml(__('Replace')) ?>
                     <?= $icons->renderHtml('chevron-down', 'size-3.5 text-muted') ?>
                 </button>
                 <div id="<?= $escaper->escapeHtmlAttr($menuId) ?>" popover="auto" role="menu" data-grid-actions-menu
-                     class="<?= $escaper->escapeHtmlAttr(ControlClasses::VIEW_MENU) ?>">
-                    <button type="button" role="menuitem" class="<?= $escaper->escapeHtmlAttr(ControlClasses::VIEW_MENU_ITEM . ' group/item') ?>"
+                     class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu')) ?>">
+                    <button type="button" role="menuitem" class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu-item') . ' group/item') ?>"
                             data-category-image-upload>
-                        <?= $icons->renderHtml('tree/upload', ControlClasses::MENU_ICON) ?>
+                        <?= $icons->renderHtml('tree/upload', $styles->get('control.menu-icon')) ?>
                         <?= $escaper->escapeHtml(__('Upload a new image')) ?>
                     </button>
                     <?php if ($media): ?>
-                        <button type="button" role="menuitem" class="<?= $escaper->escapeHtmlAttr(ControlClasses::VIEW_MENU_ITEM . ' group/item') ?>"
+                        <button type="button" role="menuitem" class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu-item') . ' group/item') ?>"
                                 aria-haspopup="dialog" aria-controls="category-image-library" data-category-image-browse>
-                            <?= $icons->renderHtml('tree/images', ControlClasses::MENU_ICON) ?>
+                            <?= $icons->renderHtml('tree/images', $styles->get('control.menu-icon')) ?>
                             <?= $escaper->escapeHtml(__('Choose from the gallery')) ?>
                         </button>
                     <?php endif; ?>
@@ -138,7 +138,7 @@ $thumbButton = 'grid aspect-square w-full max-w-20 cursor-pointer place-items-ce
                         <span class="grid gap-0.5">
                             <b class="font-medium in-data-dragging:hidden"><?= $escaper->escapeHtml(__('Drag and drop or click to upload')) ?></b>
                             <b class="hidden font-medium text-accent-strong in-data-dragging:block"><?= $escaper->escapeHtml(__('Drop to upload')) ?></b>
-                            <small class="<?= $escaper->escapeHtmlAttr(ImageUpload::HINT) ?>"><?= $escaper->escapeHtml($typeText . ' · ' . $sizeText) ?></small>
+                            <small class="<?= $escaper->escapeHtmlAttr($styles->get('image-upload.hint')) ?>"><?= $escaper->escapeHtml($typeText . ' · ' . $sizeText) ?></small>
                         </span>
                     </button>
                     <div class="grid min-w-0 content-start gap-3 rounded-b-panel border border-t-0 border-line bg-surface p-4
@@ -161,7 +161,7 @@ $thumbButton = 'grid aspect-square w-full max-w-20 cursor-pointer place-items-ce
                             <?php endforeach; ?>
                         </ul>
                         <?php if ($media): ?>
-                            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?> justify-self-start gap-1.5"
+                            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet')) ?> justify-self-start gap-1.5"
                                     aria-haspopup="dialog" aria-controls="category-image-library" data-category-image-browse>
                                 <?= $escaper->escapeHtml(__('Browse all')) ?>
                                 <?= $icons->renderHtml('tree/arrow-right', 'size-3.5') ?>
@@ -177,11 +177,11 @@ $thumbButton = 'grid aspect-square w-full max-w-20 cursor-pointer place-items-ce
                         <span class="grid gap-0.5">
                             <b class="font-medium in-data-dragging:hidden"><?= $escaper->escapeHtml(__('Drag and drop or click to upload')) ?></b>
                             <b class="hidden font-medium text-accent-strong in-data-dragging:block"><?= $escaper->escapeHtml(__('Drop to upload')) ?></b>
-                            <small class="<?= $escaper->escapeHtmlAttr(ImageUpload::HINT) ?>"><?= $escaper->escapeHtml($typeText . ' · ' . $sizeText) ?></small>
+                            <small class="<?= $escaper->escapeHtmlAttr($styles->get('image-upload.hint')) ?>"><?= $escaper->escapeHtml($typeText . ' · ' . $sizeText) ?></small>
                         </span>
                     </button>
                     <?php if ($media): ?>
-                        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?> absolute end-2 bottom-2 gap-1.5"
+                        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet')) ?> absolute end-2 bottom-2 gap-1.5"
                                 aria-haspopup="dialog" aria-controls="category-image-library" data-category-image-browse>
                             <?= $icons->renderHtml('tree/images', 'size-4') ?>
                             <?= $escaper->escapeHtml(__('From the gallery')) ?>
@@ -192,8 +192,8 @@ $thumbButton = 'grid aspect-square w-full max-w-20 cursor-pointer place-items-ce
         </div>
     </fieldset>
     <?php if ($field['scoped']): ?>
-        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?> text-[.8125rem] text-muted ha-scope-inherit">
-            <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>"
+        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?> text-[.8125rem] text-muted ha-scope-inherit">
+            <input type="checkbox" class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?>"
                    name="use_default[<?= $escaper->escapeHtmlAttr($field['name']) ?>]" value="1"
                    aria-describedby="category-image-label" aria-controls="category-image-controls"
                    data-category-inherit data-category-image-inherit

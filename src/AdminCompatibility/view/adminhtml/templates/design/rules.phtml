@@ -8,30 +8,31 @@
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $field = $block->getData('field');
 $groups = PickerConfig::optionGroups($field['options']);
-$renderRow = static function (?int $index, array $row) use ($escaper, $field, $groups, $icons): void {
+$renderRow = static function (?int $index, array $row) use ($styles, $escaper, $field, $groups, $icons): void {
     $prefix = $index === null ? null : $field['name'] . '[' . $index . ']';
     $themeId = $index === null ? null : 'design-config-rule-theme-' . $index;
     ?>
     <div class="grid min-w-0 items-end gap-2 rounded-control border border-line p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
          data-design-rule-row>
-        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
-            <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml($field['searchLabel']) ?></span>
-            <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" type="text" data-design-rule-key="search" required
+        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?>">
+            <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>"><?= $escaper->escapeHtml($field['searchLabel']) ?></span>
+            <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>" type="text" data-design-rule-key="search" required
                    <?php if ($prefix): ?>name="<?= $escaper->escapeHtmlAttr($prefix . '[search]') ?>"<?php endif; ?>
                    value="<?= $escaper->escapeHtmlAttr($row['search'] ?? '') ?>">
         </label>
-        <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
-            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>" data-design-rule-theme-label
+        <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?>">
+            <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>" data-design-rule-theme-label
                 <?php if ($themeId): ?>for="<?= $escaper->escapeHtmlAttr($themeId) ?>"<?php endif; ?>>
                 <?= $escaper->escapeHtml($field['themeLabel']) ?>
             </label>
-            <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" data-config-picker data-design-rule-key="value" required
+            <select class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>" data-config-picker data-design-rule-key="value" required
                 <?php if ($prefix): ?>name="<?= $escaper->escapeHtmlAttr($prefix . '[value]') ?>"
                     id="<?= $escaper->escapeHtmlAttr($themeId) ?>"<?php endif; ?>>
                 <?php foreach ($groups as $label => $options): ?>
@@ -48,7 +49,7 @@ $renderRow = static function (?int $index, array $row) use ($escaper, $field, $g
                 <?php endforeach; ?>
             </select>
         </div>
-        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'quiet', true)) ?> justify-self-end"
+        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('default', 'quiet', true)) ?> justify-self-end"
                 data-design-rule-remove data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr($field['removeLabel']) ?>">
             <?= $icons->xHtml('size-4') ?>
         </button>
@@ -67,11 +68,11 @@ $renderRow = static function (?int $index, array $row) use ($escaper, $field, $g
         <?php endforeach; ?>
     </div>
     <div class="flex flex-wrap gap-2">
-        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-design-rule-add>
+        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" data-design-rule-add>
             <?= $escaper->escapeHtml($field['addLabel']) ?>
         </button>
         <?php if ($field['default'] !== null): ?>
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>"
+            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?>"
                     data-design-rule-reset="<?= $escaper->escapeHtmlAttr(json_encode($field['default'], JSON_THROW_ON_ERROR)) ?>"
                     <?= $field['default'] === $field['rows'] ? 'hidden' : '' ?>>
                 <?= $escaper->escapeHtml(__('Use Default Value')) ?>

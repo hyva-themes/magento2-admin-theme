@@ -7,13 +7,14 @@
 
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $data = $block->getData('grid_pagination');
 $getPageUrl = $data['url'];
@@ -22,8 +23,8 @@ $current = $data['current'];
 $size = $data['size'];
 $top = $data['top'];
 $position = $top ? 'top' : 'bottom';
-$button = ControlClasses::button('small');
-$iconButton = ControlClasses::button('small', 'quiet', true);
+$button = $styles->button('small');
+$iconButton = $styles->button('small', 'quiet', true);
 $carry = $data['query'];
 unset($carry['paging']['current']);
 ?>

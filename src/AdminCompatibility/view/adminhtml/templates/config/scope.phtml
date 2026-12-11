@@ -7,13 +7,14 @@
 
 use Hyva\AdminCompatibility\Block\Adminhtml\Config\Editor;
 use Hyva\AdminCompatibility\Block\Adminhtml\Scope\Switcher as ScopeSwitcher;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Store\Switcher;
-use Hyva\AdminShell\Ui\ControlClasses as Classes;
 use Magento\Framework\Escaper;
 
 /** @var Switcher $block */
 /** @var Escaper $escaper */
 /** @var Editor $editor */
+$styles = $viewModels->require(Styles::class);
 $editor = $block->getParentBlock();
 ['default' => $default, 'groups' => $groups] = $editor->getScopeUrls($block);
 $scopeOptions = $default ? [[
@@ -34,7 +35,7 @@ foreach ($groups as $group) {
         <?= $block->getLayout()->createBlock(ScopeSwitcher::class)
             ->setData(['options' => $scopeOptions, 'select_id' => 'hyva-admin-config-scope', 'label' => __('Scope')])
             ->toHtml() ?>
-        <select class="<?= $escaper->escapeHtmlAttr(Classes::INLINE_INPUT) ?>" id="hyva-admin-config-scope" hidden
+        <select class="<?= $escaper->escapeHtmlAttr($styles->get('control.inline-input')) ?>" id="hyva-admin-config-scope" hidden
                 aria-label="<?= $escaper->escapeHtmlAttr(__('Scope')) ?>"
                 @change="changeScope" x-ref="scope"
                 data-confirm="<?= $escaper->escapeHtmlAttr(__('Switch scope and discard unsaved changes?')) ?>">

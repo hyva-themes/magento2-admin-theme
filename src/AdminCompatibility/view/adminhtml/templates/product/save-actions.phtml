@@ -8,7 +8,7 @@
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Block\Adminhtml\Product\Editor;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
@@ -16,6 +16,7 @@ use Magento\Framework\View\Element\Template;
 /** @var Escaper $escaper */
 /** @var Editor $editor */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $editor = $block->getParentBlock();
 $form = $block->getData('form');
@@ -30,7 +31,7 @@ $quiet = ' aria-disabled:cursor-default aria-disabled:opacity-50';
 ?>
 <div class="flex items-center">
     <button type="submit" form="hyva-admin-product-edit" aria-describedby="hyva-admin-product-status"
-            class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON . $quiet) ?> relative shrink-0 focus-visible:z-2 <?= $options ? 'rounded-e-none' : '' ?>"
+            class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button') . $quiet) ?> relative shrink-0 focus-visible:z-2 <?= $options ? 'rounded-e-none' : '' ?>"
             aria-label="<?= $escaper->escapeHtmlAttr(__('Save Product')) ?>" data-product-save
             data-admin-save aria-keyshortcuts="Meta+S Control+S">
         <span class="grid place-items-center" aria-hidden="true">
@@ -44,7 +45,7 @@ $quiet = ' aria-disabled:cursor-default aria-disabled:opacity-50';
     </button>
     <?php if ($options): ?>
         <details class="group/save relative" data-product-save-options>
-            <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'primary', true) . $quiet) ?>
+            <summary class="<?= $escaper->escapeHtmlAttr($styles->button('default', 'primary', true) . $quiet) ?>
                             relative list-none rounded-s-none border-s-accent-ink/25 focus-visible:z-2
                             group-open/save:brightness-110 [&::-webkit-details-marker]:hidden"
                      aria-label="<?= $escaper->escapeHtmlAttr(__('Save options')) ?>"

@@ -8,13 +8,14 @@
 use Hyva\AdminCompatibility\Ui\FileField;
 use Hyva\AdminCompatibility\ViewModel\ProductImageTypes;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $field = $block->getData('field');
 $rowBlock = $block->getChildBlock('row')->setData('field', $field);
 $editable = !$field['readOnly'] && !$field['defaultOnly'];
@@ -30,10 +31,10 @@ $swatch = $field['mode'] !== 'select';
         <h3 class="text-sm font-semibold"><?= $escaper->escapeHtml($swatch ? __('Swatches') : __('Attribute Options')) ?></h3>
         <?php if ($editable): ?>
             <div class="flex flex-wrap gap-2">
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" data-option-clear>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?>" data-option-clear>
                     <?= $escaper->escapeHtml(__('Clear defaults')) ?>
                 </button>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-option-add>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" data-option-add>
                     <?= $escaper->escapeHtml($swatch ? __('Add swatch') : __('Add option')) ?>
                 </button>
             </div>

@@ -9,13 +9,14 @@ use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminImprovements\ViewModel\MediaGalleryActions;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $gallery = $block->getData('view_model')->getGallery();
 if (!$gallery) {
     return;
@@ -138,7 +139,7 @@ if ($preferences = $block->getChildBlock('preferences')) {
                 <?= $block->getChildHtml('actions') ?>
                 <?php // Buttons whose panels only Magento's original gallery has open that page and press the button there. ?>
                 <?php foreach ($gallery['originalButtons'] ?? [] as $original): ?>
-                    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"
+                    <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>"
                        href="<?= $escaper->escapeUrl($original['url']) ?>"
                        data-gallery-original-button="<?= $escaper->escapeHtmlAttr($original['name']) ?>"
                        title="<?= $escaper->escapeHtmlAttr(__('Opens the original Media Gallery')) ?>">
@@ -170,7 +171,7 @@ if ($preferences = $block->getChildBlock('preferences')) {
                 <div class="flex min-w-0 flex-wrap items-center gap-3">
                     <p class="text-sm font-medium text-muted tabular-nums" data-gallery-results-summary><?= $escaper->escapeHtml($summary) ?></p>
                     <?php if ($canSelect && $gallery['items']): ?>
-                        <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?>"
+                        <button class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet')) ?>"
                                 type="button" data-gallery-select-visible hidden>
                             <?= $escaper->escapeHtml(__('Select this page')) ?>
                         </button>

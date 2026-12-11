@@ -6,7 +6,7 @@
  */
 
 use Hyva\AdminCompatibility\Model\Grid\OrderStatusTiles;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
@@ -16,6 +16,7 @@ use Magento\Framework\View\Element\Template;
  */
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $source = $block->getData('view_model');
 $views = $block->getData('grid_views');
 $viewUrl = $block->getData('view_url');
@@ -28,7 +29,7 @@ if (!$tiles) {
     return;
 }
 // The current tile takes the brand tint, like the current tab; hover still shows the neutral fill.
-$tileClasses = ControlClasses::KPI . ' group aria-[current=true]:bg-accent-subtle aria-[current=true]:hover:bg-muted-surface';
+$tileClasses = $styles->get('control.kpi') . ' group aria-[current=true]:bg-accent-subtle aria-[current=true]:hover:bg-muted-surface';
 ?>
 <ul class="ha-order-tiles" aria-label="<?= $escaper->escapeHtmlAttr(__('Orders that need work')) ?>" data-grid-order-tiles>
     <?php foreach ($tiles as $tile): ?>

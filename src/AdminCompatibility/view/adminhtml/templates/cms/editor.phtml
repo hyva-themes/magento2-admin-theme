@@ -7,11 +7,12 @@
 
 use Hyva\AdminCompatibility\Block\Adminhtml\Cms\Editor;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 
 /** @var Editor $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $form = $block->getFormData();
 if ($form === null) {
     return;
@@ -97,7 +98,7 @@ foreach ($form['groups'] as $group) {
                         </p>
                     </div>
                     <?php if ($form['liveviewUrl'] && !$preview): ?>
-                        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>"
+                        <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?>"
                            href="<?= $escaper->escapeUrl($form['liveviewUrl']) ?>"><?= $escaper->escapeHtml(__('Open %1', $form['editorLabel'])) ?></a>
                     <?php endif; ?>
                     <?php if ($preview): ?>
@@ -115,7 +116,7 @@ foreach ($form['groups'] as $group) {
                         data-cms-section-title tabindex="-1">
                         <?= $escaper->escapeHtml($group['label']) ?>
                     </h2>
-                    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_GROUP) ?> gap-x-4 px-4.5 pt-3 pb-4.5 ha-field-pairs
+                    <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.field-group')) ?> gap-x-4 px-4.5 pt-3 pb-4.5 ha-field-pairs
                                 [&>[data-cms-external-editor]]:col-span-full [&>[data-cms-stock-editor]]:col-span-full">
                         <?php foreach ($group['fields'] as $field): ?>
                             <?php if ($selectEditor && $field['name'] === $form['previewField']): ?>
@@ -133,7 +134,7 @@ foreach ($form['groups'] as $group) {
                             <?php if ($selectEditor && $field['name'] === $form['editorField']): ?>
                                 <div class="grid min-w-0 justify-items-start gap-4" data-cms-external-editor <?= $liveview ? '' : 'hidden' ?>>
                                     <?php if ($form['liveviewUrl'] && !$preview): ?>
-                                        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"
+                                        <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>"
                                            href="<?= $escaper->escapeUrl($form['liveviewUrl']) ?>"
                                            target="_blank" rel="noopener">
                                             <?= $escaper->escapeHtml(__('Open %1', $form['editorLabel'])) ?>

@@ -8,12 +8,13 @@
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Block\Adminhtml\Category\Editor;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 
 /** @var Escaper $escaper */
 /** @var Editor $editor */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $editor = $block->getParentBlock();
 $form = $editor->getFormData();
@@ -22,29 +23,29 @@ if (!$form['deleteUrl']) {
 }
 ?>
 <?php // Opened from the header's "⋯" menu (category/toolbar/header.phtml). ?>
-<dialog id="hyva-admin-category-delete" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-confirm" role="alertdialog"
+<dialog id="hyva-admin-category-delete" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-confirm" role="alertdialog"
         aria-labelledby="hyva-admin-category-delete-title" aria-describedby="hyva-admin-category-delete-note">
     <form action="<?= $escaper->escapeUrl($form['deleteUrl']) ?>" method="post" class="flex min-h-0 flex-1 flex-col">
         <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
-        <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
+        <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
             <div class="min-w-0 flex-1">
-                <h2 id="hyva-admin-category-delete-title" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>">
+                <h2 id="hyva-admin-category-delete-title" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>">
                     <?= $escaper->escapeHtml(__('Delete %1?', $form['name'])) ?>
                 </h2>
-                <p id="hyva-admin-category-delete-note" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_DESC) ?>">
+                <p id="hyva-admin-category-delete-note" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-desc')) ?>">
                     <?= $escaper->escapeHtml(__('This also deletes any subcategories.')) ?>
                 </p>
             </div>
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>"
+            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>"
                     aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-category-delete-cancel>
                 <?= $icons->xHtml('size-4') ?>
             </button>
         </header>
-        <footer class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
-            <button type="button" autofocus class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-category-delete-cancel>
+        <footer class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
+            <button type="button" autofocus class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" data-category-delete-cancel>
                 <?= $escaper->escapeHtml(__('Cancel')) ?>
             </button>
-            <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'destructive')) ?>">
+            <button type="submit" class="<?= $escaper->escapeHtmlAttr($styles->button('default', 'destructive')) ?>">
                 <?= $escaper->escapeHtml(__('Delete category')) ?>
             </button>
         </footer>

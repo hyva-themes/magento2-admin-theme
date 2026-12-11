@@ -7,13 +7,13 @@
 
 use Hyva\AdminCompatibility\Block\Adminhtml\Account\Editor;
 use Hyva\AdminCompatibility\Model\Form\AccountDraft;
-use Hyva\AdminCompatibility\Ui\FormCard;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 
 /** @var Editor $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $form = $block->getPreparedForm();
 if ($form === null) {
     return;
@@ -43,19 +43,19 @@ $minimum = $block->getMinimumPasswordLength();
     <div class="flex flex-wrap items-center justify-end gap-3 border-b border-line pb-4">
         <div class="flex flex-wrap gap-2">
             <?php if ($resetUrl = $block->getResetUrl()): ?>
-                <a href="<?= $escaper->escapeUrl($resetUrl) ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"><?= $escaper->escapeHtml(__('Reset')) ?></a>
+                <a href="<?= $escaper->escapeUrl($resetUrl) ?>" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>"><?= $escaper->escapeHtml(__('Reset')) ?></a>
             <?php else: ?>
-                <button type="reset" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"><?= $escaper->escapeHtml(__('Reset')) ?></button>
+                <button type="reset" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>"><?= $escaper->escapeHtml(__('Reset')) ?></button>
             <?php endif; ?>
-            <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"
+            <button type="submit" class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>"
                     data-admin-save aria-keyshortcuts="Meta+S Control+S"><?= $escaper->escapeHtml(__('Save Account')) ?></button>
         </div>
     </div>
     <?= $block->getChildHtml('avatar') ?>
     <?php foreach ($form->getElements() as $fieldset): ?>
-        <fieldset class="<?= $escaper->escapeHtmlAttr(FormCard::CARD) ?>">
-            <legend class="<?= $escaper->escapeHtmlAttr(FormCard::LEGEND) ?>"><?= $escaper->escapeHtml($fieldset->getLegend()) ?></legend>
-            <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_GROUP) ?> ha-field-pairs gap-x-4 [&>:not(.ha-field)]:col-span-full">
+        <fieldset class="<?= $escaper->escapeHtmlAttr($styles->get('form-card.card')) ?>">
+            <legend class="<?= $escaper->escapeHtmlAttr($styles->get('form-card.legend')) ?>"><?= $escaper->escapeHtml($fieldset->getLegend()) ?></legend>
+            <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.field-group')) ?> ha-field-pairs gap-x-4 [&>:not(.ha-field)]:col-span-full">
                 <?php foreach ($fieldset->getElements() as $field): ?>
                     <?php
                     $id = (string) $field->getId();
@@ -72,13 +72,13 @@ $minimum = $block->getMinimumPasswordLength();
                         . ($field->getRequired() ? ' required' : '') . ($field->getDisabled() ? ' disabled' : '')
                         . ($field->getReadonly() ? ' readonly' : '');
                     ?>
-                    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
-                        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>" for="<?= $escaper->escapeHtmlAttr($field->getHtmlId()) ?>">
+                    <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?>">
+                        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>" for="<?= $escaper->escapeHtmlAttr($field->getHtmlId()) ?>">
                             <?= $escaper->escapeHtml($field->getLabel()) ?>
                             <?php if ($field->getRequired()): ?><span class="text-danger" aria-hidden="true">*</span><?php endif; ?>
                         </label>
                         <?php if ($type === 'select'): ?>
-                            <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" <?= /* @noEscape */ $attributes ?> data-config-picker>
+                            <select class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>" <?= /* @noEscape */ $attributes ?> data-config-picker>
                                 <?php foreach ($field->getValues() as $option): ?>
                                     <option value="<?= $escaper->escapeHtmlAttr((string) $option['value']) ?>"<?= (string) $option['value'] === $value ? ' selected' : '' ?>>
                                         <?= $escaper->escapeHtml($option['label']) ?>
@@ -86,13 +86,13 @@ $minimum = $block->getMinimumPasswordLength();
                                 <?php endforeach; ?>
                             </select>
                         <?php else: ?>
-                            <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" <?= /* @noEscape */ $attributes ?>
+                            <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>" <?= /* @noEscape */ $attributes ?>
                                    type="<?= $escaper->escapeHtmlAttr($type) ?>" autocomplete="<?= $escaper->escapeHtmlAttr($autocomplete[$id] ?? 'off') ?>"
                                 <?php if ($id === 'email'): ?> inputmode="email"<?php endif; ?>
                                 <?php if ($type !== 'password'): ?> value="<?= $escaper->escapeHtmlAttr($value) ?>"<?php endif; ?>>
                         <?php endif; ?>
                         <?php if ($field->getNote()): ?>
-                            <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>"><?= $escaper->escapeHtml($field->getNote()) ?></p>
+                            <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.help')) ?>"><?= $escaper->escapeHtml($field->getNote()) ?></p>
                         <?php endif; ?>
                     </div>
                 <?php endforeach; ?>

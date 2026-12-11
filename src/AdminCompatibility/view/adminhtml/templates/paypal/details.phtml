@@ -6,12 +6,13 @@
  */
 
 use Hyva\AdminCompatibility\Ui\StatusPill;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $details = $block->getData('view_model')->getPrepared();
 if (!$details) {
     return;
@@ -29,7 +30,7 @@ if (!$details) {
             <?php endif; ?>
         </div>
         <nav class="flex flex-wrap gap-2" aria-label="<?= $escaper->escapeHtmlAttr(__('Record actions')) ?>" data-admin-grid>
-            <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" href="<?= $escaper->escapeUrl($details['back']) ?>" data-admin-back>
+            <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" href="<?= $escaper->escapeUrl($details['back']) ?>" data-admin-back>
                 <?= $escaper->escapeHtml(__('Back')) ?>
             </a>
             <?php foreach ($details['confirm'] as $action): ?>

@@ -8,12 +8,13 @@
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Block\Adminhtml\Category\Editor;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 
 /** @var Escaper $escaper */
 /** @var Editor $editor */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $editor = $block->getParentBlock();
 $form = $editor->getFormData();
@@ -50,25 +51,25 @@ $message = $form['assignmentsReadonly'] ? __('Product assignments are read-only 
             <div class="grid grid-cols-2 items-end gap-2 sm:grid-cols-[minmax(10rem,1.5fr)_minmax(6rem,.7fr)_minmax(9rem,1fr)_auto]">
                 <label class="col-span-2 grid gap-1 text-sm sm:col-span-1">
                     <span><?= $escaper->escapeHtml(__('Find products')) ?></span>
-                    <input type="search" maxlength="120" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+                    <input type="search" maxlength="120" class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>"
                            data-assignment-search>
                 </label>
                 <label class="grid gap-1 text-sm">
                     <span><?= $escaper->escapeHtml(__('Search by')) ?></span>
-                    <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" data-assignment-field data-config-picker>
+                    <select class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>" data-assignment-field data-config-picker>
                         <option value="name"><?= $escaper->escapeHtml(__('Name')) ?></option>
                         <option value="sku"><?= $escaper->escapeHtml(__('SKU')) ?></option>
                     </select>
                 </label>
                 <label class="grid gap-1 text-sm">
                     <span><?= $escaper->escapeHtml(__('Membership')) ?></span>
-                    <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" data-assignment-membership data-config-picker>
+                    <select class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>" data-assignment-membership data-config-picker>
                         <option value="1"<?= $assignedOnly ? ' selected' : '' ?>><?= $escaper->escapeHtml(__('In category')) ?></option>
                         <option value="0"><?= $escaper->escapeHtml(__('Outside category')) ?></option>
                         <option value=""<?= !$assignedOnly ? ' selected' : '' ?>><?= $escaper->escapeHtml(__('All products')) ?></option>
                     </select>
                 </label>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-assignment-apply>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" data-assignment-apply>
                     <?= $escaper->escapeHtml(__('Search')) ?>
                 </button>
             </div>
@@ -103,7 +104,7 @@ $message = $form['assignmentsReadonly'] ? __('Product assignments are read-only 
             </div>
             <div class="flex items-center justify-end gap-1" data-assignment-pagination hidden>
                 <?php foreach (['previous' => __('Previous page'), 'next' => __('Next page')] as $direction => $label): ?>
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.icon-button')) ?>"
                             data-assignment-page="<?= $escaper->escapeHtmlAttr($direction) ?>"
                             aria-label="<?= $escaper->escapeHtmlAttr($label) ?>" data-admin-tooltip>
                         <?= $icons->renderHtml(
@@ -117,7 +118,7 @@ $message = $form['assignmentsReadonly'] ? __('Product assignments are read-only 
                 <tr class="border-b border-line even:bg-control-hover hover:bg-accent-subtle">
                     <td class="p-2">
                         <label class="inline-flex min-h-8 min-w-8 cursor-pointer items-center justify-center pointer-coarse:min-h-11 pointer-coarse:min-w-11">
-                            <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" data-assignment-check>
+                            <input type="checkbox" class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?>" data-assignment-check>
                         </label>
                     </td>
                     <th scope="row" class="max-w-48 min-w-28 p-2 text-start font-semibold" data-admin-tooltip-overflow>
@@ -134,7 +135,7 @@ $message = $form['assignmentsReadonly'] ? __('Product assignments are read-only 
                     <td class="p-2 whitespace-nowrap" data-assignment-value="price"></td>
                     <td class="p-2">
                         <input type="number" min="-2147483648" max="2147483647" step="1" required
-                               class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> w-22!" data-assignment-position>
+                               class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?> w-22!" data-assignment-position>
                     </td>
                 </tr>
             </template>

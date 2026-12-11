@@ -7,7 +7,7 @@
 
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
@@ -22,6 +22,7 @@ use Magento\Framework\View\Element\Template;
  * @var Escaper $escaper
  * @var ViewModelRegistry $viewModels
  */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $target = (string) $block->getData('target');
 $id = (string) ($block->getData('id') ?: 'hyva-admin-editor-sections');
@@ -31,7 +32,7 @@ $label = (string) ($block->getData('label') ?: __('Sections'));
     <label class="relative block text-sm">
         <span class="sr-only"><?= $escaper->escapeHtml(__('Find a field or value')) ?></span>
         <?= $icons->renderHtml('records/search', 'pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted') ?>
-        <input type="search" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> ps-9!"
+        <input type="search" class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?> ps-9!"
                placeholder="<?= $escaper->escapeHtmlAttr(__('Find a field or value')) ?>" autocomplete="off"
                data-editor-find="<?= $escaper->escapeHtmlAttr($target) ?>" aria-describedby="<?= $escaper->escapeHtmlAttr($id) ?>-status">
     </label>

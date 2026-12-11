@@ -8,7 +8,7 @@
 use Hyva\AdminCompatibility\Block\Adminhtml\Scope\Switcher as ScopeSwitcher;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Page;
 use Magento\Backend\Block\Store\Switcher;
 use Magento\Framework\Escaper;
@@ -16,6 +16,7 @@ use Magento\Framework\Escaper;
 /** @var Page $block */
 /** @var Escaper $escaper */
 /** @var Switcher $switcher */
+$styles = $viewModels->require(Styles::class);
 $switcher = $block->getChildBlock('store_switcher');
 $websites = $switcher->isShow() ? $switcher->getWebsites() : [];
 $title = __('Newsletter Preview');
@@ -86,29 +87,29 @@ $scopeUrl = static fn (?int $id): string => $switcher->getUrl('*/*/*', [
     <?= $block->getChildHtml('preview_frame') ?>
     <div hidden><?= $block->getChildHtml('preview_form') ?></div>
     <?php if ($websites && $switcher->getUseConfirm()): ?>
-        <dialog class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-confirm"
+        <dialog class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-confirm"
                 aria-labelledby="newsletter-preview-scope-title" aria-describedby="newsletter-preview-scope-message"
                 data-newsletter-preview-confirm>
             <form method="dialog" class="flex min-h-0 flex-1 flex-col">
-                <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
+                <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
                     <div class="min-w-0 flex-1">
-                        <h2 class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>" id="newsletter-preview-scope-title">
+                        <h2 class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>" id="newsletter-preview-scope-title">
                             <?= $escaper->escapeHtml(__('Change scope?')) ?>
                         </h2>
-                        <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_DESC) ?>" id="newsletter-preview-scope-message">
+                        <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-desc')) ?>" id="newsletter-preview-scope-message">
                             <?= $escaper->escapeHtml(__('Unsaved changes will be lost.')) ?>
                         </p>
                     </div>
-                    <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>" value="cancel"
+                    <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>" value="cancel"
                             data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
                         <?= $viewModels->require(Icons::class)->xHtml('size-4') ?>
                     </button>
                 </header>
-                <footer class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
-                    <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" value="cancel" autofocus>
+                <footer class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
+                    <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" value="cancel" autofocus>
                         <?= $escaper->escapeHtml(__('Cancel')) ?>
                     </button>
-                    <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" value="continue">
+                    <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>" value="continue">
                         <?= $escaper->escapeHtml(__('Continue')) ?>
                     </button>
                 </footer>

@@ -5,16 +5,14 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminCompatibility\Ui\ChoiceCards;
 use Hyva\AdminCompatibility\Ui\FileTile;
-use Hyva\AdminCompatibility\Ui\ProductList;
-use Hyva\AdminCompatibility\Ui\SectionFrame;
 use Hyva\AdminCompatibility\ViewModel\ProductCollectionKinds;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
+$styles = $viewModels->require(Styles::class);
 
 /*
  * Downloadable files (links) and free previews (samples), drawn by product-collection-downloadable.js: the Files
@@ -34,70 +32,70 @@ $encode = static fn (array $value): string => json_encode($value, JSON_THROW_ON_
 $columns = 'grid-cols-[1.75rem_minmax(0,1fr)]';
 $classes = [
     'cards' => 'grid min-w-0 divide-y divide-line',
-    'card' => SectionFrame::CARD,
-    'cardHead' => SectionFrame::CARD_HEAD,
-    'cardTitle' => SectionFrame::CARD_TITLE,
-    'cardDesc' => SectionFrame::CARD_DESC,
-    'cardActions' => SectionFrame::CARD_ACTIONS,
-    'cardBody' => SectionFrame::CARD_BODY,
+    'card' => $styles->get('section-frame.card'),
+    'cardHead' => $styles->get('section-frame.card-head'),
+    'cardTitle' => $styles->get('section-frame.card-title'),
+    'cardDesc' => $styles->get('section-frame.card-desc'),
+    'cardActions' => $styles->get('section-frame.card-actions'),
+    'cardBody' => $styles->get('section-frame.card-body'),
     'listBody' => 'grid min-w-0 pt-3',
-    'choiceGroup' => ChoiceCards::GROUP,
-    'choiceLegend' => ChoiceCards::LEGEND,
-    'choiceCards' => ChoiceCards::CARDS_2,
-    'choiceCard' => ChoiceCards::CARD,
-    'choiceInput' => ChoiceCards::INPUT,
-    'choiceIcon' => ChoiceCards::ICON,
-    'choiceText' => ChoiceCards::TEXT,
-    'choiceTitle' => ChoiceCards::TITLE,
-    'choiceDesc' => ChoiceCards::DESC,
-    'choiceMark' => ChoiceCards::MARK,
-    'choiceMarkIcon' => ChoiceCards::MARK_ICON,
-    'fieldLabel' => ControlClasses::FIELD_LABEL,
-    'optional' => ControlClasses::OPTIONAL_MARK,
-    'ordered' => ProductList::ORDERED,
+    'choiceGroup' => $styles->get('choice-cards.group'),
+    'choiceLegend' => $styles->get('choice-cards.legend'),
+    'choiceCards' => $styles->get('choice-cards.cards-2'),
+    'choiceCard' => $styles->get('choice-cards.card'),
+    'choiceInput' => $styles->get('choice-cards.input'),
+    'choiceIcon' => $styles->get('choice-cards.icon'),
+    'choiceText' => $styles->get('choice-cards.text'),
+    'choiceTitle' => $styles->get('choice-cards.title'),
+    'choiceDesc' => $styles->get('choice-cards.desc'),
+    'choiceMark' => $styles->get('choice-cards.mark'),
+    'choiceMarkIcon' => $styles->get('choice-cards.mark-icon'),
+    'fieldLabel' => $styles->get('control.field-label'),
+    'optional' => $styles->get('control.optional-mark'),
+    'ordered' => $styles->get('product-list.ordered'),
     // Grip, file, (price,) downloads, actions; under 36rem of card the columns wrap under the file.
-    'headFiles' => ProductList::ORDERED_HEAD . ' ' . $columns
+    'headFiles' => $styles->get('product-list.ordered-head') . ' ' . $columns
         . ' @min-[36rem]/card:grid-cols-[1.75rem_minmax(0,1fr)_8rem_4.75rem]',
-    'rowFiles' => ProductList::ORDERED_ROW . ' ' . $columns
+    'rowFiles' => $styles->get('product-list.ordered-row') . ' ' . $columns
         . ' @min-[36rem]/card:grid-cols-[1.75rem_minmax(0,1fr)_8rem_4.75rem]',
-    'headFilesPriced' => ProductList::ORDERED_HEAD . ' ' . $columns
+    'headFilesPriced' => $styles->get('product-list.ordered-head') . ' ' . $columns
         . ' @min-[36rem]/card:grid-cols-[1.75rem_minmax(0,1fr)_6.5rem_8rem_4.75rem]',
-    'rowFilesPriced' => ProductList::ORDERED_ROW . ' ' . $columns
+    'rowFilesPriced' => $styles->get('product-list.ordered-row') . ' ' . $columns
         . ' @min-[36rem]/card:grid-cols-[1.75rem_minmax(0,1fr)_6.5rem_8rem_4.75rem]',
-    'headPreviews' => ProductList::ORDERED_HEAD . ' ' . $columns . ' @min-[36rem]/card:grid-cols-[1.75rem_minmax(0,1fr)_4.75rem]',
-    'rowPreviews' => ProductList::ORDERED_ROW . ' ' . $columns . ' @min-[36rem]/card:grid-cols-[1.75rem_minmax(0,1fr)_4.75rem]',
+    'headPreviews' => $styles->get('product-list.ordered-head') . ' ' . $columns . ' @min-[36rem]/card:grid-cols-[1.75rem_minmax(0,1fr)_4.75rem]',
+    'rowPreviews' => $styles->get('product-list.ordered-row') . ' ' . $columns . ' @min-[36rem]/card:grid-cols-[1.75rem_minmax(0,1fr)_4.75rem]',
     'headNumber' => 'text-end',
-    'cell' => ProductList::ORDERED_CELL . ' text-body text-ink',
-    'number' => ProductList::ORDERED_NUMBER,
+    'cell' => $styles->get('product-list.ordered-cell') . ' text-body text-ink',
+    'number' => $styles->get('product-list.ordered-number'),
     'cellLabel' => 'text-small text-muted @min-[36rem]/card:sr-only',
     'unlimited' => 'inline-flex items-center gap-1.5 [&>svg]:size-4 [&>svg]:text-muted',
-    'rowHandle' => ProductList::GRIP,
-    'identity' => ProductList::IDENTITY,
-    'identityText' => ProductList::IDENTITY_TEXT,
-    'tile' => FileTile::TILE,
-    'tileIcon' => FileTile::ICON,
+    'rowHandle' => $styles->get('product-list.grip'),
+    'identity' => $styles->get('product-list.identity'),
+    'identityText' => $styles->get('product-list.identity-text'),
+    'tile' => $styles->get('file-tile.tile'),
+    'tileIcon' => $styles->get('file-tile.icon'),
     // The title opens the file's dialog: a quiet link, as a product's name in a product list.
     'name' => 'min-w-0 max-w-full cursor-pointer truncate rounded-[2px] text-start text-body font-medium text-ink'
         . ' underline-offset-3 hover:text-accent-strong hover:underline focus-visible:outline-2'
         . ' focus-visible:outline-offset-2 focus-visible:outline-focus',
-    'sub' => ProductList::SUB,
+    'sub' => $styles->get('product-list.sub'),
     'subItem' => 'inline-flex min-w-0 items-center gap-1 [&>svg]:size-3.5 [&>svg]:flex-none',
     'subText' => 'truncate',
     'separator' => 'text-hint',
-    'badgeWarning' => ProductList::BADGE_WARNING,
+    'badgeWarning' => $styles->get('product-list.badge-warning'),
     // Edit and Remove show on the row's hover or focus; on touch screens the row has a "⋯" menu instead.
-    'rowActions' => ProductList::ROW_ACTIONS,
-    'action' => ControlClasses::button('small', 'quiet', true) . ' pointer-coarse:hidden',
-    'remove' => ControlClasses::button('small', 'quiet', true) . ' ' . ProductList::REMOVE . ' pointer-coarse:hidden',
+    'rowActions' => $styles->get('product-list.row-actions'),
+    'action' => $styles->button('small', 'quiet', true) . ' pointer-coarse:hidden',
+    'remove' => $styles->button('small', 'quiet', true) . ' ' . $styles->get('product-list.remove') . ' pointer-coarse:hidden',
     'moreWrap' => 'hidden pointer-coarse:contents',
-    'more' => ControlClasses::ROW_MORE,
-    'menu' => ControlClasses::VIEW_MENU,
-    'menuItem' => ControlClasses::VIEW_MENU_ITEM . ' group/item',
-    'menuIcon' => ControlClasses::MENU_ICON,
-    'menuSeparator' => ControlClasses::VIEW_MENU_SEPARATOR,
-    'menuItemDestructive' => ControlClasses::VIEW_MENU_ITEM_DESTRUCTIVE,
-    'menuIconDestructive' => ControlClasses::MENU_ICON_DESTRUCTIVE,
-    'addButton' => ControlClasses::button('small'),
+    'more' => $styles->get('control.row-more'),
+    'menu' => $styles->get('control.view-menu'),
+    'menuItem' => $styles->get('control.view-menu-item') . ' group/item',
+    'menuIcon' => $styles->get('control.menu-icon'),
+    'menuSeparator' => $styles->get('control.view-menu-separator'),
+    'menuItemDestructive' => $styles->get('control.view-menu-item-destructive'),
+    'menuIconDestructive' => $styles->get('control.menu-icon-destructive'),
+    'addButton' => $styles->button('small'),
     'addIcon' => 'size-4 shrink-0',
     'switchCard' => 'grid min-w-0 gap-2 px-5 py-4',
 ];

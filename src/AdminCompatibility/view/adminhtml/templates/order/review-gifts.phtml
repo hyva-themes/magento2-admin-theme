@@ -7,13 +7,14 @@
 
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $page = $block->getData('page');
 $fields = $block->getChildBlock('fields');
@@ -25,8 +26,8 @@ $fields = $block->getChildBlock('fields');
     <div class="divide-y divide-line border-t border-line">
         <?php foreach ($page['gifts'] as $id => $gift): ?>
             <details class="px-4 py-3" <?= $gift['message'] !== '' ? 'open' : '' ?> data-order-gift>
-                <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::DISCLOSURE) ?> wrap-anywhere text-sm font-medium">
-                    <?= $icons->renderHtml('chevron-down', ControlClasses::DISCLOSURE_CHEVRON) ?>
+                <summary class="<?= $escaper->escapeHtmlAttr($styles->get('control.disclosure')) ?> wrap-anywhere text-sm font-medium">
+                    <?= $icons->renderHtml('chevron-down', $styles->get('control.disclosure-chevron')) ?>
                     <?= $escaper->escapeHtml($gift['label']) ?>
                 </summary>
                 <div class="pt-3">

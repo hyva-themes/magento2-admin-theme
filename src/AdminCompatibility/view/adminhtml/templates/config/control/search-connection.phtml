@@ -5,18 +5,19 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\ControlClasses as Classes;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $field = $block->getData('field');
 ?>
-<button type="button" class="<?= $escaper->escapeHtmlAttr(Classes::BUTTON) ?>"
+<button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>"
         id="<?= $escaper->escapeHtmlAttr($field['id']) ?>" data-config-form-action
         <?= ($field['widget']['kind'] ?? null) === 'searchConnection' ? 'data-config-test-connection' : '' ?>
         <?= !$field['allowed'] ? ' disabled' : '' ?>>
     <?= $escaper->escapeHtml($field['label']) ?>
 </button>
-<p class="<?= $escaper->escapeHtmlAttr(Classes::HELP . ' basis-full empty:hidden') ?>" data-config-test-result role="status"></p>
+<p class="<?= $escaper->escapeHtmlAttr($styles->get('control.help') . ' basis-full empty:hidden') ?>" data-config-test-result role="status"></p>

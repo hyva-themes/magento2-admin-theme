@@ -8,13 +8,14 @@
 use Hyva\AdminCompatibility\ViewModel\GridRowMenu;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $rowMenu = $viewModels->require(GridRowMenu::class);
 $key = $block->getData('column')['key'];
@@ -35,8 +36,8 @@ if (!$items && trim($inlineHtml) === '') {
 }
 $menu = $block->getData('cell_id') . '-actions';
 $moreLabel = $rowLabel === '' ? __('Actions') : __('Actions for %1', $rowLabel);
-$item = ControlClasses::VIEW_MENU_ITEM . ' group/item';
-$danger = ControlClasses::VIEW_MENU_ITEM_DESTRUCTIVE;
+$item = $styles->get('control.view-menu-item') . ' group/item';
+$danger = $styles->get('control.view-menu-item-destructive');
 // Quick edit (the inline editor) follows the action that opens the record.
 if (trim($inlineHtml) !== '') {
     $at = $items && !$items[0]['destructive'] ? 1 : 0;
@@ -45,16 +46,16 @@ if (trim($inlineHtml) !== '') {
 ?>
 <div class="flex min-w-0 items-center lg:absolute lg:inset-y-0 lg:end-2 lg:pointer-coarse:static lg:pointer-coarse:justify-center"
      data-grid-row-actions>
-    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::ROW_MORE) ?> max-lg:opacity-100"
+    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.row-more')) ?> max-lg:opacity-100"
             aria-label="<?= $escaper->escapeHtmlAttr($moreLabel) ?>" aria-haspopup="menu" aria-expanded="false"
             popovertarget="<?= $escaper->escapeHtmlAttr($menu) ?>" data-grid-actions-trigger data-admin-tooltip>
         <?= $icons->ellipsisHtml('size-4') ?>
     </button>
     <div id="<?= $escaper->escapeHtmlAttr($menu) ?>" popover="auto" role="menu" data-grid-actions-menu
          aria-label="<?= $escaper->escapeHtmlAttr($moreLabel) ?>"
-         class="<?= $escaper->escapeHtmlAttr(ControlClasses::VIEW_MENU) ?> max-h-[calc(100dvh-1rem)] w-max overflow-auto">
+         class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu')) ?> max-h-[calc(100dvh-1rem)] w-max overflow-auto">
         <?php if ($rowLabel !== ''): ?>
-            <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::VIEW_MENU_LABEL) ?> m-0 max-w-72" aria-hidden="true">
+            <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu-label')) ?> m-0 max-w-72" aria-hidden="true">
                 <?= $escaper->escapeHtml($rowLabel) ?>
             </p>
         <?php endif; ?>
@@ -65,11 +66,11 @@ if (trim($inlineHtml) !== '') {
             $label = $choice['label'];
             $icon = empty($choice['inline']) ? $icons->renderHtml(
                 $choice['icon'],
-                $destructive ? ControlClasses::MENU_ICON_DESTRUCTIVE : ControlClasses::MENU_ICON
+                $destructive ? $styles->get('control.menu-icon-destructive') : $styles->get('control.menu-icon')
             ) : '';
             ?>
             <?php if ($destructive && $index > 0 && !$items[$index - 1]['destructive']): ?>
-                <hr class="<?= $escaper->escapeHtmlAttr(ControlClasses::VIEW_MENU_SEPARATOR) ?>">
+                <hr class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu-separator')) ?>">
             <?php endif; ?>
             <?php if (!empty($choice['inline'])): ?>
                 <?= /* @noEscape */ $inlineHtml ?>

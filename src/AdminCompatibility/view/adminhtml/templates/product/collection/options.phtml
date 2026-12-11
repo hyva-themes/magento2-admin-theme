@@ -5,15 +5,13 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminCompatibility\Ui\CardEmpty;
-use Hyva\AdminCompatibility\Ui\ProductList;
-use Hyva\AdminCompatibility\Ui\RepeatingRows;
 use Hyva\AdminCompatibility\ViewModel\ProductCollectionKinds;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
+$styles = $viewModels->require(Styles::class);
 
 /*
  * Customisable options (product[options]), drawn by product-collection-options.js: one block per option with a head
@@ -37,7 +35,7 @@ $dragStates = ' motion-safe:transition-[background-color,opacity] motion-safe:du
     . ' data-[collection-lifted]:bg-accent-subtle data-[collection-drop=before]:shadow-[inset_0_2px_0_var(--color-accent)]'
     . ' data-[collection-drop=after]:shadow-[inset_0_-2px_0_var(--color-accent)]';
 $classes = [
-    'rowHandle' => ProductList::GRIP,
+    'rowHandle' => $styles->get('product-list.grip'),
     'optionsFrame' => '@container/options grid min-w-0 gap-3',
     'options' => 'm-0 grid min-w-0 list-none gap-3 p-0 empty:hidden',
     'option' => 'group/row relative grid min-w-0 rounded-panel border border-line bg-surface' . $dragStates,
@@ -52,18 +50,18 @@ $classes = [
         . ' gap-y-3 empty:hidden',
     'spacer' => 'size-7 flex-none',
     'field' => 'grid min-w-0 gap-1.5',
-    'fieldLabel' => ControlClasses::FIELD_LABEL,
-    'optional' => ControlClasses::OPTIONAL_MARK,
-    'input' => ControlClasses::INPUT,
-    'numberInput' => ControlClasses::INPUT . ' tabular-nums',
-    'help' => ControlClasses::HELP,
-    'inputGroup' => ControlClasses::INPUT_GROUP,
-    'inGroup' => ControlClasses::INPUT_IN_GROUP,
-    'addonBefore' => ControlClasses::ADDON_BEFORE,
-    'remove' => RepeatingRows::REMOVE,
-    'add' => RepeatingRows::ADD,
+    'fieldLabel' => $styles->get('control.field-label'),
+    'optional' => $styles->get('control.optional-mark'),
+    'input' => $styles->get('control.input'),
+    'numberInput' => $styles->get('control.input') . ' tabular-nums',
+    'help' => $styles->get('control.help'),
+    'inputGroup' => $styles->get('control.input-group'),
+    'inGroup' => $styles->get('control.input-in-group'),
+    'addonBefore' => $styles->get('control.addon-before'),
+    'remove' => $styles->get('repeating-rows.remove'),
+    'add' => $styles->get('repeating-rows.add'),
     'actions' => 'flex flex-wrap items-center gap-1',
-    'count' => ProductList::COUNT . ' ms-2 align-[1px]',
+    'count' => $styles->get('product-list.count') . ' ms-2 align-[1px]',
     // The values of a select option: Repeating rows with a grip before each row.
     'values' => '@container grid min-w-0 gap-2',
     'valuesHead' => 'hidden min-w-0 items-end gap-x-2 text-small font-medium text-muted @min-[32rem]:grid'
@@ -78,7 +76,7 @@ $classes = [
         . ' @min-[32rem]:items-center',
     'valueWide' => 'col-span-full @min-[32rem]:col-span-1',
     'valueCaption' => 'hidden text-caption font-medium text-muted @max-[32rem]:block',
-    'valueRemove' => RepeatingRows::REMOVE . ' @max-[32rem]:mt-5',
+    'valueRemove' => $styles->get('repeating-rows.remove') . ' @max-[32rem]:mt-5',
     'valueGrip' => '@max-[32rem]:mt-6',
     'valuesEmpty' => 'm-0 text-small text-muted',
     // Value columns from 32rem (an option's body is narrower than its card): title, price, price type, SKU; more
@@ -89,14 +87,14 @@ $classes = [
     'valueColumns4' => '@min-[32rem]:grid-cols-[minmax(0,1.3fr)_minmax(6.5rem,1.1fr)_minmax(0,1fr)_minmax(0,1fr)]',
     'valueColumns5' => '@min-[32rem]:grid-cols-[minmax(0,1.4fr)_repeat(4,minmax(0,1fr))]',
     'valueColumns6' => '@min-[32rem]:grid-cols-[minmax(0,1.4fr)_repeat(5,minmax(0,1fr))]',
-    'empty' => CardEmpty::ROOT,
-    'emptyIcon' => CardEmpty::ICON,
-    'emptyText' => CardEmpty::TEXT,
-    'emptyTitle' => CardEmpty::TITLE,
-    'emptyDesc' => CardEmpty::DESC,
-    'emptyActions' => CardEmpty::ACTIONS,
-    'emptyButton' => ControlClasses::button('small'),
-    'emptyQuiet' => RepeatingRows::ADD,
+    'empty' => $styles->get('card-empty.root'),
+    'emptyIcon' => $styles->get('card-empty.icon'),
+    'emptyText' => $styles->get('card-empty.text'),
+    'emptyTitle' => $styles->get('card-empty.title'),
+    'emptyDesc' => $styles->get('card-empty.desc'),
+    'emptyActions' => $styles->get('card-empty.actions'),
+    'emptyButton' => $styles->button('small'),
+    'emptyQuiet' => $styles->get('repeating-rows.add'),
 ];
 $labels = [
     'addOption' => __('Add an option'),

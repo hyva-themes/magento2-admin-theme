@@ -8,13 +8,14 @@
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Block\Appearance\Section;
-use Hyva\AdminShell\Ui\AppearanceClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Hyva\AdminShell\ViewModel\AppearancePreview;
 use Magento\Framework\Escaper;
 
 /** @var Section $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $previews = $viewModels->require(AppearancePreview::class);
 $id = $block->getSectionId();
@@ -24,17 +25,17 @@ $schemes = [
     'dark' => [__('Dark'), 'shell/moon'],
 ];
 ?>
-<section class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::SECTION) ?>" aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-title') ?>">
-    <h3 class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::TITLE) ?> px-3" id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>">
+<section class="<?= $escaper->escapeHtmlAttr($styles->get('appearance.section')) ?>" aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-title') ?>">
+    <h3 class="<?= $escaper->escapeHtmlAttr($styles->get('appearance.title')) ?> px-3" id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>">
         <?= $escaper->escapeHtml($block->getTitle()) ?>
     </h3>
-    <div class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::OPTIONS_3) ?>" role="radiogroup"
+    <div class="<?= $escaper->escapeHtmlAttr($styles->get('appearance.options-3')) ?>" role="radiogroup"
          aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-title') ?>">
         <?php foreach ($schemes as $value => [$label, $icon]): ?>
-            <label class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::OPTION) ?>">
+            <label class="<?= $escaper->escapeHtmlAttr($styles->get('appearance.option')) ?>">
                 <input class="sr-only" type="radio" name="scheme" value="<?= $escaper->escapeHtmlAttr($value) ?>" data-appearance-setting>
                 <?= /* @noEscape */ $previews->html($value) ?>
-                <span class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::OPTION_LABEL) ?>">
+                <span class="<?= $escaper->escapeHtmlAttr($styles->get('appearance.option-label')) ?>">
                     <?= $icons->renderHtml($icon, 'size-4 flex-none') ?><?= $escaper->escapeHtml($label) ?>
                 </span>
             </label>

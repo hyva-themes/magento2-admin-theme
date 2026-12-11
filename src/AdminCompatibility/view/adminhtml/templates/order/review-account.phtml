@@ -6,14 +6,15 @@
  */
 
 use Hyva\AdminCompatibility\Model\Sales\OrderQuoteProducts;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $page = $block->getData('page');
-$input = $escaper->escapeHtmlAttr(ControlClasses::INPUT);
+$input = $escaper->escapeHtmlAttr($styles->get('control.input'));
 $email = $page['account']['email'];
 $group = $page['account']['group_id'] ?? null;
 $extra = array_diff_key($page['account'], ['email' => true, 'group_id' => true]);
@@ -61,7 +62,7 @@ $fieldBlock = $block->getChildBlock('field');
                 </div>
             <?php endif; ?>
         </div>
-        <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> justify-self-start"
+        <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?> justify-self-start"
                 type="submit" disabled><?= $escaper->escapeHtml(__('Update Account')) ?></button>
         <p class="m-0 text-sm text-muted empty:sr-only" role="status" tabindex="-1" data-order-account-status></p>
     </form>

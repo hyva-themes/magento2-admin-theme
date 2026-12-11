@@ -6,12 +6,13 @@
  */
 
 use Hyva\AdminCompatibility\Model\Sales\OrderQuoteProducts;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $page = $block->getData('page');
 $checked = $page['selected'] ?: $page['suggested'];
 ?>
@@ -28,8 +29,8 @@ $checked = $page['selected'] ?: $page['suggested'];
             <input type="hidden" name="operation" value="use_balance">
             <?php $name = $escaper->escapeHtmlAttr('payment[' . $balance['field'] . ']'); ?>
             <input type="hidden" name="<?= /* @noEscape */ $name ?>" value="0">
-            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?>">
-                <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" type="checkbox"
+            <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?>">
+                <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?>" type="checkbox"
                        name="<?= /* @noEscape */ $name ?>" value="1" <?= $balance['checked'] ? 'checked' : '' ?>>
                 <?= $escaper->escapeHtml($balance['label']) ?>
             </label>
@@ -55,7 +56,7 @@ $checked = $page['selected'] ?: $page['suggested'];
                     ?>
                     <div class="rounded-control has-checked:bg-accent-subtle">
                         <label class="flex cursor-pointer items-start gap-3 rounded-control px-3 py-2 hover:bg-control-hover">
-                            <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" type="radio" name="payment[method]"
+                            <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?>" type="radio" name="payment[method]"
                                    value="<?= $escaper->escapeHtmlAttr($code) ?>" required <?= $selected ? 'checked' : '' ?>>
                             <span class="wrap-anywhere text-sm font-medium"><?= $escaper->escapeHtml($method['label']) ?></span>
                         </label>
@@ -73,7 +74,7 @@ $checked = $page['selected'] ?: $page['suggested'];
                                         <?php $name = $escaper->escapeHtmlAttr('payment[' . $field['name'] . ']'); ?>
                                         <?php $value = $escaper->escapeHtmlAttr($field['value']); ?>
                                         <?php if (isset($field['options'])): ?>
-                                            <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+                                            <select class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>"
                                                     id="hyva-order-payment-agreement" name="<?= /* @noEscape */ $name ?>" data-config-picker
                                                     data-payment-saved-value="<?= /* @noEscape */ $value ?>"
                                                     required <?= $selected ? '' : 'disabled' ?>>
@@ -87,7 +88,7 @@ $checked = $page['selected'] ?: $page['suggested'];
                                                 <?php endforeach; ?>
                                             </select>
                                         <?php else: ?>
-                                            <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" type="text"
+                                            <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>" type="text"
                                                    name="<?= /* @noEscape */ $name ?>" maxlength="<?= (int) $field['maxlength'] ?>"
                                                    value="<?= /* @noEscape */ $value ?>" data-payment-saved-value="<?= /* @noEscape */ $value ?>"
                                                    required <?= $selected ? '' : 'disabled' ?>>
@@ -99,7 +100,7 @@ $checked = $page['selected'] ?: $page['suggested'];
                     </div>
                 <?php endforeach; ?>
             </fieldset>
-            <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> justify-self-start"
+            <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?> justify-self-start"
                     type="submit" disabled><?= $escaper->escapeHtml(__('Save Payment Method')) ?></button>
         </form>
     <?php endif; ?>

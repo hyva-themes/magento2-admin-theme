@@ -6,26 +6,27 @@
  */
 
 use Hyva\AdminShell\Block\Appearance\Section;
-use Hyva\AdminShell\Ui\AppearanceClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 
 /** @var Section $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $id = $block->getSectionId();
 $children = $block->getSortedChildrenHtml();
 if (trim($children) === '') {
     return;
 }
 ?>
-<section class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::SECTION) ?>"
+<section class="<?= $escaper->escapeHtmlAttr($styles->get('appearance.section')) ?>"
     <?= $block->getTitle() !== '' ? 'aria-labelledby="' . $escaper->escapeHtmlAttr($id . '-title') . '"' : '' ?>>
     <?php if ($block->getTitle() !== ''): ?>
-        <h3 class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::TITLE) ?> px-3" id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>">
+        <h3 class="<?= $escaper->escapeHtmlAttr($styles->get('appearance.title')) ?> px-3" id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>">
             <?= $escaper->escapeHtml($block->getTitle()) ?>
         </h3>
     <?php endif; ?>
     <?php if ($block->getHint() !== ''): ?>
-        <p class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::HINT) ?>"><?= $escaper->escapeHtml($block->getHint()) ?></p>
+        <p class="<?= $escaper->escapeHtmlAttr($styles->get('appearance.hint')) ?>"><?= $escaper->escapeHtml($block->getHint()) ?></p>
     <?php endif; ?>
-    <div class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::ROWS) ?>"><?= /* @noEscape */ $children ?></div>
+    <div class="<?= $escaper->escapeHtmlAttr($styles->get('appearance.rows')) ?>"><?= /* @noEscape */ $children ?></div>
 </section>

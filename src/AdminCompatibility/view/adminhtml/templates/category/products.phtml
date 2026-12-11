@@ -8,7 +8,7 @@
 use Hyva\AdminCompatibility\Model\Category\ProductsSummary;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
@@ -23,6 +23,7 @@ use Magento\Framework\View\Element\Template;
  * @var Escaper $escaper
  * @var ViewModelRegistry $viewModels
  */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $form = $block->getData('form');
 $assignments = (string) $block->getData('assignments');
@@ -105,29 +106,29 @@ $thumb = 'grid size-12 shrink-0 place-items-center overflow-hidden rounded-[.625
         <?= $escaper->escapeHtml(__('Product changes are saved with the category.')) ?>
     </p>
     <dialog id="<?= $escaper->escapeHtmlAttr($dialogId) ?>"
-            class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-wide"
+            class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-wide"
             aria-labelledby="<?= $escaper->escapeHtmlAttr($dialogId . '-title') ?>"
             aria-describedby="<?= $escaper->escapeHtmlAttr($dialogId . '-summary') ?>" data-category-products-dialog>
         <?php // The same head, size and foot as the shared Manage products dialog (ui/manage-products.phtml). ?>
-        <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?> pb-3">
+        <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?> pb-3">
             <div class="min-w-0 flex-1">
-                <h2 id="<?= $escaper->escapeHtmlAttr($dialogId . '-title') ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>">
+                <h2 id="<?= $escaper->escapeHtmlAttr($dialogId . '-title') ?>" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>">
                     <?= $escaper->escapeHtml($title) ?>
                 </h2>
-                <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_DESC) ?> m-0" id="<?= $escaper->escapeHtmlAttr($dialogId . '-summary') ?>">
+                <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-desc')) ?> m-0" id="<?= $escaper->escapeHtmlAttr($dialogId . '-summary') ?>">
                     <?= $escaper->escapeHtml(__('Changes go with the category’s Save')) ?>
                 </p>
             </div>
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>"
+            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>"
                     aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-category-products-close>
                 <?= $icons->xHtml('size-4') ?>
             </button>
         </header>
-        <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_BODY) ?> min-h-0 flex-1 overflow-y-auto border-t border-line pt-4">
+        <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-body')) ?> min-h-0 flex-1 overflow-y-auto border-t border-line pt-4">
             <?= /* @noEscape */ $assignments ?>
         </div>
-        <footer class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-category-products-close>
+        <footer class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
+            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>" data-category-products-close>
                 <?= $escaper->escapeHtml(__('Done')) ?>
             </button>
         </footer>

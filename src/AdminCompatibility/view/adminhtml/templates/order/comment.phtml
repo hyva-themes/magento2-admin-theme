@@ -5,12 +5,13 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $comment = $block->getData('comment');
 ?>
 <form method="post" action="<?= $escaper->escapeUrl($comment['url']) ?>" class="mt-4 grid min-w-0 gap-3 border-b border-line pb-4"
@@ -22,9 +23,9 @@ $comment = $block->getData('comment');
       data-refresh-error="<?= $escaper->escapeHtmlAttr(__('Order history was updated. Reload the order to see the latest changes.')) ?>"
       data-error="<?= $escaper->escapeHtmlAttr(__('Could not confirm the update. Reload the order to check its history before resubmitting.')) ?>">
     <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
-    <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?> max-w-64">
-        <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Status')) ?></span>
-        <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" name="history[status]">
+    <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?> max-w-64">
+        <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>"><?= $escaper->escapeHtml(__('Status')) ?></span>
+        <select class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>" name="history[status]">
             <?php foreach ($comment['statuses'] as $code => $label): ?>
                 <option value="<?= $escaper->escapeHtmlAttr($code) ?>" <?= $code === $comment['status'] ? 'selected' : '' ?>>
                     <?= $escaper->escapeHtml($label) ?>
@@ -32,32 +33,32 @@ $comment = $block->getData('comment');
             <?php endforeach; ?>
         </select>
     </label>
-    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
-        <label for="hyva-order-comment" class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>">
+    <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?>">
+        <label for="hyva-order-comment" class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>">
             <?= $escaper->escapeHtml(__('Comment')) ?>
         </label>
-        <textarea id="hyva-order-comment" name="history[comment]" class="<?= $escaper->escapeHtmlAttr(ControlClasses::TEXTAREA) ?>"
+        <textarea id="hyva-order-comment" name="history[comment]" class="<?= $escaper->escapeHtmlAttr($styles->get('control.textarea')) ?>"
                   aria-describedby="hyva-order-comment-help"></textarea>
-        <span id="hyva-order-comment-help" class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>">
+        <span id="hyva-order-comment-help" class="<?= $escaper->escapeHtmlAttr($styles->get('control.help')) ?>">
             <?= $escaper->escapeHtml(__('A status change or comment text is required.')) ?>
         </span>
     </div>
     <div class="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
         <?php if ($comment['canNotify']): ?>
-            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?>">
-                <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" name="history[is_customer_notified]" value="1">
+            <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?>">
+                <input type="checkbox" class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?>" name="history[is_customer_notified]" value="1">
                 <span><?= $escaper->escapeHtml(__('Notify customer by email')) ?></span>
             </label>
         <?php endif; ?>
-        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?>">
-            <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" name="history[is_visible_on_front]" value="1">
+        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?>">
+            <input type="checkbox" class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?>" name="history[is_visible_on_front]" value="1">
             <span><?= $escaper->escapeHtml(__('Visible on storefront')) ?></span>
         </label>
     </div>
-    <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP_ERROR) ?>" role="alert" tabindex="-1" data-order-comment-error hidden></p>
+    <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.help-error')) ?>" role="alert" tabindex="-1" data-order-comment-error hidden></p>
     <a class="w-fit text-sm text-accent underline underline-offset-4" href="<?= $escaper->escapeUrl($comment['returnUrl']) ?>"
        data-order-comment-reload hidden><?= $escaper->escapeHtml(__('Reload order')) ?></a>
-    <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> justify-self-start">
+    <button type="submit" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?> justify-self-start">
         <?= $escaper->escapeHtml(__('Update history')) ?>
     </button>
 </form>

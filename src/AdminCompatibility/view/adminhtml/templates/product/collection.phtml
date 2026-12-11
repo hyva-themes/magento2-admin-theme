@@ -8,13 +8,14 @@
 use Hyva\AdminCompatibility\ViewModel\ProductCollectionKinds;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 
 /*
  * Every translated product collection (custom options, related products, grouped and bundle products, downloadable
@@ -64,19 +65,19 @@ if (array_filter(array_column($data['collections'], 'reachability'))) {
     ];
 }
 $classes = [
-    'label' => ControlClasses::LABEL,
-    'input' => ControlClasses::INPUT,
-    'textarea' => ControlClasses::TEXTAREA,
-    'switch' => ControlClasses::SWITCH_LABEL,
-    'switchInput' => ControlClasses::SWITCH_INPUT,
-    'track' => ControlClasses::SWITCH_TRACK,
+    'label' => $styles->get('control.label'),
+    'input' => $styles->get('control.input'),
+    'textarea' => $styles->get('control.textarea'),
+    'switch' => $styles->get('control.switch-label'),
+    'switchInput' => $styles->get('control.switch-input'),
+    'track' => $styles->get('control.switch-track'),
     // A switch sits at the end of its label's row, level with the inputs beside it.
     'switchItem' => 'grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 self-end sm:min-h-(--size-field)'
         . ' [&>.ha-help]:col-span-full',
-    'button' => ControlClasses::button('small'),
-    'quiet' => ControlClasses::button('small', 'quiet'),
-    'primary' => ControlClasses::button('small', 'primary'),
-    'icon' => ControlClasses::button('small', 'quiet', true),
+    'button' => $styles->button('small'),
+    'quiet' => $styles->button('small', 'quiet'),
+    'primary' => $styles->button('small', 'primary'),
+    'icon' => $styles->button('small', 'quiet', true),
     // An option card: its fields flow in columns, with move and remove as icon buttons at the top end.
     'card' => 'grid min-w-0 gap-3 rounded-panel border border-line bg-surface p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-x-3',
     'cardActions' => 'flex items-center justify-end gap-0.5 sm:col-start-2 sm:row-start-1 sm:self-start sm:pt-6',
@@ -90,7 +91,7 @@ $classes = [
     'sourceAmount' => 'tabular-nums',
     'sourceDetails' => 'cursor-pointer',
     'wide' => 'col-span-full',
-    'help' => ControlClasses::HELP,
+    'help' => $styles->get('control.help'),
     'error' => 'text-sm font-medium text-danger',
     'list' => 'grid min-w-0 gap-3',
     'section' => 'grid min-w-0 gap-3',
@@ -105,7 +106,7 @@ $classes = [
         . ' data-[collection-dragging]:bg-subtle data-[collection-dragging]:opacity-60 data-[collection-lifted]:bg-accent-subtle'
         . ' data-[collection-drop=before]:shadow-[inset_0_2px_0_var(--color-accent)]'
         . ' data-[collection-drop=after]:shadow-[inset_0_-2px_0_var(--color-accent)]',
-    'rowHandle' => ControlClasses::button('small', 'quiet', true) . ' shrink-0 cursor-grab! touch-none text-muted select-none'
+    'rowHandle' => $styles->button('small', 'quiet', true) . ' shrink-0 cursor-grab! touch-none text-muted select-none'
         . ' hover:text-ink active:cursor-grabbing!',
     'rowThumbnail' => 'relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-control border border-line bg-canvas text-hint',
     'rowMain' => 'flex min-w-0 flex-1 flex-wrap items-center gap-x-5 gap-y-2',
@@ -118,9 +119,9 @@ $classes = [
     'rowMetaSeparator' => 'text-hint',
     'rowFields' => 'flex min-w-0 flex-wrap items-center gap-x-5 gap-y-2',
     'rowField' => 'flex min-w-0 items-center gap-2 [&>.ha-input]:w-20 [&>.ha-input]:tabular-nums [&>.ha-picker]:min-w-28',
-    'rowLabel' => ControlClasses::LABEL . ' whitespace-nowrap',
+    'rowLabel' => $styles->get('control.label') . ' whitespace-nowrap',
     'rowActions' => 'flex shrink-0 items-center gap-0.5',
-    'rowRemove' => ControlClasses::button('small', 'quiet', true) . ' text-muted hover:text-danger',
+    'rowRemove' => $styles->button('small', 'quiet', true) . ' text-muted hover:text-danger',
     'image' => 'absolute inset-0 block size-full object-cover',
     // A row editor (customer group prices): column headings over aligned rows on a wide section; on a narrow one
     // each row stacks its labelled fields in two columns. The grid is chosen by column count, plus the remove column.

@@ -10,13 +10,11 @@ use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Block\Adminhtml\Product\Editor;
 use Hyva\AdminCompatibility\Model\Product\EditRevision;
 use Hyva\AdminCompatibility\Model\Product\Translator\FixedProductTax;
-use Hyva\AdminCompatibility\Ui\AdvancedCard;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
-use Hyva\AdminCompatibility\Ui\SectionFrame;
 use Hyva\AdminCompatibility\Ui\SectionIndex;
 use Hyva\AdminCompatibility\ViewModel\ProductHeader;
 use Hyva\AdminCompatibility\ViewModel\ProductSections;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Store\Switcher;
 use Magento\Catalog\Controller\Adminhtml\Product\Attribute as AttributeAction;
 use Magento\Framework\Escaper;
@@ -34,6 +32,7 @@ use Magento\Framework\Escaper;
  * @var Escaper $escaper
  * @var ViewModelRegistry $viewModels
  */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $form = $block->getFormData();
 if ($form === null) {
@@ -261,7 +260,7 @@ $changedFromDefault = static function (array $field): bool {
  * An "Advanced" card: a disclosure ("Show 9 fields") around the fields few people change. The stock status and
  * quantity copies of the advanced inventory settings stay in the page, out of sight: their own fields are above.
  */
-$renderAdvanced = static function (array $section, array $card, string $key, array $templates) use (
+$renderAdvanced = static function (array $section, array $card, string $key, array $templates) use ($styles, 
     $escaper, $icons, $cardDomId, $changedFromDefault, $fieldBlock, $block
 ): string {
     $id = $cardDomId($section, $card);
@@ -281,17 +280,17 @@ $renderAdvanced = static function (array $section, array $card, string $key, arr
         $fieldsHtml .= $block->getChildHtml('field', false);
     }
     ob_start(); ?>
-    <details class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD . ' ' . AdvancedCard::DETAILS) ?>" id="<?= $escaper->escapeHtmlAttr($id) ?>"
+    <details class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card') . ' ' . $styles->get('advanced-card.details')) ?>" id="<?= $escaper->escapeHtmlAttr($id) ?>"
              data-product-card data-product-advanced data-product-node="<?= $escaper->escapeHtmlAttr($key) ?>"<?= $open ? ' open' : '' ?>>
-        <summary class="<?= $escaper->escapeHtmlAttr(AdvancedCard::SUMMARY) ?>" data-product-card-title>
-            <?= $icons->renderHtml('compatibility/chevron-right', AdvancedCard::CHEVRON) ?>
+        <summary class="<?= $escaper->escapeHtmlAttr($styles->get('advanced-card.summary')) ?>" data-product-card-title>
+            <?= $icons->renderHtml('compatibility/chevron-right', $styles->get('advanced-card.chevron')) ?>
             <span id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>"><?= $escaper->escapeHtml($card['label'] !== '' ? $card['label'] : __('Advanced')) ?></span>
-            <span class="<?= $escaper->escapeHtmlAttr(AdvancedCard::COUNT) ?>">
+            <span class="<?= $escaper->escapeHtmlAttr($styles->get('advanced-card.count')) ?>">
                 <?= $escaper->escapeHtml($count === 1 ? __('Show 1 field') : __('Show %1 fields', $count)) ?>
             </span>
         </summary>
-        <div class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD_BODY . ' ' . AdvancedCard::BODY) ?>">
-            <div class="<?= $escaper->escapeHtmlAttr(SectionFrame::FIELD_GRID . ' items-start empty:hidden') ?>"
+        <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card-body') . ' ' . $styles->get('advanced-card.body')) ?>">
+            <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.field-grid') . ' items-start empty:hidden') ?>"
                  data-product-section-fields data-product-fields="<?= $escaper->escapeHtmlAttr($key) ?>"><?= /* @noEscape */ $fieldsHtml ?></div>
             <?php foreach ($templates as $template): ?>
                 <div class="min-w-0" data-product-template><?= /* @noEscape */ $template ?></div>
@@ -308,7 +307,7 @@ $renderAdvanced = static function (array $section, array $card, string $key, arr
  * One card of a section frame: its head, then its fields (all in one container, the attribute-set refresh's unit)
  * and the templates of the groups it holds (in form order; fields first when the first group asks for it).
  */
-$renderCard = static function (array $section, array $card) use (
+$renderCard = static function (array $section, array $card) use ($styles, 
     $block, $escaper, $icons, $fieldBlock, $content, $form, $cardDomId, $attributeSets, $setLabel, $renderAdvanced
 ): string {
     $templates = [];
@@ -344,17 +343,17 @@ $renderCard = static function (array $section, array $card) use (
     }
     $id = $cardDomId($section, $card);
     ob_start(); ?>
-    <section class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD) ?>" id="<?= $escaper->escapeHtmlAttr($id) ?>"
+    <section class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card')) ?>" id="<?= $escaper->escapeHtmlAttr($id) ?>"
              data-product-card data-product-node="<?= $escaper->escapeHtmlAttr($key) ?>"
              <?= (string) $card['label'] !== '' ? 'aria-labelledby="' . $escaper->escapeHtmlAttr($id . '-title') . '"' : '' ?>>
         <?php if ((string) $card['label'] !== ''): ?>
-            <header class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD_HEAD) ?>">
-                <h3 class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD_TITLE) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>"
+            <header class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card-head')) ?>">
+                <h3 class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card-title')) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>"
                     data-product-card-title tabindex="-1"><?= $escaper->escapeHtml($card['label']) ?></h3>
                 <?php if (!empty($card['link'])): ?>
                     <?php [$linkHref, $linkLabel, $linkIcon] = $card['link']; ?>
-                    <span class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD_ACTIONS) ?>">
-                        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?> -my-1.5 size-7! text-muted"
+                    <span class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card-actions')) ?>">
+                        <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.icon-button')) ?> -my-1.5 size-7! text-muted"
                            href="<?= $escaper->escapeHtmlAttr($linkHref) ?>" data-product-jump data-admin-tooltip
                            aria-label="<?= $escaper->escapeHtmlAttr($linkLabel) ?>">
                             <?= $icons->renderHtml($linkIcon, 'size-4') ?>
@@ -362,8 +361,8 @@ $renderCard = static function (array $section, array $card) use (
                     </span>
                 <?php endif; ?>
                 <?php if (!empty($card['addAttribute'])): ?>
-                    <span class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD_ACTIONS) ?>">
-                        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?> -my-1"
+                    <span class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card-actions')) ?>">
+                        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet')) ?> -my-1"
                                 aria-haspopup="dialog" aria-controls="hyva-admin-product-attributes" data-product-attributes-open>
                             <?= $icons->renderHtml('plus', 'size-4') ?>
                             <?= $escaper->escapeHtml(__('Add attribute')) ?>
@@ -372,7 +371,7 @@ $renderCard = static function (array $section, array $card) use (
                 <?php endif; ?>
             </header>
         <?php endif; ?>
-        <div class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD_BODY) ?>">
+        <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card-body')) ?>">
             <?php if (!empty($card['salable']) || !empty($card['stock'])): ?>
                 <?= $block->getLayout()->createBlock(\Magento\Framework\View\Element\Template::class)
                     ->setTemplate('Hyva_AdminCompatibility::product/stock-summary.phtml')
@@ -383,7 +382,7 @@ $renderCard = static function (array $section, array $card) use (
                     <div class="min-w-0" data-product-template><?= /* @noEscape */ $template ?></div>
                 <?php endforeach; ?>
             <?php endif; ?>
-            <div class="<?= $escaper->escapeHtmlAttr(SectionFrame::FIELD_GRID . ' items-start empty:hidden') ?>"
+            <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.field-grid') . ' items-start empty:hidden') ?>"
                  data-product-section-fields data-product-fields="<?= $escaper->escapeHtmlAttr($key) ?>"><?= /* @noEscape */ $fieldsHtml ?></div>
             <?php if ($fieldsFirst): ?>
                 <?php foreach ($templates as $template): ?>
@@ -396,23 +395,23 @@ $renderCard = static function (array $section, array $card) use (
 };
 
 /** A section frame: the band with its title and the white block of cards. */
-$renderSection = static function (array $section, string $column) use ($escaper, $sectionDomId, $renderCard): string {
+$renderSection = static function (array $section, string $column) use ($styles, $escaper, $sectionDomId, $renderCard): string {
     $id = $sectionDomId($section);
     ob_start(); ?>
-    <section class="<?= $escaper->escapeHtmlAttr(SectionFrame::FRAME) ?>" id="<?= $escaper->escapeHtmlAttr($id) ?>"
+    <section class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.frame')) ?>" id="<?= $escaper->escapeHtmlAttr($id) ?>"
              aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-title') ?>" data-product-section
              data-product-node="<?= $escaper->escapeHtmlAttr($section['id']) ?>"
              <?= $column === ProductSections::ASIDE && $section['join'] !== ''
                  ? 'data-product-join="' . $escaper->escapeHtmlAttr($section['join']) . '"' : '' ?>
              <?= $column === ProductSections::ASIDE && ($section['joinAt'] ?? '') === 'start' ? 'data-product-join-at="start"' : '' ?>>
-        <div class="<?= $escaper->escapeHtmlAttr(SectionFrame::BAND) ?>">
-            <h2 id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>" class="<?= $escaper->escapeHtmlAttr(SectionFrame::TITLE) ?>"
+        <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.band')) ?>">
+            <h2 id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>" class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.title')) ?>"
                 data-product-section-title tabindex="-1"><?= $escaper->escapeHtml($section['label']) ?></h2>
             <?php if ((string) $section['description'] !== ''): ?>
-                <p class="<?= $escaper->escapeHtmlAttr(SectionFrame::DESC) ?>"><?= $escaper->escapeHtml(__($section['description'])) ?></p>
+                <p class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.desc')) ?>"><?= $escaper->escapeHtml(__($section['description'])) ?></p>
             <?php endif; ?>
         </div>
-        <div class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARDS) ?>" data-product-cards>
+        <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.cards')) ?>" data-product-cards>
             <?php foreach ($section['cards'] as $card): ?>
                 <?= /* @noEscape */ $renderCard($section, $card) ?>
             <?php endforeach; ?>
@@ -464,13 +463,13 @@ $renderSection = static function (array $section, string $column) use ($escaper,
         <?php if ($native): ?>
             <aside class="<?= $escaper->escapeHtmlAttr($classes['sidebar'] ?? '') ?> max-page-lg:hidden" data-product-sidebar
                    aria-labelledby="hyva-admin-product-index-title">
-                <div class="<?= $escaper->escapeHtmlAttr(SectionIndex::ROOT) ?>" data-product-section-nav>
-                    <div class="<?= $escaper->escapeHtmlAttr(SectionIndex::HEAD) ?>">
-                        <h2 class="<?= $escaper->escapeHtmlAttr(SectionIndex::TITLE) ?>" id="hyva-admin-product-index-title">
+                <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-index.root')) ?>" data-product-section-nav>
+                    <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-index.head')) ?>">
+                        <h2 class="<?= $escaper->escapeHtmlAttr($styles->get('section-index.title')) ?>" id="hyva-admin-product-index-title">
                             <?= $escaper->escapeHtml(__('On this page')) ?>
                         </h2>
                         <?php if ($indexEntries >= 12): ?>
-                            <button type="button" class="<?= $escaper->escapeHtmlAttr(SectionIndex::SEARCH_BUTTON) ?>"
+                            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('section-index.search-button')) ?>"
                                     aria-expanded="false" aria-controls="hyva-admin-product-search-wrap"
                                     aria-label="<?= $escaper->escapeHtmlAttr(__('Find a section or field')) ?>" data-admin-tooltip
                                     data-product-search-toggle>
@@ -486,7 +485,7 @@ $renderSection = static function (array $section, string $column) use ($escaper,
                                     'records/search',
                                     'pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted'
                                 ) ?>
-                                <input type="search" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> min-h-8! ps-8! text-small!"
+                                <input type="search" class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?> min-h-8! ps-8! text-small!"
                                        placeholder="<?= $escaper->escapeHtmlAttr(__('Section or field')) ?>"
                                        data-product-search aria-describedby="hyva-admin-product-search-status" autocomplete="off">
                             </label>
@@ -498,21 +497,21 @@ $renderSection = static function (array $section, string $column) use ($escaper,
                     <nav class="<?= $escaper->escapeHtmlAttr(SectionIndex::LIST) ?>" aria-labelledby="hyva-admin-product-index-title"
                          data-product-navigation>
                         <?php foreach ($mainSections as $section): ?>
-                            <a class="<?= $escaper->escapeHtmlAttr(SectionIndex::ITEM) ?>"
+                            <a class="<?= $escaper->escapeHtmlAttr($styles->get('section-index.item')) ?>"
                                href="#<?= $escaper->escapeHtmlAttr($sectionDomId($section)) ?>" data-product-section-link>
                                 <span class="min-w-0 flex-1"><?= $escaper->escapeHtml($section['label']) ?></span>
-                                <span class="<?= $escaper->escapeHtmlAttr(SectionIndex::DOT) ?>" data-product-index-dot></span>
+                                <span class="<?= $escaper->escapeHtmlAttr($styles->get('section-index.dot')) ?>" data-product-index-dot></span>
                                 <span class="sr-only hidden group-data-dirty/index-item:inline"><?= $escaper->escapeHtml(__('(unsaved changes)')) ?></span>
                             </a>
                             <?php $cards = array_filter($section['cards'], static fn (array $card): bool => (string) $card['label'] !== ''); ?>
                             <?php if (count($cards) > 1): ?>
-                                <div class="<?= $escaper->escapeHtmlAttr(SectionIndex::SUB_LIST) ?>" data-product-index-cards
+                                <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-index.sub-list')) ?>" data-product-index-cards
                                      data-for="<?= $escaper->escapeHtmlAttr($sectionDomId($section)) ?>" hidden>
                                     <?php foreach ($cards as $card): ?>
-                                        <a class="<?= $escaper->escapeHtmlAttr(SectionIndex::SUB_ITEM) ?>"
+                                        <a class="<?= $escaper->escapeHtmlAttr($styles->get('section-index.sub-item')) ?>"
                                            href="#<?= $escaper->escapeHtmlAttr($cardDomId($section, $card)) ?>" data-product-card-link>
                                             <span class="min-w-0 flex-1"><?= $escaper->escapeHtml($card['label']) ?></span>
-                                            <span class="<?= $escaper->escapeHtmlAttr(SectionIndex::DOT) ?>"></span>
+                                            <span class="<?= $escaper->escapeHtmlAttr($styles->get('section-index.dot')) ?>"></span>
                                         </a>
                                     <?php endforeach; ?>
                                 </div>
@@ -527,7 +526,7 @@ $renderSection = static function (array $section, string $column) use ($escaper,
                     <div data-product-search-wrap hidden>
                         <label class="relative block text-sm">
                             <span class="sr-only"><?= $escaper->escapeHtml(__('Find a field or value')) ?></span>
-                            <input type="search" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+                            <input type="search" class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>"
                                    placeholder="<?= $escaper->escapeHtmlAttr(__('Find a field or value')) ?>"
                                    data-product-search aria-describedby="hyva-admin-product-search-status" autocomplete="off">
                         </label>
@@ -540,7 +539,7 @@ $renderSection = static function (array $section, string $column) use ($escaper,
                     <summary class="hidden"><?= $escaper->escapeHtml(__('Product sections')) ?></summary>
                     <nav aria-label="<?= $escaper->escapeHtmlAttr(__('Product sections')) ?>" data-product-navigation>
                         <div class="grid gap-0.5" data-product-frame-navigation
-                             data-link-class="<?= $escaper->escapeHtmlAttr(SectionIndex::ITEM) ?> text-start"
+                             data-link-class="<?= $escaper->escapeHtmlAttr($styles->get('section-index.item')) ?> text-start"
                              data-empty-class="px-3 py-2 text-sm text-muted"
                              data-product-details="<?= $escaper->escapeHtmlAttr(__('Product Details')) ?>"
                              data-no-results="<?= $escaper->escapeHtmlAttr(__('No fields match your search.')) ?>"></div>
@@ -574,7 +573,7 @@ $renderSection = static function (array $section, string $column) use ($escaper,
                 <?php foreach ($form['hidden'] as $name => $hiddenValue): ?>
                     <input type="hidden" name="<?= $escaper->escapeHtmlAttr($name) ?>" value="<?= $escaper->escapeHtmlAttr($hiddenValue) ?>">
                 <?php endforeach; ?>
-                <div class="<?= $escaper->escapeHtmlAttr(SectionFrame::FRAMES) ?>" data-product-frames>
+                <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.frames')) ?>" data-product-frames>
                     <?php foreach ($mainSections as $section): ?>
                         <?= /* @noEscape */ $renderSection($section, ProductSections::MAIN) ?>
                     <?php endforeach; ?>
@@ -583,7 +582,7 @@ $renderSection = static function (array $section, string $column) use ($escaper,
                     </p>
                 </div>
                 <?php $asideAdditions = $block->getChildHtml('asideCards'); ?>
-                <aside class="<?= $escaper->escapeHtmlAttr(SectionFrame::FRAMES) ?> empty:hidden data-product-aside-empty:hidden" data-product-aside
+                <aside class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.frames')) ?> empty:hidden data-product-aside-empty:hidden" data-product-aside
                        aria-label="<?= $escaper->escapeHtmlAttr(__('Availability and stock')) ?>"><?php foreach ($asideSections as $section): ?>
                         <?= /* @noEscape */ $renderSection($section, ProductSections::ASIDE) ?>
                     <?php endforeach; ?><?php if ($asideAdditions !== ''): ?>

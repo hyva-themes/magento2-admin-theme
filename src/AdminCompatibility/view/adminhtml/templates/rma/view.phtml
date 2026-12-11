@@ -9,13 +9,14 @@ use Hyva\AdminCompatibility\Ui\StatusPill;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminFoundation\ViewModel\OriginalPage;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $original = $viewModels->require(OriginalPage::class);
 $page = $block->getData('view_model')->getPrepared();
@@ -58,19 +59,19 @@ usort($actions, static fn (array $a, array $b): int => $order[$a['kind']] <=> $o
         <nav class="flex flex-wrap gap-2" aria-label="<?= $escaper->escapeHtmlAttr(__('Return actions')) ?>" data-admin-grid>
             <?php foreach ($actions as $action): ?>
                 <?php if ($action['kind'] === 'confirm'): ?>
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>"
                             data-grid-action-get="<?= $escaper->escapeUrl($action['url']) ?>"
                             data-grid-action-title="<?= $escaper->escapeHtmlAttr($action['label']) ?>"
                             data-grid-action-message="<?= $escaper->escapeHtmlAttr($action['message']) ?>">
                         <?= $escaper->escapeHtml($action['label']) ?>
                     </button>
                 <?php elseif ($action['kind'] === 'link'): ?>
-                    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" href="<?= $escaper->escapeUrl($action['url']) ?>">
+                    <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" href="<?= $escaper->escapeUrl($action['url']) ?>">
                         <?= $escaper->escapeHtml($action['label']) ?>
                     </a>
                 <?php else: ?>
                     <button type="submit" form="<?= /* @noEscape */ $formId ?>"
-                            class="<?= $escaper->escapeHtmlAttr($action['primary'] ? ControlClasses::PRIMARY_BUTTON : ControlClasses::BUTTON) ?>"
+                            class="<?= $escaper->escapeHtmlAttr($action['primary'] ? $styles->get('control.primary-button') : $styles->get('control.button')) ?>"
                             <?php if ($action['kind'] === 'continue'): ?>
                                 formaction="<?= $escaper->escapeUrl(rtrim($page['form']['action'], '/') . '/back/edit/') ?>"
                             <?php endif; ?>
@@ -158,7 +159,7 @@ usort($actions, static fn (array $a, array $b): int => $order[$a['kind']] <=> $o
                 <?php endif; ?>
             <?php endforeach; ?>
             <template data-rma-delete-line>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'secondary')) ?>" data-rma-delete-line>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'secondary')) ?>" data-rma-delete-line>
                     <?= $escaper->escapeHtml(__('Delete Line')) ?>
                 </button>
             </template>
@@ -178,23 +179,23 @@ usort($actions, static fn (array $a, array $b): int => $order[$a['kind']] <=> $o
             <div class="mt-3 flex flex-wrap gap-2">
                 <?php if ($shipping['canCreateLabel']): ?>
                     <?php /* Carrier rates and package forms are Magento's own popups: the original page creates the label. */ ?>
-                    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'secondary')) ?>" href="<?= $escaper->escapeUrl($original->getUrl()) ?>">
+                    <a class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'secondary')) ?>" href="<?= $escaper->escapeUrl($original->getUrl()) ?>">
                         <?= $escaper->escapeHtml(__('Create Shipping Label on the original page')) ?>
                     </a>
                 <?php elseif ($shipping['labelDisabled']): ?>
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'secondary')) ?>" disabled
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'secondary')) ?>" disabled
                             title="<?= $escaper->escapeHtmlAttr(__('Enabled when authorized items require a new shipment.')) ?>">
                         <?= $escaper->escapeHtml(__('Create Shipping Label')) ?>
                     </button>
                     <p class="w-full text-xs text-muted"><?= $escaper->escapeHtml(__('Enabled when authorized items require a new shipment.')) ?></p>
                 <?php endif; ?>
                 <?php if ($shipping['printLabel'] !== ''): ?>
-                    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'secondary')) ?>" href="<?= $escaper->escapeUrl($shipping['printLabel']) ?>">
+                    <a class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'secondary')) ?>" href="<?= $escaper->escapeUrl($shipping['printLabel']) ?>">
                         <?= $escaper->escapeHtml(__('Print Shipping Label')) ?>
                     </a>
                 <?php endif; ?>
                 <?php if ($shipping['hasPackages']): ?>
-                    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'secondary')) ?>" href="<?= $escaper->escapeUrl($original->getUrl()) ?>">
+                    <a class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'secondary')) ?>" href="<?= $escaper->escapeUrl($original->getUrl()) ?>">
                         <?= $escaper->escapeHtml(__('Show Packages on the original page')) ?>
                     </a>
                 <?php endif; ?>
@@ -217,7 +218,7 @@ usort($actions, static fn (array $a, array $b): int => $order[$a['kind']] <=> $o
                                         <span><?= $escaper->escapeHtml($track['number']) ?></span>
                                     <?php endif; ?>
                                 </span>
-                                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?>"
+                                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet')) ?>"
                                         data-rma-track-remove="<?= $escaper->escapeUrl($track['remove']) ?>"
                                         data-rma-confirm="<?= $escaper->escapeHtmlAttr(__('Are you sure?')) ?>">
                                     <?= $escaper->escapeHtml(__('Delete')) ?>
@@ -229,24 +230,24 @@ usort($actions, static fn (array $a, array $b): int => $order[$a['kind']] <=> $o
                     <p class="text-sm text-muted"><?= $escaper->escapeHtml(__('No tracking numbers.')) ?></p>
                 <?php endif; ?>
                 <div class="grid gap-2" data-rma-track-add="<?= $escaper->escapeUrl($page['tracking']['add']) ?>">
-                    <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
-                        <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Carrier')) ?></span>
-                        <select name="carrier" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" data-rma-carrier>
+                    <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?>">
+                        <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>"><?= $escaper->escapeHtml(__('Carrier')) ?></span>
+                        <select name="carrier" class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>" data-rma-carrier>
                             <?php foreach ($page['tracking']['carriers'] as $code => $name): ?>
                                 <option value="<?= $escaper->escapeHtmlAttr($code) ?>"><?= $escaper->escapeHtml($name) ?></option>
                             <?php endforeach; ?>
                         </select>
                     </label>
-                    <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
-                        <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Title')) ?></span>
-                        <input type="text" name="title" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>">
+                    <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?>">
+                        <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>"><?= $escaper->escapeHtml(__('Title')) ?></span>
+                        <input type="text" name="title" class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>">
                     </label>
-                    <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
-                        <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Number')) ?></span>
-                        <input type="text" name="number" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>">
+                    <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?>">
+                        <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>"><?= $escaper->escapeHtml(__('Number')) ?></span>
+                        <input type="text" name="number" class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>">
                     </label>
                     <p class="text-sm text-danger" role="alert" data-rma-track-error hidden></p>
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'secondary')) ?> justify-self-start"
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'secondary')) ?> justify-self-start"
                             data-rma-track-submit><?= $escaper->escapeHtml(__('Add')) ?></button>
                 </div>
             </div>

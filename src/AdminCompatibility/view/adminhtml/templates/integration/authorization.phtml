@@ -5,12 +5,13 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $data = $block->getParentBlock()->getData('view_model')->getPrepared();
 $activation = $data['activation'];
 ?>
@@ -32,15 +33,15 @@ $activation = $data['activation'];
                 <?= $escaper->escapeHtml(__('Review API Resources and any effective permissions below before you allow access.')) ?>
             </p>
             <div class="flex flex-wrap gap-2">
-                <a href="#integration-api-resources" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>">
+                <a href="#integration-api-resources" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>">
                     <?= $escaper->escapeHtml(__('Review API Resources')) ?>
                 </a>
                 <?php if ($data['effective'] !== null): ?>
-                    <a href="#integration-effective-permissions" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>">
+                    <a href="#integration-effective-permissions" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>">
                         <?= $escaper->escapeHtml(__('Effective Permissions')) ?>
                     </a>
                 <?php endif; ?>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>"
                         data-integration-authorize="<?= $escaper->escapeUrl($activation['url']) ?>"
                         <?php if ($exchange): ?>
                             data-integration-exchange="<?= $escaper->escapeHtmlAttr($exchange['confirmation']) ?>"
@@ -50,7 +51,7 @@ $activation = $data['activation'];
                         <?php endif; ?>>
                     <?= $escaper->escapeHtml($exchange && $activation['reauthorize'] ? __('Reauthorize') : __('Allow')) ?>
                 </button>
-                <a href="<?= $escaper->escapeUrl($activation['cancel']) ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>">
+                <a href="<?= $escaper->escapeUrl($activation['cancel']) ?>" class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?>">
                     <?= $escaper->escapeHtml(__('Cancel')) ?>
                 </a>
             </div>
@@ -62,11 +63,11 @@ $activation = $data['activation'];
             <?php endif; ?>
         <?php else: ?>
             <div class="flex flex-wrap gap-2">
-                <a href="<?= $escaper->escapeUrl($activation['reviewUrl']) ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>">
+                <a href="<?= $escaper->escapeUrl($activation['reviewUrl']) ?>" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>">
                     <?= $escaper->escapeHtml($activation['label']) ?>
                 </a>
                 <?php if ($data['credentialsUrl']): ?>
-                    <a href="<?= $escaper->escapeUrl($data['credentialsUrl']) ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>">
+                    <a href="<?= $escaper->escapeUrl($data['credentialsUrl']) ?>" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>">
                         <?= $escaper->escapeHtml(__('View Credentials')) ?>
                     </a>
                 <?php endif; ?>

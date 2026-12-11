@@ -6,12 +6,13 @@
  */
 
 use Hyva\AdminCompatibility\Ui\FileField;
-use Hyva\AdminShell\Ui\ControlClasses as Classes;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $field = $block->getData('field');
 $attachment = $field['attachment'];
 $file = $attachment['file'];
@@ -30,13 +31,13 @@ $id = $field['id'];
      data-attachment-type-error="<?= $escaper->escapeHtmlAttr(__('Choose a file with one of the allowed extensions.')) ?>"
      data-attachment-upload-error="<?= $escaper->escapeHtmlAttr(__('The attachment could not be uploaded. Try again.')) ?>"
      <?= $field['required'] ? 'data-attachment-required' : '' ?>>
-    <label class="<?= $escaper->escapeHtmlAttr(Classes::LABEL) ?> text-sm" for="<?= $escaper->escapeHtmlAttr($id) ?>">
+    <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?> text-sm" for="<?= $escaper->escapeHtmlAttr($id) ?>">
         <?= $escaper->escapeHtml($field['label']) ?>
     </label>
     <div class="flex min-w-0 flex-wrap items-center gap-2" data-attachment-current <?= $file ? '' : 'hidden' ?>>
         <a class="text-sm wrap-anywhere text-accent underline" data-attachment-link
             <?= $file ? 'href="' . $escaper->escapeUrl($file['url']) . '"' : '' ?>><?= $escaper->escapeHtml($file['name'] ?? '') ?></a>
-        <button type="button" class="<?= $escaper->escapeHtmlAttr(Classes::button('small', 'quiet')) ?>"
+        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet')) ?>"
                 aria-label="<?= $escaper->escapeHtmlAttr(__('Remove %1', $field['label'])) ?>" data-attachment-remove>
             <?= $escaper->escapeHtml(__('Remove')) ?>
         </button>
@@ -45,7 +46,7 @@ $id = $field['id'];
            name="<?= $escaper->escapeHtmlAttr($field['name'] . ($file ? '[0][file]' : '')) ?>"
            value="<?= $escaper->escapeHtmlAttr($file['file'] ?? '') ?>">
     <input type="file" id="<?= $escaper->escapeHtmlAttr($id) ?>" data-attachment-input
-           class="<?= $escaper->escapeHtmlAttr(Classes::INPUT) ?>"
+           class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>"
            aria-describedby="<?= $escaper->escapeHtmlAttr($id . '-status') ?>"
            <?= $extensions ? 'accept="' . $escaper->escapeHtmlAttr('.' . implode(',.', $extensions)) . '"' : '' ?>
            <?= $field['required'] && !$file ? 'required' : '' ?>

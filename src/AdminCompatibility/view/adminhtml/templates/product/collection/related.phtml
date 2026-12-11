@@ -5,17 +5,16 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminCompatibility\Ui\ProductList;
-use Hyva\AdminCompatibility\Ui\SectionFrame;
 use Hyva\AdminCompatibility\ViewModel\ProductCollectionKinds;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 
 /*
  * Product link lists without settings per row: related products, up-sells and cross-sells, Linked Products and a
@@ -49,26 +48,26 @@ $known = [
 $encode = static fn (array $value): string => json_encode($value, JSON_THROW_ON_ERROR);
 $classes = [
     'cards' => 'grid min-w-0 divide-y divide-line',
-    'related' => ProductList::RELATED,
-    'relatedItem' => ProductList::RELATED_ITEM,
-    'thumb' => ProductList::THUMB_SM,
-    'rowThumbnail' => ProductList::THUMB_SM,
-    'identityText' => ProductList::IDENTITY_TEXT . ' flex-1',
-    'nameLink' => ProductList::NAME_LINK,
-    'name' => ProductList::NAME,
-    'sub' => ProductList::SUB,
-    'badge' => ProductList::BADGE,
-    'badgeWarning' => ProductList::BADGE_WARNING,
-    'remove' => ControlClasses::button('small', 'quiet', true) . ' ' . ProductList::REMOVE,
-    'more' => ControlClasses::button('small', 'quiet') . ' justify-self-start',
+    'related' => $styles->get('product-list.related'),
+    'relatedItem' => $styles->get('product-list.related-item'),
+    'thumb' => $styles->get('product-list.thumb-sm'),
+    'rowThumbnail' => $styles->get('product-list.thumb-sm'),
+    'identityText' => $styles->get('product-list.identity-text') . ' flex-1',
+    'nameLink' => $styles->get('product-list.name-link'),
+    'name' => $styles->get('product-list.name'),
+    'sub' => $styles->get('product-list.sub'),
+    'badge' => $styles->get('product-list.badge'),
+    'badgeWarning' => $styles->get('product-list.badge-warning'),
+    'remove' => $styles->button('small', 'quiet', true) . ' ' . $styles->get('product-list.remove'),
+    'more' => $styles->button('small', 'quiet') . ' justify-self-start',
     'emptyText' => 'm-0 text-small text-muted',
     'nestedHead' => 'flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-1',
     'nestedBody' => 'grid min-w-0 gap-4 pt-3',
     // Lists drawn by the generic rendering (Linked Products: link attributes and storefront reachability) look the same.
-    'productRows' => ProductList::RELATED,
-    'productRow' => ProductList::RELATED_ITEM . ' relative',
+    'productRows' => $styles->get('product-list.related'),
+    'productRow' => $styles->get('product-list.related-item') . ' relative',
     'rowMain' => 'flex min-w-0 flex-1 flex-wrap items-center gap-x-5 gap-y-1',
-    'rowRemove' => ControlClasses::button('small', 'quiet', true) . ' ' . ProductList::REMOVE,
+    'rowRemove' => $styles->button('small', 'quiet', true) . ' ' . $styles->get('product-list.remove'),
 ];
 $labels = [
     'products' => __('%1 products'),
@@ -95,7 +94,7 @@ $labels = [
     $description = (string) ($text['description'] ?? $collection['description'] ?? '');
     $count = count($collection['rows'] ?? []);
     ?>
-    <section class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD) ?>" data-section-card
+    <section class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card')) ?>" data-section-card
              data-collection-card="<?= $escaper->escapeHtmlAttr($collection['name']) ?>"
              data-card-labels="<?= $escaper->escapeHtmlAttr($encode(array_map('strval', [
                  'title' => $title,
@@ -103,13 +102,13 @@ $labels = [
                  'empty' => $text['empty'] ?? $collection['empty'] ?? $labels['empty'],
              ]))) ?>"
              aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-title') ?>">
-        <header class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD_HEAD) ?>">
+        <header class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card-head')) ?>">
             <div class="grid min-w-0 gap-0.5">
-                <h3 class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD_TITLE . ' ' . ProductList::TITLE_ROW) ?>"
+                <h3 class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card-title') . ' ' . $styles->get('product-list.title-row')) ?>"
                     id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>">
                     <?php if ($title !== ''): ?>
                         <span><?= $escaper->escapeHtml($title) ?></span>
-                        <span class="<?= $escaper->escapeHtmlAttr(ProductList::COUNT) ?>" data-collection-card-count><?= (int) $count ?></span>
+                        <span class="<?= $escaper->escapeHtmlAttr($styles->get('product-list.count')) ?>" data-collection-card-count><?= (int) $count ?></span>
                     <?php else: ?>
                         <span data-collection-card-count-text>
                             <?= $escaper->escapeHtml($count === 1 ? $labels['product'] : ($count ? __('%1 products', $count) : $labels['noProducts'])) ?>
@@ -117,11 +116,11 @@ $labels = [
                     <?php endif; ?>
                 </h3>
                 <?php if ($description !== ''): ?>
-                    <p class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD_DESC) ?>"><?= $escaper->escapeHtml($description) ?></p>
+                    <p class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card-desc')) ?>"><?= $escaper->escapeHtml($description) ?></p>
                 <?php endif; ?>
             </div>
         </header>
-        <div class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD_BODY) ?>" data-collection-card-body></div>
+        <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card-body')) ?>" data-collection-card-body></div>
     </section>
 <?php endforeach; ?>
 <?php if (array_filter(array_column($collections, 'picker'))): ?>

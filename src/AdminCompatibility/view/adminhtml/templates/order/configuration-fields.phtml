@@ -5,15 +5,16 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $page = $block->getData('configuration');
 $fileItemId = $block->getData('file_item_id');
-$input = $escaper->escapeHtmlAttr(ControlClasses::INPUT);
+$input = $escaper->escapeHtmlAttr($styles->get('control.input'));
 $label = 'grid min-w-0 gap-1.5 text-sm font-medium';
 ?>
 <?php if ($page['composite'] && ($composite = $block->getChildBlock($page['type']))): ?>
@@ -30,7 +31,7 @@ $label = 'grid min-w-0 gap-1.5 text-sm font-medium';
     <fieldset class="grid min-w-0 gap-3" data-order-variant-choices="<?= $escaper->escapeHtmlAttr(json_encode($variants)) ?>">
         <legend class="mb-2 text-sm font-semibold"><?= $escaper->escapeHtml(__('Variant')) ?></legend>
         <input type="hidden" name="variation_id" value="<?= $initial ? (int) key($selected) : '' ?>">
-        <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_GROUP) ?>">
+        <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.field-group')) ?>">
             <?php foreach ($page['variantAttributes'] as $id => $attribute): ?>
                 <div class="grid min-w-0 gap-1.5">
                     <label class="text-sm font-medium" for="hyva-order-attribute-<?= (int) $id ?>">
@@ -83,7 +84,7 @@ $label = 'grid min-w-0 gap-1.5 text-sm font-medium';
             <span class="font-normal text-muted"><?= $escaper->escapeHtml($option['fee']) ?></span>
         </span>
         <?php if ($option['type'] === 'textarea'): ?>
-            <textarea class="<?= $escaper->escapeHtmlAttr(ControlClasses::TEXTAREA) ?>"
+            <textarea class="<?= $escaper->escapeHtmlAttr($styles->get('control.textarea')) ?>"
                       name="<?= $escaper->escapeHtmlAttr($name) ?>" rows="3"
                       <?= $option['required'] ? 'required' : '' ?>
                       <?php if ($option['limit']): ?> maxlength="<?= (int) $option['limit'] ?>"<?php endif; ?>><?= $escaper->escapeHtml($option['selected']) ?></textarea>
@@ -93,7 +94,7 @@ $label = 'grid min-w-0 gap-1.5 text-sm font-medium';
                    <?= $option['required'] ? 'required' : '' ?>
                    <?php if ($option['limit']): ?> maxlength="<?= (int) $option['limit'] ?>"<?php endif; ?>>
         <?php else: ?>
-            <select class="<?= $escaper->escapeHtmlAttr($multiple ? ControlClasses::MULTISELECT : ControlClasses::INPUT) ?>"
+            <select class="<?= $escaper->escapeHtmlAttr($multiple ? $styles->get('control.multiselect') : $styles->get('control.input')) ?>"
                     id="hyva-order-option-<?= (int) $id ?>"
                     name="<?= $escaper->escapeHtmlAttr($name) ?>" data-config-picker
                     <?= $multiple ? 'multiple' : '' ?> <?= $option['required'] ? 'required' : '' ?>>

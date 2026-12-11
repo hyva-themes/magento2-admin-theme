@@ -6,12 +6,13 @@
  */
 
 use Hyva\AdminCompatibility\Ui\StatusPill;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $transaction = $block->getData('view_model')->getPrepared();
 if (!$transaction) {
     return;
@@ -46,7 +47,7 @@ $detailClass = 'rounded-panel border border-line bg-surface p-4 sm:p-5';
                     <?php if (isset($action['message'])): ?>
                         <?= $block->getChildBlock('fetch')->addData($action)->toHtml() ?>
                     <?php else: ?>
-                        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" href="<?= $escaper->escapeUrl($action['url']) ?>">
+                        <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" href="<?= $escaper->escapeUrl($action['url']) ?>">
                             <?= $escaper->escapeHtml($action['label']) ?>
                         </a>
                     <?php endif; ?>
