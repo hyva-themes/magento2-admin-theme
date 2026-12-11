@@ -160,7 +160,7 @@
     }
 
     function animatePanel(panel) {
-        if (reducedMotion.matches || typeof panel.animate !== 'function') return;
+        if (!motionAllowed() || typeof panel.animate !== 'function') return;
         panel.animate([
             { transform: 'translateY(6px)', opacity: 0 },
             { transform: 'translateY(0)', opacity: 1 },
