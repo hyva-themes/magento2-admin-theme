@@ -105,15 +105,17 @@ $thumb = 'grid size-12 shrink-0 place-items-center overflow-hidden rounded-[.625
         <?= $escaper->escapeHtml(__('Product changes are saved with the category.')) ?>
     </p>
     <dialog id="<?= $escaper->escapeHtmlAttr($dialogId) ?>"
-            class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> w-[min(72rem,calc(100vw-2rem))]! max-w-none! h-[min(52rem,calc(100dvh-2rem))]"
-            aria-labelledby="<?= $escaper->escapeHtmlAttr($dialogId . '-title') ?>" data-category-products-dialog>
-        <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
+            class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-wide"
+            aria-labelledby="<?= $escaper->escapeHtmlAttr($dialogId . '-title') ?>"
+            aria-describedby="<?= $escaper->escapeHtmlAttr($dialogId . '-summary') ?>" data-category-products-dialog>
+        <?php // The same head, size and foot as the shared Manage products dialog (ui/manage-products.phtml). ?>
+        <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?> pb-3">
             <div class="min-w-0 flex-1">
                 <h2 id="<?= $escaper->escapeHtmlAttr($dialogId . '-title') ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>">
                     <?= $escaper->escapeHtml($title) ?>
                 </h2>
-                <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_DESC) ?>">
-                    <?= $escaper->escapeHtml(__('Changes here are saved when you save the category.')) ?>
+                <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_DESC) ?> m-0" id="<?= $escaper->escapeHtmlAttr($dialogId . '-summary') ?>">
+                    <?= $escaper->escapeHtml(__('Changes go with the category’s Save')) ?>
                 </p>
             </div>
             <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>"
@@ -121,7 +123,7 @@ $thumb = 'grid size-12 shrink-0 place-items-center overflow-hidden rounded-[.625
                 <?= $icons->xHtml('size-4') ?>
             </button>
         </header>
-        <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_BODY) ?> min-h-0 flex-1 overflow-y-auto">
+        <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_BODY) ?> min-h-0 flex-1 overflow-y-auto border-t border-line pt-4">
             <?= /* @noEscape */ $assignments ?>
         </div>
         <footer class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
