@@ -27,6 +27,9 @@
  * and while a dialog is open unless the shortcut says it works there (`dialogs`). Elements with
  * data-admin-shortcut="<id>" (and those matching a shortcut's `hint`) get its aria-keyshortcuts; a
  * data-admin-shortcut-keys="<id>" element shows its keys, and hides while it has none.
+ *
+ * The Keyboard shortcuts dialog's script (shortcuts-dialog.js) loads the first time the dialog is opened, with its
+ * shortcut or a [data-admin-shortcuts-open] control; it then sets openDialog() here.
  */
 (() => {
     'use strict';
@@ -552,6 +555,64 @@
         },
     };
     window.hyvaAdminShortcuts = api;
+
+    /* ---------- The Keyboard shortcuts dialog, loaded the first time it opens ---------- */
+
+    const dialog = document.querySelector('[data-shortcuts-dialog]');
+    let dialogScript = null;
+
+    function showError(text) {
+        const host = document.querySelector('.ha-page-messages');
+        if (!host) return;
+        const message = document.createElement('div');
+        message.className = 'message message-error error';
+        message.setAttribute('role', 'alert');
+        message.append(document.createElement('div'));
+        message.firstChild.textContent = text;
+        host.prepend(message);
+    }
+
+    // shortcuts-dialog.js sets api.openDialog when it runs; its URL comes from the page, never from this script's.
+    function loadDialog() {
+        if (typeof api.openDialog === 'function') return Promise.resolve();
+        dialogScript ??= new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = dialog.dataset.shortcutsScript || '';
+            script.addEventListener('load', () => (typeof api.openDialog === 'function' ? resolve() : reject(new Error('The keyboard shortcuts dialog did not start.'))), { once: true });
+            script.addEventListener('error', () => {
+                script.remove();
+                reject(new Error(`The keyboard shortcuts dialog could not be loaded from ${script.src}.`));
+            }, { once: true });
+            document.head.append(script);
+        }).catch(error => {
+            // The next try loads it again.
+            dialogScript = null;
+            throw error;
+        });
+
+        return dialogScript;
+    }
+
+    function openDialog() {
+        if (dialogScript && typeof api.openDialog !== 'function') return;
+        loadDialog().then(() => api.openDialog(), error => {
+            console.error(error);
+            showError(label('dialogFailed', 'The keyboard shortcuts couldn’t be opened. Reload the page and try again.'));
+        });
+    }
+
+    if (dialog) {
+        on('global.shortcuts', () => {
+            if (document.querySelector('dialog[open]')) return false;
+            openDialog();
+            return true;
+        });
+        document.addEventListener('click', event => {
+            if (!event.target.closest?.('[data-admin-shortcuts-open]')) return;
+            event.preventDefault();
+            openDialog();
+        });
+    }
 
     rebuild();
     syncHints();
