@@ -512,7 +512,7 @@ Create the referenced template under the companion's `view/adminhtml/templates/f
 
 ## Add a store view switcher
 
-Every store view, website and scope menu in Hyvä Admin is the same switcher: `Hyva\AdminCompatibility\Block\Adminhtml\Scope\Switcher` with `scope/switcher.phtml` and `store-switcher.js`, which loads on every Hyvä Admin page. A page that only needs the store views of its own route declares the block in layout XML. Each store view links to the route with `store` set, and “All store views” clears it:
+Every store view, website and scope menu in Hyvä Admin is the same switcher: `Hyva\AdminCompatibility\Block\Adminhtml\Scope\Switcher` with `scope/switcher.phtml` and `store-switcher.js`, which loads on any Hyvä Admin page that renders a switcher (also one that arrives later, the first time it is used). A page that only needs the store views of its own route declares the block in layout XML. Each store view links to the route with `store` set, and “All store views” clears it:
 
 ```xml
 <referenceContainer name="hyva.admin.discovered.form.after">

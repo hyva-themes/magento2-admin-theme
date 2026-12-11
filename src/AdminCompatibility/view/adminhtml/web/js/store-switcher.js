@@ -5,8 +5,9 @@
  */
 
 /*
- * The store view switcher (scope/switcher.phtml). Loaded on every Hyvä Admin page and driven by delegated events,
- * so switchers that arrive later (grid refreshes, fragments) work without setup.
+ * The store view switcher (scope/switcher.phtml). store-switcher-loader.js loads it on pages that render a switcher,
+ * and the first time one that arrived later (grid refreshes, fragments) is used; delegated events then drive them all
+ * without setup. A menu opened before this ran is placed when it starts.
  *
  * A pick first fires a cancelable hyva-admin:scope-select event on the switcher (detail: value, type, label). If no
  * listener cancels it, the switcher sets the page's own select and fires its change event (data-scope-select), sets
@@ -16,10 +17,15 @@
 (() => {
     'use strict';
 
+    if (window.hyvaAdminStoreSwitcher) return;
+    window.hyvaAdminStoreSwitcher = true;
+
     const ROOT = '[data-scope-switcher]';
     const ITEM = '[data-sv-item]';
     const format = (text, ...values) => values.reduce((out, value, index) => out.replace('%' + (index + 1), value), text);
     const state = new WeakMap();
+    // Open menus, from their toggle events: the page follows scrolling and resizing only while one is open.
+    const openMenus = new Set();
     let typed = '';
     let typedAt = 0;
 
@@ -147,7 +153,14 @@
         menu.style.top = up ? `${Math.max(margin, rect.top - gap - menu.offsetHeight)}px` : `${rect.bottom + gap}px`;
     }
 
-    const isOpen = parts => parts.menu.matches(':popover-open');
+    const isOpen = parts => {
+        try {
+            return parts.menu.matches(':popover-open');
+        } catch {
+            // A browser without popovers.
+            return false;
+        }
+    };
     const visible = parts => parts.items.filter(item => !item.hidden);
 
     function setActive(parts, item, focus = true) {
@@ -398,6 +411,7 @@
         const menu = event.target instanceof Element && event.target.matches('[data-sv-menu]') ? event.target : null;
         const parts = menu && partsOf(menu.closest(ROOT));
         if (!parts) return;
+        track(menu, event.newState === 'open');
         if (event.newState === 'open') {
             opened(parts);
         } else {
@@ -418,20 +432,41 @@
         open(parts);
     }, true);
 
-    const reposition = () => {
-        for (const menu of document.querySelectorAll('[data-sv-menu]:popover-open')) {
-            const parts = state.get(menu.closest(ROOT));
+    function reposition() {
+        for (const menu of openMenus) {
+            // A menu removed while open (a grid refresh) closes without a toggle event.
+            const parts = menu.isConnected ? state.get(menu.closest(ROOT)) : null;
             if (parts) place(parts);
+            else track(menu, false);
         }
-    };
-    window.addEventListener('resize', reposition);
-    document.addEventListener('scroll', event => {
+    }
+
+    function onScroll(event) {
         if (event.target instanceof Element && event.target.closest('[data-sv-menu]')) return;
         reposition();
-    }, true);
+    }
 
-    // Switchers on the page at load follow their select or field from the start (disabled while a page saves).
-    const init = () => document.querySelectorAll(ROOT).forEach(partsOf);
+    function track(menu, open) {
+        const before = openMenus.size;
+        if (open) openMenus.add(menu);
+        else openMenus.delete(menu);
+        if (!before && openMenus.size) {
+            window.addEventListener('resize', reposition);
+            document.addEventListener('scroll', onScroll, true);
+        } else if (before && !openMenus.size) {
+            window.removeEventListener('resize', reposition);
+            document.removeEventListener('scroll', onScroll, true);
+        }
+    }
+
+    // Switchers on the page at load follow their select or field from the start (disabled while a page saves). A
+    // menu its trigger opened before this script ran gets what its toggle event would have done.
+    const init = () => document.querySelectorAll(ROOT).forEach(root => {
+        const parts = partsOf(root);
+        if (!parts || !isOpen(parts)) return;
+        track(parts.menu, true);
+        opened(parts);
+    });
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', init, { once: true });
     } else {
