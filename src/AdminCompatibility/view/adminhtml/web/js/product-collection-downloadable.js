@@ -241,8 +241,11 @@
                 const separateField = config.fields.find(field => field.name === 'product[links_purchased_separately]');
                 const separateInput = separately?.querySelector('input[type="checkbox"]');
                 if (separately && separateField && separateInput) {
-                    separately.hidden = true;
-                    settings.body.append(buyChoice(separateField, separateInput), separately);
+                    // Kept (and posted) out of sight: the page's dependency refresh would show the wrapper again.
+                    const holder = make('div');
+                    holder.hidden = true;
+                    holder.append(separately);
+                    settings.body.append(buyChoice(separateField, separateInput), holder);
                 }
                 // Any other field of the section (a module's) stays, under the settings it belongs with.
                 for (const wrapper of [...api.target.querySelectorAll(':scope > [data-product-field]')]) {
