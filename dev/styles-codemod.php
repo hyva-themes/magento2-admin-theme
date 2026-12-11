@@ -220,7 +220,8 @@ function convert(string $source, bool $template, array $names, array $holders, s
             continue; // not a style (an array, an id)
         }
         if ($isCall && !($owner === CONTROL_CLASSES && $member[1] === 'button')) {
-            if (!$classIsHolder && helperUsesStyles($owner, $member[1], $names)) {
+            $passesStyles = helperTakesStyles($owner, $member[1]) && callPassesStyles($tokens, $i + 3);
+            if (!$classIsHolder && !$passesStyles && helperUsesStyles($owner, $member[1], $names)) {
                 $result['manual'][$line] = 'static helper ' . shortName($owner) . '::' . $member[1]
                     . '() builds class strings: give it the Styles instance';
             }
@@ -236,7 +237,8 @@ function convert(string $source, bool $template, array $names, array $holders, s
         if (!$template && ($context !== 'method' || $classIsHolder)) {
             // Once per method: a holder's static helper, or a static method elsewhere.
             $method = shortName((string) $className) . '::' . currentMethod($stack, $tokens) . '()';
-            if ($method !== 'ControlClasses::button()' && !isset($seenMethods[$method])) {
+            $takesStyles = $className !== null && helperTakesStyles($className, currentMethod($stack, $tokens));
+            if ($method !== 'ControlClasses::button()' && !$takesStyles && !isset($seenMethods[$method])) {
                 $seenMethods[$method] = true;
                 $result['manual'][$line] = $method . ' (' . $context . ') builds class strings from styles';
             }
@@ -382,6 +384,41 @@ function currentMethod(array $stack, array $tokens): string
     }
 
     return '?';
+}
+
+/** Whether a static helper already takes the Styles instance (its constants are then only the fallback). */
+function helperTakesStyles(string $class, string $method): bool
+{
+    try {
+        foreach ((new ReflectionMethod($class, $method))->getParameters() as $parameter) {
+            $type = $parameter->getType();
+            if ($type instanceof ReflectionNamedType && ltrim($type->getName(), '\\') === STYLES_CLASS) {
+                return true;
+            }
+        }
+    } catch (ReflectionException) {
+        return false;
+    }
+
+    return false;
+}
+
+/** Whether the call whose "(" is at $open passes a variable named like the Styles instance. */
+function callPassesStyles(array $tokens, int $open): bool
+{
+    $depth = 0;
+    for ($i = $open, $count = count($tokens); $i < $count; $i++) {
+        $text = is_array($tokens[$i]) ? $tokens[$i][1] : $tokens[$i];
+        $depth += match ($text) { '(' => 1, ')' => -1, default => 0 };
+        if (is_array($tokens[$i]) && $tokens[$i][0] === T_VARIABLE && stripos($text, 'styles') !== false) {
+            return true;
+        }
+        if ($depth === 0) {
+            return false;
+        }
+    }
+
+    return false;
 }
 
 /** Whether a static helper of a holder class reads class strings (its own or another holder's constants). */
