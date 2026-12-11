@@ -113,6 +113,55 @@
         return newSidebar;
     }
 
+    // Slim bar: once the header has scrolled away it slides in (data-product-slim, as on the product page) and the
+    // header's actions move into it, and back when the header returns; never while one of their menus is open.
+    const pane = order.closest('.ha-main');
+    const slimSlot = order.querySelector('[data-order-actions-slot="slim"]');
+    if (pane && slimSlot) {
+        let slim = false;
+        let watcher = null;
+        const place = () => {
+            const actions = order.querySelector(`${toolbarSelector} [data-order-actions], [data-order-actions-slot="slim"] [data-order-actions]`);
+            const target = slim ? slimSlot : order.querySelector('[data-order-actions-slot="header"]');
+            if (!actions || !target || actions.parentElement === target
+                || actions.querySelector(':popover-open, dialog[open], details[open]')) return;
+            const focused = actions.contains(document.activeElement) ? document.activeElement : null;
+            target.append(actions);
+            focused?.focus({ preventScroll: true });
+        };
+        const watch = () => {
+            watcher?.disconnect();
+            const header = order.querySelector(toolbarSelector);
+            if (!header) return;
+            watcher = new IntersectionObserver(([entry]) => {
+                slim = !entry.isIntersecting && entry.boundingClientRect.top < (entry.rootBounds?.top ?? 0) + 1;
+                order.toggleAttribute('data-product-slim', slim);
+                place();
+            }, { root: pane, threshold: 0 });
+            watcher.observe(header);
+        };
+        const bleed = () => {
+            const offset = order.getBoundingClientRect().left - pane.getBoundingClientRect().left;
+            order.style.setProperty('--ha-product-bleed', Math.max(0, Math.round(offset)) + 'px');
+        };
+        // A move held back by an open menu or dialog happens once it closes.
+        order.addEventListener('toggle', () => setTimeout(place, 0), true);
+        order.addEventListener('close', () => setTimeout(place, 0), true);
+        // A refreshed header brings its own actions: the ones still in the slim bar go.
+        order.addEventListener('hyva:admin-order:toolbar-updated', () => {
+            slimSlot.replaceChildren();
+            const title = order.querySelector(`${toolbarSelector} h1`);
+            order.querySelector('[data-order-slim-status]')?.replaceChildren(
+                ...[...(title?.parentElement.children ?? [])].filter(node => node !== title).map(node => node.cloneNode(true))
+            );
+            watch();
+            place();
+        });
+        new ResizeObserver(bleed).observe(pane);
+        bleed();
+        watch();
+    }
+
     bindHistory(order.querySelector(sidebarSelector));
     order.addEventListener('submit', async event => {
         const form = event.target;

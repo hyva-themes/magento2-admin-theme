@@ -581,6 +581,7 @@ class OrderDetails
         ], $confirmation + [
             'send_notification' => [
                 'url' => $emailUrl,
+                'label' => (string) __('Send order email'),
                 'handler' => "confirmSetLocation('$escapedEmailMessage', '$emailUrl')",
                 'message' => (string) $emailMessage,
                 'neutral' => true,
