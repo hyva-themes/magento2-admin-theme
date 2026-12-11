@@ -83,7 +83,8 @@ class Editor extends Template
     {
         $options = ['' => [[
             'id' => 0,
-            'label' => __('Default Values'),
+            // The design's name for Magento's admin scope (store 0): the values every store view starts from.
+            'label' => __('Default configuration'),
             'url' => $this->getUrl('catalog/product/edit', ['id' => $form['id'], 'store' => 0]),
         ]]];
         foreach ($switcher->getWebsites() as $website) {
