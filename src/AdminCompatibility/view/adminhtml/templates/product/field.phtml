@@ -241,7 +241,10 @@ $wide = in_array($type, ['textarea', 'wysiwyg', 'multiselect'], true) || isset($
     <?php endif; ?>
     <?php // A switch's two-line label keeps its second line full width: the narrow scope icon sits by the first. ?>
     <?php $asideBeside = $aside !== '' && !$asideIn && empty($field['categoryCreation']) && !empty($field['sublabel']); ?>
-    <div class="flex min-w-0 items-center gap-1.5<?= $asideUp ? ' @max-[20rem]/field:min-h-5 @max-[20rem]/field:pe-7' . $asideWordRoom : '' ?><?= $asideBeside ? ' @max-[20rem]/field:relative' : '' ?><?= $asideLone ? ' absolute end-0 top-0 h-(--size-field)' : '' ?>">
+    <div class="<?= $escaper->escapeHtmlAttr('flex min-w-0 items-center gap-1.5'
+        . ($asideUp ? ' @max-[20rem]/field:min-h-5 @max-[20rem]/field:pe-7' . $asideWordRoom : '')
+        . ($asideBeside ? ' @max-[20rem]/field:relative' : '')
+        . ($asideLone ? ' absolute end-0 top-0 h-(--size-field)' : '')) ?>">
         <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_LABEL . (empty($field['labelHidden']) ? '' : ' sr-only') . ($asideBeside ? ' @max-[20rem]/field:pe-7 @max-[20rem]/field:[*:has(.ha-aside:not(.is-icon):not(.is-locked))>&]:pe-22' : '')) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-label') ?>"
                for="<?= $escaper->escapeHtmlAttr($id) ?>">
             <?= $escaper->escapeHtml($field['label']) ?>
