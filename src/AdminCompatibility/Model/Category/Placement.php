@@ -32,7 +32,8 @@ class Placement implements ArgumentInterface
      * @param array<string, array{section?: string, label?: string, description?: string, stack?: bool, sortOrder?: int}> $cards
      *        (stack: one field per row, as for a card of switches)
      * @param array<string, array<string, mixed>> $fields attribute code => [section, card, advanced, label, sublabel,
-     *        notice, placeholder, chips, sortOrder]
+     *        notice, placeholder, chips, sortOrder, options (option value => new label), emptyChoice (as choice
+     *        chips: '' keeps the empty option as a chip, an option value shows that chip chosen while empty)]
      * @param array<string, string> $groups stock fieldset => section that takes its unmapped fields
      */
     public function __construct(
@@ -45,7 +46,9 @@ class Placement implements ArgumentInterface
 
     /**
      * @param list<array{id: string, label: string, fields: list<array<string, mixed>>}> $groups FormFields groups
-     * @param array{parent?: string|null, image?: array<string, mixed>|null} $context
+     * @param array{parent?: string|null, leaf?: bool, name?: string, isNew?: bool, image?: array<string, mixed>|null} $context
+     *        (leaf: the category has no subcategories; name: its saved name, for hints that quote it; isNew: not
+     *        created yet)
      * @return list<array<string, mixed>>
      */
     public function arrange(array $groups, array $context = []): array
@@ -186,7 +189,7 @@ class Placement implements ArgumentInterface
     }
 
     /**
-     * @param array{parent?: string|null} $context
+     * @param array{parent?: string|null, leaf?: bool, name?: string, isNew?: bool} $context
      * @return array<string, array<string, mixed>>
      */
     private function fieldMap(array $context): array
@@ -194,19 +197,30 @@ class Placement implements ArgumentInterface
         $parent = (string) ($context['parent'] ?? '');
         $defaults = [
             'name' => ['section' => 'general', 'card' => 'name_url', 'label' => __('Name'), 'sortOrder' => 1],
-            'url_key' => ['section' => 'general', 'card' => 'name_url', 'label' => __('URL key'), 'sortOrder' => 2],
+            'url_key' => [
+                'section' => 'general', 'card' => 'name_url', 'label' => __('URL key'), 'sortOrder' => 2,
+            ] + (!empty($context['isNew']) ? ['notice' => __('Leave it empty to make it from the name')] : []),
             'url_key_create_redirect' => ['section' => 'general', 'card' => 'name_url', 'sortOrder' => 3],
             'is_active' => [
                 'section' => 'general', 'card' => 'visibility', 'label' => __('Enabled'),
-                'sublabel' => __('Customers can browse this category.'), 'sortOrder' => 1,
+                'sublabel' => !empty($context['isNew']) ? __('Customers can browse it once it’s created.')
+                    : __('Customers can browse this category.'),
+                'sortOrder' => 1,
             ],
             'include_in_menu' => [
                 'section' => 'general', 'card' => 'visibility', 'label' => __('Show in the menu'),
                 'sublabel' => __('In the storefront’s main navigation.'), 'sortOrder' => 2,
             ],
-            'description' => ['section' => 'content', 'card' => 'description', 'labelHidden' => true],
+            // The editor row says how to edit it; TinyMCE's keyboard note has no place under it.
+            'description' => ['section' => 'content', 'card' => 'description', 'labelHidden' => true, 'notice' => ''],
+            // Choice chips (Record inputs I-07). Magento treats no display mode as products only, so an empty value
+            // shows as that chip; the block field shows only while a block is part of the page (category.js).
             'display_mode' => [
                 'section' => 'content', 'card' => 'page', 'label' => __('The page shows'), 'chips' => true, 'sortOrder' => 1,
+                'options' => [
+                    'PRODUCTS' => __('Products'), 'PAGE' => __('A CMS block'), 'PRODUCTS_AND_PAGE' => __('Both'),
+                ],
+                'emptyChoice' => 'PRODUCTS', 'hideOptional' => true,
             ],
             'landing_page' => ['section' => 'content', 'card' => 'page', 'label' => __('CMS block'), 'sortOrder' => 2],
             'is_tailwindcss_jit_enabled' => [
@@ -215,7 +229,10 @@ class Placement implements ArgumentInterface
             ],
             'is_anchor' => [
                 'section' => 'products', 'card' => 'which', 'label' => __('Include products from subcategories'),
-                'sublabel' => __('Known in Magento as Anchor; needed for filters on parent categories.'),
+                'sublabel' => !empty($context['leaf'])
+                    // phpcs:ignore Generic.Files.LineLength.TooLong
+                    ? __('Has no effect until it has subcategories. Known in Magento as Anchor; needed for filters on parent categories.')
+                    : __('Known in Magento as Anchor; needed for filters on parent categories.'),
             ],
             'available_sort_by' => [
                 'section' => 'products', 'card' => 'list', 'label' => __('Sort options shoppers can pick'), 'sortOrder' => 1,
@@ -226,9 +243,15 @@ class Placement implements ArgumentInterface
             'filter_price_range' => [
                 'section' => 'products', 'card' => 'list', 'label' => __('Price step in filters'), 'sortOrder' => 3,
             ],
-            'meta_title' => ['section' => 'seo', 'card' => 'search', 'label' => __('Meta title'), 'sortOrder' => 1],
+            'meta_title' => [
+                'section' => 'seo', 'card' => 'search', 'label' => __('Meta title'), 'sortOrder' => 1,
+                'recommendedHint' => ($context['name'] ?? '') !== ''
+                    ? __('Empty uses the name: “%1”', $context['name'])
+                    : __('Search engines show about 60 characters'),
+            ],
             'meta_description' => [
                 'section' => 'seo', 'card' => 'search', 'label' => __('Meta description'), 'sortOrder' => 2,
+                'recommendedLength' => 155, 'recommendedHint' => __('About 155 characters show in search results'),
             ],
             'meta_keywords' => [
                 'section' => 'seo', 'advanced' => true, 'label' => __('Meta keywords'),
@@ -240,8 +263,15 @@ class Placement implements ArgumentInterface
                     : __('The parent category’s theme and layout apply here.'),
                 'sortOrder' => 1,
             ],
-            'custom_design' => ['section' => 'design', 'card' => 'theme', 'label' => __('Theme'), 'sortOrder' => 2],
-            'page_layout' => ['section' => 'design', 'card' => 'theme', 'label' => __('Layout'), 'sortOrder' => 3],
+            // Theme as choice chips; "no theme of its own" is a chip too, worded like the layout's.
+            'custom_design' => [
+                'section' => 'design', 'card' => 'theme', 'label' => __('Theme'), 'sortOrder' => 2,
+                'options' => ['' => __('No change')], 'emptyChoice' => '', 'hideOptional' => true,
+            ],
+            'page_layout' => [
+                'section' => 'design', 'card' => 'theme', 'label' => __('Layout'), 'sortOrder' => 3,
+                'options' => ['' => __('No change')], 'hideOptional' => true,
+            ],
             'custom_apply_to_products' => [
                 'section' => 'design', 'card' => 'theme', 'label' => __('Apply this design to its products'),
                 'sublabel' => __('Products in this category use the same theme and layout.'), 'sortOrder' => 4,
@@ -264,15 +294,32 @@ class Placement implements ArgumentInterface
      */
     private function relabel(array $field, array $place): array
     {
-        foreach (['label', 'sublabel', 'notice', 'placeholder'] as $key) {
+        foreach (['label', 'sublabel', 'notice', 'placeholder', 'recommendedHint'] as $key) {
             if (isset($place[$key])) {
                 $field[$key] = (string) $place[$key];
             }
         }
-        foreach (['chips', 'labelHidden'] as $key) {
+        if (isset($place['recommendedLength'])) {
+            $field['recommendedLength'] = (int) $place['recommendedLength'];
+        }
+        foreach (['chips', 'labelHidden', 'hideOptional'] as $key) {
             if (!empty($place[$key])) {
                 $field[$key] = true;
             }
+        }
+        // New words for some options (values unchanged) and how an empty value shows as choice chips.
+        if (!empty($place['options']) && isset($field['options']) && is_array($field['options'])) {
+            $field['options'] = array_map(static function ($option) use ($place) {
+                if (is_array($option) && is_scalar($option['value'] ?? null)
+                    && isset($place['options'][(string) $option['value']])
+                ) {
+                    $option['label'] = (string) $place['options'][(string) $option['value']];
+                }
+                return $option;
+            }, $field['options']);
+        }
+        if (isset($place['emptyChoice'])) {
+            $field['emptyChoice'] = (string) $place['emptyChoice'];
         }
 
         return $field;

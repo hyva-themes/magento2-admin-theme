@@ -42,6 +42,7 @@ class FormFields
         private readonly Description $description,
         private readonly FallbackDiagnostics $diagnostics,
         private readonly FieldExtensions $extensions,
+        private readonly InheritedSettings $inherited,
         private readonly array $legacyGroups = [],
         private readonly array $legacyContent = []
     ) {
@@ -243,6 +244,7 @@ class FormFields
                     'label' => (string) ($configCheckbox['description'] ?? __('Use Config Settings')),
                     'value' => '1',
                 ];
+                $field = $this->withInherited($field, (int) $category->getStoreId());
             }
             $fields[] = $field;
         }
@@ -344,6 +346,35 @@ class FormFields
                 'label' => (string) __('Use Default Value'),
                 'value' => '1',
             ];
+        }
+
+        return $field;
+    }
+
+    /**
+     * While a field uses the configuration, its control shows what the storefront then uses (display only): the
+     * sort options and default in the Default choice, the price step as the input's placeholder.
+     *
+     * @param array<string, mixed> $field
+     * @return array<string, mixed>
+     */
+    private function withInherited(array $field, int $storeId): array
+    {
+        if ($field['scope'] === 'available_sort_by' && isset($field['toggles']) && is_array($field['toggles'])) {
+            $values = $this->optionValues((array) $field['options']) ?? [];
+            $sortBy = $this->inherited->sortBy($storeId);
+            $on = array_values(array_intersect($sortBy['on'], $values));
+            if ($on) {
+                $field['toggles']['inherited'] = [
+                    'on' => $on, 'default' => in_array($sortBy['default'], $on, true) ? $sortBy['default'] : $on[0],
+                ];
+            }
+        }
+        if ($field['scope'] === 'filter_price_range' && !isset($field['placeholder'])) {
+            $step = $this->inherited->priceStep($storeId);
+            if ($step !== '') {
+                $field['placeholder'] = $step;
+            }
         }
 
         return $field;

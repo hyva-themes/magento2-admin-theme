@@ -451,14 +451,20 @@
             // A multiselect can show its choices as chips (product categories, as in the design).
             this.chips = select.multiple && select.hasAttribute('data-config-chips');
             this.steps = !select.multiple && !this.switch ? Math.max(0, parseInt(select.dataset.pickerSteps, 10) || 0) : 0;
-            const options = [...select.options];
+            // data-picker-empty-choice: the empty option is a chip of its own (""), or it is left out and the chip
+            // of the value named shows as chosen while the select is empty (Magento reads the two alike).
+            const emptyChoice = select.multiple ? undefined : select.dataset.pickerEmptyChoice;
+            this.emptyAs = emptyChoice || '';
+            const options = [...select.options].filter(option => !(this.emptyAs && option.value === ''));
             // Two to five short choices show as choice chips: one of them for a select, any of them (toggles) for a
             // multiselect. Longer labels keep the select (Adaptive selection controls); chips wrap when narrow.
             const short = options.every(option => option.label.trim().length <= chipLabelLength)
                 && options.reduce((total, option) => total + option.label.trim().length, 0) <= chipsLength;
             const inlineChoices = !this.switch && !this.steps && select.hasAttribute('data-config-choices')
                 && options.length >= 2 && options.length <= 5 && short
-                && options.every(option => option.parentElement === select && option.value && isSelectable(option));
+                && (!this.emptyAs || options.some(option => option.value === this.emptyAs))
+                && options.every(option => option.parentElement === select
+                    && (option.value || emptyChoice !== undefined) && isSelectable(option));
             const inline = select.classList.contains('ha-input-inline');
             const wrapper = element('div', dialog.classes[inline ? 'fieldInline' : 'field']);
             this.wrapper = wrapper;
@@ -581,8 +587,13 @@
             this.wrapper.remove();
         }
 
+        // Whether a chip shows as chosen: its option is selected, or the select is empty and stands for it.
+        isChosen(option) {
+            return option.selected || (this.emptyAs !== '' && option.value === this.emptyAs && this.select.value === '');
+        }
+
         choose(option) {
-            if (this.select.disabled || !option || !isSelectable(option) || (!this.select.multiple && option.selected)) {
+            if (this.select.disabled || !option || !isSelectable(option) || (!this.select.multiple && this.isChosen(option))) {
                 return;
             }
             option.selected = !option.selected;
@@ -623,8 +634,10 @@
                         button.setAttribute('aria-pressed', String(option.selected));
                         button.tabIndex = 0;
                     } else {
-                        button.setAttribute('aria-checked', String(option.selected));
-                        button.tabIndex = option.selected || (this.select.selectedIndex < 0 && index === 0) ? 0 : -1;
+                        const chosen = this.isChosen(option);
+                        const none = !this.choices.some(choice => this.isChosen(choice.option));
+                        button.setAttribute('aria-checked', String(chosen));
+                        button.tabIndex = chosen || (none && index === 0) ? 0 : -1;
                     }
                 }
             } else {
@@ -944,17 +957,21 @@
         }
 
         refresh() {
-            const on = this.rows.filter(row => this.isOn(row.key));
-            const preferred = this.preferred ? this.rows.find(row => row.key === this.preferred.value) : null;
+            const locked = this.select.disabled || Boolean(this.select.closest('fieldset:disabled'));
+            // While the field uses the configuration (its fieldset is off), show what that gives (config.inherited).
+            const inherited = locked && this.config.inherited?.on?.length ? this.config.inherited : null;
+            const isOn = key => (inherited ? inherited.on.includes(key) : this.isOn(key));
+            const on = this.rows.filter(row => isOn(row.key));
+            const preferredKey = inherited ? inherited.default : this.preferred?.value;
+            const preferred = this.preferred ? this.rows.find(row => row.key === preferredKey) : null;
             this.value.textContent = on.map(row => row.label).join(', ')
                 || (this.preferred ? this.labels.none : this.config.none || this.labels.none);
             this.first.textContent = preferred && this.config.first ? this.config.first.replace('%1', preferred.label) : '';
             this.first.hidden = !this.first.textContent;
             this.count.textContent = this.labels.count.replace('%1', on.length).replace('%2', this.rows.length);
-            const locked = this.select.disabled || Boolean(this.select.closest('fieldset:disabled'));
             this.trigger.disabled = this.select.disabled;
             for (const row of this.rows) {
-                const active = this.isOn(row.key);
+                const active = isOn(row.key);
                 const isPreferred = row === preferred;
                 row.toggle.checked = active;
                 // The default and the last option on stay on.
