@@ -70,8 +70,9 @@ class GridRowMenuTest extends TestCase
             ['namespace' => 'product_listing', 'filters[placeholder]' => 'true', 'selected[]' => '7'],
             $rowDelete['data']
         );
-        self::assertSame('Delete selected items?', $rowDelete['confirm']['message']);
-        self::assertSame('Delete Atlas Pouf', $rowDelete['confirm']['title']);
+        self::assertSame('This can’t be undone.', $rowDelete['confirm']['message']);
+        self::assertSame('Delete Atlas Pouf?', $rowDelete['confirm']['title']);
+        self::assertSame('Delete selected items?', $bulkDelete['message']);
 
         $items = $menu->items(['edit' => ['href' => '/admin/e', 'label' => 'Edit']], $rowDelete);
         self::assertSame(['edit', 'delete'], array_column($items, 'key'));

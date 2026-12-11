@@ -119,7 +119,8 @@ class GridRowMenu implements ArgumentInterface
 
     /**
      * A row action that runs the bulk delete for one record: the bulk action's URL and fields plus this record as
-     * the whole selection (never an exclusion list), with the bulk action's own confirmation message.
+     * the whole selection (never an exclusion list). It asks about this one record ("Delete Atlas Pouf?"), not with
+     * the bulk action's wording for a selection, which the bulk action itself keeps.
      */
     public function deleteFromBulk(array $bulkDelete, int|string $id, string $rowLabel): array
     {
@@ -139,8 +140,8 @@ class GridRowMenu implements ArgumentInterface
             'post' => true,
             'data' => $data,
             'confirm' => [
-                'title' => $rowLabel === '' ? $label : (string) __('Delete %1', $rowLabel),
-                'message' => (string) ($bulkDelete['message'] ?? __('Are you sure you want to delete this record?')),
+                'title' => $rowLabel === '' ? (string) __('Delete this record?') : (string) __('Delete %1?', $rowLabel),
+                'message' => (string) __('This can’t be undone.'),
             ],
         ];
     }
