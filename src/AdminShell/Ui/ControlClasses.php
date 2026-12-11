@@ -61,6 +61,28 @@ class ControlClasses
         . ' border-line bg-surface p-1 text-ink shadow-(--shadow-overlay)';
     public const VIEW_MENU_ITEM = self::MENU_ITEM . ' w-full justify-start gap-2.5 px-2.5 text-start font-normal';
     public const VIEW_MENU_LABEL = 'px-2.5 pt-1.5 pb-1 text-caption font-medium text-muted truncate';
+    // A destructive entry (Delete, Cancel order…): red at rest, a red tint on hover and focus; it comes last, after a
+    // VIEW_MENU_SEPARATOR. Pair the item's icon with MENU_ICON; the icon takes the item's colour.
+    public const VIEW_MENU_ITEM_DESTRUCTIVE = self::BUTTON_FRAME . ' ' . self::BUTTON_SIZE
+        . ' ha-button-quiet w-full justify-start gap-2.5 border-transparent bg-transparent px-2.5 text-start font-normal'
+        . ' text-danger hover:bg-danger-subtle focus-visible:bg-danger-subtle'
+        . ' motion-safe:transition-colors motion-safe:duration-(--duration-fast)';
+    // A full-bleed rule between groups of menu items (inside a p-1 VIEW_MENU).
+    public const VIEW_MENU_SEPARATOR = '-mx-1 my-1 h-px border-0 bg-line';
+    // A menu item's 16px leading icon: tertiary at rest, secondary while its item is hovered or focused.
+    public const MENU_ICON = 'size-4 flex-none text-muted group-hover/item:text-secondary group-focus-visible/item:text-secondary';
+    public const MENU_ICON_DESTRUCTIVE = 'size-4 flex-none text-current';
+    // The row "⋯" trigger: a 30px icon button on a white plate that shows while its row (group/row) is hovered, has
+    // focus inside or its menu is open, while the grid is used from the keyboard (data-grid-keys on an ancestor), and
+    // always on touch screens, where it drops the plate.
+    public const ROW_MORE = 'ha-row-more inline-grid size-(--size-control-sm) flex-none cursor-pointer place-items-center'
+        . ' rounded-control-sm border-0 bg-surface p-0 text-secondary shadow-[0_0_0_1px_var(--color-line),var(--shadow-control)]'
+        . ' hover:text-ink active:scale-94 aria-expanded:text-ink'
+        . ' opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100 focus-visible:opacity-100'
+        . ' aria-expanded:opacity-100 in-data-grid-keys:opacity-100'
+        . ' motion-safe:transition-[opacity,scale] motion-safe:duration-(--duration-fast) motion-safe:ease-(--ease-out)'
+        . ' pointer-coarse:size-11 pointer-coarse:bg-transparent pointer-coarse:text-muted pointer-coarse:opacity-100'
+        . ' pointer-coarse:shadow-none';
     public const PRIMARY_BUTTON = self::BUTTON_BASE . ' ' . self::PRIMARY;
     public const ICON_BUTTON = self::BUTTON_FRAME . ' ' . self::BUTTON_SIZE . ' ' . self::QUIET . ' w-(--size-control) flex-none px-0';
     // Fields follow the density (32px in Compact); buttons keep 36px in either density.
