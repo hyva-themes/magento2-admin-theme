@@ -55,7 +55,7 @@ foreach ((array) ($shipment['options'] ?? []) as $option) {
 $shipmentCards = $shipment !== null && array_column($shipmentOptions, 'value') === ['0', '1'];
 $count = count($collection['rows'] ?? []);
 $encode = static fn (array $value): string => json_encode($value, JSON_THROW_ON_ERROR);
-$cell = 'col-start-2 flex min-w-0 items-center gap-2 @min-[38rem]/card:col-start-auto';
+$cell = 'col-start-2 flex min-w-0 items-center gap-2 @min-[42rem]/card:col-start-auto';
 $columns = 'grid-cols-[1.75rem_minmax(0,1fr)]';
 $classes = [
     // Each option is a card; the cards and the options' list are separated by a line, as the frame's cards are.
@@ -81,12 +81,13 @@ $classes = [
     'icon' => ControlClasses::button('small', 'quiet', true),
     'removeOption' => ControlClasses::button('small', 'quiet', true) . ' ' . ProductList::REMOVE,
     // Items: grip, item (default star, thumbnail, name and SKU), price (or what it adds), default quantity, can
-    // change, remove. Under 38rem of card width the columns wrap under the item and their labels show.
+    // change, remove: the item takes the rest (minmax(0,1fr)), the others keep fixed widths. Under 42rem of card
+    // width, where the item would get less than about 12rem, the columns wrap under the item and their labels show.
     'items' => 'm-0 grid min-w-0 list-none p-0',
     'itemsHead' => 'hidden min-h-10 items-center gap-x-3 border-t border-line px-3 py-1.5 text-small/4 font-medium'
-        . ' text-secondary @min-[38rem]/card:grid',
-    'columnsDynamic' => $columns . ' @min-[38rem]/card:grid-cols-[1.75rem_minmax(0,1fr)_6rem_5rem_6rem_2.5rem]',
-    'columnsFixed' => $columns . ' @min-[38rem]/card:grid-cols-[1.75rem_minmax(0,1fr)_8.5rem_5rem_6rem_2.5rem]',
+        . ' text-secondary @min-[42rem]/card:grid',
+    'columnsDynamic' => $columns . ' @min-[42rem]/card:grid-cols-[1.75rem_minmax(0,1fr)_6rem_4.5rem_6rem_2.5rem]',
+    'columnsFixed' => $columns . ' @min-[42rem]/card:grid-cols-[1.75rem_minmax(0,1fr)_8.5rem_4.5rem_6rem_2.5rem]',
     'item' => 'group/row relative grid min-h-13 items-center gap-x-3 gap-y-1.5 border-t border-line bg-surface px-3 py-2'
         . ' hover:bg-subtle focus-within:bg-subtle data-off:[&_[data-row-text]]:text-muted data-off:[&_img]:opacity-55'
         . ' motion-safe:transition-[background-color,opacity] motion-safe:duration-150'
@@ -95,7 +96,7 @@ $classes = [
         . ' data-[collection-drop=after]:shadow-[inset_0_-2px_0_var(--color-accent)]',
     'cell' => $cell,
     'number' => 'col-start-2 flex min-w-0 items-center gap-2 text-body text-ink tabular-nums'
-        . ' @min-[38rem]/card:col-start-auto @min-[38rem]/card:justify-end',
+        . ' @min-[42rem]/card:col-start-auto @min-[42rem]/card:justify-end',
     'headEnd' => 'text-end',
     'headCell' => 'flex min-w-0 items-center gap-1 whitespace-nowrap',
     'identity' => ProductList::IDENTITY . ' gap-2',
@@ -109,22 +110,27 @@ $classes = [
     // The default star leads the item: filled and in the accent while the item is a default.
     'star' => ControlClasses::button('small', 'quiet', true) . ' -mx-1 text-hint hover:text-secondary'
         . ' aria-pressed:text-accent aria-pressed:hover:text-accent-strong aria-pressed:[&>svg]:fill-current',
-    'cellLabel' => ControlClasses::LABEL . ' whitespace-nowrap @min-[38rem]/card:sr-only',
+    // Stacked, the labels share one width so the controls line up.
+    'cellLabel' => ControlClasses::LABEL . ' w-32 shrink-0 whitespace-nowrap @min-[42rem]/card:sr-only',
     'rowField' => 'flex min-w-0 items-center gap-2 [&>.ha-input]:w-16 [&>.ha-input]:tabular-nums'
-        . ' @min-[38rem]/card:justify-end',
-    'rowLabel' => ControlClasses::LABEL . ' whitespace-nowrap @min-[38rem]/card:sr-only',
+        . ' @min-[42rem]/card:justify-end',
+    'rowLabel' => ControlClasses::LABEL . ' w-32 shrink-0 whitespace-nowrap @min-[42rem]/card:sr-only',
     'switchField' => 'flex min-w-0 items-center gap-2',
     'priceGroup' => ControlClasses::INPUT_GROUP . ' w-full max-w-36 [&_.ha-input]:min-w-0 [&_.ha-input]:tabular-nums'
-        . ' @min-[38rem]/card:ms-auto',
-    'priceType' => 'ha-input relative z-1 w-auto flex-none cursor-pointer rounded-e-none border border-line-strong'
-        . ' bg-subtle ps-2 pe-5 text-small text-secondary',
-    'priceInput' => 'rounded-s-none! -ms-px px-2!',
+        . ' @min-[42rem]/card:ms-auto',
+    // "$ / %" is a select joined to the amount as the input group's addon (ControlClasses::ADDON_BEFORE's look),
+    // with the shared chevron instead of the browser's own select.
+    'priceTypeBox' => 'relative z-1 -me-px flex flex-none',
+    'priceType' => 'ha-input h-full w-auto cursor-pointer appearance-none rounded-s-control rounded-e-none border'
+        . ' border-line-strong bg-subtle ps-2.5 pe-6 text-body text-muted hover:text-ink focus-visible:z-2',
+    'priceTypeChevron' => 'pointer-events-none absolute end-1.5 top-1/2 size-3.5 -translate-y-1/2 text-muted',
+    'priceInput' => 'rounded-s-none! px-2!',
     'none' => 'cursor-help rounded-[2px] text-hint focus-visible:outline-2 focus-visible:outline-offset-2'
         . ' focus-visible:outline-focus',
     'tip' => ProductList::TIP,
     'remove' => ControlClasses::button('small', 'quiet', true) . ' ' . ProductList::REMOVE
         . ' absolute end-2 top-2 opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100'
-        . ' focus-visible:opacity-100 pointer-coarse:opacity-100 @min-[38rem]/card:static'
+        . ' focus-visible:opacity-100 pointer-coarse:opacity-100 @min-[42rem]/card:static'
         . ' motion-safe:transition-opacity motion-safe:duration-(--duration-fast)',
     'emptyItems' => 'm-0 flex flex-wrap items-center gap-x-1.5 gap-y-1 border-t border-line px-5 py-4 text-small'
         . ' text-secondary',
@@ -203,6 +209,7 @@ $iconNames = [
     'one' => 'collections/circle-dot',
     'several' => 'collections/list-checks',
     'empty' => 'collections/package-plus',
+    'chevron' => 'compatibility/chevron-down',
 ];
 ?>
 <template data-collection-kind-config data-classes="<?= $escaper->escapeHtmlAttr($encode($classes)) ?>"

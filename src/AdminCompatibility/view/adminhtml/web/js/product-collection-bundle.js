@@ -683,7 +683,12 @@
                 value.input.classList.add(...classes.priceInput.split(' '));
                 value.input.setAttribute('aria-label', labels.addsFor.replace('%1', name));
                 const group = make('div', classes.priceGroup);
-                group.append(select, value.input);
+                const box = make('span', classes.priceTypeBox);
+                const chevron = icon('chevron');
+                chevron.setAttribute('class', classes.priceTypeChevron);
+                chevron.setAttribute('aria-hidden', 'true');
+                box.append(select, chevron);
+                group.append(box, value.input);
                 const label = make('span', classes.cellLabel, labels.addsColumn);
                 cell.append(label, group);
                 return cell;
