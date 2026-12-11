@@ -173,6 +173,63 @@
         mounting = requestAnimationFrame(mount);
     }).observe(document.body, { childList: true, subtree: true });
 
+    // Two fields side by side keep their controls on one line: when one label wraps to two lines, the label rows of
+    // the fields beside it grow to the same height and their labels sit at the bottom, by their controls. Fields in a
+    // grid (.ha-field: product/field.phtml and the forms sharing it); the label row is the field's first child, or the
+    // first child of its store-view fieldset. Switch rows (label beside the switch) are left alone. Measured again
+    // whenever a field grid changes size.
+    const labelRow = (field) => {
+        const first = field.firstElementChild?.tagName === 'FIELDSET' ? field.firstElementChild.firstElementChild : field.firstElementChild;
+        if (!first || !first.querySelector(':scope > label, :scope > legend, :scope > .ha-label')) return null;
+        // A switch row has its label beside the switch, not above a control: it has nothing to line up.
+        const beside = getComputedStyle(first.parentElement).gridTemplateColumns.trim().split(/\s+/).length > 1;
+        return beside ? null : first;
+    };
+    const grids = new Set();
+    const align = (grid) => {
+        const rows = new Map();
+        for (const field of grid.children) {
+            if (!field.classList.contains('ha-field') || field.hidden) continue;
+            const head = labelRow(field);
+            if (!head) continue;
+            head.style.minHeight = '';
+            head.style.alignItems = '';
+            if (!field.offsetParent) continue;
+            const top = Math.round(field.offsetTop);
+            rows.set(top, [...(rows.get(top) ?? []), head]);
+        }
+        for (const heads of rows.values()) {
+            if (heads.length < 2) continue;
+            const heights = heads.map(head => head.getBoundingClientRect().height);
+            const tallest = Math.max(...heights);
+            heads.forEach((head, index) => {
+                if (tallest - heights[index] < 1) return;
+                head.style.minHeight = tallest + 'px';
+                head.style.alignItems = 'flex-end';
+            });
+        }
+    };
+    let aligning = 0;
+    const resized = new ResizeObserver((entries) => {
+        cancelAnimationFrame(aligning);
+        aligning = requestAnimationFrame(() => entries.forEach(entry => align(entry.target)));
+    });
+    const watchGrids = () => {
+        for (const field of document.querySelectorAll('.ha-field')) {
+            const grid = field.parentElement;
+            if (grid && !grids.has(grid)) {
+                grids.add(grid);
+                resized.observe(grid);
+            }
+        }
+    };
+    watchGrids();
+    let watching = 0;
+    new MutationObserver(() => {
+        cancelAnimationFrame(watching);
+        watching = requestAnimationFrame(watchGrids);
+    }).observe(document.body, { childList: true, subtree: true });
+
     document.addEventListener('click', (event) => {
         const addon = event.target instanceof Element ? event.target.closest('[data-input-addon]') : null;
         const input = addon?.parentElement?.querySelector('input:not([type="hidden"])');
