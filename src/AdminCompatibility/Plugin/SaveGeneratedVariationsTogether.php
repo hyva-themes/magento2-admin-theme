@@ -10,23 +10,32 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Plugin;
 
 use Hyva\AdminCompatibility\Model\Product\Configurations;
+use Hyva\AdminFoundation\Service\CurrentTheme;
+use Magento\Backend\Model\View\Result\RedirectFactory;
 use Magento\Catalog\Controller\Adminhtml\Product\Save;
 use Magento\Framework\App\Request\DataPersistorInterface;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\App\ResourceConnection;
-use Magento\Framework\Model\CallbackPool;
+use Magento\Framework\Message\ManagerInterface;
+use Magento\Framework\Message\MessageInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * Magento's save creates the new variations of a configurations change before it saves the product. When the product
  * then fails (a URL key in use, for instance), they would stay behind unlinked, and saving the restored change again
- * would create them a second time with "-1" SKUs. The variations are saved with their product or not at all.
+ * would create them a second time with "-1" SKUs. On saves from Hyvä Admin's product page, the variations are saved
+ * with their product or not at all.
  */
 class SaveGeneratedVariationsTogether
 {
+    private const DRAFT = 'catalog_product';
+
     public function __construct(
         private readonly ResourceConnection $resources,
         private readonly DataPersistorInterface $drafts,
+        private readonly CurrentTheme $currentTheme,
+        private readonly ManagerInterface $messages,
+        private readonly RedirectFactory $redirects,
         private readonly LoggerInterface $logger
     ) {
     }
@@ -34,39 +43,86 @@ class SaveGeneratedVariationsTogether
     public function aroundExecute(Save $subject, callable $proceed): mixed
     {
         $request = $subject->getRequest();
-        $matrix = $request instanceof Http && $request->isPost() ? $request->getPost(Configurations::MATRIX) : null;
-        $rows = is_string($matrix) ? json_decode($matrix, true) : null;
-        if (!is_array($rows) || !array_filter($rows, static fn (mixed $row): bool => is_array($row) && !empty($row['newProduct']))) {
+        $connection = $this->resources->getConnection();
+        if (!$this->appliesTo($request) || $connection->getTransactionLevel() !== 0) {
             return $proceed();
         }
 
-        $connection = $this->resources->getConnection();
-        $pool = spl_object_hash($connection);
+        // Only this save's outcome counts: a draft an earlier rejected save left in the session is held aside.
+        $earlier = $this->drafts->get(self::DRAFT);
+        $this->drafts->clear(self::DRAFT);
+        $successes = $this->messages->getMessages(false)->getItemsByType(MessageInterface::TYPE_SUCCESS);
         $connection->beginTransaction();
         try {
             $result = $proceed();
         } catch (\Throwable $error) {
             $connection->rollBack();
-            CallbackPool::clear($pool);
+            $this->keep($earlier);
             throw $error;
         }
         // Magento's save keeps the post as a draft when the product could not be saved.
-        if ($this->drafts->get('catalog_product') !== null) {
+        if ($this->drafts->get(self::DRAFT) !== null) {
             $connection->rollBack();
-            CallbackPool::clear($pool);
             return $result;
         }
-        $connection->commit();
-        // What Magento runs after a save commits (reindexing the products, for instance) waited for this commit.
-        if ($connection->getTransactionLevel() === 0) {
-            foreach (CallbackPool::get($pool) as $callback) {
-                try {
-                    call_user_func($callback);
-                } catch (\Exception $error) {
-                    $this->logger->critical($error);
-                }
-            }
+        try {
+            // Fails when a part of the save rolled its own work back: nothing of it may stay.
+            $connection->commit();
+        } catch (\Exception $error) {
+            $this->logger->error('A product save with new variations was rolled back.', ['exception' => $error]);
+            $connection->rollBack();
+            return $this->reject($request, $successes);
         }
+        // A successful save ends any earlier draft, as Magento's own save does. What waited for the commit (reindexing
+        // the new variations, for instance) runs now: Magento's ExecuteCommitCallbacks plugin on the connection.
         return $result;
+    }
+
+    private function appliesTo(mixed $request): bool
+    {
+        // Hyvä Admin's own pages; the original product page it opens with hyva_admin_legacy=1 keeps Magento's save.
+        // (The product page's revision field is gone by now: ProductEditSave takes it off the post.)
+        if (!$request instanceof Http || !$request->isPost() || !$this->currentTheme->isEnabled()) {
+            return false;
+        }
+        $matrix = $request->getPost(Configurations::MATRIX);
+        $rows = is_string($matrix) ? json_decode($matrix, true) : null;
+        return is_array($rows) && (bool) array_filter($rows, static fn (mixed $row): bool => is_array($row) && !empty($row['newProduct']));
+    }
+
+    private function keep(mixed $earlier): void
+    {
+        if ($earlier !== null && $this->drafts->get(self::DRAFT) === null) {
+            $this->drafts->set(self::DRAFT, $earlier);
+        }
+    }
+
+    /**
+     * Magento already reported a success: replace it with the rejection it turned out to be, keeping the post as
+     * Magento keeps a rejected save.
+     *
+     * @param MessageInterface[] $successes Success messages from before this save.
+     */
+    private function reject(Http $request, array $successes): mixed
+    {
+        $messages = $this->messages->getMessages(false);
+        $kept = array_filter(
+            $messages->getItems(),
+            static fn (MessageInterface $message): bool => !$message->getIsSticky()
+                && ($message->getType() !== MessageInterface::TYPE_SUCCESS || in_array($message, $successes, true))
+        );
+        $messages->clear();
+        foreach ($kept as $message) {
+            $messages->addMessage($message);
+        }
+        $this->messages->addErrorMessage(__('The product could not be saved. Review your changes and save again.'));
+        $this->drafts->set(self::DRAFT, $request->getPostValue());
+
+        $id = (int) $request->getParam('id');
+        $set = (int) $request->getParam('set');
+        return $this->redirects->create()->setPath(
+            $id ? 'catalog/*/edit' : 'catalog/*/new',
+            $id ? ['id' => $id, '_current' => true, 'set' => $set] : ['set' => $set, 'type' => $request->getParam('type')]
+        );
     }
 }
