@@ -254,7 +254,7 @@ $sortHeader = static function (string $label, string $field, string $first) use 
                                   group-data-[gallery-view=list]/gallery:top-1/2 group-data-[gallery-view=list]/gallery:-translate-y-1/2
                                   group-data-[gallery-view=list]/gallery:border-transparent group-data-[gallery-view=list]/gallery:bg-transparent
                                   group-data-[gallery-view=list]/gallery:shadow-none">
-                        <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0 cursor-pointer"
+                        <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0! cursor-pointer"
                                type="checkbox" value="<?= (int) $item['id'] ?>" data-gallery-select
                                aria-label="<?= $escaper->escapeHtmlAttr(__('Select %1', $title)) ?>"
                                data-gallery-encoded-id="<?= $escaper->escapeHtmlAttr($item['encoded_id'] ?? '') ?>"

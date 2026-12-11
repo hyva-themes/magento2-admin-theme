@@ -65,7 +65,7 @@ $viewLabel = (string) $block->getData('view_label');
                     <?php foreach ($choices as $column): ?>
                         <label class="flex min-h-7.5 cursor-pointer items-center gap-2 rounded-tile px-2 text-body text-ink hover:bg-control-hover"
                                data-grid-column-choice>
-                            <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0" type="checkbox" data-grid-column-option
+                            <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0!" type="checkbox" data-grid-column-option
                                    value="<?= $escaper->escapeHtmlAttr($column['key']) ?>" <?= $column['visible'] ? 'checked' : '' ?>>
                             <span class="min-w-0 truncate" data-grid-column-label><?= $escaper->escapeHtml($column['label']) ?></span>
                         </label>

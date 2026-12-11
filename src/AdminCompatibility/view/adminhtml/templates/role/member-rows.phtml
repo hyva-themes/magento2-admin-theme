@@ -24,7 +24,7 @@ $button = ControlClasses::button('small', 'quiet', true);
     <div class="grid max-h-[30rem] gap-0.5 overflow-y-auto overscroll-contain rounded-control border border-line p-1">
         <?php if ($members['rows']): ?>
             <label class="flex min-h-10 items-center gap-2.5 border-b border-line px-2.5 font-medium">
-                <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0" data-role-select-visible>
+                <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0!" data-role-select-visible>
                 <span><?= $escaper->escapeHtml(__('Select visible users')) ?></span>
             </label>
         <?php else: ?>
@@ -34,7 +34,7 @@ $button = ControlClasses::button('small', 'quiet', true);
             <label class="grid min-h-11 min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2.5 rounded-control
                           px-2.5 py-2 hover:bg-control-hover" data-role-member>
                 <input type="checkbox" value="<?= (int) $member['id'] ?>"
-                       class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0"
+                       class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0!"
                        aria-label="<?= $escaper->escapeHtmlAttr(__('Assign %1', $member['username'])) ?>"
                        <?= $member['selected'] ? 'checked' : '' ?> <?= $member['assigned'] ? 'data-role-assigned' : '' ?>>
                 <span class="grid min-w-0 gap-0.5">
