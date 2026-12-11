@@ -895,7 +895,10 @@
             const name = variation.name ?? '';
             for (const [key, value] of Object.entries({
                 name, sku: variation.sku, qty: variation.qty ?? '—',
-                price: variation.price_string ?? formatNumber(variation.price, { minimumFractionDigits: 2 }),
+                // Magento's matrix writes "$100.000000" into price_string: the table shows "$100.00".
+                price: variation.price !== '' && variation.price != null && Number.isFinite(Number(variation.price))
+                    ? (variation.price_currency ?? '') + formatNumber(variation.price, { minimumFractionDigits: 2 })
+                    : '—',
                 weight: formatWeight(variation.weight),
             })) {
                 const text = row.querySelector('[data-variation-' + key + ']');

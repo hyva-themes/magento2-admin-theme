@@ -132,7 +132,7 @@ $renderRow = static function (array $row, int $index = 0) use (
         data-variation-attributes="<?= $escaper->escapeHtmlAttr(is_string($attributes) ? $attributes : '{}') ?>"
         <?= $status === 2 ? 'data-off' : '' ?> <?= $index >= $perPage ? 'data-off-page' : '' ?>
         <?= in_array($productId, $removedIds, true) ? 'hidden' : '' ?>>
-        <th scope="row" class="<?= $escaper->escapeHtmlAttr($cell) ?> text-start font-normal">
+        <th scope="row" class="<?= $escaper->escapeHtmlAttr($cell) ?> min-w-48 text-start font-normal">
             <span class="<?= $escaper->escapeHtmlAttr(DataTable::IDENTITY) ?>">
                 <span class="<?= $escaper->escapeHtmlAttr(DataTable::THUMB) ?> relative">
                     <?= $icons->renderHtml('compatibility/image', 'size-4') ?>
