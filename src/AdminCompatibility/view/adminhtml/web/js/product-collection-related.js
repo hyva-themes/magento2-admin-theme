@@ -91,7 +91,8 @@
         function render() {
             list.replaceChildren(...rows.slice(0, SHOWN).map(item));
             list.hidden = !rows.length;
-            empty.hidden = rows.length > 0;
+            // With the add field under it, an empty list needs no words of its own (the design's Cross-sells 0).
+            empty.hidden = rows.length > 0 || Boolean(field);
             more.hidden = rows.length <= SHOWN || !canManage;
             more.textContent = labels.showAll.replace('%1', String(rows.length));
             refreshHead();
@@ -158,6 +159,7 @@
                     isAdded: listingItem => rows.some(row => string(row[identityKey]) === string(listingItem.entity_id)),
                     onAdd: add,
                     more: window.hyvaAdminManageProducts ? { label: labels.pasteHint, onClick: () => manage(field.input) } : null,
+                    lead: 'plus',
                 });
                 fieldSlot.append(field.element);
                 canManage = Boolean(window.hyvaAdminManageProducts);

@@ -48,7 +48,7 @@ $encode = static fn (array $value): string => json_encode(array_map('strval', $v
           data-classes="<?= $escaper->escapeHtmlAttr($encode($classes)) ?>">
     <div class="<?= $escaper->escapeHtmlAttr($styles->get('product-list.add-field')) ?>">
         <label class="sr-only" data-add-label></label>
-        <?= $icons->renderHtml('search/search', $styles->get('product-list.add-icon')) ?>
+        <span class="contents" data-add-lead><?= $icons->renderHtml('search/search', $styles->get('product-list.add-icon')) ?></span>
         <input type="search" autocomplete="off" spellcheck="false" data-add-input
                class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?> ps-9"
                role="combobox" aria-expanded="false" aria-autocomplete="list">
@@ -72,4 +72,6 @@ $encode = static fn (array $value): string => json_encode(array_map('strval', $v
     </div>
     <template data-add-icon="image"><?= $icons->renderHtml('collections/image', '') ?></template>
     <template data-add-icon="plus"><?= $icons->renderHtml('plus', 'size-3.5') ?></template>
+    <?php // The field's leading icon when it adds to a list in place (Related list: icon "plus"); search otherwise. ?>
+    <template data-add-icon="lead-plus"><?= $icons->renderHtml('plus', $styles->get('product-list.add-icon')) ?></template>
 </template>

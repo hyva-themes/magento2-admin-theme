@@ -28,19 +28,16 @@ $collections = $section['data']['collections'] ?? [];
 $known = [
     'links[related]' => [
         'title' => __('Related'),
-        'description' => __('Shown on this product’s page, for shoppers to look at as well.'),
         'add' => __('Add a related product by name or SKU'),
         'empty' => __('No related products yet.'),
     ],
     'links[upsell]' => [
         'title' => __('Up-sells'),
-        'description' => __('Offered on this product’s page instead of it, usually better or pricier.'),
         'add' => __('Add an up-sell by name or SKU'),
         'empty' => __('No up-sells yet.'),
     ],
     'links[crosssell]' => [
         'title' => __('Cross-sells'),
-        'description' => __('Suggested in the cart, to buy as well.'),
         'add' => __('Add a cross-sell by name or SKU'),
         'empty' => __('No cross-sells yet.'),
     ],
@@ -53,8 +50,9 @@ $classes = [
     'thumb' => $styles->get('product-list.thumb-sm'),
     'rowThumbnail' => $styles->get('product-list.thumb-sm'),
     'identityText' => $styles->get('product-list.identity-text') . ' flex-1',
-    'nameLink' => $styles->get('product-list.name-link'),
-    'name' => $styles->get('product-list.name'),
+    // The Related list's names are plain text weight (design RelatedList); the shared lists keep theirs.
+    'nameLink' => $styles->get('product-list.name-link') . ' font-normal',
+    'name' => $styles->get('product-list.name') . ' font-normal',
     'sub' => $styles->get('product-list.sub'),
     'badge' => $styles->get('product-list.badge'),
     'badgeWarning' => $styles->get('product-list.badge-warning'),
@@ -91,6 +89,7 @@ $labels = [
     $text = $known[$collection['name']] ?? null;
     $id = 'product-collection-' . $section['id'] . '-card-' . $index;
     $title = (string) ($text['title'] ?? $collection['label'] ?? '');
+    // The design's Related list: a title and a count; the add field's words say what the list is for.
     $description = (string) ($text['description'] ?? $collection['description'] ?? '');
     $count = count($collection['rows'] ?? []);
     ?>

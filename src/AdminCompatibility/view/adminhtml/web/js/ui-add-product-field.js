@@ -16,6 +16,7 @@
  *       isAdded: item => false,                       // shows "Added" instead of "Add"
  *       onAdd: item => {},                            // the merchant chose one
  *       more: { label, onClick },                     // an action at the foot of the results (optional)
+ *       lead: 'plus',                                 // the leading icon: plus to add in place (default: search)
  *   });
  *   container.append(field.element);
  */
@@ -61,6 +62,8 @@
         label.htmlFor = id;
         label.textContent = options.label ?? '';
         input.placeholder = options.placeholder ?? options.label ?? '';
+        // options.lead: 'plus' for a field that adds to the list it sits under (Related list); search is the default.
+        if (options.lead && icons.has('lead-' + options.lead)) find('lead').replaceChildren(icon('lead-' + options.lead));
         optionList.id = id + '-results';
         input.setAttribute('aria-controls', optionList.id);
         if (options.more) {
