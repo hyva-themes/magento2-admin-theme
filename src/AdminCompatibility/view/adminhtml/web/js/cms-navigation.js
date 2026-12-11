@@ -56,7 +56,6 @@
 
     function syncActive() {
         scrollFrame = 0;
-        toolbar.toggleAttribute('data-scrolled', pane.scrollTop > 0);
         const visible = sections.filter(({ element }) => !element.hidden && !element.hasAttribute(excluded));
         const cutoff = scrollBoundary() + 2;
         const atEnd = pane.scrollHeight - pane.clientHeight - pane.scrollTop <= 2;

@@ -67,7 +67,6 @@
 
     function syncActive() {
         scrollFrame = 0;
-        toolbar.toggleAttribute('data-scrolled', pane.scrollTop > 0);
         const visible = [...sections.values()].filter(({ element, link }) => {
             link.hidden = !element.getClientRects().length;
             // The link's own display utility would beat the hidden attribute.

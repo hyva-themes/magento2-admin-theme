@@ -8,9 +8,6 @@
     const editor = document.querySelector('[data-customer-editor]');
     if (!editor) return;
 
-    const toolbar = editor.querySelector('[data-customer-toolbar]');
-    const pane = toolbar?.closest('.ha-main');
-    pane?.addEventListener('scroll', () => toolbar.toggleAttribute('data-scrolled', pane.scrollTop > 0), { passive: true });
     const state = editor.querySelector('[data-customer-edit-state]');
     const saveSelector = '[data-customer-save], [data-customer-save-option]';
     const mounted = new WeakSet();
