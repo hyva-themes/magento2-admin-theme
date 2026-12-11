@@ -1,0 +1,66 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Ui\ChoiceCards;
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\Ui\ControlClasses as Classes;
+use Magento\Framework\Escaper;
+
+/** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+/** @var array $hyvaAdminChoiceCards */
+$icons = $viewModels->require(Icons::class);
+$group = $hyvaAdminChoiceCards;
+$id = (string) $group['id'];
+$select = (string) ($group['select'] ?? '');
+// Cards that drive a select post nothing themselves: they belong to no form (the form attribute names none) and
+// group by a name of their own; picker.js copies the choice to the select.
+$name = $select !== '' ? 'hyva_admin_choice_cards[' . $select . ']' : (string) ($group['name'] ?? $id);
+$label = (string) ($group['label'] ?? '');
+$help = (string) ($group['help'] ?? '');
+$disabled = !empty($group['disabled']);
+$cards = ($group['columns'] ?? 0) === 2 ? ChoiceCards::CARDS_2 : ChoiceCards::CARDS;
+?>
+<fieldset class="<?= $escaper->escapeHtmlAttr(ChoiceCards::GROUP) ?>" id="<?= $escaper->escapeHtmlAttr($id) ?>"
+    <?php if ($select !== ''): ?>data-choice-cards-select="<?= $escaper->escapeHtmlAttr($select) ?>"<?php endif; ?>
+    <?php if ($help !== ''): ?>aria-describedby="<?= $escaper->escapeHtmlAttr($id . '-help') ?>"<?php endif; ?>
+    <?= $disabled ? 'disabled' : '' ?>>
+    <?php if ($label !== ''): ?>
+        <legend class="<?= $escaper->escapeHtmlAttr(!empty($group['labelHidden']) ? 'sr-only' : ChoiceCards::LEGEND) ?>">
+            <?= $escaper->escapeHtml($label) ?>
+        </legend>
+    <?php endif; ?>
+    <div class="<?= $escaper->escapeHtmlAttr($cards) ?>">
+        <?php foreach ($group['options'] as $index => $card): ?>
+            <?php $cardId = $id . '-' . $index; ?>
+            <label class="<?= $escaper->escapeHtmlAttr(ChoiceCards::CARD) ?>" for="<?= $escaper->escapeHtmlAttr($cardId) ?>">
+                <input type="radio" class="<?= $escaper->escapeHtmlAttr(ChoiceCards::INPUT) ?>"
+                       id="<?= $escaper->escapeHtmlAttr($cardId) ?>" name="<?= $escaper->escapeHtmlAttr($name) ?>"
+                       value="<?= $escaper->escapeHtmlAttr($card['value']) ?>"
+                       <?php if ($card['description'] !== ''): ?>aria-describedby="<?= $escaper->escapeHtmlAttr($cardId . '-desc') ?>"<?php endif; ?>
+                       <?php if ($select !== ''): ?>form="hyva-admin-choice-cards-unposted"<?php endif; ?>
+                       <?= $card['checked'] ? 'checked' : '' ?> <?= $card['disabled'] ? 'disabled' : '' ?>>
+                <?php if ($card['icon'] !== ''): ?>
+                    <?= $icons->renderHtml($card['icon'], ChoiceCards::ICON) ?>
+                <?php endif; ?>
+                <span class="<?= $escaper->escapeHtmlAttr(ChoiceCards::TEXT) ?>">
+                    <span class="<?= $escaper->escapeHtmlAttr(ChoiceCards::TITLE) ?>"><?= $escaper->escapeHtml($card['label']) ?></span>
+                    <?php if ($card['description'] !== ''): ?>
+                        <span class="<?= $escaper->escapeHtmlAttr(ChoiceCards::DESC) ?>" id="<?= $escaper->escapeHtmlAttr($cardId . '-desc') ?>"><?= $escaper->escapeHtml($card['description']) ?></span>
+                    <?php endif; ?>
+                </span>
+                <span class="<?= $escaper->escapeHtmlAttr(ChoiceCards::MARK) ?>" aria-hidden="true">
+                    <?= $icons->renderHtml('compatibility/check', ChoiceCards::MARK_ICON, ['stroke-width' => 3]) ?>
+                </span>
+            </label>
+        <?php endforeach; ?>
+    </div>
+    <?php if ($help !== ''): ?>
+        <p class="<?= $escaper->escapeHtmlAttr(Classes::HELP) ?> m-0" id="<?= $escaper->escapeHtmlAttr($id . '-help') ?>"><?= $escaper->escapeHtml($help) ?></p>
+    <?php endif; ?>
+</fieldset>

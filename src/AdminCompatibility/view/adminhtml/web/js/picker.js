@@ -541,6 +541,55 @@
         }
     }
 
+    // Choice cards that drive a select (ui/choice-cards.phtml with `select`): a picked card sets the select, and a
+    // select changed elsewhere (a reset, a restored draft, "Use default value") moves and locks the cards.
+    const choiceCards = {
+        group(select) {
+            return select.id ? document.querySelector('[data-choice-cards-select="' + CSS.escape(select.id) + '"]') : null;
+        },
+        sync(group) {
+            const select = document.getElementById(group.dataset.choiceCardsSelect);
+            if (!select) return;
+            for (const radio of group.querySelectorAll('input[type="radio"]')) {
+                radio.checked = radio.value === select.value;
+            }
+            group.disabled = select.disabled;
+        },
+        pick(radio) {
+            const group = radio.closest('[data-choice-cards-select]');
+            const select = group && document.getElementById(group.dataset.choiceCardsSelect);
+            if (!select || !radio.checked || select.value === radio.value) return;
+            select.value = radio.value;
+            select.dispatchEvent(new Event('input', { bubbles: true }));
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+        },
+        mount(container) {
+            for (const group of container.querySelectorAll('[data-choice-cards-select]')) {
+                const select = document.getElementById(group.dataset.choiceCardsSelect);
+                if (!select || group.hyvaAdminChoiceCards) continue;
+                group.hyvaAdminChoiceCards = new MutationObserver(() => this.sync(group));
+                group.hyvaAdminChoiceCards.observe(select, { attributes: true, attributeFilter: ['disabled'] });
+                this.sync(group);
+            }
+        },
+    };
+    document.addEventListener('change', ({ target }) => {
+        if (target instanceof HTMLInputElement && target.type === 'radio') {
+            choiceCards.pick(target);
+        } else if (target instanceof HTMLSelectElement) {
+            const group = choiceCards.group(target);
+            if (group) choiceCards.sync(group);
+        }
+    });
+    document.addEventListener('reset', () => requestAnimationFrame(() => {
+        document.querySelectorAll('[data-choice-cards-select]').forEach(group => choiceCards.sync(group));
+    }), true);
+    document.addEventListener('DOMContentLoaded', () => choiceCards.mount(document));
+    document.addEventListener('hyva:admin-picker:mounted', ({ target }) => choiceCards.mount(target));
+    document.addEventListener('hyva:admin-product:fields-inserted', ({ detail }) => {
+        detail?.fields?.forEach(field => choiceCards.mount(field));
+    });
+
     document.addEventListener('DOMContentLoaded', () => {
         const roots = '[data-picker-labels][data-picker-classes]';
         const mountedRoots = document.querySelectorAll(roots);
