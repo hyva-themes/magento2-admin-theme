@@ -64,7 +64,8 @@ class OrderDetails
         private readonly StockSalesLayout $salesLayout,
         private readonly StockSalesItem $salesItem,
         private readonly FallbackDiagnostics $diagnostics,
-        private readonly OrderDate $dates
+        private readonly OrderDate $dates,
+        private readonly ActionIcons $actionIcons
     ) {
     }
 
@@ -612,7 +613,7 @@ class OrderDetails
             $actions[] = $pickup;
         }
 
-        return $actions;
+        return $actions === null ? null : $this->actionIcons->apply($actions);
     }
 
     public function assistanceControls(Order $order): array

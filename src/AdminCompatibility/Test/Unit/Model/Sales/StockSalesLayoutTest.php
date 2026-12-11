@@ -154,7 +154,7 @@ class StockSalesLayoutTest extends TestCase
             ->setData($data);
 
         self::assertSame(
-            [['label' => 'Create Returns', 'url' => 'https://example.test/admin/rma/new/order_id/1/']],
+            [['label' => 'Create Returns', 'url' => 'https://example.test/admin/rma/new/order_id/1/', 'key' => '']],
             $this->layout()->navigationActions($view, $this->layoutWith([$button([
                 'label' => 'Create Returns', 'onclick' => "setLocation('https://example.test/admin/rma/new/order_id/1/')",
             ])]), [], [])

@@ -173,6 +173,10 @@ if ((empty($order['paymentStatus']) || !in_array($order['state'], ['new', 'proce
             static fn (array $action): bool => $plain($action) && $action['url'] === $url
         ))[0] ?? null;
         $menuItem = $styles->get('control.view-menu-item') . ' group/item';
+        // The action's icon (ActionIcons: by button key; a module can name one for its own button), else none.
+        $menuIcon = static fn (array $action, bool $destructive = false): string => !empty($action['icon'])
+            ? $icons->renderHtml($action['icon'], $styles->get($destructive ? 'control.menu-icon-destructive' : 'control.menu-icon'))
+            : '';
         $separated = false;
         ?>
             <div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.actions-slot')) ?>" data-order-actions-slot="header">
@@ -202,17 +206,20 @@ if ((empty($order['paymentStatus']) || !in_array($order['state'], ['new', 'proce
                                         <?= !empty($action['neutral']) ? 'data-grid-action-neutral' : '' ?>
                                         data-grid-action-title="<?= $escaper->escapeHtmlAttr($action['label']) ?>"
                                         data-grid-action-message="<?= $escaper->escapeHtmlAttr($action['message']) ?>">
+                                    <?= /* @noEscape */ $menuIcon($action, $destructive($action)) ?>
                                     <?= $escaper->escapeHtml($action['label']) ?><?= $destructive($action) ? '…' : '' ?>
                                 </button>
                             <?php elseif (!empty($action['post'])): ?>
                                 <form method="post" action="<?= $escaper->escapeUrl($action['url']) ?>" class="contents" data-order-action>
                                     <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
                                     <button type="submit" role="menuitem" class="<?= $escaper->escapeHtmlAttr($menuItem) ?>">
+                                        <?= /* @noEscape */ $menuIcon($action) ?>
                                         <?= $escaper->escapeHtml($action['label']) ?>
                                     </button>
                                 </form>
                             <?php else: ?>
                                 <a class="<?= $escaper->escapeHtmlAttr($menuItem) ?>" role="menuitem" href="<?= $escaper->escapeUrl($action['url']) ?>">
+                                    <?= /* @noEscape */ $menuIcon($action) ?>
                                     <?= $escaper->escapeHtml($action['label']) ?>
                                 </a>
                             <?php endif; ?>

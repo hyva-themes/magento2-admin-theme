@@ -413,6 +413,10 @@ class StockSalesLayout
         return $method->isPublic() && !$method->isStatic() && $method->getNumberOfRequiredParameters() === 0;
     }
 
+    /**
+     * The page's toolbar buttons as actions; each has the button's key (its id without "_button", or a toolbar
+     * button's layout name), so a page can tell them apart (an icon per action).
+     */
     public function navigationActions(
         Container $view,
         LayoutInterface $layout,
@@ -440,7 +444,7 @@ class StockSalesLayout
                     return null;
                 }
                 if ($action) {
-                    $actions[] = $action;
+                    $actions[] = $action + ['key' => $key];
                 }
                 continue;
             }
@@ -462,7 +466,7 @@ class StockSalesLayout
                     return null;
                 }
                 unset($action['handler'], $action['handlerData'], $action['messagePattern']);
-                $actions[] = $action + ['label' => (string) $button->getLabel(), 'post' => true];
+                $actions[] = $action + ['label' => (string) $button->getLabel(), 'post' => true, 'key' => $key];
                 continue;
             }
             $url = null;
@@ -475,7 +479,7 @@ class StockSalesLayout
             if ($url === null) {
                 return null;
             }
-            $actions[] = ['label' => (string) $button->getLabel(), 'url' => $url];
+            $actions[] = ['label' => (string) $button->getLabel(), 'url' => $url, 'key' => $key];
         }
 
         // Other modules add plain buttons to the page toolbar directly (returns, archive, App Builder buttons).
@@ -489,7 +493,11 @@ class StockSalesLayout
             ) {
                 return null;
             }
-            $actions[] = ['label' => (string) $button->getLabel(), 'url' => $match[1]];
+            $actions[] = [
+                'label' => (string) $button->getLabel(),
+                'url' => $match[1],
+                'key' => (string) $button->getNameInLayout(),
+            ];
         }
 
         return $actions;

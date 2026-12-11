@@ -406,6 +406,14 @@ To add a tab, add a block to `sales_order_tabs` as for the stock page:
 
 The tab's id without `order_` becomes its hash (`#vendor-points`).
 
+### Order actions menu icons
+
+The order's "⋯" menu shows an icon beside each action, chosen by the toolbar button's key (its id without
+`_button`) in `Model\Sales\ActionIcons`: Edit, Send order email, Hold, Unhold, Reorder, Invoice, Ship, Credit memo,
+Cancel and Void have one. A button without an entry shows its label alone. A module names the icon for its own
+button through `di.xml` (the `icons` argument of `ActionIcons`, button key => icon name such as `menu/eye`; an
+empty name removes a default).
+
 ## Section index
 
 `Hyva\AdminCompatibility\Ui\SectionIndex` holds the "On this page" list beside section frames.
