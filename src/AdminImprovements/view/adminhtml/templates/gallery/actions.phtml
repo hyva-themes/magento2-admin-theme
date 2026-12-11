@@ -243,7 +243,7 @@ $urls = array_intersect_key($urls, $labels);
                                           has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus"
                                    data-gallery-upload-drop>
                                 <span class="grid size-10 place-items-center rounded-full bg-accent-subtle text-accent-strong
-                                             transition-transform duration-(--duration-base) group-data-[dragging]/drop:scale-110
+                                             motion-safe:transition-transform motion-safe:duration-(--duration-base) group-data-[dragging]/drop:scale-110
                                              group-data-[compact]/drop:size-8">
                                     <?= $icons->renderHtml('compatibility/upload', 'size-5') ?>
                                 </span>

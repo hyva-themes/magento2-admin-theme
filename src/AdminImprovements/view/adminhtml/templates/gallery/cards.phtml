@@ -213,7 +213,7 @@ $sortHeader = static function (string $label, string $field, string $first) use 
                     <span class="grid aspect-[4/3] min-w-0 place-items-center overflow-hidden rounded-control bg-canvas
                                  group-data-[gallery-view=list]/gallery:aspect-square group-data-[gallery-view=list]/gallery:rounded-[calc(var(--radius-control)-2px)]">
                         <?php if (!empty($item['thumbnail_url'])): ?>
-                            <img class="size-full object-contain transition-transform duration-(--duration-slow) ease-(--ease-out)
+                            <img class="size-full object-contain motion-safe:transition-transform motion-safe:duration-(--duration-slow) motion-safe:ease-(--ease-out)
                                         motion-safe:group-hover:scale-[1.03]" src="<?= $escaper->escapeUrl($item['thumbnail_url']) ?>"
                                  loading="lazy" decoding="async" draggable="false" alt="">
                         <?php else: ?>
