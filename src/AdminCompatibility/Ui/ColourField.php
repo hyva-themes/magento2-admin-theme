@@ -52,7 +52,7 @@ class ColourField
      * The field: looks like a text input; the swatch sits 6px in from its edge with the field's radius minus that
      * inset. Read-only keeps the swatch and loses the chevron; disabled greys it.
      */
-    public const FIELD = 'relative flex h-(--size-field) w-full max-w-80 min-w-0 items-center gap-2 rounded-control border'
+    public const FIELD = '@container relative flex h-(--size-field) w-full max-w-80 min-w-0 items-center gap-2 rounded-control border'
         . ' border-line-strong bg-surface ps-[5px] pe-1 text-body text-ink shadow-(--shadow-control)'
         . ' hover:border-line-hover ' . self::FOCUS_RING
         . ' data-[open]:border-focus data-[open]:shadow-[0_0_0_1px_var(--color-focus),0_0_0_4px_var(--focus-halo)]'
@@ -79,8 +79,8 @@ class ColourField
         . ' outline-none placeholder:normal-case placeholder:text-hint read-only:cursor-default disabled:text-disabled'
         . ' data-[image]:truncate data-[image]:normal-case';
 
-    /** The colour's name follows quietly. */
-    public const NAME = 'max-w-[45%] flex-none truncate text-small text-muted';
+    /** The colour's name follows quietly, where the field has room for it next to the hex code. */
+    public const NAME = 'hidden max-w-[45%] flex-none truncate text-small text-muted @min-[13rem]:block';
 
     public const TOGGLE = 'size-7! min-h-7! text-muted [&>svg]:motion-safe:transition-transform'
         . ' [&>svg]:motion-safe:duration-(--duration-base) aria-expanded:[&>svg]:rotate-180 pointer-coarse:size-9!'
