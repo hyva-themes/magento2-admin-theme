@@ -27,6 +27,13 @@ $listing = $block->getParentBlock();
 $label = $grid['listingLabel'] ?? __($listing->getData('listing_label'));
 $primary = $block->getData('primary');
 $actions = array_filter($columns, static fn (array $column): bool => $column['cell'] === 'actions');
+$rowMenu = $viewModels->require(GridRowMenu::class);
+// A listing with no row actions but a plain bulk delete still gets the row "⋯", holding Delete for that record.
+if (!$actions && $grid['items'] && $rowMenu->bulkDelete($grid['bulk'] ?? null)) {
+    $actions['hyva_row_menu'] = $columns['hyva_row_menu'] = [
+        'key' => 'hyva_row_menu', 'label' => (string) __('Actions'), 'cell' => 'actions', 'sortable' => false,
+    ];
+}
 $images = array_filter($columns, static fn (array $column): bool => $column['cell'] === 'image');
 $photo = array_key_first($images);
 $ordered = [$primary => $columns[$primary]] + array_diff_key($columns, $actions) + $actions;
@@ -42,7 +49,6 @@ $ascending = ($grid['query']['sorting']['direction'] ?? null) === 'asc';
 $position = 0;
 // A row with no row delete offers the listing's bulk delete for that one record (GridRowMenu), unless the listing
 // has row deletes of its own: then a row without one is a record that cannot be deleted.
-$rowMenu = $viewModels->require(GridRowMenu::class);
 $bulkDelete = $actions && !$rowMenu->rowsHaveDelete($grid['items'] ?? [], array_keys($actions))
     ? $rowMenu->bulkDelete($grid['bulk'] ?? null) : null;
 // Per-column icons for option values: column => [value => icon name, or [icon, 'muted' => true]] (cell/text.phtml).
