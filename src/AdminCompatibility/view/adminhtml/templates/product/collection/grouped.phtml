@@ -5,6 +5,121 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\ProductList;
+use Hyva\AdminCompatibility\Ui\SectionFrame;
+use Hyva\AdminCompatibility\ViewModel\ProductCollectionKinds;
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+
 /*
- * Grouped products (links[associated]). Drawn by the generic product collection rendering for now; see list.phtml.
+ * Grouped products (links[associated]): one card whose head says how many products there are, the "Starting at"
+ * price shoppers see and Add products, over a list of the products in order with their price and default quantity.
+ * product-collection-grouped.js draws the list into the card printed here.
  */
+$icons = $viewModels->require(Icons::class);
+$kinds = $viewModels->require(ProductCollectionKinds::class);
+$section = $block->getData('section');
+$collection = $section['data']['collections'][0] ?? null;
+if (!is_array($collection)) {
+    return;
+}
+$id = 'product-collection-' . $section['id'] . '-grouped';
+$count = count($collection['rows'] ?? []);
+$encode = static fn (array $value): string => json_encode($value, JSON_THROW_ON_ERROR);
+$classes = [
+    'cards' => 'grid min-w-0 divide-y divide-line',
+    'ordered' => ProductList::ORDERED,
+    'orderedHead' => ProductList::ORDERED_HEAD . ' ' . ProductList::COLUMNS_GROUPED,
+    'orderedRow' => ProductList::ORDERED_ROW . ' ' . ProductList::COLUMNS_GROUPED,
+    'cell' => ProductList::ORDERED_CELL,
+    'number' => ProductList::ORDERED_NUMBER,
+    'headNumber' => 'text-end',
+    'headCell' => 'flex items-center gap-1',
+    'rowHandle' => ProductList::GRIP,
+    'identity' => ProductList::IDENTITY,
+    'identityText' => ProductList::IDENTITY_TEXT,
+    'rowThumbnail' => ProductList::THUMB_SM,
+    'nameLink' => ProductList::NAME_LINK,
+    'name' => ProductList::NAME,
+    'sub' => ProductList::SUB,
+    'badge' => ProductList::BADGE,
+    'badgeWarning' => ProductList::BADGE_WARNING,
+    'rowActions' => ProductList::ROW_ACTIONS,
+    'action' => ControlClasses::button('small', 'quiet', true),
+    'remove' => ControlClasses::button('small', 'quiet', true) . ' ' . ProductList::REMOVE,
+    // The default quantity: its label shows only when the columns wrap under the product.
+    'rowField' => 'flex min-w-0 items-center gap-2 [&>.ha-input]:w-20 [&>.ha-input]:tabular-nums',
+    'rowLabel' => ControlClasses::LABEL . ' whitespace-nowrap @min-[36rem]/card:sr-only',
+    'priceLabel' => 'text-small text-muted @min-[36rem]/card:sr-only',
+    'tip' => ProductList::TIP,
+    'cardHead' => SectionFrame::CARD_HEAD,
+    'cardTitle' => SectionFrame::CARD_TITLE,
+    'cardDesc' => SectionFrame::CARD_DESC,
+    'cardActions' => SectionFrame::CARD_ACTIONS,
+    
+    'addButton' => ControlClasses::button('small'),
+    'addIcon' => 'size-4 shrink-0',
+];
+$labels = [
+    'products' => __('%1 products'),
+    'product' => __('1 product'),
+    'noProducts' => __('No products yet'),
+    'startingAt' => __('Shoppers see “Starting at %1”'),
+    'nothingToBuy' => __('Shoppers can’t buy anything here until a product is enabled and in stock'),
+    'add' => __('Add products'),
+    'productColumn' => __('Product'),
+    'priceColumn' => __('Price'),
+    'quantityColumn' => __('Default quantity'),
+    'quantityFor' => __('Default quantity for %1'),
+    'quantityTip' => __('Fills in the quantity shoppers see on the product page. 0 leaves it empty until they choose one.'),
+    'quantityTipButton' => __('About default quantity'),
+    'outOfStock' => __('Out of stock'),
+    'disabled' => __('Disabled'),
+    'open' => __('Open %1'),
+    'emptyTitle' => __('No products in this group yet'),
+    'emptyText' => __('Add the products shoppers choose from. Each one keeps its own page, price and stock.'),
+    'actionsFor' => __('Actions for %1'),
+];
+$iconNames = [
+    'open' => 'records/square-arrow-out-up-right',
+    'info' => 'records/information',
+    'empty' => 'collections/package-plus',
+];
+?>
+<template data-collection-kind-config data-classes="<?= $escaper->escapeHtmlAttr($encode($classes)) ?>"
+          data-labels="<?= $escaper->escapeHtmlAttr($encode(array_map('strval', $labels))) ?>"></template>
+<?php foreach ($iconNames as $name => $icon): ?>
+    <template data-collection-icon="<?= $escaper->escapeHtmlAttr($name) ?>">
+        <?= $icons->renderHtml($icon, '', ['width' => 16, 'height' => 16]) ?>
+    </template>
+<?php endforeach; ?>
+<?php // The card the script fills; until it runs it says how many products there are. ?>
+<section class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD) ?>" data-section-card
+         data-collection-card="<?= $escaper->escapeHtmlAttr($collection['name']) ?>"
+         aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-title') ?>">
+    <?php // Until the section frame prints the section's own sentence, the card starts with it. ?>
+    <p class="<?= $escaper->escapeHtmlAttr(ProductList::LEAD) ?>" data-collection-lead>
+        <?= $escaper->escapeHtml(__('Products that are also sold on their own, shown together. Shoppers pick a quantity for each and add the ones they want.')) ?>
+    </p>
+    <header class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD_HEAD) ?>">
+        <div class="grid min-w-0 gap-0.5">
+            <h3 class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD_TITLE) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>"
+                data-collection-card-title>
+                <?= $escaper->escapeHtml($count === 1 ? $labels['product'] : ($count ? __('%1 products', $count) : $labels['noProducts'])) ?>
+            </h3>
+            <p class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD_DESC) ?>" data-collection-card-desc hidden></p>
+        </div>
+        <span class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD_ACTIONS) ?>" data-collection-card-actions></span>
+    </header>
+    <div class="grid min-w-0 pt-3" data-collection-card-body></div>
+</section>
+<?php if ($kinds->claim('script:grouped')): ?>
+    <script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminCompatibility::js/product-collection-grouped.js')) ?>"></script>
+<?php endif; ?>

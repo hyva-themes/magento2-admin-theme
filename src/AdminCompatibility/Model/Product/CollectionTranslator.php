@@ -11,6 +11,7 @@ namespace Hyva\AdminCompatibility\Model\Product;
 
 use Hyva\AdminCompatibility\Model\Product\Translator\DownloadableLinksFactory;
 use Magento\Catalog\Model\Product;
+use Magento\Framework\Locale\FormatInterface;
 use Magento\Framework\View\Element\UiComponentInterface;
 use Magento\Ui\Component\Form\Fieldset;
 
@@ -18,6 +19,8 @@ class CollectionTranslator implements SectionTranslatorInterface
 {
     public function __construct(
         private readonly DownloadableLinksFactory $downloadableLinks,
+        private readonly LinkedProductDetails $linkedProducts,
+        private readonly FormatInterface $format,
         private readonly array $linkModes = []
     ) {
     }
@@ -97,7 +100,8 @@ class CollectionTranslator implements SectionTranslatorInterface
                 continue;
             }
             $prefix = "links[$key]";
-            $rows = array_values((array) ($source['links'][$key] ?? []));
+            // Each row also says where the product is edited, and whether it is enabled and in stock (not posted).
+            $rows = $this->linkedProducts->apply(array_values((array) ($source['links'][$key] ?? [])));
             $selector = $this->findComponent($group, 'insertListing');
             $readonly = !$selector || (bool) $product->getData(($grouped ? 'grouped' : $key) . '_readonly');
             $collection = $this->collection($component, $rows, $prefix);
@@ -124,6 +128,12 @@ class CollectionTranslator implements SectionTranslatorInterface
                     return null;
                 }
                 $collection['orderStart'] = 0;
+                // The listing's prices are formatted; the "Starting at" price reads them back with these symbols.
+                $priceFormat = $this->format->getPriceFormat();
+                $collection['priceFormat'] = [
+                    'decimal' => (string) ($priceFormat['decimalSymbol'] ?? '.'),
+                    'group' => (string) ($priceFormat['groupSymbol'] ?? ','),
+                ];
             }
             if (!$readonly) {
                 $picker = $this->config($selector);

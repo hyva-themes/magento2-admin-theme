@@ -1159,6 +1159,14 @@
                     row.sku = item.sku;
                     row.thumbnail = row.thumbnail ?? item.thumbnail_src;
                     if (collection.reachability && item.reachability) row.reachability = item.reachability;
+                    // A link row also says where the product is edited and whether it is enabled and in stock, as
+                    // LinkedProductDetails does for the saved rows. Only id, position and the row's fields are posted.
+                    if (collection.linkRows && !collection.postFields) {
+                        row.url ??= item.thumbnail_link;
+                        row.enabled ??= item.status === undefined ? undefined : string(item.status) === '1';
+                        row.inStock ??= item.is_in_stock === undefined || item.is_in_stock === null
+                            ? null : string(item.is_in_stock) === '1';
+                    }
                     for (const field of collection.fields) {
                         if (field.default !== null && read(row, field.path) === undefined) {
                             write(row, field.path, field.default);

@@ -576,7 +576,7 @@ the posted hidden inputs (`[data-collection-payload]`) in step. The section's **
 
 | Kind | Collections | Partial (`templates/product/collection/`) | Script |
 | --- | --- | --- | --- |
-| `grouped` | `links[associated]` | `grouped.phtml` | — (generic) |
+| `grouped` | `links[associated]` | `grouped.phtml` (prints the card) | `product-collection-grouped.js` (count, “Starting at” price, columns, grips, row actions) |
 | `related` | every `links[…]` list with no settings per row (related, up-sell, cross-sell, Linked Products, a module's link mode) | `related.phtml` | — (generic) |
 | `bundle` | `bundle_options[bundle_options]` | `bundle.phtml` | — (generic) |
 | `downloadable` | a section with `data.downloadable` | `downloadable.phtml` | `product-collection-downloadable.js` (the "downloadable product" switch) |
@@ -638,3 +638,9 @@ Rules for a kind:
 - Print cards, not a section heading: the page shell prints the section frame and title
   (`Hyva\AdminCompatibility\Ui\SectionFrame`, see [UI components](ui-components.md)).
 - Unknown collections keep the generic rendering; a kind script that is missing must leave the section working.
+- To fill cards the frame holds directly, print them in the partial with `data-section-card` (the product editor then
+  leaves out its own card) and return the card from `list()`: grouped prints its card with the count, and its script
+  fills it.
+- Link rows (`links[…]`) carry `url` (the product's edit page), `enabled`, `inStock` (null when unknown) and
+  `priceValue` from `Model\Product\LinkedProductDetails`, for saved rows, rows a draft restores and rows the picker
+  adds (`openPicker` reads them from the listing, which `SelectorFields` gives `is_in_stock`). None of them is posted.

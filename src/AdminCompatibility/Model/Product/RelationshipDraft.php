@@ -38,7 +38,8 @@ class RelationshipDraft
         private readonly Http $request,
         private readonly AuthorizationInterface $authorization,
         private readonly CollectionTranslator $translator,
-        private readonly Serialize $serializer
+        private readonly Serialize $serializer,
+        private readonly LinkedProductDetails $details
     ) {
     }
 
@@ -156,7 +157,7 @@ class RelationshipDraft
             if ($additions === null) {
                 return null;
             }
-            $rows += $additions;
+            $rows += $this->details->apply($additions);
         }
 
         $result = [];
