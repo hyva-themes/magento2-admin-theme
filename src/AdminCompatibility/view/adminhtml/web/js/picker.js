@@ -663,12 +663,26 @@
                 more.hidden = true;
                 const room = this.value.clientWidth;
                 if (!room || this.value.scrollWidth <= room) return;
+                // Every check below forces a layout and a multiselect can hold hundreds of chosen options (Allow
+                // Countries), so estimate the count from one reading of the tokens' ends, then correct it.
+                more.textContent = '+' + (tokens.length - 1);
                 more.hidden = false;
-                let shown = tokens.length;
-                while (shown > 1 && this.value.scrollWidth > room) {
-                    tokens[--shown].hidden = true;
-                    more.textContent = '+' + (tokens.length - shown);
-                }
+                const style = getComputedStyle(this.value);
+                const box = this.value.getBoundingClientRect();
+                const reserve = more.getBoundingClientRect().width + (parseFloat(style.columnGap) || 0);
+                const ends = tokens.map(token => {
+                    const rect = token.getBoundingClientRect();
+                    return style.direction === 'rtl' ? box.right - rect.left : rect.right - box.left;
+                });
+                const overflows = count => {
+                    tokens.forEach((token, index) => { token.hidden = index >= count; });
+                    more.textContent = '+' + (tokens.length - count);
+                    return this.value.scrollWidth > room;
+                };
+                let shown = Math.min(tokens.length - 1, Math.max(1, ends.filter(end => end + reserve <= room).length));
+                while (shown < tokens.length - 1 && !overflows(shown + 1)) shown += 1;
+                while (shown > 1 && overflows(shown)) shown -= 1;
+                overflows(shown);
             };
             fit();
             this.fitTokens = fit;
