@@ -45,8 +45,9 @@ class Header implements ArgumentInterface
         $id = (int) $form['id'];
         $store = (int) $form['store'];
         $path = (string) $form['path'];
+        // A new category is not in the tree yet: its path is its parent's.
         $ids = array_values(array_filter(
-            array_map('intval', explode('/', $path)),
+            array_map('intval', explode('/', (string) ($form['parent']['path'] ?? $path))),
             static fn (int $ancestor): bool => $ancestor > Category::TREE_ROOT_ID && $ancestor !== $id
         ));
         if (!empty($form['parent']) && (int) $form['parent']['id'] > Category::TREE_ROOT_ID

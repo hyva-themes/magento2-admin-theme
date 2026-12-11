@@ -165,7 +165,10 @@ class Form
             'store' => (int) $category->getStoreId(),
             'name' => (string) $category->getName(),
             'path' => (string) $category->getPath(),
-            'parent' => $parent ? ['id' => (int) $parent->getId(), 'name' => (string) $parent->getName()] : null,
+            'childrenCount' => (int) $category->getChildrenCount(),
+            'parent' => $parent ? [
+                'id' => (int) $parent->getId(), 'name' => (string) $parent->getName(), 'path' => (string) $parent->getPath(),
+            ] : null,
             'deleteUrl' => $deleteUrl,
             'assignments' => $prepared['assignments'],
             'assignmentsReadonly' => (bool) $category->getProductsReadonly(),

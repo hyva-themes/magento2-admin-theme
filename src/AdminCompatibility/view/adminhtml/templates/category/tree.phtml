@@ -28,6 +28,29 @@ $canAdd = $defaultStore && (int) $block->getCategoryId() > 0;
 $canAddChild = $canAdd && $block->canAddSubCategory();
 $canAddRoot = $canAdd && $block->canAddRootCategory();
 $move = $block->canMoveNodes();
+// The Add menu: inside the open category, next to it (in its parent), or a new catalogue (a root).
+$current = $block->getCategory();
+$currentName = $current ? (string) $current->getName() : '';
+$sibling = $canAddChild ? $block->getSiblingAdd() : null;
+$addItems = [];
+if ($canAddChild) {
+    $addItems[] = [
+        'key' => 'child', 'url' => $block->getAddUrl(false), 'icon' => 'tree/folder-plus',
+        'label' => __('Inside %1', $currentName), 'note' => __('As its last subcategory'),
+    ];
+}
+if ($sibling) {
+    $addItems[] = [
+        'key' => 'sibling', 'url' => $sibling['url'], 'icon' => 'tree/folder-input',
+        'label' => __('Next to %1', $currentName), 'note' => __('In %1', $sibling['name']),
+    ];
+}
+if ($canAddRoot) {
+    $addItems[] = [
+        'key' => 'root', 'url' => $block->getAddUrl(true), 'icon' => 'store',
+        'label' => __('A new catalogue'), 'note' => __('A root for another store'),
+    ];
+}
 $hasEditableTree = (bool) array_filter(
     $nodes,
     static fn (array $node): bool => !empty($node['allowDrag']) || !empty($node['children'])
@@ -68,6 +91,9 @@ $iconButton = $styles->button('small', 'quiet', true);
        data-category-move-reload="<?= $escaper->escapeHtmlAttr(__('The tree could not be refreshed. Reload this page before moving another category.')) ?>"
        data-category-move-success="<?= $escaper->escapeHtmlAttr(__('You moved the category.')) ?>"
        data-category-move-invalid="<?= $escaper->escapeHtmlAttr(__('Choose another target position.')) ?>"
+       data-category-move-title="<?= $escaper->escapeHtmlAttr(__('Move %1')) ?>"
+       data-category-move-now="<?= $escaper->escapeHtmlAttr(__('Now in %1')) ?>"
+       data-category-move-confirm="<?= $escaper->escapeHtmlAttr(__('Move')) ?>"
     <?php endif; ?>>
     <div class="grid min-w-0 gap-3 px-5 pt-6 pb-4 @min-[64rem]/category:px-6 @min-[64rem]/category:pt-7">
         <div class="flex min-w-0 items-center gap-0.5">
@@ -85,26 +111,35 @@ $iconButton = $styles->button('small', 'quiet', true);
                     <?= $icons->renderHtml('tree/list-chevrons-down-up', 'hidden size-4 group-aria-pressed/expand:block') ?>
                 </button>
             <?php endif; ?>
-            <?php if ($canAddChild && $canAddRoot): ?>
+            <?php if (count($addItems) > 1): ?>
                 <button type="button" class="<?= $escaper->escapeHtmlAttr($iconButton) ?>" popovertarget="hyva-category-add-menu"
                         aria-haspopup="menu" aria-label="<?= $escaper->escapeHtmlAttr(__('Add category')) ?>"
                         data-admin-tooltip data-grid-actions-trigger>
                     <?= $icons->plusHtml('size-4') ?>
                 </button>
                 <div id="hyva-category-add-menu" popover="auto" role="menu" data-grid-actions-menu
-                     class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu')) ?>">
-                    <a role="menuitem" class="<?= $escaper->escapeHtmlAttr($menuItem) ?>" href="<?= $escaper->escapeUrl($block->getAddUrl(false)) ?>">
-                        <?= $icons->renderHtml('tree/folder-plus', $styles->get('control.menu-icon')) ?>
-                        <?= $escaper->escapeHtml(__('Add subcategory')) ?>
-                    </a>
-                    <a role="menuitem" class="<?= $escaper->escapeHtmlAttr($menuItem) ?>" href="<?= $escaper->escapeUrl($block->getAddUrl(true)) ?>">
-                        <?= $icons->renderHtml('store', $styles->get('control.menu-icon')) ?>
-                        <?= $escaper->escapeHtml(__('Add root category')) ?>
-                    </a>
+                     aria-label="<?= $escaper->escapeHtmlAttr(__('Add a category')) ?>"
+                     class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu')) ?> w-64">
+                    <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu-label')) ?> m-0" role="none">
+                        <?= $escaper->escapeHtml(__('Add a category')) ?>
+                    </p>
+                    <?php foreach ($addItems as $item): ?>
+                        <?php if ($item['key'] === 'root' && count($addItems) > 1): ?>
+                            <hr class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu-separator')) ?>">
+                        <?php endif; ?>
+                        <a role="menuitem" class="<?= $escaper->escapeHtmlAttr($menuItem . ' ' . $styles->get('editor-row.menu-item-two-lines')) ?>"
+                           href="<?= $escaper->escapeUrl($item['url']) ?>">
+                            <?= $icons->renderHtml($item['icon'], $styles->get('control.menu-icon') . ' mt-0.5') ?>
+                            <span class="<?= $escaper->escapeHtmlAttr($styles->get('editor-row.menu-item-text')) ?>">
+                                <span class="font-medium text-ink"><?= $escaper->escapeHtml($item['label']) ?></span>
+                                <span class="<?= $escaper->escapeHtmlAttr($styles->get('editor-row.menu-item-note')) ?>"><?= $escaper->escapeHtml($item['note']) ?></span>
+                            </span>
+                        </a>
+                    <?php endforeach; ?>
                 </div>
-            <?php elseif ($canAddChild || $canAddRoot): ?>
-                <a class="<?= $escaper->escapeHtmlAttr($iconButton) ?>" href="<?= $escaper->escapeUrl($block->getAddUrl(!$canAddChild)) ?>"
-                   aria-label="<?= $escaper->escapeHtmlAttr($canAddChild ? __('Add subcategory') : __('Add root category')) ?>" data-admin-tooltip>
+            <?php elseif ($addItems): ?>
+                <a class="<?= $escaper->escapeHtmlAttr($iconButton) ?>" href="<?= $escaper->escapeUrl($addItems[0]['url']) ?>"
+                   aria-label="<?= $escaper->escapeHtmlAttr($addItems[0]['key'] === 'root' ? __('Add root category') : __('Add subcategory')) ?>" data-admin-tooltip>
                     <?= $icons->plusHtml('size-4') ?>
                 </a>
             <?php endif; ?>
@@ -201,7 +236,7 @@ $iconButton = $styles->button('small', 'quiet', true);
         <button type="button" role="menuitem" class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu-item-destructive')) ?>"
                 aria-haspopup="dialog" data-category-menu-delete>
             <?= $icons->renderHtml('tree/trash-2', $styles->get('control.menu-icon-destructive')) ?>
-            <?= $escaper->escapeHtml(__('Delete…')) ?>
+            <?= $escaper->escapeHtml(__('Delete')) ?>
         </button>
     </div>
 </aside>

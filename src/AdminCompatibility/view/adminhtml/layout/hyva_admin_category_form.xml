@@ -13,6 +13,7 @@
     <update handle="hyva_admin_media_picker"/>
     <update handle="hyva_admin_inline_widget"/>
     <update handle="hyva_admin_category_tree"/>
+    <update handle="hyva_admin_category_selector"/>
     <update handle="tailwind_jit"/>
     <update handle="hyva_admin_full_width"/>
     <head>

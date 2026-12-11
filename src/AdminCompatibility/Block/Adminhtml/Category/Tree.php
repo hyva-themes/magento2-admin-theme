@@ -189,4 +189,27 @@ class Tree extends CategoryTree
             'store' => 0,
         ]);
     }
+
+    /**
+     * The open category's parent, for "Next to …" in the Add menu; null for a root (a catalogue) or a new category.
+     *
+     * @return array{name: string, url: string}|null
+     */
+    public function getSiblingAdd(): ?array
+    {
+        $category = $this->getCategory();
+        if (!$category instanceof Category || !$category->getId()) {
+            return null;
+        }
+        $parentId = (int) $category->getParentId();
+        if ($parentId <= Category::TREE_ROOT_ID) {
+            return null;
+        }
+        $parent = $category->getParentCategory();
+
+        return [
+            'name' => (string) $parent->getName(),
+            'url' => $this->getUrl('catalog/category/add', ['parent' => $parentId, 'store' => 0]),
+        ];
+    }
 }

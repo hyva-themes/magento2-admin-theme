@@ -120,12 +120,12 @@
         moved?.querySelector(':scope > [data-category-row] [role="treeitem"]')?.focus({preventScroll: true});
     }
 
-    async function moveCategory() {
-        const selection = readSelection();
+    async function moveCategory(prepared = null) {
+        const selection = prepared ?? readSelection();
         if (pending || stale || !selection || tree.hasAttribute('aria-busy')) return;
         pending = true;
         confirm.disabled = true;
-        dialog.close();
+        if (dialog.open) dialog.close();
         tree.setAttribute('aria-busy', 'true');
         status.textContent = '';
         try {
@@ -256,9 +256,14 @@
         const node = event.target.closest(nodeSelector);
         if (node) open(node);
     });
+    // "Move to…" with the category picker (category.js): the move is chosen there, {id, pid, paid, aid}.
+    tree.addEventListener('hyva:category-move-apply', event => {
+        const move = event.detail;
+        if (move?.id && move.pid && move.id !== move.pid) moveCategory(move);
+    });
     targetControl.addEventListener('change', syncDialog);
     position.addEventListener('change', syncDialog);
-    confirm.addEventListener('click', moveCategory);
+    confirm.addEventListener('click', () => moveCategory());
     dialog.addEventListener('close', () => {
         if (document.activeElement === document.body || !document.activeElement?.isConnected) {
             source?.querySelector(':scope > [data-category-row] [role="treeitem"]')?.focus({preventScroll: true});
