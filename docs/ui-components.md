@@ -279,3 +279,81 @@ Rules for a kind:
 - Print cards, not a section heading: the page shell prints the section frame and title
   (`Hyva\AdminCompatibility\Ui\SectionFrame`, above).
 - Unknown collections keep the generic rendering; a kind script that is missing must leave the section working.
+
+## Record field labels (Text inputs)
+
+`product/field.phtml` (the field renderer of every native form) prints the label above the control in
+`ControlClasses::FIELD_LABEL`. Required fields carry no marker (they keep `required` and validation); a field that
+may stay empty ends its label with "(optional)" in `ControlClasses::OPTIONAL_MARK`. Switches, two- or three-option
+choices, selects without an empty option, read-only values and the category selector get no marker. A field array
+may set `hideOptional` to drop it. Templates that print their own labels use the same two constants.
+
+## Input group with addon
+
+A unit, currency or address joined to an input (Record inputs I-03, I-04). `field.phtml` prints it for any text
+input whose field array has `addBefore` (Magento's `addbefore`: currency) or `addAfter` (`addafter`: the weight
+unit, shown as "kg"/"lb"); `ViewModel\FieldAddons` adds the storefront address before a product's or category's URL
+key. The addon is part of the input's description, and a click on it focuses the input (`ui-fields.js`).
+
+```php
+<div class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT_GROUP) ?>">
+    <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::ADDON_BEFORE) ?>" id="price-before" data-input-addon><span>€</span></span>
+    <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT_IN_GROUP) ?>">
+        <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT . ' rounded-s-none tabular-nums') ?>" aria-describedby="price-before" …>
+    </span>
+</div>
+```
+
+`ADDON_AFTER` goes after the input's span, with `rounded-e-none` on the input. The URL key's redirect switch
+(`url_key_create_redirect`, same name and value) is relabelled "Redirect the old URL when this changes" and sits
+full width under the URL key.
+
+## Counter
+
+"43 of 60" on the hint line of a text input or textarea with a recommended length (I-02, I-05); amber
+(`data-over`) past it, never blocking. `field.phtml` adds it to `meta_title` (60) and `meta_description` (160), or to
+any field array with `recommendedLength` (and `recommendedHint`). Elsewhere: put `data-ui-count="60"`,
+`data-ui-count-text="%1 of %2"` and `data-ui-count-over="…"` on the input, and in its hint
+(`ControlClasses::FIELD_COUNT`) a `<span class="ControlClasses::COUNT" data-ui-count-for="<input id>">` plus an
+empty `<span class="sr-only" role="status" data-ui-count-status="<input id>">`. Screen readers hear only the crossing
+of the recommendation. Script: `AdminCompatibility::js/ui-fields.js` (every shell page).
+
+## Search result preview
+
+`templates/ui/search-preview.phtml`: how the record may look in search results (site › path › URL key, title,
+description), updated live from the fields of its form, found by `data-product-field-code` (title: `meta_title`, then
+`name`/`title`; description: `meta_description`; key: `url_key`/`identifier`, else the name as a slug).
+`field.phtml` prints it inside the `meta_description` field, so it follows that field wherever a page shell moves
+it (product, category and CMS page SEO sections). To print it elsewhere, set block data `search_preview`
+(`site`, `path`, `title`, `text`, `key`, `id`; `FieldAddons::preview($field)` gives `site` and `path`) and fetch
+the template from the same block.
+
+## Category tokens
+
+The category selector field (`ViewModel\CategorySelector::fieldAttribute()`) takes `appearance => 'tokens'` for the
+Record inputs I-19 field: a select-looking box (it opens the category picker), each category a token with its path
+as a quiet key ("Living Room › **Seating**", root left out), and `summary => ['one' => …, 'many' => '%1 …']` for the
+line under it. The product's Categories field uses it; the posted `product[category_ids][]` is unchanged.
+
+## Code textarea
+
+A textarea for layout XML (`custom_layout_update`, `layout_update_xml`, `validate-xml`, or a field array with
+`code`) gets `ControlClasses::CODE_TEXTAREA` (mono font), no spell check and no counter.
+
+## Date range
+
+Magento's date pairs (`news_from_date`/`news_to_date`, `special_from_date`/`special_to_date`,
+`custom_design_from`/`custom_design_to`) show as one field: one label ("Show as new"), the two real date inputs
+side by side with an en dash, each with an aria-label for its end, and a help line. `field.phtml` marks the start
+field with `data-ui-date-range="<end code>"` (+ `-label`, `-hint`, `-from`, `-to`); `ui-fields.js` joins them when
+both are plain (no Use Default Value); without the script they stay two fields. Names, formats and posting are
+unchanged.
+
+## Repeating rows
+
+`Hyva\AdminCompatibility\Ui\RepeatingRows` (I-21): `FRAME` (container), `HEAD` (column headings from 35rem),
+`ROWS`, `ROW`, `CELLS` (+ the template's own `@min-[35rem]:grid-cols-[…]`), `FIRST` (the cell that takes its own
+line under 35rem), `REMOVE` (icon button, neutral at rest, red on hover; Lucide `menu/trash-2`), `ADD` (tertiary
+"+ Add a …" under the rows), `EMPTY`. Every input has a label naming its row ("Price, row 2"), renumbered after
+adds and removes. Used by `product/amount-rows.phtml` (gift card amounts); the tier price table
+(`product/collection*.phtml`) can adopt the same constants.
