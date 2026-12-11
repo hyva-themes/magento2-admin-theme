@@ -195,6 +195,9 @@ class Search
         if ($result->pinId !== null && preg_match(self::PIN_REFERENCE, $reference)) {
             $data['pin'] = $reference;
         }
+        if ($result->icon !== null && preg_match('/\A[a-z][a-z0-9_-]{0,63}\z/', $result->icon)) {
+            $data['icon'] = $result->icon;
+        }
         if ($result->url !== null) {
             return $data + ['url' => $result->url];
         }

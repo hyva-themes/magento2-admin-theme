@@ -321,7 +321,10 @@
             }
         }
 
-        const icon = icons.get(record.category) ?? icons.get(isAction ? 'actions' : 'record');
+        // A result may name one of the icons shipped in the template; its markup never comes from the response.
+        const named = typeof record.icon === 'string' && !['enter', 'star'].includes(record.icon)
+            ? icons.get(record.icon) : undefined;
+        const icon = named ?? icons.get(record.category) ?? icons.get(isAction ? 'actions' : 'record');
         const copy = document.createElement('span');
         copy.className = 'ha-quick-search-row-copy';
         const title = document.createElement('span');

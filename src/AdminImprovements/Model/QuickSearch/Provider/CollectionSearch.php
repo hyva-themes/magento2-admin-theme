@@ -41,6 +41,7 @@ class CollectionSearch implements SearchProviderInterface
      * @param list<string> $contextFields Shown under the title, joined with a dot.
      * @param list<string> $quickFields Prefix-matched in Everything. Defaults to the title field.
      * @param list<string> $deepFields Matched anywhere in the category tab. Defaults to the quick fields.
+     * @param ?string $icon A palette icon name for each result; see SearchResult::link().
      */
     public function __construct(
         private readonly AuthorizationInterface $authorization,
@@ -60,7 +61,8 @@ class CollectionSearch implements SearchProviderInterface
         private readonly array $deepFields = [],
         private readonly ?string $storeField = null,
         private readonly ?string $websiteField = null,
-        private readonly int $minQueryLength = 2
+        private readonly int $minQueryLength = 2,
+        private readonly ?string $icon = null
     ) {
     }
 
@@ -156,7 +158,8 @@ class CollectionSearch implements SearchProviderInterface
                 $this->backendUrl->getUrl($this->route, [$this->routeIdParam => $id]),
                 $labels,
                 $typeLabel,
-                $id
+                $id,
+                $this->icon
             );
         }
 
