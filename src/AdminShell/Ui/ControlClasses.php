@@ -76,6 +76,10 @@ class ControlClasses
     // A menu item's 16px leading icon: tertiary at rest, secondary while its item is hovered or focused.
     public const MENU_ICON = 'size-4 flex-none text-muted group-hover/item:text-secondary group-focus-visible/item:text-secondary';
     public const MENU_ICON_DESTRUCTIVE = 'size-4 flex-none text-current';
+
+    /** The tooltip (tooltips.js): the white Float surface shared by menus and popovers, a few words, never links. */
+    public const TOOLTIP = 'ha-tooltip pointer-events-none fixed inset-auto z-100 m-0 w-max rounded-control border-0 bg-surface'
+        . ' px-2.5 py-1.5 text-xs/[inherit] font-medium wrap-anywhere text-ink shadow-(--shadow-float)';
     // The row "⋯" trigger: a 30px icon button on a white plate that shows while its row (group/row) is hovered, has
     // focus inside or its menu is open, while the grid is used from the keyboard (data-grid-keys on an ancestor), and
     // always on touch screens, where it drops the plate.

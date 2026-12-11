@@ -72,16 +72,7 @@
             // Anchored to its field (popover) it is the design system's listbox: no head, a 6px inset, the float
             // shadow (its own hairline, so no border), at least as wide as the field and up to 320px tall. As a sheet
             // on small or touch screens it keeps its head, whose close button is the only visible way out.
-            this.dialog = element('dialog', 'ha-picker-dialog fixed m-0 w-full max-w-none overflow-hidden rounded-t-panel border'
-                + ' border-line bg-surface text-ink shadow-(--shadow-overlay) [inset:auto_0_0] max-h-[min(75dvh,36rem)]'
-                + ' flex-col open:flex backdrop:bg-overlay data-[mode=popover]:rounded-panel data-[mode=popover]:border-0'
-                + ' data-[mode=popover]:shadow-(--shadow-float)'
-                + ' data-[mode=popover]:[inset:var(--picker-edge)_auto_auto_var(--picker-left)]'
-                + ' data-[mode=popover]:w-max data-[mode=popover]:min-w-(--picker-width)'
-                + ' data-[mode=popover]:max-w-[min(calc(100vw-1.5rem),max(var(--picker-width),24rem))]'
-                + ' data-[mode=popover]:max-h-[min(20rem,var(--picker-height))]'
-                + ' data-[mode=popover]:backdrop:bg-transparent'
-                + ' data-[mode=popover]:data-[side=top]:[inset-block:auto_var(--picker-edge)]');
+            this.dialog = element('dialog', classes.dialog);
             this.dialog.id = 'hyva-admin-picker';
             this.title = element('h2', 'min-w-0 text-sm font-semibold wrap-anywhere');
             this.title.id = 'hyva-admin-picker-title';
@@ -462,14 +453,11 @@
                 && options.length >= 2 && options.length <= 5 && short
                 && options.every(option => option.parentElement === select && option.value && isSelectable(option));
             const inline = select.classList.contains('ha-input-inline');
-            const wrapper = element('div', inline ? 'ha-picker ha-picker-inline relative grid min-w-[min(11rem,100%)]'
-                : 'ha-picker relative grid min-w-0');
+            const wrapper = element('div', dialog.classes[inline ? 'fieldInline' : 'field']);
             this.wrapper = wrapper;
             this.trigger = inlineChoices ? element('div', dialog.classes.chips) : element('button',
-                this.switch ? 'ha-picker-switch group' : 'flex cursor-pointer items-center justify-between gap-2.5 text-start'
-                    // While its list is open the field keeps the focus ring.
-                    + ' aria-expanded:border-focus aria-expanded:shadow-[0_0_0_1px_var(--color-focus),0_0_0_4px_var(--focus-halo)] '
-                    + dialog.classes[inline ? 'inline' : 'input']);
+                this.switch ? dialog.classes.switchTrigger
+                    : dialog.classes.trigger + ' ' + dialog.classes[inline ? 'inline' : 'input']);
             this.trigger.id = select.id + '-trigger';
             // A multiselect shows what is chosen as value tokens on one line, then "+n" (design system Multi-select).
             this.tokens = select.multiple && !inlineChoices;
@@ -498,7 +486,7 @@
             if (this.switch) {
                 this.trigger.setAttribute('role', 'switch');
                 this.value.setAttribute('aria-hidden', 'true');
-                const track = element('span', 'ha-picker-track');
+                const track = element('span', dialog.classes.track);
                 track.setAttribute('aria-hidden', 'true');
                 this.trigger.append(track);
             } else if (inlineChoices) {
@@ -759,10 +747,8 @@
             const signal = this.events.signal;
             const id = 'hyva-admin-toggles-' + (++togglesId);
 
-            this.wrapper = element('div', 'ha-picker relative grid min-w-0');
-            this.trigger = element('button', 'flex cursor-pointer items-center justify-between gap-2.5 text-start'
-                + ' aria-expanded:border-focus aria-expanded:shadow-[0_0_0_1px_var(--color-focus),0_0_0_4px_var(--focus-halo)] '
-                + classes.input);
+            this.wrapper = element('div', classes.field);
+            this.trigger = element('button', classes.trigger + ' ' + classes.input);
             this.trigger.id = (select.id || id) + '-trigger';
             this.value = element('span', 'min-w-0 flex-1 truncate');
             this.value.id = this.trigger.id + '-value';

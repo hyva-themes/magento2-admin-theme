@@ -34,11 +34,8 @@
             <block name="hyva.admin.style.classes" template="Hyva_AdminShell::admin/style-classes.phtml">
                 <arguments>
                     <argument name="names" xsi:type="array">
-                        <item name="input" xsi:type="string">control.input</item>
-                        <item name="button" xsi:type="string">control.button</item>
-                        <item name="primary-button" xsi:type="string">control.primary-button</item>
-                        <item name="icon-button" xsi:type="string">control.icon-button</item>
-                        <item name="help-error" xsi:type="string">control.help-error</item>
+                        <item name="tooltip" xsi:type="string">control.tooltip</item>
+                        <item name="help" xsi:type="string">control.help</item>
                     </argument>
                 </arguments>
             </block>

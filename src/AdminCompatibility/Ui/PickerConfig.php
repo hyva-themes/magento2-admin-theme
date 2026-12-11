@@ -42,6 +42,33 @@ class PickerConfig
         . ' hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 aria-checked:bg-surface'
         . ' aria-checked:text-ink aria-checked:shadow-[inset_0_0_0_1px_var(--color-line)]';
 
+    /** The wrapper picker.js puts around a select it enhances, and the one for an inline (borderless) select. */
+    public const FIELD = 'ha-picker relative grid min-w-0';
+
+    public const FIELD_INLINE = 'ha-picker ha-picker-inline relative grid min-w-[min(11rem,100%)]';
+
+    /** The button that opens the list; the input classes follow it. While its list is open it keeps the focus ring. */
+    public const TRIGGER = 'flex cursor-pointer items-center justify-between gap-2.5 text-start'
+        . ' aria-expanded:border-focus aria-expanded:shadow-[0_0_0_1px_var(--color-focus),0_0_0_4px_var(--focus-halo)]';
+
+    /** The trigger of a yes/no select shown as a switch. */
+    public const SWITCH_TRIGGER = 'ha-picker-switch group';
+
+    /**
+     * The options list: a sheet with its head on small or touch screens, and anchored to its field (popover) the
+     * design system's listbox: no head, a 6px inset, the float shadow, as wide as the field and up to 320px tall.
+     */
+    public const DIALOG = 'ha-picker-dialog fixed m-0 w-full max-w-none overflow-hidden rounded-t-panel border'
+        . ' border-line bg-surface text-ink shadow-(--shadow-overlay) [inset:auto_0_0] max-h-[min(75dvh,36rem)]'
+        . ' flex-col open:flex backdrop:bg-overlay data-[mode=popover]:rounded-panel data-[mode=popover]:border-0'
+        . ' data-[mode=popover]:shadow-(--shadow-float)'
+        . ' data-[mode=popover]:[inset:var(--picker-edge)_auto_auto_var(--picker-left)]'
+        . ' data-[mode=popover]:w-max data-[mode=popover]:min-w-(--picker-width)'
+        . ' data-[mode=popover]:max-w-[min(calc(100vw-1.5rem),max(var(--picker-width),24rem))]'
+        . ' data-[mode=popover]:max-h-[min(20rem,var(--picker-height))]'
+        . ' data-[mode=popover]:backdrop:bg-transparent'
+        . ' data-[mode=popover]:data-[side=top]:[inset-block:auto_var(--picker-edge)]';
+
     // phpcs:ignore Magento2.Functions.StaticFunction -- Preserve the helper API used by compatibility templates and adapters.
     public static function labels(): array
     {
@@ -91,6 +118,12 @@ class PickerConfig
             'tokenMore' => $get('picker.token-more', self::TOKEN_MORE),
             'segments' => $get('picker.segments', self::SEGMENTS),
             'segment' => $get('picker.segment', self::SEGMENT),
+            'field' => $get('picker.field', self::FIELD),
+            'fieldInline' => $get('picker.field-inline', self::FIELD_INLINE),
+            'trigger' => $get('picker.trigger', self::TRIGGER),
+            'switchTrigger' => $get('picker.switch-trigger', self::SWITCH_TRIGGER),
+            'track' => $get('control.switch-track', Classes::SWITCH_TRACK),
+            'dialog' => $get('picker.dialog', self::DIALOG),
         ];
     }
 

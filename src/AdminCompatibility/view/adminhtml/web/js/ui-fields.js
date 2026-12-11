@@ -135,7 +135,7 @@
         to.setAttribute('aria-label', start.dataset.uiDateRangeTo || '');
         if (start.dataset.uiDateRangeHint && !start.querySelector('.ha-help')) {
             const hint = document.createElement('p');
-            hint.className = 'ha-help text-small text-muted';
+            hint.className = window.hyvaAdminStyles?.get('control.help') ?? 'ha-help';
             hint.id = from.id + '-range-help';
             hint.textContent = start.dataset.uiDateRangeHint;
             range.after(hint);
