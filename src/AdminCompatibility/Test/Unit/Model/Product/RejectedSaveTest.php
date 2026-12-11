@@ -32,15 +32,16 @@ use Magento\Framework\Serialize\Serializer\Serialize;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Magento adds a product's images (stripped of saved rows) and its image roles to the draft of every rejected save,
- * also when the gallery was not touched.
+ * Parts of a rejected save's draft that are not the editor's edits: what Magento adds to it, and what the form leaves
+ * out on purpose.
  */
-class RejectedSaveGalleryTest extends TestCase
+class RejectedSaveTest extends TestCase
 {
     private const ROLES = [
         'image' => '/a/b/main.jpg', 'small_image' => '/a/b/small.jpg', 'thumbnail' => '/a/b/small.jpg', 'swatch_image' => null,
     ];
 
+    // Magento adds a product's images (stripped of saved rows) and its image roles to every rejected save's draft.
     public function testUnchangedGalleryRetainedByMagentoIsNotAnEdit(): void
     {
         $draft = ['product' => ['name' => 'Edited', 'media_gallery' => ['images' => [], 'values' => []]] + self::ROLES];
@@ -82,17 +83,67 @@ class RejectedSaveGalleryTest extends TestCase
         self::assertSame(['thumbnail' => '/a/b/small.jpg'], $draft['product']);
     }
 
+    public function testAProductWithoutWeightPostsNoWeight(): void
+    {
+        $posted = ['product[product_has_weight]' => '0'];
+
+        self::assertTrue($this->restoreWeight($posted));
+    }
+
+    public function testAProductWithWeightMustPostIt(): void
+    {
+        $posted = ['product[product_has_weight]' => '1'];
+
+        self::assertFalse($this->restoreWeight($posted));
+    }
+
+    public function testAPostedWeightIsRestored(): void
+    {
+        $posted = ['product[product_has_weight]' => '1', 'product[weight]' => '2.5'];
+        $field = $this->weightField();
+
+        self::assertTrue($this->restoreWeight($posted, $field));
+        self::assertSame('2.5', $field['value']);
+    }
+
+    private function weightField(): array
+    {
+        return [
+            'name' => 'product[weight]', 'scope' => 'weight', 'type' => 'input', 'value' => '0', 'disabled' => false,
+            'omitUntouched' => false, 'validation' => ['validate-zero-or-greater' => true],
+        ];
+    }
+
+    private function restoreWeight(array $posted, ?array &$field = null): bool
+    {
+        $field ??= $this->weightField();
+        $expected = [];
+        $method = new \ReflectionMethod(RejectedSave::class, 'restoreField');
+        $method->setAccessible(true);
+
+        return $method->invokeArgs($this->rejectedSave(), [&$posted, &$expected, &$field, []]);
+    }
+
     private function drop(array &$draft, array $hidden = []): bool
     {
+        $rejected = $this->rejectedSave();
         $product = $this->createStub(Product::class);
         $product->method('getData')->willReturnCallback(static fn (string $key): mixed => self::ROLES[$key] ?? null);
+        $method = new \ReflectionMethod($rejected, 'dropRetainedMedia');
+        $method->setAccessible(true);
+
+        return $method->invokeArgs($rejected, [$product, ['hidden' => $hidden], &$draft]);
+    }
+
+    private function rejectedSave(): RejectedSave
+    {
         $gallery = new DefaultGalleryDraft(
             $this->createStub(PreservedData::class),
             $this->createStub(ScopedSaveToken::class),
             $this->createStub(GalleryRemoval::class),
             new Serialize()
         );
-        $rejected = new RejectedSave(
+        return new RejectedSave(
             $this->createStub(ScopedSaveToken::class),
             $this->createStub(RelationshipDraft::class),
             $this->createStub(AdvancedPricing::class),
@@ -110,9 +161,5 @@ class RejectedSaveGalleryTest extends TestCase
             $this->createStub(FixedProductTax::class),
             $this->createStub(FormFields::class)
         );
-        $method = new \ReflectionMethod($rejected, 'dropRetainedMedia');
-        $method->setAccessible(true);
-
-        return $method->invokeArgs($rejected, [$product, ['hidden' => $hidden], &$draft]);
     }
 }

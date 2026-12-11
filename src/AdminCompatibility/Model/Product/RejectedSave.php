@@ -522,6 +522,12 @@ class RejectedSave
         if ($field['disabled'] || !empty($field['inventory'])) {
             return true;
         }
+        if ($name === 'product[weight]' && !array_key_exists($name, $posted)
+            && ($posted['product[product_has_weight]'] ?? null) === '0'
+        ) {
+            // A product without weight disables the field (product-form.js), so a save posts none.
+            return true;
+        }
         if (isset($field['useConfig'])) {
             return $this->restoreUseConfig($posted, $field);
         }
