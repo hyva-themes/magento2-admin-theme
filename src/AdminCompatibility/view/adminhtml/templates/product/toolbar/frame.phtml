@@ -53,7 +53,7 @@ $dirtyNote = static fn (string $extra = ''): string => '<span class="' . $escape
             <span class="hidden min-w-0 group-data-[product-dirty]/editor:contents max-[40rem]:sr-only">
                 <?= /* @noEscape */ $dirtyNote() ?>
             </span>
-            <div class="ms-auto flex min-w-0 shrink-0 items-center" data-product-actions-slot="slim"></div>
+            <div class="ms-auto flex min-w-0 flex-1 items-center justify-end" data-product-actions-slot="slim"></div>
         </div>
     </div>
 <?php endif; ?>

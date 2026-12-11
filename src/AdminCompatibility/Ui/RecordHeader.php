@@ -74,7 +74,8 @@ class RecordHeader
     /** The actions keep their width; the title side gives way first. */
     public const ACTIONS_SLOT = 'flex min-w-0 flex-none @max-[35rem]/header:w-full @max-[35rem]/header:flex-auto';
 
-    public const ACTIONS = 'flex min-w-0 flex-auto flex-wrap items-center justify-end gap-2';
+    public const ACTIONS = 'flex min-w-0 flex-auto flex-wrap items-center justify-end gap-2'
+        . ' @max-[35rem]/header:flex-nowrap @max-[35rem]/header:justify-start';
 
     /** The slim bar: sticky, no height of its own, so nothing under it moves when it slides in. */
     public const SLIMBAR = 'pointer-events-none sticky top-0 z-6 -mb-5 h-0 min-w-0 sm:-mb-6';
@@ -89,5 +90,6 @@ class RecordHeader
     public const SLIM_BACK = '-ms-1.5 inline-grid size-8 flex-none place-items-center rounded-control text-secondary'
         . ' hover:bg-control-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-focus';
 
-    public const SLIM_TITLE = 'm-0 min-w-0 truncate text-large font-semibold text-ink';
+    /** On a phone the actions take the bar; the name gives way. */
+    public const SLIM_TITLE = 'm-0 min-w-0 truncate text-large font-semibold text-ink @max-[35rem]/header:sr-only';
 }
