@@ -28,7 +28,7 @@ $role = $user->getRole()?->getRoleName();
 <details class="relative min-w-0" data-side-pop data-side-pop-align="end">
     <summary class="ha-side-row ha-account-button" aria-label="<?= $escaper->escapeHtmlAttr(__('Account: %1', $name)) ?>"
              data-admin-tooltip="<?= $escaper->escapeHtmlAttr($name) ?>">
-        <?= /* @noEscape */ $avatars->renderHtml($userId, '-mx-0.75 size-6 text-micro') ?>
+        <?= /* @noEscape */ $avatars->renderHtml($userId, '-mx-0.75 size-6 text-micro', eager: true) ?>
         <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::SIDE_LABEL) ?>"><?= $escaper->escapeHtml($name) ?></span>
         <?= $icons->renderHtml('shell/chevron-up', 'ha-side-chevron size-4 flex-none text-navigation-muted') ?>
     </summary>
