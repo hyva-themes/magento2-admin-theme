@@ -379,6 +379,8 @@
         <plugin name="hyva_admin_generated_variation_sources" type="Hyva\AdminCompatibility\Plugin\SaveGeneratedVariationSources" sortOrder="-85"/>
         <plugin name="hyva_admin_configurable_variant_values" type="Hyva\AdminCompatibility\Plugin\SaveConfigurableVariantValues" sortOrder="-80"/>
         <plugin name="hyva_admin_downloadable_file_draft" type="Hyva\AdminCompatibility\Plugin\DownloadableFileDraft" sortOrder="-70"/>
+        <!-- Innermost: new variations commit with their product. -->
+        <plugin name="hyva_admin_generated_variations_together" type="Hyva\AdminCompatibility\Plugin\SaveGeneratedVariationsTogether" sortOrder="1000"/>
     </type>
     <type name="Magento\Catalog\Controller\Adminhtml\Product\Initialization\Helper">
         <plugin name="hyva_admin_scoped_composite_prepare" type="Hyva\AdminCompatibility\Plugin\ScopedCompositeSave" sortOrder="-100"/>
