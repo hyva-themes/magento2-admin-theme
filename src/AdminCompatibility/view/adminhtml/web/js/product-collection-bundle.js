@@ -271,12 +271,25 @@
             return item.enabled !== false && item.inStock !== false;
         }
 
+        // A bundle's special price is a percentage of its price; null when the page can't tell whether it applies
+        // today (special price dates).
+        function discount() {
+            const field = name => form.elements.namedItem('product[' + name + ']');
+            const special = field('special_price');
+            const value = special instanceof HTMLInputElement ? special.value.trim() : '';
+            if (value === '') return 1;
+            const dated = ['special_from_date', 'special_to_date']
+                .some(name => field(name) instanceof HTMLInputElement && field(name).value.trim() !== '');
+            const percent = Number(value);
+            return !dated && Number.isFinite(percent) && percent > 0 && percent <= 100 ? percent / 100 : null;
+        }
+
         // The lowest and highest price of the bundle with its default quantities, or null when it can't be worked out
-        // from what the page knows (an unknown price, a special or tier price, an option shoppers can't fill).
+        // from what the page knows (an unknown price, a dated special price or tier prices, which depend on the
+        // customer group and quantity, an option shoppers can't fill).
         function priceRange() {
-            const special = form.elements.namedItem('product[special_price]');
-            if ((special instanceof HTMLInputElement && special.value.trim() !== '')
-                || form.querySelector('input[name^="product[tier_price]["]')) {
+            const factor = discount();
+            if (factor === null || form.querySelector('input[name^="product[tier_price]["]')) {
                 return null;
             }
             const fixed = fixedPrice();
@@ -310,7 +323,7 @@
                 if (isRequired(option)) low += Math.min(...values);
                 high += several(option) ? values.reduce((sum, value) => sum + value, 0) : Math.max(...values);
             }
-            return rows.length ? [low, high] : null;
+            return rows.length ? [low * factor, high * factor] : null;
         }
 
         function summary() {
@@ -567,7 +580,7 @@
             canHead.append(headLabel(labels.canChangeColumn), tip);
             head.append(make('span'), headLabel(labels.itemColumn),
                 headLabel(fixed ? labels.addsColumn : labels.priceColumn, classes.headEnd),
-                headLabel(labels.quantityColumn, classes.headEnd), canHead, make('span'));
+                headLabel(labels.quantityColumn, classes.headEnd), canHead);
 
             const list = make('ol', classes.items);
             list.setAttribute('aria-label', labels.itemsIn.replace('%1', optionName));
@@ -640,6 +653,31 @@
                 return wrapper;
             }
 
+            // Open product and Remove, on a plate at the end of the item (ProductList::ROW_ACTIONS).
+            function rowActions(row, name) {
+                const plate = make('div', classes.rowActions);
+                plate.setAttribute('role', 'group');
+                plate.setAttribute('aria-label', labels.actionsFor.replace('%1', name));
+                const url = typeof row.url === 'string' && /^https?:/i.test(row.url) ? row.url : '';
+                if (url) {
+                    const open = make('a', classes.action);
+                    open.href = url;
+                    open.append(icon('open'));
+                    open.setAttribute('aria-label', labels.open.replace('%1', name));
+                    open.dataset.adminTooltip = '';
+                    plate.append(open);
+                }
+                if (!readonly) {
+                    const remove = button('', classes.remove, () => removeItem(row));
+                    remove.append(icon('trash'));
+                    remove.setAttribute('aria-label', labels.removeFrom.replace('%1', name).replace('%2', optionName));
+                    remove.dataset.adminTooltip = '';
+                    remove.dataset.collectionRemove = '';
+                    plate.append(remove);
+                }
+                return plate.childElementCount ? plate : null;
+            }
+
             // The default quantity, can change and fixed-price controls are the generic ones (validation, integer
             // quantities, switches), relabelled for the row.
             function control(field, row, inline = true) {
@@ -703,6 +741,8 @@
                 if (row.enabled === false) entry.dataset.off = '';
                 entry.append(sorter && selections.length > 1 ? sorter.handle(entry, row, name) : make('span'));
                 entry.append(identity(row, name), priceCell(row, name));
+                const actions = rowActions(row, name);
+                if (actions) entry.children[1].append(actions);
 
                 const quantity = control(quantityField, row);
                 quantity.wrapper.className = classes.rowField + ' ' + classes.cell;
@@ -730,16 +770,6 @@
                     entry.append(can.wrapper);
                 }
 
-                if (!readonly) {
-                    const remove = button('', classes.remove, () => removeItem(row));
-                    remove.append(icon('trash'));
-                    remove.setAttribute('aria-label', labels.removeFrom.replace('%1', name).replace('%2', optionName));
-                    remove.dataset.adminTooltip = '';
-                    remove.dataset.collectionRemove = '';
-                    entry.append(remove);
-                } else {
-                    entry.append(make('span'));
-                }
                 return entry;
             }
 
@@ -765,7 +795,7 @@
             refreshSummary();
         });
         form.addEventListener('input', event => {
-            if (/^product\[(price|special_price)\]$/.test(event.target?.name ?? '')) refreshSummary();
+            if (/^product\[(price|special_price|special_from_date|special_to_date)\]$/.test(event.target?.name ?? '')) refreshSummary();
         });
         api.root.addEventListener('product:fields-updated', refreshSummary);
         render();

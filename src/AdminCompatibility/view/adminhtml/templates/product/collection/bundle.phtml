@@ -54,7 +54,7 @@ foreach ((array) ($shipment['options'] ?? []) as $option) {
 $shipmentCards = $shipment !== null && array_column($shipmentOptions, 'value') === ['0', '1'];
 $count = count($collection['rows'] ?? []);
 $encode = static fn (array $value): string => json_encode($value, JSON_THROW_ON_ERROR);
-$cell = 'col-start-2 flex min-w-0 items-center gap-2 @min-[42rem]/card:col-start-auto';
+$cell = 'col-start-2 flex min-w-0 items-center gap-2 @min-[38rem]/card:col-start-auto';
 $columns = 'grid-cols-[1.75rem_minmax(0,1fr)]';
 $classes = [
     // Each option is a card; the cards and the options' list are separated by a line, as the frame's cards are.
@@ -80,13 +80,14 @@ $classes = [
     'icon' => $styles->button('small', 'quiet', true),
     'removeOption' => $styles->button('small', 'quiet', true) . ' ' . $styles->get('product-list.remove'),
     // Items: grip, item (default star, thumbnail, name and SKU), price (or what it adds), default quantity, can
-    // change, remove: the item takes the rest (minmax(0,1fr)), the others keep fixed widths. Under 42rem of card
-    // width, where the item would get less than about 12rem, the columns wrap under the item and their labels show.
+    // change: the item takes the rest (minmax(0,1fr)), the others keep fixed widths. Open product and Remove show on
+    // a plate at the end of the item on hover or focus (always on touch screens). Under 38rem of card width, where
+    // the item would get less than about 12rem, the columns wrap under the item and their labels show.
     'items' => 'm-0 grid min-w-0 list-none p-0',
     'itemsHead' => 'hidden min-h-10 items-center gap-x-3 border-t border-line px-3 py-1.5 text-small/4 font-medium'
-        . ' text-secondary @min-[42rem]/card:grid',
-    'columnsDynamic' => $columns . ' @min-[42rem]/card:grid-cols-[1.75rem_minmax(0,1fr)_6rem_4.5rem_6rem_2.5rem]',
-    'columnsFixed' => $columns . ' @min-[42rem]/card:grid-cols-[1.75rem_minmax(0,1fr)_8.5rem_4.5rem_6rem_2.5rem]',
+        . ' text-secondary @min-[38rem]/card:grid',
+    'columnsDynamic' => $columns . ' @min-[38rem]/card:grid-cols-[1.75rem_minmax(0,1fr)_5.5rem_6.75rem_6rem]',
+    'columnsFixed' => $columns . ' @min-[38rem]/card:grid-cols-[1.75rem_minmax(0,1fr)_8.5rem_6.75rem_6rem]',
     'item' => 'group/row relative grid min-h-13 items-center gap-x-3 gap-y-1.5 border-t border-line bg-surface px-3 py-2'
         . ' hover:bg-subtle focus-within:bg-subtle data-off:[&_[data-row-text]]:text-muted data-off:[&_img]:opacity-55'
         . ' motion-safe:transition-[background-color,opacity] motion-safe:duration-150'
@@ -95,10 +96,11 @@ $classes = [
         . ' data-[collection-drop=after]:shadow-[inset_0_-2px_0_var(--color-accent)]',
     'cell' => $cell,
     'number' => 'col-start-2 flex min-w-0 items-center gap-2 text-body text-ink tabular-nums'
-        . ' @min-[42rem]/card:col-start-auto @min-[42rem]/card:justify-end',
-    'headEnd' => 'text-end',
+        . ' @min-[38rem]/card:col-start-auto @min-[38rem]/card:justify-end',
+    // A heading wider than its column (Default quantity) overflows towards the item, not over the next column.
+    'headEnd' => 'justify-self-end whitespace-nowrap text-end',
     'headCell' => 'flex min-w-0 items-center gap-1 whitespace-nowrap',
-    'identity' => $styles->get('product-list.identity') . ' gap-2',
+    'identity' => $styles->get('product-list.identity') . ' relative gap-2',
     'identityText' => $styles->get('product-list.identity-text'),
     'thumbnail' => $styles->get('product-list.thumb-sm'),
     'nameLink' => $styles->get('data-table.name-link'),
@@ -110,13 +112,13 @@ $classes = [
     'star' => $styles->button('small', 'quiet', true) . ' -mx-1 text-hint hover:text-secondary'
         . ' aria-pressed:text-accent aria-pressed:hover:text-accent-strong aria-pressed:[&>svg]:fill-current',
     // Stacked, the labels share one width so the controls line up.
-    'cellLabel' => $styles->get('control.label') . ' w-32 shrink-0 whitespace-nowrap @min-[42rem]/card:sr-only',
+    'cellLabel' => $styles->get('control.label') . ' w-32 shrink-0 whitespace-nowrap @min-[38rem]/card:sr-only',
     'rowField' => 'flex min-w-0 items-center gap-2 [&>.ha-input]:w-16 [&>.ha-input]:tabular-nums'
-        . ' @min-[42rem]/card:justify-end',
-    'rowLabel' => $styles->get('control.label') . ' w-32 shrink-0 whitespace-nowrap @min-[42rem]/card:sr-only',
+        . ' @min-[38rem]/card:justify-end',
+    'rowLabel' => $styles->get('control.label') . ' w-32 shrink-0 whitespace-nowrap @min-[38rem]/card:sr-only',
     'switchField' => 'flex min-w-0 items-center gap-2',
     'priceGroup' => $styles->get('control.input-group') . ' w-full max-w-36 [&_.ha-input]:min-w-0 [&_.ha-input]:tabular-nums'
-        . ' @min-[42rem]/card:ms-auto',
+        . ' @min-[38rem]/card:ms-auto',
     // "$ / %" is a select joined to the amount as the input group's addon (ControlClasses::ADDON_BEFORE's look),
     // with the shared chevron instead of the browser's own select.
     'priceTypeBox' => 'relative z-1 -me-px flex flex-none',
@@ -127,10 +129,9 @@ $classes = [
     'none' => 'cursor-help rounded-[2px] text-hint focus-visible:outline-2 focus-visible:outline-offset-2'
         . ' focus-visible:outline-focus',
     'tip' => $styles->get('product-list.tip'),
-    'remove' => $styles->button('small', 'quiet', true) . ' ' . $styles->get('product-list.remove')
-        . ' absolute end-2 top-2 opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100'
-        . ' focus-visible:opacity-100 pointer-coarse:opacity-100 @min-[42rem]/card:static'
-        . ' motion-safe:transition-opacity motion-safe:duration-(--duration-fast)',
+    'rowActions' => $styles->get('product-list.row-actions'),
+    'action' => $styles->button('small', 'quiet', true),
+    'remove' => $styles->button('small', 'quiet', true) . ' ' . $styles->get('product-list.remove'),
     'emptyItems' => 'm-0 flex flex-wrap items-center gap-x-1.5 gap-y-1 border-t border-line px-5 py-4 text-small'
         . ' text-secondary',
     'link' => 'cursor-pointer rounded-[2px] border-0 bg-transparent p-0 font-medium text-accent-strong underline'
@@ -192,6 +193,8 @@ $labels = [
     'outOfStock' => __('Out of stock'),
     'disabled' => __('Disabled'),
     'removeFrom' => __('Remove %1 from %2'),
+    'open' => __('Open %1'),
+    'actionsFor' => __('Actions for %1'),
     'removedFrom' => __('Removed %1 from %2.'),
     'noItems' => __('No products in this option yet.'),
     'emptyTitle' => __('No options yet'),
@@ -209,6 +212,7 @@ $iconNames = [
     'several' => 'collections/list-checks',
     'empty' => 'collections/package-plus',
     'chevron' => 'compatibility/chevron-down',
+    'open' => 'records/square-arrow-out-up-right',
 ];
 ?>
 <template data-collection-kind-config data-classes="<?= $escaper->escapeHtmlAttr($encode($classes)) ?>"
