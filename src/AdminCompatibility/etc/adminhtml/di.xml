@@ -864,6 +864,16 @@
                     <item name="id" xsi:type="string">attribute_set_id</item>
                     <item name="name" xsi:type="string">attribute_set_name</item>
                 </item>
+                <!-- Only attributes a merchant added can be deleted (Magento's edit page shows Delete only for them). -->
+                <item name="Magento\Catalog\Block\Adminhtml\Product\Attribute\Grid" xsi:type="array">
+                    <item name="route" xsi:type="string">catalog/product_attribute/delete</item>
+                    <item name="param" xsi:type="string">attribute_id</item>
+                    <item name="id" xsi:type="string">attribute_id</item>
+                    <item name="name" xsi:type="string">frontend_label</item>
+                    <item name="when" xsi:type="array">
+                        <item name="is_user_defined" xsi:type="string">1</item>
+                    </item>
+                </item>
                 <item name="adminhtml.role.grid" xsi:type="array">
                     <item name="route" xsi:type="string">adminhtml/user_role/delete</item>
                     <item name="param" xsi:type="string">rid</item>
@@ -1063,6 +1073,7 @@
                 <item name="review/rating/delete" xsi:type="string">Magento_Review::ratings</item>
                 <item name="catalog/product_set/delete" xsi:type="string">Magento_Catalog::sets</item>
                 <item name="admin/user_role/delete" xsi:type="string">Magento_User::acl_roles</item>
+                <item name="catalog/product_attribute/delete" xsi:type="string">Magento_Catalog::attributes_attributes</item>
             </argument>
             <argument name="linkResources" xsi:type="array">
                 <item name="inventory/source/edit" xsi:type="string">Magento_InventoryApi::source_edit</item>

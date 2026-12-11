@@ -153,7 +153,7 @@ always asks first, even when the bulk action posts without asking. A listing wit
 "⋯" when it has such a bulk delete (newsletter subscribers). A legacy grid whose rows only link to an edit page with a
 Delete can declare it in `LegacyGrid`'s `rowDeletes` (di.xml, keyed by the grid's layout name: route, request param,
 row id field, row name field, optionally `when` row field values); the route also needs its ACL in `RowActions`'
-`postResources`. Catalog and cart price rules, tax rules, ratings, attribute sets and user roles use it.
+`postResources`. Catalog and cart price rules, tax rules, ratings, attribute sets, user roles and (merchant-added) product attributes use it.
 
 ## Grid icon columns
 
