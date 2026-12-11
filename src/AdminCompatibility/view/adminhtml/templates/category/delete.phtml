@@ -21,11 +21,7 @@ if (!$form['deleteUrl']) {
     return;
 }
 ?>
-<button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
-        aria-label="<?= $escaper->escapeHtmlAttr(__('Delete category')) ?>"
-        aria-haspopup="dialog" aria-controls="hyva-admin-category-delete" data-category-delete data-admin-tooltip>
-    <?= $icons->renderHtml('compatibility/trash', 'size-4') ?>
-</button>
+<?php // Opened from the header's "⋯" menu (category/toolbar/header.phtml). ?>
 <dialog id="hyva-admin-category-delete" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-confirm" role="alertdialog"
         aria-labelledby="hyva-admin-category-delete-title" aria-describedby="hyva-admin-category-delete-note">
     <form action="<?= $escaper->escapeUrl($form['deleteUrl']) ?>" method="post" class="flex min-h-0 flex-1 flex-col">

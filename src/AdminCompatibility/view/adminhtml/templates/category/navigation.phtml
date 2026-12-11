@@ -14,7 +14,7 @@ use Magento\Framework\Escaper;
 /** @var ViewModelRegistry $viewModels */
 $icons = $viewModels->require(Icons::class);
 ?>
-<div class="sticky top-[calc(var(--ha-category-toolbar-height,4rem)+1rem)] z-3 col-start-1 row-start-1 grid min-w-0 gap-2">
+<div class="sticky top-[calc(var(--ha-category-toolbar-height,4rem)+1rem)] z-3 row-start-1 grid min-w-0 gap-2 @min-[64rem]/category:col-start-2">
     <?php // Find a field: hides the fields and sections that do not match; the section list follows. ?>
     <label class="relative block text-sm max-[56rem]:hidden">
         <span class="sr-only"><?= $escaper->escapeHtml(__('Find a field or value')) ?></span>
