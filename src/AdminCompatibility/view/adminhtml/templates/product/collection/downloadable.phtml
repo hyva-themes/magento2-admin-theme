@@ -5,22 +5,206 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\ChoiceCards;
+use Hyva\AdminCompatibility\Ui\FileTile;
+use Hyva\AdminCompatibility\Ui\ProductList;
+use Hyva\AdminCompatibility\Ui\SectionFrame;
 use Hyva\AdminCompatibility\ViewModel\ProductCollectionKinds;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /*
- * Downloadable files (links and samples): Magento's "downloadable product" switch above the generic lists, added by
- * product-collection-downloadable.js. See list.phtml for what a kind's partial may print.
+ * Downloadable files (links) and free previews (samples), drawn by product-collection-downloadable.js: the Files
+ * section (what shoppers get after they pay) and the Free previews section the page shell prints after it. Each opens
+ * with "On the product page" (the title above the list and, for files, how shoppers buy them), then the list in
+ * order with Edit and Remove, and the Edit file dialog (product/downloadable-file-dialog.phtml) for adding and editing.
+ * Magento's "Is this downloadable Product?" shows only where the product type does not already say so. The posted
+ * rows are the generic ones (see product-collections.js); see list.phtml for what a kind's partial may print.
  */
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$icons = $viewModels->require(Icons::class);
 $kinds = $viewModels->require(ProductCollectionKinds::class);
-$script = $block->getViewFileUrl('Hyva_AdminCompatibility::js/product-collection-downloadable.js');
+$encode = static fn (array $value): string => json_encode($value, JSON_THROW_ON_ERROR);
+$columns = 'grid-cols-[1.75rem_minmax(0,1fr)]';
+$classes = [
+    'cards' => 'grid min-w-0 divide-y divide-line',
+    'card' => SectionFrame::CARD,
+    'cardHead' => SectionFrame::CARD_HEAD,
+    'cardTitle' => SectionFrame::CARD_TITLE,
+    'cardDesc' => SectionFrame::CARD_DESC,
+    'cardActions' => SectionFrame::CARD_ACTIONS,
+    'cardBody' => SectionFrame::CARD_BODY,
+    'listBody' => 'grid min-w-0 pt-3',
+    'choiceGroup' => ChoiceCards::GROUP,
+    'choiceLegend' => ChoiceCards::LEGEND,
+    'choiceCards' => ChoiceCards::CARDS_2,
+    'choiceCard' => ChoiceCards::CARD,
+    'choiceInput' => ChoiceCards::INPUT,
+    'choiceIcon' => ChoiceCards::ICON,
+    'choiceText' => ChoiceCards::TEXT,
+    'choiceTitle' => ChoiceCards::TITLE,
+    'choiceDesc' => ChoiceCards::DESC,
+    'choiceMark' => ChoiceCards::MARK,
+    'choiceMarkIcon' => ChoiceCards::MARK_ICON,
+    'fieldLabel' => ControlClasses::FIELD_LABEL,
+    'optional' => ControlClasses::OPTIONAL_MARK,
+    'ordered' => ProductList::ORDERED,
+    // Grip, file, (price,) downloads, actions; under 36rem of card the columns wrap under the file.
+    'headFiles' => ProductList::ORDERED_HEAD . ' ' . $columns
+        . ' @min-[36rem]/card:grid-cols-[1.75rem_minmax(0,1fr)_8rem_4.75rem]',
+    'rowFiles' => ProductList::ORDERED_ROW . ' ' . $columns
+        . ' @min-[36rem]/card:grid-cols-[1.75rem_minmax(0,1fr)_8rem_4.75rem]',
+    'headFilesPriced' => ProductList::ORDERED_HEAD . ' ' . $columns
+        . ' @min-[36rem]/card:grid-cols-[1.75rem_minmax(0,1fr)_6.5rem_8rem_4.75rem]',
+    'rowFilesPriced' => ProductList::ORDERED_ROW . ' ' . $columns
+        . ' @min-[36rem]/card:grid-cols-[1.75rem_minmax(0,1fr)_6.5rem_8rem_4.75rem]',
+    'headPreviews' => ProductList::ORDERED_HEAD . ' ' . $columns . ' @min-[36rem]/card:grid-cols-[1.75rem_minmax(0,1fr)_4.75rem]',
+    'rowPreviews' => ProductList::ORDERED_ROW . ' ' . $columns . ' @min-[36rem]/card:grid-cols-[1.75rem_minmax(0,1fr)_4.75rem]',
+    'headNumber' => 'text-end',
+    'cell' => ProductList::ORDERED_CELL . ' text-body text-ink',
+    'number' => ProductList::ORDERED_NUMBER,
+    'cellLabel' => 'text-small text-muted @min-[36rem]/card:sr-only',
+    'unlimited' => 'inline-flex items-center gap-1.5 [&>svg]:size-4 [&>svg]:text-muted',
+    'rowHandle' => ProductList::GRIP,
+    'identity' => ProductList::IDENTITY,
+    'identityText' => ProductList::IDENTITY_TEXT,
+    'tile' => FileTile::TILE,
+    'tileIcon' => FileTile::ICON,
+    // The title opens the file's dialog: a quiet link, as a product's name in a product list.
+    'name' => 'min-w-0 max-w-full cursor-pointer truncate rounded-[2px] text-start text-body font-medium text-ink'
+        . ' underline-offset-3 hover:text-accent-strong hover:underline focus-visible:outline-2'
+        . ' focus-visible:outline-offset-2 focus-visible:outline-focus',
+    'sub' => ProductList::SUB,
+    'subItem' => 'inline-flex min-w-0 items-center gap-1 [&>svg]:size-3.5 [&>svg]:flex-none',
+    'subText' => 'truncate',
+    'separator' => 'text-hint',
+    'badgeWarning' => ProductList::BADGE_WARNING,
+    // Edit and Remove show on the row's hover or focus; on touch screens the row has a "⋯" menu instead.
+    'rowActions' => ProductList::ROW_ACTIONS,
+    'action' => ControlClasses::button('small', 'quiet', true) . ' pointer-coarse:hidden',
+    'remove' => ControlClasses::button('small', 'quiet', true) . ' ' . ProductList::REMOVE . ' pointer-coarse:hidden',
+    'moreWrap' => 'hidden pointer-coarse:contents',
+    'more' => ControlClasses::ROW_MORE,
+    'menu' => ControlClasses::VIEW_MENU,
+    'menuItem' => ControlClasses::VIEW_MENU_ITEM . ' group/item',
+    'menuIcon' => ControlClasses::MENU_ICON,
+    'menuSeparator' => ControlClasses::VIEW_MENU_SEPARATOR,
+    'menuItemDestructive' => ControlClasses::VIEW_MENU_ITEM_DESTRUCTIVE,
+    'menuIconDestructive' => ControlClasses::MENU_ICON_DESTRUCTIVE,
+    'addButton' => ControlClasses::button('small'),
+    'addIcon' => 'size-4 shrink-0',
+    'switchCard' => 'grid min-w-0 gap-2 px-5 py-4',
+];
+$labels = [
+    'linksTitle' => __('Title above the files'),
+    'samplesTitle' => __('Title above the previews'),
+    'optional' => __('(optional)'),
+    'settings' => __('On the product page'),
+    'buy' => __('How shoppers buy them'),
+    'together' => __('All files together'),
+    'togetherText' => __('One price, the product’s, for every file'),
+    'separately' => __('Sold separately'),
+    'separatelyText' => __('Shoppers pick files, and each adds its own price'),
+    'files' => __('%1 files'),
+    'file' => __('1 file'),
+    'previews' => __('%1 previews'),
+    'preview' => __('1 preview'),
+    'included' => __('Included in the product’s price'),
+    'ownPrice' => __('Each with its own price'),
+    'addFile' => __('Add file'),
+    'addPreview' => __('Add preview'),
+    'fileColumn' => __('File'),
+    'previewColumn' => __('Preview'),
+    'priceColumn' => __('Price'),
+    'downloadsColumn' => __('Downloads'),
+    'unlimited' => __('Unlimited'),
+    'times' => __('%1 times'),
+    'once' => __('1 time'),
+    'fromLink' => __('From a link'),
+    'sample' => __('Sample'),
+    'missing' => __('Choose the file again'),
+    'noFile' => __('No file'),
+    'emptyFiles' => __('No files yet'),
+    'emptyFilesText' => __('Add the files shoppers get after they pay: a download, a guide, a set of models.'),
+    'emptyPreviews' => __('No free previews'),
+    'emptyPreviewsText' => __('A sample page or a render helps shoppers decide. Previews are optional.'),
+    'edit' => __('Edit %1'),
+    'remove' => __('Remove %1'),
+    'editFile' => __('Edit file'),
+    'removeFile' => __('Remove file'),
+    'editPreview' => __('Edit preview'),
+    'removePreview' => __('Remove preview'),
+    'actionsFor' => __('Actions for %1'),
+    'added' => __('Added %1.'),
+    'updated' => __('Updated %1.'),
+    'untitled' => __('Untitled'),
+    'reselect' => __('%1 is no longer available. Edit the row and choose the file again.'),
+    // The Edit file dialog.
+    'addFileHeading' => __('Add a file'),
+    'editFileHeading' => __('Edit file'),
+    'addPreviewHeading' => __('Add a preview'),
+    'editPreviewHeading' => __('Edit preview'),
+    'fileIntro' => __('Shoppers download it after they pay.'),
+    'previewIntro' => __('Anyone can open it, before buying.'),
+    'fileTitleHint' => __('Shoppers see it in their downloads and on the product page.'),
+    'previewTitleHint' => __('Shoppers see it on the product page.'),
+    'fileTitlePlaceholder' => __('For example: Complete package'),
+    'previewTitlePlaceholder' => __('For example: Preview renders'),
+    'fileLink' => __('Link to the file'),
+    'previewLink' => __('Link to the preview'),
+    'sampleLink' => __('Link to the sample'),
+    'apply' => __('Apply'),
+    'uploadingFile' => __('Uploading %1…'),
+    'titleRequired' => __('Enter a title.'),
+    'fileRequired' => __('Choose a file to upload.'),
+    'urlRequired' => __('Enter the address of the file.'),
+    'urlInvalid' => __('Enter a full address that starts with https://, http:// or ftp://.'),
+    'priceInvalid' => __('Enter a price of 0 or more.'),
+    'downloadsInvalid' => __('Enter a whole number of downloads, 0 or more.'),
+    'shareAllowed' => __('Anyone with the link can download the file.'),
+    'shareDenied' => __('Only the shopper can download it, signed in to their account.'),
+    'shareAllowedShort' => __('Allowed.'),
+    'shareDeniedShort' => __('Not allowed.'),
+    'shareFollows' => __('Follows Stores › Configuration'),
+    'shareFollowsPlain' => __('Follows the store setting.'),
+];
+$iconNames = [
+    'pencil' => 'records/pencil',
+    'trash' => 'menu/trash-2',
+    'more' => 'ellipsis',
+    'infinity' => 'files/infinity',
+    'eye' => 'menu/eye',
+    'together' => 'files/files',
+    'separately' => 'files/list-checks',
+    'empty-files' => 'files/file-plus',
+    'empty-previews' => 'menu/eye',
+    'check' => 'compatibility/check',
+];
+foreach (FileTile::icons() as $tileIcon) {
+    $iconNames[$tileIcon] = $tileIcon;
+}
 ?>
+<template data-collection-kind-config data-classes="<?= $escaper->escapeHtmlAttr($encode($classes)) ?>"
+          data-labels="<?= $escaper->escapeHtmlAttr($encode(array_map('strval', $labels))) ?>"></template>
+<template data-downloadable-types data-types="<?= $escaper->escapeHtmlAttr($encode(FileTile::types())) ?>"></template>
+<?php foreach ($iconNames as $name => $icon): ?>
+    <template data-collection-icon="<?= $escaper->escapeHtmlAttr($name) ?>">
+        <?= $icons->renderHtml($icon, '', ['width' => 16, 'height' => 16]) ?>
+    </template>
+<?php endforeach; ?>
+<?php // The Files section's cards; the script fills them and the Free previews section the shell prints after it. ?>
+<div class="<?= $escaper->escapeHtmlAttr($classes['cards']) ?>" data-section-card data-downloadable-cards></div>
+<?php if ($kinds->claim('ui:downloadable-file')): ?>
+    <?= $block->getLayout()->createBlock(Template::class)
+        ->setTemplate('Hyva_AdminCompatibility::product/downloadable-file-dialog.phtml')
+        ->toHtml() ?>
+<?php endif; ?>
 <?php if ($kinds->claim('script:downloadable')): ?>
-    <script defer src="<?= $escaper->escapeUrl($script) ?>"></script>
+    <script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminCompatibility::js/product-collection-downloadable.js')) ?>"></script>
 <?php endif; ?>
