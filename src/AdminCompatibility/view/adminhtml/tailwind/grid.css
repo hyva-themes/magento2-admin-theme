@@ -365,8 +365,11 @@
         --ha-grid-row-color: color-mix(in srgb, var(--color-subtle) 60%, var(--color-surface));
     }
 
-    .ha-grid-card [data-grid-row][data-grid-row]:hover {
-        --ha-grid-row-color: color-mix(in srgb, var(--color-ink) 4%, var(--color-surface));
+    /* Only where hovering is real, so a tapped row doesn't stay highlighted on a touch screen. */
+    @media (hover: hover) {
+        .ha-grid-card [data-grid-row][data-grid-row]:hover {
+            --ha-grid-row-color: color-mix(in srgb, var(--color-ink) 4%, var(--color-surface));
+        }
     }
 
     /* Amounts and quantities line up on their decimals. */
