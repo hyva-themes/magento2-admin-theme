@@ -454,7 +454,6 @@ $wide = in_array($type, ['textarea', 'wysiwyg', 'multiselect'], true) || isset($
             <span><?= $escaper->escapeHtml($inherit['label']) ?></span>
         </label>
     <?php endif; ?>
-</div>
     <?php if ($field['scope'] === 'meta_description' && in_array($type, ['textarea', 'input', 'text'], true)): ?>
         <?php // The search result preview follows the meta description, so it lives with it wherever the field goes. ?>
         <?php $block->setData('search_preview', $viewModels->require(FieldAddons::class)->preview($field) + [
@@ -463,3 +462,4 @@ $wide = in_array($type, ['textarea', 'wysiwyg', 'multiselect'], true) || isset($
         <?= /* @noEscape */ $block->fetchView($block->getTemplateFile('Hyva_AdminCompatibility::ui/search-preview.phtml')) ?>
         <?php $block->unsetData('search_preview'); ?>
     <?php endif; ?>
+</div>
