@@ -12,6 +12,7 @@
 //   title   field codes to read the title from, the first filled one wins (meta_title, then the record's name)
 //   text    field codes for the description (meta_description)
 //   key     field codes for the URL key (url_key, identifier)
+//   labelHidden  true: no visible "How it may look in search results" (the category design); the figure keeps the name
 // Fields are found by data-product-field-code inside the closest <form>, so the preview can sit anywhere in it.
 
 use Magento\Framework\Escaper;
@@ -27,16 +28,16 @@ $path = array_map('strval', (array) ($preview['path'] ?? []));
      data-preview-title="<?= $escaper->escapeHtmlAttr(implode(' ', (array) ($preview['title'] ?? ['meta_title', 'name']))) ?>"
      data-preview-text="<?= $escaper->escapeHtmlAttr(implode(' ', (array) ($preview['text'] ?? ['meta_description']))) ?>"
      data-preview-key="<?= $escaper->escapeHtmlAttr(implode(' ', (array) ($preview['key'] ?? ['url_key']))) ?>">
-    <p class="text-small font-medium text-ink" id="<?= $escaper->escapeHtmlAttr($id . '-label') ?>">
+    <p class="<?= !empty($preview['labelHidden']) ? 'sr-only' : 'text-small font-medium text-ink' ?>" id="<?= $escaper->escapeHtmlAttr($id . '-label') ?>">
         <?= $escaper->escapeHtml(__('How it may look in search results')) ?>
     </p>
-    <figure class="m-0 grid min-w-0 gap-0.5 rounded-control border border-line bg-surface px-4 py-3.5"
+    <figure class="m-0 grid min-w-0 gap-0.5 rounded-control-lg border border-line bg-surface p-4"
             aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-label') ?>">
         <p class="truncate text-small text-success" data-preview-url
            data-preview-base="<?= $escaper->escapeHtmlAttr(implode(' › ', array_filter([(string) ($preview['site'] ?? ''), ...$path], 'strlen'))) ?>">
             <?= $escaper->escapeHtml(implode(' › ', array_filter([(string) ($preview['site'] ?? ''), ...$path], 'strlen'))) ?>
         </p>
-        <p class="truncate text-large font-normal text-accent" data-preview-heading></p>
+        <p class="truncate text-body font-medium text-accent-strong" data-preview-heading></p>
         <p class="line-clamp-2 text-small text-secondary" data-preview-description
            data-preview-empty="<?= $escaper->escapeHtmlAttr(__('Without a meta description, search engines pick text from the page.')) ?>"></p>
     </figure>

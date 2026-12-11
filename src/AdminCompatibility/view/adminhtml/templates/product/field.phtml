@@ -177,10 +177,11 @@ if ($asideIn) {
 }
 // Labels carry no asterisk: a field that may stay empty says "(optional)" after its label instead. Switches and
 // short choices always hold a value, so they get no marker; nor do read-only values, the category selector and the
-// URL key, which Magento fills from the name when it is left empty.
+// URL key, which Magento fills from the name when it is left empty (`showOptional` marks it where a design asks).
 $optional = empty($field['required']) && empty($field['labelHidden']) && empty($field['displayText'])
     && empty($field['readOnly']) && empty($field['categorySelector']) && empty($field['hideOptional'])
-    && !in_array($type, ['checkbox', 'password'], true) && ($field['scope'] ?? '') !== 'url_key';
+    && !in_array($type, ['checkbox', 'password'], true)
+    && (($field['scope'] ?? '') !== 'url_key' || !empty($field['showOptional']));
 if ($optional && $type === 'select') {
     $optional = (bool) array_filter(
         array_merge(...array_values(PickerConfig::optionGroups($field['options']) ?: [[]])),
@@ -211,6 +212,11 @@ $dateRanges = [
     'custom_design_from' => ['custom_design_to', __('Scheduled design, from and to'), ''],
 ];
 $dateRange = $type === 'date' && !isset($field['nativeTemplate']) ? ($dateRanges[$field['scope']] ?? null) : null;
+// A page whose design words the pair differently passes them (placement hints dateRangeLabel, dateRangeHint).
+if ($dateRange) {
+    $dateRange[1] = $field['dateRangeLabel'] ?? $dateRange[1];
+    $dateRange[2] = $field['dateRangeHint'] ?? $dateRange[2];
+}
 $wide = in_array($type, ['textarea', 'wysiwyg', 'multiselect'], true) || isset($field['nativeTemplate'])
     || !empty($field['displayText']) || $redirect || ($field['scope'] === 'url_key' && $addons['before'] !== '')
     || $countTo > 0 || !empty($field['wide']);
@@ -550,6 +556,7 @@ $wide = in_array($type, ['textarea', 'wysiwyg', 'multiselect'], true) || isset($
         <?php // The search result preview follows the meta description, so it lives with it wherever the field goes. ?>
         <?php $block->setData('search_preview', $viewModels->require(FieldAddons::class)->preview($field) + [
             'id' => $id . '-preview', 'title' => ['meta_title', 'name', 'title'], 'key' => ['url_key', 'identifier'],
+            'labelHidden' => !empty($field['searchPreviewLabelHidden']),
         ]); ?>
         <?= /* @noEscape */ $block->fetchView($block->getTemplateFile('Hyva_AdminCompatibility::ui/search-preview.phtml')) ?>
         <?php $block->unsetData('search_preview'); ?>

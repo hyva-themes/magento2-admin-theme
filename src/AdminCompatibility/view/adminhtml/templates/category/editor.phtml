@@ -100,7 +100,7 @@ $renderField = static function (array $field) use ($styles, $fieldBlock, $schedu
     $fieldsetId = $field['id'] . '-controls';
     $wide = in_array($field['type'], ['textarea', 'wysiwyg', 'multiselect'], true)
         || isset($field['nativeTemplate']) || !empty($field['displayText']) || !empty($field['pageBuilder'])
-        || $redirect || ($field['scope'] ?? '') === 'url_key';
+        || $redirect || ($field['scope'] ?? '') === 'url_key' || !empty($field['wide']);
     ob_start();
     ?>
     <div class="grid min-w-0 content-start gap-1.5<?= $wide ? ' col-span-full' : '' ?>" data-scope-field>

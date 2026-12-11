@@ -175,12 +175,7 @@ class Placement implements ArgumentInterface
             'list' => ['section' => 'products', 'label' => (string) __('Product list'), 'sortOrder' => 30],
             'search' => ['section' => 'seo', 'label' => (string) __('Search result'), 'sortOrder' => 10],
             'theme' => ['section' => 'design', 'label' => (string) __('Theme and layout'), 'sortOrder' => 10],
-            'design_schedule' => [
-                'section' => 'design',
-                'label' => (string) __('Scheduled design'),
-                'description' => (string) __('The theme and layout above apply only between these dates.'),
-                'sortOrder' => 20,
-            ],
+            'design_schedule' => ['section' => 'design', 'label' => (string) __('Design schedule'), 'sortOrder' => 20],
         ];
         $cards = array_replace_recursive($defaults, $this->cards);
         uasort($cards, static fn (array $a, array $b): int => ($a['sortOrder'] ?? 0) <=> ($b['sortOrder'] ?? 0));
@@ -199,7 +194,7 @@ class Placement implements ArgumentInterface
             'name' => ['section' => 'general', 'card' => 'name_url', 'label' => __('Name'), 'sortOrder' => 1],
             'url_key' => [
                 'section' => 'general', 'card' => 'name_url', 'label' => __('URL key'), 'sortOrder' => 2,
-            ] + (!empty($context['isNew']) ? ['notice' => __('Leave it empty to make it from the name')] : []),
+            ] + (!empty($context['isNew']) ? ['notice' => __('Leave it empty to make it from the name'), 'showOptional' => true] : []),
             'url_key_create_redirect' => ['section' => 'general', 'card' => 'name_url', 'sortOrder' => 3],
             'is_active' => [
                 'section' => 'general', 'card' => 'visibility', 'label' => __('Enabled'),
@@ -252,6 +247,7 @@ class Placement implements ArgumentInterface
             'meta_description' => [
                 'section' => 'seo', 'card' => 'search', 'label' => __('Meta description'), 'sortOrder' => 2,
                 'recommendedLength' => 155, 'recommendedHint' => __('About 155 characters show in search results'),
+                'searchPreviewLabelHidden' => true,
             ],
             'meta_keywords' => [
                 'section' => 'seo', 'advanced' => true, 'label' => __('Meta keywords'),
@@ -280,7 +276,11 @@ class Placement implements ArgumentInterface
                 'section' => 'design', 'advanced' => true, 'label' => __('Layout update'),
                 'notice' => __('Files a developer added to the theme.'),
             ],
-            'custom_design_from' => ['section' => 'design', 'card' => 'design_schedule', 'sortOrder' => 1],
+            'custom_design_from' => [
+                'section' => 'design', 'card' => 'design_schedule', 'sortOrder' => 1, 'wide' => true,
+                'dateRangeLabel' => __('Active from and to'),
+                'dateRangeHint' => __('The theme and layout above apply between these dates'),
+            ],
             'custom_design_to' => ['section' => 'design', 'card' => 'design_schedule', 'sortOrder' => 2],
         ];
 
@@ -294,7 +294,7 @@ class Placement implements ArgumentInterface
      */
     private function relabel(array $field, array $place): array
     {
-        foreach (['label', 'sublabel', 'notice', 'placeholder', 'recommendedHint'] as $key) {
+        foreach (['label', 'sublabel', 'notice', 'placeholder', 'recommendedHint', 'dateRangeLabel', 'dateRangeHint'] as $key) {
             if (isset($place[$key])) {
                 $field[$key] = (string) $place[$key];
             }
@@ -302,7 +302,7 @@ class Placement implements ArgumentInterface
         if (isset($place['recommendedLength'])) {
             $field['recommendedLength'] = (int) $place['recommendedLength'];
         }
-        foreach (['chips', 'labelHidden', 'hideOptional'] as $key) {
+        foreach (['chips', 'labelHidden', 'hideOptional', 'showOptional', 'wide', 'searchPreviewLabelHidden'] as $key) {
             if (!empty($place[$key])) {
                 $field[$key] = true;
             }
