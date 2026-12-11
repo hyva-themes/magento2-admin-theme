@@ -117,6 +117,11 @@
                 <block name="hyva.admin.category.schedule-date" as="scheduleDate" template="Hyva_AdminCompatibility::form/localized-date.phtml"/>
                 <block name="hyva.admin.category.delete" as="delete" template="Hyva_AdminCompatibility::category/delete.phtml"/>
                 <block name="hyva.admin.category.assignments" as="assignments" template="Hyva_AdminCompatibility::category/assignments.phtml"/>
+                <block name="hyva.admin.category.products" as="products" template="Hyva_AdminCompatibility::category/products.phtml">
+                    <arguments>
+                        <argument name="summary" xsi:type="object">Hyva\AdminCompatibility\Model\Category\ProductsSummary</argument>
+                    </arguments>
+                </block>
                 <container name="hyva.admin.category.sections" as="sections"/>
             </block>
         </referenceContainer>

@@ -1,0 +1,140 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+declare(strict_types=1);
+
+namespace Hyva\AdminCompatibility\Model\Category;
+
+use Magento\Catalog\Helper\Image;
+use Magento\Catalog\Model\Config as CatalogConfig;
+use Magento\Catalog\Model\Product\Attribute\Source\Status;
+use Magento\Catalog\Model\Product\Visibility;
+use Magento\Catalog\Model\ResourceModel\Product\Collection;
+use Magento\Catalog\Model\ResourceModel\Product\CollectionFactory;
+use Magento\Framework\App\Config\ScopeConfigInterface;
+use Magento\Framework\App\ResourceConnection;
+use Magento\Framework\View\Element\Block\ArgumentInterface;
+use Magento\Store\Model\ScopeInterface;
+
+/**
+ * The "In this category" summary on the category editor: how many products the category holds, how many of them
+ * shoppers can see in the category (enabled and visible in the catalog), how many they cannot, the order the list
+ * uses, and the first few products as thumbnails. Counts come from two queries, whatever the category's size.
+ */
+class ProductsSummary implements ArgumentInterface
+{
+    private const THUMBNAILS = 4;
+
+    public function __construct(
+        private readonly ResourceConnection $resource,
+        private readonly CollectionFactory $products,
+        private readonly Visibility $visibility,
+        private readonly Image $images,
+        private readonly CatalogConfig $catalogConfig,
+        private readonly ScopeConfigInterface $config
+    ) {
+    }
+
+    /**
+     * @param array<string, mixed> $form Model\Category\Form::prepare()
+     * @return array{
+     *     total: int,
+     *     shown: int,
+     *     hidden: int,
+     *     order: string,
+     *     thumbnails: list<array{name: string, url: string}>
+     * }|null null for a new category
+     */
+    public function describe(array $form): ?array
+    {
+        $id = (int) $form['id'];
+        if ($id <= 0 || !empty($form['parent'])) {
+            return null;
+        }
+        $store = (int) $form['store'];
+        $connection = $this->resource->getConnection();
+        $total = (int) $connection->fetchOne(
+            $connection->select()
+                ->from($this->resource->getTableName('catalog_category_product'), ['COUNT(*)'])
+                ->where('category_id = ?', $id)
+        );
+        $shown = 0;
+        $thumbnails = [];
+        if ($total > 0) {
+            $collection = $this->collection($id, $store)
+                ->addAttributeToFilter('status', Status::STATUS_ENABLED)
+                ->addAttributeToFilter('visibility', ['in' => $this->visibility->getVisibleInCatalogIds()]);
+            $shown = (int) $collection->getSize();
+            $first = $this->collection($id, $store)
+                ->addAttributeToSelect(['name', 'small_image', 'thumbnail'])
+                ->setPageSize(self::THUMBNAILS)
+                ->setCurPage(1);
+            foreach ($first as $product) {
+                $thumbnails[] = [
+                    'name' => (string) $product->getName(),
+                    'url' => $this->images->init($product, 'product_listing_thumbnail')->getUrl(),
+                ];
+            }
+        }
+
+        return [
+            'total' => $total,
+            'shown' => $shown,
+            'hidden' => max(0, $total - $shown),
+            'order' => $this->order($form, $store),
+            'thumbnails' => $thumbnails,
+        ];
+    }
+
+    private function collection(int $id, int $store): Collection
+    {
+        $collection = $this->products->create();
+        $collection->setStoreId($store);
+        $collection->joinField(
+            'category_position',
+            $this->resource->getTableName('catalog_category_product'),
+            'position',
+            'product_id = entity_id',
+            ['category_id' => $id],
+            'inner'
+        );
+        $collection->setOrder('category_position', 'ASC')->setOrder('entity_id', 'ASC');
+
+        return $collection;
+    }
+
+    /**
+     * The order the category lists its products in: its own default sort, or the store's.
+     *
+     * @param array<string, mixed> $form
+     */
+    private function order(array $form, int $store): string
+    {
+        $value = '';
+        foreach ($form['groups'] as $group) {
+            foreach ($group['fields'] as $field) {
+                if (($field['scope'] ?? '') === 'default_sort_by') {
+                    $value = empty($field['inherit']['checked']) || !str_starts_with((string) $field['inherit']['name'], 'use_config')
+                        ? (string) $field['value'] : '';
+                }
+            }
+        }
+        if ($value === '') {
+            $value = (string) $this->config->getValue(
+                CatalogConfig::XML_PATH_LIST_DEFAULT_SORT_BY,
+                $store > 0 ? ScopeInterface::SCOPE_STORE : 'default',
+                $store > 0 ? $store : null
+            );
+        }
+        if ($value === '' || $value === 'position') {
+            return (string) __('Manual');
+        }
+        $options = $this->catalogConfig->getAttributeUsedForSortByArray();
+
+        return (string) ($options[$value] ?? $value);
+    }
+}

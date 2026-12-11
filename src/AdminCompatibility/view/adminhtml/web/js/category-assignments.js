@@ -120,8 +120,9 @@
         }
     }
 
-    panel.addEventListener('toggle', () => {
-        if (panel.open && positions === undefined) load();
+    // The list sits in the "Manage products" dialog (category/products.phtml): it loads when the dialog first opens.
+    panel.addEventListener('hyva:category-products-open', () => {
+        if (positions === undefined && !pending) load();
     });
     panel.querySelector('[data-assignment-apply]').addEventListener('click', () => load());
     search.addEventListener('keydown', event => {
@@ -140,8 +141,5 @@
             load();
         });
     }
-    form.addEventListener('invalid', event => {
-        if (panel.contains(event.target)) panel.open = true;
-    }, true);
-    if (panel.open) load();
+    if (!payload.disabled) load();
 })();

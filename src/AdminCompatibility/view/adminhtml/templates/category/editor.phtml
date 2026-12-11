@@ -204,6 +204,14 @@ foreach ($form['groups'] as $group) {
                                                 <p class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD_DESC) ?>"><?= $escaper->escapeHtml($card['description']) ?></p>
                                             <?php endif; ?>
                                         </div>
+                                        <?php if ($card['id'] === 'in_category' && $assignments !== ''): ?>
+                                            <div class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD_ACTIONS) ?>">
+                                                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'secondary')) ?>"
+                                                        aria-haspopup="dialog" aria-controls="hyva-category-products" data-category-products-open>
+                                                    <?= $escaper->escapeHtml(__('Manage products')) ?>
+                                                </button>
+                                            </div>
+                                        <?php endif; ?>
                                     </div>
                                 <?php endif; ?>
                                 <div class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD_BODY) ?>">
@@ -211,7 +219,8 @@ foreach ($form['groups'] as $group) {
                                         <?= $block->getChildBlock('image')->setData('field', $form['imageField'])->toHtml() ?>
                                     <?php endif; ?>
                                     <?php if ($card['id'] === 'in_category'): ?>
-                                        <?= /* @noEscape */ $assignments ?>
+                                        <?= $block->getChildBlock('products')
+                                            ->addData(['form' => $form, 'assignments' => $assignments])->toHtml() ?>
                                     <?php endif; ?>
                                     <?php if ($card['fields']): ?>
                                         <div class="<?= $escaper->escapeHtmlAttr(empty($card['stack'])

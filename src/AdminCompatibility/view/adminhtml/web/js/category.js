@@ -460,6 +460,30 @@
         dirty = true;
         syncNotice();
     };
+    // "Manage products" opens the product assignments in a dialog inside the form, so they post with the category.
+    const productsDialog = form.querySelector('[data-category-products-dialog]');
+    if (productsDialog) {
+        const changed = form.querySelector('[data-category-products-changed]');
+        const payloadField = productsDialog.querySelector('[data-category-assignment-payload]');
+        const openProducts = () => {
+            if (!productsDialog.open) productsDialog.showModal();
+            productsDialog.querySelector('[data-category-assignments]')
+                ?.dispatchEvent(new CustomEvent('hyva:category-products-open'));
+        };
+        editor.querySelector('[data-category-products-open]')?.addEventListener('click', openProducts);
+        for (const close of productsDialog.querySelectorAll('[data-category-products-close]')) {
+            close.addEventListener('click', () => productsDialog.close());
+        }
+        productsDialog.addEventListener('close', () => {
+            if (changed && payloadField) changed.hidden = payloadField.disabled;
+        });
+        // A product field that stops the save opens the dialog, so the browser can point at it.
+        form.addEventListener('invalid', event => {
+            if (productsDialog.contains(event.target) && !productsDialog.open) productsDialog.showModal();
+        }, true);
+        if (changed && payloadField) changed.hidden = payloadField.disabled;
+    }
+
     // The header's status line follows Enabled and Show in the menu as they are edited.
     for (const status of editor.querySelectorAll('[data-category-status]')) {
         const field = form.querySelector(`[name="${status.dataset.categoryStatus}"]:not([type="hidden"])`);
