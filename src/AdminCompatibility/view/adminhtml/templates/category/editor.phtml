@@ -216,7 +216,7 @@ foreach ($form['groups'] as $group) {
                                 <?php endif; ?>
                                 <div class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD_BODY) ?>">
                                     <?php if ($card['id'] === 'image' && $form['imageField']): ?>
-                                        <?= $block->getChildBlock('image')->setData('field', $form['imageField'])->toHtml() ?>
+                                        <?= $block->getChildBlock('image')->addData(['field' => $form['imageField'], 'form' => $form])->toHtml() ?>
                                     <?php endif; ?>
                                     <?php if ($card['id'] === 'in_category'): ?>
                                         <?= $block->getChildBlock('products')

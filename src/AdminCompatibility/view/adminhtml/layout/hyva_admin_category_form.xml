@@ -100,6 +100,7 @@
                 <block name="hyva.admin.category.image" as="image" template="Hyva_AdminCompatibility::category/image.phtml">
                     <arguments>
                         <argument name="media_picker" xsi:type="object">Hyva\AdminCompatibility\ViewModel\MediaPicker</argument>
+                        <argument name="summary" xsi:type="object">Hyva\AdminCompatibility\Model\Category\ProductsSummary</argument>
                     </arguments>
                     <block name="hyva.admin.category.image-scope-hint" as="scopeHint" template="Hyva_AdminCompatibility::scope/hint.phtml"/>
                     <block name="hyva.admin.category.image.media-picker" as="mediaPicker"

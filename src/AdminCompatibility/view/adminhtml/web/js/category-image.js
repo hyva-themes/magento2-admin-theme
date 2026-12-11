@@ -19,11 +19,18 @@
     const preview = image.querySelector('[data-category-image-preview]');
     const thumbnail = image.querySelector('[data-category-image-thumbnail]');
     const filename = image.querySelector('[data-category-image-filename]');
+    const path = image.querySelector('[data-category-image-path]');
     const empty = image.querySelector('[data-category-image-empty]');
     const input = image.querySelector('[data-category-image-file]');
-    const upload = image.querySelector('[data-category-image-upload]');
-    const browse = image.querySelector('[data-category-image-browse]');
-    const picker = browse && document.getElementById(browse.getAttribute('aria-controls'));
+    // With an image the row's Replace menu uploads and browses; without one the drop zone, its suggestions and
+    // "Browse all" / "From the gallery" do.
+    const uploads = [...image.querySelectorAll('[data-category-image-upload]')];
+    const browses = [...image.querySelectorAll('[data-category-image-browse]')];
+    const suggestions = [...image.querySelectorAll('[data-category-image-suggestion]')];
+    const replace = image.querySelector('[data-category-image-replace]');
+    const menu = replace && document.getElementById(replace.getAttribute('popovertarget'));
+    const zone = image.querySelector('[data-category-image-zone]');
+    const picker = browses.length ? document.getElementById(browses[0].getAttribute('aria-controls')) : null;
     const remove = image.querySelector('[data-category-image-remove]');
     const status = image.querySelector('[data-category-image-message]');
     const formKey = form.elements.namedItem('form_key').value;
@@ -57,7 +64,12 @@
         if (url) thumbnail.src = url.href;
         else thumbnail.removeAttribute('src');
         filename.textContent = item?.name || '';
-        remove.hidden = !fields && !value.value;
+        path.textContent = item?.product ? image.dataset.fromProduct.replace('%1', () => item.product) : item?.mediaPath || '';
+    }
+
+    // After the image changes, focus what took its place: Replace for a new image, the drop zone when it is gone.
+    function settle() {
+        (preview.hidden ? zone : replace)?.focus({preventScroll: true});
     }
 
     function apply(item, payload) {
@@ -94,8 +106,9 @@
 
     function busy(state) {
         pending = state;
-        upload.disabled = remove.disabled = state;
-        if (browse) browse.disabled = state;
+        for (const control of [...uploads, ...browses, ...suggestions, remove, replace]) {
+            if (control) control.disabled = state;
+        }
         if (inherited) inherited.disabled = state || inheritDisabled;
         image.toggleAttribute('aria-busy', state);
     }
@@ -133,6 +146,7 @@
             const {name, url, tmp_name} = result;
             apply({name, url, mediaPath: mediaPath(url)}, {name, url, tmp_name});
             message(status);
+            settle();
         } catch (error) {
             message(status, error.name === 'Error' && error.message ? error.message : image.dataset.uploadError, true);
         } finally {
@@ -140,33 +154,42 @@
         }
     }
 
-    upload.addEventListener('click', () => input.click());
+    for (const upload of uploads) {
+        upload.addEventListener('click', () => {
+            menu?.hidePopover?.();
+            input.click();
+        });
+    }
+    for (const suggestion of suggestions) {
+        suggestion.addEventListener('click', () => {
+            const {name, url, content} = suggestion.dataset;
+            if (!imageUrl(url) || !content.startsWith('/') || content.startsWith('//')) return;
+            apply({name, url, mediaPath: mediaPath(url), product: suggestion.dataset.product}, {name, url: content});
+            message(status);
+            settle();
+        });
+    }
     input.addEventListener('change', event => {
         event.stopPropagation();
         const [file] = input.files;
         input.value = '';
         uploadImage(file);
     });
-    const dropHint = image.querySelector('[data-category-image-drop-hint]');
-    if (dropHint) {
+    if (zone) {
         import(new URL('media-upload.js', mediaBundle).href).then(({ bindMediaDropTarget }) => {
             bindMediaDropTarget(image, {
-                indicator: image.querySelector('[data-media-drop-indicator]'),
                 canDrop: canUpload,
                 receive(files) {
                     if (files.length === 1) uploadImage(files[0]);
                     else message(status, image.dataset.fileCountError, true);
                 },
             });
-            const syncHint = () => { dropHint.hidden = Boolean(inherited?.checked); };
-            inherited?.addEventListener('change', syncHint);
-            syncHint();
         }).catch(() => {});
     }
     remove.addEventListener('click', () => {
         apply(null);
         message(status);
-        upload.focus();
+        settle();
     });
     inherited?.addEventListener('change', render);
     form.addEventListener('formdata', ({formData}) => {
@@ -182,7 +205,8 @@
 
     if (!picker) return;
     form.after(picker);
-    browse.addEventListener('click', async () => {
+    let browse;
+    const openBrowse = async () => {
         if (pending) return;
         busy(true);
         message(status);
@@ -203,6 +227,7 @@
                     const name = path.split('/').pop();
                     const url = new URL(selected.pathname, base.origin).href;
                     apply({name, url, mediaPath: mediaPath(url)}, {name, url: content});
+                    queueMicrotask(settle);
                     return true;
                 },
             });
@@ -212,8 +237,15 @@
             busy(false);
         }
         if (openPicker && !browse.matches(':disabled') && !picker.open) {
-            browse.focus({ preventScroll: true });
+            (browse.checkVisibility() ? browse : replace ?? zone)?.focus({ preventScroll: true });
             openPicker(config.mediaInitial, mediaInsert);
         }
-    });
+    };
+    for (const button of browses) {
+        button.addEventListener('click', () => {
+            browse = button;
+            menu?.hidePopover?.();
+            openBrowse();
+        });
+    }
 })();

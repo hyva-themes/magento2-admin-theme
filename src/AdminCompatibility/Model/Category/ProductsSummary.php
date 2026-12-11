@@ -90,6 +90,47 @@ class ProductsSummary implements ArgumentInterface
         ];
     }
 
+    /**
+     * Images of the category's products to offer as its image: the first products shoppers see that have one.
+     * "content" is the image's path under the media URL's path, as the Media Gallery inserts it, so it saves the same
+     * way as a gallery pick.
+     *
+     * @param array<string, mixed> $form Model\Category\Form::prepare()
+     * @param string $mediaUrl the store's media base URL
+     * @return list<array{name: string, url: string, thumbnail: string, content: string, product: string}>
+     */
+    public function suggestions(array $form, string $mediaUrl): array
+    {
+        $id = (int) $form['id'];
+        if ($id <= 0 || !empty($form['parent'])) {
+            return [];
+        }
+        $base = rtrim((string) parse_url($mediaUrl, PHP_URL_PATH), '/') . '/catalog/product';
+        $collection = $this->collection($id, (int) $form['store'])
+            ->addAttributeToSelect(['name', 'image'])
+            ->addAttributeToFilter('status', Status::STATUS_ENABLED)
+            ->addAttributeToFilter('visibility', ['in' => $this->visibility->getVisibleInCatalogIds()])
+            ->addAttributeToFilter('image', ['nin' => ['', 'no_selection']])
+            ->setPageSize(self::THUMBNAILS)
+            ->setCurPage(1);
+        $suggestions = [];
+        foreach ($collection as $product) {
+            $file = '/' . ltrim((string) $product->getData('image'), '/');
+            if ($file === '/' || str_contains($file, '..')) {
+                continue;
+            }
+            $suggestions[] = [
+                'name' => basename($file),
+                'url' => rtrim($mediaUrl, '/') . '/catalog/product' . $file,
+                'thumbnail' => $this->images->init($product, 'product_listing_thumbnail')->setImageFile($file)->getUrl(),
+                'content' => $base . $file,
+                'product' => (string) $product->getName(),
+            ];
+        }
+
+        return $suggestions;
+    }
+
     private function collection(int $id, int $store): Collection
     {
         $collection = $this->products->create();
