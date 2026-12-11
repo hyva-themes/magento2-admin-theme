@@ -56,7 +56,8 @@ class PickerConfig
 
     /**
      * The options list: a sheet with its head on small or touch screens, and anchored to its field (popover) the
-     * design system's listbox: no head, a 6px inset, the float shadow, as wide as the field and up to 320px tall.
+     * design system's listbox: no head, the float shadow, as wide as the field and up to 320px tall. A plain list
+     * (no search, one choice) runs its options edge to edge; one with a search or a multi-select keeps a 6px inset.
      */
     public const DIALOG = 'ha-picker-dialog fixed m-0 w-full max-w-none overflow-hidden rounded-t-panel border'
         . ' border-line bg-surface text-ink shadow-(--shadow-overlay) [inset:auto_0_0] max-h-[min(75dvh,36rem)]'
