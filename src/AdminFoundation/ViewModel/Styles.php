@@ -43,6 +43,8 @@ class Styles implements ArgumentInterface, ResetAfterRequestInterface
     public const STATE_STALE = 'stale';
     public const STATE_MISSING = 'missing';
     public const STATE_FAILED = 'failed';
+    /** The Admin Design setting: the backend theme an admin picked, which may be a Hyvä admin child theme. */
+    public const XML_PATH_ACTIVE_THEME = 'admin/system_admin_design/active_theme';
     /** Roles allowed this resource see build errors with server paths and compiler output. */
     public const DETAILS_RESOURCE = 'Magento_Backend::system';
 
@@ -69,29 +71,37 @@ class Styles implements ArgumentInterface, ResetAfterRequestInterface
     /**
      * The Hyvä admin theme whose stylesheet the page uses.
      *
-     * Compatibility-shell pages render the original page with the store's backend theme, which need not be a
-     * Hyvä admin theme. Those pages use the configured Hyvä admin theme, or Hyva/admin.
+     * A Hyvä page renders with its theme. Compatibility-shell pages and AJAX requests render with the store's backend
+     * theme, which need not be a Hyvä admin theme: they use the same theme a Hyvä page would get, the Admin Design
+     * setting when that is a Hyvä admin theme, else the configured Hyvä admin theme, else Hyva/admin. So every
+     * request type shares one stylesheet and one set of style overrides (as SelectTheme and BuildDeployedStyles pick).
      */
     public function getThemeCode(): string
     {
         if ($this->themeCode === null) {
             $design = $this->design->getDesignTheme();
-            $configured = $this->config->getValue(SelectTheme::XML_PATH_THEME);
-            $configured = match (true) {
-                is_numeric($configured) => $this->themes->getThemeById((int) $configured),
-                is_string($configured) && $configured !== '' => $this->themes->getThemeByFullPath(
-                    Area::AREA_ADMINHTML . '/' . $configured
-                ),
-                default => null,
-            };
             $this->themeCode = match (true) {
                 $this->isAdminTheme($design) => (string) $design->getThemePath(),
-                $configured !== null && $this->isAdminTheme($configured) => (string) $configured->getThemePath(),
-                default => ThemeSources::BASE,
+                default => $this->configuredTheme(self::XML_PATH_ACTIVE_THEME)
+                    ?? $this->configuredTheme(SelectTheme::XML_PATH_THEME)
+                    ?? ThemeSources::BASE,
             };
         }
 
         return $this->themeCode;
+    }
+
+    /** The theme path a setting names (by id or path), when it is a Hyvä admin theme. */
+    private function configuredTheme(string $path): ?string
+    {
+        $value = $this->config->getValue($path);
+        $theme = match (true) {
+            is_numeric($value) => $this->themes->getThemeById((int) $value),
+            is_string($value) && $value !== '' => $this->themes->getThemeByFullPath(Area::AREA_ADMINHTML . '/' . $value),
+            default => null,
+        };
+
+        return $theme !== null && $theme->getId() && $this->isAdminTheme($theme) ? (string) $theme->getThemePath() : null;
     }
 
     public function _resetState(): void
