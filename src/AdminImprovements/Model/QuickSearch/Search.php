@@ -18,6 +18,8 @@ use Psr\Log\LoggerInterface;
 class Search
 {
     public const PIN_LIMIT = 12;
+    /** A category ID the search endpoint accepts; a provider with any other category gets no tab. */
+    public const CATEGORY_PATTERN = '/\A[a-z][a-z0-9_-]{0,63}\z/';
     private const ALL = 'all';
     private const PIN_REFERENCE = '~\A([a-zA-Z0-9_-]{1,64})\|([a-zA-Z0-9_/.:+-]{1,192})\z~';
 
@@ -41,6 +43,13 @@ class Search
         foreach ($this->providers as $code => $provider) {
             try {
                 $category = $provider->getCategory();
+                if (!preg_match(self::CATEGORY_PATTERN, $category)) {
+                    $this->logger->warning(
+                        'Quick Search provider category is invalid; its tab is skipped.',
+                        ['provider' => (string) $code, 'category' => $category]
+                    );
+                    continue;
+                }
                 if ($category !== self::ALL && !in_array($category, $this->hiddenCategories, true)
                     && !isset($categories[$category]) && $provider->isAllowed()
                 ) {

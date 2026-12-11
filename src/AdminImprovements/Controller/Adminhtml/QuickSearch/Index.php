@@ -52,7 +52,7 @@ class Index extends Action implements HttpPostActionInterface
             return $result->setHttpResponseCode(400)->setData(['results' => [], 'partial' => false]);
         }
         if (!is_string($query) || !mb_check_encoding($query, 'UTF-8') || mb_strlen($query, 'UTF-8') > 120
-            || !is_string($category) || !preg_match('/\A[a-z][a-z0-9_-]{0,63}\z/', $category)
+            || !is_string($category) || !preg_match(Search::CATEGORY_PATTERN, $category)
             || ($request->getParam(PaymentSection::COUNTRY) !== null && !PaymentSection::getCountryParameters($request))
         ) {
             return $result->setHttpResponseCode(400)->setData(['results' => [], 'partial' => false]);
