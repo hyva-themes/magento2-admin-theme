@@ -32,9 +32,9 @@ if (($page['stage'] ?? null) !== 'shipping') {
          data-collected="<?= $escaper->escapeHtmlAttr(__('Shipping rates updated.')) ?>"
          data-saved="<?= $escaper->escapeHtmlAttr(__('Shipping method saved.')) ?>"
          data-error="<?= $escaper->escapeHtmlAttr(__('Refresh this draft to review the current shipping methods.')) ?>">
-    <header class="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-4">
+    <header class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.page')) ?>">
         <div>
-            <a class="inline-flex min-h-8 items-center gap-2 text-sm font-medium text-muted hover:text-ink"
+            <a class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.page-back')) ?>"
                href="<?= $escaper->escapeUrl($page['back']) ?>" data-admin-back>
                 <?= $icons->arrowLeftHtml(
                     'size-4 rtl:rotate-180',
@@ -42,7 +42,7 @@ if (($page['stage'] ?? null) !== 'shipping') {
                 ) ?>
                 <?= $escaper->escapeHtml(__('Addresses')) ?>
             </a>
-            <h1 class="m-0 text-3xl font-semibold tracking-tight text-ink"><?= $escaper->escapeHtml(__('Order Shipping')) ?></h1>
+            <h1 class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.page-title')) ?>"><?= $escaper->escapeHtml(__('Order Shipping')) ?></h1>
             <?= $block->getChildHtml('source') ?>
         </div>
         <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>"
@@ -51,7 +51,7 @@ if (($page['stage'] ?? null) !== 'shipping') {
             <?= $escaper->escapeHtml(__('Continue to Payment')) ?>
         </a>
     </header>
-    <p class="m-0 text-sm text-muted empty:sr-only" role="status" data-order-shipping-status></p>
+    <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.status-text')) ?>" role="status" data-order-shipping-status></p>
     <div class="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]" data-order-shipping-panels>
         <?php if ($rates = $block->getChildBlock('rates')): ?>
             <?= $rates->setData('page', $page)->toHtml() ?>

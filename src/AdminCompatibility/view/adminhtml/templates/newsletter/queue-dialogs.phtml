@@ -35,7 +35,7 @@ $data = $block->getParentBlock()->getData('view_model')->getPrepared();
     <dialog id="hyva-newsletter-queue-resume" aria-labelledby="hyva-newsletter-queue-resume-title"
             aria-describedby="hyva-newsletter-queue-resume-message"
             class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-confirm">
-        <form method="dialog" class="flex min-h-0 flex-1 flex-col">
+        <form method="dialog" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-form')) ?>">
             <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
                 <div class="min-w-0 flex-1">
                     <h2 id="hyva-newsletter-queue-resume-title" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>">

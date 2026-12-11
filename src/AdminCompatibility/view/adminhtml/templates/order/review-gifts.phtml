@@ -19,8 +19,8 @@ $icons = $viewModels->require(Icons::class);
 $page = $block->getData('page');
 $fields = $block->getChildBlock('fields');
 ?>
-<section class="min-w-0 rounded-panel border border-line bg-surface" aria-labelledby="hyva-order-review-gifts">
-    <h2 id="hyva-order-review-gifts" class="m-0 px-4 py-3 text-base font-semibold text-ink">
+<section class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.panel')) ?>" aria-labelledby="hyva-order-review-gifts">
+    <h2 id="hyva-order-review-gifts" class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.panel-title')) ?>">
         <?= $escaper->escapeHtml(__('Gift Messages')) ?>
     </h2>
     <div class="divide-y divide-line border-t border-line">

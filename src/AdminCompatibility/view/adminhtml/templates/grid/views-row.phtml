@@ -196,7 +196,7 @@ $viewData = static fn (array $view): string => json_encode([
             data-new-title="<?= $escaper->escapeHtmlAttr(__('New view')) ?>"
             data-rename-title="<?= $escaper->escapeHtmlAttr(__('Rename view')) ?>"
             data-new-name="<?= $escaper->escapeHtmlAttr(__('My view')) ?>">
-        <form class="flex min-h-0 flex-1 flex-col" data-grid-view-form>
+        <form class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-form')) ?>" data-grid-view-form>
             <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
                 <h2 class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-dialog-title') ?>" data-grid-view-dialog-title></h2>
                 <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>" data-grid-view-dialog-cancel
@@ -233,7 +233,7 @@ $viewData = static fn (array $view): string => json_encode([
             data-title="<?= $escaper->escapeHtmlAttr(__('Delete “%1”?')) ?>"
             data-personal="<?= $escaper->escapeHtmlAttr(__('The view is deleted for you. This can’t be undone.')) ?>"
             data-shared="<?= $escaper->escapeHtmlAttr(__('The view is deleted for everyone on the team. Anyone who wants to keep it can make it personal first. This can’t be undone.')) ?>">
-        <form class="flex min-h-0 flex-1 flex-col" data-grid-view-confirm-form>
+        <form class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-form')) ?>" data-grid-view-confirm-form>
             <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
                 <div class="min-w-0 flex-1">
                     <h2 class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-confirm-title') ?>" data-grid-view-confirm-title></h2>

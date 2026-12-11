@@ -88,7 +88,7 @@ $icons = $viewModels->require(Icons::class);
 </dialog>
 <dialog id="hyva-theme-asset-confirm" role="alertdialog" aria-labelledby="hyva-theme-asset-confirm-title"
         class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-confirm">
-    <form method="dialog" class="flex min-h-0 flex-1 flex-col">
+    <form method="dialog" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-form')) ?>">
         <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
             <h2 id="hyva-theme-asset-confirm-title" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>" data-asset-confirm-message></h2>
             <button type="submit" value="cancel" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>"

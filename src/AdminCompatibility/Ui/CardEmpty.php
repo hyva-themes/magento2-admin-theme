@@ -23,5 +23,8 @@ class CardEmpty
     public const TEXT = 'grid min-w-0 flex-1 basis-48 gap-0.5 pt-0.5';
     public const TITLE = 'm-0 text-body font-semibold text-ink';
     public const DESC = 'm-0 text-small text-secondary';
+
+    /** A one-line empty state in a tinted box (no matches, nothing set up). */
+    public const INLINE = 'rounded-panel bg-subtle px-4.5 py-5 text-sm text-muted';
     public const ACTIONS = 'flex flex-wrap items-center gap-2 @max-[35rem]/card:basis-full @max-[35rem]/card:ps-14';
 }

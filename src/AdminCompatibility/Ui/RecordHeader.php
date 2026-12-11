@@ -92,4 +92,16 @@ class RecordHeader
 
     /** On a phone the actions take the bar; the name gives way. */
     public const SLIM_TITLE = 'm-0 min-w-0 truncate text-large font-semibold text-ink @max-[35rem]/header:sr-only';
+
+    /** The header of a step page (order creation): back link and title, actions at the end, a rule below. */
+    public const PAGE = 'flex flex-wrap items-end justify-between gap-3 border-b border-line pb-4';
+
+    /** The header of a document page (invoice, credit memo, return): like PAGE with more room. */
+    public const PAGE_WIDE = 'flex min-w-0 flex-wrap items-end justify-between gap-4 border-b border-line pb-5';
+
+    /** The title in a PAGE header. */
+    public const PAGE_TITLE = 'm-0 text-3xl font-semibold tracking-tight text-ink';
+
+    /** The back link above a PAGE title. */
+    public const PAGE_BACK = 'inline-flex min-h-8 items-center gap-2 text-sm font-medium text-muted hover:text-ink';
 }

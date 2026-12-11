@@ -44,7 +44,7 @@ $page = $block->getData('configuration');
                 <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?>"
                    href="<?= $escaper->escapeUrl($page['back']) ?>"><?= $escaper->escapeHtml(__('Cancel')) ?></a>
             </div>
-            <p class="m-0 text-sm text-muted empty:sr-only" role="status" data-order-configuration-status></p>
+            <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.status-text')) ?>" role="status" data-order-configuration-status></p>
         </form>
     <?php endif; ?>
 </section>

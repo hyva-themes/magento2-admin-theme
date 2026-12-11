@@ -19,7 +19,7 @@ $icons = $viewModels->require(Icons::class);
 ?>
 <dialog id="hyva-email-template-variables" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-confirm"
         aria-labelledby="hyva-email-template-variables-title">
-    <form method="dialog" class="flex min-h-0 flex-1 flex-col">
+    <form method="dialog" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-form')) ?>">
         <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
             <h2 id="hyva-email-template-variables-title" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>">
                 <?= $escaper->escapeHtml(__('Insert Variable')) ?>

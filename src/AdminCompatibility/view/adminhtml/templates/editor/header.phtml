@@ -27,7 +27,7 @@ $backUrl = (string) $block->getData('back_url');
 $meta = (string) $block->getData('meta');
 $metaHtml = (string) $block->getData('meta_html');
 ?>
-<header class="ha-editor-header grid min-w-0 gap-2" data-editor-header>
+<header class="<?= $escaper->escapeHtmlAttr($styles->get('editor-toolbar.header')) ?>" data-editor-header>
     <?php if ($backUrl !== ''): ?>
         <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.back-link')) ?>" href="<?= $escaper->escapeUrl($backUrl) ?>" data-admin-back>
             <?= $icons->arrowLeftHtml('size-4 rtl:rotate-180') ?>
@@ -37,7 +37,7 @@ $metaHtml = (string) $block->getData('meta_html');
     <div class="grid min-w-0 gap-1.5">
         <h1 class="<?= $escaper->escapeHtmlAttr($styles->get('control.heading')) ?> truncate" data-admin-tooltip-overflow><?= $escaper->escapeHtml($block->getData('title')) ?></h1>
         <?php if ($meta !== '' || $metaHtml !== ''): ?>
-            <div class="ha-editor-meta flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-small text-muted"><?= $escaper->escapeHtml($meta) ?><?= /* @noEscape */ $metaHtml ?></div>
+            <div class="<?= $escaper->escapeHtmlAttr($styles->get('editor-toolbar.header-meta')) ?>"><?= $escaper->escapeHtml($meta) ?><?= /* @noEscape */ $metaHtml ?></div>
         <?php endif; ?>
     </div>
 </header>

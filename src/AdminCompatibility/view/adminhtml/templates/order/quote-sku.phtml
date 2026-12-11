@@ -61,7 +61,7 @@ $rows = 5;
             <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" type="submit" disabled>
                 <?= $escaper->escapeHtml(__('Add Products to Order')) ?>
             </button>
-            <a class="text-sm text-accent underline-offset-4 hover:underline" href="<?= $escaper->escapeUrl($page['original']) ?>">
+            <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.text-link')) ?>" href="<?= $escaper->escapeUrl($page['original']) ?>">
                 <?= $escaper->escapeHtml(__('Upload a CSV file in Magento')) ?>
             </a>
         </div>

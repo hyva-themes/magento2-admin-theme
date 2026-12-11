@@ -29,7 +29,7 @@ $tone = match ($document['state']) {
 ?>
 <article class="grid min-w-0 gap-5 sm:gap-6" aria-labelledby="hyva-sales-document-title"
          data-sales-document="<?= $escaper->escapeHtmlAttr($document['type']) ?>" data-sales-document-id="<?= (int) $document['documentId'] ?>">
-    <header class="flex min-w-0 flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
+    <header class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.page-wide')) ?>">
         <div class="min-w-0">
             <a class="inline-flex min-h-8 items-center gap-1.5 rounded-control text-sm font-medium text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-focus"
                href="<?= $escaper->escapeUrl($document['back']['url']) ?>" data-admin-back>

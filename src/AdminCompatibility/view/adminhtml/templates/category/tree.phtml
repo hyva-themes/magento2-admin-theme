@@ -211,7 +211,7 @@ $iconButton = $styles->button('small', 'quiet', true);
 <?php if (isset($urls['delete'])): ?>
     <dialog class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-confirm" role="alertdialog"
             aria-labelledby="hyva-category-row-delete-title" aria-describedby="hyva-category-row-delete-note" data-category-row-delete>
-        <form method="post" class="flex min-h-0 flex-1 flex-col">
+        <form method="post" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-form')) ?>">
             <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
             <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
                 <div class="min-w-0 flex-1">

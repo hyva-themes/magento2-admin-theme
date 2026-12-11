@@ -28,7 +28,7 @@ if (!$block->getViewModel()->isAllowed()) {
     </button>
     <dialog class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-form"
             aria-labelledby="hyva-admin-inline-translation-title">
-        <form class="flex min-h-0 flex-1 flex-col" data-inline-translation-form method="post"
+        <form class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-form')) ?>" data-inline-translation-form method="post"
               action="<?= $escaper->escapeUrl($block->getUrl('adminhtml/ajax/translate')) ?>"
               data-error="<?= $escaper->escapeHtmlAttr(__('Magento could not save the translation.')) ?>"
               data-saved="<?= $escaper->escapeHtmlAttr(__('Translation saved. Reload the page to see your changes.')) ?>">

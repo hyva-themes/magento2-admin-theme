@@ -217,4 +217,16 @@ class ControlClasses
         . ' focus-visible:-outline-offset-2';
     public const TAB_COUNT = 'inline-grid h-4.5 min-w-4.5 place-items-center rounded-pill bg-control-hover px-1.5 text-micro'
         . ' font-semibold text-secondary tabular-nums';
+
+    /** A form that is a dialog's content: it fills the dialog between head and foot, so its body scrolls. */
+    public const DIALOG_FORM = 'flex min-h-0 flex-1 flex-col';
+
+    /** A live status line under a form or list (role="status"): muted, and only for screen readers while empty. */
+    public const STATUS_TEXT = 'm-0 text-sm text-muted empty:sr-only';
+
+    /** A link in running text or beside a heading. */
+    public const TEXT_LINK = 'text-sm text-accent underline-offset-4 hover:underline';
+
+    /** A label that wraps its control: the words above the field. */
+    public const LABEL_STACK = 'grid min-w-0 gap-1.5 text-sm font-medium';
 }

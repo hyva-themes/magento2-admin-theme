@@ -63,7 +63,7 @@ $id = 'hyva-draft-' . $form['key'];
                             </button>
                         </div>
                     </div>
-                    <p class="m-0 text-sm text-muted empty:sr-only" role="status" data-order-vat-status></p>
+                    <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.status-text')) ?>" role="status" data-order-vat-status></p>
                 </div>
             <?php endif; ?>
         <?php endforeach; ?>

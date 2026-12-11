@@ -27,7 +27,7 @@ $button = $escaper->escapeHtmlAttr($styles->get('control.button'));
 $primary = $escaper->escapeHtmlAttr($styles->get('control.primary-button'));
 ?>
 <dialog class="<?= /* @noEscape */ $dialog ?>" data-set-group-dialog aria-labelledby="hyva-set-group-title">
-    <form class="flex min-h-0 flex-1 flex-col" method="dialog">
+    <form class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-form')) ?>" method="dialog">
         <header class="<?= /* @noEscape */ $head ?>">
             <h2 class="<?= /* @noEscape */ $title ?>" id="hyva-set-group-title" data-set-dialog-title><?= $escaper->escapeHtml(__('Add Group')) ?></h2>
             <button type="button" class="<?= /* @noEscape */ $close ?>" data-set-close data-admin-tooltip aria-label="<?= /* @noEscape */ $closeLabel ?>">
@@ -53,7 +53,7 @@ $primary = $escaper->escapeHtmlAttr($styles->get('control.primary-button'));
     </form>
 </dialog>
 <dialog class="<?= /* @noEscape */ $dialog ?>" data-set-move-dialog aria-labelledby="hyva-set-move-title">
-    <form class="flex min-h-0 flex-1 flex-col" method="dialog">
+    <form class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-form')) ?>" method="dialog">
         <header class="<?= /* @noEscape */ $head ?>">
             <h2 class="<?= /* @noEscape */ $title ?>" id="hyva-set-move-title" data-set-dialog-title><?= $escaper->escapeHtml(__('Move Attribute')) ?></h2>
             <button type="button" class="<?= /* @noEscape */ $close ?>" data-set-close data-admin-tooltip aria-label="<?= /* @noEscape */ $closeLabel ?>">

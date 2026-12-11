@@ -47,10 +47,10 @@ $requirePreview = !empty($draft['requirePreview']);
             <h1 class="text-2xl font-semibold text-ink"><?= $escaper->escapeHtml($draft['title']) ?></h1>
             <?php if (!empty($draft['backLabel'])): ?>
                 <p class="text-sm text-muted"><?= $escaper->escapeHtml($draft['orderLabel']) ?></p>
-                <a class="text-sm text-accent underline-offset-4 hover:underline"
+                <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.text-link')) ?>"
                    href="<?= $escaper->escapeUrl($draft['backUrl']) ?>"><?= $escaper->escapeHtml($draft['backLabel']) ?></a>
             <?php elseif ($draft['backUrl']): ?>
-                <a class="text-sm text-accent underline-offset-4 hover:underline"
+                <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.text-link')) ?>"
                    href="<?= $escaper->escapeUrl($draft['backUrl']) ?>"><?= $escaper->escapeHtml($draft['orderLabel']) ?></a>
             <?php else: ?>
                 <p class="text-sm text-muted"><?= $escaper->escapeHtml($draft['orderLabel']) ?></p>

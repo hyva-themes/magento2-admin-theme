@@ -88,13 +88,13 @@ $row = static function (array $source, int $index) use ($styles, $sources, $labe
                 </div>
                 <div class="grid min-w-0 shrink-0 gap-2 px-6 pb-2 max-sm:px-5 sm:grid-cols-3">
                     <?php foreach (['name' => __('Name'), 'source_code' => __('Code')] as $key => $label): ?>
-                        <label class="grid min-w-0 gap-1.5 text-sm font-medium">
+                        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.label-stack')) ?>">
                             <?= $escaper->escapeHtml($label) ?>
                             <input type="search" class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>"
                                    maxlength="100" data-insert-listing-filter="<?= $escaper->escapeHtmlAttr($key) ?>">
                         </label>
                     <?php endforeach; ?>
-                    <label for="hyva-stock-source-enabled" class="grid min-w-0 gap-1.5 text-sm font-medium">
+                    <label for="hyva-stock-source-enabled" class="<?= $escaper->escapeHtmlAttr($styles->get('control.label-stack')) ?>">
                         <?= $escaper->escapeHtml(__('Status')) ?>
                         <select id="hyva-stock-source-enabled" class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>"
                                 data-insert-listing-filter="enabled" data-config-picker>

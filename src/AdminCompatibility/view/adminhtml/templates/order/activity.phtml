@@ -32,7 +32,7 @@ $filter = 'hyva-order-activity-' . (int) $order['id'];
         </div>
     </div>
     <div class="ha-card-body">
-        <p class="m-0 text-sm text-muted empty:sr-only" role="status" data-order-history-status></p>
+        <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.status-text')) ?>" role="status" data-order-history-status></p>
         <?php if ($comment): ?>
             <form method="post" action="<?= $escaper->escapeUrl($comment['url']) ?>" class="ha-order-compose"
                   data-order-comment hidden data-return-url="<?= $escaper->escapeUrl($comment['returnUrl']) ?>"

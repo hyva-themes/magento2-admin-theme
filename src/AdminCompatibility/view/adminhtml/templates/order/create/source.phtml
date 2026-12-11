@@ -48,12 +48,12 @@ $select = $styles->get('control.input') . ' w-full';
     <?php if ($page['bundleAware']): ?>
         <input type="hidden" name="<?= $escaper->escapeHtmlAttr(BundleShipmentSelection::MARKER) ?>" value="1" data-source-bundle-aware>
     <?php endif; ?>
-    <header class="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-4">
+    <header class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.page')) ?>">
         <div>
             <h1 class="text-2xl font-semibold text-ink"><?= $escaper->escapeHtml(__('Source Selection')) ?></h1>
             <?php $order = __('Order #%1', $page['order']); ?>
             <?php if ($page['back']): ?>
-                <a class="text-sm text-accent underline-offset-4 hover:underline"
+                <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.text-link')) ?>"
                    href="<?= $escaper->escapeUrl($page['back']) ?>"><?= $escaper->escapeHtml($order) ?></a>
             <?php else: ?>
                 <p class="text-sm text-muted"><?= $escaper->escapeHtml($order) ?></p>

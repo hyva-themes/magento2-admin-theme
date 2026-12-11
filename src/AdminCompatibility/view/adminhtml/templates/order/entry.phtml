@@ -28,7 +28,7 @@ $party = $selectCustomer ? '' : $viewModels->require(OrderDraftParty::class)->de
 ?>
 <section class="grid min-w-0 gap-5 pb-5" aria-labelledby="hyva-order-entry-title"
          data-order-entry="<?= $escaper->escapeHtmlAttr($page['stage']) ?>">
-    <div class="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-4">
+    <div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.page')) ?>">
         <div class="min-w-0">
             <a class="inline-flex min-h-8 items-center gap-1.5 rounded-control text-sm font-medium text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-focus"
                href="<?= $escaper->escapeUrl($page['back']) ?>" data-admin-back>

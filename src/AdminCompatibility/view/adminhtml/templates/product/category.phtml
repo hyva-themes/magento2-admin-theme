@@ -34,7 +34,7 @@ $popup = $block->getData('popup');
             </button>
         </header>
         <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-body')) ?> text-ink">
-            <label class="grid min-w-0 gap-1.5 text-sm font-medium">
+            <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.label-stack')) ?>">
                 <?= $escaper->escapeHtml($popup['nameLabel']) ?>
                 <input name="name" type="text" required autofocus class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>">
             </label>
@@ -58,7 +58,7 @@ $popup = $block->getData('popup');
                     </summary>
                     <div class="grid min-w-0 gap-3 pt-2">
                         <?php foreach ($popup['additional'] as $name => $field): ?>
-                            <label class="grid min-w-0 gap-1.5 text-sm font-medium">
+                            <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.label-stack')) ?>">
                                 <?= $escaper->escapeHtml($field['label']) ?>
                                 <?php if ($field['type'] === 'textarea'): ?>
                                     <textarea name="<?= $escaper->escapeHtmlAttr($name) ?>"

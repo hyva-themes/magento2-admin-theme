@@ -27,7 +27,7 @@ $viewLabel = (string) $block->getData('view_label');
         aria-describedby="<?= $escaper->escapeHtmlAttr($id . '-desc') ?>"
         data-column-param="<?= $escaper->escapeHtmlAttr($block->getData('column_param')) ?>"
         class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-picker sm:w-[min(50rem,calc(100%-2rem))]!">
-    <form class="flex min-h-0 flex-1 flex-col" data-grid-columns-form>
+    <form class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-form')) ?>" data-grid-columns-form>
         <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
             <div class="min-w-0 flex-1">
                 <h2 id="<?= $escaper->escapeHtmlAttr($id) ?>" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>">

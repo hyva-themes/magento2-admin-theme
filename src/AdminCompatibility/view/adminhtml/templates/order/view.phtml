@@ -289,7 +289,7 @@ $meta = array_filter([
                 <?php if (!empty($order['giftWrapping'])): ?>
                     <section id="hyva-order-gift-wrapping" class="min-w-0 scroll-mt-18 rounded-panel border border-line bg-surface"
                              aria-labelledby="hyva-order-gift-wrapping-title">
-                        <h2 id="hyva-order-gift-wrapping-title" class="m-0 px-4 py-3 text-base font-semibold text-ink">
+                        <h2 id="hyva-order-gift-wrapping-title" class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.panel-title')) ?>">
                             <?= $escaper->escapeHtml(__('Gift Wrapping for the Entire Order')) ?>
                         </h2>
                         <dl class="m-0 grid gap-2 border-t border-line p-4 text-sm">

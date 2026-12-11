@@ -24,7 +24,7 @@ $icons = $viewModels->require(Icons::class);
         data-return-title="<?= $escaper->escapeHtmlAttr(__('Confirm Return')) ?>"
         data-return-label="<?= $escaper->escapeHtmlAttr(__('Return')) ?>"
         class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-confirm">
-    <form class="flex min-h-0 flex-1 flex-col" method="dialog">
+    <form class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-form')) ?>" method="dialog">
         <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
             <div class="min-w-0 flex-1">
                 <h2 class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>" id="hyva-activity-confirm-title"></h2>

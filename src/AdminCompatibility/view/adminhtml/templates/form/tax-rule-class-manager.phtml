@@ -22,7 +22,7 @@ $data = $block->getParentBlock()->getData('view_model')->getPrepared();
 <dialog class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-confirm" data-tax-class-manager aria-labelledby="tax-class-manager-title"
         data-new-label="<?= $escaper->escapeHtmlAttr(__('New Tax Class')) ?>"
         data-error="<?= $escaper->escapeHtmlAttr(__('The tax class could not be updated.')) ?>">
-    <form class="flex min-h-0 flex-1 flex-col" method="post" data-tax-class-form>
+    <form class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-form')) ?>" method="post" data-tax-class-form>
         <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
             <h2 id="tax-class-manager-title" data-tax-class-title class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>">
                 <?= $escaper->escapeHtml(__('Manage Tax Classes')) ?>

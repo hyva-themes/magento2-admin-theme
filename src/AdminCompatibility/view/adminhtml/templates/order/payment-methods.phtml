@@ -16,7 +16,7 @@ $styles = $viewModels->require(Styles::class);
 $page = $block->getData('page');
 $checked = $page['selected'] ?: $page['suggested'];
 ?>
-<section class="min-w-0 rounded-panel border border-line bg-surface" aria-labelledby="hyva-order-payment-methods-title">
+<section class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.panel')) ?>" aria-labelledby="hyva-order-payment-methods-title">
     <h2 id="hyva-order-payment-methods-title" class="m-0 px-4 py-3 text-base font-semibold">
         <?= $escaper->escapeHtml(__('Payment Methods')) ?>
     </h2>

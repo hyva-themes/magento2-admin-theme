@@ -55,7 +55,7 @@ if ($sizes) {
 <dialog class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-wide"
         aria-labelledby="hyva-shipping-label-title" aria-describedby="hyva-shipping-label-description" data-packaging-dialog
         <?php if ($draft): ?>data-packaging-return-url="<?= $escaper->escapeUrl($packaging['returnUrl']) ?>"<?php endif; ?>>
-    <form class="flex min-h-0 flex-1 flex-col" method="post" action="<?= $escaper->escapeUrl($create['url']) ?>"
+    <form class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-form')) ?>" method="post" action="<?= $escaper->escapeUrl($create['url']) ?>"
           data-packaging-form data-packaging-config="<?= $escaper->escapeHtmlAttr(json_encode($config, JSON_THROW_ON_ERROR)) ?>"
           data-packaging-messages="<?= $escaper->escapeHtmlAttr(json_encode($messages, JSON_THROW_ON_ERROR)) ?>">
         <?php if (!$draft): ?>

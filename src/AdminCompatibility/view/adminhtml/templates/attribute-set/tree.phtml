@@ -30,7 +30,7 @@ $attributeIcons = [
 ];
 ?>
 <div class="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]" data-set-tree hidden>
-    <section class="min-w-0 rounded-panel border border-line bg-surface" aria-labelledby="hyva-set-groups-label">
+    <section class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.panel')) ?>" aria-labelledby="hyva-set-groups-label">
         <header class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
             <h2 class="text-base font-semibold text-ink" id="hyva-set-groups-label"><?= $escaper->escapeHtml(__('Groups')) ?></h2>
             <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small')) ?>" data-set-command="add">

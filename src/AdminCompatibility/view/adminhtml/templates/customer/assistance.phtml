@@ -51,7 +51,7 @@ $manual = $allowed && $data['manual'];
         </button>
     </header>
     <?php if ($allowed): ?>
-        <form class="flex min-h-0 flex-1 flex-col" method="post" action="<?= $escaper->escapeUrl($data['url']) ?>" data-customer-assistance-form>
+        <form class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-form')) ?>" method="post" action="<?= $escaper->escapeUrl($data['url']) ?>" data-customer-assistance-form>
             <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
             <input type="hidden" name="<?= $escaper->escapeHtmlAttr(Assistance::TOKEN) ?>" value="<?= $escaper->escapeHtmlAttr($data['token']) ?>">
             <?php if ($manual): ?>

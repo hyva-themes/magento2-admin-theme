@@ -22,7 +22,7 @@ if (!$page['activity']) {
 }
 $groups = array_filter($page['activity'], static fn (array $group): bool => (bool) $group['rows']);
 ?>
-<details class="min-w-0 rounded-panel border border-line bg-surface" data-order-customer-activity>
+<details class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.panel')) ?>" data-order-customer-activity>
     <summary class="<?= $escaper->escapeHtmlAttr($styles->get('control.disclosure')) ?> px-4 py-3 text-base font-semibold text-ink">
         <?= $icons->renderHtml('chevron-down', $styles->get('control.disclosure-chevron')) ?>
         <?= $escaper->escapeHtml(__('Customer Activity')) ?>

@@ -201,7 +201,7 @@ $filters = [
         </div>
         <dialog class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-confirm" role="alertdialog"
                 aria-labelledby="ha-cart-coupon-confirm-title" data-cart-coupon-confirm>
-            <form method="dialog" class="flex min-h-0 flex-1 flex-col">
+            <form method="dialog" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-form')) ?>">
                 <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
                     <h3 id="ha-cart-coupon-confirm-title" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>">
                         <?= $escaper->escapeHtml(__('Delete the selected coupons?')) ?>

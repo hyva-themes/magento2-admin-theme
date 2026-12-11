@@ -22,14 +22,14 @@ $field = $block->getChildBlock('field');
       class="grid w-full min-w-0 gap-5"
       data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
       data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes($styles), JSON_THROW_ON_ERROR)) ?>">
-    <header class="ha-editor-header grid min-w-0 gap-2" data-editor-header>
+    <header class="<?= $escaper->escapeHtmlAttr($styles->get('editor-toolbar.header')) ?>" data-editor-header>
         <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.back-link')) ?>" href="<?= $escaper->escapeUrl($data['backUrl']) ?>" data-admin-back>
             <?= $icons->arrowLeftHtml('size-4 rtl:rotate-180') ?>
             <?= $escaper->escapeHtml(__('Widgets')) ?>
         </a>
         <div class="grid min-w-0 gap-1.5">
             <h1 class="<?= $escaper->escapeHtmlAttr($styles->get('control.heading')) ?>"><?= $escaper->escapeHtml(__('New Widget')) ?></h1>
-            <p class="ha-editor-meta flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-small text-muted">
+            <p class="<?= $escaper->escapeHtmlAttr($styles->get('editor-toolbar.header-meta')) ?>">
                 <?= $escaper->escapeHtml(__('Choose the widget type and the theme it belongs to.')) ?></p>
         </div>
     </header>

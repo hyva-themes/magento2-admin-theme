@@ -5,14 +5,18 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $page = $block->getData('page');
 ?>
-<section class="min-w-0 rounded-panel border border-line bg-surface" aria-labelledby="hyva-order-shipping-totals-title">
+<section class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.panel')) ?>" aria-labelledby="hyva-order-shipping-totals-title">
     <h2 id="hyva-order-shipping-totals-title" class="m-0 px-4 py-3 text-base font-semibold">
         <?= $escaper->escapeHtml(__('Order Totals')) ?>
     </h2>

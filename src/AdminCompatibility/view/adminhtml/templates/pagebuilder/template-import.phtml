@@ -35,7 +35,7 @@ $id = 'hyva-pagebuilder-template-import';
         data-success="<?= $escaper->escapeHtmlAttr(__('Template imported. The list refreshes when you close this dialog.')) ?>"
         data-external="<?= $escaper->escapeHtmlAttr(__('Verify the security of these external resources in the template:')) ?>"
         data-error="<?= $escaper->escapeHtmlAttr(__('The template could not be imported. Check the file and try again.')) ?>">
-    <form class="flex min-h-0 flex-1 flex-col" method="post" enctype="multipart/form-data" data-pagebuilder-import-form
+    <form class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-form')) ?>" method="post" enctype="multipart/form-data" data-pagebuilder-import-form
           action="<?= $escaper->escapeUrl($block->getUrl('pagebuildertemplateie/template/import')) ?>">
         <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
         <input type="hidden" name="param_name" value="file_uploader">

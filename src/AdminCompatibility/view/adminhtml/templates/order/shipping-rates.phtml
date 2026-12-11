@@ -16,7 +16,7 @@ $styles = $viewModels->require(Styles::class);
 $page = $block->getData('page');
 $selectable = false;
 ?>
-<section class="min-w-0 rounded-panel border border-line bg-surface" aria-labelledby="hyva-order-methods-title">
+<section class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.panel')) ?>" aria-labelledby="hyva-order-methods-title">
     <div class="flex flex-wrap items-start justify-between gap-3 px-4 py-4">
         <div class="min-w-0">
             <h2 id="hyva-order-methods-title" class="m-0 text-base font-semibold"><?= $escaper->escapeHtml(__('Shipping Methods')) ?></h2>

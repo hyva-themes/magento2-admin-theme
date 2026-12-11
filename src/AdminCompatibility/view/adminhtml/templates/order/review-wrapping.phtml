@@ -33,12 +33,12 @@ $options = static function (array $designs) use ($escaper): string {
     return $html;
 };
 ?>
-<section class="min-w-0 rounded-panel border border-line bg-surface" aria-labelledby="hyva-order-review-wrapping"
+<section class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.panel')) ?>" aria-labelledby="hyva-order-review-wrapping"
          data-order-wrapping-section
          data-saving="<?= $escaper->escapeHtmlAttr(__('Updating gift options…')) ?>"
          data-updated="<?= $escaper->escapeHtmlAttr(__('Gift options updated.')) ?>"
          data-error="<?= $escaper->escapeHtmlAttr(__('Reload the draft and check the gift options.')) ?>">
-    <h2 id="hyva-order-review-wrapping" class="m-0 px-4 py-3 text-base font-semibold text-ink">
+    <h2 id="hyva-order-review-wrapping" class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.panel-title')) ?>">
         <?= $escaper->escapeHtml(__('Gift Options')) ?>
     </h2>
     <p class="m-0 px-4 pb-3 text-sm text-muted empty:sr-only" role="status" data-order-wrapping-status></p>

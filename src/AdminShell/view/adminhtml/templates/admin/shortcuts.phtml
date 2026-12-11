@@ -62,7 +62,7 @@ $capClasses = 'inline-grid h-6 min-w-6 place-items-center rounded-[.3125rem] bor
                overflow-hidden bg-surface p-0 text-ink backdrop:bg-overlay flex-col open:flex"
         id="hyva-admin-shortcuts" aria-labelledby="<?= $escaper->escapeHtmlAttr($titleId) ?>" data-shortcuts-dialog
         data-shortcuts-script="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminShell::js/shortcuts-dialog.js')) ?>">
-    <form class="flex min-h-0 flex-1 flex-col" method="dialog" novalidate>
+    <form class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-form')) ?>" method="dialog" novalidate>
         <header class="flex flex-none items-start gap-4 pt-6 pe-5 pb-4 ps-6 max-sm:px-5 max-sm:pt-3">
             <div class="grid min-w-0 flex-1 gap-1">
                 <h2 class="m-0 text-title-md font-semibold tracking-[-.005em] text-ink" id="<?= $escaper->escapeHtmlAttr($titleId) ?>">

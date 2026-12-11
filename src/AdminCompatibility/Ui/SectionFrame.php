@@ -56,4 +56,10 @@ class SectionFrame
 
     /** Two columns of fields, one under 560px. Give a field `col-span-full` to span both. */
     public const FIELD_GRID = 'grid min-w-0 grid-cols-1 gap-x-5 gap-y-4 @min-[35rem]/card:grid-cols-2';
+
+    /** A plain bordered panel on the page surface (order review, shipping and payment panels). */
+    public const PANEL = 'min-w-0 rounded-panel border border-line bg-surface';
+
+    /** The heading at the top of a PANEL. */
+    public const PANEL_TITLE = 'm-0 px-4 py-3 text-base font-semibold text-ink';
 }

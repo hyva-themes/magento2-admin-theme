@@ -102,7 +102,7 @@ $trackDetails = fn (string $kind, array $params): string => $block->getUrl(Track
     <p class="mt-3 text-sm text-danger" role="alert" data-shipment-track-error hidden></p>
     <dialog class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-confirm" role="alertdialog"
             aria-labelledby="hyva-track-remove-title" aria-describedby="hyva-track-remove-description" data-shipment-track-dialog>
-        <form class="flex min-h-0 flex-1 flex-col" method="post" data-shipment-track-remove-form>
+        <form class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-form')) ?>" method="post" data-shipment-track-remove-form>
             <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
             <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
                 <div class="min-w-0 flex-1">

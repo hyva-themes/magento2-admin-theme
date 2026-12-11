@@ -140,7 +140,7 @@ $withSections = count($data['groups']) >= 3;
     <?php endforeach; ?>
     <?= $block->getChildHtml('after_fields') ?>
     <?php if ($withSections): ?>
-        <p class="rounded-panel bg-subtle px-4.5 py-5 text-sm text-muted" data-editor-find-empty hidden>
+        <p class="<?= $escaper->escapeHtmlAttr($styles->get('card-empty.inline')) ?>" data-editor-find-empty hidden>
             <?= $escaper->escapeHtml(__('No fields match your search.')) ?>
         </p>
     <?php endif; ?>

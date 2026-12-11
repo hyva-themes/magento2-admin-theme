@@ -42,7 +42,7 @@ $close = static fn (string $form): string => '<button type="submit" form="' . $e
 <?php if ($data['canConvert']): ?>
     <dialog id="hyva-newsletter-convert" class="<?= $escaper->escapeHtmlAttr($dialog) ?>"
             aria-labelledby="hyva-newsletter-convert-title" aria-describedby="hyva-newsletter-convert-message">
-        <form method="dialog" class="flex min-h-0 flex-1 flex-col">
+        <form method="dialog" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-form')) ?>">
             <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
                 <div class="min-w-0 flex-1">
                     <h2 id="hyva-newsletter-convert-title" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>">
@@ -69,7 +69,7 @@ $close = static fn (string $form): string => '<button type="submit" form="' . $e
 <?php if ($data['templateId'] && ($data['canCopy'] ?? true)): ?>
     <dialog id="hyva-newsletter-copy" class="<?= $escaper->escapeHtmlAttr($dialog) ?>"
             aria-labelledby="hyva-newsletter-copy-title">
-        <form method="dialog" class="flex min-h-0 flex-1 flex-col">
+        <form method="dialog" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-form')) ?>">
             <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
                 <h2 id="hyva-newsletter-copy-title" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>">
                     <?= $escaper->escapeHtml(__('Save As')) ?>

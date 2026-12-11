@@ -167,7 +167,7 @@ $urls = array_intersect_key($urls, $labels);
                         <?= $icons->xHtml('size-4') ?>
                     </button>
                 </header>
-                <form class="flex min-h-0 flex-1 flex-col" method="post" action="<?= $escaper->escapeUrl($url) ?>" enctype="multipart/form-data">
+                <form class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-form')) ?>" method="post" action="<?= $escaper->escapeUrl($url) ?>" enctype="multipart/form-data">
                     <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
                     <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-body')) ?> text-ink">
                     <?php if ($action === 'delete-folder'): ?>

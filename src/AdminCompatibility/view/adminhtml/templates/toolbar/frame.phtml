@@ -47,7 +47,7 @@ $actions = $block->getChildHtml('actions');
 $dirtySource = (string) ($block->getData('dirty_source') ?? $presentation['dirtySource'] ?? '');
 $discard = $presentation['discard'] ?? null;
 ?>
-<header class="ha-editor-header grid min-w-0 gap-2" data-editor-header>
+<header class="<?= $escaper->escapeHtmlAttr($styles->get('editor-toolbar.header')) ?>" data-editor-header>
     <?php if ($back): ?>
         <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.back-link')) ?>" href="<?= $escaper->escapeUrl($back['url']) ?>" data-admin-back
            data-admin-back-label="<?= $escaper->escapeHtmlAttr(__('Back to %1')) ?>"
@@ -66,7 +66,7 @@ $discard = $presentation['discard'] ?? null;
                     </<?= /* @noEscape */ $heading ?>>
                 <?php endif; ?>
                 <?php if (trim($status . $metadata) !== ''): ?>
-                    <div class="ha-editor-meta flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-small text-muted"><?= /* @noEscape */ $status ?><?= /* @noEscape */ $metadata ?></div>
+                    <div class="<?= $escaper->escapeHtmlAttr($styles->get('editor-toolbar.header-meta')) ?>"><?= /* @noEscape */ $status ?><?= /* @noEscape */ $metadata ?></div>
                 <?php endif; ?>
                 <?php if (trim($context) !== ''): ?>
                     <?= /* @noEscape */ $context ?>
