@@ -14,11 +14,19 @@ use DOMDocument;
 use DOMElement;
 use DOMXPath;
 use InvalidArgumentException;
+use Magento\Framework\App\ObjectManager;
+use Magento\Framework\App\State;
+use Magento\Framework\Exception\FileSystemException;
+use Magento\Framework\Filesystem\Driver\File as FileDriver;
 use Magento\Framework\ObjectManager\ResetAfterRequestInterface;
 use Magento\Framework\View\Asset\File;
+use Magento\Framework\View\Asset\File\NotFoundException;
 use Magento\Framework\View\Asset\Repository;
+use Magento\Framework\View\DesignInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
+use Psr\Log\LoggerInterface;
 use UnexpectedValueException;
+use WeakMap;
 
 /**
  * @method string arrowLeftHtml(string $classNames = '', array $attributes = [])
@@ -52,22 +60,57 @@ class Icons implements ArgumentInterface, ResetAfterRequestInterface
     /** @var array<string, array<string, string>> */
     private array $rendered = [];
 
-    public function __construct(private readonly Repository $assets)
-    {
+    /** @var array<string, true> Icon paths that resolved to no file in this request. */
+    private array $missing = [];
+
+    /** @var WeakMap<object, array<string, string>> Static view context path per design theme, area and locale. */
+    private WeakMap $contextPaths;
+
+    private readonly DesignInterface $design;
+    private readonly State $appState;
+    private readonly LoggerInterface $logger;
+    private readonly FileDriver $files;
+
+    public function __construct(
+        private readonly Repository $assets,
+        ?DesignInterface $design = null,
+        ?State $appState = null,
+        ?LoggerInterface $logger = null,
+        ?FileDriver $files = null
+    ) {
+        $objectManager = $design && $appState && $logger && $files ? null : ObjectManager::getInstance();
+        $this->design = $design ?? $objectManager->get(DesignInterface::class);
+        $this->appState = $appState ?? $objectManager->get(State::class);
+        $this->logger = $logger ?? $objectManager->get(LoggerInterface::class);
+        $this->files = $files ?? $objectManager->get(FileDriver::class);
+        $this->contextPaths = new WeakMap();
     }
 
     /**
      * Render an icon by name: `shell/clock` is AdminFoundation's `svg/shell/clock.svg`; a module-qualified name such
      * as `Vendor_Module::orders/total` is that module's `view/adminhtml/web/svg/orders/total.svg`.
      *
+     * An icon name with no file renders nothing and logs a warning (once per request); in developer mode it throws.
+     *
      * @param array<string, string|int|float|bool|null> $attributes Null removes the asset attribute.
+     * @throws NotFoundException In developer mode, when no file exists for the icon.
      */
     public function renderHtml(string $icon, string $classNames = '', array $attributes = []): string
     {
-        $path = $this->assets->getStaticViewFileContext()->getPath() . '/' . $icon;
-        [$original, $hasInternalIds] = $this->icons[$path] ??= $this->load(
-            $this->assets->createAsset($this->assetId($icon))
-        );
+        $path = $this->contextPath() . '/' . $icon;
+        if (isset($this->missing[$path])) {
+            return '';
+        }
+        if (!isset($this->icons[$path])) {
+            $loaded = $this->load($this->assets->createAsset($this->assetId($icon)), $icon);
+            if ($loaded === null) {
+                $this->missing[$path] = true;
+
+                return '';
+            }
+            $this->icons[$path] = $loaded;
+        }
+        [$original, $hasInternalIds] = $this->icons[$path];
         $signature = $hasInternalIds ? false : json_encode([$classNames, $attributes]);
         if ($signature !== false && isset($this->rendered[$path][$signature])) {
             return $this->rendered[$path][$signature];
@@ -129,13 +172,59 @@ class Icons implements ArgumentInterface, ResetAfterRequestInterface
     {
         $this->icons = [];
         $this->rendered = [];
+        $this->missing = [];
+        $this->contextPaths = new WeakMap();
     }
 
-    /** @return array{DOMElement, bool} */
-    private function load(File $asset): array
+    /**
+     * The current static view context path (area/theme/locale), without re-resolving the design on every icon.
+     *
+     * Keyed on the design theme object, area and locale so emulation or a theme switch mid-process gets its own path.
+     */
+    private function contextPath(): string
     {
+        $theme = $this->design->getDesignTheme();
+        $key = $this->design->getArea() . '|' . $this->design->getLocale();
+        $paths = $this->contextPaths[$theme] ?? [];
+        if (!isset($paths[$key])) {
+            $paths[$key] = $this->assets->getStaticViewFileContext()->getPath();
+            $this->contextPaths[$theme] = $paths;
+        }
+
+        return $paths[$key];
+    }
+
+    /**
+     * Resolve the file first: File::getContent() retries a missing file with sleeps before it throws.
+     *
+     * @return array{DOMElement, bool}|null Null when no file exists for the icon (outside developer mode).
+     */
+    private function load(File $asset, string $icon): ?array
+    {
+        try {
+            $file = $asset->getSourceFile();
+        } catch (NotFoundException) {
+            $message = sprintf('Admin icon "%s" not found: no file resolves for "%s".', $icon, $asset->getPath());
+            if ($this->appState->getMode() === State::MODE_DEVELOPER) {
+                throw new NotFoundException($message);
+            }
+            $this->logger->warning($message . ' The icon renders nothing.');
+
+            return null;
+        }
+
+        try {
+            $content = (string) $this->files->fileGetContents($file);
+        } catch (FileSystemException) {
+            $content = '';
+        }
+        if (trim($content) === '') {
+            // The file exists, so an empty read is the shared-storage case the framework's retrying read is for.
+            $content = $asset->getContent();
+        }
+
         $document = new DOMDocument();
-        if (!$document->loadXML($asset->getContent(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING)
+        if (!$document->loadXML($content, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING)
             || $document->doctype !== null || $document->documentElement?->localName !== 'svg'
         ) {
             throw new UnexpectedValueException('Invalid SVG asset: ' . $asset->getFilePath());
