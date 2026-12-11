@@ -30,8 +30,11 @@ $id = (int) $node['id'];
 $name = (string) $node['text'];
 $children = $node['children'] ?? [];
 $childrenUrl = $node['childrenUrl'] ?? '';
-$hasBranch = $children || $childrenUrl;
-$open = $children && !empty($node['expanded']);
+// The category being added goes last inside its parent: the parent opens and shows it as a dashed "New" row.
+$pending = $tree->getPendingParent();
+$pendingHere = $pending !== null && (int) $pending->getId() === $id;
+$hasBranch = $children || $childrenUrl || $pendingHere;
+$open = ($children && !empty($node['expanded'])) || $pendingHere;
 $current = $id === (int) $tree->getCategoryId();
 $active = ($node['a_attr']['class'] ?? '') === 'active-category';
 $level = (int) ($node['level'] ?? substr_count((string) ($node['path'] ?? ''), '/'));
@@ -140,6 +143,18 @@ $rowClass = $styles->get('tree.row')
             <?php foreach ($children as $child): ?>
                 <?= $block->setData('node', $child)->toHtml() ?>
             <?php endforeach; ?>
+            <?php if ($pendingHere): ?>
+                <?php $untitled = __('Untitled category'); ?>
+                <li role="none" class="min-w-0" data-category-new>
+                    <div class="<?= $escaper->escapeHtmlAttr($styles->get('tree.new-row')) ?>" role="treeitem" tabindex="-1"
+                         aria-level="<?= $escaper->escapeHtmlAttr($level + 1) ?>" aria-selected="true" aria-current="page">
+                        <span class="<?= $escaper->escapeHtmlAttr($styles->get('tree.spacer')) ?>" aria-hidden="true"></span>
+                        <span class="min-w-0 flex-1 truncate py-1.5 ps-1" data-category-title
+                              data-untitled="<?= $escaper->escapeHtmlAttr($untitled) ?>"><?= $escaper->escapeHtml($untitled) ?></span>
+                        <span class="<?= $escaper->escapeHtmlAttr($styles->get('tree.new-badge')) ?>"><?= $escaper->escapeHtml(__('New')) ?></span>
+                    </div>
+                </li>
+            <?php endif; ?>
         </ul>
     <?php endif; ?>
 </li>

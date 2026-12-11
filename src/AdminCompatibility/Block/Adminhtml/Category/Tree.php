@@ -18,6 +18,7 @@ class Tree extends CategoryTree
     public const ID_PLACEHOLDER = '00000';
     private const INITIAL_DEPTH = 3;
     private bool $loadingBranch = false;
+    private Category|false|null $pendingParent = null;
 
     protected function _construct(): void
     {
@@ -25,9 +26,94 @@ class Tree extends CategoryTree
         $this->_withProductCount = false;
     }
 
+    /**
+     * The shell's page heading on the add page says what the page header does ("Untitled category", D-050) rather
+     * than Magento's "New Category". The browser tab keeps Magento's title.
+     *
+     * @return $this
+     */
+    protected function _prepareLayout()
+    {
+        $title = $this->getLayout()->getBlock('page.title');
+        if ($title && $this->getPendingParent() !== null) {
+            $title->setPageTitle(__('Untitled category'));
+        }
+
+        return parent::_prepareLayout();
+    }
+
     public function buildNodeName($node): string
     {
         return (string) $node->getName();
+    }
+
+    /**
+     * The parent a category that is not created yet goes into (catalog/category/add/parent/<id>): the tree opens to
+     * it and shows the new category as its last row (tree-node.phtml). Null on any other page.
+     */
+    public function getPendingParent(): ?Category
+    {
+        if ($this->pendingParent === null) {
+            $this->pendingParent = false;
+            $category = $this->getCategory();
+            $parentId = (int) $this->getRequest()->getParam('parent');
+            if ($category instanceof Category && !$category->getId() && $parentId > Category::TREE_ROOT_ID
+                && !$this->isFullTreeRequest() && !$this->loadingBranch
+            ) {
+                $parent = $this->_categoryFactory->create()->load($parentId);
+                $this->pendingParent = $parent->getId() ? $parent : false;
+            }
+        }
+
+        return $this->pendingParent ?: null;
+    }
+
+    /**
+     * Magento's, with the new category's parent loaded too (it may sit deeper than the first levels).
+     *
+     * @param \Magento\Framework\Data\Tree\Node|null $parentNodeCategory
+     * @param int $recursionLevel
+     * @return \Magento\Framework\Data\Tree\Node|null
+     */
+    public function getRoot($parentNodeCategory = null, $recursionLevel = 3)
+    {
+        $pending = $this->getPendingParent();
+        if ($pending === null || ($parentNodeCategory !== null && $parentNodeCategory->getId())
+            || $this->_coreRegistry->registry('root') !== null
+        ) {
+            return parent::getRoot($parentNodeCategory, $recursionLevel);
+        }
+        $storeId = (int) $this->getRequest()->getParam('store');
+        $rootId = $storeId ? (int) $this->_storeManager->getStore($storeId)->getRootCategoryId() : Category::TREE_ROOT_ID;
+        $tree = $this->_categoryTree->load(null, $recursionLevel);
+        $tree->loadEnsuredNodes($pending, $tree->getNodeById($rootId));
+        $tree->addCollectionData($this->getCategoryCollection());
+        $root = $tree->getNodeById($rootId);
+        if ($root) {
+            $root->setIsVisible(true);
+            if ((int) $root->getId() === Category::TREE_ROOT_ID) {
+                $root->setName(__('Root'));
+            }
+        }
+        $this->_coreRegistry->register('root', $root);
+
+        return $root;
+    }
+
+    /**
+     * Magento's, and on the add page the new category's parent and the categories above it open.
+     *
+     * @param \Magento\Framework\Data\Tree\Node|array $node
+     * @return bool
+     */
+    protected function _isParentSelectedCategory($node)
+    {
+        $pending = $this->getPendingParent();
+        if ($pending !== null && $node && in_array($node->getId(), $pending->getPathIds())) {
+            return true;
+        }
+
+        return parent::_isParentSelectedCategory($node);
     }
 
     public function getNavigation(): array

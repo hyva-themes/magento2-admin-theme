@@ -41,6 +41,16 @@ class Tree
         . ' after:absolute after:inset-0 after:rounded-tile after:content-[""]'
         . ' focus-visible:after:shadow-[inset_0_0_0_2px_var(--color-focus)]';
 
+    /**
+     * A row for something that does not exist yet (the category being added): dashed accent edge, accent name, a
+     * "New" badge (NEW_BADGE) at the end. Not a link; it carries aria-current and aria-selected.
+     */
+    public const NEW_ROW = 'relative flex min-h-8 min-w-0 items-center gap-0.5 rounded-tile border border-dashed border-accent'
+        . ' bg-accent-subtle pe-1.5 text-body font-medium text-accent-strong pointer-coarse:min-h-11';
+
+    public const NEW_BADGE = 'ms-1 inline-flex h-5 shrink-0 items-center rounded-full bg-accent-muted px-1.5 text-caption'
+        . ' font-semibold text-accent-strong';
+
     public const NAME_DISABLED = 'text-muted group-data-current/row:text-accent-strong';
 
     /** A quiet count: own products. Tinted on the current row. */

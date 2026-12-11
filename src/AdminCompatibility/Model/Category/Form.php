@@ -168,6 +168,9 @@ class Form
             'childrenCount' => (int) $category->getChildrenCount(),
             'parent' => $parent ? [
                 'id' => (int) $parent->getId(), 'name' => (string) $parent->getName(), 'path' => (string) $parent->getPath(),
+                // Its direct subcategories (children_count counts every level below).
+                'children' => $parent instanceof Category
+                    ? count(array_filter(explode(',', (string) $parent->getChildren()))) : 0,
             ] : null,
             'deleteUrl' => $deleteUrl,
             'assignments' => $prepared['assignments'],
