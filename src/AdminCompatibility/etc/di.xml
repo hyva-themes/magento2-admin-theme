@@ -37,6 +37,7 @@
             <argument name="holders" xsi:type="array">
                 <item name="advanced-card" xsi:type="string">Hyva\AdminCompatibility\Ui\AdvancedCard</item>
                 <item name="card-empty" xsi:type="string">Hyva\AdminCompatibility\Ui\CardEmpty</item>
+                <item name="card-summary" xsi:type="string">Hyva\AdminCompatibility\Ui\CardSummary</item>
                 <item name="choice-cards" xsi:type="string">Hyva\AdminCompatibility\Ui\ChoiceCards</item>
                 <item name="colour-field" xsi:type="string">Hyva\AdminCompatibility\Ui\ColourField</item>
                 <item name="data-table" xsi:type="string">Hyva\AdminCompatibility\Ui\DataTable</item>

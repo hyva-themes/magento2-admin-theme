@@ -668,6 +668,43 @@ configuration or the default scope, text someone wrote). On the product page a p
 prints it (`ProductSections`), and `product-navigation.js` opens it for a field that is invalid, matches a search or
 is the target of a link.
 
+## Card summary
+
+`Hyva\AdminCompatibility\Ui\CardSummary` + `Hyva_AdminCompatibility::ui/card-summary.phtml` – a card's fields
+folded behind one line that says what they hold, for settings that are usually empty (design: Scheduled design update,
+"None planned. Plan one"; once set, the planned dates and Change). The fields stay in the form, so what is posted does
+not change. The action (a link-styled button with `aria-expanded`/`aria-controls`) shows them and puts focus in the
+first; a field that is invalid while folded shows them by itself. Behaviour in `ui-fields.js` (loaded on every page).
+
+```php
+<?php use Hyva\AdminCompatibility\Ui\CardSummary; ?>
+<?= /* @noEscape */ CardSummary::render($block, [
+    'id' => 'my-card-fields',                     // the folded block's id
+    'text' => __('None planned.'),                // or __('Planned from %1 to %2.', $from, $to)
+    'action' => __('Plan one'),                   // or __('Change')
+    'actionLabel' => __('Plan a design update'),  // optional accessible name
+    'body' => $fieldsHtml,                        // the card's field grid
+    'open' => false,                              // optional: show the fields from the start
+]) ?>
+```
+
+Named styles: `card-summary.root`, `.text`, `.action`, `.body`. The product page uses it for Design › Scheduled design
+update; the category page's Schedule Design Update fields can use the same call.
+
+## Product placement map menu links
+
+A `ProductSections` group entry may be `['menuLink' => ['label', 'route', 'idParam', 'resource', 'icon']]` instead of a
+"section/card": the group leaves the page for a link in the header's More menu to its own admin page for this product
+(`route` with `idParam` => the product ID), shown only to users allowed `resource`. Only a group that posts nothing
+(no fields, no inputs) goes; otherwise it stays a section. Magento_Review's Product Reviews tab is mapped this way
+(Marketing › Reviews filtered to the product), as the design asks.
+
+## Two fields in a row
+
+Short fields pair up two to a row. When one label wraps to two lines, `ui-fields.js` gives the label rows of the
+fields beside it the same height and sets their labels at the bottom, so the controls share a line. Switch rows (label
+beside the switch) are left alone. It works on any grid of `.ha-field` elements and follows size changes.
+
 ## Product placement map labels and narrow fields
 
 `ViewModel\ProductSections` field entries may be arrays: `place` ("section/card") and `label`, the design's words for

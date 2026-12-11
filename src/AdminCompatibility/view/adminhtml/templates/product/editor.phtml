@@ -12,6 +12,7 @@ use Hyva\AdminCompatibility\Model\Product\EditRevision;
 use Hyva\AdminCompatibility\Model\Product\Translator\FixedProductTax;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminCompatibility\ViewModel\ProductHeader;
+use Hyva\AdminCompatibility\Ui\CardSummary;
 use Hyva\AdminCompatibility\ViewModel\ProductSections;
 use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Store\Switcher;
@@ -469,8 +470,31 @@ $renderAdvanced = static function (array $section, array $card, string $key, arr
  * One card of a section frame: its head, then its fields (all in one container, the attribute-set refresh's unit)
  * and the templates of the groups it holds (in form order; fields first when the first group asks for it).
  */
+// Settings that are usually empty fold behind one line saying what they hold (design: Scheduled design update,
+// "None planned. Plan one", or the planned dates with Change). The fields stay in the form; posting is unchanged.
+$cardSummaries = [];
+$scheduleFrom = $header->formatShortDate($value('product[custom_design_from]'));
+$scheduleTo = $header->formatShortDate($value('product[custom_design_to]'));
+$schedulePlanned = $scheduleFrom !== '' || $scheduleTo !== '' || $value('product[custom_design]') !== ''
+    || $value('product[custom_layout]') !== '';
+$cardSummaries['design/schedule'] = $schedulePlanned ? [
+    'text' => match (true) {
+        $scheduleFrom !== '' && $scheduleTo !== '' => __('Planned from %1 to %2.', $scheduleFrom, $scheduleTo),
+        $scheduleFrom !== '' => __('Planned from %1.', $scheduleFrom),
+        $scheduleTo !== '' => __('Planned until %1.', $scheduleTo),
+        default => __('Planned, without dates.'),
+    },
+    'action' => __('Change'),
+    'actionLabel' => __('Change the scheduled design update'),
+] : [
+    'text' => __('None planned.'),
+    'action' => __('Plan one'),
+    'actionLabel' => __('Plan a design update'),
+];
+
 $renderCard = static function (array $section, array $card) use ($styles, 
-    $block, $escaper, $icons, $fieldBlock, $content, $form, $cardDomId, $attributeSets, $setLabel, $renderAdvanced
+    $block, $escaper, $icons, $fieldBlock, $content, $form, $cardDomId, $attributeSets, $setLabel, $renderAdvanced,
+    $cardSummaries
 ): string {
     $templates = [];
     foreach ($card['groups'] as $group) {
@@ -544,8 +568,13 @@ $renderCard = static function (array $section, array $card) use ($styles,
                     <div class="min-w-0" data-product-template><?= /* @noEscape */ $template ?></div>
                 <?php endforeach; ?>
             <?php endif; ?>
+            <?php ob_start(); ?>
             <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.field-grid') . ' items-start empty:hidden') ?>"
                  data-product-section-fields data-product-fields="<?= $escaper->escapeHtmlAttr($key) ?>"><?= /* @noEscape */ $fieldsHtml ?></div>
+            <?php $gridHtml = (string) ob_get_clean(); ?>
+            <?= /* @noEscape */ isset($cardSummaries[$key])
+                ? CardSummary::render($block, $cardSummaries[$key] + ['id' => $id . '-fields', 'body' => $gridHtml])
+                : $gridHtml ?>
             <?php if ($fieldsFirst): ?>
                 <?php foreach ($templates as $template): ?>
                     <div class="min-w-0" data-product-template><?= /* @noEscape */ $template ?></div>

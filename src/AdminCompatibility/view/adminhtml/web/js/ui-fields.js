@@ -173,6 +173,24 @@
         mounting = requestAnimationFrame(mount);
     }).observe(document.body, { childList: true, subtree: true });
 
+    // A card summary (ui/card-summary.phtml): its action shows the fields folded under the line and moves focus to
+    // the first; a field that turns out invalid while folded shows them too, so the browser can point at it.
+    const unfold = (body, focus) => {
+        if (!body?.hidden) return;
+        body.hidden = false;
+        const summary = body.previousElementSibling?.matches('[data-card-summary]') ? body.previousElementSibling : null;
+        summary?.querySelector('[data-card-summary-open]')?.setAttribute('aria-expanded', 'true');
+        if (summary) summary.hidden = true;
+        if (focus) body.querySelector('input:not([type="hidden"]), select, textarea, button')?.focus();
+    };
+    document.addEventListener('click', (event) => {
+        const action = event.target instanceof Element ? event.target.closest('[data-card-summary-open]') : null;
+        if (action) unfold(document.getElementById(action.getAttribute('aria-controls')), true);
+    });
+    document.addEventListener('invalid', (event) => {
+        if (event.target instanceof Element) unfold(event.target.closest('[data-card-summary-body]'), false);
+    }, true);
+
     // Two fields side by side keep their controls on one line: when one label wraps to two lines, the label rows of
     // the fields beside it grow to the same height and their labels sit at the bottom, by their controls. Fields in a
     // grid (.ha-field: product/field.phtml and the forms sharing it); the label row is the field's first child, or the
