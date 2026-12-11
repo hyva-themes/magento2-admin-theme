@@ -10,21 +10,60 @@ declare(strict_types=1);
 namespace Hyva\AdminImprovements\Model\Config;
 
 use Generator;
+use Magento\Backend\Model\Auth\Session;
 use Magento\Backend\Model\UrlInterface;
+use Magento\Config\Model\Config\ScopeDefiner;
 use Magento\Config\Model\Config\Structure;
 use Magento\Config\Model\Config\Structure\AbstractElement;
 use Magento\Config\Model\Config\Structure\Element\AbstractComposite;
 use Magento\Config\Model\Config\Structure\Element\Field;
 use Magento\Config\Model\Config\Structure\Element\Section;
+use Magento\Framework\App\Cache\Type\Config as ConfigCache;
+use Magento\Framework\App\ObjectManager;
+use Magento\Framework\Locale\ResolverInterface;
+use Magento\Framework\Serialize\Serializer\Json;
 
+/**
+ * Searches the labels, paths and comments of the configuration fields and sections the admin may open.
+ *
+ * Walking the whole configuration structure is slow, so each section's records are kept in the configuration cache,
+ * which Magento cleans whenever configuration or modules change. The sections themselves are still listed, checked
+ * against the ACL and checked for visibility on every request, so a cached section is only ever used for an admin who
+ * may open it now. The key also holds the interface locale, the configuration scope that decides which fields are
+ * visible, and the admin's role. The Payment Methods section changes with the merchant country in the request, so it
+ * is never cached.
+ */
 class SettingSearch
 {
     private const LIMIT = 12;
+    private const CACHE_PREFIX = 'hyva_admin_setting_search_';
+    private const UNCACHED_SECTIONS = ['payment'];
+
+    private readonly ConfigCache $cache;
+    private readonly Json $json;
+    private readonly ResolverInterface $locale;
+    private readonly ScopeDefiner $scopeDefiner;
+    private readonly Session $authSession;
+    /** @var array<string, list<array>> Records by section ID for $recordsKey. */
+    private array $records = [];
+    private ?string $recordsKey = null;
+    private bool $changed = false;
 
     public function __construct(
         private readonly Structure $structure,
-        private readonly UrlInterface $backendUrl
+        private readonly UrlInterface $backendUrl,
+        ?ConfigCache $cache = null,
+        ?Json $json = null,
+        ?ResolverInterface $locale = null,
+        ?ScopeDefiner $scopeDefiner = null,
+        ?Session $authSession = null
     ) {
+        $objects = ObjectManager::getInstance();
+        $this->cache = $cache ?? $objects->get(ConfigCache::class);
+        $this->json = $json ?? $objects->get(Json::class);
+        $this->locale = $locale ?? $objects->get(ResolverInterface::class);
+        $this->scopeDefiner = $scopeDefiner ?? $objects->get(ScopeDefiner::class);
+        $this->authSession = $authSession ?? $objects->get(Session::class);
     }
 
     public function find(
@@ -40,6 +79,13 @@ class SettingSearch
             return [];
         }
 
+        $key = $this->cacheKey();
+        if ($key !== $this->recordsKey) {
+            $this->records = $this->loadRecords($key);
+            $this->recordsKey = $key;
+            $this->changed = false;
+        }
+
         $matches = [];
         $terms = explode(' ', $query);
         foreach ($this->getSections() as [$tab, $section]) {
@@ -48,10 +94,7 @@ class SettingSearch
                 $id === $sectionId || str_starts_with($id, $sectionId . '/'))) {
                 continue;
             }
-            if ($sectionId === 'payment') {
-                $section = $this->structure->getElement($sectionId);
-            }
-            foreach ($this->getRecords($section, [$tab], $sectionId) as $record) {
+            foreach ($this->sectionRecords($section, $tab, $sectionId) as $record) {
                 if ($pinIds) {
                     if (in_array(implode('/', $record['path']), $pinIds, true)) {
                         $matches[] = $record + ['score' => 1];
@@ -64,6 +107,8 @@ class SettingSearch
                 }
             }
         }
+
+        $this->saveRecords();
 
         usort($matches, static fn (array $first, array $second): int => $second['score'] <=> $first['score']);
 
@@ -82,6 +127,55 @@ class SettingSearch
                     yield [$label, $section];
                 }
             }
+        }
+    }
+
+    private function sectionRecords(Section $section, string $tab, string $sectionId): iterable
+    {
+        if (in_array($sectionId, self::UNCACHED_SECTIONS, true)) {
+            return $this->getRecords($this->structure->getElement($sectionId), [$tab], $sectionId);
+        }
+        if (!isset($this->records[$sectionId])) {
+            $this->records[$sectionId] = iterator_to_array($this->getRecords($section, [$tab], $sectionId), false);
+            $this->changed = true;
+        }
+
+        return $this->records[$sectionId];
+    }
+
+    private function cacheKey(): string
+    {
+        $user = $this->authSession->getUser();
+
+        return self::CACHE_PREFIX . sha1($this->json->serialize([
+            $this->locale->getLocale(),
+            $this->scopeDefiner->getScope(),
+            $user ? (string) $user->getAclRole() : '',
+        ]));
+    }
+
+    private function loadRecords(string $key): array
+    {
+        $cached = $this->cache->load($key);
+        if (is_string($cached) && $cached !== '') {
+            try {
+                $records = $this->json->unserialize($cached);
+                if (is_array($records)) {
+                    return $records;
+                }
+            } catch (\InvalidArgumentException) {
+                // A damaged entry is rebuilt below.
+            }
+        }
+
+        return [];
+    }
+
+    private function saveRecords(): void
+    {
+        if ($this->changed && $this->recordsKey !== null) {
+            $this->cache->save($this->json->serialize($this->records), $this->recordsKey, [ConfigCache::CACHE_TAG]);
+            $this->changed = false;
         }
     }
 
