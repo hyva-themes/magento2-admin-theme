@@ -128,6 +128,12 @@ $dirtyNote = static fn (string $extra = ''): string => '<span class="' . $escape
                             · <?= $escaper->escapeHtml($status['text']) ?></span>
                         <a class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.status-link')) ?>" href="#"
                            data-product-reveal="<?= $escaper->escapeHtmlAttr($status['target']) ?>"><?= $escaper->escapeHtml(__('View')) ?></a>
+                        <?php if (!empty($status['more'])): ?>
+                            <?php $moreText = implode('; ', $status['more']); ?>
+                            <span class="text-muted" tabindex="0" data-admin-tooltip="<?= $escaper->escapeHtmlAttr($moreText) ?>">
+                                <?= $escaper->escapeHtml(__('+%1 more', count($status['more']))) ?><span class="sr-only">: <?= $escaper->escapeHtml($moreText) ?></span>
+                            </span>
+                        <?php endif; ?>
                     </p>
                 <?php endif; ?>
             <?php endif; ?>

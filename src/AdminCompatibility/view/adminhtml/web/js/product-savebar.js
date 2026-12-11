@@ -114,6 +114,9 @@
         const field = control instanceof Element ? control.closest('[data-product-field]') : null;
         if (!field) return;
         event.preventDefault();
+        // A field folded behind a card summary (Scheduled design update) shows first.
+        const folded = field.closest('[data-card-summary-body][hidden]');
+        if (folded) folded.previousElementSibling?.querySelector('[data-card-summary-open]')?.click();
         field.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
         control.focus({ preventScroll: true });
     });

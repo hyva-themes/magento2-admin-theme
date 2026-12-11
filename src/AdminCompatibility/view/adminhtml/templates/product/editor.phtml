@@ -172,7 +172,8 @@ if ($inStock === '0') {
 } elseif ($inStock === '1') {
     $facts[] = (string) __('In stock');
 }
-$status = null;
+// The header's status line (Page header `ph-status`): one dated state, with "+n more" when there are several.
+$statuses = [];
 $special = $value('product[special_price]');
 $specialTo = $value('product[special_to_date]');
 $specialFrom = $value('product[special_from_date]');
@@ -185,8 +186,28 @@ if ($special !== '' && is_numeric($special) && ($specialTo === '' || substr($spe
     if ($specialTo !== '') {
         $details[] = __('until %1', $header->formatShortDate($specialTo));
     }
-    $status = ['icon' => 'records/badge-percent', 'label' => __('Special price'), 'text' => implode(' ', $details),
+    $statuses[] = ['icon' => 'records/badge-percent', 'label' => __('Special price'), 'text' => implode(' ', $details),
         'target' => 'product[special_price]'];
+}
+$designFrom = $value('product[custom_design_from]');
+$designTo = $value('product[custom_design_to]');
+if (($designFrom !== '' || $designTo !== '') && ($designTo === '' || substr($designTo, 0, 10) >= $today)) {
+    $details = [];
+    if ($designFrom !== '') {
+        $details[] = __('from %1', $header->formatShortDate($designFrom));
+    }
+    if ($designTo !== '') {
+        $details[] = __('until %1', $header->formatShortDate($designTo));
+    }
+    $statuses[] = ['icon' => 'media/calendar', 'label' => __('Design update'), 'text' => implode(' ', $details),
+        'target' => 'product[custom_design_from]'];
+}
+$status = $statuses[0] ?? null;
+if ($status) {
+    $status['more'] = array_map(
+        static fn (array $more): string => $more['label'] . ' · ' . $more['text'],
+        array_slice($statuses, 1)
+    );
 }
 
 // On or off (record inputs I-06) is a choice row across the card: the label on the left, the switch at the card's
