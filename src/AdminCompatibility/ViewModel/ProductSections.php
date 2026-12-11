@@ -49,7 +49,9 @@ class ProductSections implements ArgumentInterface
     /**
      * Sections in page order. `typeSortOrder` moves a section for a product type (variants come right after General on
      * a configurable product, and later on a simple one that could become configurable). `join` names the main
-     * section whose cards a side section joins when there is no room for the side column.
+     * section whose cards a side section joins when there is no room for the side column. `with` names a section
+     * whose template fills this one: the section is printed without cards whenever that section shows a group's
+     * template (downloadable files fill Free previews), and left out otherwise.
      */
     private const SECTIONS = [
         'general' => ['label' => 'General', 'sortOrder' => 100, 'cards' => [
@@ -59,8 +61,10 @@ class ProductSections implements ArgumentInterface
         'variants' => ['label' => 'Variants', 'sortOrder' => 1100, 'typeSortOrder' => ['configurable' => 150]],
         'bundle' => ['label' => 'Bundle items', 'sortOrder' => 150],
         'grouped' => ['label' => 'Products in the group', 'sortOrder' => 150],
-        'downloads' => ['label' => 'Files and free previews', 'sortOrder' => 1150,
+        'downloads' => ['label' => 'Files', 'description' => 'What shoppers get after they pay.', 'sortOrder' => 1150,
             'typeSortOrder' => ['downloadable' => 160]],
+        'previews' => ['label' => 'Free previews', 'description' => 'Anyone can open them, before buying.',
+            'sortOrder' => 1151, 'typeSortOrder' => ['downloadable' => 161], 'with' => 'downloads'],
         'price' => ['label' => 'Price', 'sortOrder' => 200, 'cards' => [
             'selling' => ['label' => 'Selling price', 'sortOrder' => 10],
             'tier' => ['label' => 'Tier prices', 'sortOrder' => 20],
@@ -216,7 +220,10 @@ class ProductSections implements ArgumentInterface
 
         $result = [self::MAIN => [], self::ASIDE => []];
         foreach ($definitions as $sectionId => $definition) {
-            if (empty($placed[$sectionId])) {
+            if (empty($placed[$sectionId]) && $this->filledBy($definition, $placed)) {
+                $placed[$sectionId] = [];
+                $definition['cards'] = [];
+            } elseif (empty($placed[$sectionId])) {
                 continue;
             }
             $cards = [];
@@ -235,7 +242,7 @@ class ProductSections implements ArgumentInterface
                     'salable' => $content['salable'] ?? null,
                 ];
             }
-            if (!$cards) {
+            if (!$cards && $definition['cards'] !== []) {
                 continue;
             }
             $column = ($definition['column'] ?? self::MAIN) === self::ASIDE ? self::ASIDE : self::MAIN;
@@ -273,6 +280,19 @@ class ProductSections implements ArgumentInterface
         uasort($definitions, static fn ($a, $b): int => (int) ($a['sortOrder'] ?? 0) <=> (int) ($b['sortOrder'] ?? 0));
 
         return $definitions;
+    }
+
+    /** Whether the section named by the definition's `with` shows a group's template, which then fills it. */
+    private function filledBy(array $definition, array $placed): bool
+    {
+        $with = (string) ($definition['with'] ?? '');
+        foreach ($with === '' ? [] : $placed[$with] ?? [] as $card) {
+            if (!empty($card['groups'])) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
