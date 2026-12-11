@@ -140,11 +140,14 @@ foreach ($form['groups'] as $group) {
         <?= $block->getChildHtml('toolbar') ?>
     <?php endif; ?>
     <?php // On the default scope the banner stays in the page, hidden: it carries the scope context the field tags read. ?>
-    <?php if ($stores && !empty($form['id'])): ?>
+    <?php // A new category gets it too, so its inherited fields show the same tags as an existing one's. ?>
+    <?php if (!empty($form['id']) ? $stores : $parent): ?>
         <div class="min-w-0"<?= (int) $form['store'] > 0 ? '' : ' hidden' ?>>
         <?= $block->getLayout()->createBlock(\Magento\Framework\View\Element\Template::class)
             ->setTemplate('Hyva_AdminCompatibility::scope/scene.phtml')
-            ->setData(['route' => 'catalog/category/edit', 'params' => ['id' => $form['id']], 'website_level' => false])
+            ->setData(!empty($form['id'])
+                ? ['route' => 'catalog/category/edit', 'params' => ['id' => $form['id']], 'website_level' => false]
+                : ['route' => 'catalog/category/add', 'params' => ['parent' => $parent['id']], 'website_level' => false])
             ->toHtml() ?>
         </div>
     <?php endif; ?>
